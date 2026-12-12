@@ -1,0 +1,46 @@
+{
+  "name": "gipfelfenster",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "lint:architecture": "depcruise src --config .dependency-cruiser.cjs",
+    "lint:unused": "knip --no-progress"
+  },
+  "dependencies": {
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.5.0",
+    "knip": "^6.51.1",
+    "lefthook": "^2.3.1",
+    "prettier": "3.10.2",
+    "tailwindcss": "^4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

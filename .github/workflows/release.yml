@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+      - .github/dependabot.yml
+
+# Default for every job; release-please gets write access below.
+permissions:
+  contents: read
+
+jobs:
+  # The same checks as on PRs (ci.yml), run on main itself. PRs don't have to be up to
+  # date with main before merging, so the merged result is only tested here.
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - name: Run Release Please
+        id: release
+        uses: googleapis/release-please-action@v5.0.0
+        with:
+          release-type: node
+
+  deploy:
+    name: Deploy to Vercel (Production)
+    runs-on: ubuntu-latest
+    environment: Production
+    # Only deploy a release whose commit passed the checks on main.
+    needs: [release-please, checks]
+    if: needs.release-please.outputs.release_created == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Deploy to Vercel
+        run: npx --yes vercel@65.17.0 --prod --token "$VERCEL_TOKEN" --yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

@@ -1,0 +1,66 @@
+# AGENTS.md
+
+Guidance for coding agents (Claude Code and others) working on Gipfelfenster: a Next.js app that suggests mountain tours (winter first: ski and snowshoe tours) that fit a given day. It combines tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, and links every displayed value to its source.
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md) for the sources and their licences, and [docs/ROADMAP.md](docs/ROADMAP.md) for the increments.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` (http://localhost:3000) |
+| Lint | `npm run lint` |
+| Format | `npm run format` (CI runs `npm run format:check`) |
+| Architecture rules | `npm run lint:architecture` |
+| Unused code | `npm run lint:unused` |
+| Type check | `npm run typecheck` |
+| Tests | `npm test` (one file: `npx vitest run path/to/file.test.ts`) |
+| Tests with coverage | `npm run test:coverage` (floors for `src/lib` and `src/server` in `vitest.config.ts`) |
+| Production build | `npm run build` |
+| Browser tests | `npm run test:e2e` (first run `npx playwright install chromium`) |
+
+Before saying a change is done, run lint, typecheck and tests; also the build when you touched pages, routes, config or data loading, and the browser tests when you touched UI.
+
+## Architecture
+
+Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`):
+
+- **`src/lib/`**: pure logic that runs anywhere. May only import `src/lib/`. Duration formulas, timeline, criteria and scoring, grade scales, `Sourced<T>`, deep links (SBB, MeteoSwiss, geo.admin), decoding of travel-time rows, `i18n/` (UI text: `de.ts` is the dictionary, `en.ts` must match its shape).
+- **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, `env.ts` (configuration from environment variables). Never imports `src/app/`.
+- **`src/app/`**: routes, pages and components. Browser code (`components/`, `*Client.tsx`, `use*.ts` hooks) must not import `src/server/`; it fetches from API routes.
+- **`pipelines/`** (from increment 1): heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with r5py). They write data; they never change the database schema.
+
+Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.
+
+## Deployment
+
+Vercel Hobby (non-commercial), deployed from GitHub Actions with the Vercel CLI, not Vercel's Git integration: every PR gets a preview deployment (`ci.yml`, `deploy-preview`), and production is deployed when release-please creates a release and the checks on `main` pass (`release.yml`). Secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` live in the GitHub environments `Preview` and `Production`. Production is public; previews sit behind Vercel Authentication. Keep code simple: handle what can happen in production, don't add guards for cases the setup rules out. Before adding a guard, fallback or retry, name the production scenario it covers.
+
+## Rules
+
+- **No requests to third-party APIs from tests or builds** (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Mock `fetch` in tests and use saved, anonymised fixtures.
+- **Public routes that call third-party APIs** are cache-first and rate-limited.
+- **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, licence, method stated/parsed/calculated). Calculated values are labelled as such.
+- **The app never says a tour is safe.** It measures, the user sets the limits (avalanche danger, weather, snow), and the page shows a disclaimer.
+- **Secrets and the home station only as environment variables** (`.env.example` lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. Don't read, print or commit `.env*` files.
+- **Licences:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
+- **Privacy:** when a change affects what data is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
+- **Database schema** changes go through Drizzle Kit migrations (`drizzle-kit generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).
+- **UI text** lives in `src/lib/i18n/` (Swiss Standard German, "ss", never "ß"; `en.ts` with the same shape), never as a literal in a component. Code, comments, commit messages and API descriptions are English.
+- **Swallowed errors during rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
+
+## Code style
+
+- Prettier formats code and config (Markdown is excluded). Don't format by hand.
+- TypeScript strict, no `any`, `import type` for type-only imports, braces on every `if`.
+- Functional React components with named exports (Next's `page`/`layout`/route files are the exceptions); `"use client"` only where needed.
+- Tailwind for styling. Accessibility target is WCAG 2.2 AA: keyboard support, visible focus, layouts that work at phone width. The map always has the list as its accessible equivalent.
+- Unit tests next to the code as `*.test.ts` (Vitest), deterministic: fake timers for dates, mocks for the database, Redis and `fetch`. When fixing a bug, add a test that fails without the fix.
+- Browser tests in `e2e/` (Playwright, desktop and phone). Every page goes into `e2e/accessibility.spec.ts`.
+
+## Git and releases
+
+- Conventional Commits. PRs are squash-merged, so the PR title becomes the commit release-please reads.
+- Commits must be signed. Never force-push to shared branches.
+- One increment or one logical change per PR; describe how its acceptance was checked.
+- Actions are locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.

@@ -1,0 +1,66 @@
+# Data sources
+
+Facts checked on 12 December 2026. Check terms, limits and endpoints again before building the increment that uses a source.
+
+## Overview
+
+| Data | Source | Access | Licence / credit | Increment |
+|---|---|---|---|---|
+| Routes, grades, access points | Camptocamp API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 | 1 |
+| Stops | opentransportdata.swiss GTFS (`stops.txt`) | Registration | Credit opentransportdata.swiss | 1 |
+| Travel times | opentransportdata.swiss GTFS + Swiss OSM extract (Geofabrik), computed with r5py | Registration | Credit; OSM ODbL | 2 |
+| Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | 2 |
+| Weather at elevation | Open-Meteo (MeteoSwiss ICON-CH1/CH2, ECMWF) | Free for non-commercial use, about 10,000 locations/day | Credit MeteoSwiss / Open-Meteo | 3 |
+| Avalanche bulletin | SLF CAAML API | Open | Credit SLF | 4 |
+| Measured snow | SLF IMIS and manual stations (measurement API), MeteoSwiss SwissMetNet | SLF live data: registration | Credit SLF / MeteoSwiss | 5 |
+| Conditions | Camptocamp outings | Free | CC BY-NC-ND 3.0: show and link only | 5 |
+| Base map, overlays | swisstopo (geo.admin.ch) | Free OGD | Credit swisstopo | 6 |
+
+## Camptocamp
+
+API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
+
+- Routes in Switzerland (December 2026; one route can have several activities): ski tours 5,048, hiking 2,462, mountain climbing 856, high tours (`snow_ice_mixed`) 792, snowshoe 541, via ferrata 63.
+- No duration in hours. `durations` is a list like `["1"]` (probably days). `calculated_duration` is a number without a stated unit (to be clarified in increment 1).
+- Useful route fields: `height_diff_up`, `height_diff_down`, `height_diff_access`, `route_length` (often null), `elevation_min`, `elevation_max`, `orientations`, `route_types`, `glacier_gear`, `lift_access`, ratings (`ski_rating`, `labande_ski_rating`, `labande_global_rating`, `snowshoe_rating`, `hiking_rating`, `via_ferrata_rating`, `global_rating`, …), `geometry.geom` (point), `geometry.geom_detail` (line, often null), `associations.waypoints` (`waypoint_type`: access, summit, hut, …), `recent_outings`.
+- `public_transportation_rating` is "unknown service" on every route sampled, so the stop has to be derived from the access point.
+- Outings: `/outings?r=<route_id>`, with `date_start`, `condition_rating`, and free-text conditions in `locales[].conditions`. They contain author names: anonymise fixtures.
+
+## Public transport (opentransportdata.swiss)
+
+The official open data platform for Swiss public transport, run by SBB (SKI+ team) for the Federal Office of Transport. It covers all operators, including PostBus and the cable cars in the official timetable. Registration gives an API key; check terms, limits and costs on the platform.
+
+- Timetable as files: GTFS (used by r5py), HRDF, NeTEx. Check which GTFS feed is current and how often it is updated before increment 2.
+- APIs: OJP 2.0 (trip planning, XML), GTFS-RT and SIRI (real time).
+- SBB's own APIs (Swiss Mobility API, developer portal) are business offers with a contract and are not needed. transport.opendata.ch is an unofficial community API: fine for experiments, not a basis.
+- Links into the SBB timetable follow SBB's guide "Deep Linking SBB Fahrplan": `https://www.sbb.ch/de?stops=[{"value":"<stop id>","type":"ID","label":"<name>"},…]&date="YYYY-MM-DD"&time="HH:MM"`, URL-encoded. There is no documented URL scheme for the SBB Mobile app.
+
+## Weather (Open-Meteo, MeteoSwiss models)
+
+| Forecast for | Model | Grid | Time step |
+|---|---|---|---|
+| About the next 1.5 days | ICON-CH1 | about 1 km | hourly |
+| Up to about 5 days | ICON-CH2 | about 2 km | hourly |
+| Up to about 10–15 days | ECMWF and other global models | about 9–25 km | 1–3 hours, marked "uncertain" |
+
+Temperature can be corrected to a given elevation; summit wind is taken from the pressure level near the summit (700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m) because the model grid smooths summits. Check whether ensemble forecasts (probabilities) are available for ICON-CH. If the free limit is not enough later, MeteoSwiss publishes the ICON-CH model fields as open data (GRIB, STAC) for processing in GitHub Actions.
+
+## Snow and avalanches (SLF)
+
+| Data | Endpoint | Notes |
+|---|---|---|
+| Avalanche bulletin: danger level per warning region, elevation limit, aspects, avalanche problems, snowpack and weather text | `https://aws.slf.ch/api/bulletin/caaml` (products under `/api/bulletin/document/`) | Winter: evening issue and morning update; check the publication times |
+| IMIS stations (about 190, mostly 2,000–3,000 m): snow depth, simulated new snow (SNOWPACK), air and surface temperature, wind; every 30 minutes, unchecked | `https://measurement-api.slf.ch` | Live data needs registration (SLF data service); older than 7 days as file download or on EnviDat |
+| Manual observer stations: measured new snow and snow depth, daily around 07:00 | Same | |
+| Snow maps (new snow, snow depth, relative snow depth, snow profiles) | slf.ch | Viewer only: link, don't embed |
+
+## Map (swisstopo)
+
+Base maps and layers from geo.admin.ch as free open government data, with the credit "© swisstopo". Overlays used: slopes over 30°, wildlife rest areas, hiking trail network. Links: map.geo.admin.ch with `center` and `z`.
+
+## Later
+
+- OSM hiking route relations and via ferratas (ODbL), swisstopo/SAC ski and snowshoe route layers.
+- SchweizMobil routes (check the licence).
+- hikr, Gipfelbuch: only with permission.
+- Hut availability (hut-reservation.org) and the SAC Tourenportal: no public API; only through SAC.

@@ -1,0 +1,31 @@
+# Git hooks, installed automatically by `npm install` (lefthook's postinstall).
+# Skip once with `git commit --no-verify`; disable on your machine with LEFTHOOK=0.
+# CI runs the same checks, so hooks only catch problems earlier.
+
+pre-commit:
+  parallel: true
+  jobs:
+    # ESLint first, then Prettier, in order: both rewrite staged files, so they must
+    # not run at the same time, and Prettier should format ESLint's fixes.
+    - name: lint and format
+      group:
+        piped: true
+        jobs:
+          - name: lint
+            glob: "*.{ts,tsx,mjs,js}"
+            run: npx eslint --fix {staged_files}
+            stage_fixed: true
+          - name: format
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+    - name: typecheck
+      glob: "*.{ts,tsx}"
+      run: npm run typecheck --silent
+    - name: architecture
+      glob: "*.{ts,tsx}"
+      run: npm run lint:architecture --silent
+
+pre-push:
+  jobs:
+    - name: test
+      run: npm test --silent

@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Supply-chain guard: only propose releases that have been public for a week, so
+    # a compromised release is usually caught and pulled before it reaches us.
+    # Security updates are never delayed by cooldown.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # As above. Major versions wait longer: they get their own PR and need the most review.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    groups:
+      # Minor and patch bumps are bundled into one PR per dependency type.
+      # Major bumps are not matched by any group, so they still get their own PR.
+      production-dependencies:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      development-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"

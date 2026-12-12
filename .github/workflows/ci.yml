@@ -1,0 +1,125 @@
+name: CI
+
+# Runs on every PR, so `ci` can be a required status check, and on every push to main
+# through release.yml. PRs also get a Vercel preview deployment (deploy-preview below);
+# production is deployed by release.yml when a release is created.
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Cancel superseded runs when a PR branch gets new commits; runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Architecture rules
+        run: npm run lint:architecture
+
+      - name: Unused code
+        run: npm run lint:unused
+
+      - name: Test (with coverage floors, see vitest.config.ts)
+        run: npm run test:coverage
+
+      - name: Build
+        run: npm run build
+
+  actions-lock:
+    # Fails when .github/workflows/actions.lock is out of sync with the workflows.
+    # After changing a `uses:` line: `gh extension install github/gh-actions-lock`,
+    # then `gh actions-lock`.
+    name: Actions lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+
+  deploy-preview:
+    # A job of its own, with a fresh checkout and no `npm ci`: code from dependencies
+    # (install scripts, tests, build) never runs in the job that holds VERCEL_TOKEN.
+    # Vercel builds the uploaded source itself.
+    name: Deploy to Vercel (Preview)
+    needs: ci
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment: Preview
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Deploy
+        run: npx --yes vercel@65.17.0 --token "$VERCEL_TOKEN" --yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+  e2e:
+    # Browser tests (Playwright) against a production build, without credentials; see playwright.config.ts.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npm run test:e2e
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

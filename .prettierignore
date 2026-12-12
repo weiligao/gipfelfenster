@@ -1,0 +1,6 @@
+# Prettier also skips everything in .gitignore (build output, coverage, reports).
+
+# Markdown is written by hand or by release-please (CHANGELOG.md); not reformatted.
+*.md
+package-lock.json
+public/
