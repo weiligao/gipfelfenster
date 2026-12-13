@@ -25,7 +25,7 @@ How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCE
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: duration, timeline, criteria, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
-- `src/server/`: `db/` (Drizzle schema and queries), `clients/` (Open-Meteo, SLF, OJP, Camptocamp; each with a timeout and a Redis cache), `search.ts` (orchestration), `env.ts`.
+- `src/server/`: `db/` (Drizzle schema and queries), `clients/` (Open-Meteo, SLF, OJP, Camptocamp; each with a timeout and a Redis cache), `search.ts` (orchestration), configuration from environment variables.
 - `src/app/`: pages and API routes (`api/search`, `api/connection`, `api/cron/conditions`).
 - `pipelines/`: jobs that run only in GitHub Actions.
 
@@ -35,7 +35,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 flowchart LR
   U[Browser: form, list, map] -->|date, activity, limits| S[/api/search on Vercel/]
   S --> C[(Postgres: itineraries, legs, weather points)]
-  S --> T[(Postgres: travel_rows for home station and date)]
+  S --> T[(Postgres: travel_rows for origin and date)]
   S --> R[(Redis cache)]
   R -. miss .-> W[Open-Meteo] & A[SLF bulletin]
   S -->|tours, timeline, criteria, sources, GeoJSON| U
@@ -43,7 +43,7 @@ flowchart LR
 ```
 
 1. Filters in SQL (activity, grade, season).
-2. Travel time from the home station's rows: arrival at the start stop, last usable return.
+2. Travel time from the origin's rows: arrival at the start stop, last usable return.
 3. Timeline per tour: the time at each weather point.
 4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
 
@@ -68,11 +68,15 @@ flowchart LR
 
 Weekly and on demand (`.github/workflows/catalogue-import.yml`, code in `pipelines/catalogue-import` and `src/server/catalogue/`):
 
-1. Stops: the stations in the Swiss GTFS `stops.txt` replace `stops`. A stop's ID is its DiDok number, the same number `HOME_STATIONS` uses.
+1. Stops: the stations in the Swiss GTFS `stops.txt` replace `stops`. A stop's ID is its DiDok number, the same number the travel times use.
 2. Routes: page through Camptocamp's list of Swiss ski and snowshoe routes, which carries each document's `version`. Fetch the full record only for routes that are new or have a higher version than in `source_records`; mark routes that left the list as withdrawn. No watermark is kept: a failed run is caught up by the next one. Camptocamp's change feed isn't used (worldwide, all document types, includes user names).
 3. Editing an access waypoint probably doesn't change the route's version, so the first scheduled run of each month (and a manual run with `full`) fetches every route again. Requests go one at a time, one per second, with a user agent naming the project. Timeouts, 429 and server errors are retried after the wait `Retry-After` asks for (up to ten minutes), otherwise after 30 s and then 2 min; a run stops after 20 failures in a row.
 4. Before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked). `source_records` keeps the route's own facts and its waypoints.
 5. All active records are mapped (`src/lib/catalogue/camptocamp.ts`), access points get their nearest stop within 2 km (PostGIS), and the run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta` records when the catalogue was last imported.
+
+### Travel times (pipeline)
+
+Nightly and on demand (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`): download the current GTFS feed, stream it into flat arrays (only the trips running in the next 14 days and the night before), then for each date and origin compute the profiles to and from every trailhead stop (see "Travel times" below) and store them in `travel_rows` under a new version. The switch to the new version and the removal of the old one happen in one transaction, so the site never reads a half-written night. On a GitHub runner it takes about 5 minutes and under 1 GB of memory per origin.
 
 ## Data storage
 
@@ -85,7 +89,8 @@ Weekly and on demand (`.github/workflows/catalogue-import.yml`, code in `pipelin
 - `itinerary_legs`: day, order, overnight hut.
 - `leg_weather_points`: points along a leg (access point, every 500 m of elevation, summit) with elevation, grid cell and offset from the start of the leg.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
-- Later: `travel_rows` (origin, date or day type, direction, version → bytea), `leg_links` (from merging sources).
+- `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
+- Later: `leg_links` (from merging sources).
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and licence from `source` and the as-of time from the record's fetch time.
 
@@ -131,7 +136,6 @@ Values live in Vercel and GitHub (and locally in `.env.local`), never in the rep
 
 | Variable | Where | Description |
 |---|---|---|
-| `HOME_STATIONS` | Vercel and `.env.local`, set by hand (needed from increment 2) | Home stations as stop IDs, comma-separated. Personal data: never log or commit it |
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis for the cache and rate limits |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions |
@@ -161,6 +165,7 @@ Computed every night in GitHub Actions for the next 14 dates, from each origin t
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles:** for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop (`profile.ts`). Per stop and direction, only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
 - **Choosing a connection** (`choose.ts`): way there, the earliest arrival among departures at or after the user's earliest departure; way home, the earliest arrival home among departures after the tour ends. Then, within 15 minutes of that earliest arrival, the connection that leaves latest wins, so leaving an hour sooner to arrive 5 minutes earlier never does. The tolerance is measured from the earliest arrival, so it can't creep.
+- **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later, as more origins or computed on demand. A user's home station is personal data and never goes into the code.
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`).
 
 ## Timeline

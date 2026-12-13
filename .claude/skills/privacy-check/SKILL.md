@@ -19,7 +19,7 @@ If every answer is "no", say so and stop.
 
 ## 2. Rules
 
-- The home station (`HOME_STATIONS`) is personal data: only as an environment variable, never in code, fixtures, logs or commit messages.
+- A user's home station is personal data: never in code, fixtures, logs or commit messages. The public site's origin (Zürich HB, `src/lib/travel/origins.ts`) is not a home station.
 - User settings (filters, limits) live in the URL and `localStorage`, not on the server.
 - Rate limiting must not store raw IPs (use a truncated HMAC, as in uto-touren's `rate-limit.ts`).
 - Fixtures from Camptocamp outings must be anonymised: no author names or user IDs. Review the diff before committing.

@@ -6,9 +6,9 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 
 | Topic | Decision |
 |---|---|
-| Users | A single user first (home station from `HOME_STATIONS`); can be opened to the public later |
+| Users | Public, with travel from Zürich HB first; user-chosen home stations later |
 | Season | Winter first: ski and snowshoe tours. Summer (hiking, high tours, via ferrata) from April. Climbing (alpine and rock) after hiking |
-| Travel time | Computed every night for the actual next 14 days from `HOME_STATIONS`. Going public adds a precomputed table by day type for all stations |
+| Travel time | Computed every night for the actual next 14 days from each origin (Zürich HB for now). User-chosen home stations add more origins or computation on demand |
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
 | Duration | Munter's formula, labelled "calculated"; buffer set by the user (default 20 %) |
 | Go/no-go | The app measures, the user sets the limits (avalanche danger, weather, snow). The app never says "safe" |
