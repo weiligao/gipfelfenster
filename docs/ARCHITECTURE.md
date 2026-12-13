@@ -97,7 +97,7 @@ When more route sources arrive, they are matched at leg level: summits and huts 
 - The first migration enables PostGIS and pg_trgm. drizzle-kit 0.31 drops the SRID of PostGIS columns, so migrations that add one set `geometry(Point, 4326)` by hand; CI checks it.
 - CI (`migrations` job) checks that the committed migrations match the schema and applies them all from scratch to a `postgis/postgis` service container.
 - Production is migrated by `release.yml` on every push to `main` after the checks pass (`npm run db:migrate` with the `DATABASE_URL` secret, the unpooled Neon address), and a release deploys only after that. Never from the Vercel build, never with `drizzle-kit push`.
-- Each preview deployment gets its own Neon branch (Neon–Vercel integration), a copy of production. A PR's new migrations aren't applied to it yet; that comes with the first page that reads the database.
+- Each PR gets its own Neon branch, `preview/pr-<number>`, created by CI (`ci.yml`, `preview-database`): a copy of production at the time the branch was created, with the PR's migrations applied. The preview deployment connects to it instead of production, so a PR that changes the schema never touches production data. `.github/workflows/preview-cleanup.yml` deletes the branch when the PR is closed. Later imports to production don't reach an existing branch.
 - Breaking changes in two steps: expand, deploy, contract.
 - The Python pipelines write data only; they never change the schema.
 
@@ -135,6 +135,7 @@ Values live in Vercel and GitHub (and locally in `.env.local`), never in the rep
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis for the cache and rate limits |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions |
+| `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The release GitHub App, whose token release-please uses so the release PR's checks run without approval |
 
 The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL`, `REDIS_URL` and a read-only token; the app doesn't use them.

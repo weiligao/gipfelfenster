@@ -1,0 +1,38 @@
+name: Preview cleanup
+
+# Deletes the PR's Neon branch (created by ci.yml, preview-database) when the PR is closed,
+# merged or not. Neon's own delete action installs its CLI unpinned at run time, so this
+# calls the Neon API directly.
+on:
+  pull_request:
+    types:
+      - closed
+
+permissions: {}
+
+jobs:
+  delete-branch:
+    name: Delete the PR's Neon branch
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment: Preview
+    concurrency:
+      group: preview-database-${{ github.event.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Delete the branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          BRANCH: preview/pr-${{ github.event.number }}
+        run: |
+          api="https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches"
+          auth="Authorization: Bearer $NEON_API_KEY"
+          id=$(curl -fsS --max-time 30 -H "$auth" "$api" \
+            | jq -r --arg name "$BRANCH" '.branches[] | select(.name == $name) | .id')
+          if [ -z "$id" ]; then
+            echo "No branch $BRANCH (the PR never got a preview database)."
+            exit 0
+          fi
+          curl -fsS --max-time 30 -X DELETE -H "$auth" "$api/$id" > /dev/null
+          echo "Deleted $BRANCH ($id)."
