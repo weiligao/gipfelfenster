@@ -1,0 +1,186 @@
+import "server-only";
+import { sql } from "drizzle-orm";
+import {
+  doublePrecision,
+  geometry,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  serial,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Database schema (Neon Postgres with PostGIS). Change it here, then run
+ * `npm run db:generate` and commit the SQL it writes to `drizzle/` (plain
+ * `drizzle-kit generate` fails: this file imports `server-only`).
+ * Positions are WGS84 points (SRID 4326, x = longitude, y = latitude); cast to
+ * `geography` for distances in metres.
+ */
+
+const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+const position = geometry("position", { type: "point", mode: "xy", srid: 4326 });
+
+/** Public transport stops from the Swiss GTFS feed (`stops.txt`), replaced on each import. */
+export const stops = pgTable(
+  "stops",
+  {
+    /** GTFS `stop_id` of the stop or station. */
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    position: position.notNull(),
+    updatedAt,
+  },
+  (t) => [index("stops_position_idx").using("gist", t.position)],
+);
+
+/**
+ * Raw records, one per document and source. `payload` keeps the document's own facts
+ * and its linked waypoints only: outings, images and every author or user field are
+ * dropped before storing (personal data; outings are CC BY-NC-ND, link only).
+ * The import compares `version` with the source's list to fetch only what changed;
+ * records that leave the list are marked withdrawn, never deleted. Routes that aren't
+ * day tours stay here for later use.
+ */
+export const sourceRecords = pgTable(
+  "source_records",
+  {
+    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    /** Document type at the source, e.g. "route" or "waypoint". */
+    kind: text("kind").notNull(),
+    externalId: text("external_id").notNull(),
+    version: integer("version").notNull(),
+    payload: jsonb("payload").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.source, t.kind, t.externalId] })],
+);
+
+/** Places tours start, end or pass: access points now; huts and summits later. */
+export const nodes = pgTable(
+  "nodes",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind", { enum: ["access-point", "hut", "summit", "car-park"] }).notNull(),
+    name: text("name").notNull(),
+    elevationM: integer("elevation_m"),
+    position: position.notNull(),
+    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    externalId: text("external_id").notNull(),
+    /** Nearest stop within the import's limit (2 km), null if there is none. */
+    stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
+    /** Straight-line distance to that stop. */
+    stopDistanceM: integer("stop_distance_m"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    unique("nodes_source_external_id_key").on(t.source, t.externalId),
+    index("nodes_position_idx").using("gist", t.position),
+  ],
+);
+
+/**
+ * A route segment for one activity. Now only whole day tours from Camptocamp
+ * (`kind` = "day-tour"); approaches and summit routes for hut tours come later.
+ * Values follow `CatalogueTour` in src/lib/catalogue/camptocamp.ts; the source, licence
+ * and as-of time of each value come from `source` and the record's `fetched_at`.
+ */
+export const legs = pgTable(
+  "legs",
+  {
+    id: serial("id").primaryKey(),
+    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    externalId: text("external_id").notNull(),
+    kind: text("kind", { enum: ["day-tour"] }).notNull(),
+    activity: text("activity", { enum: ["skitouring", "snowshoeing"] }).notNull(),
+    title: text("title").notNull(),
+    lang: text("lang").notNull(),
+    url: text("url").notNull(),
+    routeType: text("route_type", { enum: ["round-trip", "traverse"] }).notNull(),
+    ascentM: integer("ascent_m"),
+    descentM: integer("descent_m"),
+    highestPointM: integer("highest_point_m"),
+    /** Horizontal distances (see `horizontalKm`), with how they were obtained. */
+    ascentKm: doublePrecision("ascent_km"),
+    descentKm: doublePrecision("descent_km"),
+    horizontalKmMethod: text("horizontal_km_method", { enum: ["parsed", "calculated"] }),
+    aspects: text("aspects")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Grade as shown (e.g. "WS+", "WT2"), the source's original, and a rank for filtering. */
+    gradeScale: text("grade_scale", { enum: ["sac-ski", "sac-snowshoe"] }),
+    gradeLabel: text("grade_label"),
+    gradeOriginal: text("grade_original"),
+    gradeRank: smallint("grade_rank"),
+    /** Moving time with Munter's default rates, without buffer; null when unknown. */
+    durationMin: integer("duration_min"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    unique("legs_source_external_id_activity_key").on(t.source, t.externalId, t.activity),
+    index("legs_activity_grade_rank_idx").on(t.activity, t.gradeRank),
+  ],
+);
+
+/**
+ * Where a leg can start and end. Round trip: each access point is a possible start,
+ * and the tour ends where it started. Traverse: its ends; travel times are worked out
+ * for both directions.
+ */
+export const legAccessPoints = pgTable(
+  "leg_access_points",
+  {
+    legId: integer("leg_id")
+      .notNull()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    nodeId: integer("node_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_access_points_node_id_idx").on(t.nodeId)],
+);
+
+/** What the UI calls a tour: one or more legs over one or more days. A day tour has one leg. */
+export const itineraries = pgTable("itineraries", {
+  id: serial("id").primaryKey(),
+  activity: text("activity", { enum: ["skitouring", "snowshoeing"] }).notNull(),
+  days: smallint("days").notNull().default(1),
+  createdAt,
+  updatedAt,
+});
+
+export const itineraryLegs = pgTable(
+  "itinerary_legs",
+  {
+    itineraryId: integer("itinerary_id")
+      .notNull()
+      .references(() => itineraries.id, { onDelete: "cascade" }),
+    /** Order of the leg in the itinerary, from 1. */
+    position: smallint("position").notNull(),
+    /** Day of the itinerary, from 1. */
+    day: smallint("day").notNull().default(1),
+    legId: integer("leg_id")
+      .notNull()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    /** The hut where the night after this leg is spent (hut tours, later). */
+    overnightNodeId: integer("overnight_node_id").references(() => nodes.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.itineraryId, t.position] }), index("itinerary_legs_leg_id_idx").on(t.legId)],
+);
+
+/** Small facts about the data, e.g. when the catalogue was last imported. */
+export const meta = pgTable("meta", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt,
+});

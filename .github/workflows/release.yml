@@ -33,12 +33,42 @@ jobs:
         with:
           release-type: node
 
+  migrate:
+    # Applies new migrations to the production database before a release can deploy.
+    # Migrations are backwards compatible (expand, deploy, contract), so the running
+    # version keeps working on the migrated schema.
+    name: Migrate the database (Production)
+    needs: checks
+    runs-on: ubuntu-latest
+    concurrency:
+      group: migrate-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations
+        run: npm run db:migrate
+        env:
+          # The unpooled Neon address (migrations need a direct connection).
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
   deploy:
     name: Deploy to Vercel (Production)
     runs-on: ubuntu-latest
     environment: Production
-    # Only deploy a release whose commit passed the checks on main.
-    needs: [release-please, checks]
+    # Only deploy a release whose commit passed the checks on main and whose
+    # migrations are applied.
+    needs: [release-please, checks, migrate]
     if: needs.release-please.outputs.release_created == 'true'
     steps:
       - name: Checkout

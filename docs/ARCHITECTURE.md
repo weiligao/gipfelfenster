@@ -60,25 +60,39 @@ flowchart LR
   CO --> PG
 ```
 
+## Catalogue import
+
+Weekly and on demand (GitHub Actions):
+
+1. Stops: the Swiss GTFS `stops.txt` replaces `stops`.
+2. Routes: page through Camptocamp's list of Swiss ski and snowshoe routes, which carries each document's `version`. Fetch the full record only for routes that are new or have a higher version than in `source_records`; mark routes that left the list as withdrawn. No watermark is kept: a failed run is caught up by the next one. Camptocamp's change feed isn't used (worldwide, all document types, includes user names).
+3. Editing an access waypoint probably doesn't change the route's version, so access waypoints are compared the same way, and a monthly run fetches everything.
+4. Before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked). `source_records` keeps the route's own facts and its waypoints.
+5. Changed records are mapped (`src/lib/catalogue/camptocamp.ts`), access points get their nearest stop within 2 km, and the run ends with a coverage report ("X of N routes usable", by exclusion reason). `meta` records when the catalogue was last imported.
+
 ## Data model
 
-- `nodes`: stop, hut, summit, access point, car park.
-- `legs`: route segment between two nodes: kind (approach, summit route, crossing, descent, day tour), activity, grade scale and value (original kept), elevation up and down, duration (`Sourced`), highest point, aspects, geometry, source.
+- `nodes`: access point, hut, summit, car park; with the nearest stop within 2 km and its distance.
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, duration, highest point, aspects, source. Geometry comes with the map.
+- `leg_access_points`: where a leg can start and end (see "Start and end").
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg.
 - `itinerary_legs`: day, order, overnight hut.
 - `leg_weather_points`: points along a leg (access point, every 500 m of elevation, summit) with elevation, grid cell and offset from the start of the leg.
-- `stops`, `travel_rows` (origin, date or day type, direction, version → bytea), `sources`, `source_records` (raw records per source), `leg_links` (from merging sources), `meta`.
+- `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
+- Later: `travel_rows` (origin, date or day type, direction, version → bytea), `leg_links` (from merging sources).
+
+Values are stored as plain columns; queries put them together as `Sourced` values, with the source and licence from `source` and the as-of time from the record's fetch time.
 
 When more route sources arrive, they are matched at leg level: summits and huts first, then routes by start distance, line overlap, elevation, name and grade. IDs stay stable, manual decisions persist, and when sources disagree both values are shown.
 
 ## Migrations
 
-- The schema lives in `src/server/db/schema.ts`. `drizzle-kit generate` writes versioned SQL to `drizzle/`; review it and commit it with the schema change.
-- The first migration enables PostGIS and pg_trgm.
-- Migrations run only in a GitHub Actions workflow on `main` (`drizzle-kit migrate`), never from the Vercel build, never with `drizzle-kit push` against production.
-- Previews use a Neon branch per preview deployment (Neon–Vercel integration), so migrations are tried there first.
+- The schema lives in `src/server/db/schema.ts`. `npm run db:generate` writes versioned SQL to `drizzle/`; review it and commit it with the schema change. (The script sets the `react-server` condition, because the schema imports `server-only`.)
+- The first migration enables PostGIS and pg_trgm. drizzle-kit 0.31 drops the SRID of PostGIS columns, so migrations that add one set `geometry(Point, 4326)` by hand; CI checks it.
+- CI (`migrations` job) checks that the committed migrations match the schema and applies them all from scratch to a `postgis/postgis` service container.
+- Production is migrated by `release.yml` on every push to `main` after the checks pass (`npm run db:migrate` with the `DATABASE_URL` secret, the unpooled Neon address), and a release deploys only after that. Never from the Vercel build, never with `drizzle-kit push`.
+- Each preview deployment gets its own Neon branch (Neon–Vercel integration), a copy of production. A PR's new migrations aren't applied to it yet; that comes with the first page that reads the database.
 - Breaking changes in two steps: expand, deploy, contract.
-- CI applies all migrations from scratch to a `postgis/postgis` service container and runs the SQL integration tests against it.
 - The Python pipelines write data only; they never change the schema.
 
 ## Source links
