@@ -14,6 +14,10 @@ const SITE_OPEN_GRAPH = {
   siteName: "Gipfelfenster",
 } satisfies Metadata["openGraph"];
 
+/** The site-wide link preview image (public/og-image.png, npm run generate-og-image). */
+const SITE_IMAGE = "/og-image.png";
+const SITE_IMAGES = [{ url: SITE_IMAGE, width: 1200, height: 630, alt: "Gipfelfenster" }];
+
 interface PageMetadataInput {
   /** Path of the page, e.g. "/privacy". Resolved against metadataBase. */
   path: string;
@@ -33,7 +37,7 @@ export function pageMetadata({ path, title, description, noindex = false }: Page
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { ...SITE_OPEN_GRAPH, url: path, title, description },
+    openGraph: { ...SITE_OPEN_GRAPH, images: SITE_IMAGES, url: path, title, description },
     ...(noindex ? { robots: { index: false } } : {}),
   };
 }
@@ -49,7 +53,13 @@ export function siteMetadata(): Metadata {
     alternates: { canonical: "/" },
     title: { default: m.title, template: "%s — Gipfelfenster" },
     description: m.description,
-    openGraph: { ...SITE_OPEN_GRAPH, url: "/", title: m.title, description: m.description },
+    openGraph: { ...SITE_OPEN_GRAPH, images: SITE_IMAGES, url: "/", title: m.title, description: m.description },
+    twitter: {
+      card: "summary_large_image",
+      title: m.title,
+      description: m.description,
+      images: [SITE_IMAGE],
+    },
     robots: { index: true, follow: true },
     // Google Search Console, HTML tag method (the same account as UtoTouren).
     verification: { google: "0xh-tgjalWjkz4wb8gMfLw-ANaYUs5C--K7yptojHNw" },
@@ -69,6 +79,7 @@ export function siteJsonLd() {
     operatingSystem: "Any",
     inLanguage: m.intlLocale,
     isAccessibleForFree: true,
+    author: { "@type": "Person", name: "Wei Li Gao", url: "https://github.com/weiligao" },
     offers: { "@type": "Offer", price: "0", priceCurrency: "CHF" },
   };
 }
