@@ -26,7 +26,7 @@ If every answer is "no", say so and stop.
 
 ## 3. Privacy page
 
-Once a privacy page exists (required before going public), update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted.
+The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted.
 
 ## 4. Report
 

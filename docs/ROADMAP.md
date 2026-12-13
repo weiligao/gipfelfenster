@@ -62,5 +62,5 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 - **Climbing:** alpine and rock climbing with their grades and weather (dry rock, thunderstorms, temperature on the face).
 - **Hut tours:** two-day tours (approach + summit route), later hut to hut and longer; hut availability only with SAC.
 - **More sources, merged:** swisstopo/SAC ski routes, OSM; matched at leg level.
-- **Going public:** precomputed travel times for all stations by day type, privacy page, stricter rate limits, licence check.
+- **Going public:** precomputed travel times for all stations by day type, stricter rate limits, licence check.
 - **Later:** car travel, MCP endpoint, accounts and a weekly e-mail, a reduction method for avalanche risk, SAC Tourenportal data (partnership).

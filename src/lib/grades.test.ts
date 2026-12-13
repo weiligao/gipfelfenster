@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { skiGrade, snowshoeGrade } from "./grades";
+import { gradeGroups, skiGrade, snowshoeGrade } from "./grades";
 
 describe("skiGrade", () => {
   it.each([
@@ -38,5 +38,32 @@ describe("snowshoeGrade", () => {
 
   it.each(["", "R0", "R6", "WT2"])("returns null for %j", (original) => {
     expect(snowshoeGrade(original)).toBeNull();
+  });
+});
+
+describe("gradeGroups", () => {
+  it("groups each SAC ski grade with its - and + steps", () => {
+    const groups = gradeGroups("sac-ski");
+    expect(groups.map((group) => group.label)).toEqual(["L", "WS", "ZS", "S", "SS", "AS", "EX"]);
+    const ws = groups.find((group) => group.label === "WS");
+    expect(ws?.ranks).toEqual(["PD-", "PD", "PD+"].map((original) => skiGrade(original)?.rank));
+    expect(groups.at(-1)?.ranks).toEqual([skiGrade("ED4")?.rank]);
+  });
+
+  it("covers every ski rank once", () => {
+    const ranks = gradeGroups("sac-ski").flatMap((group) => group.ranks);
+    expect(new Set(ranks).size).toBe(ranks.length);
+    for (const original of ["F-", "F", "AD+", "TD-", "ED", "ED+", "ED7"]) {
+      expect(ranks).toContain(skiGrade(original)?.rank);
+    }
+  });
+
+  it("lists WT1 to WT5 for snowshoe tours", () => {
+    expect(gradeGroups("sac-snowshoe")).toEqual(
+      ["R1", "R2", "R3", "R4", "R5"].map((original) => {
+        const grade = snowshoeGrade(original);
+        return { label: grade?.label, ranks: [grade?.rank] };
+      }),
+    );
   });
 });

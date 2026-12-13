@@ -1,16 +1,90 @@
 @import "tailwindcss";
 
-/* Brand colours, shared with scripts/brand.mjs (icons). */
+/*
+ * Colour tokens, the same scheme as UtoTouren: cool paper, green-black ink ("rock"),
+ * glacier blue for everything interactive. "night" and "sun" are the logo's colours;
+ * night is also the always-dark header band.
+ *
+ * Dark mode: every colour is light-dark(light, dark), resolved by the active
+ * color-scheme (see :root below), so components need no dark: classes. The rock and
+ * glacier scales flip in dark mode (50 is the page background, 900 the strongest text,
+ * in both), so their roles stay the same. Colours that must not flip have their own
+ * tokens: surface (panels; white in light mode), accent (fills under white text),
+ * night and night-muted (the header band).
+ *
+ * Text pairs are checked for WCAG AA in both modes: rock-500 and stronger pass on
+ * rock-100 and surface, glacier-600 and stronger pass on surface and glacier-100.
+ */
 @theme {
+  --color-rock-50: light-dark(#f5f7f6, #101614);
+  --color-rock-100: light-dark(#ecf0ee, #222b29);
+  --color-rock-200: light-dark(#dde3e0, #2c3633);
+  --color-rock-300: light-dark(#c5cdc9, #3b4643);
+  --color-rock-400: light-dark(#929c98, #6b7672);
+  --color-rock-500: light-dark(#5f6a66, #9ba6a2);
+  --color-rock-600: light-dark(#4f5a56, #b0b9b5);
+  --color-rock-700: light-dark(#3a4441, #c8d0cc);
+  --color-rock-800: light-dark(#252e2b, #dde3e0);
+  --color-rock-900: light-dark(#18211f, #eef2f0);
+
+  --color-glacier-50: light-dark(#eef4f8, #16293a);
+  --color-glacier-100: light-dark(#dae7f0, #1b3348);
+  --color-glacier-200: light-dark(#b5cfe1, #234462);
+  --color-glacier-300: light-dark(#86b0cc, #2f5a80);
+  --color-glacier-400: light-dark(#4f88b0, #4f88b0);
+  --color-glacier-500: light-dark(#2f6e9a, #6fa2c8);
+  --color-glacier-600: light-dark(#1e5a84, #8dbbe0);
+  --color-glacier-700: light-dark(#174a6e, #a9cdea);
+  --color-glacier-800: light-dark(#133c59, #c4ddf1);
+  --color-glacier-900: light-dark(#0f2e44, #e2eef8);
+
+  /* Panels, menus, inputs: white in light mode, a step above the page in dark mode. */
+  --color-surface: light-dark(#ffffff, #18201e);
+  /* Fills that carry white text (active chip, buttons): never flipped. */
+  --color-accent: light-dark(#1e5a84, #2a6a99);
+  --color-accent-strong: light-dark(#174a6e, #1e5a84);
+
+  /* Logo colours, shared with scripts/brand.mjs (icons). Night is the header band. */
   --color-night: #15233a;
+  --color-night-muted: #c3ccd9;
   --color-sun: #f5a524;
 }
 
+/*
+ * Which scheme light-dark() resolves to: the system's, unless the visitor picked one
+ * in the footer (data-theme on <html>, restored before the first paint by the script
+ * in layout.tsx). color-scheme also themes scrollbars and native form controls.
+ */
 :root {
   color-scheme: light dark;
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 
-body {
-  background-color: light-dark(#f7f8f7, #111614);
-  color: light-dark(#1b2420, #e4e9e6);
+@layer base {
+  body {
+    background-color: var(--color-rock-50);
+    color: var(--color-rock-900);
+  }
+
+  /* Baseline keyboard focus for every control; components may refine it with utilities. */
+  :focus-visible {
+    outline: 2px solid var(--color-glacier-600);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

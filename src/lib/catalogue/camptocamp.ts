@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_MUNTER_RATES, munterMinutes } from "../duration";
+import { munterMinutes } from "../duration";
 import { distanceKm, webMercatorToLonLat, type LonLat } from "../geo";
 import { skiGrade, snowshoeGrade, type Grade } from "../grades";
 import type { Sourced } from "../sourced";
@@ -31,7 +31,7 @@ export type ExclusionReason =
  * traverse: ends elsewhere. Camptocamp doesn't say which access point is the start, so
  * the travel-time step tries both directions.
  */
-type RouteType = "round-trip" | "traverse";
+export type RouteType = "round-trip" | "traverse";
 
 /** Horizontal distance up to the top and down to the end, in kilometres. */
 interface HorizontalKm {
@@ -79,7 +79,7 @@ export interface CatalogueTour {
 
 export type RouteMapping = { ok: true; tours: CatalogueTour[] } | { ok: false; reason: ExclusionReason };
 
-const CAMPTOCAMP_LICENCE = { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" };
+export const CAMPTOCAMP_LICENCE = { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" };
 
 /** A GeoJSON point as Camptocamp sends it: a JSON string in EPSG:3857. */
 const pointSchema = z
@@ -180,7 +180,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
               ascentKm: horizontal?.value.ascent ?? 0,
               descentKm: horizontal?.value.descent ?? 0,
             },
-            DEFAULT_MUNTER_RATES[activity],
+            activity,
           );
     return {
       routeId: route.document_id,

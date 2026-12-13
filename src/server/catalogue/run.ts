@@ -5,16 +5,8 @@ import { parseStops } from "@/lib/catalogue/gtfs-stops";
 import { planFetch } from "@/lib/catalogue/plan";
 import { trimRoute } from "@/lib/catalogue/trim";
 import type { CamptocampClient } from "./camptocamp-client";
-import {
-  activeRoutes,
-  replaceStops,
-  routeVersions,
-  saveRoute,
-  setMeta,
-  withdrawRoutes,
-  writeDayTours,
-  type Db,
-} from "./store";
+import { activeRoutes, replaceStops, routeVersions, saveRoute, setMeta, withdrawRoutes, writeDayTours } from "./store";
+import type { Db } from "@/server/db/query";
 
 /**
  * The catalogue import (see docs/ARCHITECTURE.md, "Catalogue import"): stops from the GTFS

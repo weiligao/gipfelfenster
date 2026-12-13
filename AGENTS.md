@@ -20,7 +20,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/DATA-
 | Tests | `npm test` (one file: `npx vitest run path/to/file.test.ts`) |
 | Tests with coverage | `npm run test:coverage` (floors for `src/lib` and `src/server` in `vitest.config.ts`) |
 | Production build | `npm run build` |
-| Browser tests | `npm run test:e2e` (first run `npx playwright install chromium`) |
+| Browser tests | `npm run test:e2e` (first run `npx playwright install chromium`; needs a local PostGIS loaded with `npm run e2e:db`, see CONTRIBUTING.md) |
 | New migration | `npm run db:generate` (after changing `src/server/db/schema.ts`) |
 
 Before saying a change is done, run lint, typecheck and tests; also the build when you touched pages, routes, config or data loading, and the browser tests when you touched UI.
@@ -70,3 +70,11 @@ Keep code simple: handle what can happen in production. Don't add code or tests 
 - Commits must be signed. Never force-push to shared branches.
 - Keep PRs to one logical change; describe how it was checked.
 - Actions are locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -46,6 +46,8 @@ flowchart LR
 2. Travel time from the home station's rows: arrival at the start stop, last usable return.
 3. Timeline per tour: the time at each weather point.
 4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
+
+Until travel times and weather arrive, there is no `/api/search`: the search lives in the URL (`src/lib/tour-search.ts`) and the server renders the matching tours from Postgres (`src/server/catalogue/tours.ts`) into the home page (`src/app/page.tsx`). The filters (`src/app/components/Filters.tsx`: activity, grade chips, from–to sliders for duration and ascent, buffer) update the URL as they change; without JavaScript they are a plain GET form. Nothing about the user is stored. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 5. Response: green and amber tours (ranked), plus the count of hidden ones and why.
 
 ## Background jobs
@@ -119,7 +121,7 @@ Planned; each comes with its increment.
 
 | Endpoint | Access | What it does | Increment |
 |---|---|---|---|
-| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with timeline, criteria and sources | 1, extended in 2–4 |
+| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with timeline, criteria and sources | 2, extended in 3–4 |
 | `GET /api/connection` | Public, rate-limited | Live connection for one tour (OJP) | 2 |
 | `GET /api/cron/conditions` | Vercel Cron secret | Fetches new Camptocamp outings | 5 |
 
@@ -162,9 +164,9 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 Camptocamp gives no duration in hours, so durations are calculated (`src/lib/duration.ts`) and labelled as such, with Werner Munter's time formula as taught by the SAC (*Bergsport Winter*):
 
 - 1 km of horizontal distance and 100 m of ascent or descent are one unit each. Ascent and descent are each their units divided by a rate in units per hour, then added.
-- Default rates: ski tours 4 up, 10 down (usual descent range 8–10); snowshoe tours 3 up, 5 down (usual descent range 4–5). The rates are meant to be adjusted to one's pace, so they can become user settings like the buffer; the import stores ascent, descent and horizontal distances so durations can be recalculated with other rates.
+- Rates, fixed for everyone: ski tours 4 up, 10 down (usual descent range 8–10); snowshoe tours 3 up, 5 down (usual descent range 4–5). The user adjusts for their pace with the buffer (0–50 %, in steps of 10). The import stores ascent, descent and horizontal distances, so durations can be recalculated if the rates change.
 - Horizontal distance: Camptocamp's `route_length`, split evenly between ascent and descent; otherwise the straight line from the access point to the route's highest waypoint (summit or hut) and on to the end, a lower bound. Without either, only the elevation counts.
-- The result is moving time without breaks. For the "fits the day" check, the user's buffer is added (set in "My limits", default 20 %) to cover breaks, transitions and conditions.
+- The result is moving time without breaks. For the "fits the day" check, the user's buffer is added (chosen in the search form, default 20 %) to cover breaks, transitions and conditions, and the result is rounded up to the next half hour, the precision the formula deserves. The filter uses the same rounded value.
 - A route without an ascent has an unknown duration; the duration filter lets the user include or hide those tours.
 - Stated durations from better sources take precedence when they come.
 

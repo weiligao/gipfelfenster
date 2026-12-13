@@ -9,7 +9,7 @@
  *   as WT1 … WT5 (R1 = WT1 and so on; WT6 doesn't occur).
  */
 
-type GradeScale = "sac-ski" | "sac-snowshoe";
+export type GradeScale = "sac-ski" | "sac-snowshoe";
 
 export interface Grade {
   scale: GradeScale;
@@ -63,4 +63,22 @@ export function snowshoeGrade(original: string): Grade | null {
   }
   const level = Number(match[1]);
   return { scale: "sac-snowshoe", label: `WT${level}`, original, rank: level };
+}
+
+/** A main grade with its "-" and "+" steps, for the grade chips, e.g. WS = WS-, WS, WS+. */
+export interface GradeGroup {
+  label: string;
+  ranks: number[];
+}
+
+/** The main grades of a scale, easiest first. */
+export function gradeGroups(scale: GradeScale): GradeGroup[] {
+  if (scale === "sac-snowshoe") {
+    return [1, 2, 3, 4, 5].map((level) => ({ label: `WT${level}`, ranks: [level] }));
+  }
+  const steps = ALPINE_TO_SAC.map(([, sac], index) => ({
+    label: sac,
+    ranks: [0, 1, 2].map((offset) => index * RANKS_PER_STEP + offset),
+  }));
+  return [...steps, { label: "EX", ranks: [EXTREME_RANK] }];
 }
