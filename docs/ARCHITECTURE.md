@@ -127,7 +127,7 @@ Planned; each comes with its increment.
 
 ## Environment variables
 
-Values live in Vercel and GitHub (and locally in `.env.local`), never in the repo; `.env.example` lists the names.
+Values live in Vercel and GitHub, never in the repo. Local development needs none (`npm run dev:sample`, see CONTRIBUTING.md).
 
 | Variable | Where | Description |
 |---|---|---|
