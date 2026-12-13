@@ -10,11 +10,11 @@ import type { Sourced } from "../sourced";
  * used say why, so the import can report its coverage.
  */
 
-type TourActivity = "skitouring" | "snowshoeing";
+export type TourActivity = "skitouring" | "snowshoeing";
 
 const TOUR_ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
-type ExclusionReason =
+export type ExclusionReason =
   /** The record doesn't have the expected shape. */
   | "invalid"
   /** Neither a ski nor a snowshoe tour. */

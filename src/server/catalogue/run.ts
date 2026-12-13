@@ -1,0 +1,120 @@
+import "server-only";
+import { mapRoute } from "@/lib/catalogue/camptocamp";
+import type { Coverage } from "@/lib/catalogue/day-tours";
+import { parseStops } from "@/lib/catalogue/gtfs-stops";
+import { planFetch } from "@/lib/catalogue/plan";
+import { trimRoute } from "@/lib/catalogue/trim";
+import type { CamptocampClient } from "./camptocamp-client";
+import {
+  activeRoutes,
+  replaceStops,
+  routeVersions,
+  saveRoute,
+  setMeta,
+  withdrawRoutes,
+  writeDayTours,
+  type Db,
+} from "./store";
+
+/**
+ * The catalogue import (see docs/ARCHITECTURE.md, "Catalogue import"): stops from the GTFS
+ * feed, new and changed Camptocamp routes, then the day tours rebuilt from all stored routes.
+ */
+
+/** Stop fetching when this many routes in a row fail: Camptocamp is probably down. */
+const MAX_FAILURES_IN_A_ROW = 20;
+
+export interface ImportOptions {
+  db: Db;
+  client: CamptocampClient;
+  /** Contents of the GTFS feed's `stops.txt`. */
+  stopsCsv: string;
+  /** Fetch every listed route, not only new and changed ones. */
+  full: boolean;
+  now?: () => Date;
+  log?: (line: string) => void;
+}
+
+export interface ImportResult {
+  importedAt: string;
+  full: boolean;
+  stops: number;
+  listed: number;
+  fetched: number;
+  /** Routes that couldn't be fetched; the next run tries them again. */
+  failed: number[];
+  withdrawn: number;
+  coverage: Coverage;
+}
+
+export async function runCatalogueImport({
+  db,
+  client,
+  stopsCsv,
+  full,
+  now = () => new Date(),
+  log = () => {},
+}: ImportOptions): Promise<ImportResult> {
+  const startedAt = now();
+
+  const stops = parseStops(stopsCsv);
+  await replaceStops(db, stops, startedAt);
+  log(`Stops: ${stops.length}`);
+
+  const listed = new Map<number, number>();
+  for (const activity of ["skitouring", "snowshoeing"] as const) {
+    for (const [id, version] of await client.listRoutes(activity)) {
+      listed.set(id, Math.max(version, listed.get(id) ?? 0));
+    }
+  }
+  const plan = planFetch(listed, await routeVersions(db), full);
+  log(`Routes listed: ${listed.size}; to fetch: ${plan.fetch.length}; no longer listed: ${plan.withdraw.length}`);
+
+  const failed: number[] = [];
+  const gone: number[] = [];
+  let failuresInARow = 0;
+  for (const [i, id] of plan.fetch.entries()) {
+    try {
+      const raw = await client.getRoute(id);
+      if (raw === null) {
+        gone.push(id);
+      } else {
+        const payload = trimRoute(raw);
+        const version = typeof payload?.version === "number" ? payload.version : (listed.get(id) ?? 0);
+        await saveRoute(db, { id, version, payload, fetchedAt: now() });
+      }
+      failuresInARow = 0;
+    } catch (err) {
+      failed.push(id);
+      failuresInARow++;
+      log(`Route ${id}: ${err instanceof Error ? err.message : String(err)}`);
+      if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
+        throw new Error(`${failuresInARow} routes in a row failed; stopping. Fetched routes are saved.`);
+      }
+    }
+    if ((i + 1) % 100 === 0) {
+      log(`Fetched ${i + 1} of ${plan.fetch.length}`);
+    }
+  }
+  await withdrawRoutes(db, [...plan.withdraw, ...gone], startedAt);
+
+  const records = await activeRoutes(db);
+  const coverage = await writeDayTours(
+    db,
+    records.map((record) => mapRoute(record.payload, record.fetchedAt.toISOString())),
+    startedAt,
+  );
+
+  const result: ImportResult = {
+    importedAt: startedAt.toISOString(),
+    full,
+    stops: stops.length,
+    listed: listed.size,
+    fetched: plan.fetch.length - failed.length - gone.length,
+    failed,
+    withdrawn: plan.withdraw.length + gone.length,
+    coverage,
+  };
+  await setMeta(db, "catalogue", result, startedAt);
+  return result;
+}
