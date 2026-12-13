@@ -1,0 +1,99 @@
+{
+  "document_id": 157754,
+  "activities": ["skitouring"],
+  "durations": ["1"],
+  "elevation_max": 2928,
+  "elevation_min": 1436,
+  "height_diff_up": 1100,
+  "height_diff_down": 1980,
+  "route_length": null,
+  "orientations": ["NE"],
+  "route_types": ["traverse"],
+  "labande_global_rating": "PD+",
+  "snowshoe_rating": null,
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [963012.7195197053, 5883352.892250821]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée Maighels - Andermatt via Badus et Martschalstock",
+      "title_prefix": "Six Madun / Badus"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 39570,
+        "waypoint_type": "summit",
+        "elevation": 2743,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [963715.6522929805, 5883807.291714461]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Martschalstock"
+          }
+        ]
+      },
+      {
+        "document_id": 39828,
+        "waypoint_type": "summit",
+        "elevation": 2928,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [964446.3534305476, 5880680.621852467]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Six Madun / Badus"
+          }
+        ]
+      },
+      {
+        "document_id": 108245,
+        "waypoint_type": "access",
+        "elevation": 2043,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [965151.1171267622, 5886855.112390948]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Oberalppass"
+          }
+        ]
+      },
+      {
+        "document_id": 108247,
+        "waypoint_type": "access",
+        "elevation": 1436,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [956618.4781574571, 5883018.345651058]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Andermatt"
+          }
+        ]
+      },
+      {
+        "document_id": 120527,
+        "waypoint_type": "hut",
+        "elevation": 2314,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [967376.393747718, 5881129.930019753]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Maighels Camona da  CAS"
+          }
+        ]
+      }
+    ]
+  }
+}

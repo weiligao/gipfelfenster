@@ -1,0 +1,57 @@
+{
+  "document_id": 48889,
+  "activities": ["skitouring"],
+  "durations": ["1"],
+  "elevation_max": 2615,
+  "elevation_min": 1460,
+  "height_diff_up": 1250,
+  "height_diff_down": 1250,
+  "route_length": null,
+  "orientations": ["W"],
+  "route_types": ["return_same_way"],
+  "labande_global_rating": "PD+",
+  "snowshoe_rating": null,
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [835465.858443686, 5863312.607784698]}"
+  },
+  "locales": [
+    {
+      "lang": "de",
+      "title": "Von Färmel durch das Rügge Tälti",
+      "title_prefix": "Landvogtehore / Klein Gsür"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 37248,
+        "waypoint_type": "summit",
+        "elevation": 2615,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [837663.0268932187, 5863192.659977911]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Landvogtehore / Klein Gsür"
+          }
+        ]
+      },
+      {
+        "document_id": 133654,
+        "waypoint_type": "access",
+        "elevation": 1650,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [833268.6899941535, 5863432.555591484]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Gruebe (Färmeltal)"
+          }
+        ]
+      }
+    ]
+  }
+}

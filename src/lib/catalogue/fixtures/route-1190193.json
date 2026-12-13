@@ -1,0 +1,57 @@
+{
+  "document_id": 1190193,
+  "activities": ["skitouring", "snowshoeing"],
+  "durations": ["1"],
+  "elevation_max": 2131,
+  "elevation_min": 1240,
+  "height_diff_up": 900,
+  "height_diff_down": 900,
+  "route_length": null,
+  "orientations": ["NW", "W"],
+  "route_types": ["return_same_way"],
+  "labande_global_rating": "F",
+  "snowshoe_rating": "R2",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [820569.5250792368, 5846196.769976533]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": " par Uf der Flue, Blatti",
+      "title_prefix": "Fürflue"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 108669,
+        "waypoint_type": "access",
+        "elevation": 1241,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [815129.1789693894, 5848646.643294175]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Lauenen"
+          }
+        ]
+      },
+      {
+        "document_id": 1190198,
+        "waypoint_type": "summit",
+        "elevation": 2131,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [821852.5205603043, 5845727.5607440425]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Fürflue"
+          }
+        ]
+      }
+    ]
+  }
+}

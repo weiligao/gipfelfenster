@@ -1,0 +1,43 @@
+{
+  "document_id": 1717732,
+  "activities": ["snowshoeing"],
+  "durations": ["1"],
+  "elevation_max": 1572,
+  "elevation_min": 1103,
+  "height_diff_up": 600,
+  "height_diff_down": 600,
+  "route_length": 10000,
+  "orientations": ["N", "NW"],
+  "route_types": ["return_same_way"],
+  "labande_global_rating": null,
+  "snowshoe_rating": "R2",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [785708.996026, 5868610.752521]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "De Moléson-sur-Gruyères",
+      "title_prefix": "Vanil Blanc (Villars-sous-Mont)"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 873587,
+        "waypoint_type": "summit",
+        "elevation": 1573,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [785708.9960255992, 5868610.752521385]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Vanil Blanc (Villars-sous-Mont)"
+          }
+        ]
+      }
+    ]
+  }
+}
