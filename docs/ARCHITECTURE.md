@@ -131,7 +131,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 | Variable | Where | Description |
 |---|---|---|
-| `HOME_STATIONS` | Vercel and `.env.local`, set by hand (needed from increment 2) | Home stations as stop IDs, comma-separated. Personal data: never log or commit it |
+| `HOME_STATIONS` | Not set anywhere; nothing reads it yet. Increment 2 computes travel from a fixed public origin instead | Home stations as stop IDs, comma-separated. Personal data: never log or commit it |
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis for the cache and rate limits |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions |

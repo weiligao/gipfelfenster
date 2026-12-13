@@ -2,8 +2,8 @@ import "server-only";
 
 /**
  * Server configuration from environment variables. Values never live in the repo
- * (it is public): set them in Vercel and GitHub, and locally in `.env.local`.
- * `.env.example` lists the names.
+ * (it is public): set them in Vercel and GitHub. The environment variables table in
+ * docs/ARCHITECTURE.md lists the names.
  */
 
 /**
