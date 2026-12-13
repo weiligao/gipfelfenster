@@ -35,7 +35,6 @@ describe("searchTours", () => {
   it("lists the tours of an activity with their sourced values", async () => {
     const results = await search({ activity: "skitouring" });
     expect(results.total).toBe(4);
-    expect(results.catalogueAsOf).toBe(NOW.toISOString());
     const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
     expect(gruebe).toMatchObject({
       activity: "skitouring",

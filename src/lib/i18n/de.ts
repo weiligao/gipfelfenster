@@ -69,8 +69,6 @@ export const de = {
     shownLong: "{shown} von {total} Touren angezeigt",
     shownShort: "{shown} / {total} Touren",
     none: "Keine Tour passt zu diesen Filtern.",
-    catalogueAsOf: "Katalog vom {date}",
-    catalogueMissing: "Der Tourenkatalog ist noch nicht importiert.",
     showMore: "Mehr anzeigen",
     refine: "{shown} von {total} Touren angezeigt. Grenze die Suche mit den Filtern ein, um weitere zu sehen.",
   },

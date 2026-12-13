@@ -16,7 +16,6 @@ test("home page shows the name and the safety note", async ({ page }) => {
 test("lists ski tours with a link to Camptocamp", async ({ page }) => {
   await page.goto("/");
   await count(page, 4, 4);
-  await expect(page.getByText("Katalog vom 14.12.2026")).toBeVisible();
   const row = page.getByRole("row", { name: /Rügge Tälti/ });
   await expect(row).toContainText("WS+");
   await expect(row).not.toContainText("PD+");

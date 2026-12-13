@@ -1,5 +1,4 @@
-import { formatDate } from "@/lib/format";
-import { fill, getMessages } from "@/lib/i18n";
+import { getMessages } from "@/lib/i18n";
 import { parseTourSearch } from "@/lib/tour-search";
 import { searchTours } from "@/server/catalogue/tours";
 import { appDb } from "@/server/db/client";
@@ -42,28 +41,19 @@ export default async function HomePage({
             : {messages.disclaimer.text}
           </div>
         </aside>
-        <div>
-          <section aria-labelledby="results-title" className="rounded-lg border border-rock-200 bg-surface">
-            <SearchShell
-              filters={
-                <Filters
-                  search={search}
-                  counts={{ shown: results.total, total: results.available }}
-                  messages={messages}
-                />
-              }
-            >
-              <TourTable results={results} search={search} messages={messages} />
-            </SearchShell>
-          </section>
-          <p className="mt-2 text-right text-xs text-rock-500">
-            {results.catalogueAsOf
-              ? fill(messages.results.catalogueAsOf, {
-                  date: formatDate(results.catalogueAsOf, messages.intlLocale),
-                })
-              : messages.results.catalogueMissing}
-          </p>
-        </div>
+        <section aria-labelledby="results-title" className="rounded-lg border border-rock-200 bg-surface">
+          <SearchShell
+            filters={
+              <Filters
+                search={search}
+                counts={{ shown: results.total, total: results.available }}
+                messages={messages}
+              />
+            }
+          >
+            <TourTable results={results} search={search} messages={messages} />
+          </SearchShell>
+        </section>
       </main>
     </>
   );

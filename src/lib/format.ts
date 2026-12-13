@@ -14,8 +14,3 @@ export function formatMetres(metres: number, locale: string): string {
 export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
 }
-
-/** "13.12.2026" in de-CH, in Swiss time. */
-export function formatDate(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Europe/Zurich" }).format(new Date(iso));
-}

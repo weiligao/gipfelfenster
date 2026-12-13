@@ -142,15 +142,10 @@ export async function searchTours(db: Db, search: TourSearch): Promise<TourResul
     ORDER BY l.title, l.id
     LIMIT ${page * PAGE_SIZE}`,
   );
-  const [catalogue] = await queryRows<{ imported_at: string }>(
-    db,
-    sql`SELECT value->>'importedAt' AS imported_at FROM meta WHERE key = 'catalogue'`,
-  );
   return {
     total,
     available: count?.available ?? 0,
     page,
     tours: rows.map((row) => toSummary(row, search.bufferPercent)),
-    catalogueAsOf: catalogue?.imported_at ?? null,
   };
 }

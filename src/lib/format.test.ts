@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDuration, formatMetres, formatNumber } from "./format";
+import { formatDuration, formatMetres, formatNumber } from "./format";
 
 describe("formatDuration", () => {
   it.each([
@@ -24,11 +24,5 @@ describe("formatNumber", () => {
     expect(formatNumber(1250, "de-CH")).toMatch(/^1['’]250$/);
     expect(formatNumber(270, "de-CH")).toBe("270");
     expect(formatNumber(4.5, "de-CH")).toBe("4.5");
-  });
-});
-
-describe("formatDate", () => {
-  it("shows the date in Swiss time", () => {
-    expect(formatDate("2026-12-13T23:30:00Z", "de-CH")).toBe("14.12.2026");
   });
 });

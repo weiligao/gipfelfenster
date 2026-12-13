@@ -33,6 +33,4 @@ export interface TourResults {
   /** Pages shown: the number asked for, or fewer if that's all the results have. */
   page: number;
   tours: TourSummary[];
-  /** When the catalogue was last imported; null before the first import. */
-  catalogueAsOf: string | null;
 }
