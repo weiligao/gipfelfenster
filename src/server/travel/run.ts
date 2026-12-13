@@ -53,6 +53,11 @@ export async function runTravelTimes({
   const { feed, stopIndex, changeMinutes, footpaths } = await loadFeed(feedDir, dates);
   log(`Feed: ${feed.tripDays.length} trips, ${feed.callStop.length} stop times, ${footpaths.length} walks`);
 
+  // A feed that doesn't cover the dates (e.g. next year's before the timetable change)
+  // would replace good travel times with empty ones: fail instead, keeping the old version.
+  if (feed.tripDays.length === 0) {
+    throw new Error(`No trips run on ${firstDate} or the following days: wrong feed?`);
+  }
   const trailheads = (await trailheadStops(db)).flatMap((id) => stopIndex.get(id) ?? []);
   const rows: TravelRowRecord[] = [];
   const reached: TravelResult["reached"] = [];
@@ -77,6 +82,9 @@ export async function runTravelTimes({
         { origin: origin.id, serviceDate, direction: "back", data: encodeTravelRow(toRow(back, feed.stops)) },
       );
       if (day === 1) {
+        if (trailheads.length > 0 && (out.size === 0 || back.size === 0)) {
+          throw new Error(`From ${origin.name}, no trailhead is reachable on ${serviceDate}: wrong feed?`);
+        }
         reached.push({ origin: origin.id, out: out.size, back: back.size });
       }
     }

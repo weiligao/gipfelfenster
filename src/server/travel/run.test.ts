@@ -206,6 +206,19 @@ describe("runTravelTimes", () => {
     expect(versions).toEqual([{ version: 2 }]);
   });
 
+  it("fails without saving when the feed doesn't cover the dates", async () => {
+    // Next year's feed before the timetable change: no service on any of the dates.
+    await expect(runTravelTimes({ ...options("2027-01-18T02:30:00Z"), firstDate: "2028-01-15" })).rejects.toThrow(
+      "No trips run on 2028-01-15",
+    );
+    // Trips run, but none reaches a trailhead from the origin.
+    const noTrains = { ...FEED, "stop_times.txt": FEED["stop_times.txt"].filter((line) => !/"(out|back)"/.test(line)) };
+    await expect(runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: feedDir(noTrains) })).rejects.toThrow(
+      "From Zürich HB, no trailhead is reachable on 2027-01-16",
+    );
+    expect((await travelMeta(db))?.version).toBe(2);
+  });
+
   it("fails when an origin isn't in the feed", async () => {
     await expect(
       runTravelTimes({ ...options("2027-01-18T02:30:00Z"), origins: [{ id: "8500001", name: "Nowhere" }] }),

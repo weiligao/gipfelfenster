@@ -34,16 +34,21 @@ jobs:
         run: npm ci
 
       - name: Download the GTFS feed
-        # Published per timetable year; next year's appears in autumn. During the change
-        # of timetable in December both cover the next 14 days only together; this year's
-        # feed is used until next year's exists.
+        # Published per timetable year. Next year's appears in autumn but runs only from the
+        # December timetable change, so it's used once its feed_start_date has come; until
+        # then, this year's. In the days before the change, dates after it get no journeys.
         run: |
-          year=$(date -u +%Y)
+          today=$(TZ=Europe/Zurich date +%Y%m%d)
+          year=$(TZ=Europe/Zurich date +%Y)
           for y in $((year + 1)) $year; do
             if curl -fsSL --retry 3 -o "$RUNNER_TEMP/feed.zip" \
               "https://data.opentransportdata.swiss/dataset/timetable-$y-gtfs2020/permalink"; then
-              echo "Using the $y timetable"
-              break
+              start=$(unzip -p "$RUNNER_TEMP/feed.zip" feed_info.txt | sed -n 2p | cut -d, -f4 | tr -d '"\r')
+              if [ "$start" -le "$today" ]; then
+                echo "Using the $y timetable (valid from $start)"
+                break
+              fi
+              echo "The $y timetable is valid only from $start"
             fi
           done
           unzip -q "$RUNNER_TEMP/feed.zip" -d "$RUNNER_TEMP/feed"
