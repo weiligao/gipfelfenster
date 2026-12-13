@@ -38,7 +38,9 @@ Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computa
 
 ## Deployment, and what it rules out
 
-Vercel Hobby (non-commercial), deployed from GitHub Actions with the Vercel CLI, not Vercel's Git integration: every PR gets a preview deployment (`ci.yml`, `deploy-preview`), and production is deployed when release-please creates a release and the checks on `main` pass (`release.yml`). `VERCEL_TOKEN` is a repository secret and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are repository variables, the same for every environment. The GitHub environments `Preview` and `Production` only track deployments. Production is public; previews sit behind Vercel Authentication. Keep code simple: handle what can happen in production, don't add guards for cases the setup rules out. Before adding a guard, fallback or retry, name the production scenario it covers.
+The app runs on Vercel (Hobby plan, non-commercial), deployed from GitHub Actions with the Vercel CLI, not Vercel's Git integration: every PR gets a preview deployment (`ci.yml`, `deploy-preview`), and production is deployed when release-please creates a release and the checks on `main` pass (`release.yml`). `VERCEL_TOKEN` is a repository secret; `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are repository variables (`vars.*` in the workflows), the same for every environment. `VERCEL_ORG_ID` is the Vercel team ID (`team_…`), not the user ID: with the user ID, Vercel answers "Project not found". The GitHub environments `Preview` and `Production` only track deployments. Only production (`gipfelfenster.vercel.app`) is public. Every other deployment, including each PR preview, sits behind Vercel Authentication, so only the owner can open it.
+
+Keep code simple: handle what can happen in production. Don't add code or tests for cases that this setup rules out. If such an assumption matters to the code, note it in one comment. Before adding a guard, fallback or retry, name the production scenario it covers; if there is none, leave it out.
 
 ## Rules
 
