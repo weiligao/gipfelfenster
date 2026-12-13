@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Brand colours, shared with scripts/brand.mjs (icons). */
+@theme {
+  --color-night: #15233a;
+  --color-sun: #f5a524;
+}
+
 :root {
   color-scheme: light dark;
 }
