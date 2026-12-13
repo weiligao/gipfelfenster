@@ -159,7 +159,7 @@ describe("loadFeed", () => {
 
 describe("runTravelTimes", () => {
   const options = (now: string) => ({
-    db,
+    withDb: <T>(step: (db: Db) => Promise<T>) => step(db),
     feedDir: feedDir(),
     origins: [{ id: "8503000", name: "Zürich HB" }],
     firstDate: "2027-01-16",
@@ -225,22 +225,24 @@ describe("runTravelTimes", () => {
     ).rejects.toThrow("Nowhere (8500001) is not in the feed");
   });
 
-  it("lets callbacks queued during a day run before the next day ends, so idle connections can close", async () => {
-    let yielded = false;
-    const seen: boolean[] = [];
+  it("holds no connection while it computes: one for the trailheads, a new one to save", async () => {
+    const events: string[] = [];
     await runTravelTimes({
       ...options("2027-01-18T02:30:00Z"),
+      withDb: async (step) => {
+        events.push("open");
+        try {
+          return await step(db);
+        } finally {
+          events.push("close");
+        }
+      },
       log: (line) => {
         if (line.endsWith(": done")) {
-          seen.push(yielded);
-          yielded = false;
-          setImmediate(() => {
-            yielded = true;
-          });
+          events.push("day");
         }
       },
     });
-    // Day 1 sees nothing queued yet; day 2 sees day 1's callback already run.
-    expect(seen).toEqual([false, true]);
+    expect(events).toEqual(["open", "close", "day", "day", "open", "close"]);
   });
 });
