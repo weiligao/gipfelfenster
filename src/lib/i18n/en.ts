@@ -64,12 +64,15 @@ export const en: Messages = {
     reset: "Reset filters",
   },
   results: {
-    countOne: "1 tour",
-    countMany: "{count} tours",
+    heading: "Tours",
+    filterToggle: "Filters",
+    activeCount: "({count} active)",
+    shownLong: "Showing {shown} of {total} tours",
+    shownShort: "{shown} / {total} tours",
     none: "No tour fits these filters.",
     catalogueAsOf: "Catalogue as of {date}",
     catalogueMissing: "The tour catalogue hasn't been imported yet.",
-    showMore: "Show more ({shown} of {total})",
+    showMore: "Show more",
     refine: "Showing {shown} of {total} tours. Narrow the search with the filters to see others.",
   },
   tour: {

@@ -71,6 +71,11 @@ describe("searchTours", () => {
     expect(tours.map((tour) => tour.ascentM?.value).sort()).toEqual([1100, 900]);
   });
 
+  it("counts the activity's tours next to the matches", async () => {
+    const results = await search({ activity: "skitouring", ascentMax: "1000", unknown: "hide" });
+    expect(results).toMatchObject({ total: 2, available: 4 });
+  });
+
   it("filters by duration including the buffer, the same way it shows it", async () => {
     // Gruebe: 326 min moving time; shown as 420 with 20 %, 360 with 10 %, 330 with 0 %.
     const gruebe = (params: Record<string, string>) =>

@@ -28,6 +28,8 @@ export interface TourSummary {
 export interface TourResults {
   /** Tours matching the search, on all pages. */
   total: number;
+  /** Tours of the chosen activity in the catalogue, with or without the filters. */
+  available: number;
   /** Pages shown: the number asked for, or fewer if that's all the results have. */
   page: number;
   tours: TourSummary[];

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { TourResults, TourSummary } from "@/lib/catalogue/tour-summary";
 import type { ReactNode } from "react";
 import type { RouteType } from "@/lib/catalogue/camptocamp";
-import { formatDate, formatDuration, formatMetres } from "@/lib/format";
+import { formatDuration, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import { MAX_PAGE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
@@ -165,25 +165,14 @@ export function TourTable({
   const columns = messages.tour;
   const shown = results.tours.length;
   return (
-    <section aria-labelledby="results-title" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id="results-title" className="text-lg font-semibold text-rock-900">
-          {results.total === 1 ? text.countOne : fill(text.countMany, { count: results.total })}
-        </h2>
-        <p className="text-sm text-rock-500">
-          {results.catalogueAsOf
-            ? fill(text.catalogueAsOf, { date: formatDate(results.catalogueAsOf, messages.intlLocale) })
-            : text.catalogueMissing}
-        </p>
-      </div>
-
+    <>
       {results.tours.length === 0 ? (
-        <p className="rounded-lg border border-rock-200 bg-surface p-4 text-sm text-rock-700">{text.none}</p>
+        <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-rock-200 bg-surface">
+        <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <caption className="sr-only">
-              {results.total === 1 ? text.countOne : fill(text.countMany, { count: results.total })}
+              {fill(text.shownLong, { shown: results.total, total: results.available })}
             </caption>
             <thead className="hidden border-b border-rock-200 bg-rock-50 lg:table-header-group">
               <tr>
@@ -214,22 +203,23 @@ export function TourTable({
         </div>
       )}
 
-      {shown < results.total && results.page >= MAX_PAGE && (
-        <p className="text-center text-sm text-rock-600">{fill(text.refine, { shown, total: results.total })}</p>
-      )}
-      {shown < results.total && results.page < MAX_PAGE && (
-        <div className="text-center">
-          {/* A link to the same search with one more page: the server renders the longer
-              list, and it works without JavaScript. The visible text is the accessible name. */}
-          <Link
-            href={`/${tourSearchQuery({ ...search, page: results.page + 1 })}`}
-            scroll={false}
-            className="inline-flex w-full items-center justify-center rounded-md border border-rock-300 bg-surface px-6 py-3 text-sm font-medium text-rock-700 hover:bg-rock-100 sm:w-auto sm:py-2"
-          >
-            {fill(text.showMore, { shown, total: results.total })}
-          </Link>
+      {shown < results.total && (
+        <div className="border-t border-rock-200 bg-rock-50 px-4 py-4 text-center">
+          {results.page < MAX_PAGE ? (
+            // A link to the same search with one more page: the server renders the longer
+            // list, and it works without JavaScript. The visible text is the accessible name.
+            <Link
+              href={`/${tourSearchQuery({ ...search, page: results.page + 1 })}`}
+              scroll={false}
+              className="inline-flex w-full items-center justify-center rounded-md border border-rock-300 bg-surface px-6 py-3 text-sm font-medium text-rock-700 hover:bg-rock-100 sm:w-auto sm:py-2"
+            >
+              {text.showMore}
+            </Link>
+          ) : (
+            <p className="text-sm text-rock-600">{fill(text.refine, { shown, total: results.total })}</p>
+          )}
         </div>
       )}
-    </section>
+    </>
   );
 }

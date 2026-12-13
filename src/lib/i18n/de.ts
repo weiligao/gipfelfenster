@@ -63,12 +63,15 @@ export const de = {
     reset: "Filter zurücksetzen",
   },
   results: {
-    countOne: "1 Tour",
-    countMany: "{count} Touren",
+    heading: "Touren",
+    filterToggle: "Filter",
+    activeCount: "({count} aktiv)",
+    shownLong: "{shown} von {total} Touren angezeigt",
+    shownShort: "{shown} / {total} Touren",
     none: "Keine Tour passt zu diesen Filtern.",
     catalogueAsOf: "Katalog vom {date}",
     catalogueMissing: "Der Tourenkatalog ist noch nicht importiert.",
-    showMore: "Mehr anzeigen ({shown} von {total})",
+    showMore: "Mehr anzeigen",
     refine: "{shown} von {total} Touren angezeigt. Grenze die Suche mit den Filtern ein, um weitere zu sehen.",
   },
   tour: {

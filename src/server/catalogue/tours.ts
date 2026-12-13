@@ -112,7 +112,11 @@ function toSummary(row: Row, bufferPercent: number): TourSummary {
 
 export async function searchTours(db: Db, search: TourSearch): Promise<TourResults> {
   const where = filters(search);
-  const [count] = await queryRows<{ total: number }>(db, sql`SELECT count(*)::int AS total FROM legs l WHERE ${where}`);
+  const [count] = await queryRows<{ total: number; available: number }>(
+    db,
+    sql`SELECT count(*) FILTER (WHERE ${where})::int AS total, count(*)::int AS available
+      FROM legs l WHERE l.activity = ${search.activity}`,
+  );
   const total = count?.total ?? 0;
   // An old link can ask for more pages than the results have: show them all.
   const page = Math.min(search.page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
@@ -144,6 +148,7 @@ export async function searchTours(db: Db, search: TourSearch): Promise<TourResul
   );
   return {
     total,
+    available: count?.available ?? 0,
     page,
     tours: rows.map((row) => toSummary(row, search.bufferPercent)),
     catalogueAsOf: catalogue?.imported_at ?? null,
