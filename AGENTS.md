@@ -32,7 +32,7 @@ Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`
 - **`src/lib/`**: pure logic that runs anywhere. May only import `src/lib/`. Duration formulas, timeline, criteria and scoring, grade scales, `Sourced<T>`, deep links (SBB, MeteoSwiss, geo.admin), decoding of travel-time rows, `i18n/` (UI text: `de.ts` is the dictionary, `en.ts` must match its shape).
 - **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, `env.ts` (configuration from environment variables). Never imports `src/app/`.
 - **`src/app/`**: routes, pages and components. Browser code (`components/`, `*Client.tsx`, `use*.ts` hooks) must not import `src/server/`; it fetches from API routes.
-- **`pipelines/`**: heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with r5py). They write data; they never change the database schema.
+- **`pipelines/`**: heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with a connection scan over the GTFS feed). They write data; they never change the database schema.
 
 Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { munterMinutes, withBuffer } from "./duration";
+import { ascentShare, munterMinutes, withBuffer } from "./duration";
 
 describe("munterMinutes", () => {
   it("adds ascent and descent, each as units over its rate", () => {
@@ -33,5 +33,17 @@ describe("withBuffer", () => {
   it("only rounds up without a buffer", () => {
     expect(withBuffer(137, 0)).toBe(150);
     expect(withBuffer(150, 0)).toBe(150);
+  });
+});
+
+describe("ascentShare", () => {
+  it("is the ascent's part of the moving time", () => {
+    // Skis, 1,250 m without distance: up 3.125 h, down 1.25 h, so 3.125 / 4.375.
+    const legs = { ascentM: 1250, descentM: 1250, ascentKm: 0, descentKm: 0 };
+    expect(ascentShare(legs, "skitouring")).toBeCloseTo(0.714, 3);
+  });
+
+  it("is 0 for a tour without ascent, descent or distance", () => {
+    expect(ascentShare({ ascentM: 0, descentM: 0, ascentKm: 0, descentKm: 0 }, "snowshoeing")).toBe(0);
   });
 });
