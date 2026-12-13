@@ -5,22 +5,32 @@
   <a href="https://github.com/weiligao/gipfelfenster/releases/latest"><img src="https://img.shields.io/github/v/release/weiligao/gipfelfenster?label=Release" alt="Latest release"></a>
 </p>
 
-Finds mountain tours that fit your day. You give a date, your home station and your limits; Gipfelfenster suggests tours you can reach by public transport, with a timeline (arrival, summit, last train home), the weather at elevation at the time you're there, snow and avalanche danger, and a source link for every value. It will run at [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app) from the first release on.
-
-Winter first: ski and snowshoe tours in Switzerland. Hiking, high tours and via ferratas follow in summer, climbing after that.
+**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, the avalanche danger and wind you accept: Gipfelfenster finds the Swiss mountain tours that fit your day, with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app) from the first release on.
 
 Gipfelfenster makes suggestions, not safety assessments. Always check the avalanche bulletin, weather and conditions yourself.
 
 ## Features
 
-Being built in increments ([docs/ROADMAP.md](docs/ROADMAP.md)):
+In development: the first release lists ski and snowshoe tours with the filters for difficulty, elevation gain and duration.
 
-1. Ski and snowshoe tours that fit my day: grade, elevation gain and duration filters, with a Camptocamp link
-2. Can I get there and back by train? Timeline and last train home
-3. Ranked by weather at elevation
-4. Avalanche danger on my route
-5. Current conditions from recent outings and stations
-6. On the map
+### Your constraints
+
+- Date and activity: ski or snowshoe tours now; hiking, high tours, via ferratas and climbing later
+- Difficulty on the SAC scales, elevation gain and duration, including or excluding tours whose duration is unknown
+- Maximum travel time by public transport from your home station, there and back
+- Your own limits for avalanche danger, wind, precipitation and snow
+
+### What you get
+
+- The tours that fit the day, ranked by the margin they leave to your limits; the ones that don't, counted with the reason
+- A timeline per tour: arrival at the start, summit, back at the stop, last train home, with links to the SBB timetable
+- Weather at elevation for the hour you're there, avalanche danger at the route's elevation and aspect, and recent conditions
+- A swisstopo map, with the list as its accessible equivalent
+
+### Sources
+
+- Every value links to its source, with its age, and calculated values say so
+- Durations with Munter's formula; grades on the SAC ski and snowshoe scales, with the original grade kept
 
 ## Development
 
@@ -39,7 +49,6 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, request flow, background jobs, data storage, external sources, API endpoints, environment variables, and how durations, grades and go/no-go criteria work
 - [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md): data sources, access and licences
-- [docs/ROADMAP.md](docs/ROADMAP.md): decisions and increments
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
 - [AGENTS.md](AGENTS.md): guidance for coding agents
 

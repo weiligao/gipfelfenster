@@ -2,7 +2,7 @@
 
 Guidance for coding agents (Claude Code and others) working on Gipfelfenster: a Next.js app that suggests mountain tours (winter first: ski and snowshoe tours) that fit a given day. It combines tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, and links every displayed value to its source.
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md) for the sources and their licences, and [docs/ROADMAP.md](docs/ROADMAP.md) for the increments.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md) for the sources and their licences.
 
 ## Commands
 
@@ -32,7 +32,7 @@ Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`
 - **`src/lib/`**: pure logic that runs anywhere. May only import `src/lib/`. Duration formulas, timeline, criteria and scoring, grade scales, `Sourced<T>`, deep links (SBB, MeteoSwiss, geo.admin), decoding of travel-time rows, `i18n/` (UI text: `de.ts` is the dictionary, `en.ts` must match its shape).
 - **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, `env.ts` (configuration from environment variables). Never imports `src/app/`.
 - **`src/app/`**: routes, pages and components. Browser code (`components/`, `*Client.tsx`, `use*.ts` hooks) must not import `src/server/`; it fetches from API routes.
-- **`pipelines/`** (from increment 1): heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with r5py). They write data; they never change the database schema.
+- **`pipelines/`**: heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with r5py). They write data; they never change the database schema.
 
 Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.
 
@@ -68,5 +68,5 @@ Keep code simple: handle what can happen in production. Don't add code or tests 
 
 - Conventional Commits. PRs are squash-merged, so the PR title becomes the commit release-please reads.
 - Commits must be signed. Never force-push to shared branches.
-- One increment or one logical change per PR; describe how its acceptance was checked.
+- Keep PRs to one logical change; describe how it was checked.
 - Actions are locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
