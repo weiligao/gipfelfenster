@@ -113,6 +113,9 @@ function toSummary(row: Row, bufferPercent: number): TourSummary {
 export async function searchTours(db: Db, search: TourSearch): Promise<TourResults> {
   const where = filters(search);
   const [count] = await queryRows<{ total: number }>(db, sql`SELECT count(*)::int AS total FROM legs l WHERE ${where}`);
+  const total = count?.total ?? 0;
+  // An old link can ask for a page the results no longer have: show the last one instead.
+  const page = Math.min(search.page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   const rows = await queryRows<Row>(
     db,
     sql`
@@ -133,14 +136,15 @@ export async function searchTours(db: Db, search: TourSearch): Promise<TourResul
     JOIN source_records r ON r.source = l.source AND r.kind = 'route' AND r.external_id = l.external_id
     WHERE ${where}
     ORDER BY l.title, l.id
-    LIMIT ${PAGE_SIZE} OFFSET ${(search.page - 1) * PAGE_SIZE}`,
+    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
   );
   const [catalogue] = await queryRows<{ imported_at: string }>(
     db,
     sql`SELECT value->>'importedAt' AS imported_at FROM meta WHERE key = 'catalogue'`,
   );
   return {
-    total: count?.total ?? 0,
+    total,
+    page,
     tours: rows.map((row) => toSummary(row, search.bufferPercent)),
     catalogueAsOf: catalogue?.imported_at ?? null,
   };

@@ -28,6 +28,8 @@ export interface TourSummary {
 export interface TourResults {
   /** Tours matching the search, on all pages. */
   total: number;
+  /** The page shown: the one asked for, or the last page if the results have fewer. */
+  page: number;
   tours: TourSummary[];
   /** When the catalogue was last imported; null before the first import. */
   catalogueAsOf: string | null;

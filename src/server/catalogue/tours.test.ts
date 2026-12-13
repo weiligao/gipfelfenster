@@ -89,9 +89,10 @@ describe("searchTours", () => {
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
 
-  it("pages through the results", async () => {
-    const { tours, total } = await search({ activity: "skitouring", page: "2" });
+  it("shows the last page when a link asks for a page the results don't have", async () => {
+    const { tours, total, page } = await search({ activity: "skitouring", page: "2" });
     expect(total).toBe(4);
-    expect(tours).toEqual([]);
+    expect(page).toBe(1);
+    expect(tours).toHaveLength(4);
   });
 });

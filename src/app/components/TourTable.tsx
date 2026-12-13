@@ -208,14 +208,14 @@ export function TourTable({
 
       {pages > 1 && (
         <nav aria-label={text.pages} className="flex flex-wrap items-center gap-4 text-sm">
-          {search.page > 1 && (
-            <Link href={pageLink(search.page - 1)} rel="prev" className={link}>
+          {results.page > 1 && (
+            <Link href={pageLink(results.page - 1)} rel="prev" className={link}>
               {text.previous}
             </Link>
           )}
-          <span className="text-rock-600">{fill(text.page, { page: search.page, pages })}</span>
-          {search.page < pages && (
-            <Link href={pageLink(search.page + 1)} rel="next" className={link}>
+          <span className="text-rock-600">{fill(text.page, { page: results.page, pages })}</span>
+          {results.page < pages && (
+            <Link href={pageLink(results.page + 1)} rel="next" className={link}>
               {text.next}
             </Link>
           )}
