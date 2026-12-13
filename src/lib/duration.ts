@@ -27,12 +27,25 @@ export interface TourLegs {
   descentKm: number;
 }
 
+/** Hours up and hours down, without breaks. */
+function munterHours(legs: TourLegs, activity: keyof typeof RATES): { up: number; down: number } {
+  const rates = RATES[activity];
+  return {
+    up: (legs.ascentKm + legs.ascentM / 100) / rates.ascent,
+    down: (legs.descentKm + legs.descentM / 100) / rates.descent,
+  };
+}
+
 /** Moving time in whole minutes, without breaks. */
 export function munterMinutes(legs: TourLegs, activity: keyof typeof RATES): number {
-  const rates = RATES[activity];
-  const up = (legs.ascentKm + legs.ascentM / 100) / rates.ascent;
-  const down = (legs.descentKm + legs.descentM / 100) / rates.descent;
+  const { up, down } = munterHours(legs, activity);
   return Math.round((up + down) * 60);
+}
+
+/** The ascent's share of the moving time (0–1), to place the summit on the timeline. */
+export function ascentShare(legs: TourLegs, activity: keyof typeof RATES): number {
+  const { up, down } = munterHours(legs, activity);
+  return up + down === 0 ? 0 : up / (up + down);
 }
 
 /**

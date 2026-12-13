@@ -8,7 +8,7 @@ Facts checked on 12 December 2026. Check terms, limits and endpoints again befor
 |---|---|---|---|---|
 | Routes, grades, access points | Camptocamp API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 | 1 |
 | Stops | opentransportdata.swiss GTFS (`stops.txt`) | Free, no key (dataset permalink) | Credit opentransportdata.swiss | 1 |
-| Travel times | opentransportdata.swiss GTFS + Swiss OSM extract (Geofabrik), computed with r5py | Registration | Credit; OSM ODbL | 2 |
+| Travel times | opentransportdata.swiss GTFS, computed with a connection scan (see ARCHITECTURE.md, "Travel times") | Free, no key (dataset permalink) | Credit opentransportdata.swiss | 2 |
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | 2 |
 | Weather at elevation | Open-Meteo (MeteoSwiss ICON-CH1/CH2, ECMWF) | Free for non-commercial use, about 10,000 locations/day | Credit MeteoSwiss / Open-Meteo | 3 |
 | Avalanche bulletin | SLF CAAML API | Open | Credit SLF | 4 |
@@ -34,7 +34,7 @@ API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
 
 The official open data platform for Swiss public transport, run by SBB (SKI+ team) for the Federal Office of Transport. It covers all operators, including PostBus and the cable cars in the official timetable. Registration gives an API key; check terms, limits and costs on the platform.
 
-- Timetable as files: GTFS (used by r5py), HRDF, NeTEx. Check which GTFS feed is current and how often it is updated before increment 2.
+- Timetable as files: GTFS (used for stops and travel times), HRDF, NeTEx. The GTFS feed is published per timetable year (`timetable-<year>-gtfs2020`) and updated during the year; next year's appears in autumn. The December 2026 feed: `stop_times.txt` 1.6 GB, `trips.txt` 170 MB, `transfers.txt` (minimum change times between stops) 150 MB, `frequencies.txt` for a few lifts and shuttles.
 - APIs: OJP 2.0 (trip planning, XML), GTFS-RT and SIRI (real time).
 - SBB's own APIs (Swiss Mobility API, developer portal) are business offers with a contract and are not needed. transport.opendata.ch is an unofficial community API: fine for experiments, not a basis.
 - Links into the SBB timetable follow SBB's guide "Deep Linking SBB Fahrplan": `https://www.sbb.ch/de?stops=[{"value":"<stop id>","type":"ID","label":"<name>"},…]&date="YYYY-MM-DD"&time="HH:MM"`, URL-encoded. There is no documented URL scheme for the SBB Mobile app.

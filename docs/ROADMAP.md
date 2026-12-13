@@ -29,7 +29,7 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 ### Increment 2: Can I get there and back by train?
 
 - **Value:** for a date: arrival at the start stop, timeline (start → summit → back at the stop), last train home, "home by". Only tours that fit the day. SBB links with date and time.
-- **Contents:** `pipelines/travel-times` (GitHub Action, nightly): r5py on the current GTFS feed and the Swiss OSM extract, from each home station to all trailhead stops and back, for the next 14 dates (outbound arrival per hourly departure 04–09, return arrival home per slot 12–21) → `travel_rows` with a version switch. Timeline in `src/lib`. Form: date, earliest departure (06:00), home by (21:00). Live check of the top 10 with OJP. SBB deep links per the official "Deep Linking SBB Fahrplan" guide.
+- **Contents:** `pipelines/travel-times` (GitHub Action, nightly): a connection scan on the current GTFS feed, from each origin to all trailhead stops and back, for the next 14 dates; per stop the Pareto-optimal connections (see ARCHITECTURE.md, "Travel times") → `travel_rows` with a version switch. Timeline in `src/lib`. Form: date, earliest departure (06:00), home by (21:00). Live check of the top 10 with OJP. SBB deep links per the official "Deep Linking SBB Fahrplan" guide.
 - **Acceptance:** timeline unit tests; 10 random (stop, date) pairs against the SBB app within ±5 min; the pipeline runs nightly without failures for a week; test on a phone whether SBB links open the SBB Mobile app.
 
 ### Increment 3: Ranked by weather at elevation

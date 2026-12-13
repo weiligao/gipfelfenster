@@ -15,7 +15,7 @@ How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCE
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache, rate limits | Upstash Redis (Vercel Marketplace), `@upstash/ratelimit` |
-| Heavy jobs | GitHub Actions: catalogue import (weekly), travel times (nightly, Python with r5py) |
+| Heavy jobs | GitHub Actions: catalogue import (weekly), travel times (nightly, connection scan in TypeScript) |
 | Schedules on Vercel | Vercel Cron (daily on Hobby): new Camptocamp outings |
 | Map | MapLibre GL JS with swisstopo tiles |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
@@ -55,7 +55,7 @@ Until travel times and weather arrive, there is no `/api/search`: the search liv
 ```mermaid
 flowchart LR
   G[GitHub Actions] -->|weekly| CI[Catalogue import: Camptocamp, GTFS stops]
-  G -->|nightly| TT[Travel times: r5py on GTFS + OSM, next 14 days]
+  G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
   G -->|on main| M[Database migrations]
   V[Vercel Cron, daily] --> CO[New Camptocamp outings]
   CI --> PG[(Neon Postgres)]
@@ -108,7 +108,7 @@ Which source provides what, its access and licence: [DATA-SOURCES.md](DATA-SOURC
 | Source | Contacted by | When |
 |---|---|---|
 | Camptocamp routes, GTFS stops | Catalogue import (GitHub Actions) | Weekly and on demand |
-| GTFS timetable, OSM extract | Travel-time pipeline (GitHub Actions) | Nightly |
+| GTFS timetable | Travel-time pipeline (GitHub Actions) | Nightly |
 | Open-Meteo, SLF bulletin | `api/search` (Vercel) | On a cache miss, cached per grid cell or until the next bulletin |
 | OJP live connections | `api/connection` (Vercel) | On demand for the top 10, cached and rate-limited |
 | Camptocamp outings | `api/cron/conditions` (Vercel Cron) | Daily |
@@ -153,12 +153,22 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Conditions | Camptocamp outing |
 | Position | map.geo.admin.ch |
 
+## Travel times
+
+Computed every night in GitHub Actions for the next 14 dates, from each origin to every stop where a tour starts or ends, and back. The code is pure logic in `src/lib/travel/`; the pipeline only loads the timetable and stores the results.
+
+- **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed (`scan.ts`). It gives exact departure and arrival times, which the timeline and the SBB links need. r5py, planned at first, gives durations per time slot instead.
+- **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
+- **Profiles:** for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop (`profile.ts`). Per stop and direction, only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
+- **Choosing a connection** (`choose.ts`): way there, the earliest arrival among departures at or after the user's earliest departure; way home, the earliest arrival home among departures after the tour ends. Then, within 15 minutes of that earliest arrival, the connection that leaves latest wins, so leaving an hour sooner to arrive 5 minutes earlier never does. The tolerance is measured from the earliest arrival, so it can't creep.
+- **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`).
+
 ## Timeline
 
-- A leg that starts at a stop starts at the arrival time from the home station's outbound row (first departure at or after the earliest departure), plus 10 minutes.
+- A leg that starts at a stop starts at the arrival of the chosen connection there (see "Travel times"), plus 10 minutes.
 - A leg that starts at a hut (later increments) starts at the time stated in the source, or at a default per activity and season worked out backwards from a target summit time (high tours: summit around 08:00–10:00, start between 01:00 and 06:00; spring ski tours: summit around 10:00–11:00). The user can override it.
 - Each weather point gets the start time plus its share of the ascent or descent, plus 10 % for breaks.
-- The end of the tour gives the first train home; the tour fits if you're home by the chosen time.
+- The end of the tour gives the train home (see "Travel times"); the tour fits if you're home by the chosen time. The timeline also says how many later connections still get you home in time.
 - Display: "Arrival 08:12 → summit approx. 11:40 → back at the stop 13:30 → home 15:05".
 
 ## Duration
