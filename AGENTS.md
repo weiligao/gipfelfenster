@@ -36,7 +36,7 @@ Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`
 
 Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.
 
-## Deployment
+## Deployment, and what it rules out
 
 Vercel Hobby (non-commercial), deployed from GitHub Actions with the Vercel CLI, not Vercel's Git integration: every PR gets a preview deployment (`ci.yml`, `deploy-preview`), and production is deployed when release-please creates a release and the checks on `main` pass (`release.yml`). `VERCEL_TOKEN` is a repository secret and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are repository variables, the same for every environment. The GitHub environments `Preview` and `Production` only track deployments. Production is public; previews sit behind Vercel Authentication. Keep code simple: handle what can happen in production, don't add guards for cases the setup rules out. Before adding a guard, fallback or retry, name the production scenario it covers.
 

@@ -1,47 +1,138 @@
 # Contributing to Gipfelfenster
 
+Thank you for taking the time to contribute! Whether you're fixing a bug, improving accessibility, or proposing a new feature, you're welcome here.
+
+## Table of contents
+
+- [Code of conduct](#code-of-conduct)
+- [Reporting bugs](#reporting-bugs)
+- [Suggesting features](#suggesting-features)
+- [Development setup](#development-setup)
+- [Pull request process](#pull-request-process)
+- [Commit messages](#commit-messages)
+- [Code style](#code-style)
+- [Testing](#testing)
+- [Security vulnerabilities](#security-vulnerabilities)
+
+## Code of conduct
+
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By participating, you agree to uphold a respectful and inclusive environment. Unacceptable behaviour can be reported to the maintainer directly via GitHub.
+
+## Reporting bugs
+
+Before opening an issue, please:
+
+1. Search [existing issues](https://github.com/weiligao/gipfelfenster/issues) to avoid duplicates.
+2. Reproduce the problem on the latest `main` branch.
+
+Then use the [bug report template](https://github.com/weiligao/gipfelfenster/issues/new?template=bug_report.md). A wrong value (duration, grade, weather, avalanche danger) is a bug too: name the tour, the date and the source link shown next to the value.
+
+## Suggesting features
+
+Open a [GitHub Discussion](https://github.com/weiligao/gipfelfenster/discussions) for general ideas, or use the [feature request template](https://github.com/weiligao/gipfelfenster/issues/new?template=feature_request.md) to open an issue. Check [docs/ROADMAP.md](docs/ROADMAP.md) first: the idea may already be planned. Describe:
+
+- The problem you're trying to solve.
+- Your proposed solution or idea.
+- Any alternatives you've considered.
+
 ## Development setup
 
-Use Node.js 26 (`.nvmrc`, `engines` in `package.json`).
+Use Node.js 26, the version CI and production run (`.nvmrc`, `engines` in `package.json`).
 
 ```bash
 git clone https://github.com/weiligao/gipfelfenster.git
 cd gipfelfenster
-nvm use
+nvm use              # or any version manager that reads .nvmrc
 npm install
 cp .env.example .env.local   # fill in your own values; never commit them
 npm run dev                  # http://localhost:3000
 ```
 
-`npm install` also installs git hooks ([lefthook](https://lefthook.dev), `lefthook.yml`): lint, format, type check and architecture rules on commit, tests on push. Skip them once with `--no-verify`, or turn them off with `LEFTHOOK=0`.
+The variables are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
 
-Coding agents: see [AGENTS.md](AGENTS.md).
+`npm install` also installs git hooks ([lefthook](https://lefthook.dev), configured in `lefthook.yml`): lint, format, type check, architecture rules and the docs checks on commit, tests on push. Skip them once with `--no-verify`, or turn them off on your machine with `LEFTHOOK=0`.
 
-## Scripts
+Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md` and the shared settings in `.claude/`.
+
+### Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Development server |
+| `npm run dev` | Start development server |
 | `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier (`format:check` only checks, as CI does) |
-| `npm run typecheck` | TypeScript |
-| `npm run lint:architecture` | Layering rules (dependency-cruiser) |
-| `npm run lint:unused` | Unused files, exports and dependencies (knip) |
-| `npm run lint:md` | Markdown (markdownlint; `-- --fix` fixes what it can) |
-| `npm run lint:paths` | File paths named in the docs exist (`scripts/check-doc-paths.mjs`) |
-| `npm run lint:mermaid` | Mermaid diagrams in the docs parse (`scripts/check-mermaid.mjs`) |
-| `npm test` | Unit tests (Vitest) |
-| `npm run test:coverage` | Unit tests with coverage floors for `src/lib` and `src/server` |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format with Prettier (`format:check` only checks, as CI does) |
+| `npm run typecheck` | Type-check with TypeScript |
+| `npm run lint:architecture` | Check layering rules (dependency-cruiser) |
+| `npm run lint:unused` | Find unused files, exports and dependencies (knip) |
+| `npm run lint:md` | Lint Markdown (markdownlint; `-- --fix` fixes what it can) |
+| `npm run lint:paths` | Check that file paths named in the docs exist |
+| `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
+| `npm test` | Run Vitest tests |
+| `npm run test:coverage` | Vitest with coverage; fails below the floors for `src/lib` and `src/server` in `vitest.config.ts` |
 | `npm run test:e2e` | Browser tests with accessibility scans (Playwright; first run `npx playwright install chromium`) |
+| `npm run db:generate` | Write a migration after changing `src/server/db/schema.ts` |
+| `npm run db:migrate` | Apply migrations to `DATABASE_URL` (production is migrated by GitHub Actions only) |
 
-## Pull requests
+Before opening a PR, run at least `npm run lint`, `npm run typecheck` and `npm test`, and `npm run build` when you touched pages, routes, config or data loading. CI runs lint, formatting, the docs checks, type check, architecture rules, unused code, tests with coverage, the build, the migrations against an empty database, and the browser tests.
 
-- One logical change per PR, linked to its increment in [docs/ROADMAP.md](docs/ROADMAP.md).
-- PRs are squash-merged, so the **PR title** becomes the commit message. It must follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:` …); CI checks it, and release-please reads it to pick the next version.
-- Commits must be signed. Don't force-push shared branches; to update a PR branch with `main`, merge rather than rebase.
-- Describe in the PR how the increment's acceptance was checked.
+## Pull request process
+
+1. **Open or find an issue** for the change, or name the increment in [docs/ROADMAP.md](docs/ROADMAP.md) it belongs to.
+2. Create a branch (from the issue with "Create a branch", or `git switch -c <type>/<short-title>`). Fork the repo if you don't have write access.
+3. Keep PRs focused. **One logical change or one increment per PR**, not unrelated fixes mixed together.
+4. **Update tests** for any logic changes in `src/lib/` and `src/server/`.
+5. Describe in the PR how its acceptance was checked.
+6. A maintainer will review your PR. Please respond to feedback promptly or let us know if you need more time. To update a PR branch with `main`, merge rather than rebase, and don't force-push shared branches.
+
+## Commit messages
+
+All commits must be **signed** with a GPG or SSH key. See [GitHub's guide on signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits) to set this up.
+
+This project uses [release-please](https://github.com/googleapis/release-please) to automate versioning, releases, and changelog generation. It reads commit types to determine the next semantic version, so follow the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification:
+
+```text
+<type>(optional scope): <short summary>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+| Type | When to use | SemVer impact |
+|------|-------------|---------------|
+| `fix:` | Bug fix | Patch |
+| `feat:` | New feature | Minor |
+| `feat!:` / `fix!:` / `<type>!:` | Breaking change (indicated by `!`) | Major |
+
+Use the imperative mood in the summary: **"add grade filter"**, not ~~"added grade filter"~~.
+
+**The PR title is what counts.** PRs are squash-merged, and the squash commit on `main` takes the PR's title. A check on every PR (`.github/workflows/pr-title.yml`) fails if the title doesn't follow Conventional Commits. To fix it, edit the title: no new push is needed.
+
+Every PR runs the checks in `.github/workflows/ci.yml` and gets a Vercel preview deployment. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass.
 
 ## Code style
 
-Prettier and ESLint decide formatting and most style questions. See [AGENTS.md](AGENTS.md) for the layering and data rules.
+Prettier and ESLint decide formatting and most style questions. In short ([AGENTS.md](AGENTS.md) has the full rules, including the layering):
+
+- **Functional React components** with named exports (Next's `page`, `layout` and route files are the exceptions).
+- **`"use client"`** only where a component needs it.
+- **No `any`**: TypeScript strict mode is on; **`import type`** for type-only imports; braces on every `if`.
+- **Tailwind CSS** for styling.
+- **UI text** in `src/lib/i18n/` (Swiss Standard German, "ss", never "ß"), never as a literal in a component.
+- **Accessibility first**: keyboard support, visible focus, layouts that work at phone width (WCAG 2.2 AA).
+
+## Testing
+
+Unit tests use [Vitest](https://vitest.dev). Test files live next to the code they cover as `*.test.ts`.
+
+- Add a test for every new function or non-trivial logic change; when fixing a bug, add a test that fails without the fix.
+- Tests must be deterministic: fake timers for dates, mocks for the database, Redis and `fetch`.
+- Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymised fixtures, like the Camptocamp routes in `src/lib/catalogue/fixtures/`.
+- Browser tests (Playwright) live in `e2e/` and run with `npm run test:e2e`. They cover desktop and phone widths and check every page with axe (WCAG 2.2 AA).
+
+## Security vulnerabilities
+
+**Please do not open public issues for security vulnerabilities.**
+
+Report them privately to the maintainer via [GitHub private vulnerability reporting](https://github.com/weiligao/gipfelfenster/security/advisories/new). See [SECURITY.md](SECURITY.md).

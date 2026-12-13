@@ -1,5 +1,7 @@
 # Architecture
 
+How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCES.md](DATA-SOURCES.md), the increments in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
+
 ## Principles
 
 - **Durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.** Everything fits the free tiers (Vercel Hobby, Neon, Upstash, GitHub Actions); check the quotas before each increment.
@@ -46,7 +48,7 @@ flowchart LR
 4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
 5. Response: green and amber tours (ranked), plus the count of hidden ones and why.
 
-## Offline flow
+## Background jobs
 
 ```mermaid
 flowchart LR
@@ -60,7 +62,7 @@ flowchart LR
   CO --> PG
 ```
 
-## Catalogue import
+### Catalogue import
 
 Weekly and on demand (GitHub Actions):
 
@@ -70,7 +72,9 @@ Weekly and on demand (GitHub Actions):
 4. Before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked). `source_records` keeps the route's own facts and its waypoints.
 5. Changed records are mapped (`src/lib/catalogue/camptocamp.ts`), access points get their nearest stop within 2 km, and the run ends with a coverage report ("X of N routes usable", by exclusion reason). `meta` records when the catalogue was last imported.
 
-## Data model
+## Data storage
+
+### Data model
 
 - `nodes`: access point, hut, summit, car park; with the nearest stop within 2 km and its distance.
 - `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, duration, highest point, aspects, source. Geometry comes with the map.
@@ -85,7 +89,7 @@ Values are stored as plain columns; queries put them together as `Sourced` value
 
 When more route sources arrive, they are matched at leg level: summits and huts first, then routes by start distance, line overlap, elevation, name and grade. IDs stay stable, manual decisions persist, and when sources disagree both values are shown.
 
-## Migrations
+### Migrations
 
 - The schema lives in `src/server/db/schema.ts`. `npm run db:generate` writes versioned SQL to `drizzle/`; review it and commit it with the schema change. (The script sets the `react-server` condition, because the schema imports `server-only`.)
 - The first migration enables PostGIS and pg_trgm. drizzle-kit 0.31 drops the SRID of PostGIS columns, so migrations that add one set `geometry(Point, 4326)` by hand; CI checks it.
@@ -94,6 +98,42 @@ When more route sources arrive, they are matched at leg level: summits and huts 
 - Each preview deployment gets its own Neon branch (Neon–Vercel integration), a copy of production. A PR's new migrations aren't applied to it yet; that comes with the first page that reads the database.
 - Breaking changes in two steps: expand, deploy, contract.
 - The Python pipelines write data only; they never change the schema.
+
+## External sources
+
+Which source provides what, its access and licence: [DATA-SOURCES.md](DATA-SOURCES.md). When they are contacted:
+
+| Source | Contacted by | When |
+|---|---|---|
+| Camptocamp routes, GTFS stops | Catalogue import (GitHub Actions) | Weekly and on demand |
+| GTFS timetable, OSM extract | Travel-time pipeline (GitHub Actions) | Nightly |
+| Open-Meteo, SLF bulletin | `api/search` (Vercel) | On a cache miss, cached per grid cell or until the next bulletin |
+| OJP live connections | `api/connection` (Vercel) | On demand for the top 10, cached and rate-limited |
+| Camptocamp outings | `api/cron/conditions` (Vercel Cron) | Daily |
+
+Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymised.
+
+## API endpoints
+
+Planned; each comes with its increment.
+
+| Endpoint | Access | What it does | Increment |
+|---|---|---|---|
+| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with timeline, criteria and sources | 1, extended in 2–4 |
+| `GET /api/connection` | Public, rate-limited | Live connection for one tour (OJP) | 2 |
+| `GET /api/cron/conditions` | Vercel Cron secret | Fetches new Camptocamp outings | 5 |
+
+## Environment variables
+
+Values live in Vercel and GitHub (and locally in `.env.local`), never in the repo; `.env.example` lists the names.
+
+| Variable | Where | Description |
+|---|---|---|
+| `HOME_STATIONS` | Vercel, `.env.local` | Home stations as stop IDs, comma-separated. Personal data: never log or commit it |
+| `DATABASE_URL` | Vercel (Neon integration), GitHub secret | Postgres connection. Pooled in Vercel; the GitHub secret is the unpooled address, for migrations and pipelines |
+| `DATABASE_URL_UNPOOLED` | Vercel (Neon integration) | Direct Postgres connection |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel (Upstash integration) | Redis for the cache and rate limits |
+| `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions |
 
 ## Source links
 
