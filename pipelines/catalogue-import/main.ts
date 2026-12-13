@@ -21,28 +21,34 @@ if (!values.stops || !url) {
 }
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
-const { db, close } = createDb(url);
-try {
-  const result = await runCatalogueImport({
-    db,
-    client: createCamptocampClient(),
-    stopsCsv: readFileSync(values.stops, "utf8"),
-    full: values.full,
-    log,
-  });
-  const summary = [
-    `## Catalogue import${result.full ? " (full)" : ""}`,
-    "",
-    `${result.stops} stops; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
-    "",
-    coverageMarkdown(result.coverage),
-    ...(result.failed.length > 0 ? [`Failed (tried again next run): ${result.failed.join(", ")}`, ""] : []),
-  ].join("\n");
-  log(summary);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+
+// No top-level await: tsx runs this file as CommonJS (package.json has no "type").
+async function main(url: string, stops: string) {
+  const { db, close } = createDb(url);
+  try {
+    const result = await runCatalogueImport({
+      db,
+      client: createCamptocampClient(),
+      stopsCsv: readFileSync(stops, "utf8"),
+      full: values.full,
+      log,
+    });
+    const summary = [
+      `## Catalogue import${result.full ? " (full)" : ""}`,
+      "",
+      `${result.stops} stops; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
+      "",
+      coverageMarkdown(result.coverage),
+      ...(result.failed.length > 0 ? [`Failed (tried again next run): ${result.failed.join(", ")}`, ""] : []),
+    ].join("\n");
+    log(summary);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+    }
+    process.exitCode = result.failed.length > 0 ? 1 : 0;
+  } finally {
+    await close();
   }
-  process.exitCode = result.failed.length > 0 ? 1 : 0;
-} finally {
-  await close();
 }
+
+void main(url, values.stops);

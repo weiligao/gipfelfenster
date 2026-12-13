@@ -51,6 +51,11 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Catalogue import starts
+        # Loads the import's entry point the way the weekly job does and stops at its usage
+        # message, before any request: catches module-format errors that type checks miss.
+        run: npm run import:catalogue 2>&1 | grep -q "Usage:"
+
       - name: Architecture rules
         run: npm run lint:architecture
 
