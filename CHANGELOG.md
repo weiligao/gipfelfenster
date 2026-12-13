@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/weiligao/gipfelfenster/compare/v1.0.0...v1.1.0) (2026-12-13)
+
+
+### Features
+
+* prepare for search engines and fold tour rows on phones ([#14](https://github.com/weiligao/gipfelfenster/issues/14)) ([65b0a7c](https://github.com/weiligao/gipfelfenster/commit/65b0a7c57b52447fb84a7bf4fd7b35e442146ed6))
+
 ## 1.0.0 (2026-12-13)
 
 
