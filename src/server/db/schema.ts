@@ -17,7 +17,8 @@ import {
 
 /**
  * Database schema (Neon Postgres with PostGIS). Change it here, then run
- * `npx drizzle-kit generate` and commit the SQL it writes to `drizzle/`.
+ * `npm run db:generate` and commit the SQL it writes to `drizzle/` (plain
+ * `drizzle-kit generate` fails: this file imports `server-only`).
  * Positions are WGS84 points (SRID 4326, x = longitude, y = latitude); cast to
  * `geography` for distances in metres.
  */
