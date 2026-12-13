@@ -1,0 +1,43 @@
+{
+  "document_id": 1288231,
+  "activities": ["snowshoeing"],
+  "durations": ["1"],
+  "elevation_max": 1750,
+  "elevation_min": 1550,
+  "height_diff_up": 175,
+  "height_diff_down": 175,
+  "route_length": 4900,
+  "orientations": [],
+  "route_types": ["loop"],
+  "labande_global_rating": null,
+  "snowshoe_rating": "R1",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [802001.3097069176, 5838429.908901583]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Passage par le lac Retaud",
+      "title_prefix": "Les Diablerets"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 120384,
+        "waypoint_type": "access",
+        "elevation": 1155,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [796496.5226004128, 5836775.934812304]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Les Diablerets"
+          }
+        ]
+      }
+    ]
+  }
+}

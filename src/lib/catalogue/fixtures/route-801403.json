@@ -1,0 +1,561 @@
+{
+  "document_id": 801403,
+  "activities": ["skitouring"],
+  "durations": ["10+"],
+  "elevation_max": 4158,
+  "elevation_min": 1200,
+  "height_diff_up": 30000,
+  "height_diff_down": 30000,
+  "route_length": null,
+  "orientations": null,
+  "route_types": ["traverse"],
+  "labande_global_rating": "AD+",
+  "snowshoe_rating": null,
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [904683.4829227627, 5866951.992820009]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée intégrale de la bordure N des Alpes suisses",
+      "title_prefix": "Raids de l'Oberland"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 37252,
+        "waypoint_type": "summit",
+        "elevation": 3244,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [838083.0353319827, 5844731.116246981]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Wildstrubel"
+          }
+        ]
+      },
+      {
+        "document_id": 37306,
+        "waypoint_type": "summit",
+        "elevation": 3962,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [885357.9740430883, 5862081.266797529]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Ebnefluh / Äbeni Flue"
+          }
+        ]
+      },
+      {
+        "document_id": 37590,
+        "waypoint_type": "summit",
+        "elevation": 3503,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [941230.1170281566, 5893075.343088348]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Sustenhorn"
+          }
+        ]
+      },
+      {
+        "document_id": 37601,
+        "waypoint_type": "summit",
+        "elevation": 3594,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [900387.8864120333, 5862384.051306225]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Wyssnollen"
+          }
+        ]
+      },
+      {
+        "document_id": 37679,
+        "waypoint_type": "summit",
+        "elevation": 3328,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [976225.8479878214, 5900168.215273779]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Oberalpstock"
+          }
+        ]
+      },
+      {
+        "document_id": 38606,
+        "waypoint_type": "summit",
+        "elevation": 3267,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [987544.0345752452, 5916324.265933196]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Clariden"
+          }
+        ]
+      },
+      {
+        "document_id": 39080,
+        "waypoint_type": "pass",
+        "elevation": 3074,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [917350.5277801284, 5875164.370270005]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Obri-Bächli-Licken"
+          }
+        ]
+      },
+      {
+        "document_id": 39279,
+        "waypoint_type": "summit",
+        "elevation": 3096,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [967648.458583219, 5893540.220370402]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Schattig Wichel"
+          }
+        ]
+      },
+      {
+        "document_id": 39617,
+        "waypoint_type": "summit",
+        "elevation": 3630,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [937433.6771141437, 5884086.828469887]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Dammastock"
+          }
+        ]
+      },
+      {
+        "document_id": 40286,
+        "waypoint_type": "summit",
+        "elevation": 3203,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [871671.1313305637, 5856281.365791803]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Petersgrat"
+          }
+        ]
+      },
+      {
+        "document_id": 41386,
+        "waypoint_type": "pass",
+        "elevation": 3280,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [899882.718562813, 5863040.120183714]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Grünhornlücke"
+          }
+        ]
+      },
+      {
+        "document_id": 103961,
+        "waypoint_type": "hut",
+        "elevation": 2506,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [822000.8198165689, 5835559.024014006]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Cabane des Audannes"
+          }
+        ]
+      },
+      {
+        "document_id": 109398,
+        "waypoint_type": "hut",
+        "elevation": 2850,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [896484.6911063468, 5860915.35269043]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Konkordiahütte"
+          }
+        ]
+      },
+      {
+        "document_id": 109402,
+        "waypoint_type": "hut",
+        "elevation": 3258,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [909829.1150651913, 5865057.806458052]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Oberaarjochhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 110216,
+        "waypoint_type": "hut",
+        "elevation": 3240,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [886124.520056691, 5856844.679860737]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Hollandiahütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 110218,
+        "waypoint_type": "hut",
+        "elevation": 2900,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [871643.6354163367, 5858620.20381813]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Mutthornhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 110498,
+        "waypoint_type": "hut",
+        "elevation": 2328,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [922018.7106265461, 5874910.871935966]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Bächlitalhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 111315,
+        "waypoint_type": "hut",
+        "elevation": 2060,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [848811.77764, 5849857.668907]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Berghotel Schwarenbach"
+          }
+        ]
+      },
+      {
+        "document_id": 111457,
+        "waypoint_type": "access",
+        "elevation": 1540,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [870430.4756056729, 5847865.045676388]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Blatten (Lötschen)"
+          }
+        ]
+      },
+      {
+        "document_id": 111531,
+        "waypoint_type": "hut",
+        "elevation": 2501,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [843189.48301365, 5844742.092982841]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Lämmerenhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 111535,
+        "waypoint_type": "hut",
+        "elevation": 2392,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [915291.354894, 5872179.949877]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Lauteraarhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 111570,
+        "waypoint_type": "hut",
+        "elevation": 2791,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [831297.088386, 5841939.163016]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Wildstrubelhütte "
+          }
+        ]
+      },
+      {
+        "document_id": 112586,
+        "waypoint_type": "access",
+        "elevation": 1368,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [928714.6893172518, 5865819.2507240465]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Oberwald (Bahnhof)"
+          }
+        ]
+      },
+      {
+        "document_id": 115577,
+        "waypoint_type": "hut",
+        "elevation": 2649,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [981213.6290923042, 5900141.249504321]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Camona da Cavardiras SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 115713,
+        "waypoint_type": "hut",
+        "elevation": 2052,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [970777.3155109448, 5896189.225404435]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Etzlihütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 115719,
+        "waypoint_type": "hut",
+        "elevation": 2334,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [981708.7781873532, 5909788.597531737]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Hüfihütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 116272,
+        "waypoint_type": "hut",
+        "elevation": 2453,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [994722.4719390488, 5919169.834236117]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Claridenhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 117525,
+        "waypoint_type": "hut",
+        "elevation": 2795,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [936665.9065861432, 5893576.418204755]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Tierberglihütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 117527,
+        "waypoint_type": "hut",
+        "elevation": 1475,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [962856.8224215107, 5896257.096691501]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Treschhütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 117528,
+        "waypoint_type": "hut",
+        "elevation": 2520,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [932486.4163043086, 5889656.558116134]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Trifthütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 117537,
+        "waypoint_type": "hut",
+        "elevation": 2126,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [944852.8985365336, 5891703.092568219]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Voralphütte SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 120212,
+        "waypoint_type": "access",
+        "elevation": 1546,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [802108.6947287539, 5837231.069717719]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Col du Pillon"
+          }
+        ]
+      },
+      {
+        "document_id": 300965,
+        "waypoint_type": "pass",
+        "elevation": 3125,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [905392.5880791156, 5877473.728875442]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Lauteraarsattel"
+          }
+        ]
+      },
+      {
+        "document_id": 625438,
+        "waypoint_type": "pass",
+        "elevation": 3092,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [941295.4615692529, 5890710.759020411]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Chelenalplücke"
+          }
+        ]
+      },
+      {
+        "document_id": 629038,
+        "waypoint_type": "virtual",
+        "elevation": 4275,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [904683.4829227627, 5866951.992820009]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Raids de l'Oberland"
+          }
+        ]
+      },
+      {
+        "document_id": 720004,
+        "waypoint_type": "pass",
+        "elevation": 3208,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [909943.3288627465, 5864995.3534808485]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Oberaarjoch"
+          }
+        ]
+      },
+      {
+        "document_id": 880167,
+        "waypoint_type": "access",
+        "elevation": 662,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1001315.8140592445, 5928866.403694916]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Linthal"
+          }
+        ]
+      },
+      {
+        "document_id": 893392,
+        "waypoint_type": "access",
+        "elevation": 1100,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [956154.7211588119, 5887991.545621401]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Göschenen"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "document_id": 1603684,
+  "activities": ["snowshoeing"],
+  "durations": ["1"],
+  "elevation_max": 2290,
+  "elevation_min": 1620,
+  "height_diff_up": null,
+  "height_diff_down": null,
+  "route_length": 7000,
+  "orientations": ["SW", "S"],
+  "route_types": ["traverse"],
+  "labande_global_rating": null,
+  "snowshoe_rating": "R2",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [1073533.443155, 5898259.04902]}"
+  },
+  "locales": [
+    {
+      "lang": "en",
+      "title": "Arosa to Ramozhütte",
+      "title_prefix": "Ramozhütte  SAC"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 120492,
+        "waypoint_type": "hut",
+        "elevation": 2293,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1073533.4431554535, 5898259.049020352]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Ramozhütte  SAC"
+          }
+        ]
+      },
+      {
+        "document_id": 1603682,
+        "waypoint_type": "access",
+        "elevation": 1630,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1077838.872551, 5905529.242507]}"
+        },
+        "locales": [
+          {
+            "lang": "en",
+            "title": "Parking Iselstrasse Arosa"
+          }
+        ]
+      }
+    ]
+  }
+}

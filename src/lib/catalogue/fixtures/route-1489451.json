@@ -1,0 +1,71 @@
+{
+  "document_id": 1489451,
+  "activities": ["hiking", "snowshoeing"],
+  "durations": [],
+  "elevation_max": 1514,
+  "elevation_min": 860,
+  "height_diff_up": 450,
+  "height_diff_down": 700,
+  "route_length": 12000,
+  "orientations": [],
+  "route_types": ["traverse"],
+  "labande_global_rating": null,
+  "snowshoe_rating": "R1",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [774421.867576, 5868650.732349]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "en traversée des Paccots à Semsales",
+      "title_prefix": "Niremont"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 120619,
+        "waypoint_type": "access",
+        "elevation": 1061,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [773417.988408131, 5864424.236734511]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Les Paccots"
+          }
+        ]
+      },
+      {
+        "document_id": 245205,
+        "waypoint_type": "summit",
+        "elevation": 1514,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [774421.8675761058, 5868650.7323485445]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Niremont"
+          }
+        ]
+      },
+      {
+        "document_id": 1489879,
+        "waypoint_type": "access",
+        "elevation": 860,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [771095.9935, 5872712.209875]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Semsales - gare"
+          }
+        ]
+      }
+    ]
+  }
+}

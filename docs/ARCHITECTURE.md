@@ -104,7 +104,24 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 
 ## Duration
 
-Camptocamp gives no duration in hours, so durations are calculated per activity and labelled as such: ski tours ascend at about 375 m/h, the descent takes about 25 % of the ascent; snowshoe tours use the hiking time formula (4 km/h, +300 m/h up, −500 m/h down) plus 20 %. A buffer of 30 % is added for the "fits the day" check. Stated durations from better sources take precedence when they come.
+Camptocamp gives no duration in hours, so durations are calculated per activity (`src/lib/duration.ts`) and labelled as such. A route without an ascent has an unknown duration; the duration filter lets the user include or hide those tours. ski tours ascend at about 375 m/h, the descent takes about 25 % of the ascent; snowshoe tours use the hiking time formula (4 km/h, +300 m/h up, −500 m/h down) plus 20 %. A buffer of 30 % is added for the "fits the day" check. Stated durations from better sources take precedence when they come.
+
+## Grades
+
+Each tour keeps the source's original grade next to the one shown (`src/lib/grades.ts`):
+
+- **Ski tours:** Camptocamp's overall grade (`labande_global_rating`, French alpine scale) is shown on the SAC ski scale, which has the same steps: F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX, with "-" and "+" kept. Marked "parsed".
+- **Snowshoe tours:** Camptocamp's R1–R5 shown on the SAC snowshoe scale as WT1–WT5 (R1 = WT1 and so on; WT6 doesn't occur). Marked "parsed".
+- A tour without a grade is still listed; the grade filter decides whether it is shown.
+
+## Start and end
+
+Camptocamp doesn't link routes to stops, so the start and end come from the route's access waypoints (`src/lib/catalogue/camptocamp.ts`):
+
+- **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point, so the end stop is the start stop.
+- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so travel times are worked out for both directions and the shorter total counts.
+- A traverse with a single access point (the other end is a hut or unknown), a route without an access point (it usually starts at a hut) and a multi-day route aren't day tours: the import leaves them out and counts them by reason. Their raw records stay in `source_records` for hut tours later.
+- The travel-time filter uses the whole journey: home to the start stop plus the end stop back home.
 
 ## Go/no-go criteria
 

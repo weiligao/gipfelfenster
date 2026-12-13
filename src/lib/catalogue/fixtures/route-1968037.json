@@ -1,0 +1,57 @@
+{
+  "document_id": 1968037,
+  "activities": ["skitouring"],
+  "durations": null,
+  "elevation_max": 2150,
+  "elevation_min": 1467,
+  "height_diff_up": 600,
+  "height_diff_down": 600,
+  "route_length": null,
+  "orientations": ["SW", "S", "SE"],
+  "route_types": ["return_same_way"],
+  "labande_global_rating": null,
+  "snowshoe_rating": null,
+  "calculated_duration": 0.09999999999999999,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [948707.3969513354, 5899639.135950049]}"
+  },
+  "locales": [
+    {
+      "lang": "de",
+      "title": "Von Goretzmettlen",
+      "title_prefix": "Sewenhütte SAC"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 110945,
+        "waypoint_type": "access",
+        "elevation": 1465,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [949079.9222409351, 5898913.095444876]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Färnigen"
+          }
+        ]
+      },
+      {
+        "document_id": 117520,
+        "waypoint_type": "hut",
+        "elevation": 2150,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [948556.7206342085, 5900811.194779527]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Sewenhütte SAC"
+          }
+        ]
+      }
+    ]
+  }
+}
