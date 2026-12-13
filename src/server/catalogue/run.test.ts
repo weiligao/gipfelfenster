@@ -1,0 +1,146 @@
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
+import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
+import * as schema from "@/server/db/schema";
+import type { CamptocampClient } from "./camptocamp-client";
+import { runCatalogueImport } from "./run";
+import { queryRows, type Db } from "./store";
+
+let pglite: PGlite;
+let db: Db;
+
+beforeAll(async () => {
+  pglite = await PGlite.create({ extensions: { postgis, pg_trgm } });
+  const instance = drizzle(pglite, { schema });
+  await migrate(instance, { migrationsFolder: "drizzle" });
+  db = instance;
+}, 60_000);
+
+afterAll(async () => {
+  await pglite.close();
+});
+
+const STOPS_CSV = `stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,platform_code,original_stop_id,didok
+"P1","Gruebe","46.5185","7.4854","1","","","","8501001"
+"P2","Oberalppass","46.6621","8.6701","1","","","","8501002"
+"P3","Andermatt","46.6385","8.5934","1","","","","8501003"
+`;
+
+// As Camptocamp sends them, with outings and authors that must not be stored.
+const withPersonalData = (route: object, version: number) => ({
+  ...route,
+  version,
+  associations: {
+    ...(route as { associations: object }).associations,
+    recent_outings: { documents: [{ document_id: 9, author: { name: "Example User", user_id: 42 } }] },
+  },
+});
+
+function fakeClient(versions: Record<number, number>, routes: Record<number, unknown>): CamptocampClient {
+  return {
+    listRoutes: vi.fn(async (activity) =>
+      activity === "skitouring" ? new Map(Object.entries(versions).map(([id, v]) => [Number(id), v])) : new Map(),
+    ),
+    getRoute: vi.fn(async (id: number) => {
+      const route = routes[id];
+      if (route instanceof Error) {
+        throw route;
+      }
+      return route ?? null;
+    }),
+  };
+}
+
+const clock = (iso: string) => () => new Date(iso);
+
+describe("runCatalogueImport", () => {
+  it("imports stops and routes, skips what failed, and reports coverage", async () => {
+    const client = fakeClient(
+      { 48889: 5, 157754: 2, 777: 1, 888: 1 },
+      {
+        48889: withPersonalData(route48889, 5),
+        157754: withPersonalData(route157754, 2),
+        777: new Error("GET /routes/777?cook=de: 503 after 3 attempts"),
+        // 888 is gone (404)
+      },
+    );
+    const log = vi.fn();
+    const result = await runCatalogueImport({
+      db,
+      client,
+      stopsCsv: STOPS_CSV,
+      full: false,
+      now: clock("2026-12-14T03:00:00Z"),
+      log,
+    });
+    expect(result).toEqual({
+      importedAt: "2026-12-14T03:00:00.000Z",
+      full: false,
+      stops: 3,
+      listed: 4,
+      fetched: 2,
+      failed: [777],
+      withdrawn: 1,
+      coverage: { routes: 2, usable: 2, tours: { skitouring: 2, snowshoeing: 0 }, excluded: {} },
+    });
+    expect(log).toHaveBeenCalledWith("Route 777: GET /routes/777?cook=de: 503 after 3 attempts");
+
+    const stored = await queryRows<{ payload: string }>(db, sql`SELECT payload::text AS payload FROM source_records`);
+    expect(stored).toHaveLength(2);
+    expect(stored.map((row) => row.payload).join()).not.toMatch(/Example|author|user_id|outing/);
+    const meta = await db.select().from(schema.meta);
+    expect(meta[0]?.value).toMatchObject({ listed: 4, failed: [777] });
+  });
+
+  it("fetches only what changed next time, and everything in a full run", async () => {
+    const routes = { 48889: route48889, 157754: route157754, 777: { ...route48889, document_id: 777 } };
+    const client = fakeClient({ 48889: 6, 157754: 2, 777: 1 }, routes);
+    const next = await runCatalogueImport({
+      db,
+      client,
+      stopsCsv: STOPS_CSV,
+      full: false,
+      now: clock("2026-12-21T03:00:00Z"),
+    });
+    // 48889 changed and 777 failed last time; 157754 is unchanged; 888 stays withdrawn.
+    expect(vi.mocked(client.getRoute).mock.calls.map(([id]) => id)).toEqual([777, 48889]);
+    expect(next).toMatchObject({ fetched: 2, failed: [], withdrawn: 0 });
+
+    const fullClient = fakeClient({ 48889: 6, 157754: 2 }, routes);
+    const full = await runCatalogueImport({
+      db,
+      client: fullClient,
+      stopsCsv: STOPS_CSV,
+      full: true,
+      now: clock("2026-12-28T03:00:00Z"),
+    });
+    expect(vi.mocked(fullClient.getRoute).mock.calls.map(([id]) => id)).toEqual([48889, 157754]);
+    expect(full).toMatchObject({ fetched: 2, withdrawn: 1, coverage: { routes: 2, usable: 2 } });
+  });
+
+  it("stops when Camptocamp keeps failing", async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => 1000 + i);
+    const client = fakeClient(
+      Object.fromEntries(ids.map((id) => [id, 1])),
+      Object.fromEntries(ids.map((id) => [id, new Error("down")])),
+    );
+    await expect(
+      runCatalogueImport({ db, client, stopsCsv: STOPS_CSV, full: false, now: clock("2027-01-04T03:00:00Z") }),
+    ).rejects.toThrow("20 routes in a row failed");
+    expect(client.getRoute).toHaveBeenCalledTimes(20);
+  });
+
+  it("logs progress every 100 routes", async () => {
+    const ids = Array.from({ length: 100 }, (_, i) => 2000 + i);
+    const client = fakeClient(Object.fromEntries(ids.map((id) => [id, 1])), {});
+    const log = vi.fn();
+    await runCatalogueImport({ db, client, stopsCsv: STOPS_CSV, full: false, now: clock("2027-01-11T03:00:00Z"), log });
+    expect(log).toHaveBeenCalledWith("Fetched 100 of 100");
+  });
+});

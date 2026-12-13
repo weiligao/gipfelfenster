@@ -128,6 +128,7 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 
 - Add a test for every new function or non-trivial logic change; when fixing a bug, add a test that fails without the fix.
 - Tests must be deterministic: fake timers for dates, mocks for the database, Redis and `fetch`.
+- Code that writes to Postgres is tested against [PGlite](https://pglite.dev) with PostGIS, in memory, with the real migrations.
 - Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymised fixtures, like the Camptocamp routes in `src/lib/catalogue/fixtures/`.
 - Browser tests (Playwright) live in `e2e/` and run with `npm run test:e2e`. They cover desktop and phone widths and check every page with axe (WCAG 2.2 AA).
 

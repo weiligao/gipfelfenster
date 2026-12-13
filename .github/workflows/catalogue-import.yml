@@ -1,0 +1,67 @@
+name: Catalogue import
+
+# Imports Swiss ski and snowshoe routes from Camptocamp and the public transport stops
+# from the Swiss GTFS feed into the production database. Weekly it fetches only new or
+# changed routes; the first run of each month (and a manual run with "full") fetches
+# every route again, to pick up edits to access points that don't change a route's version.
+on:
+  schedule:
+    - cron: "17 2 * * 1" # Mondays 02:17 UTC
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Fetch every route again, not only new and changed ones
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogue-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import the catalogue (Production)
+    runs-on: ubuntu-latest
+    # A full run fetches about 5,600 routes at one request per second.
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the stops from the GTFS feed
+        # The feed is published per timetable year; next year's appears in autumn.
+        run: |
+          year=$(date -u +%Y)
+          for y in $((year + 1)) $year; do
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/feed.zip" \
+              "https://data.opentransportdata.swiss/dataset/timetable-$y-gtfs2020/permalink"; then
+              echo "Using the $y timetable"
+              break
+            fi
+          done
+          unzip -p "$RUNNER_TEMP/feed.zip" stops.txt > "$RUNNER_TEMP/stops.txt"
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FULL: ${{ inputs.full }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=(--stops "$RUNNER_TEMP/stops.txt")
+          # Full on request, and on the first scheduled run of each month.
+          if [ "$FULL" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%-d)" -le 7 ]; }; then
+            args+=(--full)
+          fi
+          npm run import:catalogue -- "${args[@]}"

@@ -1,0 +1,199 @@
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { postgis } from "@electric-sql/pglite-postgis";
+import { asc, eq, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mapRoute } from "@/lib/catalogue/camptocamp";
+import route1190193 from "@/lib/catalogue/fixtures/route-1190193.json";
+import route1288231 from "@/lib/catalogue/fixtures/route-1288231.json";
+import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
+import route1717732 from "@/lib/catalogue/fixtures/route-1717732.json";
+import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
+import type { Stop } from "@/lib/catalogue/gtfs-stops";
+import * as schema from "@/server/db/schema";
+import {
+  activeRoutes,
+  replaceStops,
+  routeVersions,
+  saveRoute,
+  setMeta,
+  withdrawRoutes,
+  queryRows,
+  writeDayTours,
+  type Db,
+} from "./store";
+
+// An in-memory Postgres with PostGIS (PGlite), migrated with the committed migrations.
+let client: PGlite;
+let db: Db;
+
+beforeAll(async () => {
+  client = await PGlite.create({ extensions: { postgis, pg_trgm } });
+  const pglite = drizzle(client, { schema });
+  await migrate(pglite, { migrationsFolder: "drizzle" });
+  db = pglite;
+}, 60_000);
+
+afterAll(async () => {
+  await client.close();
+});
+
+const T1 = new Date("2026-12-14T03:00:00Z");
+const T2 = new Date("2026-12-21T03:00:00Z");
+const T3 = new Date("2026-12-28T03:00:00Z");
+
+// Stops a few hundred metres from the fixtures' access points, and one far away.
+const STOPS: Stop[] = [
+  { id: "8501001", name: "Gruebe", lon: 7.4854, lat: 46.5185 }, // 48889, ~270 m
+  { id: "8501002", name: "Oberalppass", lon: 8.6701, lat: 46.6621 }, // 157754 start, ~160 m
+  { id: "8501003", name: "Andermatt", lon: 8.5934, lat: 46.6385 }, // 157754 end, ~170 m
+  { id: "8501004", name: "Lauenen", lon: 7.3224, lat: 46.44 }, // 1190193, ~1.7 km
+  { id: "8501005", name: "Les Diablerets far", lon: 7.155, lat: 46.38 }, // 1288231, ~3.2 km
+];
+
+const map = (raw: unknown) => mapRoute(raw, T1.toISOString());
+const ROUTES = [route48889, route157754, route1190193, route1288231, route1717732];
+
+async function legRows() {
+  return db
+    .select({ id: schema.legs.id, route: schema.legs.externalId, activity: schema.legs.activity })
+    .from(schema.legs)
+    .orderBy(asc(schema.legs.externalId), asc(schema.legs.activity));
+}
+
+describe("catalogue store", () => {
+  it("replaces the stops", async () => {
+    await replaceStops(db, [...STOPS, { id: "8509999", name: "Gone", lon: 8, lat: 47 }], T1);
+    await replaceStops(db, STOPS, T2);
+    const rows = await db.select({ id: schema.stops.id }).from(schema.stops).orderBy(asc(schema.stops.id));
+    expect(rows.map((row) => row.id)).toEqual(STOPS.map((stop) => stop.id));
+    const [bern] = await queryRows<{ x: number; y: number; srid: number }>(
+      db,
+      sql`SELECT ST_X(position) AS x, ST_Y(position) AS y, ST_SRID(position) AS srid FROM stops WHERE id = '8501001'`,
+    );
+    expect(bern).toEqual({ x: 7.4854, y: 46.5185, srid: 4326 });
+  });
+
+  it("writes day tours with their nearest stops and one itinerary each", async () => {
+    const coverage = await writeDayTours(db, ROUTES.map(map), T1);
+    expect(coverage).toEqual({
+      routes: 5,
+      usable: 3,
+      tours: { skitouring: 3, snowshoeing: 1 },
+      excluded: { "no-stop-nearby": 1, "no-access-point": 1 },
+    });
+    expect(await legRows()).toMatchObject([
+      { route: "1190193", activity: "skitouring" },
+      { route: "1190193", activity: "snowshoeing" },
+      { route: "157754", activity: "skitouring" },
+      { route: "48889", activity: "skitouring" },
+    ]);
+
+    const [gruebe] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "133654"));
+    expect(gruebe).toMatchObject({ kind: "access-point", name: "Gruebe (Färmeltal)", stopId: "8501001" });
+    expect(gruebe?.stopDistanceM).toBeGreaterThan(200);
+    expect(gruebe?.stopDistanceM).toBeLessThan(350);
+    const [diablerets] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "120384"));
+    expect(diablerets).toMatchObject({ stopId: null, stopDistanceM: null });
+
+    const [leg] = await db.select().from(schema.legs).where(eq(schema.legs.externalId, "48889"));
+    expect(leg).toMatchObject({
+      title: expect.any(String),
+      url: "https://www.camptocamp.org/routes/48889/de",
+      routeType: "round-trip",
+      gradeLabel: "WS+",
+      gradeOriginal: "PD+",
+      durationMin: 326,
+      horizontalKmMethod: "calculated",
+    });
+
+    const traverseEnds = await queryRows<{ external_id: string }>(
+      db,
+      sql`
+      SELECT n.external_id FROM leg_access_points lap
+      JOIN legs l ON l.id = lap.leg_id JOIN nodes n ON n.id = lap.node_id
+      WHERE l.external_id = '157754' ORDER BY n.external_id`,
+    );
+    expect(traverseEnds.map((row) => row.external_id)).toEqual(["108245", "108247"]);
+
+    const itineraries = await queryRows<{ legs: number; same_activity: boolean }>(
+      db,
+      sql`
+      SELECT count(*)::int AS legs, bool_and(i.activity = l.activity) AS same_activity
+      FROM itineraries i JOIN itinerary_legs il ON il.itinerary_id = i.id JOIN legs l ON l.id = il.leg_id`,
+    );
+    expect(itineraries[0]).toEqual({ legs: 4, same_activity: true });
+  });
+
+  it("keeps IDs of tours still there and removes the rest on the next run", async () => {
+    const before = await legRows();
+    await writeDayTours(db, [route48889, route1190193].map(map), T2);
+    const after = await legRows();
+    expect(after.map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
+    expect(after.map((row) => row.id)).toEqual(before.filter((row) => row.route !== "157754").map((row) => row.id));
+    const counts = await queryRows<{ itineraries: number; nodes: number }>(
+      db,
+      sql`
+      SELECT (SELECT count(*)::int FROM itineraries) AS itineraries, (SELECT count(*)::int FROM nodes) AS nodes`,
+    );
+    expect(counts[0]).toEqual({ itineraries: 3, nodes: 2 });
+  });
+
+  it("drops a tour whose stop is gone", async () => {
+    await replaceStops(
+      db,
+      STOPS.filter((stop) => stop.id !== "8501004"),
+      T3,
+    );
+    const coverage = await writeDayTours(db, [route48889, route1190193].map(map), T3);
+    expect(coverage.excluded).toEqual({ "no-stop-nearby": 1 });
+    expect((await legRows()).map((row) => row.route)).toEqual(["48889"]);
+  });
+
+  it("stores, lists and withdraws route records", async () => {
+    await saveRoute(db, { id: 1, version: 3, payload: { document_id: 1 }, fetchedAt: T1 });
+    await saveRoute(db, { id: 2, version: 1, payload: { document_id: 2 }, fetchedAt: T1 });
+    await withdrawRoutes(db, [2], T2);
+    expect(await routeVersions(db)).toEqual(
+      new Map([
+        [1, { version: 3, withdrawn: false }],
+        [2, { version: 1, withdrawn: true }],
+      ]),
+    );
+    expect(await activeRoutes(db)).toEqual([{ payload: { document_id: 1 }, fetchedAt: T1 }]);
+
+    // Fetched again: a new version, no longer withdrawn.
+    await saveRoute(db, { id: 2, version: 2, payload: { document_id: 2, v: 2 }, fetchedAt: T2 });
+    expect((await routeVersions(db)).get(2)).toEqual({ version: 2, withdrawn: false });
+  });
+
+  it("sets meta values", async () => {
+    await setMeta(db, "catalogue", { routes: 1 }, T1);
+    await setMeta(db, "catalogue", { routes: 2 }, T2);
+    expect(await db.select().from(schema.meta)).toEqual([{ key: "catalogue", value: { routes: 2 }, updatedAt: T2 }]);
+  });
+  it("stores values Camptocamp leaves out as null", async () => {
+    await replaceStops(db, STOPS, T3);
+    const sparse = {
+      ...route48889,
+      document_id: 99,
+      height_diff_up: null,
+      height_diff_down: null,
+      labande_global_rating: null,
+      route_length: null,
+      elevation_max: null,
+    };
+    const coverage = await writeDayTours(db, [map(sparse)], T3);
+    expect(coverage.usable).toBe(1);
+    const [leg] = await db.select().from(schema.legs).where(eq(schema.legs.externalId, "99"));
+    expect(leg).toMatchObject({
+      ascentM: null,
+      descentM: null,
+      gradeLabel: null,
+      gradeRank: null,
+      durationMin: null,
+    });
+  });
+});

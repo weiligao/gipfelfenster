@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { mapRoute } from "./camptocamp";
+import route48889 from "./fixtures/route-48889.json";
+import { trimRoute } from "./trim";
+
+// A made-up record in the shape Camptocamp returns, with the fields that must never be stored.
+const raw = {
+  ...route48889,
+  version: 7,
+  protected: false,
+  quality: "fine",
+  geometry: { geom: route48889.geometry.geom, geom_detail: '{"type": "LineString"}', version: 3 },
+  locales: [
+    {
+      lang: "de",
+      title: "Beispielhorn",
+      title_prefix: "Beispiel",
+      description: "Long text",
+      version: 4,
+      topic_id: 99,
+    },
+    { lang: "fr", title: "Exemple" },
+  ],
+  associations: {
+    waypoints: route48889.associations.waypoints.map((waypoint) => ({
+      ...waypoint,
+      version: 2,
+      areas: [{ document_id: 14067 }],
+      locales: [...waypoint.locales, { lang: "it", title: "Esempio" }],
+    })),
+    images: [{ document_id: 1, author: "Example Person", filename: "a.jpg" }],
+    books: [{ document_id: 2, author: "Example Author" }],
+    recent_outings: { documents: [{ document_id: 3, author: { name: "Example User", user_id: 42 } }] },
+  },
+  author: { user_id: 43, name: "Example Writer" },
+};
+
+describe("trimRoute", () => {
+  it("keeps no outings, images, books, authors or user IDs", () => {
+    const text = JSON.stringify(trimRoute(raw));
+    for (const word of ["Example", "author", "user_id", "outing", "image", "book", "description"]) {
+      expect(text).not.toContain(word);
+    }
+  });
+
+  it("keeps the route's facts, versions, geometry and first locale", () => {
+    const trimmed = trimRoute(raw);
+    expect(trimmed).toMatchObject({
+      document_id: 48889,
+      version: 7,
+      activities: route48889.activities,
+      geometry: { geom: route48889.geometry.geom, geom_detail: '{"type": "LineString"}' },
+      locales: [{ lang: "de", title: "Beispielhorn", title_prefix: "Beispiel" }],
+    });
+    expect(trimmed?.geometry).not.toHaveProperty("version");
+    const [waypoint] = (trimmed?.associations as { waypoints: Record<string, unknown>[] }).waypoints;
+    expect(waypoint).toEqual({
+      document_id: route48889.associations.waypoints[0]?.document_id,
+      version: 2,
+      waypoint_type: route48889.associations.waypoints[0]?.waypoint_type,
+      elevation: route48889.associations.waypoints[0]?.elevation,
+      geometry: { geom: route48889.associations.waypoints[0]?.geometry.geom },
+      locales: [route48889.associations.waypoints[0]?.locales[0]],
+    });
+  });
+
+  it("maps to the same tours as the full record", () => {
+    const asOf = "2026-12-13T00:00:00Z";
+    expect(mapRoute(trimRoute(raw), asOf)).toEqual(mapRoute({ ...raw, locales: [raw.locales[0]] }, asOf));
+  });
+
+  it("handles missing parts", () => {
+    expect(trimRoute(null)).toBeNull();
+    expect(trimRoute([1])).toBeNull();
+    expect(trimRoute({ document_id: 1, associations: { waypoints: [null, { document_id: 2 }] } })).toEqual({
+      document_id: 1,
+      locales: [],
+      associations: { waypoints: [{ document_id: 2, geometry: null, locales: [] }] },
+    });
+  });
+});

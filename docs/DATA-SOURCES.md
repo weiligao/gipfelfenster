@@ -7,7 +7,7 @@ Facts checked on 12 December 2026. Check terms, limits and endpoints again befor
 | Data | Source | Access | Licence / credit | Increment |
 |---|---|---|---|---|
 | Routes, grades, access points | Camptocamp API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 | 1 |
-| Stops | opentransportdata.swiss GTFS (`stops.txt`) | Registration | Credit opentransportdata.swiss | 1 |
+| Stops | opentransportdata.swiss GTFS (`stops.txt`) | Free, no key (dataset permalink) | Credit opentransportdata.swiss | 1 |
 | Travel times | opentransportdata.swiss GTFS + Swiss OSM extract (Geofabrik), computed with r5py | Registration | Credit; OSM ODbL | 2 |
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | 2 |
 | Weather at elevation | Open-Meteo (MeteoSwiss ICON-CH1/CH2, ECMWF) | Free for non-commercial use, about 10,000 locations/day | Credit MeteoSwiss / Open-Meteo | 3 |
