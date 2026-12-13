@@ -29,14 +29,17 @@ jobs:
     steps:
       # A token from the release GitHub App, not GITHUB_TOKEN: the release PR is then
       # authored by the app, so its checks run without waiting for approval (Actions treats
-      # github-actions[bot] as a first-time contributor). The app can only write contents
-      # and pull requests in this repository.
+      # github-actions[bot] as a first-time contributor). The token is limited to
+      # writing contents and pull requests.
       - name: Get a token from the release app
         id: app-token
         uses: actions/create-github-app-token@v3.4.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Only what release-please needs, even if the app is given more later.
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Run Release Please
         id: release
