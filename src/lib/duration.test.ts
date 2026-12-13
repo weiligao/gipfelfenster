@@ -1,47 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { skiTourMinutes, snowshoeTourMinutes, withBuffer } from "./duration";
+import { DEFAULT_MUNTER_RATES, munterMinutes, withBuffer } from "./duration";
 
-describe("skiTourMinutes", () => {
-  it("climbs 375 m/h and adds a quarter of the ascent for the descent", () => {
-    // 1,500 m: 4 h up + 1 h down.
-    expect(skiTourMinutes(1500)).toBe(300);
-  });
-
-  it("rounds to whole minutes", () => {
-    // 900 m: 2.4 h up × 1.25 = 3 h exactly; 1,000 m: 2.667 h × 1.25 = 200 min.
-    expect(skiTourMinutes(900)).toBe(180);
-    expect(skiTourMinutes(1000)).toBe(200);
-  });
-
-  it("is zero without elevation gain", () => {
-    expect(skiTourMinutes(0)).toBe(0);
-  });
-});
-
-describe("snowshoeTourMinutes", () => {
-  it("adds half the horizontal time when the vertical time is larger, plus 20 %", () => {
-    // 600 m up, 600 m down: 2 h + 1.2 h = 3.2 h vertical; 8 km = 2 h horizontal.
-    // 3.2 h + 1 h = 4.2 h, × 1.2 = 5.04 h = 302.4 min.
-    expect(snowshoeTourMinutes(600, 600, 8)).toBe(302);
-  });
-
-  it("adds half the vertical time when the horizontal time is larger, plus 20 %", () => {
-    // 150 m up and down: 0.5 h + 0.3 h = 0.8 h vertical; 12 km = 3 h horizontal.
-    // 3 h + 0.4 h = 3.4 h, × 1.2 = 4.08 h = 244.8 min.
-    expect(snowshoeTourMinutes(150, 150, 12)).toBe(245);
+describe("munterMinutes", () => {
+  it("adds ascent and descent, each as units over its rate", () => {
+    // 6 km and 900 m each way, rates 4 up and 8 down:
+    // up (6 + 9) / 4 = 3.75 h, down (6 + 9) / 8 = 1.875 h, total 5.625 h = 337.5 min.
+    const legs = { ascentM: 900, descentM: 900, ascentKm: 6, descentKm: 6 };
+    expect(munterMinutes(legs, { ascent: 4, descent: 8 })).toBe(338);
   });
 
   it("uses the elevation alone when the distance is unknown", () => {
-    // 300 m up and down: 1 h + 0.6 h = 1.6 h, × 1.2 = 115.2 min.
-    expect(snowshoeTourMinutes(300, 300, null)).toBe(115);
+    // 1,250 m up and down on skis: 12.5 / 4 = 3.125 h, 12.5 / 8 = 1.5625 h = 281.25 min.
+    const legs = { ascentM: 1250, descentM: 1250, ascentKm: 0, descentKm: 0 };
+    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.skitouring)).toBe(281);
+  });
+
+  it("is slower on snowshoes than on skis", () => {
+    const legs = { ascentM: 900, descentM: 900, ascentKm: 4, descentKm: 4 };
+    // Snowshoes: 13 / 3 + 13 / 4 = 7.583 h = 455 min. Skis: 13 / 4 + 13 / 8 = 4.875 h = 292.5 min.
+    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.snowshoeing)).toBe(455);
+    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.skitouring)).toBe(293);
+  });
+
+  it("takes the user's own rates", () => {
+    // Trail breaking: 3 up instead of 4. 12 / 3 + 12 / 8 = 5.5 h.
+    const legs = { ascentM: 1000, descentM: 1000, ascentKm: 2, descentKm: 2 };
+    expect(munterMinutes(legs, { ascent: 3, descent: 8 })).toBe(330);
   });
 });
 
 describe("withBuffer", () => {
   it("adds the buffer the user chose", () => {
-    expect(withBuffer(300, 30)).toBe(390);
+    expect(withBuffer(300, 20)).toBe(360);
     expect(withBuffer(137, 30)).toBe(178);
-    expect(withBuffer(200, 15)).toBe(230);
   });
 
   it("leaves the duration as is without a buffer", () => {

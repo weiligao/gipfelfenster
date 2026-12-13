@@ -23,7 +23,7 @@ function tours(mapping: RouteMapping): CatalogueTour[] {
 }
 
 describe("mapRoute", () => {
-  it("maps a ski tour with its access point, SAC grade and calculated duration", () => {
+  it("maps a ski tour with its access point, SAC grade, distance and Munter duration", () => {
     const [tour, ...rest] = tours(mapRoute(skiTour, AS_OF));
     expect(rest).toEqual([]);
     expect(tour).toMatchObject({
@@ -54,8 +54,13 @@ describe("mapRoute", () => {
       asOf: AS_OF,
       method: "parsed",
     });
-    // 1,250 m at 375 m/h = 3 h 20 min, plus 25 % for the descent.
-    expect(tour?.duration).toMatchObject({ value: 250, method: "calculated", asOf: AS_OF });
+    // No route length: straight line from Gruebe to the summit, 3.03 km each way.
+    expect(tour?.horizontalKm).toMatchObject({
+      value: { ascent: expect.closeTo(3.025, 2), descent: expect.closeTo(3.025, 2) },
+      method: "calculated",
+    });
+    // Munter: up (3.03 + 12.5) / 4 = 3.88 h, down (3.03 + 12.5) / 8 = 1.94 h, 349.3 min.
+    expect(tour?.duration).toMatchObject({ value: 349, method: "calculated", asOf: AS_OF });
   });
 
   it("makes one tour per winter activity of the route", () => {
@@ -64,20 +69,20 @@ describe("mapRoute", () => {
     // The title is trimmed: Camptocamp has " par Uf der Flue, Blatti".
     expect(ski).toMatchObject({ activity: "skitouring", title: "Fürflue: par Uf der Flue, Blatti" });
     expect(ski?.grade?.value.label).toBe("L");
-    // 900 m: 2 h 24 min up, plus 25 %.
-    expect(ski?.duration?.value).toBe(180);
+    // 5.05 km each way to the Fürflue: (5.05 + 9) / 4 + (5.05 + 9) / 8 = 5.27 h.
+    expect(ski?.duration?.value).toBe(316);
     expect(snowshoe).toMatchObject({ activity: "snowshoeing" });
     // R2 is shown as WT2 on the SAC snowshoe scale.
     expect(snowshoe?.grade).toMatchObject({ value: { label: "WT2", original: "R2" }, method: "parsed" });
-    // No distance: 900 m up (3 h) and down (1.8 h) = 4.8 h, plus 20 % = 345.6 min.
-    expect(snowshoe?.duration?.value).toBe(346);
+    // Snowshoe rates 3 up, 4 down: 14.05 / 3 + 14.05 / 4 = 8.19 h.
+    expect(snowshoe?.duration?.value).toBe(492);
   });
 
-  it("uses the route length for snowshoe tours", () => {
+  it("splits Camptocamp's route length evenly between ascent and descent", () => {
     const [tour] = tours(mapRoute(snowshoeWithLength, AS_OF));
-    // 4.9 km = 1.225 h horizontal; 175 m up and down = 0.933 h vertical.
-    // 1.225 + 0.467 = 1.692 h, plus 20 % = 121.8 min.
-    expect(tour?.duration?.value).toBe(122);
+    expect(tour?.horizontalKm).toMatchObject({ value: { ascent: 2.45, descent: 2.45 }, method: "parsed" });
+    // (2.45 + 1.75) / 3 + (2.45 + 1.75) / 4 = 1.4 + 1.05 = 2.45 h.
+    expect(tour?.duration?.value).toBe(147);
   });
 
   it("keeps both ends of a traverse and its own descent", () => {
@@ -85,19 +90,25 @@ describe("mapRoute", () => {
     expect(ski?.routeType).toBe("traverse");
     expect(ski?.accessPoints.map((point) => point.name)).toEqual(["Oberalppass", "Andermatt"]);
     expect(ski).toMatchObject({ ascentM: 1100, descentM: 1980 });
-    // The ski formula uses the ascent only: 1,100 m → 176 min, plus 25 %.
-    expect(ski?.duration?.value).toBe(220);
+    // Oberalppass up to Six Madun (4.26 km), down to Andermatt (5.60 km):
+    // (4.26 + 11) / 4 + (5.60 + 19.8) / 8 = 3.82 + 3.18 = 6.99 h.
+    expect(ski?.horizontalKm?.value).toEqual({
+      ascent: expect.closeTo(4.262, 2),
+      descent: expect.closeTo(5.604, 2),
+    });
+    expect(ski?.duration?.value).toBe(419);
 
     const [snowshoe] = tours(mapRoute(snowshoeTraverse, AS_OF));
-    // 12 km = 3 h horizontal; 450 m up (1.5 h) and 700 m down (1.4 h) = 2.9 h vertical.
-    // 3 + 1.45 = 4.45 h, plus 20 % = 320.4 min.
-    expect(snowshoe?.duration?.value).toBe(320);
+    // 12 km, 6 each way; 450 m up, 700 m down: (6 + 4.5) / 3 + (6 + 7) / 4 = 3.5 + 3.25 = 6.75 h.
+    expect(snowshoe?.duration?.value).toBe(405);
   });
 
   it("lists a ski tour without a grade", () => {
     const [tour] = tours(mapRoute(skiWithoutGrade, AS_OF));
     expect(tour?.grade).toBeNull();
-    expect(tour?.duration?.value).toBe(120);
+    // The top is the Sewenhütte (no summit waypoint): 1.35 km each way, 600 m.
+    // (1.35 + 6) / 4 + (1.35 + 6) / 8 = 2.76 h.
+    expect(tour?.duration?.value).toBe(165);
   });
 
   it.each([
@@ -147,6 +158,14 @@ describe("mapRoute", () => {
       ok: false,
       reason: "no-end-point",
     });
+  });
+
+  it("uses the elevation alone when no distance is known", () => {
+    const waypoints = skiTour.associations.waypoints.filter((waypoint) => waypoint.waypoint_type === "access");
+    const [tour] = tours(mapRoute({ ...skiTour, associations: { waypoints } }, AS_OF));
+    expect(tour?.horizontalKm).toBeNull();
+    // 12.5 / 4 + 12.5 / 8 = 4.69 h.
+    expect(tour?.duration?.value).toBe(281);
   });
 
   it("leaves the duration unknown without an ascent, so the user can choose to include it", () => {

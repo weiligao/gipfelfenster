@@ -1,49 +1,45 @@
 /**
- * Tour durations calculated per activity (see docs/ARCHITECTURE.md, "Duration"). Camptocamp
- * gives no duration in hours, so every duration here is labelled "calculated" in the UI.
- * All results are whole minutes.
+ * Tour durations with Werner Munter's time formula, as taught by the SAC (see
+ * docs/ARCHITECTURE.md, "Duration"). Every duration is labelled "calculated" in the UI.
+ *
+ * 1 km of horizontal distance and 100 m of ascent or descent are one unit each. The
+ * ascent and the descent are each their units divided by a rate (units per hour), then
+ * added. Breaks and transitions are not included: the user's buffer covers them.
  */
 
-/** Ski tours climb about 375 m per hour. */
-const SKI_ASCENT_M_PER_H = 375;
-/** The ski descent takes about a quarter of the ascent time. */
-const SKI_DESCENT_SHARE = 0.25;
+/** Units per hour, uphill and downhill. Munter's rates are meant to be adjusted to one's pace. */
+export interface MunterRates {
+  ascent: number;
+  descent: number;
+}
 
-/** Hiking time formula: 4 km/h on the flat, 300 m/h up, 500 m/h down. */
-const HIKING_KM_PER_H = 4;
-const HIKING_ASCENT_M_PER_H = 300;
-const HIKING_DESCENT_M_PER_H = 500;
-/** Snowshoe tours take 20 % longer than the same tour on foot. */
-const SNOWSHOE_FACTOR = 1.2;
+/** Default rates per activity: the slower end of the usual ranges. */
+export const DEFAULT_MUNTER_RATES = {
+  /** Skinning up 4, skiing down 8 (usual range 8–10). */
+  skitouring: { ascent: 4, descent: 8 },
+  /** Up 3, down 4 (usual range 4–5). */
+  snowshoeing: { ascent: 3, descent: 4 },
+} as const satisfies Record<string, MunterRates>;
 
-/** Ski tour duration (ascent and descent) from the elevation gain in metres. */
-export function skiTourMinutes(ascentM: number): number {
-  const ascentH = ascentM / SKI_ASCENT_M_PER_H;
-  return Math.round(ascentH * (1 + SKI_DESCENT_SHARE) * 60);
+export interface TourLegs {
+  ascentM: number;
+  descentM: number;
+  /** Horizontal distance up to the top, or 0 if unknown. */
+  ascentKm: number;
+  /** Horizontal distance from the top down to the end, or 0 if unknown. */
+  descentKm: number;
+}
+
+/** Moving time in whole minutes, without breaks. */
+export function munterMinutes(legs: TourLegs, rates: MunterRates): number {
+  const up = (legs.ascentKm + legs.ascentM / 100) / rates.ascent;
+  const down = (legs.descentKm + legs.descentM / 100) / rates.descent;
+  return Math.round((up + down) * 60);
 }
 
 /**
- * Hiking time in minutes: the horizontal and vertical times are combined as the larger
- * plus half the smaller (the formula the SAC and DIN 33466 use).
- */
-function hikingMinutes(ascentM: number, descentM: number, distanceKm: number): number {
-  const horizontalH = distanceKm / HIKING_KM_PER_H;
-  const verticalH = ascentM / HIKING_ASCENT_M_PER_H + descentM / HIKING_DESCENT_M_PER_H;
-  const hours = Math.max(horizontalH, verticalH) + Math.min(horizontalH, verticalH) / 2;
-  return hours * 60;
-}
-
-/**
- * Snowshoe tour duration: the hiking time plus 20 %. Without a known distance only the
- * elevation counts, which underestimates long flat tours.
- */
-export function snowshoeTourMinutes(ascentM: number, descentM: number, distanceKm: number | null): number {
-  return Math.round(hikingMinutes(ascentM, descentM, distanceKm ?? 0) * SNOWSHOE_FACTOR);
-}
-
-/**
- * A duration plus the user's buffer (breaks, route finding, snow conditions) in percent,
- * used to check whether a tour fits the day.
+ * A duration plus the user's buffer (breaks, transitions, route finding, snow conditions)
+ * in percent, used to check whether a tour fits the day.
  */
 export function withBuffer(minutes: number, bufferPercent: number): number {
   return Math.round(minutes * (1 + bufferPercent / 100));

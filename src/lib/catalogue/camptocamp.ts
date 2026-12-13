@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { skiTourMinutes, snowshoeTourMinutes } from "../duration";
-import { webMercatorToLonLat, type LonLat } from "../geo";
+import { DEFAULT_MUNTER_RATES, munterMinutes } from "../duration";
+import { distanceKm, webMercatorToLonLat, type LonLat } from "../geo";
 import { skiGrade, snowshoeGrade, type Grade } from "../grades";
 import type { Sourced } from "../sourced";
 
@@ -33,6 +33,12 @@ type ExclusionReason =
  */
 type RouteType = "round-trip" | "traverse";
 
+/** Horizontal distance up to the top and down to the end, in kilometres. */
+interface HorizontalKm {
+  ascent: number;
+  descent: number;
+}
+
 interface AccessPoint {
   waypointId: number;
   name: string;
@@ -55,10 +61,19 @@ export interface CatalogueTour {
   /** Null when Camptocamp gives neither descent nor ascent. */
   descentM: number | null;
   highestPointM: number | null;
+  /**
+   * From Camptocamp's route length, split evenly between ascent and descent ("parsed"),
+   * or else the straight line from the access point to the top and back ("calculated",
+   * a lower bound). Null when neither is known.
+   */
+  horizontalKm: Sourced<HorizontalKm> | null;
   /** Aspects of the route, e.g. ["N", "NW"]. */
   aspects: string[];
   grade: Sourced<Grade> | null;
-  /** Calculated duration in minutes, without buffer; null (unknown) without an ascent. */
+  /**
+   * Moving time in minutes with Munter's default rates, without buffer; null (unknown)
+   * without an ascent. Without a horizontal distance only the elevation counts.
+   */
   duration: Sourced<number> | null;
 }
 
@@ -144,6 +159,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   // Camptocamp leaves the descent empty for most out-and-back routes.
   const descentM = route.height_diff_down ?? ascentM;
   const url = `https://www.camptocamp.org/routes/${route.document_id}/${locale.lang}`;
+  const horizontal = horizontalKmOf(route, routeType, accessPoints);
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: "Camptocamp", url },
@@ -154,7 +170,18 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
 
   const tours = activities.map((activity): CatalogueTour => {
     const grade = activity === "skitouring" ? skiGradeOf(route) : snowshoeGradeOf(route);
-    const minutes = ascentM === null ? null : tourMinutes(activity, ascentM, descentM ?? ascentM, route);
+    const minutes =
+      ascentM === null
+        ? null
+        : munterMinutes(
+            {
+              ascentM,
+              descentM: descentM ?? ascentM,
+              ascentKm: horizontal?.value.ascent ?? 0,
+              descentKm: horizontal?.value.descent ?? 0,
+            },
+            DEFAULT_MUNTER_RATES[activity],
+          );
     return {
       routeId: route.document_id,
       activity,
@@ -166,6 +193,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       ascentM,
       descentM,
       highestPointM: route.elevation_max ?? null,
+      horizontalKm: horizontal && sourced(horizontal.value, horizontal.method),
       aspects: route.orientations ?? [],
       // Both grades are converted to SAC scales, so they are "parsed".
       grade: grade && sourced(grade, "parsed"),
@@ -175,11 +203,47 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   return { ok: true, tours };
 }
 
-function tourMinutes(activity: TourActivity, ascentM: number, descentM: number, route: Route): number {
-  if (activity === "skitouring") {
-    return skiTourMinutes(ascentM);
+function horizontalKmOf(
+  route: Route,
+  routeType: RouteType,
+  accessPoints: AccessPoint[],
+): { value: HorizontalKm; method: "parsed" | "calculated" } | null {
+  if (route.route_length && route.route_length > 0) {
+    const half = route.route_length / 2000;
+    return { value: { ascent: half, descent: half }, method: "parsed" };
   }
-  return snowshoeTourMinutes(ascentM, descentM, route.route_length ? route.route_length / 1000 : null);
+  const top = topOf(route);
+  const [start] = accessPoints;
+  // A traverse ends at another access point; which end is the start isn't known.
+  const end = routeType === "traverse" ? accessPoints[accessPoints.length - 1] : start;
+  if (!top || !start || !end) {
+    return null;
+  }
+  return {
+    value: { ascent: distanceKm(start.position, top), descent: distanceKm(top, end.position) },
+    method: "calculated",
+  };
+}
+
+/** The highest waypoint of the route other than an access point: usually the summit, or a hut. */
+function topOf(route: Route): LonLat | null {
+  let top: { elevation: number; position: LonLat } | null = null;
+  for (const waypoint of route.associations.waypoints) {
+    const geom = waypoint.geometry?.geom;
+    const elevation = waypoint.elevation;
+    if (
+      ["access", "virtual"].includes(waypoint.waypoint_type) ||
+      !geom ||
+      elevation === null ||
+      elevation === undefined
+    ) {
+      continue;
+    }
+    if (!top || elevation > top.elevation) {
+      top = { elevation, position: webMercatorToLonLat(geom.coordinates) };
+    }
+  }
+  return top?.position ?? null;
 }
 
 /**
