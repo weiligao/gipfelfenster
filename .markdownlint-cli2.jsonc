@@ -1,0 +1,21 @@
+// Markdown lint (markdownlint-cli2): `npm run lint:md`, `npm run lint:md -- --fix`.
+// Prettier skips Markdown (.prettierignore), so this is the only check on it.
+{
+  "globs": ["**/*.md"],
+  "gitignore": true,
+  "ignores": [
+    // Written by release-please.
+    "CHANGELOG.md",
+  ],
+  "config": {
+    // Prose is one line per paragraph.
+    "MD013": false,
+    // Tables use the compact `|---|` delimiter row.
+    "MD060": false,
+    // Templates start with `##`, README with a centered HTML header,
+    // CLAUDE.md with an `@AGENTS.md` import.
+    "MD041": false,
+    // README's centered logo, title and badges.
+    "MD033": { "allowed_elements": ["p", "img", "h1", "a"] },
+  },
+}

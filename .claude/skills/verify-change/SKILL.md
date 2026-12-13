@@ -17,6 +17,9 @@ npm run format:check; echo "format: $?"
 npm run typecheck; echo "typecheck: $?"
 npm run lint:architecture; echo "architecture: $?"
 npm run lint:unused; echo "unused: $?"
+npm run lint:md; echo "markdown: $?"
+npm run lint:paths; echo "doc paths: $?"
+npm run lint:mermaid; echo "mermaid: $?"
 npm run test:coverage; echo "tests: $?"
 ```
 

@@ -18,6 +18,15 @@ pre-commit:
           - name: format
             run: npx prettier --write --ignore-unknown {staged_files}
             stage_fixed: true
+    - name: markdown
+      glob: "*.md"
+      run: npm run lint:md --silent
+    # Also when code moves: a renamed file can leave a doc pointing at the old path.
+    - name: doc paths
+      run: npm run lint:paths --silent
+    - name: mermaid
+      glob: "*.md"
+      run: npm run lint:mermaid --silent
     - name: typecheck
       glob: "*.{ts,tsx}"
       run: npm run typecheck --silent
