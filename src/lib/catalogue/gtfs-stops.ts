@@ -2,7 +2,7 @@
  * Reads the stations from the Swiss GTFS feed's `stops.txt` (opentransportdata.swiss).
  * Platforms and other child stops are skipped: a tour needs the station, not its platform.
  * A stop is identified by its Swiss stop number (`didok`, the UIC number), which stays the
- * same between feeds and is what `HOME_STATIONS` uses.
+ * same between feeds and is what the travel times use.
  */
 
 export interface Stop {
