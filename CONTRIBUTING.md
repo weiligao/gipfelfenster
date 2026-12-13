@@ -28,6 +28,8 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | `npm run typecheck` | TypeScript |
 | `npm run lint:architecture` | Layering rules (dependency-cruiser) |
 | `npm run lint:unused` | Unused files, exports and dependencies (knip) |
+| `npm run lint:md` | Markdown (markdownlint; `-- --fix` fixes what it can) |
+| `npm run lint:paths` | File paths named in the docs exist (`scripts/check-doc-paths.mjs`) |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:coverage` | Unit tests with coverage floors for `src/lib` and `src/server` |
 | `npm run test:e2e` | Browser tests with accessibility scans (Playwright; first run `npx playwright install chromium`) |

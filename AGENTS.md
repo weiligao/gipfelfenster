@@ -8,11 +8,13 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, [docs/DATA-SOU
 
 | Task | Command |
 |---|---|
-| Dev server | `npm run dev` (http://localhost:3000) |
+| Dev server | `npm run dev` (<http://localhost:3000>) |
 | Lint | `npm run lint` |
 | Format | `npm run format` (CI runs `npm run format:check`) |
 | Architecture rules | `npm run lint:architecture` |
 | Unused code | `npm run lint:unused` |
+| Markdown | `npm run lint:md` (markdownlint; `-- --fix` fixes what it can) |
+| File paths in docs | `npm run lint:paths` (every path named in inline code must exist, or be listed as planned) |
 | Type check | `npm run typecheck` |
 | Tests | `npm test` (one file: `npx vitest run path/to/file.test.ts`) |
 | Tests with coverage | `npm run test:coverage` (floors for `src/lib` and `src/server` in `vitest.config.ts`) |

@@ -39,6 +39,12 @@ jobs:
       - name: Formatting
         run: npm run format:check
 
+      - name: Markdown lint
+        run: npm run lint:md
+
+      - name: File paths in docs
+        run: npm run lint:paths
+
       - name: Type check
         run: npm run typecheck
 

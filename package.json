@@ -18,6 +18,8 @@
     "test:e2e": "playwright test",
     "lint:architecture": "depcruise src --config .dependency-cruiser.cjs",
     "lint:unused": "knip --no-progress",
+    "lint:md": "markdownlint-cli2",
+    "lint:paths": "node scripts/check-doc-paths.mjs",
     "db:generate": "NODE_OPTIONS=--conditions=react-server drizzle-kit generate",
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate"
   },
@@ -45,6 +47,7 @@
     "eslint-config-next": "^16.5.0",
     "knip": "^6.51.1",
     "lefthook": "^2.3.1",
+    "markdownlint-cli2": "^0.24.2",
     "prettier": "3.10.2",
     "tailwindcss": "^4",
     "typescript": "^6.0.3",
