@@ -30,7 +30,7 @@ Before saying a change is done, run lint, typecheck and tests; also the build wh
 Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`):
 
 - **`src/lib/`**: pure logic that runs anywhere. May only import `src/lib/`. Duration formulas, timeline, criteria and scoring, grade scales, `Sourced<T>`, deep links (SBB, MeteoSwiss, geo.admin), decoding of travel-time rows, `i18n/` (UI text: `de.ts` is the dictionary, `en.ts` must match its shape).
-- **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, `env.ts` (configuration from environment variables). Never imports `src/app/`.
+- **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, configuration from environment variables. Never imports `src/app/`.
 - **`src/app/`**: routes, pages and components. Browser code (`components/`, `*Client.tsx`, `use*.ts` hooks) must not import `src/server/`; it fetches from API routes.
 - **`pipelines/`**: heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with a connection scan over the GTFS feed). They write data; they never change the database schema.
 
@@ -48,7 +48,7 @@ Keep code simple: handle what can happen in production. Don't add code or tests 
 - **Public routes that call third-party APIs** are cache-first and rate-limited.
 - **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, licence, method stated/parsed/calculated). Calculated values are labelled as such.
 - **The app never says a tour is safe.** It measures, the user sets the limits (avalanche danger, weather, snow), and the page shows a disclaimer.
-- **Secrets and the home station only as environment variables** (the environment variables table in docs/ARCHITECTURE.md lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. One exception, on purpose: the owner's name as the site's author in the structured data (`src/app/seo.ts`), as in UtoTouren. Don't read, print or commit `.env*` files.
+- **Secrets only as environment variables; a user's home station is personal data** (the environment variables table in docs/ARCHITECTURE.md lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. One exception, on purpose: the owner's name as the site's author in the structured data (`src/app/seo.ts`), as in UtoTouren. Don't read, print or commit `.env*` files.
 - **Licences:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
 - **Privacy:** when a change affects what data is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
 - **Database schema** changes go through Drizzle Kit migrations (`npm run db:generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).

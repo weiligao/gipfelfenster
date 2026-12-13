@@ -38,7 +38,6 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       // Values set here take precedence over .env.local, so no real credentials load.
-      HOME_STATIONS: "",
       DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
       NEXT_TELEMETRY_DISABLED: "1",
     },
