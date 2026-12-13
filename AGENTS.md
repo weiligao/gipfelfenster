@@ -66,7 +66,7 @@ Keep code simple: handle what can happen in production. Don't add code or tests 
 
 ## Git and releases
 
-- Conventional Commits. PRs are squash-merged, so the PR title becomes the commit release-please reads.
+- Conventional Commits. PRs are squash-merged, so the PR title becomes the commit release-please reads. release-please runs with a token from a GitHub App (`RELEASE_APP_ID` variable, `RELEASE_APP_PRIVATE_KEY` secret), not `GITHUB_TOKEN`, so the release PR's checks start without approval.
 - Commits must be signed. Never force-push to shared branches.
 - Keep PRs to one logical change; describe how it was checked.
 - Actions are locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
