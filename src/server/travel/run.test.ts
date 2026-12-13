@@ -224,4 +224,23 @@ describe("runTravelTimes", () => {
       runTravelTimes({ ...options("2027-01-18T02:30:00Z"), origins: [{ id: "8500001", name: "Nowhere" }] }),
     ).rejects.toThrow("Nowhere (8500001) is not in the feed");
   });
+
+  it("lets callbacks queued during a day run before the next day ends, so idle connections can close", async () => {
+    let yielded = false;
+    const seen: boolean[] = [];
+    await runTravelTimes({
+      ...options("2027-01-18T02:30:00Z"),
+      log: (line) => {
+        if (line.endsWith(": done")) {
+          seen.push(yielded);
+          yielded = false;
+          setImmediate(() => {
+            yielded = true;
+          });
+        }
+      },
+    });
+    // Day 1 sees nothing queued yet; day 2 sees day 1's callback already run.
+    expect(seen).toEqual([false, true]);
+  });
 });

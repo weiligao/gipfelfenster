@@ -89,6 +89,10 @@ export async function runTravelTimes({
       }
     }
     log(`${serviceDate}: done`);
+    // Each day computes for many seconds without awaiting. Yield so the pool can close the
+    // connection left idle by the trailhead query (10 s idle timeout): Neon suspends an idle
+    // compute after 5 minutes and drops it, which would otherwise surface only at the save.
+    await new Promise((resolve) => setImmediate(resolve));
   }
   const last = dates.at(-1) ?? "";
   const version = await saveTravelRows(
