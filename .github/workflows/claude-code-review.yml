@@ -64,9 +64,8 @@ jobs:
               values are labelled as calculated.
             - The app never says a tour is safe: it measures, the user sets the
               limits, and the page shows the disclaimer.
-            - A user's home station and other personal data never go into code,
-              fixtures, logs or commit messages. Fixtures
-              from Camptocamp outings are anonymised (no author names or user IDs).
+            - Personal data never goes into code, fixtures, logs or commit
+              messages. Fixtures from Camptocamp outings are anonymised (no author names or user IDs).
             - Licences are respected: credits for swisstopo, MeteoSwiss, SLF and
               Camptocamp; Camptocamp outings (CC BY-NC-ND) are only shown and linked.
             - Files in src/server/ start with `import "server-only";`. Browser code
