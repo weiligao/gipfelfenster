@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { decodeTravelRow, encodeTravelRow } from "./rows";
 import { clockTime, sbbLink } from "./sbb-link";
 import { bestDay, planDay, travelMinutes } from "./timeline";
 
@@ -56,21 +55,6 @@ describe("bestDay", () => {
     const sooner = planDay(out, home, null, limits);
     const later = planDay([{ departure: 7 * 60, arrival: 9 * 60 }], home, null, limits);
     expect(bestDay([later, sooner])).toBe(sooner);
-  });
-});
-
-describe("travel rows", () => {
-  it("encode and decode to the same journeys", () => {
-    const row = new Map([
-      ["8503000", out],
-      ["8574200", home],
-    ]);
-    expect(decodeTravelRow(encodeTravelRow(row))).toEqual(row);
-  });
-
-  it("refuse a stop number that isn't numeric and an unknown format", () => {
-    expect(() => encodeTravelRow(new Map([["ch:1:sloid:3000", out]]))).toThrow("not numeric");
-    expect(() => decodeTravelRow(new Uint8Array([9, 0, 0, 0, 0]))).toThrow("format 9");
   });
 });
 

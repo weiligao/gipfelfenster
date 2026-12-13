@@ -13,6 +13,11 @@ const FORMAT = 1;
 /** Journeys per Swiss stop number, e.g. "8503000". */
 export type TravelRow = Map<string, Journey[]>;
 
+/** setUint16 would wrap silently: a bad time must fail instead. */
+function isMinute(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 0xffff;
+}
+
 export function encodeTravelRow(row: TravelRow): Uint8Array {
   let size = 1 + 4;
   for (const journeys of row.values()) {
@@ -31,6 +36,9 @@ export function encodeTravelRow(row: TravelRow): Uint8Array {
     view.setUint16(at + 4, journeys.length, true);
     at += 6;
     for (const { departure, arrival } of journeys) {
+      if (!isMinute(departure) || !isMinute(arrival)) {
+        throw new Error(`Journey ${departure}–${arrival} at stop ${stop} is not in whole minutes 0–65535`);
+      }
       view.setUint16(at, departure, true);
       view.setUint16(at + 2, arrival, true);
       at += 4;
