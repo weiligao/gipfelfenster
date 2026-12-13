@@ -54,6 +54,56 @@ jobs:
       - name: Build
         run: npm run build
 
+  migrations:
+    # Applies every migration from scratch to an empty PostGIS database and checks that
+    # the committed migrations match src/server/db/schema.ts. No credentials involved.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Schema and migrations in sync
+        run: |
+          npm run db:generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            git status --porcelain drizzle
+            echo "::error::src/server/db/schema.ts changed without a migration: run npm run db:generate and commit drizzle/."
+            exit 1
+          fi
+
+      - name: Apply migrations
+        run: npm run db:migrate
+
+      - name: Check positions are WGS84
+        # drizzle-kit drops the SRID, so the migration sets it by hand; this keeps it so.
+        run: |
+          srids=$(psql "$DATABASE_URL" -Atc "SELECT string_agg(DISTINCT srid::text, ',') FROM geometry_columns WHERE f_table_schema = 'public'")
+          echo "SRIDs: $srids"
+          test "$srids" = "4326"
+
   actions-lock:
     # Fails when .github/workflows/actions.lock is out of sync with the workflows.
     # After changing a `uses:` line: `gh extension install github/gh-actions-lock`,

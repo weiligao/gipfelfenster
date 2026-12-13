@@ -16,7 +16,8 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "lcov"],
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/app/globals.css"],
+      // The schema is declarations only; CI applies its migrations to a real database.
+      exclude: ["src/**/*.test.{ts,tsx}", "src/app/globals.css", "src/server/db/schema.ts"],
       // Logic layers must stay well tested. Pages and components are covered by the
       // browser tests (e2e/) instead and have no floor here.
       thresholds: {

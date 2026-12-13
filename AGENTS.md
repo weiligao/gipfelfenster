@@ -18,6 +18,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, [docs/DATA-SOU
 | Tests with coverage | `npm run test:coverage` (floors for `src/lib` and `src/server` in `vitest.config.ts`) |
 | Production build | `npm run build` |
 | Browser tests | `npm run test:e2e` (first run `npx playwright install chromium`) |
+| New migration | `npm run db:generate` (after changing `src/server/db/schema.ts`) |
 
 Before saying a change is done, run lint, typecheck and tests; also the build when you touched pages, routes, config or data loading, and the browser tests when you touched UI.
 
@@ -45,7 +46,7 @@ Vercel Hobby (non-commercial), deployed from GitHub Actions with the Vercel CLI,
 - **Secrets and the home station only as environment variables** (`.env.example` lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. Don't read, print or commit `.env*` files.
 - **Licences:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
 - **Privacy:** when a change affects what data is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
-- **Database schema** changes go through Drizzle Kit migrations (`drizzle-kit generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).
+- **Database schema** changes go through Drizzle Kit migrations (`npm run db:generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).
 - **UI text** lives in `src/lib/i18n/` (Swiss Standard German, "ss", never "ß"; `en.ts` with the same shape), never as a literal in a component. Code, comments, commit messages and API descriptions are English.
 - **Swallowed errors during rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
 
