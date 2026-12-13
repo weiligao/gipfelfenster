@@ -35,7 +35,6 @@ describe("searchTours", () => {
   it("lists the tours of an activity with their sourced values", async () => {
     const results = await search({ activity: "skitouring" });
     expect(results.total).toBe(4);
-    expect(results.catalogueAsOf).toBe(NOW.toISOString());
     const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
     expect(gruebe).toMatchObject({
       activity: "skitouring",
@@ -71,6 +70,11 @@ describe("searchTours", () => {
     expect(tours.map((tour) => tour.ascentM?.value).sort()).toEqual([1100, 900]);
   });
 
+  it("counts the activity's tours next to the matches", async () => {
+    const results = await search({ activity: "skitouring", ascentMax: "1000", unknown: "hide" });
+    expect(results).toMatchObject({ total: 2, available: 4 });
+  });
+
   it("filters by duration including the buffer, the same way it shows it", async () => {
     // Gruebe: 326 min moving time; shown as 420 with 20 %, 360 with 10 %, 330 with 0 %.
     const gruebe = (params: Record<string, string>) =>
@@ -89,7 +93,7 @@ describe("searchTours", () => {
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
 
-  it("shows the last page when a link asks for a page the results don't have", async () => {
+  it("shows all results when a link asks for more pages than they have", async () => {
     const { tours, total, page } = await search({ activity: "skitouring", page: "2" });
     expect(total).toBe(4);
     expect(page).toBe(1);

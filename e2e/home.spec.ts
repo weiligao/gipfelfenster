@@ -3,7 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 // The sample catalogue (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
 // one without a grade) and 2 snowshoe tours (WT1, WT2).
 
-const count = (page: Page, name: string) => expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+/** The count in the results header: "3 von 4 Touren angezeigt". */
+const count = (page: Page, shown: number, total: number) =>
+  expect(page.getByTitle(`${shown} von ${total} Touren angezeigt`)).toBeVisible();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
@@ -13,8 +15,7 @@ test("home page shows the name and the safety note", async ({ page }) => {
 
 test("lists ski tours with a link to Camptocamp", async ({ page }) => {
   await page.goto("/");
-  await count(page, "4 Touren");
-  await expect(page.getByText("Katalog vom 14.12.2026")).toBeVisible();
+  await count(page, 4, 4);
   const row = page.getByRole("row", { name: /Rügge Tälti/ });
   await expect(row).toContainText("WS+");
   await expect(row).not.toContainText("PD+");
@@ -25,11 +26,33 @@ test("lists ski tours with a link to Camptocamp", async ({ page }) => {
   );
 });
 
+test("shows a tour's details with the chevron on narrow screens", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "From lg up every column is visible");
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: /Details zu Landvogtehore .* anzeigen/ });
+  await expect(page.getByText("1'250 m").or(page.getByText("1’250 m")).first()).toBeHidden();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: /Details zu Landvogtehore .* ausblenden/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.getByRole("definition").filter({ hasText: "Rundtour" }).first()).toBeVisible();
+});
+
+test("collapses the filters and counts the active ones", async ({ page }) => {
+  await page.goto("/?activity=skitouring&skiGrade=L&skiGrade=WS");
+  // The badge's digit is hidden from screen readers; they hear "(2 aktiv)".
+  const toggle = page.getByRole("button", { name: "Filter (2 aktiv)", exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("form", { name: "Filter" })).toBeHidden();
+});
+
 test("filters by ascent with the slider", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("slider", { name: "Aufstieg bis" }).fill("1100");
   await expect(page).toHaveURL(/ascentMax=1100/);
-  await count(page, "3 Touren");
+  await count(page, 3, 4);
   await expect(page.getByText("bis 1'100 m").or(page.getByText("bis 1’100 m"))).toBeVisible();
 });
 
@@ -39,7 +62,7 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await expect(page.getByText("WS", { exact: true })).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoeing&snowshoeGrade=WT1/);
-  await count(page, "1 Tour");
+  await count(page, 1, 2);
 });
 
 test("explains the duration and the buffer next to their filters", async ({ page }) => {
@@ -83,7 +106,7 @@ test("links to the privacy and legal pages", async ({ page }) => {
   await page.getByRole("link", { name: "Impressum" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
   await page.getByRole("link", { name: "Zurück zu Gipfelfenster" }).click();
-  await count(page, "4 Touren");
+  await count(page, 4, 4);
 });
 
 test.describe("without JavaScript", () => {
@@ -95,6 +118,6 @@ test.describe("without JavaScript", () => {
     await page.getByText("WT2", { exact: true }).click();
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/snowshoeGrade=WT2/);
-    await count(page, "1 Tour");
+    await count(page, 1, 2);
   });
 });

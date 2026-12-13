@@ -41,9 +41,19 @@ export default async function HomePage({
             : {messages.disclaimer.text}
           </div>
         </aside>
-        <SearchShell filters={<Filters search={search} messages={messages} />}>
-          <TourTable results={results} search={search} messages={messages} />
-        </SearchShell>
+        <section aria-labelledby="results-title" className="rounded-lg border border-rock-200 bg-surface">
+          <SearchShell
+            filters={
+              <Filters
+                search={search}
+                counts={{ shown: results.total, total: results.available }}
+                messages={messages}
+              />
+            }
+          >
+            <TourTable results={results} search={search} messages={messages} />
+          </SearchShell>
+        </section>
       </main>
     </>
   );

@@ -1,16 +1,17 @@
-import type { Metadata } from "next";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 // Update it in the same PR whenever what is collected, stored or sent changes.
 
-export const metadata: Metadata = {
-  title: "Datenschutz – Gipfelfenster",
+export const metadata = pageMetadata({
+  path: "/privacy",
+  title: "Datenschutz",
   description: "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, keine Cookies, keine Analysen.",
-  robots: { index: false },
-};
+  noindex: true,
+});
 
 const REPO = "https://github.com/weiligao/gipfelfenster";
 

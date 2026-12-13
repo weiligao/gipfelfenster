@@ -73,6 +73,8 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 | `npm run test:e2e` | Browser tests with accessibility scans (Playwright; first run `npx playwright install chromium`) |
 | `npm run db:generate` | Write a migration after changing `src/server/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` (production is migrated by GitHub Actions only) |
+| `npm run generate-icons` | Regenerate the app icons and the README logo |
+| `npm run generate-og-image` | Regenerate the link preview image (`public/og-image.png`) |
 
 Before opening a PR, run at least `npm run lint`, `npm run typecheck` and `npm test`, and `npm run build` when you touched pages, routes, config or data loading. CI runs lint, formatting, the docs checks, type check, architecture rules, unused code, tests with coverage, the build, the migrations against an empty database, and the browser tests.
 

@@ -8,7 +8,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Findet Ski- und Schneeschuhtouren, die zu deinem Tag passen: Anreise mit dem ÖV, Wetter in der Höhe, Lawinengefahr.",
+      "Ski- und Schneeschuhtouren in der Schweiz, gefiltert nach Schwierigkeit, Dauer und Aufstieg. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",
@@ -63,15 +63,14 @@ export const de = {
     reset: "Filter zurücksetzen",
   },
   results: {
-    countOne: "1 Tour",
-    countMany: "{count} Touren",
+    heading: "Touren",
+    filterToggle: "Filter",
+    activeCount: "({count} aktiv)",
+    shownLong: "{shown} von {total} Touren angezeigt",
+    shownShort: "{shown} / {total} Touren",
     none: "Keine Tour passt zu diesen Filtern.",
-    catalogueAsOf: "Katalog vom {date}",
-    catalogueMissing: "Der Tourenkatalog ist noch nicht importiert.",
-    page: "Seite {page} von {pages}",
-    pages: "Seiten",
-    previous: "Vorherige Seite",
-    next: "Nächste Seite",
+    showMore: "Mehr anzeigen",
+    refine: "{shown} von {total} Touren angezeigt. Grenze die Suche mit den Filtern ein, um weitere zu sehen.",
   },
   tour: {
     title: "Tour",
@@ -83,8 +82,8 @@ export const de = {
     routeType: "Art",
     routeTypes: { "round-trip": "Rundtour", traverse: "Überschreitung" },
     stops: "Haltestelle",
-    details: "Details",
-    detailsFor: "zu {title}",
+    expand: "Details zu {title} anzeigen",
+    collapse: "Details zu {title} ausblenden",
     onCamptocamp: "auf Camptocamp",
   },
 };

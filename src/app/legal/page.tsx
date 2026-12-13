@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 
-export const metadata: Metadata = {
-  title: "Impressum – Gipfelfenster",
+export const metadata = pageMetadata({
+  path: "/legal",
+  title: "Impressum",
   description: "Impressum für Gipfelfenster. Ein unabhängiges, nicht-kommerzielles Projekt.",
-  robots: { index: false },
-};
+  noindex: true,
+});
 
 const REPO = "https://github.com/weiligao/gipfelfenster";
 

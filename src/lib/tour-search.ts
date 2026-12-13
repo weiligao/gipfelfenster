@@ -18,7 +18,7 @@ export interface TourSearch {
   bufferPercent: number;
   /** Hide tours where a value the search filters on is unknown. */
   hideUnknown: boolean;
-  /** 1-based page of the result list. */
+  /** How many pages of PAGE_SIZE tours are shown, from the first ("Mehr anzeigen" adds one). */
   page: number;
 }
 
@@ -40,9 +40,10 @@ export const ASCENT_BOUNDS: RangeBounds = { min: 0, max: 2500, step: 100 };
 /** The buffers the form offers, in percent. */
 export const BUFFER_CHOICES = [0, 10, 20, 30, 40, 50] as const;
 export const DEFAULT_BUFFER_PERCENT = 20;
+/** Tours shown at first and added by each "Mehr anzeigen". */
 export const PAGE_SIZE = 50;
-/** Far beyond the catalogue (a few thousand tours); keeps the SQL offset small. */
-const MAX_PAGE = 1000;
+/** At most 1'000 tours in one page: keeps a public request cheap. Beyond that, filter. */
+export const MAX_PAGE = 20;
 
 export const ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
@@ -112,7 +113,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
   };
 }
 
-/** The query string for a search, e.g. for the link to another page of results. */
+/** The query string for a search, e.g. for the "Mehr anzeigen" link. */
 export function tourSearchQuery(search: TourSearch): string {
   const params = new URLSearchParams({ activity: search.activity });
   for (const grade of search.grades) {
