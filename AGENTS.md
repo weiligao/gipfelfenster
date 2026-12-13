@@ -15,6 +15,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, [docs/DATA-SOU
 | Unused code | `npm run lint:unused` |
 | Markdown | `npm run lint:md` (markdownlint; `-- --fix` fixes what it can) |
 | File paths in docs | `npm run lint:paths` (every path named in inline code must exist, or be listed as planned) |
+| Mermaid diagrams | `npm run lint:mermaid` (every diagram in the docs must parse) |
 | Type check | `npm run typecheck` |
 | Tests | `npm test` (one file: `npx vitest run path/to/file.test.ts`) |
 | Tests with coverage | `npm run test:coverage` (floors for `src/lib` and `src/server` in `vitest.config.ts`) |
