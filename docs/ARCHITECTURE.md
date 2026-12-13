@@ -104,7 +104,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 
 ## Duration
 
-Camptocamp gives no duration in hours, so durations are calculated per activity (`src/lib/duration.ts`) and labelled as such. A route without an ascent has an unknown duration; the duration filter lets the user include or hide those tours. ski tours ascend at about 375 m/h, the descent takes about 25 % of the ascent; snowshoe tours use the hiking time formula (4 km/h, +300 m/h up, −500 m/h down) plus 20 %. A buffer of 30 % is added for the "fits the day" check. Stated durations from better sources take precedence when they come.
+Camptocamp gives no duration in hours, so durations are calculated per activity (`src/lib/duration.ts`) and labelled as such. A route without an ascent has an unknown duration; the duration filter lets the user include or hide those tours. Ski tours ascend at about 375 m/h, the descent takes about 25 % of the ascent; snowshoe tours use the hiking time formula (4 km/h, +300 m/h up, −500 m/h down) plus 20 %. For the "fits the day" check, the user's buffer is added (set in "My limits", default 30 %). Stated durations from better sources take precedence when they come.
 
 ## Grades
 

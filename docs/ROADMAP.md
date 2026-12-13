@@ -10,7 +10,7 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 | Season | Winter first: ski and snowshoe tours. Summer (hiking, high tours, via ferrata) from April. Climbing (alpine and rock) after hiking |
 | Travel time | Computed every night for the actual next 14 days from `HOME_STATIONS`. Going public adds a precomputed table by day type for all stations |
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
-| Duration | Formula per activity, labelled "calculated", 30 % buffer |
+| Duration | Formula per activity, labelled "calculated"; buffer set by the user (default 30 %) |
 | Go/no-go | The app measures, the user sets the limits (avalanche danger, weather, snow). The app never says "safe" |
 | Avalanches | Only for ski and snowshoe tours: maximum danger level at the route's elevation and aspect, default 2 |
 | Conditions | Camptocamp outings are shown and linked only (CC BY-NC-ND) |

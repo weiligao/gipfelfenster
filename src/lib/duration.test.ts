@@ -38,8 +38,13 @@ describe("snowshoeTourMinutes", () => {
 });
 
 describe("withBuffer", () => {
-  it("adds 30 %", () => {
-    expect(withBuffer(300)).toBe(390);
-    expect(withBuffer(137)).toBe(178);
+  it("adds the buffer the user chose", () => {
+    expect(withBuffer(300, 30)).toBe(390);
+    expect(withBuffer(137, 30)).toBe(178);
+    expect(withBuffer(200, 15)).toBe(230);
+  });
+
+  it("leaves the duration as is without a buffer", () => {
+    expect(withBuffer(137, 0)).toBe(137);
   });
 });

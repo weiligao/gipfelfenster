@@ -16,9 +16,6 @@ const HIKING_DESCENT_M_PER_H = 500;
 /** Snowshoe tours take 20 % longer than the same tour on foot. */
 const SNOWSHOE_FACTOR = 1.2;
 
-/** Margin added for the "fits the day" check: breaks, route finding, snow conditions. */
-const BUFFER_FACTOR = 1.3;
-
 /** Ski tour duration (ascent and descent) from the elevation gain in metres. */
 export function skiTourMinutes(ascentM: number): number {
   const ascentH = ascentM / SKI_ASCENT_M_PER_H;
@@ -44,7 +41,10 @@ export function snowshoeTourMinutes(ascentM: number, descentM: number, distanceK
   return Math.round(hikingMinutes(ascentM, descentM, distanceKm ?? 0) * SNOWSHOE_FACTOR);
 }
 
-/** A duration with the 30 % buffer used to check whether a tour fits the day. */
-export function withBuffer(minutes: number): number {
-  return Math.round(minutes * BUFFER_FACTOR);
+/**
+ * A duration plus the user's buffer (breaks, route finding, snow conditions) in percent,
+ * used to check whether a tour fits the day.
+ */
+export function withBuffer(minutes: number, bufferPercent: number): number {
+  return Math.round(minutes * (1 + bufferPercent / 100));
 }
