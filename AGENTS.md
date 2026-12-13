@@ -8,7 +8,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/DATA-
 
 | Task | Command |
 |---|---|
-| Dev server | `npm run dev` (<http://localhost:3000>) |
+| Dev server | `npm run dev:sample` (<http://localhost:3000>, sample catalogue in memory; plain `npm run dev` needs a `DATABASE_URL`) |
 | Lint | `npm run lint` |
 | Format | `npm run format` (CI runs `npm run format:check`) |
 | Architecture rules | `npm run lint:architecture` |
@@ -48,7 +48,7 @@ Keep code simple: handle what can happen in production. Don't add code or tests 
 - **Public routes that call third-party APIs** are cache-first and rate-limited.
 - **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, licence, method stated/parsed/calculated). Calculated values are labelled as such.
 - **The app never says a tour is safe.** It measures, the user sets the limits (avalanche danger, weather, snow), and the page shows a disclaimer.
-- **Secrets only as environment variables; a user's home station is personal data** (`.env.example` lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. One exception, on purpose: the owner's name as the site's author in the structured data (`src/app/seo.ts`), as in UtoTouren. Don't read, print or commit `.env*` files.
+- **Secrets only as environment variables** (the environment variables table in docs/ARCHITECTURE.md lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. One exception, on purpose: the owner's name as the site's author in the structured data (`src/app/seo.ts`), as in UtoTouren. Don't read, print or commit `.env*` files.
 - **Licences:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
 - **Privacy:** when a change affects what data is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
 - **Database schema** changes go through Drizzle Kit migrations (`npm run db:generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).

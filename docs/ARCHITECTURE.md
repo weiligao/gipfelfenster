@@ -132,7 +132,7 @@ Planned; each comes with its increment.
 
 ## Environment variables
 
-Values live in Vercel and GitHub (and locally in `.env.local`), never in the repo; `.env.example` lists the names.
+Values live in Vercel and GitHub, never in the repo. Local development needs none (`npm run dev:sample`, see CONTRIBUTING.md).
 
 | Variable | Where | Description |
 |---|---|---|
@@ -165,7 +165,7 @@ Computed every night in GitHub Actions for the next 14 dates, from each origin t
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles:** for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop (`profile.ts`). Per stop and direction, only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
 - **Choosing a connection** (`choose.ts`): way there, the earliest arrival among departures at or after the user's earliest departure; way home, the earliest arrival home among departures after the tour ends. Then, within 15 minutes of that earliest arrival, the connection that leaves latest wins, so leaving an hour sooner to arrive 5 minutes earlier never does. The tolerance is measured from the earliest arrival, so it can't creep.
-- **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later, as more origins or computed on demand. A user's home station is personal data and never goes into the code.
+- **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later, as more origins or computed on demand.
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`).
 
 ## Timeline

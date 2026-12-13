@@ -20,7 +20,7 @@ In development: the first release lists ski and snowshoe tours with the filters 
 
 - Date and activity: ski or snowshoe tours now; hiking, high tours, via ferratas and climbing later
 - Difficulty on the SAC scales, elevation gain and duration, including or excluding tours whose duration is unknown
-- Maximum travel time by public transport from your home station, there and back
+- Maximum travel time by public transport from Zürich HB (your own home station later), there and back
 - Your own limits for avalanche danger, wind, precipitation and snow
 
 ### What you get

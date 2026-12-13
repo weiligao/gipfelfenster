@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:sample": "NODE_OPTIONS=--conditions=react-server tsx scripts/dev-sample.ts",
     "build": "next build",
     "start": "next start",
     "generate-icons": "node scripts/generate-icons.mjs",
@@ -42,6 +43,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.3",
     "@electric-sql/pglite-postgis": "^0.3.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26.6.11",
