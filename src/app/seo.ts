@@ -79,7 +79,7 @@ export function siteJsonLd() {
     operatingSystem: "Any",
     inLanguage: m.intlLocale,
     isAccessibleForFree: true,
-    author: { "@type": "Person", name: "Wei Li Gao", url: "https://github.com/weiligao" },
+    author: { "@type": "Person", name: "Weili Gao", url: "https://github.com/weiligao" },
     offers: { "@type": "Offer", price: "0", priceCurrency: "CHF" },
   };
 }
