@@ -107,7 +107,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 Camptocamp gives no duration in hours, so durations are calculated (`src/lib/duration.ts`) and labelled as such, with Werner Munter's time formula as taught by the SAC (*Bergsport Winter*):
 
 - 1 km of horizontal distance and 100 m of ascent or descent are one unit each. Ascent and descent are each their units divided by a rate in units per hour, then added.
-- Default rates, the slower end of the usual ranges: ski tours 4 up, 8 down (usual 8–10); snowshoe tours 3 up, 4 down (usual 4–5). The rates are meant to be adjusted to one's pace, so they can become user settings like the buffer; the import stores ascent, descent and horizontal distances so durations can be recalculated with other rates.
+- Default rates: ski tours 4 up, 10 down (usual descent range 8–10); snowshoe tours 3 up, 5 down (usual descent range 4–5). The rates are meant to be adjusted to one's pace, so they can become user settings like the buffer; the import stores ascent, descent and horizontal distances so durations can be recalculated with other rates.
 - Horizontal distance: Camptocamp's `route_length`, split evenly between ascent and descent; otherwise the straight line from the access point to the route's highest waypoint (summit or hut) and on to the end, a lower bound. Without either, only the elevation counts.
 - The result is moving time without breaks. For the "fits the day" check, the user's buffer is added (set in "My limits", default 20 %) to cover breaks, transitions and conditions.
 - A route without an ascent has an unknown duration; the duration filter lets the user include or hide those tours.

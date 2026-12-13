@@ -10,16 +10,16 @@ describe("munterMinutes", () => {
   });
 
   it("uses the elevation alone when the distance is unknown", () => {
-    // 1,250 m up and down on skis: 12.5 / 4 = 3.125 h, 12.5 / 8 = 1.5625 h = 281.25 min.
+    // 1,250 m up and down on skis: 12.5 / 4 = 3.125 h, 12.5 / 10 = 1.25 h = 262.5 min.
     const legs = { ascentM: 1250, descentM: 1250, ascentKm: 0, descentKm: 0 };
-    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.skitouring)).toBe(281);
+    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.skitouring)).toBe(263);
   });
 
   it("is slower on snowshoes than on skis", () => {
     const legs = { ascentM: 900, descentM: 900, ascentKm: 4, descentKm: 4 };
-    // Snowshoes: 13 / 3 + 13 / 4 = 7.583 h = 455 min. Skis: 13 / 4 + 13 / 8 = 4.875 h = 292.5 min.
-    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.snowshoeing)).toBe(455);
-    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.skitouring)).toBe(293);
+    // Snowshoes: 13 / 3 + 13 / 5 = 6.933 h = 416 min. Skis: 13 / 4 + 13 / 10 = 4.55 h = 273 min.
+    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.snowshoeing)).toBe(416);
+    expect(munterMinutes(legs, DEFAULT_MUNTER_RATES.skitouring)).toBe(273);
   });
 
   it("takes the user's own rates", () => {

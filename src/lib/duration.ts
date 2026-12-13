@@ -13,12 +13,12 @@ export interface MunterRates {
   descent: number;
 }
 
-/** Default rates per activity: the slower end of the usual ranges. */
+/** Default rates per activity; the descents are the faster end of the usual ranges. */
 export const DEFAULT_MUNTER_RATES = {
-  /** Skinning up 4, skiing down 8 (usual range 8–10). */
-  skitouring: { ascent: 4, descent: 8 },
-  /** Up 3, down 4 (usual range 4–5). */
-  snowshoeing: { ascent: 3, descent: 4 },
+  /** Skinning up 4, skiing down 10 (usual range 8–10). */
+  skitouring: { ascent: 4, descent: 10 },
+  /** Up 3, down 5 (usual range 4–5). */
+  snowshoeing: { ascent: 3, descent: 5 },
 } as const satisfies Record<string, MunterRates>;
 
 export interface TourLegs {
