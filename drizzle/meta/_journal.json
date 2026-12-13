@@ -15,6 +15,13 @@
       "when": 1797167470732,
       "tag": "0001_catalogue",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797192871964,
+      "tag": "0002_travel-rows",
+      "breakpoints": true
     }
   ]
 }

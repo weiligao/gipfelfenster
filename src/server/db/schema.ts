@@ -1,6 +1,8 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import {
+  customType,
+  date,
   doublePrecision,
   geometry,
   index,
@@ -26,6 +28,8 @@ import {
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 const position = geometry("position", { type: "point", mode: "xy", srid: 4326 });
+/** Binary data; Drizzle has no built-in `bytea` column. */
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => "bytea" });
 
 /** Public transport stops from the Swiss GTFS feed (`stops.txt`), replaced on each import. */
 export const stops = pgTable(
@@ -176,6 +180,25 @@ export const itineraryLegs = pgTable(
     overnightNodeId: integer("overnight_node_id").references(() => nodes.id, { onDelete: "set null" }),
   },
   (t) => [primaryKey({ columns: [t.itineraryId, t.position] }), index("itinerary_legs_leg_id_idx").on(t.legId)],
+);
+
+/**
+ * Travel times from an origin to every stop where a tour starts or ends (`out`) and back
+ * (`back`), for one date: the journeys per stop in the binary form of `src/lib/travel/rows.ts`.
+ * Written every night under a new version; `meta.travel` names the version in use.
+ */
+export const travelRows = pgTable(
+  "travel_rows",
+  {
+    /** Swiss stop number of the origin. */
+    origin: text("origin").notNull(),
+    serviceDate: date("service_date").notNull(),
+    direction: text("direction", { enum: ["out", "back"] }).notNull(),
+    version: integer("version").notNull(),
+    data: bytea("data").notNull(),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.version, t.origin, t.serviceDate, t.direction] })],
 );
 
 /** Small facts about the data, e.g. when the catalogue was last imported. */

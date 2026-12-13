@@ -4,6 +4,7 @@
  * A stop is identified by its Swiss stop number (`didok`, the UIC number), which stays the
  * same between feeds and is what the travel times use.
  */
+import { splitCsvLine } from "../csv";
 
 export interface Stop {
   /** Swiss stop number (`didok`), e.g. "8505000". */
@@ -11,35 +12,6 @@ export interface Stop {
   name: string;
   lon: number;
   lat: number;
-}
-
-/** Splits one CSV line; fields may be quoted, with `""` for a quote inside. */
-function splitCsvLine(line: string): string[] {
-  const fields: string[] = [];
-  let field = "";
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (quoted) {
-      if (char === '"' && line[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (char === '"') {
-        quoted = false;
-      } else {
-        field += char;
-      }
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === ",") {
-      fields.push(field);
-      field = "";
-    } else {
-      field += char;
-    }
-  }
-  fields.push(field);
-  return fields;
 }
 
 export function parseStops(text: string): Stop[] {

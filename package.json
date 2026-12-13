@@ -27,7 +27,8 @@
     "lint:mermaid": "node scripts/check-mermaid.mjs",
     "db:generate": "NODE_OPTIONS=--conditions=react-server drizzle-kit generate",
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
-    "import:catalogue": "NODE_OPTIONS=--conditions=react-server tsx pipelines/catalogue-import/main.ts"
+    "import:catalogue": "NODE_OPTIONS=--conditions=react-server tsx pipelines/catalogue-import/main.ts",
+    "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
