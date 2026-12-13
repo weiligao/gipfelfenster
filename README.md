@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="public/logo.svg" alt="Gipfelfenster" width="96" height="96">
+</p>
 <h1 align="center">Gipfelfenster</h1>
 
 <p align="center">
