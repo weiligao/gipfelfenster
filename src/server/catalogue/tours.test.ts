@@ -89,7 +89,7 @@ describe("searchTours", () => {
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
 
-  it("shows the last page when a link asks for a page the results don't have", async () => {
+  it("shows all results when a link asks for more pages than they have", async () => {
     const { tours, total, page } = await search({ activity: "skitouring", page: "2" });
     expect(total).toBe(4);
     expect(page).toBe(1);

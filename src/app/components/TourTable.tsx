@@ -5,12 +5,13 @@ import type { RouteType } from "@/lib/catalogue/camptocamp";
 import { formatDate, formatDuration, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { ExpandableRow } from "./ExpandableRow";
 
 /**
  * The matching tours as a table, like UtoTouren's: every column from lg up; below that
- * the title, grade and duration, with the other values in a "Details" disclosure
- * (a native <details>, so it works without JavaScript).
+ * only the title, with a chevron that shows the other values underneath. "Mehr anzeigen"
+ * loads the next PAGE_SIZE tours (a link, so it also works without JavaScript).
  */
 
 const thBase = "whitespace-nowrap px-3 py-2 text-xs font-semibold text-rock-500";
@@ -18,6 +19,8 @@ const th = `${thBase} text-left`;
 const thNumeric = `${thBase} text-right`;
 const td = "px-3 py-3 align-top text-sm text-rock-700";
 const wide = "hidden lg:table-cell";
+/** Columns from lg up: title, grade, duration, ascent, descent, highest point, type, stops. */
+const COLUMNS = 8;
 /** Number columns are right-aligned, so the digits line up. */
 const numeric = "whitespace-nowrap text-right tabular-nums";
 
@@ -99,8 +102,16 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
 
 function Row({ tour, messages }: { tour: TourSummary; messages: Messages }) {
   const text = messages.tour;
+  const grade = tour.grade?.value.label ?? <Unknown messages={messages} />;
+  const duration = tour.duration ? (
+    formatDuration(tour.duration.value, messages.intlLocale)
+  ) : (
+    <Unknown messages={messages} />
+  );
   // [label, value, alignment of its table cell]
-  const details: [string, ReactNode, string][] = [
+  const columns: [string, ReactNode, string][] = [
+    [text.grade, grade, "whitespace-nowrap"],
+    [text.duration, duration, numeric],
     [text.ascent, metres(tour.ascentM, messages), numeric],
     [text.descent, metres(tour.descentM, messages), numeric],
     [text.highestPoint, metres(tour.highestPointM, messages), numeric],
@@ -108,34 +119,36 @@ function Row({ tour, messages }: { tour: TourSummary; messages: Messages }) {
     [text.stops, stops(tour) || <Unknown messages={messages} />, ""],
   ];
   return (
-    <tr className="border-b border-rock-100 hover:bg-rock-50">
-      <td className={td}>
-        <TourTitle tour={tour} messages={messages} />
-        <details className="mt-1 lg:hidden">
-          <summary className="inline-flex min-h-6 cursor-pointer items-center text-xs font-medium text-rock-500">
-            {text.details}
-            <span className="sr-only"> {fill(text.detailsFor, { title: tour.title })}</span>
-          </summary>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-            {details.map(([term, value]) => (
-              <div key={term} className="contents">
-                <dt className="font-medium text-rock-500">{term}</dt>
-                <dd className="text-rock-800">{term === text.routeType ? text.routeTypes[tour.routeType] : value}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      </td>
-      <td className={`${td} whitespace-nowrap`}>{tour.grade?.value.label ?? <Unknown messages={messages} />}</td>
-      <td className={`${td} ${numeric}`}>
-        {tour.duration ? formatDuration(tour.duration.value, messages.intlLocale) : <Unknown messages={messages} />}
-      </td>
-      {details.map(([term, value, align]) => (
-        <td key={term} className={`${td} ${wide} ${align}`}>
-          {value}
-        </td>
-      ))}
-    </tr>
+    <ExpandableRow
+      id={String(tour.id)}
+      colSpan={COLUMNS + 1}
+      labels={{
+        expand: fill(text.expand, { title: tour.title }),
+        collapse: fill(text.collapse, { title: tour.title }),
+      }}
+      cells={
+        <>
+          <td className={td}>
+            <TourTitle tour={tour} messages={messages} />
+          </td>
+          {columns.map(([term, value, align]) => (
+            <td key={term} className={`${td} ${wide} ${align}`}>
+              {value}
+            </td>
+          ))}
+        </>
+      }
+      details={
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+          {columns.map(([term, value]) => (
+            <div key={term}>
+              <dt className="font-medium text-rock-500">{term}</dt>
+              <dd className="text-rock-800">{term === text.routeType ? text.routeTypes[tour.routeType] : value}</dd>
+            </div>
+          ))}
+        </dl>
+      }
+    />
   );
 }
 
@@ -150,9 +163,7 @@ export function TourTable({
 }) {
   const text = messages.results;
   const columns = messages.tour;
-  const pages = Math.max(1, Math.ceil(results.total / PAGE_SIZE));
-  const pageLink = (page: number) => `/${tourSearchQuery({ ...search, page })}`;
-  const link = "min-h-6 font-medium text-glacier-600 underline-offset-4 hover:underline";
+  const shown = results.tours.length;
   return (
     <section aria-labelledby="results-title" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -174,18 +185,15 @@ export function TourTable({
             <caption className="sr-only">
               {results.total === 1 ? text.countOne : fill(text.countMany, { count: results.total })}
             </caption>
-            <thead className="border-b border-rock-200 bg-rock-50">
+            <thead className="hidden border-b border-rock-200 bg-rock-50 lg:table-header-group">
               <tr>
                 <th scope="col" className={th}>
                   {columns.title}
                 </th>
-                <th scope="col" className={th}>
+                <th scope="col" className={`${th} ${wide}`}>
                   {columns.grade}
                 </th>
-                <th scope="col" className={thNumeric}>
-                  {columns.duration}
-                </th>
-                {[columns.ascent, columns.descent, columns.highestPoint].map((label) => (
+                {[columns.duration, columns.ascent, columns.descent, columns.highestPoint].map((label) => (
                   <th key={label} scope="col" className={`${thNumeric} ${wide}`}>
                     {label}
                   </th>
@@ -206,20 +214,18 @@ export function TourTable({
         </div>
       )}
 
-      {pages > 1 && (
-        <nav aria-label={text.pages} className="flex flex-wrap items-center gap-4 text-sm">
-          {results.page > 1 && (
-            <Link href={pageLink(results.page - 1)} rel="prev" className={link}>
-              {text.previous}
-            </Link>
-          )}
-          <span className="text-rock-600">{fill(text.page, { page: results.page, pages })}</span>
-          {results.page < pages && (
-            <Link href={pageLink(results.page + 1)} rel="next" className={link}>
-              {text.next}
-            </Link>
-          )}
-        </nav>
+      {shown < results.total && (
+        <div className="text-center">
+          {/* A link to the same search with one more page: the server renders the longer
+              list, and it works without JavaScript. The visible text is the accessible name. */}
+          <Link
+            href={`/${tourSearchQuery({ ...search, page: results.page + 1 })}`}
+            scroll={false}
+            className="inline-flex w-full items-center justify-center rounded-md border border-rock-300 bg-surface px-6 py-3 text-sm font-medium text-rock-700 hover:bg-rock-100 sm:w-auto sm:py-2"
+          >
+            {fill(text.showMore, { shown, total: results.total })}
+          </Link>
+        </div>
       )}
     </section>
   );

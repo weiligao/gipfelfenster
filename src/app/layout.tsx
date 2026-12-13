@@ -3,14 +3,12 @@ import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { Footer } from "./components/Footer";
+import { siteJsonLd, siteMetadata } from "./seo";
 import "./globals.css";
 
 const messages = getMessages("de");
 
-export const metadata: Metadata = {
-  title: messages.meta.title,
-  description: messages.meta.description,
-};
+export const metadata: Metadata = siteMetadata();
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -22,6 +20,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             from src/lib/theme.ts, no user input. */}
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()).replace(/</g, "\\u003c") }}
+        />
       </head>
       <body className="flex min-h-full flex-col">
         <a

@@ -25,6 +25,19 @@ test("lists ski tours with a link to Camptocamp", async ({ page }) => {
   );
 });
 
+test("shows a tour's details with the chevron on narrow screens", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "From lg up every column is visible");
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: /Details zu Landvogtehore .* anzeigen/ });
+  await expect(page.getByText("1'250 m").or(page.getByText("1’250 m")).first()).toBeHidden();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: /Details zu Landvogtehore .* ausblenden/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.getByRole("definition").filter({ hasText: "Rundtour" }).first()).toBeVisible();
+});
+
 test("filters by ascent with the slider", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("slider", { name: "Aufstieg bis" }).fill("1100");

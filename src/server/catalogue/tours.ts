@@ -7,7 +7,7 @@ import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, type Range, type TourSearch } from "@/lib/tour-search";
 import { queryRows, type Db } from "@/server/db/query";
 
-/** The day tours matching a search, one page of them, with every value as a `Sourced` value. */
+/** The day tours matching a search, the first `page` pages of them, with every value as a `Sourced` value. */
 
 const GTFS = {
   source: { name: "opentransportdata.swiss", url: "https://opentransportdata.swiss/" },
@@ -114,7 +114,7 @@ export async function searchTours(db: Db, search: TourSearch): Promise<TourResul
   const where = filters(search);
   const [count] = await queryRows<{ total: number }>(db, sql`SELECT count(*)::int AS total FROM legs l WHERE ${where}`);
   const total = count?.total ?? 0;
-  // An old link can ask for a page the results no longer have: show the last one instead.
+  // An old link can ask for more pages than the results have: show them all.
   const page = Math.min(search.page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   const rows = await queryRows<Row>(
     db,
@@ -136,7 +136,7 @@ export async function searchTours(db: Db, search: TourSearch): Promise<TourResul
     JOIN source_records r ON r.source = l.source AND r.kind = 'route' AND r.external_id = l.external_id
     WHERE ${where}
     ORDER BY l.title, l.id
-    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
+    LIMIT ${page * PAGE_SIZE}`,
   );
   const [catalogue] = await queryRows<{ imported_at: string }>(
     db,

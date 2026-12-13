@@ -9,7 +9,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Finds ski and snowshoe tours that fit your day: public transport, weather at elevation, avalanche danger.",
+      "Ski and snowshoe tours in Switzerland, filtered by grade, duration and ascent. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
@@ -69,10 +69,7 @@ export const en: Messages = {
     none: "No tour fits these filters.",
     catalogueAsOf: "Catalogue as of {date}",
     catalogueMissing: "The tour catalogue hasn't been imported yet.",
-    page: "Page {page} of {pages}",
-    pages: "Pages",
-    previous: "Previous page",
-    next: "Next page",
+    showMore: "Show more ({shown} of {total})",
   },
   tour: {
     title: "Tour",
@@ -84,8 +81,8 @@ export const en: Messages = {
     routeType: "Type",
     routeTypes: { "round-trip": "Round trip", traverse: "Traverse" },
     stops: "Stop",
-    details: "Details",
-    detailsFor: "for {title}",
+    expand: "Show details for {title}",
+    collapse: "Hide details for {title}",
     onCamptocamp: "on Camptocamp",
   },
 };
