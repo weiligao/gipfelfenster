@@ -159,7 +159,7 @@ describe("loadFeed", () => {
 
 describe("runTravelTimes", () => {
   const options = (now: string) => ({
-    db,
+    withDb: <T>(step: (db: Db) => Promise<T>) => step(db),
     feedDir: feedDir(),
     origins: [{ id: "8503000", name: "Zürich HB" }],
     firstDate: "2027-01-16",
@@ -223,5 +223,26 @@ describe("runTravelTimes", () => {
     await expect(
       runTravelTimes({ ...options("2027-01-18T02:30:00Z"), origins: [{ id: "8500001", name: "Nowhere" }] }),
     ).rejects.toThrow("Nowhere (8500001) is not in the feed");
+  });
+
+  it("holds no connection while it computes: one for the trailheads, a new one to save", async () => {
+    const events: string[] = [];
+    await runTravelTimes({
+      ...options("2027-01-18T02:30:00Z"),
+      withDb: async (step) => {
+        events.push("open");
+        try {
+          return await step(db);
+        } finally {
+          events.push("close");
+        }
+      },
+      log: (line) => {
+        if (line.endsWith(": done")) {
+          events.push("day");
+        }
+      },
+    });
+    expect(events).toEqual(["open", "close", "day", "day", "open", "close"]);
   });
 });

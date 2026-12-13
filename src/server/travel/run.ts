@@ -17,8 +17,15 @@ import { saveTravelRows, trailheadStops, type TravelRowRecord } from "./store";
 const OUT_WINDOW = { from: 4 * 60, to: 12 * 60 };
 const BACK_WINDOW = { from: 10 * 60, to: 25 * 60 };
 
+/**
+ * Runs `step` on a database connection that is open only while it runs. The job reads the
+ * trailheads, computes for minutes, then saves: holding one connection across that idle
+ * stretch fails, because Neon suspends an idle compute after 5 minutes and drops it.
+ */
+export type WithDb = <T>(step: (db: Db) => Promise<T>) => Promise<T>;
+
 export interface TravelOptions {
-  db: Db;
+  withDb: WithDb;
   /** Folder of the unzipped GTFS feed. */
   feedDir: string;
   origins: readonly LinkStop[];
@@ -41,7 +48,7 @@ function toRow(profile: Profile, stops: readonly string[]): TravelRow {
 }
 
 export async function runTravelTimes({
-  db,
+  withDb,
   feedDir,
   origins,
   firstDate,
@@ -58,7 +65,7 @@ export async function runTravelTimes({
   if (feed.tripDays.length === 0) {
     throw new Error(`No trips run on ${firstDate} or the following days: wrong feed?`);
   }
-  const trailheads = (await trailheadStops(db)).flatMap((id) => stopIndex.get(id) ?? []);
+  const trailheads = (await withDb(trailheadStops)).flatMap((id) => stopIndex.get(id) ?? []);
   const rows: TravelRowRecord[] = [];
   const reached: TravelResult["reached"] = [];
   for (let day = 1; day <= days; day++) {
@@ -91,11 +98,13 @@ export async function runTravelTimes({
     log(`${serviceDate}: done`);
   }
   const last = dates.at(-1) ?? "";
-  const version = await saveTravelRows(
-    db,
-    rows,
-    { firstDate, lastDate: `${last.slice(0, 4)}-${last.slice(4, 6)}-${last.slice(6, 8)}` },
-    now(),
+  const version = await withDb((db) =>
+    saveTravelRows(
+      db,
+      rows,
+      { firstDate, lastDate: `${last.slice(0, 4)}-${last.slice(4, 6)}-${last.slice(6, 8)}` },
+      now(),
+    ),
   );
   return { version, trailheads: trailheads.length, reached };
 }

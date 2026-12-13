@@ -10,7 +10,7 @@ import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ORIGINS } from "@/lib/travel/origins";
 import { createDb } from "@/server/db/client";
-import { runTravelTimes } from "@/server/travel/run";
+import { runTravelTimes, type WithDb } from "@/server/travel/run";
 
 const { values } = parseArgs({ options: { feed: { type: "string" }, days: { type: "string", default: "14" } } });
 const url = process.env.DATABASE_URL;
@@ -25,32 +25,36 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).fo
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(url: string, feedDir: string) {
-  const { db, close } = createDb(url);
-  try {
-    const result = await runTravelTimes({
-      db,
-      feedDir,
-      origins: ORIGINS,
-      firstDate: today,
-      days: Number(values.days),
-      log,
-    });
-    const summary = [
-      `## Travel times (version ${result.version})`,
-      "",
-      `${result.trailheads} trailhead stops, from ${today} for ${values.days} days.`,
-      "",
-      ...result.reached.map(
-        (r) => `- From ${r.origin}: ${r.out} stops reachable on the way there, ${r.back} on the way back (first day).`,
-      ),
-      "",
-    ].join("\n");
-    log(summary);
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  // A fresh connection for each database step, closed while the job computes.
+  const withDb: WithDb = async (step) => {
+    const { db, close } = createDb(url);
+    try {
+      return await step(db);
+    } finally {
+      await close();
     }
-  } finally {
-    await close();
+  };
+  const result = await runTravelTimes({
+    withDb,
+    feedDir,
+    origins: ORIGINS,
+    firstDate: today,
+    days: Number(values.days),
+    log,
+  });
+  const summary = [
+    `## Travel times (version ${result.version})`,
+    "",
+    `${result.trailheads} trailhead stops, from ${today} for ${values.days} days.`,
+    "",
+    ...result.reached.map(
+      (r) => `- From ${r.origin}: ${r.out} stops reachable on the way there, ${r.back} on the way back (first day).`,
+    ),
+    "",
+  ].join("\n");
+  log(summary);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   }
 }
 

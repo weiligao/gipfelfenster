@@ -8,7 +8,7 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 |---|---|
 | Users | Public, with travel from Zürich HB first; user-chosen home stations later |
 | Season | Winter first: ski and snowshoe tours. Summer (hiking, high tours, via ferrata) from April. Climbing (alpine and rock) after hiking |
-| Travel time | Computed every night for the actual next 14 days from each origin (Zürich HB for now). User-chosen home stations add more origins or computation on demand |
+| Travel time | Computed every night for the actual next 14 days from each origin (Zürich HB for now). User-chosen home stations add more origins (see "Your own home station" below) |
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
 | Duration | Munter's formula, labelled "calculated"; buffer set by the user (default 20 %) |
 | Go/no-go | The app measures, the user sets the limits (avalanche danger, weather, snow). The app never says "safe" |
@@ -62,5 +62,10 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 - **Climbing:** alpine and rock climbing with their grades and weather (dry rock, thunderstorms, temperature on the face).
 - **Hut tours:** two-day tours (approach + summit route), later hut to hut and longer; hut availability only with SAC.
 - **More sources, merged:** swisstopo/SAC ski routes, OSM; matched at leg level.
-- **Going public:** precomputed travel times for all stations by day type, stricter rate limits, licence check.
+- **Your own home station:** each user enters their station, and travel times are computed from it. Measured on the first runs: about 6 minutes of GitHub Actions time and about 7 MB of storage per origin for 14 days. So Neon's free 1 GB holds roughly 100–150 origins, and one GitHub job (6 hours at most) about 60. In order:
+  1. **Each station once:** users share stations, so the number of origins grows much more slowly than the number of users.
+  2. **Parallel jobs:** a GitHub Actions matrix (free for public repos), each job computing a share of the origins and writing its rows under the same new version; a final job switches to it. Each job saves its rows as it finishes, so a night no longer has to fit in one job's memory, and the next run deletes rows of a version that never went live.
+  3. **Hub stations**, past roughly 100–150 origins: precompute from about 50 hubs (Zürich HB, Bern, Luzern, Chur, …) and add the user's trip to the nearest hub, checked live with OJP. Storage and nightly compute then stay fixed, however many users there are.
+  - **Ruled out:** computing a station on demand when it's first asked for. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
+  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; licence check.
 - **Later:** car travel, MCP endpoint, accounts and a weekly e-mail, a reduction method for avalanche risk, SAC Tourenportal data (partnership).
