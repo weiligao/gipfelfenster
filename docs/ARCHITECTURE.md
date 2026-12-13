@@ -129,11 +129,12 @@ Values live in Vercel and GitHub (and locally in `.env.local`), never in the rep
 
 | Variable | Where | Description |
 |---|---|---|
-| `HOME_STATIONS` | Vercel, `.env.local` | Home stations as stop IDs, comma-separated. Personal data: never log or commit it |
-| `DATABASE_URL` | Vercel (Neon integration), GitHub secret | Postgres connection. Pooled in Vercel; the GitHub secret is the unpooled address, for migrations and pipelines |
-| `DATABASE_URL_UNPOOLED` | Vercel (Neon integration) | Direct Postgres connection |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel (Upstash integration) | Redis for the cache and rate limits |
+| `HOME_STATIONS` | Vercel and `.env.local`, set by hand (needed from increment 2) | Home stations as stop IDs, comma-separated. Personal data: never log or commit it |
+| `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis for the cache and rate limits |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions |
+
+The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL`, `REDIS_URL` and a read-only token; the app doesn't use them.
 
 ## Source links
 
