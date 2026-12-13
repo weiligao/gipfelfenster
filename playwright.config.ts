@@ -5,8 +5,9 @@ const PORT = 3200;
 /**
  * Browser tests (Playwright) against a production build, on desktop and phone.
  *
- * The app server runs without database or cache credentials, so tests never reach
- * production data or third-party APIs. Pages that need data get fixtures.
+ * The app server runs without cache credentials and against a local database only
+ * (`E2E_DATABASE_URL`, prepared with `npm run e2e:db`), so tests never reach production
+ * data or third-party APIs. Pages that need data get fixtures.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -38,6 +39,7 @@ export default defineConfig({
     env: {
       // Values set here take precedence over .env.local, so no real credentials load.
       HOME_STATIONS: "",
+      DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

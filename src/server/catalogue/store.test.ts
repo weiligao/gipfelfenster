@@ -12,18 +12,9 @@ import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
 import route1717732 from "@/lib/catalogue/fixtures/route-1717732.json";
 import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
 import type { Stop } from "@/lib/catalogue/gtfs-stops";
+import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
-import {
-  activeRoutes,
-  replaceStops,
-  routeVersions,
-  saveRoute,
-  setMeta,
-  withdrawRoutes,
-  queryRows,
-  writeDayTours,
-  type Db,
-} from "./store";
+import { activeRoutes, replaceStops, routeVersions, saveRoute, setMeta, withdrawRoutes, writeDayTours } from "./store";
 
 // An in-memory Postgres with PostGIS (PGlite), migrated with the committed migrations.
 let client: PGlite;

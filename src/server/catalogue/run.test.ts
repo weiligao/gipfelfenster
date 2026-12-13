@@ -10,7 +10,7 @@ import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
 import * as schema from "@/server/db/schema";
 import type { CamptocampClient } from "./camptocamp-client";
 import { runCatalogueImport } from "./run";
-import { queryRows, type Db } from "./store";
+import { queryRows, type Db } from "@/server/db/query";
 
 let pglite: PGlite;
 let db: Db;

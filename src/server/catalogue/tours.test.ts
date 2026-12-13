@@ -1,0 +1,97 @@
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { postgis } from "@electric-sql/pglite-postgis";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { parseTourSearch } from "@/lib/tour-search";
+import type { Db } from "@/server/db/query";
+import * as schema from "@/server/db/schema";
+import { seedSample } from "./sample";
+import { searchTours } from "./tours";
+
+let client: PGlite;
+let db: Db;
+
+const NOW = new Date("2026-12-14T03:00:00Z");
+
+beforeAll(async () => {
+  client = await PGlite.create({ extensions: { postgis, pg_trgm } });
+  const pglite = drizzle(client, { schema });
+  await migrate(pglite, { migrationsFolder: "drizzle" });
+  db = pglite;
+  await seedSample(db, NOW);
+}, 60_000);
+
+afterAll(async () => {
+  await client.close();
+});
+
+const search = (params: Record<string, string | string[]>) => searchTours(db, parseTourSearch(params));
+const titles = async (params: Record<string, string | string[]>) =>
+  (await search(params)).tours.map((tour) => tour.title);
+
+describe("searchTours", () => {
+  it("lists the tours of an activity with their sourced values", async () => {
+    const results = await search({ activity: "skitouring" });
+    expect(results.total).toBe(4);
+    expect(results.catalogueAsOf).toBe(NOW.toISOString());
+    const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
+    expect(gruebe).toMatchObject({
+      activity: "skitouring",
+      routeType: "round-trip",
+      grade: { value: { label: "WS+", original: "PD+" }, method: "parsed", source: { name: "Camptocamp" } },
+      ascentM: { value: 1250, method: "stated", asOf: NOW.toISOString() },
+      // 326 min moving time plus the default 20 % buffer (391), rounded up to the half hour.
+      duration: { value: 420, method: "calculated" },
+      stops: [{ id: "8501001", name: "Gruebe", distanceM: { method: "calculated" } }],
+    });
+    expect(gruebe?.grade?.licence.name).toBe("CC BY-SA 3.0");
+  });
+
+  it("lists both ends of a traverse, nearest first", async () => {
+    const { tours } = await search({ activity: "skitouring" });
+    const traverse = tours.find((tour) => tour.routeType === "traverse");
+    expect(traverse?.stops.map((stop) => stop.name)).toEqual(["Oberalppass", "Andermatt"]);
+  });
+
+  it("filters by grade on the activity's scale, keeping tours without a grade unless hidden", async () => {
+    const all = await titles({ activity: "skitouring" });
+    const easy = await titles({ activity: "skitouring", skiGrade: ["L"] });
+    const ungraded = all.filter((title) => !easy.includes(title));
+    expect(easy.length).toBeLessThan(all.length);
+    expect(ungraded.length).toBeGreaterThan(0);
+    const { tours } = await search({ activity: "skitouring", skiGrade: ["L"], unknown: "hide" });
+    expect(tours.length).toBe(easy.length - 1);
+    expect(tours.every((tour) => tour.grade !== null)).toBe(true);
+  });
+
+  it("filters by ascent", async () => {
+    const { tours } = await search({ activity: "skitouring", ascentMin: "800", ascentMax: "1100", unknown: "hide" });
+    expect(tours.map((tour) => tour.ascentM?.value).sort()).toEqual([1100, 900]);
+  });
+
+  it("filters by duration including the buffer, the same way it shows it", async () => {
+    // Gruebe: 326 min moving time; shown as 420 with 20 %, 360 with 10 %, 330 with 0 %.
+    const gruebe = (params: Record<string, string>) =>
+      search({ activity: "skitouring", ...params }).then(({ tours }) => tours.some((t) => t.url.includes("/48889/")));
+    expect(await gruebe({ hoursMax: "6.5" })).toBe(false);
+    expect(await gruebe({ hoursMax: "6.5", buffer: "10" })).toBe(true);
+    expect(await gruebe({ hoursMin: "5.5", hoursMax: "6.5", buffer: "10" })).toBe(true);
+    expect(await gruebe({ hoursMin: "6.5" })).toBe(true);
+    const { tours } = await search({ activity: "skitouring", hoursMax: "6.5", buffer: "0" });
+    expect(tours.find((t) => t.url.includes("/48889/"))?.duration?.value).toBe(330);
+  });
+
+  it("lists snowshoe tours with WT grades", async () => {
+    const { tours, total } = await search({ activity: "snowshoeing", snowshoeGrade: ["WT1", "WT2"] });
+    expect(total).toBe(2);
+    expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
+  });
+
+  it("pages through the results", async () => {
+    const { tours, total } = await search({ activity: "skitouring", page: "2" });
+    expect(total).toBe(4);
+    expect(tours).toEqual([]);
+  });
+});

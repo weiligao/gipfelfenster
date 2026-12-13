@@ -1,6 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull, notInArray, sql, type SQL } from "drizzle-orm";
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { RouteMapping } from "@/lib/catalogue/camptocamp";
 import {
   coverageOf,
@@ -11,12 +10,10 @@ import {
 } from "@/lib/catalogue/day-tours";
 import type { Stop } from "@/lib/catalogue/gtfs-stops";
 import type { StoredVersion } from "@/lib/catalogue/plan";
-import type * as schema from "@/server/db/schema";
+import type { Db } from "@/server/db/query";
 import { legAccessPoints, legs, meta, nodes, sourceRecords, stops } from "@/server/db/schema";
 
 /** Database writes and reads of the catalogue import. Works with any Postgres driver Drizzle supports. */
-
-export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const SOURCE = "camptocamp" as const;
 /** Rows per INSERT, well below Postgres's limit of 65,535 parameters per statement. */
@@ -279,12 +276,6 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
 
     return coverageOf(outcomes);
   });
-}
-
-/** Rows of a raw query; the result shape is the same for the Postgres drivers used here. */
-export async function queryRows<T>(db: Db, query: SQL): Promise<T[]> {
-  const result: unknown = await db.execute(query);
-  return (result as { rows: T[] }).rows;
 }
 
 function camel(column: string): string {

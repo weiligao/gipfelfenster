@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { version } from "./package.json";
 
 const isDev = process.env.NODE_ENV === "development";
 const isProduction = process.env.VERCEL_ENV === "production";
@@ -34,6 +35,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Don't generate AGENTS.md in the repo root on `next dev`.
   agentRules: false,
+  // Shown in the footer next to the release notes link.
+  env: {
+    NEXT_PUBLIC_APP_VERSION: `v${version}`,
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

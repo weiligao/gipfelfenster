@@ -7,19 +7,16 @@
  * added. Breaks and transitions are not included: the user's buffer covers them.
  */
 
-/** Units per hour, uphill and downhill. Munter's rates are meant to be adjusted to one's pace. */
-export interface MunterRates {
-  ascent: number;
-  descent: number;
-}
-
-/** Default rates per activity; the descents are the faster end of the usual ranges. */
-export const DEFAULT_MUNTER_RATES = {
+/**
+ * Units per hour, uphill and downhill, per activity. Fixed for everyone: the user's buffer
+ * is the one setting. The descents are the faster end of the usual ranges.
+ */
+const RATES = {
   /** Skinning up 4, skiing down 10 (usual range 8–10). */
   skitouring: { ascent: 4, descent: 10 },
   /** Up 3, down 5 (usual range 4–5). */
   snowshoeing: { ascent: 3, descent: 5 },
-} as const satisfies Record<string, MunterRates>;
+} as const;
 
 export interface TourLegs {
   ascentM: number;
@@ -31,7 +28,8 @@ export interface TourLegs {
 }
 
 /** Moving time in whole minutes, without breaks. */
-export function munterMinutes(legs: TourLegs, rates: MunterRates): number {
+export function munterMinutes(legs: TourLegs, activity: keyof typeof RATES): number {
+  const rates = RATES[activity];
   const up = (legs.ascentKm + legs.ascentM / 100) / rates.ascent;
   const down = (legs.descentKm + legs.descentM / 100) / rates.descent;
   return Math.round((up + down) * 60);
@@ -39,8 +37,9 @@ export function munterMinutes(legs: TourLegs, rates: MunterRates): number {
 
 /**
  * A duration plus the user's buffer (breaks, transitions, route finding, snow conditions)
- * in percent, used to check whether a tour fits the day.
+ * in percent, rounded up to the next half hour: the precision the formula deserves.
+ * Integer arithmetic, so an exact half hour stays exact (`tours.ts` filters the same way).
  */
 export function withBuffer(minutes: number, bufferPercent: number): number {
-  return Math.round(minutes * (1 + bufferPercent / 100));
+  return Math.ceil((minutes * (100 + bufferPercent)) / 3000) * 30;
 }

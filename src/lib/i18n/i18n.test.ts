@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMessages, type Messages } from ".";
+import { fill, getMessages, type Messages } from ".";
 
 /** Every leaf path of a dictionary, e.g. "home.heading". */
 function leafPaths(value: unknown, prefix = ""): string[] {
@@ -28,5 +28,19 @@ describe("i18n", () => {
 
   it("writes Swiss Standard German without ß", () => {
     expect(allStrings(getMessages("de")).some((text) => text.includes("ß"))).toBe(false);
+  });
+});
+
+describe("fill", () => {
+  it("fills placeholders and leaves unknown ones", () => {
+    expect(fill("{count} Touren, Seite {page}", { count: 3 })).toBe("3 Touren, Seite {page}");
+  });
+});
+
+describe("placeholders", () => {
+  it("are the same in every language", () => {
+    const placeholders = (messages: Messages) =>
+      allStrings(messages).map((text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort());
+    expect(placeholders(getMessages("en"))).toEqual(placeholders(getMessages("de")));
   });
 });

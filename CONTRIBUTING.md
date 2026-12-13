@@ -131,6 +131,15 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 - Code that writes to Postgres is tested against [PGlite](https://pglite.dev) with PostGIS, in memory, with the real migrations.
 - Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymised fixtures, like the Camptocamp routes in `src/lib/catalogue/fixtures/`.
 - Browser tests (Playwright) live in `e2e/` and run with `npm run test:e2e`. They cover desktop and phone widths and check every page with axe (WCAG 2.2 AA).
+- The browser tests and `npm run dev` need a Postgres with PostGIS on your machine, filled with the sample catalogue (`src/server/catalogue/sample.ts`):
+
+  ```sh
+  docker run -d --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
+  export E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres
+  npm run e2e:db   # applies the migrations and loads the sample; refuses any database not on this machine
+  ```
+
+  For `npm run dev`, set `DATABASE_URL` in `.env.local` to the same address.
 
 ## Security vulnerabilities
 

@@ -11,3 +11,8 @@ const MESSAGES: Record<Locale, Messages> = { de, en };
 export function getMessages(locale: Locale): Messages {
   return MESSAGES[locale];
 }
+
+/** Fills "{name}" placeholders, e.g. fill("{count} Touren", { count: 3 }). */
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+}
