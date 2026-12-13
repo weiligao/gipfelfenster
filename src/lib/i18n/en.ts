@@ -70,6 +70,7 @@ export const en: Messages = {
     catalogueAsOf: "Catalogue as of {date}",
     catalogueMissing: "The tour catalogue hasn't been imported yet.",
     showMore: "Show more ({shown} of {total})",
+    refine: "Showing {shown} of {total} tours. Narrow the search with the filters to see others.",
   },
   tour: {
     title: "Tour",

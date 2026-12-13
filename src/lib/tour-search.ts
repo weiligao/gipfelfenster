@@ -42,8 +42,8 @@ export const BUFFER_CHOICES = [0, 10, 20, 30, 40, 50] as const;
 export const DEFAULT_BUFFER_PERCENT = 20;
 /** Tours shown at first and added by each "Mehr anzeigen". */
 export const PAGE_SIZE = 50;
-/** 5'000 tours, beyond the catalogue (a few thousand); keeps the SQL limit small. */
-const MAX_PAGE = 100;
+/** At most 1'000 tours in one page: keeps a public request cheap. Beyond that, filter. */
+export const MAX_PAGE = 20;
 
 export const ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 

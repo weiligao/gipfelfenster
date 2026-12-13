@@ -5,7 +5,7 @@ import type { RouteType } from "@/lib/catalogue/camptocamp";
 import { formatDate, formatDuration, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { MAX_PAGE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ExpandableRow } from "./ExpandableRow";
 
 /**
@@ -214,7 +214,10 @@ export function TourTable({
         </div>
       )}
 
-      {shown < results.total && (
+      {shown < results.total && results.page >= MAX_PAGE && (
+        <p className="text-center text-sm text-rock-600">{fill(text.refine, { shown, total: results.total })}</p>
+      )}
+      {shown < results.total && results.page < MAX_PAGE && (
         <div className="text-center">
           {/* A link to the same search with one more page: the server renders the longer
               list, and it works without JavaScript. The visible text is the accessible name. */}
