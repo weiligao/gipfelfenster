@@ -67,6 +67,8 @@ describe("parseTourSearch", () => {
     ["buffer", "15"],
     ["page", "0"],
     ["page", "1.5"],
+    ["page", "1001"],
+    ["page", "1e300"],
   ])("ignores %s=%j", (key, value) => {
     expect(parseTourSearch({ [key]: value })).toEqual(parseTourSearch({}));
   });

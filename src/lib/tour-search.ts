@@ -41,6 +41,8 @@ export const ASCENT_BOUNDS: RangeBounds = { min: 0, max: 2500, step: 100 };
 export const BUFFER_CHOICES = [0, 10, 20, 30, 40, 50] as const;
 export const DEFAULT_BUFFER_PERCENT = 20;
 export const PAGE_SIZE = 50;
+/** Far beyond the catalogue (a few thousand tours); keeps the SQL offset small. */
+const MAX_PAGE = 1000;
 
 export const ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
@@ -106,7 +108,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     hours: range(params, RANGE_PARAMS.hours, HOURS_BOUNDS),
     bufferPercent: buffer ?? DEFAULT_BUFFER_PERCENT,
     hideUnknown: first(params, "unknown") === "hide",
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
   };
 }
 
