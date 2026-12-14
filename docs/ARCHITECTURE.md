@@ -176,7 +176,7 @@ Computed every night in GitHub Actions for the next 14 dates, from each origin t
 - **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed (`scan.ts`). It gives exact departure and arrival times, so the page can show the journeys there and back. r5py, planned at first, gives durations per time slot instead.
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles:** for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop (`profile.ts`). Per stop and direction, only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
-- **Choosing a connection:** see "Travel time per tour": the shortest journey there arriving by 12:00, the shortest back leaving from 12:00.
+- **Choosing a connection:** see "Travel time per tour": the shortest journey there arriving by 12:00, the shortest back leaving from 14:00.
 - **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later as more origins (ROADMAP.md, "Your own home station").
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`). Each night's rows get a new version, switched in one transaction; the previous night's rows stay until the next run, because the page caches the live version number for 5 minutes.
 
@@ -193,8 +193,8 @@ One scan covers one origin and every trailhead at once, for every departure time
 
 `src/lib/travel/tour-day.ts`, from the stored journeys of the chosen day:
 
-- **There:** the shortest journey to the start stop among those arriving by 12:00. **Back:** the shortest journey from the end stop among those leaving from 12:00 that get home that night. The travel time is the two added up; the travel-time filter and the default sort use it.
-- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go.
+- **There:** the shortest journey to the start stop among those arriving by 12:00. **Back:** the shortest journey from the end stop among those leaving from 14:00 that get home that night. The travel time is the two added up; the travel-time filter and the default sort use it.
+- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go. The way back counts from 14:00: a way back around noon is one hardly anybody takes after a tour, and when it is faster than the afternoon ones it would make the travel time too short.
 - **A tour fits the day** when both exist. The page shows those two journeys, so the user can judge whether the tour fits between them.
 
 ## No durations

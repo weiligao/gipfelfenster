@@ -47,7 +47,7 @@ export const de = {
     travelAny: "beliebig",
     travelInfo: "Was zählt zur Reisezeit?",
     travelNote:
-      "Kürzeste Hinfahrt mit Ankunft am Start bis 12:00 plus kürzeste Rückfahrt ab 12:00, mit Bahn, Bus und Seilbahn, ab {origin}. Ohne Verspätungen.",
+      "Kürzeste Hinfahrt mit Ankunft am Start bis 12:00 plus kürzeste Rückfahrt ab 14:00, mit Bahn, Bus und Seilbahn, ab {origin}. Ohne Verspätungen.",
     advanced: "Erweiterte Filter",
     remove: "{label} entfernen",
     advancedCount: "{count} gesetzt",

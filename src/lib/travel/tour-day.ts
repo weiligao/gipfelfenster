@@ -1,7 +1,7 @@
 /**
  * A tour's travel by public transport on one day, without guessing how long the tour
  * takes: the shortest way to the start among the connections arriving by noon, plus the
- * shortest way back from the end among those leaving from noon. Taking the shortest, not
+ * shortest way back from the end among those leaving from 14:00. Taking the shortest, not
  * the earliest or latest, skips night trains and connections with long waits. The user
  * judges whether the tour fits between the two; the app only says the day has both.
  */
@@ -11,8 +11,12 @@ import type { TravelStop } from "./stop";
 
 /** Connections there count if they arrive by this time (minutes after midnight). */
 const ARRIVE_BY = 12 * 60;
-/** Connections back count if they leave from this time on. */
-const LEAVE_FROM = 12 * 60;
+/**
+ * Connections back count if they leave from this time on. Among equally short ones the
+ * latest counts, so this bound only matters when an earlier one is faster: a way back at
+ * noon is one hardly anybody takes after a tour, and it would make the travel time short.
+ */
+const LEAVE_FROM = 14 * 60;
 
 /** Where a tour can start or end, with the stops near it. */
 interface AccessPoint {

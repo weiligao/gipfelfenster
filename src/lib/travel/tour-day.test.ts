@@ -19,21 +19,21 @@ const travel: TravelDay = {
     [A.id, [{ departure: h(6), arrival: h(8, 30) }]],
   ]),
   back: new Map([
-    // From Andermatt: 2 h at 11:00 (too early), 2:30 h at 15:00, 2 h at 18:00.
+    // From Andermatt: 2 h at 13:00 (too early), 2:30 h at 15:00, 2 h at 18:00.
     [
       B.id,
       [
-        { departure: h(11), arrival: h(13) },
+        { departure: h(13), arrival: h(15) },
         { departure: h(15), arrival: h(17, 30) },
         { departure: h(18), arrival: h(20) },
       ],
     ],
-    [A.id, [{ departure: h(13), arrival: h(16) }]],
+    [A.id, [{ departure: h(14), arrival: h(17) }]],
   ]),
 };
 
 describe("tourTravel", () => {
-  it("adds the shortest way there by noon to the shortest way back from noon", () => {
+  it("adds the shortest way there by 12:00 to the shortest way back from 14:00", () => {
     const result = tourTravel({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, travel);
     expect(result).toEqual({
       startStop: B,
@@ -57,12 +57,12 @@ describe("tourTravel", () => {
     });
   });
 
-  it("ignores a fast connection that arrives after noon or leaves before noon", () => {
+  it("ignores a fast connection that arrives after 12:00 or leaves before 14:00", () => {
     const late = new Map([[B.id, [{ departure: h(11), arrival: h(12, 30) }]]]);
     expect(
       tourTravel({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, { ...travel, out: late }),
     ).toBeNull();
-    const early = new Map([[B.id, [{ departure: h(11), arrival: h(13) }]]]);
+    const early = new Map([[B.id, [{ departure: h(13, 59), arrival: h(15) }]]]);
     expect(
       tourTravel({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, { ...travel, back: early }),
     ).toBeNull();
