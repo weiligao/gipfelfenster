@@ -50,8 +50,6 @@ export const en: Messages = {
     advanced: "Advanced filters",
     remove: "Remove {label}",
     advancedCount: "{count} set",
-    sort: "Sort by",
-    sorts: { travel: "Travel time", name: "Name", ascent: "Ascent" },
     activity: "Activity",
     activities: { skitouring: "Ski tour", snowshoeing: "Snowshoe tour" },
     grade: "Grade",
@@ -94,5 +92,12 @@ export const en: Messages = {
     expand: "Show details for {title}",
     collapse: "Hide details for {title}",
     onCamptocamp: "on Camptocamp",
+  },
+  sort: {
+    label: "Sort by",
+    ascending: "ascending",
+    descending: "descending",
+    toggle: "Reverse the order, now {order}",
+    apply: "Sort",
   },
 };

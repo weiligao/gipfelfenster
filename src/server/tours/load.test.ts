@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filterTours } from "@/lib/tours/filter";
 import { packTours, unpackTours } from "@/lib/tours/pack";
+import type { TourSummary } from "@/lib/tours/summary";
 import { parseTourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { Db } from "@/server/db/query";
@@ -110,6 +111,19 @@ describe("filterTours on the sample tours", () => {
     const { tours } = await search({ activity: "skitouring", sort: "ascent", unknown: "show" });
     const ascents = tours.flatMap((tour) => (tour.ascentM ? [tour.ascentM.value] : []));
     expect(ascents).toEqual([...ascents].sort((a, b) => a - b));
+  });
+
+  it("sorts by any column either way, unknown values last", async () => {
+    const values = async (sort: string, order: string, pick: (tour: TourSummary) => number | string | null) =>
+      (await search({ activity: "skitouring", sort, order, unknown: "show" })).tours.map(pick);
+    const ranks = await values("grade", "desc", (tour) => tour.grade?.value.rank ?? null);
+    const known = ranks.filter((rank) => rank !== null);
+    expect(known).toEqual([...known].sort((a, b) => Number(b) - Number(a)));
+    expect(ranks.slice(known.length).every((rank) => rank === null)).toBe(true);
+    const names = await values("name", "desc", (tour) => tour.title);
+    expect(names).toEqual([...names].sort((a, b) => String(b).localeCompare(String(a), "de")));
+    const types = await values("type", "asc", (tour) => tour.routeType);
+    expect(types.indexOf("traverse")).toBeGreaterThan(types.lastIndexOf("round-trip"));
   });
 
   it("filters by ascent", async () => {

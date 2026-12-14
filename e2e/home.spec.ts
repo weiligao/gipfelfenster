@@ -49,17 +49,34 @@ test("lists ski tours with a link to Camptocamp, without durations or stops", as
   }
 });
 
-test("sorts by travel time by default, and by name or ascent", async ({ page }) => {
+test("sorts by travel time by default, and by any column either way", async ({ page, isMobile }) => {
   await page.goto("/");
   await expect(page.getByRole("combobox", { name: "Datum" })).toHaveValue(/\d{4}-\d{2}-\d{2}/);
   expect((await titles(page))[0]).toContain("Goretzmettlen");
   expect((await titles(page)).at(-1)).toContain("Uf der Flue");
-  await page.getByRole("combobox", { name: "Sortieren nach" }).selectOption("name");
-  await expect(page).toHaveURL(/sort=name/);
-  const names = await titles(page);
-  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "de")));
-  await page.getByRole("combobox", { name: "Sortieren nach" }).selectOption("ascent");
-  await expect(page).toHaveURL(/sort=ascent/);
+  // Whether the titles shown are in name order, once the new list has arrived.
+  const inNameOrder = (reverse: boolean) => async () => {
+    const shown = await titles(page);
+    const sorted = [...shown].sort((a, b) => (reverse ? -1 : 1) * a.localeCompare(b, "de"));
+    return shown.join("|") === sorted.join("|");
+  };
+  if (isMobile) {
+    // Phones: the column heads are hidden; a column choice and an order button sort instead.
+    await page.getByRole("combobox", { name: "Sortieren nach" }).selectOption("name");
+    await expect(page).toHaveURL(/sort=name/);
+    await expect.poll(inNameOrder(false)).toBe(true);
+    await page.getByRole("link", { name: /Reihenfolge umkehren/ }).click();
+  } else {
+    const head = page.getByRole("columnheader", { name: "Tour" });
+    await head.getByRole("link").click();
+    await expect(page).toHaveURL(/sort=name/);
+    await expect(head).toHaveAttribute("aria-sort", "ascending");
+    await expect.poll(inNameOrder(false)).toBe(true);
+    await head.getByRole("link").click();
+    await expect(head).toHaveAttribute("aria-sort", "descending");
+  }
+  await expect(page).toHaveURL(/order=desc/);
+  await expect.poll(inNameOrder(true)).toBe(true);
 });
 
 test("shows the journeys behind the travel time", async ({ page, isMobile }) => {

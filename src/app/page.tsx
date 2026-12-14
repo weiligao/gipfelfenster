@@ -41,7 +41,6 @@ export default async function HomePage({
                 messages={messages}
                 today={today}
                 dates={dateChoices(today, day.travelDates?.lastDate ?? null, day.date)}
-                withTravel={day.withTravel}
               />
             }
           >

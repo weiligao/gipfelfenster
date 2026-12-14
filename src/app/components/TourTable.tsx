@@ -10,6 +10,7 @@ import { clockTime } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
+import { SortBar, SortHeader } from "./TourSort";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
@@ -225,8 +226,10 @@ export function TourTable({
   if (tours.length === 0) {
     return <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>;
   }
+  const sorting = { search, withTravel };
   return (
     <>
+      <SortBar search={search} withTravel={withTravel} messages={messages} />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">
@@ -234,24 +237,28 @@ export function TourTable({
           </caption>
           <thead className="hidden border-b border-rock-200 bg-rock-50 sm:table-header-group">
             <tr>
-              <th scope="col" className={th}>
+              <SortHeader column="type" className={th} {...sorting}>
                 {columns.routeType}
-              </th>
-              <th scope="col" className={th}>
+              </SortHeader>
+              <SortHeader column="name" className={th} {...sorting}>
                 {columns.title}
-              </th>
-              <th scope="col" className={th}>
+              </SortHeader>
+              <SortHeader column="grade" className={th} {...sorting}>
                 {columns.grade}
-              </th>
-              {[columns.ascent, columns.descent, columns.highestPoint].map((label) => (
-                <th key={label} scope="col" className={`${th} text-right`}>
-                  {label}
-                </th>
-              ))}
+              </SortHeader>
+              <SortHeader column="ascent" className={`${th} text-right`} {...sorting}>
+                {columns.ascent}
+              </SortHeader>
+              <SortHeader column="descent" className={`${th} text-right`} {...sorting}>
+                {columns.descent}
+              </SortHeader>
+              <SortHeader column="highest" className={`${th} text-right`} {...sorting}>
+                {columns.highestPoint}
+              </SortHeader>
               {withTravel && (
-                <th scope="col" className={`${th} text-right`}>
+                <SortHeader column="travel" className={`${th} text-right`} {...sorting}>
                   {columns.travel}
-                </th>
+                </SortHeader>
               )}
               <td />
             </tr>

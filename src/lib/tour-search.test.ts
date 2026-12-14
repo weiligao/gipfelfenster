@@ -14,6 +14,7 @@ describe("parseTourSearch", () => {
       hideUnknown: true,
       travelHours: null,
       sort: "travel",
+      order: "asc",
       page: 1,
     });
   });
@@ -30,6 +31,7 @@ describe("parseTourSearch", () => {
         unknown: "show",
         travelMax: "4.5",
         sort: "ascent",
+        order: "desc",
         date: "2027-01-16",
         page: "3",
       }),
@@ -45,6 +47,7 @@ describe("parseTourSearch", () => {
       hideUnknown: false,
       travelHours: 4.5,
       sort: "ascent",
+      order: "desc",
       page: 3,
     });
   });
@@ -82,7 +85,8 @@ describe("parseTourSearch", () => {
     ["travelMax", "0.5"],
     ["travelMax", "8"],
     ["travelMax", "2.25"],
-    ["sort", "grade"],
+    ["sort", "duration"],
+    ["order", "up"],
     // Filters the app no longer has: old links and remembered filters still load.
     ["hoursMax", "6"],
     ["buffer", "0"],
@@ -108,11 +112,12 @@ describe("tourSearchQuery", () => {
       date: "2027-01-16",
       travelMax: "5",
       sort: "name",
+      order: "desc",
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
       "?date=2027-01-16&activity=skitouring&skiGrade=WS&skiGrade=ZS&type=traverse&ascentMin=800&unknown=show" +
-        "&travelMax=5&sort=name&page=2",
+        "&travelMax=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));
