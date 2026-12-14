@@ -34,7 +34,7 @@ const TOUR: Tour = {
   descentM: 1000,
   highestPointM: 2500,
   fetchedAt: "2026-12-14T03:00:00.000Z",
-  accessPoints: [{ stops: [{ id: "8501001", name: "Gruebe" }] }],
+  accessPoints: [{ position: { lon: 7.49, lat: 46.52 }, stops: [{ id: "8501001", name: "Gruebe" }] }],
 };
 
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };

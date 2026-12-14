@@ -85,11 +85,11 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
     await expect(journeys).toBeVisible();
   }
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
-  // latest back count.
+  // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
   await expect(journeys).toContainText("Kürzeste Hinfahrt");
   await expect(journeys).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h)");
   await expect(journeys).toContainText("Kürzeste Rückfahrt");
-  await expect(journeys).toContainText("Gruebe 23:00 → Zürich HB 01:30 (2:30 h)");
+  await expect(journeys).toContainText(/Gruebe \d\d:00 → Zürich HB \d\d:30 \(2:30 h\)/);
   if (!isMobile) {
     await page.keyboard.press("Escape");
     await expect(journeys).toBeHidden();
