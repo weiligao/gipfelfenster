@@ -42,13 +42,19 @@ flowchart LR
   U -->|top 10, on demand| O[/api/connection → OJP/]
 ```
 
-1. Filters in SQL (activity, grade, season).
+1. Filters in memory over the cached catalogue (activity, grade, ascent, duration).
 2. Travel time from the origin's rows: arrival at the start stop, last usable return.
 3. Timeline per tour: the time at each weather point.
 4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
-
-Until travel times and weather arrive, there is no `/api/search`: the search lives in the URL (`src/lib/tour-search.ts`) and the server renders the matching tours from Postgres (`src/server/catalogue/tours.ts`) into the home page (`src/app/page.tsx`). The filters (`src/app/components/Filters.tsx`: activity, grade chips, from–to sliders for duration and ascent, buffer) update the URL as they change; without JavaScript they are a plain GET form. Nothing about the user is stored. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 5. Response: green and amber tours (ranked), plus the count of hidden ones and why.
+
+Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-search.ts`) and the server renders the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
+
+- **Caching:** Neon's free plan allows 5 GB of data transfer a month, so the database is read only when something changed. Next's data cache keeps every tour of an activity per catalogue import, and one origin's travel rows per nightly version and date; the versions themselves are checked every 5 minutes. Filtering, sorting and paging run in memory (`src/lib/catalogue/tour-filter.ts`), and each tour's day is planned from the rows (`src/lib/travel/tour-day.ts`).
+- **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`). At most four are always visible, the ones most people change per search: day, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in titled sections (Tour: ascent, duration with the buffer beside it, hide unknown values; Zeiten: earliest departure, home by). A new filter goes there unless it is used more than one of the four. Settings that change a computed value sit with that value (the buffer next to the duration); the sort order is its own control. Values different from the default show as chips that remove them; defaults stay out of the URL.
+- **Remembered filters:** every filter except the day is kept in the browser's `localStorage` (`src/app/components/useRememberedFilters.ts`) and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
+- **Table:** columns grouped by the question they answer: the tour (title, start stop, round trip or traverse), "Anspruch" (grade, ascent, duration) and "Dein Tag" (leave home – home, travel time). Later conditions get one more group, not one column each. Each row opens the timeline and the SBB links; on phones also the hidden columns. Without travel times for the chosen day, the list shows without "Dein Tag" and says why.
+- **No JavaScript:** the filters are a plain GET form with an apply button.
 
 ## Background jobs
 
@@ -126,7 +132,7 @@ Planned; each comes with its increment.
 
 | Endpoint | Access | What it does | Increment |
 |---|---|---|---|
-| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with timeline, criteria and sources | 2, extended in 3–4 |
+| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with timeline, criteria and sources, as JSON | With the map (8) or the MCP endpoint, whichever comes first; until then the page renders on the server |
 | `GET /api/connection` | Public, rate-limited | Live connection for one tour (OJP) | 2 |
 | `GET /api/cron/conditions` | Vercel Cron secret | Fetches new Camptocamp outings | 5 |
 
@@ -168,13 +174,22 @@ Computed every night in GitHub Actions for the next 14 dates, from each origin t
 - **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later as more origins (ROADMAP.md, "Your own home station").
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`).
 
+### Scaling to many origins
+
+One scan covers one origin and every trailhead at once, for every departure time. So the cost grows with the number of origins, not with destinations or combinations: about 6 minutes of GitHub Actions and 7 MB of storage per origin for 14 days. Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs (ROADMAP.md, increment 6):
+
+- **Two segments, not chains:** a hub's stored profile already contains every change after the hub (Zürich HB → Bern → Meiringen is one stored journey). A user's way there is home → hub (live, OJP, cached) plus hub → trailhead (stored); the way back is trailhead → hub (stored) plus hub → home (OJP).
+- **Joining at the hub:** the first stored journey that leaves the hub after the arrival plus the change time. That is exact whenever the best route passes the hub.
+- **When it doesn't:** the best route can bypass the hub (a direct S-Bahn from Oerlikon, say). Trying the 2–3 nearest hubs and keeping the best covers that. About 50 hubs (Zürich HB, Oerlikon, Winterthur, Bern, Luzern, Arth-Goldau, Chur, Landquart, Sargans, Spiez, Interlaken Ost, Brig, Visp, Lausanne, …) take about 350 MB.
+- **Ready in the code:** the day planner takes journeys as input (`planDay`), so a shifted access leg needs no rewrite.
+
 ## Timeline
 
 - A leg that starts at a stop starts at the arrival of the chosen connection there (see "Travel times"), plus 10 minutes.
 - A leg that starts at a hut (later increments) starts at the time stated in the source, or at a default per activity and season worked out backwards from a target summit time (high tours: summit around 08:00–10:00, start between 01:00 and 06:00; spring ski tours: summit around 10:00–11:00). The user can override it.
 - Each weather point gets the start time plus its share of the ascent or descent, plus 10 % for breaks.
 - The end of the tour gives the train home (see "Travel times"); the tour fits if you're home by the chosen time. The timeline also says how many later connections still get you home in time.
-- Display: "Arrival 08:12 → summit approx. 11:40 → back at the stop 13:30 → home 15:05".
+- Display (`src/app/components/TourTable.tsx`): "Abfahrt Zürich HB 06:30 → an Gruebe 09:00 · Start 09:10 · Gipfel ca. 14:10 · zurück an der Haltestelle 16:10 · Rückfahrt Gruebe 17:00 → an Zürich HB 19:30 (noch 5 weitere heute)", with a warning when no later connection is left. A tour without a known duration shows only the way there.
 
 ## Duration
 
@@ -200,7 +215,7 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 Camptocamp doesn't link routes to stops, so the start and end come from the route's access waypoints (`src/lib/catalogue/camptocamp.ts`):
 
 - **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point, so the end stop is the start stop.
-- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so travel times are worked out for both directions and the shorter total counts.
+- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so the day is planned in both directions and the one that gets you home earliest counts.
 - A traverse with a single access point (the other end is a hut or unknown), a route without an access point (it usually starts at a hut) and a multi-day route aren't day tours: the import leaves them out and counts them by reason. Their raw records stay in `source_records` for hut tours later.
 - The travel-time filter uses the whole journey: home to the start stop plus the end stop back home.
 
@@ -212,7 +227,7 @@ Each criterion (in `src/lib/criteria.ts`) applies to certain activities, measure
 - **Amber:** within 20 % of the limit, or the forecast is uncertain (more than 5 days ahead: never red). Shown with a warning.
 - **Green:** ranked by the margin to the limits.
 
-Limits are set in a "My limits" panel and kept in the URL and `localStorage`.
+Limits are filters like the others (see "Request flow"): set behind "Erweiterte Filter" unless used more than one of the four always visible, kept in the URL and remembered in `localStorage`.
 
 | Criterion | Default ski / snowshoe | Default hiking (summer) |
 |---|---|---|

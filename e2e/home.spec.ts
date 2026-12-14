@@ -1,21 +1,27 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The sample catalogue (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade) and 2 snowshoe tours (WT1, WT2).
+// one without a grade) and 2 snowshoe tours (WT1, WT2), with hourly connections from
+// Zürich HB for 14 days from today (Lauenen, the farthest, 250 minutes each way).
 
-/** The count in the results header: "3 von 4 Touren angezeigt". */
-const count = (page: Page, shown: number, total: number) =>
-  expect(page.getByTitle(`${shown} von ${total} Touren angezeigt`)).toBeVisible();
+/** The count in the results header: "3 Touren passen". */
+const count = (page: Page, shown: number) =>
+  expect(page.getByText(`${shown} Touren passen`, { exact: true }).first()).toBeVisible();
+
+/** Opens "Erweiterte Filter". */
+const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Gipfelfenster" })).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Hinweis" })).toContainText("keine Sicherheitsbeurteilung");
+  await expect(page.getByRole("complementary", { name: "Hinweis" })).toContainText(
+    "Gipfelfenster macht nur Vorschläge, keine Sicherheitsbeurteilung.",
+  );
 });
 
 test("lists ski tours with a link to Camptocamp", async ({ page }) => {
   await page.goto("/");
-  await count(page, 4, 4);
+  await count(page, 4);
   const row = page.getByRole("row", { name: /Rügge Tälti/ });
   await expect(row).toContainText("WS+");
   await expect(row).not.toContainText("PD+");
@@ -26,34 +32,86 @@ test("lists ski tours with a link to Camptocamp", async ({ page }) => {
   );
 });
 
-test("shows a tour's details with the chevron on narrow screens", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "From lg up every column is visible");
+test("shows tomorrow's day for each tour, sorted by travel time", async ({ page, isMobile }) => {
   await page.goto("/");
-  const toggle = page.getByRole("button", { name: /Details zu Landvogtehore .* anzeigen/ });
-  await expect(page.getByText("1'250 m").or(page.getByText("1’250 m")).first()).toBeHidden();
-  await toggle.click();
-  await expect(page.getByRole("button", { name: /Details zu Landvogtehore .* ausblenden/ })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await expect(page.getByRole("definition").filter({ hasText: "Rundtour" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Morgen", pressed: true })).toBeVisible();
+  await expect(page.getByText("ab Zürich HB", { exact: true })).toBeVisible();
+  const rows = page.getByRole("row", { name: /auf Camptocamp/ });
+  // Färnigen is nearest (110 minutes), Lauenen farthest (250).
+  await expect(rows.first()).toContainText("Färnigen");
+  await expect(rows.last()).toContainText("Lauenen");
+  if (!isMobile) {
+    await expect(page.getByRole("columnheader", { name: /Dein Tag/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /Rügge Tälti/ })).toContainText("06:30–");
+  }
 });
 
-test("collapses the filters and counts the active ones", async ({ page }) => {
-  await page.goto("/?activity=skitouring&skiGrade=L&skiGrade=WS");
-  // The badge's digit is hidden from screen readers; they hear "(2 aktiv)".
-  const toggle = page.getByRole("button", { name: "Filter (2 aktiv)", exact: true });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("form", { name: "Filter" })).toBeHidden();
+test("opens a tour's timeline with links to the SBB timetable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
+  const timeline = page.getByRole("list", { name: "Ablauf" });
+  await expect(timeline).toContainText("Abfahrt Zürich HB 06:30 → an Gruebe 09:00");
+  await expect(timeline).toContainText("Start 09:10");
+  await expect(timeline).toContainText("Rückfahrt Gruebe");
+  await expect(timeline).toContainText("weitere heute");
+  const sbb = page.getByRole("link", { name: /SBB Hinfahrt/ });
+  await expect(sbb).toHaveAttribute("href", /^https:\/\/www\.sbb\.ch\/de\?stops=.*8501001.*time=%2206%3A30%22/);
+});
+
+test("limits the travel time there and back", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("slider", { name: "Reisezeit bis" }).fill("6");
+  await expect(page).toHaveURL(/travelMax=6/);
+  await count(page, 3);
+  await expect(page.getByRole("row", { name: /auf Camptocamp/ }).filter({ hasText: "Lauenen" })).toHaveCount(0);
+});
+
+test("sorts by name", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("label", { has: page.getByRole("radio", { name: "Name" }) }).click();
+  await expect(page).toHaveURL(/sort=name/);
+  const titles = await page.getByRole("link", { name: /auf Camptocamp/ }).allTextContents();
+  expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b, "de")));
+});
+
+test("says when there are no connections for a day yet", async ({ page }) => {
+  await page.goto("/?date=2099-01-01");
+  await expect(page.getByRole("status")).toContainText("gibt es noch keine Verbindungen");
+  await expect(page.getByText("4 von 4 Touren angezeigt", { exact: true }).first()).toBeVisible();
+});
+
+test("remembers the filters but not the day", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("slider", { name: "Reisezeit bis" }).fill("6");
+  await expect(page).toHaveURL(/travelMax=6/);
+  await page.getByRole("combobox", { name: "Tag" }).selectOption({ index: 3 });
+  await expect(page).toHaveURL(/date=/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/travelMax=6/);
+  await expect(page).not.toHaveURL(/date=/);
+});
+
+test("shows what is set in Erweiterte Filter as removable chips", async ({ page }) => {
+  await page.goto("/?activity=skitouring&ascentMax=1100&home=21%3A00");
+  // Open because something is set; screen readers hear the count.
+  await expect(page.getByText(/Erweiterte Filter.*2 gesetzt/)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Zuhause bis" })).toHaveValue("21:00");
+  await page.getByRole("button", { name: /Zuhause bis 21:00 entfernen/ }).click();
+  await expect(page).not.toHaveURL(/home=/);
+  await expect(page).toHaveURL(/ascentMax=1100/);
 });
 
 test("filters by ascent with the slider", async ({ page }) => {
   await page.goto("/");
+  await advanced(page);
   await page.getByRole("slider", { name: "Aufstieg bis" }).fill("1100");
   await expect(page).toHaveURL(/ascentMax=1100/);
-  await count(page, 3, 4);
-  await expect(page.getByText("bis 1'100 m").or(page.getByText("bis 1’100 m"))).toBeVisible();
+  await count(page, 3);
+  // In the slider's summary, and in the chip that removes the filter.
+  await expect(
+    page.getByText("bis 1'100 m", { exact: true }).or(page.getByText("bis 1’100 m", { exact: true })),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Aufstieg bis 1.100 m entfernen/ })).toBeVisible();
 });
 
 test("filters snowshoe tours by grade chips", async ({ page }) => {
@@ -62,11 +120,12 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await expect(page.getByText("WS", { exact: true })).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoeing&snowshoeGrade=WT1/);
-  await count(page, 1, 2);
+  await count(page, 1);
 });
 
 test("explains the duration and the buffer next to their filters", async ({ page }) => {
   await page.goto("/");
+  await advanced(page);
   const note = page.locator("#duration-note");
   await expect(note).toBeHidden();
   await page.getByRole("button", { name: "So wird die Dauer berechnet" }).click();
@@ -80,6 +139,7 @@ test("explains the duration and the buffer next to their filters", async ({ page
 
 test("changes the buffer", async ({ page }) => {
   await page.goto("/");
+  await advanced(page);
   await page.locator("label", { has: page.getByRole("radio", { name: "0 %", exact: true }) }).click();
   await expect(page).toHaveURL(/buffer=0/);
   // 326 min moving time, rounded up to the half hour.
@@ -106,7 +166,7 @@ test("links to the privacy and legal pages", async ({ page }) => {
   await page.getByRole("link", { name: "Impressum" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Impressum" })).toBeVisible();
   await page.getByRole("link", { name: "Zurück zu Gipfelfenster" }).click();
-  await count(page, 4, 4);
+  await count(page, 4);
 });
 
 test.describe("without JavaScript", () => {
@@ -118,6 +178,6 @@ test.describe("without JavaScript", () => {
     await page.getByText("WT2", { exact: true }).click();
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/snowshoeGrade=WT2/);
-    await count(page, 1, 2);
+    await count(page, 1);
   });
 });

@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 
 /**
- * A table row that, below lg, ends in a chevron button showing its details in a row
- * underneath, like UtoTouren's table on phones. From lg up every column is visible,
- * so the button and the details row are hidden.
+ * A table row that ends in a chevron button showing its details in a row underneath,
+ * like UtoTouren's table on phones. The details hold what doesn't fit in a row (the
+ * day's timeline) and, below lg, the columns that are hidden there.
  */
 export function ExpandableRow({
   id,
@@ -27,7 +27,7 @@ export function ExpandableRow({
     <>
       <tr className="border-b border-rock-100 hover:bg-rock-50">
         {cells}
-        <td className="w-12 px-1 py-1 text-center align-top lg:hidden">
+        <td className="w-12 px-1 py-1 text-center align-top">
           <button
             type="button"
             onClick={() => setExpanded((open) => !open)}
@@ -49,7 +49,7 @@ export function ExpandableRow({
           </button>
         </td>
       </tr>
-      <tr id={detailsId} hidden={!expanded} className="border-b border-rock-100 bg-rock-50 lg:hidden">
+      <tr id={detailsId} hidden={!expanded} className="border-b border-rock-100 bg-rock-50">
         <td colSpan={colSpan} className="px-3 py-3">
           {details}
         </td>

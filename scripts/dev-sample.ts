@@ -10,6 +10,7 @@ import { postgis } from "@electric-sql/pglite-postgis";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import { swissDate } from "@/lib/tour-search";
 import { seedSample } from "@/server/catalogue/sample";
 import * as schema from "@/server/db/schema";
 
@@ -20,7 +21,7 @@ async function main() {
   const client = await PGlite.create({ extensions: { postgis, pg_trgm } });
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: "drizzle" });
-  await seedSample(db, new Date("2026-12-14T03:00:00Z"));
+  await seedSample(db, new Date("2026-12-14T03:00:00Z"), swissDate(new Date()));
 
   const server = new PGLiteSocketServer({ db: client, port: PORT, host: "127.0.0.1", maxConnections: 20 });
   await server.start();

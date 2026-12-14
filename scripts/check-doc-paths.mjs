@@ -35,14 +35,7 @@ const NOT_PATHS = new Set([
 
 // Paths the design docs name before they exist. Remove an entry once its path is
 // created: the check fails while a planned path is already in the repository.
-const PLANNED = new Set([
-  "clients/",
-  "search.ts",
-  "api/search",
-  "api/connection",
-  "api/cron/conditions",
-  "src/lib/criteria.ts",
-]);
+const PLANNED = new Set(["clients/", "api/search", "api/connection", "api/cron/conditions", "src/lib/criteria.ts"]);
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 

@@ -1,18 +1,15 @@
 import "server-only";
-import { sql, type SQL } from "drizzle-orm";
-import { CAMPTOCAMP_LICENCE, type RouteType, type TourActivity } from "@/lib/catalogue/camptocamp";
-import type { TourResults, TourStop, TourSummary } from "@/lib/catalogue/tour-summary";
-import { withBuffer } from "@/lib/duration";
-import type { Sourced } from "@/lib/sourced";
-import { PAGE_SIZE, type Range, type TourSearch } from "@/lib/tour-search";
+import { sql } from "drizzle-orm";
+import type { RouteType, TourActivity } from "@/lib/catalogue/camptocamp";
+import type { CatalogueTour } from "@/lib/catalogue/tour-filter";
+import { ascentShare } from "@/lib/duration";
 import { queryRows, type Db } from "@/server/db/query";
 
-/** The day tours matching a search, the first `page` pages of them, with every value as a `Sourced` value. */
-
-const GTFS = {
-  source: { name: "opentransportdata.swiss", url: "https://opentransportdata.swiss/" },
-  licence: { name: "opentransportdata.swiss", url: "https://opentransportdata.swiss/en/terms-of-use/" },
-};
+/**
+ * Every day tour of an activity, with its access points and their stops, for
+ * `filterTours` (`src/lib/catalogue/tour-filter.ts`). The page caches the result per
+ * catalogue import (`src/server/cached.ts`), so searching costs no database read.
+ */
 
 interface Row {
   id: number;
@@ -22,76 +19,33 @@ interface Row {
   route_type: RouteType;
   grade_label: string | null;
   grade_original: string | null;
+  grade_rank: number | null;
   ascent_m: number | null;
   descent_m: number | null;
   highest_point_m: number | null;
+  ascent_km: number | null;
+  descent_km: number | null;
   duration_min: number | null;
   fetched_at: string | Date;
-  stops: { id: string; name: string; distance_m: number; updated_at: string }[];
+  access_points: { stops: { id: string; name: string; distance_m: number }[] }[];
+  stops_as_of: string | Date | null;
 }
 
-/** `condition`, or also rows where the value is unknown unless the search hides them. */
-function limit(column: SQL, condition: SQL, hideUnknown: boolean): SQL {
-  return hideUnknown ? sql`(${condition})` : sql`(${condition} OR ${column} IS NULL)`;
-}
+const iso = (value: string | Date) => new Date(value).toISOString();
 
-/** `column` within a range; null ends are open. */
-function between(column: SQL, range: Range): SQL | null {
-  const parts: SQL[] = [];
-  if (range.min !== null) {
-    parts.push(sql`${column} >= ${range.min}`);
-  }
-  if (range.max !== null) {
-    parts.push(sql`${column} <= ${range.max}`);
-  }
-  return parts.length === 0 ? null : sql.join(parts, sql` AND `);
-}
-
-function filters(search: TourSearch): SQL {
-  const conditions: SQL[] = [sql`l.activity = ${search.activity}`];
-  if (search.grades.length > 0) {
-    const ranks = search.grades.flatMap((grade) => grade.ranks);
-    conditions.push(
-      limit(
-        sql`l.grade_rank`,
-        sql`l.grade_rank IN (${sql.join(
-          ranks.map((rank) => sql`${rank}`),
-          sql`, `,
-        )})`,
-        search.hideUnknown,
-      ),
-    );
-  }
-  const ascent = between(sql`l.ascent_m`, search.ascentM);
-  if (ascent) {
-    conditions.push(limit(sql`l.ascent_m`, ascent, search.hideUnknown));
-  }
-  // In minutes, rounded up to the half hour like withBuffer, so a shown duration and the filter agree.
-  const buffered = sql`ceil(l.duration_min * (100 + ${search.bufferPercent}) / 3000.0) * 30`;
-  const minutes = (hours: number | null) => (hours === null ? null : Math.round(hours * 60));
-  const duration = between(buffered, { min: minutes(search.hours.min), max: minutes(search.hours.max) });
-  if (duration) {
-    conditions.push(limit(sql`l.duration_min`, duration, search.hideUnknown));
-  }
-  return sql.join(conditions, sql` AND `);
-}
-
-function toSummary(row: Row, bufferPercent: number): TourSummary {
-  const asOf = new Date(row.fetched_at).toISOString();
-  const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
-    value,
-    source: { name: "Camptocamp", url: row.url },
-    licence: CAMPTOCAMP_LICENCE,
-    asOf,
-    method,
-  });
-  const stated = (value: number | null) => (value === null ? null : camptocamp(value, "stated"));
-  const stops: TourStop[] = row.stops.map((stop) => ({
-    id: stop.id,
-    name: stop.name,
-    // Straight line from the access point (Camptocamp) to the stop (GTFS).
-    distanceM: { ...GTFS, value: stop.distance_m, asOf: new Date(stop.updated_at).toISOString(), method: "calculated" },
-  }));
+function toTour(row: Row): CatalogueTour {
+  const share =
+    row.ascent_m === null || row.descent_m === null
+      ? 0.5
+      : ascentShare(
+          {
+            ascentM: row.ascent_m,
+            descentM: row.descent_m,
+            ascentKm: row.ascent_km ?? 0,
+            descentKm: row.descent_km ?? 0,
+          },
+          row.activity,
+        );
   return {
     id: row.id,
     activity: row.activity,
@@ -99,53 +53,56 @@ function toSummary(row: Row, bufferPercent: number): TourSummary {
     url: row.url,
     routeType: row.route_type,
     grade:
-      row.grade_label === null || row.grade_original === null
+      row.grade_label === null || row.grade_original === null || row.grade_rank === null
         ? null
-        : camptocamp({ label: row.grade_label, original: row.grade_original }, "parsed"),
-    ascentM: stated(row.ascent_m),
-    descentM: stated(row.descent_m),
-    highestPointM: stated(row.highest_point_m),
-    duration: row.duration_min === null ? null : camptocamp(withBuffer(row.duration_min, bufferPercent), "calculated"),
-    stops,
+        : { label: row.grade_label, original: row.grade_original, rank: row.grade_rank },
+    ascentM: row.ascent_m,
+    descentM: row.descent_m,
+    highestPointM: row.highest_point_m,
+    durationMin: row.duration_min,
+    ascentShare: share,
+    fetchedAt: iso(row.fetched_at),
+    accessPoints: row.access_points.map((point) => ({
+      stops: point.stops.map((stop) => ({ id: stop.id, name: stop.name, distanceM: stop.distance_m })),
+    })),
+    stopsAsOf: iso(row.stops_as_of ?? row.fetched_at),
   };
 }
 
-export async function searchTours(db: Db, search: TourSearch): Promise<TourResults> {
-  const where = filters(search);
-  const [count] = await queryRows<{ total: number; available: number }>(
-    db,
-    sql`SELECT count(*) FILTER (WHERE ${where})::int AS total, count(*)::int AS available
-      FROM legs l WHERE l.activity = ${search.activity}`,
-  );
-  const total = count?.total ?? 0;
-  // An old link can ask for more pages than the results have: show them all.
-  const page = Math.min(search.page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+export async function loadTours(db: Db, activity: TourActivity): Promise<CatalogueTour[]> {
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, l.url, l.route_type, l.grade_label, l.grade_original,
-      l.ascent_m, l.descent_m, l.highest_point_m, l.duration_min, r.fetched_at,
+    SELECT l.id, l.activity, l.title, l.url, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
+      l.ascent_m, l.descent_m, l.highest_point_m, l.ascent_km, l.descent_km, l.duration_min, r.fetched_at,
       coalesce((
-        SELECT json_agg(s ORDER BY s.distance_m, s.name)
-        FROM (
-          SELECT st.id, st.name, min(n.stop_distance_m) AS distance_m, st.updated_at
-          FROM leg_access_points lap
-          JOIN nodes n ON n.id = lap.node_id
-          JOIN stops st ON st.id = n.stop_id
-          WHERE lap.leg_id = l.id
-          GROUP BY st.id
-        ) s
-      ), '[]'::json) AS stops
+        SELECT json_agg(json_build_object('stops', json_build_array(
+          json_build_object('id', st.id, 'name', st.name, 'distance_m', n.stop_distance_m))) ORDER BY n.id)
+        FROM leg_access_points lap
+        JOIN nodes n ON n.id = lap.node_id
+        JOIN stops st ON st.id = n.stop_id
+        WHERE lap.leg_id = l.id
+      ), '[]'::json) AS access_points,
+      (
+        SELECT max(st.updated_at)
+        FROM leg_access_points lap
+        JOIN nodes n ON n.id = lap.node_id
+        JOIN stops st ON st.id = n.stop_id
+        WHERE lap.leg_id = l.id
+      ) AS stops_as_of
     FROM legs l
     JOIN source_records r ON r.source = l.source AND r.kind = 'route' AND r.external_id = l.external_id
-    WHERE ${where}
-    ORDER BY l.title, l.id
-    LIMIT ${page * PAGE_SIZE}`,
+    WHERE l.activity = ${activity}
+    ORDER BY l.id`,
   );
-  return {
-    total,
-    available: count?.available ?? 0,
-    page,
-    tours: rows.map((row) => toSummary(row, search.bufferPercent)),
-  };
+  return rows.map(toTour);
+}
+
+/** When the catalogue was last imported (ISO), or null before the first import: the cache key. */
+export async function catalogueVersion(db: Db): Promise<string | null> {
+  const rows = await queryRows<{ updated_at: string | Date }>(
+    db,
+    sql`SELECT updated_at FROM meta WHERE key = 'catalogue'`,
+  );
+  return rows[0] ? iso(rows[0].updated_at) : null;
 }

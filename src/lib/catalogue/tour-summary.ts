@@ -1,4 +1,5 @@
 import type { Sourced } from "../sourced";
+import type { TourDay } from "../travel/tour-day";
 import type { RouteType, TourActivity } from "./camptocamp";
 
 /** A stop where a tour starts or ends, with its straight-line distance to the access point. */
@@ -23,6 +24,8 @@ export interface TourSummary {
   /** Moving time plus the search's buffer, in minutes. */
   duration: Sourced<number> | null;
   stops: TourStop[];
+  /** The chosen day by public transport; null without travel times for the date. */
+  day: TourDay | null;
 }
 
 export interface TourResults {

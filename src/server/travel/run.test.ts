@@ -16,7 +16,7 @@ import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { loadFeed } from "./feed";
 import { runTravelTimes } from "./run";
-import { travelMeta } from "./store";
+import { loadTravelDay, travelMeta } from "./store";
 
 // A tiny GTFS feed in the Swiss feed's shape, written to a temporary folder.
 const HEADERS = {
@@ -197,6 +197,15 @@ describe("runTravelTimes", () => {
       firstDate: "2027-01-16",
       lastDate: "2027-01-17",
     });
+  });
+
+  it("reads one date's journeys of the live version back", async () => {
+    const meta = await travelMeta(db);
+    const day = await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-01-16");
+    expect(new Map(day?.out).get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
+    expect(new Map(day?.back).get("8501002")).toEqual([{ departure: 840, arrival: 1023 }]);
+    expect(await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-02-01")).toBeNull();
+    expect(await loadTravelDay(db, 999, "8503000", "2027-01-16")).toBeNull();
   });
 
   it("switches to the next night's version and removes the old one", async () => {
