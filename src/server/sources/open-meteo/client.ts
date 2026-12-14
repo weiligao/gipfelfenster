@@ -16,6 +16,9 @@ import { parseRetryAfter } from "@/server/sources/camptocamp/client";
  * the limits count per address, so other projects can use up a minute's share: each answer says
  * what is left of it (`X-RateLimit-Remaining`, `X-RateLimit-Reset`), and when that is less than
  * a request, the next one waits for the reset. Refusals are logged with Open-Meteo's reason.
+ * From GitHub's runners, Open-Meteo's server now and then accepts no new connections for a few
+ * seconds, on every runner at once: a request that gets no answer is tried again soon, without
+ * counting against the attempts left for refusals.
  */
 
 /** Points per request: keeps the URL well under common length limits. */
@@ -23,6 +26,9 @@ export const BATCH = 50;
 const TIMEOUT_MS = 60_000;
 const ATTEMPTS = 5;
 const BACKOFF_MS = [60_000, 120_000, 300_000, 600_000];
+/** A request that got no answer: tried again after a short wait, this many times. */
+const UNANSWERED_ATTEMPTS = 10;
+const UNANSWERED_RETRY_MS = 10_000;
 const MAX_RETRY_AFTER_MS = 10 * 60_000;
 const USER_AGENT = "Gipfelfenster weather pipeline (+https://github.com/weiligao/gipfelfenster)";
 
@@ -94,7 +100,9 @@ export function createOpenMeteoClient({
 
   async function getJson(url: string): Promise<unknown> {
     let pause = nextPause;
-    for (let attempt = 1; ; attempt++) {
+    let refused = 0;
+    let unanswered = 0;
+    for (;;) {
       await sleep(pause);
       let status: number | string;
       let retryAfterMs: number | null = null;
@@ -126,19 +134,29 @@ export function createOpenMeteoClient({
           throw err;
         }
         status = `${describeError(err)} after ${Math.round((now() - started) / 1000)} s`;
+        unanswered++;
+        if (unanswered >= UNANSWERED_ATTEMPTS) {
+          throw new Error(`Open-Meteo: ${status}, no answer in ${UNANSWERED_ATTEMPTS} attempts`);
+        }
+        pause = UNANSWERED_RETRY_MS;
+        log(
+          `Open-Meteo: ${status}; no answer ${unanswered} of ${UNANSWERED_ATTEMPTS} times, trying again in ${pause / 1000} s`,
+        );
+        continue;
       }
-      if (attempt >= ATTEMPTS) {
+      refused++;
+      if (refused >= ATTEMPTS) {
         throw new Error(`Open-Meteo: ${status} after ${ATTEMPTS} attempts`);
       }
-      pause = Math.min(retryAfterMs ?? BACKOFF_MS[attempt - 1] ?? MAX_RETRY_AFTER_MS, MAX_RETRY_AFTER_MS);
-      log(`Open-Meteo: ${status}; attempt ${attempt} of ${ATTEMPTS}, trying again in ${Math.round(pause / 1000)} s`);
+      pause = Math.min(retryAfterMs ?? BACKOFF_MS[refused - 1] ?? MAX_RETRY_AFTER_MS, MAX_RETRY_AFTER_MS);
+      log(`Open-Meteo: ${status}; attempt ${refused} of ${ATTEMPTS}, trying again in ${Math.round(pause / 1000)} s`);
     }
   }
 
   return {
     async forecast(points) {
       const url = `${FORECAST_API}?${forecastQuery(points).toString()}`;
-      // A timeout, a 429 or a 5xx is tried again; an answer that doesn't parse is not.
+      // No answer, a 429 or a 5xx is tried again; an answer that doesn't parse is not.
       return parseForecast(await getJson(url), points.length);
     },
   };
