@@ -36,7 +36,7 @@ const T1 = new Date("2026-12-14T03:00:00Z");
 const T2 = new Date("2026-12-21T03:00:00Z");
 const T3 = new Date("2026-12-28T03:00:00Z");
 
-// Stops a few hundred metres from the fixtures' access points, and one far away.
+// Stops a few hundred meters from the fixtures' access points, and one far away.
 const STOPS: Stop[] = [
   { id: "8501001", name: "Gruebe", lon: 7.4854, lat: 46.5185 }, // 48889, ~270 m
   { id: "8501002", name: "Oberalppass", lon: 8.6701, lat: 46.6621 }, // 157754 start, ~160 m

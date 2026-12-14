@@ -14,7 +14,7 @@ const RATING_STYLE: Record<Rating, { color: string; shape: string; mark: string 
   },
 };
 
-/** A rating as an icon: its shape tells it apart without colour; `label` names it. */
+/** A rating as an icon: its shape tells it apart without color; `label` names it. */
 export function RatingIcon({ rating, label }: { rating: Rating; label?: string }) {
   const style = RATING_STYLE[rating];
   return (
@@ -31,7 +31,7 @@ export function RatingIcon({ rating, label }: { rating: Rating; label?: string }
   );
 }
 
-/** No rating: a grey circle with a question mark; `label` names it. */
+/** No rating: a gray circle with a question mark; `label` names it. */
 export function MissingIcon({ label }: { label: string }) {
   return (
     <svg role="img" aria-label={label} viewBox="0 0 24 24" className="inline h-5 w-5 shrink-0 text-rock-400">

@@ -7,7 +7,7 @@ import type { LonLat } from "./geo";
  */
 
 const RAD = Math.PI / 180;
-/** The sun's centre 0.833° below the horizon: refraction and the sun's radius. */
+/** The sun's center 0.833° below the horizon: refraction and the sun's radius. */
 const ZENITH = 90.833 * RAD;
 
 function dayOfYear(date: string): number {

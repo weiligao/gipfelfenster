@@ -25,7 +25,7 @@ export type ExclusionReason =
   /** A one-way tour with a single access point: the other end is a hut or unknown. */
   | "no-end-point";
 
-/** Horizontal distance up to the top and down to the end, in kilometres. */
+/** Horizontal distance up to the top and down to the end, in kilometers. */
 interface HorizontalKm {
   ascent: number;
   descent: number;
@@ -158,7 +158,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: "Camptocamp", url },
-    licence: TOUR_SOURCES.camptocamp.licence,
+    license: TOUR_SOURCES.camptocamp.license,
     asOf,
     method,
   });

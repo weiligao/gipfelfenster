@@ -62,7 +62,7 @@ export const de = {
     atMost: "bis {value}",
     between: "{min} – {max}",
     hoursUnit: "{value} h",
-    metresUnit: "{value} m",
+    metersUnit: "{value} m",
     showUnknown: "Touren ohne Angabe anzeigen",
     weather: "Wetter",
     conditions: "Verhältnisse",

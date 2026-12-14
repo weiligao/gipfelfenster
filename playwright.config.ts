@@ -24,7 +24,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
-    // Dark mode: the axe scans run again, so contrast is checked in both colour schemes.
+    // Dark mode: the axe scans run again, so contrast is checked in both color schemes.
     {
       name: "dark-desktop",
       testMatch: /accessibility\.spec\.ts/,

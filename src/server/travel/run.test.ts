@@ -138,7 +138,7 @@ describe("loadFeed", () => {
     expect([...stopIndex.keys()].sort()).toEqual(["8500009", "8501002", "8501003", "8501004", "8503000"]);
     expect(changeMinutes.get(stopIndex.get("8503000") ?? -1)).toBe(7);
     expect(footpaths).toEqual([{ from: stopIndex.get("8500009"), to: stopIndex.get("8503000"), minutes: 3 }]);
-    // The Saturday trip doesn't run: the 15th is a Friday and the 16th is cancelled.
+    // The Saturday trip doesn't run: the 15th is a Friday and the 16th is canceled.
     expect(feed.tripDays.length).toBe(4);
     expect([...feed.frequencies.values()]).toEqual([[{ start: 540, end: 600, headway: 30 }]]);
     expect([...feed.callFlags]).toContain(2);

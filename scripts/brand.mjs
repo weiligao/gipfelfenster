@@ -1,6 +1,6 @@
-// Shared brand shapes and colours for the icon and preview image generators
+// Shared brand shapes and colors for the icon and preview image generators
 // (scripts/generate-icons.mjs, scripts/generate-og-image.mjs).
-// The app uses the same values: src/app/globals.css (colours) and
+// The app uses the same values: src/app/globals.css (colors) and
 // src/app/components/LogoMark.tsx (mark).
 
 export const NIGHT = "#15233a";

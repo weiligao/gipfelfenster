@@ -1,6 +1,6 @@
 # Architecture
 
-How Gipfelfenster works today, including its data sources and their licences. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
+How Gipfelfenster works today, including its data sources and their licenses. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
 
 ## Principles
 
@@ -38,17 +38,17 @@ Within `src/lib/` and `src/server/`, code is named by where data comes from and 
 ```mermaid
 flowchart LR
   U[Browser: filters, list] -->|search in the URL| P[Home page, rendered on Vercel]
-  U -->|Mehr anzeigen| A[/api/tours/]
+  U -->|show more| A[/api/tours/]
   P & A --> M[Memory and data cache]
   M -. new version .-> C[(Postgres: tours, travel_rows, weather_days)]
 ```
 
 1. Filters in memory over the cached tours (activity, grade, route type, ascent).
 2. Travel time from the origin's rows (see "Travel time per tour").
-3. Weather and snow at the tour's weather points over the activity's window (08–16 for ski and snowshoe tours), rated Gut / Mittel / Schlecht (see "Ratings"). The app doesn't estimate when you are where (see "No durations").
+3. Weather and snow at the tour's weather points over the activity's window (08–16 for ski and snowshoe tours), rated good / fair / poor (see "Ratings"). The app doesn't estimate when you are where (see "No durations").
 4. Sorted, then the first 20 rendered.
 
-The search lives in the URL (`src/lib/tour-search.ts`), and the server renders the first page of the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). "Mehr anzeigen" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
+The search lives in the URL (`src/lib/tour-search.ts`), and the server renders the first page of the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). "Show more" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 
 - **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
   1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
@@ -56,10 +56,10 @@ The search lives in the URL (`src/lib/tour-search.ts`), and the server renders t
   3. **The database**: read once per Camptocamp import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
   Filtering, sorting and paging run in memory (`src/lib/tours/filter.ts`), and each tour's travel time comes from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself: every filter combination is its own URL, rendered per request. The browser keeps only the user's filters (`localStorage`), never the tours.
-- **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`), laid out like UtoTouren's: a "Filter" button with the count of active filters collapses the panel. At most four are always visible, the ones most people change per search: date, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in the same rows (route type, ascent, minimum weather and conditions, show tours with missing values). Filters with a strong default ("Gut" for weather and conditions) count as set only when loosened. A filter's title can carry a short note in a tooltip, with a link to "So rechnet Gipfelfenster". A new filter goes there unless it is used more than one of the four. Tours with a missing value the search filters on are hidden by default. Sorting isn't a filter: from sm up each column head sorts by its column and a second click reverses the order (`aria-sort` on the head); on phones, where the heads are hidden, a column choice and an order button sit above the list (`src/app/components/TourSort.tsx`). Unknown values come last either way; without travel times for the day, the list is sorted by name. Values different from the default show as chips that remove them; defaults stay out of the URL, and parameters the app no longer has are ignored.
+- **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`), laid out like UtoTouren's: a filter button with the count of active filters collapses the panel. At most four are always visible, the ones most people change per search: date, activity, travel time there and back, grade. Everything else sits behind "advanced filters", in the same rows (route type, ascent, minimum weather and conditions, show tours with missing values). Filters with a strong default ("good" for weather and conditions) count as set only when loosened. A filter's title can carry a short note in a tooltip, with a link to the calculations page. A new filter goes there unless it is used more than one of the four. Tours with a missing value the search filters on are hidden by default. Sorting isn't a filter: from sm up each column head sorts by its column and a second click reverses the order (`aria-sort` on the head); on phones, where the heads are hidden, a column choice and an order button sit above the list (`src/app/components/TourSort.tsx`). Unknown values come last either way; without travel times for the day, the list is sorted by name. Values different from the default show as chips that remove them; defaults stay out of the URL, and parameters the app no longer has are ignored.
 - **Remembered filters:** every filter except the day is kept in the browser's `localStorage` (`src/app/components/useRememberedFilters.ts`) and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
-- **Table:** like UtoTouren's: route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations. On phones each row shows only the title, and the chevron opens the other values; from sm up there is no fold-out, as in UtoTouren. The two journeys the travel time adds up (departure and arrival only: the nightly rows don't keep the changes in between) show in a tooltip on the travel time from sm up, and in the fold-out on phones. Each journey says whether it is the earliest there (latest back) that counts, or how many slower ones arrive earlier (leave later), so the user sees how much room the day has. Without travel times for the chosen day, the list shows without them and says why. "Mehr anzeigen" adds 20 at a time, with no cap.
-- **JavaScript:** the controls use it, as in UtoTouren (the Filter and Erweiterte Filter toggles, the switch for missing values, the travel-time tooltip, appending rows). The first page of results still renders on the server, so the list shows before the scripts load.
+- **Table:** like UtoTouren's: route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations. On phones each row shows only the title, and the chevron opens the other values; from sm up there is no fold-out, as in UtoTouren. The two journeys the travel time adds up (departure and arrival only: the nightly rows don't keep the changes in between) show in a tooltip on the travel time from sm up, and in the fold-out on phones. Each journey says whether it is the earliest there (latest back) that counts, or how many slower ones arrive earlier (leave later), so the user sees how much room the day has. Without travel times for the chosen day, the list shows without them and says why. "Show more" adds 20 at a time, with no cap.
+- **JavaScript:** the controls use it, as in UtoTouren (the filter and advanced-filter toggles, the switch for missing values, the travel-time tooltip, appending rows). The first page of results still renders on the server, so the list shows before the scripts load.
 
 ## Background jobs
 
@@ -115,7 +115,7 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 
-Values are stored as plain columns; queries put them together as `Sourced` values, with the source and licence from `source` and the as-of time from the record's fetch time.
+Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from `source` and the as-of time from the record's fetch time.
 
 ### Migrations
 
@@ -129,7 +129,7 @@ Values are stored as plain columns; queries put them together as `Sourced` value
 
 ## External sources
 
-What each source provides and its licence: see "Data sources" below. When they are contacted:
+What each source provides and its license: see "Data sources" below. When they are contacted:
 
 | Source | Contacted by | When |
 |---|---|---|
@@ -138,13 +138,13 @@ What each source provides and its licence: see "Data sources" below. When they a
 | Open-Meteo (MeteoSwiss forecast) | Weather pipeline (GitHub Actions) | Twice a day |
 | MeteoSwiss local forecast pages | Camptocamp import (GitHub Actions) | One HEAD request per new locality, again after 180 days |
 
-Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymised.
+Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymized.
 
 ## API endpoints
 
 | Endpoint | Access | What it does |
 |---|---|---|
-| `GET /api/tours` | Public | One page of the home page's results, for "Mehr anzeigen"; answered from memory and the data cache, no third-party API |
+| `GET /api/tours` | Public | One page of the home page's results, for "show more"; answered from memory and the data cache, no third-party API |
 
 ## Environment variables
 
@@ -162,7 +162,7 @@ The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*
 
 ## Source links
 
-Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, licence, and method (stated, parsed, calculated). Tour titles link their Camptocamp route, and the weather tooltips name the model and its run; the credits the licences require are listed in the Impressum (`src/app/legal/page.tsx`). Links are plain links: nothing is sent to a third party until the user clicks.
+Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, license, and method (stated, parsed, calculated). Tour titles link their Camptocamp route, and the weather tooltips name the model and its run; the credits the licenses require are listed on the legal page (`src/app/legal/page.tsx`). Links are plain links: nothing is sent to a third party until the user clicks.
 
 | Value | Link |
 |---|---|
@@ -206,7 +206,7 @@ Recorded now, so that the work in the roadmap doesn't need a refactor:
 - **Conditions are computed ahead, like travel times and the weather:** a GitHub Action computes weather, avalanche and snow values for every tour a few times a day and stores them per tour and day. The page reads them like the travel rows, from memory and the data cache, and never calls Open-Meteo, SLF or MeteoSwiss per search. The few live calls left (the OJP check, later) stay cache-first and rate-limited.
 - **Own IDs, legs from several sources** (schema with the second route source): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field, an order of precedence says which source wins, and where sources disagree both values are shown.
 - **Activity profiles** (`src/lib/activities.ts`, with the travel bounds and the weather and snow limits; hiking adds its own): one profile per activity holds what differs between activities: travel bounds, grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
-- **Licence and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licences (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
+- **License and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licenses (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
 
 ## No durations
 
@@ -231,17 +231,17 @@ Camptocamp doesn't link routes to stops, so the start and end come from the rout
 
 ## Ratings
 
-Two ratings per tour and day, each Gut / Mittel / Schlecht, from the forecast at the tour's access points, summits and passes over the activity's window (thresholds in `src/lib/activities.ts`, explained on the page "So rechnet Gipfelfenster", `src/app/berechnungen/page.tsx`):
+Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits and passes over the activity's window (thresholds in `src/lib/activities.ts`, explained on the calculations page, `src/app/berechnungen/page.tsx`):
 
-- **Wetter** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
-- **Verhältnisse** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. The avalanche danger will be a second cause here.
-- Each has a filter, named "Wetter" and "Verhältnisse" (beliebig, Mittel, Gut: at least this good, as the title's tooltip says), "Gut" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without colour; a tooltip (the details on phones) gives the reasons, the values per half day, the source and links to MeteoSwiss's local forecast and the explanation page. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a grey icon's tooltip says why.
+- **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
+- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. The avalanche danger will be a second cause here.
+- Each has a filter, named weather and conditions (any, fair, good: at least this good, as the title's tooltip says), "good" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without color; a tooltip (the details on phones) gives the reasons, the values per half day, the source and links to MeteoSwiss's local forecast and the explanation page. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a gray icon's tooltip says why.
 
 ## Data sources
 
 Checked in December 2026. Check terms, limits and endpoints again before relying on a source for something new.
 
-| Data | Source | Access | Licence / credit |
+| Data | Source | Access | License / credit |
 |---|---|---|---|
 | Routes, grades, access points, summits, passes | [Camptocamp](https://www.camptocamp.org) API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 |
 | Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Free, no key (dataset permalink) | Credit opentransportdata.swiss |
@@ -249,7 +249,7 @@ Checked in December 2026. Check terms, limits and endpoints again before relying
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Free open government data | Credit swisstopo |
 | Local forecast pages | MeteoSwiss (linked, not read) | Linking | Credit MeteoSwiss |
 
-All are credited in the Impressum. Sources planned for later are listed in [ROADMAP.md](ROADMAP.md).
+All are credited on the legal page. Sources planned for later are listed in [ROADMAP.md](ROADMAP.md).
 
 ### Camptocamp
 

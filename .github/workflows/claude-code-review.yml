@@ -46,7 +46,7 @@ jobs:
             criteria in docs/ROADMAP.md.
 
             Look for real problems only: bugs, missed edge cases, security issues,
-            broken project rules, missing tests for changed behaviour. Skip style
+            broken project rules, missing tests for changed behavior. Skip style
             nitpicks that lint and format already enforce, and don't praise.
 
             Report only problems that can happen in production. PR previews and
@@ -61,12 +61,12 @@ jobs:
               tests or builds. Public routes that call them are cache-first and rate
               limited.
             - Every displayed value is a `Sourced<T>` with a source link; calculated
-              values are labelled as calculated.
+              values are labeled as calculated.
             - The app never says a tour is safe: it measures, the user sets the
               limits, and the page shows the disclaimer.
             - Personal data never goes into code, fixtures, logs or commit
-              messages. Fixtures from Camptocamp outings are anonymised (no author names or user IDs).
-            - Licences are respected: credits for swisstopo, MeteoSwiss, SLF and
+              messages. Fixtures from Camptocamp outings are anonymized (no author names or user IDs).
+            - Licenses are respected: credits for swisstopo, MeteoSwiss, SLF and
               Camptocamp; Camptocamp outings (CC BY-NC-ND) are only shown and linked.
             - Files in src/server/ start with `import "server-only";`. Browser code
               (src/app/components/, *Client.tsx, use*.ts hooks) never imports

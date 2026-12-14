@@ -32,8 +32,8 @@ export default function LegalPage() {
         <p>
           Gipfelfenster macht Vorschläge und sagt nie, dass eine Tour sicher ist. Es schätzt nicht, wie lange eine Tour
           dauert. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan berechnet, ohne Verspätungen, und können von der
-          Wirklichkeit abweichen. Prüfen Sie Lawinenbulletin, Wetter und Verhältnisse selbst, planen Sie mit offiziellen
-          Quellen und entscheiden Sie vor Ort.
+          Wirklichkeit abweichen. Prüfe Lawinenbulletin, Wetter und Verhältnisse selbst, plane mit offiziellen Quellen
+          und entscheide vor Ort.
         </p>
       </section>
 
@@ -113,7 +113,7 @@ export default function LegalPage() {
       <section>
         <h2>Kontakt</h2>
         <p>
-          Für rechtliche Anfragen oder zur Meldung von Problemen eröffnen Sie bitte ein Issue im{" "}
+          Für rechtliche Anfragen oder zur Meldung von Problemen eröffne bitte ein Issue im{" "}
           <ExternalLink href={`${REPO}/issues`}>GitHub-Repository</ExternalLink>.
         </p>
       </section>

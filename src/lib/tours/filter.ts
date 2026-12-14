@@ -58,7 +58,7 @@ function weatherOf(tour: Tour, weather: WeatherDay | null): TourSummary["weather
     value && {
       value,
       source: { name: WEATHER_SOURCE.name, url: WEATHER_SOURCE.url },
-      licence: WEATHER_SOURCE.licence,
+      license: WEATHER_SOURCE.license,
       asOf: weather.asOf,
       // Aggregated over the activity's window from the hourly forecast.
       method: "calculated",
@@ -70,7 +70,7 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather"> {
   const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: TOUR_SOURCES.camptocamp.name, url: tour.url },
-    licence: TOUR_SOURCES.camptocamp.licence,
+    license: TOUR_SOURCES.camptocamp.license,
     asOf: tour.fetchedAt,
     method,
   });

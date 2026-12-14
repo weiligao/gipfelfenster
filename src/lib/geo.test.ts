@@ -6,7 +6,7 @@ describe("webMercatorToLonLat", () => {
     expect(webMercatorToLonLat([0, 0])).toEqual({ lon: 0, lat: 0 });
   });
 
-  it("converts a Swiss point (Bern) to WGS84 within about a metre", () => {
+  it("converts a Swiss point (Bern) to WGS84 within about a meter", () => {
     // Bern, Zytglogge: 7.44770° E, 46.94800° N.
     const { lon, lat } = webMercatorToLonLat([829_074.2, 5_933_590.5]);
     expect(lon).toBeCloseTo(7.4477, 4);

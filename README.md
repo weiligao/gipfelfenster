@@ -19,13 +19,13 @@ The ratings are hints to narrow down tours, not a statement that a tour is safe.
 - Date, up to 14 days ahead, and activity: ski or snowshoe tours
 - Difficulty on the SAC scales, round trip or traverse, and elevation gain, with or without tours that miss a value
 - Maximum travel time by public transport from Zürich HB, there and back
-- Minimum weather and conditions rating: Gut by default, Mittel or any
+- Minimum weather and conditions rating: good by default, fair or any
 
 ### What you get
 
 - The tours that fit, sortable by every column, 20 at a time
 - Travel time per tour with the shortest journey there and back, and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
-- Wetter (thunderstorm, precipitation, gusts, cold and fog) and Verhältnisse (snow depth) rated Gut, Mittel or Schlecht from the MeteoSwiss forecast at the start, the passes and the summit, up to about 5 days ahead, with the values and a link to MeteoSwiss's local forecast
+- Weather (thunderstorm, precipitation, gusts, cold and fog) and conditions (snow depth) rated good, fair or poor from the MeteoSwiss forecast at the start, the passes and the summit, up to about 5 days ahead, with the values and a link to MeteoSwiss's local forecast
 - A page that explains how the travel time and the ratings are calculated
 
 What comes next is in the [roadmap](docs/ROADMAP.md).
@@ -61,7 +61,7 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 ## License
 
-Code: [MIT](LICENSE). Data from the sources above is under their own licences.
+Code: [MIT](LICENSE). Data from the sources above is under their own licenses.
 
 ## Contributing
 

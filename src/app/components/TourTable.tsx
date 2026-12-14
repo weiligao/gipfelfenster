@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
-import { formatHoursMinutes, formatMetres } from "@/lib/format";
+import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
@@ -29,7 +29,7 @@ const td = "px-4 py-3 align-top text-rock-700";
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
 
-/** A missing value in its column: the grey icon, with why it is missing in a tooltip. */
+/** A missing value in its column: the gray icon, with why it is missing in a tooltip. */
 function Missing({ id, reason, messages }: { id: string; reason: string; messages: Messages }) {
   return (
     <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
@@ -38,8 +38,8 @@ function Missing({ id, reason, messages }: { id: string; reason: string; message
   );
 }
 
-function metres(value: Sourced<number> | null, messages: Messages) {
-  return value ? formatMetres(value.value, messages.intlLocale) : null;
+function meters(value: Sourced<number> | null, messages: Messages) {
+  return value ? formatMeters(value.value, messages.intlLocale) : null;
 }
 
 function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
@@ -114,9 +114,9 @@ function Row({
   // [key, label, value or null when Camptocamp doesn't give it]: columns from sm up, the details below sm.
   const values: [string, string, ReactNode][] = [
     ["grade", text.grade, tour.grade?.value.label ?? null],
-    ["ascent", text.ascent, metres(tour.ascentM, messages)],
-    ["descent", text.descent, metres(tour.descentM, messages)],
-    ["highest", text.highestPoint, metres(tour.highestPointM, messages)],
+    ["ascent", text.ascent, meters(tour.ascentM, messages)],
+    ["descent", text.descent, meters(tour.descentM, messages)],
+    ["highest", text.highestPoint, meters(tour.highestPointM, messages)],
   ];
   const journey = (from: string, departure: number, to: string, arrival: number) =>
     fill(text.journey, {

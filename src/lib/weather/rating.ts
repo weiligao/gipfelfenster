@@ -20,7 +20,7 @@ const below = (value: number, limit: { fair: number; poor: number }): Rating | n
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
  * Thunderstorm is poor, fog fair; precipitation, gusts and wind chill by the limits.
- * Cloud alone doesn't count: a grey but dry day is fine.
+ * Cloud alone doesn't count: a gray but dry day is fine.
  */
 export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherLimits): Rated<WeatherCause> {
   const reasons: RatingReason<WeatherCause>[] = [];

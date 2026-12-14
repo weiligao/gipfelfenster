@@ -24,7 +24,7 @@ import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptoc
 /**
  * A few tours from the test fixtures, for the query tests and the browser tests
  * (`e2e/seed.ts`). The stops are made up: real names, invented IDs, placed a few hundred
- * metres from the fixtures' access points (one is too far away, so its route drops out).
+ * meters from the fixtures' access points (one is too far away, so its route drops out).
  */
 
 const STOPS: Stop[] = [

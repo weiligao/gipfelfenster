@@ -2,7 +2,7 @@
 
 Guidance for coding agents (Claude Code and others) working on Gipfelfenster: a Next.js app that suggests mountain tours (winter first: ski and snowshoe tours) that fit a given day. It combines tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, and links every displayed value to its source.
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, the sources and their licences, and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, the sources and their licenses, and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## Commands
 
@@ -15,6 +15,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, the sources an
 | Unused code | `npm run lint:unused` |
 | Markdown | `npm run lint:md` (markdownlint; `-- --fix` fixes what it can) |
 | File paths in docs | `npm run lint:paths` (every path named in inline code must exist, or be listed as planned) |
+| Wording | `npm run lint:wording` (American English spellings; "du" and "ss" in German UI text) |
 | Mermaid diagrams | `npm run lint:mermaid` (every diagram in the docs must parse) |
 | Type check | `npm run typecheck` |
 | Tests | `npm test` (one file: `npx vitest run path/to/file.test.ts`) |
@@ -45,16 +46,23 @@ Keep code simple: handle what can happen in production. Don't add code or tests 
 
 ## Rules
 
-- **No requests to third-party APIs from tests or builds** (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Mock `fetch` in tests and use saved, anonymised fixtures.
+- **No requests to third-party APIs from tests or builds** (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Mock `fetch` in tests and use saved, anonymized fixtures.
 - **Public routes that call third-party APIs** are cache-first and rate-limited.
-- **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, licence, method stated/parsed/calculated). Calculated values are labelled as such.
+- **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, license, method stated/parsed/calculated). Calculated values are labeled as such.
 - **The app never says a tour is safe.** It measures, the user sets the limits (avalanche danger, weather, snow), and the page shows a disclaimer.
 - **Secrets only as environment variables** (the environment variables table in docs/ARCHITECTURE.md lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. One exception, on purpose: the owner's name as the site's author in the structured data (`src/app/seo.ts`), as in UtoTouren. Don't read, print or commit `.env*` files.
-- **Licences:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
+- **Licenses:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
 - **Privacy:** when a change affects what data is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
 - **Database schema** changes go through Drizzle Kit migrations (`npm run db:generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).
-- **UI text** lives in `src/lib/i18n/` (Swiss Standard German, "ss", never "ß"; `en.ts` with the same shape), never as a literal in a component. Code, comments, commit messages and API descriptions are English.
+- **UI text** lives in `src/lib/i18n/` (`en.ts` with the same shape as `de.ts`), never as a literal in a component; the German-only content pages (privacy, legal, calculations) are the exception. See "Writing" for language and tone.
 - **Swallowed errors during rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
+
+## Writing
+
+- **German** (UI text): Swiss Standard German spelling and grammar: "ss", never "ß"; Swiss usage where it differs from Germany's (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…». Address the visitor with "du", never "Sie", including the privacy and legal pages.
+- **English** (code, identifiers, comments, docs, commit messages, API descriptions, `en.ts`): American English ("color", "license", "meter", "-ize"). Identifiers, dictionary keys and URL parameters are English even for Swiss concepts, and ASCII only (ESLint `id-match`). Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor"), not in their German wording.
+- **Bullet lists:** when an item starts with a heading or label, put it in bold followed by a colon (`- **Label:** text`), in docs and on the content pages alike.
+- `npm run lint:wording` checks what a pattern can catch: British spellings, "ß", and "Sie"/"Ihr" in German UI text.
 
 ## Code style
 

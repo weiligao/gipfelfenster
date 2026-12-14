@@ -13,8 +13,8 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 | Travel time | Computed every night for the next 14 days from each origin (Zürich HB for now). User-chosen home stations add more origins (see "Your own home station") |
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
 | Duration | None: the app doesn't estimate how long a tour takes; the user judges whether the last journey home works |
-| Ratings | Weather and conditions are rated Gut / Mittel / Schlecht as hints with their reasons; the user filters on them. The app never says "safe" |
-| Avalanches | Only for ski and snowshoe tours: the danger at the route's elevation and aspect joins the Verhältnisse rating |
+| Ratings | Weather and conditions are rated good / fair / poor as hints with their reasons; the user filters on them. The app never says "safe" |
+| Avalanches | Only for ski and snowshoe tours: the danger at the route's elevation and aspect joins the conditions rating |
 | Conditions | Camptocamp outings are shown and linked only (CC BY-NC-ND) |
 | Access | Production is public; public routes that call a third party are cache-first and rate-limited |
 | Language | German UI, i18n ready for English |
@@ -24,14 +24,14 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Ski and snowshoe tours that fit the day:** Camptocamp routes with a stop near the start and end, SAC grades, filters for grade, route type and ascent ([v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0)).
 - **Travel by public transport:** travel times from Zürich HB computed every night for 14 days; the shortest journey there (arriving by 12:00) and back (leaving between 14:00 and shortly after sunset); a date filter and a travel-time limit.
-- **Weather and snow:** the MeteoSwiss forecast twice a day at every access point, summit and pass; the ratings Wetter and Verhältnisse with their filters, tooltips and the page "So rechnet Gipfelfenster"; the sources in the Impressum.
+- **Weather and snow:** the MeteoSwiss forecast twice a day at every access point, summit and pass; the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
 
 ## Open, in this order
 
 ### Tune the ratings
 
 - Compare 3 tours with the MeteoSwiss local forecast and tune the thresholds in `src/lib/activities.ts`.
-- **Later causes**, each added to Wetter or Verhältnisse only when it helps narrow the choice: summit wind from pressure levels (the model grid smooths summits: 700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m), freezing level, summit visibility, overnight refreeze for spring ski tours, fresh snow as an optional limit, "skis on from" (the lowest point with enough snow, and how far skis are carried), weather points every 500 m of elevation with swissALTI3D elevations.
+- **Later causes**, each added to weather or conditions only when it helps narrow the choice: summit wind from pressure levels (the model grid smooths summits: 700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m), freezing level, summit visibility, overnight refreeze for spring ski tours, fresh snow as an optional limit, "skis on from" (the lowest point with enough snow, and how far skis are carried), weather points every 500 m of elevation with swissALTI3D elevations.
 - **Forecasts after day 5:** ECMWF, marked uncertain.
 
 ### Check the connection live
@@ -41,7 +41,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Avalanche danger on the route, with slopes
 
-- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect and the avalanche problems, with the bulletin link, as a cause of the Verhältnisse rating. Where the route has a line, the steepest slopes and their aspects along it, and SLF's graphical reduction method shown as information, never a verdict; without a line, "Steilheit unbekannt".
+- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect and the avalanche problems, with the bulletin link, as a cause of the conditions rating. Where the route has a line, the steepest slopes and their aspects along it, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown".
 - **Sources:** SLF bulletin (CAAML) and warning regions; Camptocamp route lines (`geom_detail`, CC BY-SA) where they exist; swissALTI3D for slope and aspect.
 - **First task:** measure how many imported routes have a line (from `source_records`); the saved fixtures have none.
 - **Acceptance:** fixtures for several bulletin cases; 5 routes compared with the White Risk map; not shown for other activities.
@@ -50,7 +50,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Value:** what was measured now and in the last days: snow depth and new snow from the nearest station at a similar elevation, and the latest Camptocamp outings (date, condition rating, link). When the model's snow depth and the measurement disagree, the lower one counts.
 - **Sources:** SLF IMIS and observer stations (registration for live data first); MeteoSwiss open station data; Camptocamp outings (show and link only, CC BY-NC-ND), fetched daily; optionally Copernicus Sentinel-2 snow cover.
-- **Acceptance:** anonymised fixtures (no author names); links work; "no report in the last 14 days" shown correctly.
+- **Acceptance:** anonymized fixtures (no author names); links work; "no report in the last 14 days" shown correctly.
 
 ### Your own home station
 
@@ -61,7 +61,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
   2. **Parallel jobs:** a GitHub Actions matrix (free for public repos), each job computing a share of the origins and saving its rows under the same new version as it finishes; a final job switches to it, and the next run deletes rows of a version that never went live.
   3. **Hubs,** past roughly 50–70 origins: about 50 hub stations precomputed, the user's trip to the 2–3 nearest hubs checked live with OJP (see ARCHITECTURE.md, "Scaling to many origins"). Storage and nightly compute then stay fixed.
   - **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
-  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; licence check.
+  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
 
 ### Hiking, with merged sources
 
@@ -73,7 +73,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### On the map
 
-- **Value:** results on a swisstopo map, coloured by rating, with a slope > 30° layer; list and map stay in sync. The map always has the list as its accessible equivalent.
+- **Value:** results on a swisstopo map, colored by rating, with a slope > 30° layer; list and map stay in sync. The map always has the list as its accessible equivalent.
 - **Sources:** swisstopo tiles (WMTS) and the slope layer, with MapLibre GL JS.
 - **`/api/search`:** the map (and later the MCP endpoint) reads the results from a public route with CDN caching (`s-maxage` until the next nightly run, `stale-while-revalidate`), keyed by the full query.
 - **Acceptance:** Playwright on desktop and phone with axe; list and map show the same tours; no horizontal scrolling.
@@ -82,7 +82,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 1. **More tour types:** via ferrata, high tours, alpine and rock climbing, with their grades and weather (dry rock, thunderstorms). Sources: Camptocamp; OSM `via_ferrata`.
 2. **Car travel:** travel by car as an alternative to public transport. Sources: the OSM road network (self-hosted routing or openrouteservice), parking from OSM.
-3. **MCP endpoint:** the search for AI assistants, with sources and licences in every response. No new source.
+3. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
 4. **Wildlife rest zones:** routes crossing one are marked, and the zones appear as a map layer. Source: BAFU Wildruhezonen und Wildschutzgebiete (open, geo.admin).
 5. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
 
@@ -92,7 +92,7 @@ Not planned: filling missing winter route lines from OSM paths (ski routes don't
 
 Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Data sources".
 
-| Data | Source | Access | Licence / credit | For |
+| Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | Live check, home station |
 | Avalanche bulletin | SLF CAAML API | Open | Credit SLF | Avalanche danger |
@@ -126,6 +126,6 @@ ODbL: credit "© OpenStreetMap contributors". Share-alike applies to a published
 
 ### Not yet checked
 
-- SchweizMobil routes (check the licence).
+- SchweizMobil routes (check the license).
 - hikr, Gipfelbuch: only with permission.
 - SAC ski and snowshoe route layer, hut availability (hut-reservation.org) and the SAC Tourenportal: no public API; only through SAC, last.
