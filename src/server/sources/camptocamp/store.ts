@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import type { RouteMapping } from "@/lib/sources/camptocamp/route";
+import type { RouteMapping, RoutePoint } from "@/lib/sources/camptocamp/route";
 import {
   coverageOf,
   MAX_STOP_DISTANCE_M,
@@ -11,7 +11,7 @@ import {
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import type { StoredVersion } from "@/lib/sources/camptocamp/plan";
 import type { Db } from "@/server/db/query";
-import { legAccessPoints, legs, nodes, sourceRecords, stops } from "@/server/db/schema";
+import { legAccessPoints, legPoints, legs, nodes, sourceRecords, stops } from "@/server/db/schema";
 
 /** Database writes and reads of the Camptocamp import. Works with any Postgres driver Drizzle supports. */
 
@@ -112,35 +112,44 @@ export async function activeRoutes(db: Db): Promise<{ payload: unknown; fetchedA
 
 /**
  * Rebuilds the day tours from the mapped routes, in one transaction: access points (with
- * their nearest stop), legs, where they start and end, and one itinerary per leg. IDs of
- * legs and nodes that are still there stay the same; the rest is deleted.
+ * their nearest stop), summits and passes, legs, where they start and end and which points
+ * they pass, and one itinerary per leg. IDs of legs and nodes that are still there stay the
+ * same; the rest is deleted.
  */
 export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], now: Date): Promise<Coverage> {
   return db.transaction(async (tx) => {
-    // 1. Access points, once each.
-    const accessPoints = new Map(
-      mappings.flatMap((mapping) =>
-        mapping.ok ? mapping.tours.flatMap((tour) => tour.accessPoints.map((point) => [point.waypointId, point])) : [],
-      ),
-    );
+    // 1. Access points, summits and passes, once each.
+    type Waypoint = Omit<RoutePoint, "kind"> & { kind: "access-point" | RoutePoint["kind"] };
+    const waypoints = new Map<number, Waypoint>();
+    for (const mapping of mappings) {
+      for (const tour of mapping.ok ? mapping.tours : []) {
+        for (const place of tour.accessPoints) {
+          waypoints.set(place.waypointId, { ...place, kind: "access-point" });
+        }
+        for (const place of tour.points) {
+          waypoints.set(place.waypointId, place);
+        }
+      }
+    }
     const nodeIds: number[] = [];
-    for (const chunk of chunks([...accessPoints.values()])) {
+    for (const chunk of chunks([...waypoints.values()])) {
       const rows = await tx
         .insert(nodes)
         .values(
-          chunk.map((accessPoint) => ({
-            kind: "access-point" as const,
-            name: accessPoint.name,
-            elevationM: accessPoint.elevationM === null ? null : Math.round(accessPoint.elevationM),
-            position: point(accessPoint.position.lon, accessPoint.position.lat),
+          chunk.map((waypoint) => ({
+            kind: waypoint.kind,
+            name: waypoint.name,
+            elevationM: waypoint.elevationM === null ? null : Math.round(waypoint.elevationM),
+            position: point(waypoint.position.lon, waypoint.position.lat),
             source: SOURCE,
-            externalId: String(accessPoint.waypointId),
+            externalId: String(waypoint.waypointId),
             updatedAt: now,
           })),
         )
         .onConflictDoUpdate({
           target: [nodes.source, nodes.externalId],
           set: {
+            kind: excluded("kind"),
             name: excluded("name"),
             elevationM: excluded("elevation_m"),
             position: excluded("position"),
@@ -169,7 +178,7 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
         ORDER BY candidate.distance
         LIMIT 1
       ) AS near ON true
-      WHERE n.id = n2.id AND n.source = ${SOURCE}
+      WHERE n.id = n2.id AND n.source = ${SOURCE} AND n.kind = 'access-point'
     `);
     const nodeRows = await tx
       .select({ id: nodes.id, externalId: nodes.externalId, stopId: nodes.stopId, distanceM: nodes.stopDistanceM })
@@ -186,6 +195,7 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
     const tours = outcomes.flatMap((outcome) => (outcome.ok ? outcome.tours : []));
     const legIds: number[] = [];
     const accessRows: { legId: number; nodeId: number }[] = [];
+    const pointRows: { legId: number; nodeId: number }[] = [];
     for (const chunk of chunks(tours)) {
       const rows = await tx
         .insert(legs)
@@ -245,16 +255,26 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
             accessRows.push({ legId: row.id, nodeId: node.id });
           }
         }
+        for (const place of chunk[i]?.points ?? []) {
+          const node = nodeByWaypoint.get(place.waypointId);
+          if (node) {
+            pointRows.push({ legId: row.id, nodeId: node.id });
+          }
+        }
       });
     }
     await tx.delete(legs).where(and(eq(legs.source, SOURCE), notInArray(legs.id, legIds)));
 
-    // 4. Where each leg starts and ends.
+    // 4. Where each leg starts and ends, and the summits and passes on it.
     if (legIds.length > 0) {
       await tx.delete(legAccessPoints).where(inArray(legAccessPoints.legId, legIds));
+      await tx.delete(legPoints).where(inArray(legPoints.legId, legIds));
     }
     for (const chunk of chunks(accessRows)) {
       await tx.insert(legAccessPoints).values(chunk);
+    }
+    for (const chunk of chunks(pointRows)) {
+      await tx.insert(legPoints).values(chunk);
     }
 
     // 5. One itinerary per leg (a day tour); itineraries left without legs go.

@@ -1,7 +1,7 @@
 name: Camptocamp import
 
-# Imports Swiss ski and snowshoe routes from Camptocamp and the public transport stops
-# from the Swiss GTFS feed into the production database. Weekly it fetches only new or
+# Imports Swiss ski and snowshoe routes from Camptocamp, the public transport stops from
+# the Swiss GTFS feed and swisstopo's locality directory into the production database. Weekly it fetches only new or
 # changed routes; the first run of each month (and a manual run with "full") fetches
 # every route again, to pick up edits to access points that don't change a route's version.
 on:
@@ -53,13 +53,19 @@ jobs:
           done
           unzip -p "$RUNNER_TEMP/feed.zip" stops.txt > "$RUNNER_TEMP/stops.txt"
 
+      - name: Download swisstopo's locality directory
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/localities.zip" \
+            "https://data.geo.admin.ch/ch.swisstopo-vd.ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz_4326.csv.zip"
+          unzip -p "$RUNNER_TEMP/localities.zip" "*.csv" > "$RUNNER_TEMP/localities.csv"
+
       - name: Import
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FULL: ${{ inputs.full }}
           EVENT: ${{ github.event_name }}
         run: |
-          args=(--stops "$RUNNER_TEMP/stops.txt")
+          args=(--stops "$RUNNER_TEMP/stops.txt" --localities "$RUNNER_TEMP/localities.csv")
           # Full on request, and on the first scheduled run of each month.
           if [ "$FULL" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%-d)" -le 7 ]; }; then
             args+=(--full)

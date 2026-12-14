@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   customType,
   date,
   doublePrecision,
@@ -67,12 +68,12 @@ export const sourceRecords = pgTable(
   (t) => [primaryKey({ columns: [t.source, t.kind, t.externalId] })],
 );
 
-/** Places tours start, end or pass: access points now; huts and summits later. */
+/** Places tours start, end or pass: access points, and summits and passes for the weather; huts later. */
 export const nodes = pgTable(
   "nodes",
   {
     id: serial("id").primaryKey(),
-    kind: text("kind", { enum: ["access-point", "hut", "summit", "car-park"] }).notNull(),
+    kind: text("kind", { enum: ["access-point", "hut", "summit", "pass", "car-park"] }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),
     position: position.notNull(),
@@ -82,6 +83,14 @@ export const nodes = pgTable(
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
     /** Straight-line distance to that stop. */
     stopDistanceM: integer("stop_distance_m"),
+    /** Access points: the nearest locality (swisstopo's directory), e.g. "Andermatt". */
+    localityName: text("locality_name"),
+    /** Its MeteoSwiss local forecast page, e.g. "andermatt/6490" (src/lib/sources/meteoswiss/forecast-page.ts). */
+    forecastPlace: text("forecast_place"),
+    /** Whether MeteoSwiss has that page; null until checked. */
+    forecastPageExists: boolean("forecast_page_exists"),
+    /** When the page was last checked. */
+    forecastPageCheckedAt: timestamp("forecast_page_checked_at", { withTimezone: true }),
     createdAt,
     updatedAt,
   },
@@ -152,6 +161,20 @@ export const legAccessPoints = pgTable(
       .references(() => nodes.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_access_points_node_id_idx").on(t.nodeId)],
+);
+
+/** The summits and passes of a leg, where the weather is checked besides its access points. */
+export const legPoints = pgTable(
+  "leg_points",
+  {
+    legId: integer("leg_id")
+      .notNull()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    nodeId: integer("node_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_points_node_id_idx").on(t.nodeId)],
 );
 
 /** What the UI calls a tour: one or more legs over one or more days. A day tour has one leg. */

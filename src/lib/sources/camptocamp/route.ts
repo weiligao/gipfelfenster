@@ -38,6 +38,11 @@ interface AccessPoint {
   position: LonLat;
 }
 
+/** A summit or pass linked to the route: where the weather is checked besides the access points. */
+export interface RoutePoint extends AccessPoint {
+  kind: "summit" | "pass";
+}
+
 export interface MappedTour {
   routeId: number;
   activity: TourActivity;
@@ -48,6 +53,11 @@ export interface MappedTour {
   routeType: RouteType;
   /** Round trip: where it can start and end. Traverse: its ends (at least two). */
   accessPoints: AccessPoint[];
+  /**
+   * Its summits and passes. Huts and other waypoint types are left out: they are often only
+   * near the route (an alternative start, a hut nearby). Camptocamp gives no order.
+   */
+  points: RoutePoint[];
   /** Null when Camptocamp doesn't give it. */
   ascentM: number | null;
   /** Null when Camptocamp gives neither descent nor ascent. */
@@ -163,6 +173,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       url,
       routeType,
       accessPoints,
+      points: pointsOf(route),
       ascentM,
       descentM,
       highestPointM: route.elevation_max ?? null,
@@ -228,14 +239,18 @@ function routeTypeOf(route: Route): RouteType {
   return types.includes("traverse") && !roundTrip ? "traverse" : "round-trip";
 }
 
-function accessPointsOf(route: Route): AccessPoint[] {
-  return route.associations.waypoints.flatMap((waypoint) => {
+type Waypoint = Route["associations"]["waypoints"][number];
+
+function waypointsOf<T extends string>(route: Route, types: readonly T[]): (AccessPoint & { kind: T })[] {
+  return route.associations.waypoints.flatMap((waypoint: Waypoint) => {
     const geom = waypoint.geometry?.geom;
-    if (waypoint.waypoint_type !== "access" || !geom) {
+    const kind = types.find((type) => type === waypoint.waypoint_type);
+    if (kind === undefined || !geom) {
       return [];
     }
     return [
       {
+        kind,
         waypointId: waypoint.document_id,
         name: waypoint.locales[0]?.title.trim() ?? "",
         elevationM: waypoint.elevation ?? null,
@@ -243,6 +258,14 @@ function accessPointsOf(route: Route): AccessPoint[] {
       },
     ];
   });
+}
+
+function accessPointsOf(route: Route): AccessPoint[] {
+  return waypointsOf(route, ["access"]).map(({ kind: _, ...point }) => point);
+}
+
+function pointsOf(route: Route): RoutePoint[] {
+  return waypointsOf(route, ["summit", "pass"]);
 }
 
 function titleOf(locale: z.infer<typeof localeSchema>): string {

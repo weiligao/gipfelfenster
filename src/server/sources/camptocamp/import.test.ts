@@ -59,6 +59,16 @@ function fakeClient(versions: Record<number, number>, routes: Record<number, unk
 
 const clock = (iso: string) => () => new Date(iso);
 
+// The locality directory's header and one row; every MeteoSwiss page exists.
+const SOURCES = {
+  stopsCsv: STOPS_CSV,
+  localitiesCsv: [
+    "Ortschaftsname;PLZ4;Zusatzziffer;ZIP_ID;Gemeindename;BFS-Nr;Kantonskürzel;Adressenanteil;E;N;Sprache;Validity",
+    "Andermatt;6490;00;3522;Andermatt;1202;UR;100 %;8.5963;46.6355;de;2008-07-01",
+  ].join("\n"),
+  checkForecastPage: () => Promise.resolve(true),
+};
+
 describe("runCamptocampImport", () => {
   it("imports stops and routes, skips what failed, and reports coverage", async () => {
     const client = fakeClient(
@@ -74,7 +84,7 @@ describe("runCamptocampImport", () => {
     const result = await runCamptocampImport({
       db,
       client,
-      stopsCsv: STOPS_CSV,
+      ...SOURCES,
       full: false,
       now: clock("2026-12-14T03:00:00Z"),
       log,
@@ -88,6 +98,8 @@ describe("runCamptocampImport", () => {
       failed: [777],
       withdrawn: 1,
       coverage: { routes: 2, usable: 2, tours: { skitouring: 2, snowshoeing: 0 }, excluded: {} },
+      // Gruebe, Oberalppass and Andermatt, all nearest to Andermatt here: one page checked.
+      localities: { accessPoints: 3, checked: 1, found: 1 },
     });
     expect(log).toHaveBeenCalledWith("Route 777: GET /routes/777?cook=de: 503 after 3 attempts");
 
@@ -104,7 +116,7 @@ describe("runCamptocampImport", () => {
     const next = await runCamptocampImport({
       db,
       client,
-      stopsCsv: STOPS_CSV,
+      ...SOURCES,
       full: false,
       now: clock("2026-12-21T03:00:00Z"),
     });
@@ -116,7 +128,7 @@ describe("runCamptocampImport", () => {
     const full = await runCamptocampImport({
       db,
       client: fullClient,
-      stopsCsv: STOPS_CSV,
+      ...SOURCES,
       full: true,
       now: clock("2026-12-28T03:00:00Z"),
     });
@@ -131,7 +143,7 @@ describe("runCamptocampImport", () => {
       Object.fromEntries(ids.map((id) => [id, new Error("down")])),
     );
     await expect(
-      runCamptocampImport({ db, client, stopsCsv: STOPS_CSV, full: false, now: clock("2027-01-04T03:00:00Z") }),
+      runCamptocampImport({ db, client, ...SOURCES, full: false, now: clock("2027-01-04T03:00:00Z") }),
     ).rejects.toThrow("20 routes in a row failed");
     expect(client.getRoute).toHaveBeenCalledTimes(20);
   });
@@ -143,7 +155,7 @@ describe("runCamptocampImport", () => {
     await runCamptocampImport({
       db,
       client,
-      stopsCsv: STOPS_CSV,
+      ...SOURCES,
       full: false,
       now: clock("2027-01-11T03:00:00Z"),
       log,

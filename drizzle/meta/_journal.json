@@ -36,6 +36,13 @@
       "when": 1797252890384,
       "tag": "0004_drop-catalogue-meta-key",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797276277409,
+      "tag": "0005_weather-points",
+      "breakpoints": true
     }
   ]
 }

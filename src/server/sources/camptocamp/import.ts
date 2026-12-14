@@ -2,16 +2,20 @@ import "server-only";
 import { mapRoute } from "@/lib/sources/camptocamp/route";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
 import { parseStops } from "@/lib/sources/gtfs/stops";
+import { parseLocalities } from "@/lib/sources/swisstopo-localities/localities";
 import { planFetch } from "@/lib/sources/camptocamp/plan";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { CamptocampClient } from "./client";
 import { setMeta } from "@/server/db/meta";
 import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
 import type { Db } from "@/server/db/query";
+import type { ForecastPageCheck } from "@/server/sources/meteoswiss/forecast-page";
+import { assignLocalities, type LocalityResult } from "@/server/sources/swisstopo-localities/assign";
 
 /**
  * The Camptocamp import (see docs/ARCHITECTURE.md, "Camptocamp import"): stops from the GTFS
- * feed, new and changed Camptocamp routes, then the day tours rebuilt from all stored routes.
+ * feed, new and changed Camptocamp routes, then the day tours rebuilt from all stored routes,
+ * and each access point's locality from swisstopo's directory, for the MeteoSwiss link.
  */
 
 /** Stop fetching when this many routes in a row fail: Camptocamp is probably down. */
@@ -22,6 +26,9 @@ export interface ImportOptions {
   client: CamptocampClient;
   /** Contents of the GTFS feed's `stops.txt`. */
   stopsCsv: string;
+  /** Contents of swisstopo's locality directory (WGS84 CSV). */
+  localitiesCsv: string;
+  checkForecastPage: ForecastPageCheck;
   /** Fetch every listed route, not only new and changed ones. */
   full: boolean;
   now?: () => Date;
@@ -38,12 +45,15 @@ export interface ImportResult {
   failed: number[];
   withdrawn: number;
   coverage: Coverage;
+  localities: LocalityResult;
 }
 
 export async function runCamptocampImport({
   db,
   client,
   stopsCsv,
+  localitiesCsv,
+  checkForecastPage,
   full,
   now = () => new Date(),
   log = () => {},
@@ -98,6 +108,9 @@ export async function runCamptocampImport({
     startedAt,
   );
 
+  const localities = await assignLocalities(db, parseLocalities(localitiesCsv), checkForecastPage, startedAt);
+  log(`Localities: ${localities.accessPoints} access points; ${localities.checked} MeteoSwiss pages checked`);
+
   const result: ImportResult = {
     importedAt: startedAt.toISOString(),
     full,
@@ -107,6 +120,7 @@ export async function runCamptocampImport({
     failed,
     withdrawn: plan.withdraw.length + gone.length,
     coverage,
+    localities,
   };
   await setMeta(db, "tours", result, startedAt);
   return result;
