@@ -38,8 +38,8 @@ Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times
 - **Value:** for the chosen day, up to about 5 days ahead, each tour gets two ratings, Wetter and Verhältnisse, each Gut / Mittel / Schlecht, with one filter each (default Gut). Details on hover: the forecast per half day at each point, and a link to MeteoSwiss's local forecast for the start.
 - **Sources:** Open-Meteo with MeteoSwiss ICON-CH1/CH2; swisstopo's locality directory for the MeteoSwiss link.
 - **Contents:**
-  - Done: the way back counts only until 30 minutes after sunset; summits, passes and localities kept as weather points; the weather pipeline (twice a day, values per point, date and activity window).
-  - Next: the ratings (thresholds in the activity profiles), the two columns and filters, tooltips on the filter titles, and a page "So rechnet Gipfelfenster" explaining travel time and ratings.
+  - Done: the way back counts only until 30 minutes after sunset; summits, passes and localities kept as weather points; the weather pipeline (twice a day, values per point, date and activity window); the two ratings with their columns, filters (default Gut) and tooltips; the page "So rechnet Gipfelfenster"; the sources listed in the Impressum.
+  - Open: compare 3 tours with the MeteoSwiss local forecast and tune the thresholds.
 - **Wetter:** thunderstorm, precipitation, gusts, wind chill and fog during the activity's window (ski and snowshoe 08–16) at the tour's access points, summits and passes. **Verhältnisse:** the thinnest snow depth over those points; the avalanche danger joins it in increment 4. Fresh snow over 48 h is shown, not rated.
 - **Later:** weather points every 500 m with swissALTI3D elevations, summit wind from pressure levels, freezing level, visibility, overnight refreeze, "skis on from", forecasts after day 5 (ECMWF, marked uncertain).
 - **Computed ahead:** a GitHub Action computes the values a few times a day; the page never calls the weather service per search (see ARCHITECTURE.md, "Decisions for later increments").

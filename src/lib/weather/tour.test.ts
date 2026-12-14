@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { PointDay } from "./day";
+import { ACTIVITY_PROFILES } from "../activities";
 import { tourWeather } from "./tour";
+
+const SKI = ACTIVITY_PROFILES.skitouring;
 
 const day = (snowDepthCm: number): PointDay => ({
   halves: [
@@ -28,16 +31,19 @@ describe("tourWeather", () => {
         [3, day(80)],
       ]),
     };
-    expect(tourWeather(TOUR, weather)).toEqual({
+    expect(tourWeather(TOUR, weather, SKI)).toMatchObject({
       points: [
         { kind: "access-point", name: "Dorf", elevationM: 1450, day: day(30) },
         { kind: "summit", name: "Gipfel", elevationM: 2900, day: day(80) },
       ],
       forecastPlace: "andermatt/6490",
+      weather: { rating: "good", reasons: [] },
+      // 30 cm at the start is fair for ski tours (from 40 cm good).
+      conditions: { rating: "fair", reasons: [{ cause: "snow", value: 30, point: { name: "Dorf" } }] },
     });
   });
 
   it("is null when none of the tour's points has a forecast", () => {
-    expect(tourWeather(TOUR, { asOf: "2026-12-14T04:40:00Z", points: new Map([[9, day(30)]]) })).toBeNull();
+    expect(tourWeather(TOUR, { asOf: "2026-12-14T04:40:00Z", points: new Map([[9, day(30)]]) }, SKI)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
@@ -10,16 +11,19 @@ import {
   ASCENT_BOUNDS,
   GRADE_PARAM,
   GRADE_SCALE,
+  MIN_RATINGS,
   nextDay,
   parseTourSearch,
   RANGE_PARAMS,
   ROUTE_TYPES,
   tourSearchQuery,
   TRAVEL_BOUNDS,
+  type MinRating,
   type RangeBounds,
   type TourSearch,
 } from "@/lib/tour-search";
-import { InfoButton } from "./InfoButton";
+import { Tooltip } from "./Tooltip";
+import { CALCULATIONS_PATH } from "./WeatherDetails";
 import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { useApplySearch } from "./SearchShell";
@@ -44,6 +48,8 @@ interface State {
   travelHours: number;
   ascentM: Span;
   hideUnknown: boolean;
+  minWeather: MinRating;
+  minConditions: MinRating;
 }
 
 function fromSearch(search: TourSearch, tomorrow: string): State {
@@ -59,6 +65,8 @@ function fromSearch(search: TourSearch, tomorrow: string): State {
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
     hideUnknown: search.hideUnknown,
+    minWeather: search.minWeather,
+    minConditions: search.minConditions,
   };
 }
 
@@ -76,6 +84,8 @@ function toSearch(state: State, tomorrow: string, sort: Pick<TourSearch, "sort" 
       max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
     },
     hideUnknown: state.hideUnknown,
+    minWeather: state.minWeather,
+    minConditions: state.minConditions,
     sort: sort.sort,
     order: sort.order,
     page: 1,
@@ -114,7 +124,7 @@ function FilterRow({
   children,
 }: {
   id: string;
-  label: string;
+  label: ReactNode;
   extra?: ReactNode;
   children: ReactNode;
 }) {
@@ -132,6 +142,20 @@ function FilterRow({
       </div>
       <div className="flex flex-wrap items-center gap-1.5 px-1 py-1">{children}</div>
     </div>
+  );
+}
+
+/** A filter's title with a short note on what it measures, and a link to the details. */
+function NoteTitle({ id, title, note, messages }: { id: string; title: string; note: string; messages: Messages }) {
+  return (
+    <Tooltip id={id} interactive trigger={title}>
+      <p>{note}</p>
+      <p className="mt-1">
+        <Link href={CALCULATIONS_PATH} className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+          {messages.filters.moreInfo}
+        </Link>
+      </p>
+    </Tooltip>
   );
 }
 
@@ -242,6 +266,19 @@ export function Filters({
   if (!state.hideUnknown) {
     advanced.push({ label: text.showUnknown, clear: { hideUnknown: true } });
   }
+  // "Gut" is the default: only a looser limit counts as set.
+  if (state.minWeather !== "good") {
+    advanced.push({
+      label: fill(text.chip, { label: messages.tour.weather, value: text.minRatings[state.minWeather] }),
+      clear: { minWeather: "good" },
+    });
+  }
+  if (state.minConditions !== "good") {
+    advanced.push({
+      label: fill(text.chip, { label: messages.tour.conditions, value: text.minRatings[state.minConditions] }),
+      clear: { minConditions: "good" },
+    });
+  }
   const active =
     advanced.length +
     (state.grades[state.activity].length > 0 ? 1 : 0) +
@@ -341,12 +378,7 @@ export function Filters({
 
           <FilterRow
             id="filter-travel"
-            label={text.travel}
-            extra={
-              <InfoButton id="travel-note" label={text.travelInfo}>
-                {text.travelNote}
-              </InfoButton>
-            }
+            label={<NoteTitle id="travel-note" title={text.travel} note={text.travelNote} messages={messages} />}
           >
             <div className="flex w-full max-w-sm flex-col gap-1">
               <span className="text-sm text-rock-800 tabular-nums">{travel(state.travelHours)}</span>
@@ -481,6 +513,39 @@ export function Filters({
                   summary={rangeSummary(state.ascentM, ASCENT_BOUNDS, metres, text)}
                 />
               </FilterRow>
+
+              {(["minWeather", "minConditions"] as const).map((key) => {
+                const isWeather = key === "minWeather";
+                const param = isWeather ? "weather" : "conditions";
+                return (
+                  <FilterRow
+                    key={key}
+                    id={`filter-${param}`}
+                    label={
+                      <NoteTitle
+                        id={`${param}-note`}
+                        title={isWeather ? text.weather : text.conditions}
+                        note={isWeather ? text.weatherNote : text.conditionsNote}
+                        messages={messages}
+                      />
+                    }
+                  >
+                    {MIN_RATINGS.map((min) => (
+                      <label key={min} className={chip}>
+                        <input
+                          type="radio"
+                          name={param}
+                          value={min}
+                          checked={state[key] === min}
+                          onChange={() => update({ [key]: min })}
+                          className="sr-only"
+                        />
+                        {text.minRatings[min]}
+                      </label>
+                    ))}
+                  </FilterRow>
+                );
+              })}
             </div>
           </div>
 

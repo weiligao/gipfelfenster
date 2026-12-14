@@ -123,9 +123,67 @@ test("limits the travel time there and back", async ({ page }) => {
 
 test("says when there are no connections for a day yet", async ({ page }) => {
   await page.goto("/?date=2099-01-01");
-  await expect(page.getByRole("status")).toContainText("gibt es noch keine Verbindungen");
+  await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Verbindungen" })).toBeVisible();
+  // Nor a forecast: the rating filters don't apply, so all tours show.
+  await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Wetterprognose" })).toBeVisible();
   await count(page, 4);
   await expect(page.getByRole("option", { name: "Reisezeit" })).toHaveCount(0);
+});
+
+/** The date `days` after today in Swiss time, YYYY-MM-DD. */
+function inDays(days: number) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+test("rates weather and conditions, and shows only good days by default", async ({ page, isMobile }) => {
+  // The sample's day after tomorrow: storm at the Oberalp traverse, thin snow at Rügge Tälti.
+  await page.goto(`/?date=${inDays(2)}`);
+  await count(page, 2);
+  expect(await titles(page)).not.toContainEqual(expect.stringContaining("Maighels"));
+  expect(await titles(page)).not.toContainEqual(expect.stringContaining("Rügge Tälti"));
+
+  await advanced(page);
+  await page.getByRole("group", { name: "Wetter mindestens" }).getByText("beliebig").click();
+  await expect(page).toHaveURL(/weather=any/);
+  await count(page, 3);
+  await page.getByRole("group", { name: "Verhältnisse mindestens" }).getByText("Mittel").click();
+  await expect(page).toHaveURL(/conditions=fair/);
+  await count(page, 4);
+  await expect(page.getByRole("button", { name: "Wetter: beliebig entfernen" })).toBeVisible();
+
+  const traverse = page.getByRole("row").filter({ hasText: "Maighels" });
+  if (isMobile) {
+    await traverse.getByRole("button", { name: /Details zu/ }).click();
+    const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+    await expect(details).toContainText("Schlecht");
+    await expect(details).toContainText("Böen 78 km/h");
+  } else {
+    await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();
+    await traverse.getByRole("img", { name: "Schlecht" }).hover();
+    const tip = page.locator("[popover]").filter({ visible: true });
+    await expect(tip).toContainText("Böen 78 km/h");
+    await expect(tip.getByRole("link", { name: /Lokalprognose MeteoSwiss/ })).toHaveAttribute(
+      "href",
+      /meteoschweiz\.admin\.ch\/lokalprognose\//,
+    );
+    await expect(tip.getByRole("link", { name: "Mehr dazu" })).toHaveAttribute("href", "/berechnungen");
+  }
+});
+
+test("explains the filters in a tooltip on their titles", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reisezeit bis" }).focus();
+  await expect(page.getByText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.")).toBeVisible();
+  // Tab moves into the tooltip, to its link, and keeps it open.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Mehr dazu" }).filter({ visible: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/berechnungen$/);
+  await expect(page.getByRole("heading", { level: 1, name: "So rechnet Gipfelfenster" })).toBeVisible();
 });
 
 test("collapses the filters with the Filter button", async ({ page }) => {
@@ -202,14 +260,6 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoeing&snowshoeGrade=WT1/);
   await count(page, 1, 2);
-});
-
-test("explains the travel time next to its filter", async ({ page }) => {
-  await page.goto("/");
-  const note = page.locator("#travel-note");
-  await expect(note).toBeHidden();
-  await page.getByRole("button", { name: "Was zählt zur Reisezeit?" }).first().click();
-  await expect(note).toContainText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.");
 });
 
 test("says when no tour fits", async ({ page }) => {

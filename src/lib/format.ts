@@ -24,3 +24,14 @@ export function formatDay(date: string, locale: string): string {
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
+
+/** "14.12., 05:40" in de-CH, Swiss time, for when a forecast was computed (an ISO time). */
+export function formatAsOf(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Zurich",
+  }).format(new Date(iso));
+}

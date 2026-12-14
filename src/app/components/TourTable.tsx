@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
+import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { clockTime } from "@/lib/travel/stop";
@@ -11,6 +12,8 @@ import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
+import { ConditionsDetails, WeatherDetails } from "./WeatherDetails";
+import { RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
@@ -71,14 +74,38 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
+/** A rating in its column: the icon, with what it rests on in a tooltip. */
+function RatingCell({
+  id,
+  rating,
+  details,
+  messages,
+}: {
+  id: string;
+  rating: Rating | null;
+  details: ReactNode;
+  messages: Messages;
+}) {
+  if (rating === null) {
+    return <Unknown messages={messages} />;
+  }
+  return (
+    <Tooltip id={id} interactive trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
+      {details}
+    </Tooltip>
+  );
+}
+
 function Row({
   tour,
   withTravel,
+  withWeather,
   origin,
   messages,
 }: {
   tour: TourSummary;
   withTravel: boolean;
+  withWeather: boolean;
   origin: string;
   messages: Messages;
 }) {
@@ -117,10 +144,24 @@ function Row({
       ))}
     </dl>
   );
+  const weather = tour.weather;
+  const weatherDetails = weather && <WeatherDetails weather={weather} messages={messages} />;
+  const conditionsDetails = weather && <ConditionsDetails weather={weather} messages={messages} />;
+  const ratings: { key: string; label: string; rating: Rating | null; details: ReactNode }[] = withWeather
+    ? [
+        { key: "weather", label: text.weather, rating: weather?.value.weather.rating ?? null, details: weatherDetails },
+        {
+          key: "conditions",
+          label: text.conditions,
+          rating: weather?.value.conditions?.rating ?? null,
+          details: conditionsDetails,
+        },
+      ]
+    : [];
   return (
     <ExpandableRow
       id={String(tour.id)}
-      colSpan={values.length + (withTravel ? 4 : 3)}
+      colSpan={values.length + (withTravel ? 4 : 3) + ratings.length}
       labels={{
         expand: fill(text.expand, { title: tour.title }),
         collapse: fill(text.collapse, { title: tour.title }),
@@ -149,6 +190,11 @@ function Row({
               )}
             </td>
           )}
+          {ratings.map(({ key, rating, details }) => (
+            <td key={key} className={`${td} ${wide} text-center`}>
+              <RatingCell id={`${key}-${tour.id}`} rating={rating} details={details} messages={messages} />
+            </td>
+          ))}
         </>
       }
       details={
@@ -179,6 +225,12 @@ function Row({
               <dd className="text-rock-800 tabular-nums">{value}</dd>
             </div>
           ))}
+          {ratings.map(({ key, label, rating, details }) => (
+            <div key={key} className="col-span-2">
+              <dt className="font-medium text-rock-500">{label}</dt>
+              <dd className="text-rock-800">{rating === null ? <Unknown messages={messages} /> : details}</dd>
+            </div>
+          ))}
         </dl>
       }
     />
@@ -191,12 +243,14 @@ export function TourTable({
   messages,
   origin,
   withTravel,
+  withWeather,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
   origin: string;
   withTravel: boolean;
+  withWeather: boolean;
 }) {
   const text = messages.results;
   const columns = messages.tour;
@@ -226,10 +280,10 @@ export function TourTable({
   if (tours.length === 0) {
     return <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>;
   }
-  const sorting = { search, withTravel };
+  const sorting = { search, withTravel, withWeather };
   return (
     <>
-      <SortBar search={search} withTravel={withTravel} messages={messages} />
+      <SortBar search={search} withTravel={withTravel} withWeather={withWeather} messages={messages} />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">
@@ -260,12 +314,29 @@ export function TourTable({
                   {columns.travel}
                 </SortHeader>
               )}
+              {withWeather && (
+                <>
+                  <SortHeader column="weather" className={th} {...sorting}>
+                    {columns.weather}
+                  </SortHeader>
+                  <SortHeader column="conditions" className={th} {...sorting}>
+                    {columns.conditions}
+                  </SortHeader>
+                </>
+              )}
               <td />
             </tr>
           </thead>
           <tbody>
             {tours.map((tour) => (
-              <Row key={tour.id} tour={tour} withTravel={withTravel} origin={origin} messages={messages} />
+              <Row
+                key={tour.id}
+                tour={tour}
+                withTravel={withTravel}
+                withWeather={withWeather}
+                origin={origin}
+                messages={messages}
+              />
             ))}
           </tbody>
         </table>

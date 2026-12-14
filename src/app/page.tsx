@@ -49,6 +49,11 @@ export default async function HomePage({
                 {fill(messages.results.noTravel, { date: formatDay(day.date, messages.intlLocale) })}
               </p>
             )}
+            {!day.withWeather && (
+              <p role="status" className="border-b border-rock-200 bg-rock-50 px-4 py-3 text-sm text-rock-700">
+                {fill(messages.results.noForecast, { date: formatDay(day.date, messages.intlLocale) })}
+              </p>
+            )}
             <TourTable
               // A new search starts a new list: drop the rows "Mehr anzeigen" appended.
               key={tourSearchQuery(search, results.page)}
@@ -57,6 +62,7 @@ export default async function HomePage({
               messages={messages}
               origin={origin.name}
               withTravel={day.withTravel}
+              withWeather={day.withWeather}
             />
           </SearchShell>
         </section>

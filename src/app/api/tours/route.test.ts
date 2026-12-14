@@ -15,6 +15,7 @@ beforeEach(() => {
     date: "2026-12-15",
     travelDates: null,
     withTravel: false,
+    withWeather: false,
   });
 });
 

@@ -6,9 +6,21 @@ import { useEffect, useRef, type ReactNode } from "react";
  * A tooltip on a button: opens on hover and keyboard focus, stays open while the pointer is
  * on it, closes on leaving, blur or Escape (WCAG 1.4.13). It is a manual popover, so it sits
  * in the top layer and the table's scroll container doesn't clip it; it opens below the
- * button, right-aligned.
+ * button, right-aligned. With links in it (`interactive`), Tab moves from the button into
+ * the tooltip, which stays open until focus leaves both; it is then not a `tooltip` role,
+ * which may hold no focusable content.
  */
-export function Tooltip({ id, trigger, children }: { id: string; trigger: ReactNode; children: ReactNode }) {
+export function Tooltip({
+  id,
+  trigger,
+  interactive = false,
+  children,
+}: {
+  id: string;
+  trigger: ReactNode;
+  interactive?: boolean;
+  children: ReactNode;
+}) {
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const closing = useRef<number | undefined>(undefined);
@@ -28,6 +40,15 @@ export function Tooltip({ id, trigger, children }: { id: string; trigger: ReactN
     element.style.left = `${Math.max(8, rect.right - element.offsetWidth)}px`;
   }
 
+  /** Close unless focus moves within the button and the tooltip. */
+  function leave(event: FocusEvent) {
+    const next = event.relatedTarget;
+    if (next instanceof Node && (button.current?.contains(next) || tip.current?.contains(next))) {
+      return;
+    }
+    close();
+  }
+
   function close() {
     window.clearTimeout(closing.current);
     // A short delay, so the pointer can move from the button onto the tooltip.
@@ -36,6 +57,23 @@ export function Tooltip({ id, trigger, children }: { id: string; trigger: ReactN
 
   // Hovering the button or the tooltip keeps it open. Plain listeners: the pointer is
   // only one way in; the button's focus covers keyboards and touch.
+  // Focus inside the tooltip (its links): leaving it closes it, Escape returns to the button.
+  useEffect(() => {
+    const element = tip.current;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        element?.hidePopover();
+        button.current?.focus();
+      }
+    };
+    element?.addEventListener("focusout", leave);
+    element?.addEventListener("keydown", escape);
+    return () => {
+      element?.removeEventListener("focusout", leave);
+      element?.removeEventListener("keydown", escape);
+    };
+  });
+
   useEffect(() => {
     const elements = [button.current, tip.current];
     for (const element of elements) {
@@ -57,7 +95,7 @@ export function Tooltip({ id, trigger, children }: { id: string; trigger: ReactN
         type="button"
         aria-describedby={id}
         onFocus={open}
-        onBlur={close}
+        onBlur={(event) => leave(event.nativeEvent)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             tip.current?.hidePopover();
@@ -71,7 +109,7 @@ export function Tooltip({ id, trigger, children }: { id: string; trigger: ReactN
         ref={tip}
         id={id}
         popover="manual"
-        role="tooltip"
+        role={interactive ? undefined : "tooltip"}
         className="fixed m-0 max-w-sm rounded-md border border-rock-200 bg-surface px-3 py-2 text-left text-xs text-rock-800 shadow-lg"
       >
         {children}

@@ -14,7 +14,7 @@ export function windowKey(window: WeatherWindow): string {
   return `${window.from}-${window.split}-${window.to}`;
 }
 
-interface Half {
+export interface Half {
   /** WMO weather code, the most severe of the half (see `severity`). */
   code: number;
   precipitationMm: number;
@@ -28,6 +28,14 @@ export interface PointDay {
   snowDepthCm: number | null;
   /** Snowfall in the 48 hours before the window starts. */
   freshSnowCm: number | null;
+}
+
+/** A point of a tour (access point, summit or pass) with its forecast that day. */
+export interface WeatherPointDay {
+  kind: "access-point" | "summit" | "pass";
+  name: string;
+  elevationM: number | null;
+  day: PointDay;
 }
 
 /**

@@ -11,8 +11,13 @@ import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import { nextDay } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
+import { sql } from "drizzle-orm";
 import type { Db } from "@/server/db/query";
 import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
+import type { WeatherNode } from "@/lib/weather/points";
+import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 
@@ -68,11 +73,47 @@ function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: strin
   return { rows, lastDate: rows.at(-1)?.serviceDate ?? today };
 }
 
+/** A calm winter day with 80 cm of snow: good weather and conditions. */
+const FINE: PointDay = {
+  halves: [
+    { code: 1, precipitationMm: 0, gustKmh: 25, windChillC: -6 },
+    { code: 2, precipitationMm: 0, gustKmh: 30, windChillC: -8 },
+  ],
+  snowDepthCm: 80,
+  freshSnowCm: 5,
+};
+
+/**
+ * The forecast at every weather point for 5 days from `today`. Every day is fine, except
+ * the day after tomorrow: storm at the Oberalp traverse (east of 8.55°, poor weather) and
+ * thin snow at Rügge Tälti's start (west of 7.6°, fair conditions), so the browser tests
+ * can see the rating filters hide tours.
+ */
+function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: WeatherDayRecord[]; lastDate: string } {
+  const window = windowKey(ACTIVITY_PROFILES.skitouring.weather);
+  const days: WeatherDayRecord[] = [];
+  let date = today;
+  for (let i = 0; i < 5; i += 1, date = nextDay(date)) {
+    const data: WeatherDayRecord["data"] = {};
+    for (const node of nodes) {
+      let day = FINE;
+      if (i === 2 && node.lon > 8.55) {
+        day = { ...FINE, halves: [FINE.halves[0], { code: 3, precipitationMm: 0, gustKmh: 78, windChillC: -22 }] };
+      } else if (i === 2 && node.lon < 7.6 && node.lon > 7.4) {
+        day = { ...FINE, snowDepthCm: 20 };
+      }
+      data[String(node.id)] = packPointDay(day);
+    }
+    days.push({ day: date, window, data });
+  }
+  return { days, lastDate: days.at(-1)?.day ?? today };
+}
+
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
 /**
- * Loads the sample tours as of `now`, and travel times for 14 days from `today`
- * (YYYY-MM-DD): the browser tests search the real tomorrow.
+ * Loads the sample tours as of `now`, travel times for 14 days and the forecast for 5 days
+ * from `today` (YYYY-MM-DD): the browser tests search the real tomorrow.
  */
 export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
   await replaceStops(db, STOPS, now);
@@ -86,4 +127,12 @@ export async function seedSample(db: Db, now: Date, today: string): Promise<void
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
+  // The import finds each start's locality in swisstopo's directory; here the Oberalp
+  // traverse's starts get Andermatt's local forecast page.
+  await db.execute(
+    sql`UPDATE nodes SET locality_name = 'Andermatt', forecast_place = 'andermatt/6490', forecast_page_exists = true
+        WHERE kind = 'access-point' AND ST_X(position) > 8.55`,
+  );
+  const weather = sampleWeather(await weatherNodes(db), today);
+  await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
 }

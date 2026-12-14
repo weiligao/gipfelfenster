@@ -20,6 +20,9 @@ export interface TourSearch {
   hideUnknown: boolean;
   /** Most hours in trains and buses, there and back; null for no limit. */
   travelHours: number | null;
+  /** The weather and the conditions at least this good (default "good"); apply on days with a forecast. */
+  minWeather: MinRating;
+  minConditions: MinRating;
   /** The column the list is sorted by, and which way; unknown values always come last. */
   sort: TourSort;
   order: SortOrder;
@@ -27,9 +30,22 @@ export interface TourSearch {
   page: number;
 }
 
-export type TourSort = "type" | "name" | "grade" | "ascent" | "descent" | "highest" | "travel";
-export const SORTS: readonly TourSort[] = ["type", "name", "grade", "ascent", "descent", "highest", "travel"];
+export type TourSort =
+  "type" | "name" | "grade" | "ascent" | "descent" | "highest" | "travel" | "weather" | "conditions";
+export const SORTS: readonly TourSort[] = [
+  "type",
+  "name",
+  "grade",
+  "ascent",
+  "descent",
+  "highest",
+  "travel",
+  "weather",
+  "conditions",
+];
 export type SortOrder = "asc" | "desc";
+export type MinRating = "any" | "fair" | "good";
+export const MIN_RATINGS: readonly MinRating[] = ["any", "fair", "good"];
 export const ROUTE_TYPES: readonly RouteType[] = ["round-trip", "traverse"];
 
 export interface Range {
@@ -148,6 +164,10 @@ function range(params: SearchParams, names: { min: string; max: string }, bounds
   return { min, max };
 }
 
+function minRating(value: string): MinRating {
+  return MIN_RATINGS.find((candidate) => candidate === value) ?? "good";
+}
+
 export function parseTourSearch(params: SearchParams): TourSearch {
   const activity = ACTIVITIES.find((candidate) => candidate === first(params, "activity")) ?? "skitouring";
   const chosen = new Set(all(params, GRADE_PARAM[activity]));
@@ -162,6 +182,8 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     ascentM: range(params, RANGE_PARAMS.ascentM, ASCENT_BOUNDS),
     hideUnknown: first(params, "unknown") !== "show",
     travelHours: upTo(first(params, "travelMax"), TRAVEL_BOUNDS),
+    minWeather: minRating(first(params, "weather")),
+    minConditions: minRating(first(params, "conditions")),
     sort: sort ?? "travel",
     order: first(params, "order") === "desc" ? "desc" : "asc",
     // Past the last page, the results show the last one (filterTours).
@@ -194,6 +216,12 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.travelHours !== null) {
     params.set("travelMax", String(search.travelHours));
+  }
+  if (search.minWeather !== "good") {
+    params.set("weather", search.minWeather);
+  }
+  if (search.minConditions !== "good") {
+    params.set("conditions", search.minConditions);
   }
   if (search.sort !== "travel") {
     params.set("sort", search.sort);
