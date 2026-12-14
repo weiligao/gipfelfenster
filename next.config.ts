@@ -8,7 +8,7 @@ const isProduction = process.env.VERCEL_ENV === "production";
 // 'unsafe-inline' on script-src/style-src is required by the App Router's inline
 // hydration scripts and Tailwind's runtime styles. 'unsafe-eval' is development only.
 // The Vercel preview toolbar needs vercel.live outside production.
-// Map tiles (swisstopo) and other third-party hosts are added with the increment that uses them.
+// Map tiles (swisstopo) and other third-party hosts are added with the feature that uses them.
 // Vercel Analytics and Speed Insights load their script from and send to /_vercel/* on
 // this site, so 'self' covers them.
 const VERCEL_PREVIEW_HOSTS = "https://vercel.live https://vercel.com";
