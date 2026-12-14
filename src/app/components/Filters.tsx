@@ -158,7 +158,6 @@ export function Filters({
   messages,
   today,
   dates,
-  origin,
   withTravel,
 }: {
   search: TourSearch;
@@ -169,7 +168,6 @@ export function Filters({
   today: string;
   /** The dates the date filter offers. */
   dates: readonly string[];
-  origin: string;
   /** Whether the results include travel times. */
   withTravel: boolean;
 }) {
@@ -352,7 +350,7 @@ export function Filters({
             label={text.travel}
             extra={
               <InfoButton id="travel-note" label={text.travelInfo}>
-                {fill(text.travelNote, { origin })}
+                {text.travelNote}
               </InfoButton>
             }
           >

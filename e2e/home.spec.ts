@@ -192,7 +192,7 @@ test("explains the travel time next to its filter", async ({ page }) => {
   const note = page.locator("#travel-note");
   await expect(note).toBeHidden();
   await page.getByRole("button", { name: "Was zählt zur Reisezeit?" }).first().click();
-  await expect(note).toContainText("Kürzeste Hinfahrt mit Ankunft am Start bis 12:00");
+  await expect(note).toContainText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.");
 });
 
 test("says when no tour fits", async ({ page }) => {
