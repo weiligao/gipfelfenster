@@ -1,11 +1,11 @@
 # Architecture
 
-How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCES.md](DATA-SOURCES.md), the increments in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
+How Gipfelfenster works today, including its data sources and their licences. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
 
 ## Principles
 
-- **Durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.** Everything fits the free tiers (Vercel Hobby, Neon, Upstash, GitHub Actions); check the quotas before each increment.
-- **The app measures, the user decides.** No built-in "good" or "bad": every criterion is checked against a limit the user sets.
+- **Durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.** Everything fits the free tiers (Vercel Hobby, Neon, Upstash, GitHub Actions); check the quotas before adding a source or a job.
+- **The app narrows the choice, the user decides.** Ratings are hints that show their reasons; the app never says a tour is safe.
 - **Every displayed value has a source.**
 
 ## Stack
@@ -14,19 +14,17 @@ How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCE
 |---|---|
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
-| Cache, rate limits | Upstash Redis (Vercel Marketplace), `@upstash/ratelimit` |
-| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript) |
-| Schedules on Vercel | Vercel Cron (daily on Hobby): new Camptocamp outings |
-| Map | MapLibre GL JS with swisstopo tiles |
+| Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather (twice a day) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
 ## Code layers
 
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
-- `src/lib/`: pure logic: travel time per tour, criteria, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
-- `src/server/`: `db/` (Drizzle schema and queries), `clients/` (Open-Meteo, SLF, OJP; each with a timeout and a Redis cache), `search.ts` (orchestration), configuration from environment variables.
-- `src/app/`: pages and API routes (`api/search`, `api/connection`, `api/cron/conditions`).
+- `src/lib/`: pure logic: travel time per tour, ratings, activity profiles, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
+- `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration).
+- `src/app/`: pages and the API route `api/tours`.
 - `pipelines/`: jobs that run only in GitHub Actions.
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
@@ -39,29 +37,25 @@ Within `src/lib/` and `src/server/`, code is named by where data comes from and 
 
 ```mermaid
 flowchart LR
-  U[Browser: form, list, map] -->|date, activity, limits| S[/api/search on Vercel/]
-  S --> C[(Postgres: itineraries, legs, weather points)]
-  S --> T[(Postgres: travel_rows for origin and date)]
-  S --> R[(Redis cache)]
-  R -. miss .-> W[Open-Meteo] & A[SLF bulletin]
-  S -->|tours, travel time, criteria, sources, GeoJSON| U
-  U -->|top 10, on demand| O[/api/connection → OJP/]
+  U[Browser: filters, list] -->|search in the URL| P[Home page, rendered on Vercel]
+  U -->|Mehr anzeigen| A[/api/tours/]
+  P & A --> M[Memory and data cache]
+  M -. new version .-> C[(Postgres: tours, travel_rows, weather_days)]
 ```
 
 1. Filters in memory over the cached tours (activity, grade, route type, ascent).
 2. Travel time from the origin's rows (see "Travel time per tour").
-3. Conditions over a fixed daytime window (08–16) at the tour's weather points: the app doesn't estimate when you are where (see "No durations").
-4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
-5. Response: green and amber tours (ranked), plus the count of hidden ones and why.
+3. Weather and snow at the tour's weather points over the activity's window (08–16 for ski and snowshoe tours), rated Gut / Mittel / Schlecht (see "Ratings"). The app doesn't estimate when you are where (see "No durations").
+4. Sorted, then the first 20 rendered.
 
-Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-search.ts`) and the server renders the first page of the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). "Mehr anzeigen" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
+The search lives in the URL (`src/lib/tour-search.ts`), and the server renders the first page of the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). "Mehr anzeigen" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 
 - **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
   1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
   2. **Next's data cache**, shared by all instances and kept across deployments: read only when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 500,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes.
   3. **The database**: read once per Camptocamp import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
-  Filtering, sorting and paging run in memory (`src/lib/tours/filter.ts`), and each tour's travel time comes from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself (every filter combination is its own URL, rendered per request); it comes with `/api/search` (see the roadmap). The browser keeps only the user's filters (`localStorage`), never the tours.
+  Filtering, sorting and paging run in memory (`src/lib/tours/filter.ts`), and each tour's travel time comes from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself: every filter combination is its own URL, rendered per request. The browser keeps only the user's filters (`localStorage`), never the tours.
 - **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`), laid out like UtoTouren's: a "Filter" button with the count of active filters collapses the panel. At most four are always visible, the ones most people change per search: date, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in the same rows (route type, ascent, minimum weather and conditions, show tours with missing values). Filters with a strong default ("Gut" for weather and conditions) count as set only when loosened. A filter's title can carry a short note in a tooltip, with a link to "So rechnet Gipfelfenster". A new filter goes there unless it is used more than one of the four. Tours with a missing value the search filters on are hidden by default. Sorting isn't a filter: from sm up each column head sorts by its column and a second click reverses the order (`aria-sort` on the head); on phones, where the heads are hidden, a column choice and an order button sit above the list (`src/app/components/TourSort.tsx`). Unknown values come last either way; without travel times for the day, the list is sorted by name. Values different from the default show as chips that remove them; defaults stay out of the URL, and parameters the app no longer has are ignored.
 - **Remembered filters:** every filter except the day is kept in the browser's `localStorage` (`src/app/components/useRememberedFilters.ts`) and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
 - **Table:** like UtoTouren's: route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations. On phones each row shows only the title, and the chevron opens the other values; from sm up there is no fold-out, as in UtoTouren. The two journeys the travel time adds up (departure and arrival only: the nightly rows don't keep the changes in between) show in a tooltip on the travel time from sm up, and in the fold-out on phones. Each journey says whether it is the earliest there (latest back) that counts, or how many slower ones arrive earlier (leave later), so the user sees how much room the day has. Without travel times for the chosen day, the list shows without them and says why. "Mehr anzeigen" adds 20 at a time, with no cap.
@@ -75,12 +69,10 @@ flowchart LR
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
   G -->|twice a day| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
   G -->|on main| M[Database migrations]
-  V[Vercel Cron, daily] --> CO[New Camptocamp outings]
   CI --> PG[(Neon Postgres)]
   TT --> PG
   W --> PG
   M --> PG
-  CO --> PG
 ```
 
 ### Camptocamp import
@@ -114,7 +106,7 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 ### Data model
 
 - `nodes`: access point, hut, summit, pass, car park; access points with the nearest stop within 2 km and its distance, and their locality with its MeteoSwiss forecast page (and whether that page exists).
-- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. Geometry comes with the map.
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. No route lines are stored.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg.
 - `itinerary_legs`: day, order, overnight hut.
@@ -122,11 +114,8 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
-- Later: `leg_links` (from merging sources).
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and licence from `source` and the as-of time from the record's fetch time.
-
-When more route sources arrive, they are matched at leg level: summits and huts first, then routes by start distance, line overlap, elevation, name and grade. IDs stay stable, manual decisions persist, and when sources disagree both values are shown.
 
 ### Migrations
 
@@ -140,7 +129,7 @@ When more route sources arrive, they are matched at leg level: summits and huts 
 
 ## External sources
 
-Which source provides what, its access and licence: [DATA-SOURCES.md](DATA-SOURCES.md). When they are contacted:
+What each source provides and its licence: see "Data sources" below. When they are contacted:
 
 | Source | Contacted by | When |
 |---|---|---|
@@ -148,22 +137,14 @@ Which source provides what, its access and licence: [DATA-SOURCES.md](DATA-SOURC
 | GTFS timetable | Travel-time pipeline (GitHub Actions) | Nightly |
 | Open-Meteo (MeteoSwiss forecast) | Weather pipeline (GitHub Actions) | Twice a day |
 | MeteoSwiss local forecast pages | Camptocamp import (GitHub Actions) | One HEAD request per new locality, again after 180 days |
-| SLF bulletin | Planned with increment 4 | |
-| OJP live connections | `api/connection` (Vercel) | On demand for the top 10, cached and rate-limited |
-| Camptocamp outings | `api/cron/conditions` (Vercel Cron) | Daily |
 
 Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymised.
 
 ## API endpoints
 
-Each comes with its increment.
-
-| Endpoint | Access | What it does | Increment |
-|---|---|---|---|
-| `GET /api/tours` | Public | One page of the home page's results, for "Mehr anzeigen"; answered from memory and the data cache, no third-party API | Done (2) |
-| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with travel time, criteria and sources, as JSON | With the map (8) or the MCP endpoint, whichever comes first; until then the page renders on the server |
-| `GET /api/connection` | Public, rate-limited | Live connection for one tour (OJP) | 2 |
-| `GET /api/cron/conditions` | Vercel Cron secret | Fetches new Camptocamp outings | 5 |
+| Endpoint | Access | What it does |
+|---|---|---|
+| `GET /api/tours` | Public | One page of the home page's results, for "Mehr anzeigen"; answered from memory and the data cache, no third-party API |
 
 ## Environment variables
 
@@ -172,7 +153,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis for the cache and rate limits |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for rate limits; not read by the app yet |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions |
 | `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The release GitHub App, whose token release-please uses so the release PR's checks run without approval |
@@ -181,16 +162,13 @@ The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*
 
 ## Source links
 
-Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, licence, and method (stated, parsed, calculated). The UI shows a source link and the age next to each value; credits required by licences come from the same field and are listed in the footer. Links are plain links: nothing is sent to a third party until the user clicks.
+Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, licence, and method (stated, parsed, calculated). Tour titles link their Camptocamp route, and the weather tooltips name the model and its run; the credits the licences require are listed in the Impressum (`src/app/legal/page.tsx`). Links are plain links: nothing is sent to a third party until the user clicks.
 
 | Value | Link |
 |---|---|
 | Route, grade | Camptocamp route |
 | Travel time | Timetable from opentransportdata.swiss (calculated) |
-| Weather | MeteoSwiss local forecast for the nearest place, plus the model used |
-| Avalanche danger | SLF bulletin |
-| Conditions | Camptocamp outing |
-| Position | map.geo.admin.ch |
+| Weather, snow | MeteoSwiss local forecast for the start's locality, plus the model and its run |
 
 ## Travel times
 
@@ -205,7 +183,7 @@ Computed every night in GitHub Actions for the next 14 dates, from each origin t
 
 ### Scaling to many origins
 
-One scan covers one origin and every trailhead at once, for every departure time. So the cost grows with the number of origins, not with destinations or combinations: about 6 minutes of GitHub Actions and 7 MB of storage per origin for 14 days (twice that while the previous night is kept). Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs (ROADMAP.md, increment 6):
+One scan covers one origin and every trailhead at once, for every departure time. So the cost grows with the number of origins, not with destinations or combinations: about 6 minutes of GitHub Actions and 7 MB of storage per origin for 14 days (twice that while the previous night is kept). Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs (ROADMAP.md, "Your own home station"):
 
 - **Two segments, not chains:** a hub's stored profile already contains every change after the hub (Zürich HB → Bern → Meiringen is one stored journey). A user's way there is home → hub (live, OJP, cached) plus hub → trailhead (stored); the way back is trailhead → hub (stored) plus hub → home (OJP).
 - **Joining at the hub:** the first stored journey that leaves the hub after the arrival plus the change time. That is exact whenever the best route passes the hub.
@@ -221,18 +199,18 @@ One scan covers one origin and every trailhead at once, for every departure time
 - **Sunset** (`src/lib/sun.ts`) is calculated from the date and the end's access point with NOAA's solar equations, to about a minute, not fetched: it covers every day the travel times do.
 - **A tour fits the day** when both exist. The page shows those two journeys, so the user can judge whether the tour fits between them.
 
-## Decisions for later increments
+## Decisions for what comes next
 
-Recorded now, so that the next increments don't need a refactor:
+Recorded now, so that the work in the roadmap doesn't need a refactor:
 
-- **Conditions are computed ahead, like travel times** (increments 3–5): a GitHub Action computes weather, avalanche and snow values for every tour a few times a day and stores them per tour and day. The page reads them like the travel rows, from memory and the data cache, and never calls Open-Meteo, SLF or MeteoSwiss per search. The few live calls left (the OJP check, later) stay cache-first and rate-limited.
-- **Own IDs, legs from several sources** (schema in increment 7): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field, an order of precedence says which source wins, and where sources disagree both values are shown.
-- **Activity profiles** (`src/lib/activities.ts`, started with the travel bounds; filled further with weather limits in increment 3 and hiking in increment 7): one profile per activity holds what differs between activities: travel bounds, grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
+- **Conditions are computed ahead, like travel times and the weather:** a GitHub Action computes weather, avalanche and snow values for every tour a few times a day and stores them per tour and day. The page reads them like the travel rows, from memory and the data cache, and never calls Open-Meteo, SLF or MeteoSwiss per search. The few live calls left (the OJP check, later) stay cache-first and rate-limited.
+- **Own IDs, legs from several sources** (schema with the second route source): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field, an order of precedence says which source wins, and where sources disagree both values are shown.
+- **Activity profiles** (`src/lib/activities.ts`, with the travel bounds and the weather and snow limits; hiking adds its own): one profile per activity holds what differs between activities: travel bounds, grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
 - **Licence and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licences (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
 
 ## No durations
 
-The app doesn't estimate how long a tour takes. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner. It narrows the choice; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` (see DATA-SOURCES.md) isn't shown either, for the same reason. The import no longer writes `legs.duration_min`; the column is dropped in a later migration.
+The app doesn't estimate how long a tour takes. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner. It narrows the choice; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` (see "Data sources") isn't shown either, for the same reason. The import no longer writes `legs.duration_min`; the column is dropped in a later migration.
 
 ## Grades
 
@@ -251,37 +229,50 @@ Camptocamp doesn't link routes to stops, so the start and end come from the rout
 - A traverse with a single access point (the other end is a hut or unknown), a route without an access point (it usually starts at a hut) and a multi-day route aren't day tours: the import leaves them out and counts them by reason. Their raw records stay in `source_records` for hut tours later.
 - The travel-time filter uses the whole journey: home to the start stop plus the end stop back home.
 
-## Go/no-go criteria
+## Ratings
 
-What exists now is a lean version of this: two ratings per tour and day, each Gut / Mittel / Schlecht, from the forecast at the tour's access points, summits and passes over the activity's window (thresholds in `src/lib/activities.ts`, explained on the page "So rechnet Gipfelfenster", `src/app/berechnungen/page.tsx`):
+Two ratings per tour and day, each Gut / Mittel / Schlecht, from the forecast at the tour's access points, summits and passes over the activity's window (thresholds in `src/lib/activities.ts`, explained on the page "So rechnet Gipfelfenster", `src/app/berechnungen/page.tsx`):
 
 - **Wetter** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
 - **Verhältnisse** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. The avalanche danger will be a second cause here.
 - Each has a filter, named "Wetter" and "Verhältnisse" (beliebig, Mittel, Gut: at least this good, as the title's tooltip says), "Gut" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without colour; a tooltip (the details on phones) gives the reasons, the values per half day, the source and links to MeteoSwiss's local forecast and the explanation page. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a grey icon's tooltip says why.
 
-The criteria below are the fuller plan.
+## Data sources
 
-Each criterion (in `src/lib/criteria.ts`) applies to certain activities, measures the worst value over the daytime window (08–16) at the tour's weather points (as a `Sourced` value), and compares it with the user's limit:
+Checked in December 2026. Check terms, limits and endpoints again before relying on a source for something new.
 
-- **Red:** limit exceeded. The tour is hidden; the page shows how many were hidden and why ("8 hidden: wind (5), precipitation (3)"), with a "show anyway" switch.
-- **Amber:** within 20 % of the limit, or the forecast is uncertain (more than 5 days ahead: never red). Shown with a warning.
-- **Green:** ranked by the margin to the limits.
+| Data | Source | Access | Licence / credit |
+|---|---|---|---|
+| Routes, grades, access points, summits, passes | [Camptocamp](https://www.camptocamp.org) API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 |
+| Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Free, no key (dataset permalink) | Credit opentransportdata.swiss |
+| Weather and snow depth | [Open-Meteo](https://open-meteo.com) with MeteoSwiss ICON-CH1/CH2 | Free for non-commercial use, 10,000 points a day | CC BY 4.0, credit MeteoSwiss and Open-Meteo |
+| Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Free open government data | Credit swisstopo |
+| Local forecast pages | MeteoSwiss (linked, not read) | Linking | Credit MeteoSwiss |
 
-Limits are filters like the others (see "Request flow"): set behind "Erweiterte Filter" unless used more than one of the four always visible, kept in the URL and remembered in `localStorage`.
+All are credited in the Impressum. Sources planned for later are listed in [ROADMAP.md](ROADMAP.md).
 
-| Criterion | Default ski / snowshoe | Default hiking (summer) |
-|---|---|---|
-| Avalanche danger at the route's elevation and aspect | max 2 | n/a |
-| Rain during the tour (falling snow counts as visibility) | max 0.5 mm/h | max 0.5 mm/h |
-| Thunderstorm risk | none | none |
-| Gusts at the highest point | max 60 km/h | max 50 km/h |
-| Wind chill at the highest point | min −20 °C | min −5 °C |
-| Summit visibility | off (optional) | off |
-| Fresh snow over 72 h | off (optional minimum or maximum) | max 10 cm on the route |
-| Overnight refreeze (spring ski tours) | off (optional) | n/a |
-| Minimum snow depth at the lowest point | ski 40 cm, snowshoe 25 cm | n/a |
-| Carrying skis or snowshoes | up to 200 m of elevation above the start | n/a |
+### Camptocamp
 
-Snow depth: the snow is usually thinnest at the lowest point and on south-facing slopes, so it is checked at the start and at each weather point on the ascent. "Skis on from" is the lowest point with enough snow; if that is higher than the carrying limit, the tour is red, otherwise amber ("carry skis approx. 150 m"). Model snow depth comes first (increment 3); measured values from the nearest station at a similar elevation are added in increment 5, and when model and measurement disagree, the lower value counts and the result is amber.
+API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
 
-The tour details show the hourly values over the day, so every decision can be traced.
+- Routes in Switzerland (December 2026; one route can have several activities): ski tours 5,048, hiking 2,462, mountain climbing 856, high tours (`snow_ice_mixed`) 792, snowshoe 541, via ferrata 63.
+- No duration in hours. `durations` is the list of possible lengths in days (`"1"` … `"10"`, `"10+"`); a route without `"1"` (and a non-empty list) is a multi-day tour.
+- `calculated_duration` is **in days**, computed by Camptocamp when a route is saved, and only on routes saved since the feature was added (14 of 75 sampled). Gipfelfenster doesn't use it (see "No durations").
+- Geometries are GeoJSON strings in Web Mercator (EPSG:3857), converted to WGS84 on import.
+- `route_types`: `return_same_way`, `loop`, `loop_hut`, `traverse`, `raid`, `expedition` (several possible).
+- In a sample of 75 Swiss ski and snowshoe routes: 64 have an access waypoint, 72 have `height_diff_up`. Ski tours: 88 % have `labande_global_rating`; snowshoe tours: 94 % have `snowshoe_rating` (see "Grades").
+- `public_transportation_rating` is "unknown service" on every route sampled, so the stop is derived from the access point.
+- Outings (`/outings?r=<route_id>`) are CC BY-NC-ND and contain author names: the import drops them.
+
+### Public transport (opentransportdata.swiss)
+
+The official open data platform for Swiss public transport, run by SBB (SKI+ team) for the Federal Office of Transport. It covers all operators, including PostBus and the cable cars in the official timetable.
+
+- The GTFS feed is published per timetable year (`timetable-<year>-gtfs2020`) and updated during the year; next year's appears in autumn. The December 2026 feed: `stop_times.txt` 1.6 GB, `trips.txt` 170 MB, `transfers.txt` (minimum change times between stops) 150 MB, `frequencies.txt` for a few lifts and shuttles.
+- SBB's own APIs are business offers with a contract and are not needed; transport.opendata.ch is an unofficial community API, not a basis.
+
+### Weather (Open-Meteo, MeteoSwiss models)
+
+`models=meteoswiss_icon_seamless`: ICON-CH1 (about 1 km grid) for about the next 1.5 days, then ICON-CH2 (about 2 km) up to about day 5, hourly. No global model yet, so there is no forecast after about day 5. The free tier allows 600 points a minute, 5,000 an hour and 10,000 a day, for non-commercial use; the pipeline stays under half of that per run (see "Weather (pipeline)"). Temperature is corrected to each point's elevation.
+
+The weather details link MeteoSwiss's local forecast for the tour's start: `meteoschweiz.admin.ch/lokalprognose/<locality>/<postcode>.html` (`meteoswiss.admin.ch/local-forecasts/…` in English). The locality is the nearest one in swisstopo's directory (downloaded by the Camptocamp import from data.geo.admin.ch); the import checks that the page exists, since MeteoSwiss spells a few localities its own way.

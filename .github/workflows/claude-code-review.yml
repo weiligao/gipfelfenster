@@ -42,7 +42,7 @@ jobs:
 
             Review this pull request. The PR branch is checked out in the working
             directory. Read AGENTS.md first: it holds the project's rules. The
-            design is in docs/ARCHITECTURE.md, the increments and their acceptance
+            design is in docs/ARCHITECTURE.md, open work and its acceptance
             criteria in docs/ROADMAP.md.
 
             Look for real problems only: bugs, missed edge cases, security issues,

@@ -79,9 +79,9 @@ Before opening a PR, run at least `npm run lint`, `npm run typecheck` and `npm t
 
 ## Pull request process
 
-1. **Open or find an issue** for the change, or name the increment in [docs/ROADMAP.md](docs/ROADMAP.md) it belongs to.
+1. **Open or find an issue** for the change, or name the item in [docs/ROADMAP.md](docs/ROADMAP.md) it belongs to.
 2. Create a branch (from the issue with "Create a branch", or `git switch -c <type>/<short-title>`). Fork the repo if you don't have write access.
-3. Keep PRs focused. **One logical change or one increment per PR**, not unrelated fixes mixed together.
+3. Keep PRs focused. **One logical change per PR**, not unrelated fixes mixed together.
 4. **Update tests** for any logic changes in `src/lib/` and `src/server/`.
 5. Describe in the PR how its acceptance was checked.
 6. A maintainer will review your PR. Please respond to feedback promptly or let us know if you need more time. To update a PR branch with `main`, merge rather than rebase, and don't force-push shared branches.

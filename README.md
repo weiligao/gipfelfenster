@@ -8,32 +8,36 @@
   <a href="https://github.com/weiligao/gipfelfenster/releases/latest"><img src="https://img.shields.io/github/v/release/weiligao/gipfelfenster?label=Release" alt="Latest release"></a>
 </p>
 
-**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, the avalanche danger and wind you accept: Gipfelfenster finds the Swiss mountain tours that fit your day, with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app) from the first release on.
+**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss ski and snowshoe tours that fit your day, with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
 
-Gipfelfenster makes suggestions, not safety assessments. Always check the avalanche bulletin, weather and conditions yourself.
+The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.
 
 ## Features
 
-In development: ski and snowshoe tours filtered by difficulty, elevation gain and travel time by public transport from Zürich HB.
-
 ### Your constraints
 
-- Date and activity: ski or snowshoe tours now; hiking, high tours, via ferratas and climbing later
-- Difficulty on the SAC scales, round trip or traverse, and elevation gain, including or excluding tours with missing values
-- Maximum travel time by public transport from Zürich HB (your own home station later), there and back
-- Your own limits for avalanche danger, wind, precipitation and snow
+- Date, up to 14 days ahead, and activity: ski or snowshoe tours
+- Difficulty on the SAC scales, round trip or traverse, and elevation gain, with or without tours that miss a value
+- Maximum travel time by public transport from Zürich HB, there and back
+- Minimum weather and conditions rating: Gut by default, Mittel or any
 
 ### What you get
 
-- The tours that fit the day, ranked by the margin they leave to your limits; the ones that don't, counted with the reason
-- Travel time there and back per tour, with the shortest journey there and back; how long the tour takes is yours to judge
-- Weather at elevation over the day, avalanche danger at the route's elevation and aspect, and recent conditions
-- A swisstopo map, with the list as its accessible equivalent
+- The tours that fit, sortable by every column, 20 at a time
+- Travel time per tour with the shortest journey there and back, and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
+- Wetter (thunderstorm, precipitation, gusts, cold and fog) and Verhältnisse (snow depth) rated Gut, Mittel or Schlecht from the MeteoSwiss forecast at the start, the passes and the summit, up to about 5 days ahead, with the values and a link to MeteoSwiss's local forecast
+- A page that explains how the travel time and the ratings are calculated
 
-### Sources
+What comes next is in the [roadmap](docs/ROADMAP.md).
 
-- Every value links to its source, with its age, and calculated values say so
-- Grades on the SAC ski and snowshoe scales, with the original grade kept
+## Data sources
+
+- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0
+- **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
+- **Weather and snow depth:** MeteoSwiss models ICON-CH1 and ICON-CH2 via [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
+
+Details, access and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#data-sources).
 
 ## Development
 
@@ -41,7 +45,7 @@ Requires Node.js 26 (see `.nvmrc`).
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+npm run dev:sample   # http://localhost:3000, with sample tours
 ```
 
 Everything else a developer needs (environment, all npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -50,14 +54,10 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, request flow, background jobs, data storage, external sources, API endpoints, environment variables, and how durations, grades and go/no-go criteria work
-- [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md): data sources, access and licences
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, request flow, background jobs, data storage, data sources, ratings, travel times and grades
+- [docs/ROADMAP.md](docs/ROADMAP.md): what is done, what comes next, and the sources it needs
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
 - [AGENTS.md](AGENTS.md): guidance for coding agents
-
-## Data and credits
-
-Tour data © [Camptocamp.org](https://www.camptocamp.org) contributors (CC BY-SA). Timetable data from [opentransportdata.swiss](https://opentransportdata.swiss). Weather: MeteoSwiss models via [Open-Meteo](https://open-meteo.com). Avalanche bulletin and snow data: [WSL Institute for Snow and Avalanche Research SLF](https://www.slf.ch). Maps © [swisstopo](https://www.swisstopo.admin.ch). Details in [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md).
 
 ## License
 
