@@ -15,7 +15,7 @@ How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCE
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache, rate limits | Upstash Redis (Vercel Marketplace), `@upstash/ratelimit` |
-| Heavy jobs | GitHub Actions: catalogue import (weekly), travel times (nightly, connection scan in TypeScript) |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript) |
 | Schedules on Vercel | Vercel Cron (daily on Hobby): new Camptocamp outings |
 | Map | MapLibre GL JS with swisstopo tiles |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
@@ -25,9 +25,15 @@ How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCE
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: travel time per tour, criteria, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
-- `src/server/`: `db/` (Drizzle schema and queries), `clients/` (Open-Meteo, SLF, OJP, Camptocamp; each with a timeout and a Redis cache), `search.ts` (orchestration), configuration from environment variables.
+- `src/server/`: `db/` (Drizzle schema and queries), `clients/` (Open-Meteo, SLF, OJP; each with a timeout and a Redis cache), `search.ts` (orchestration), configuration from environment variables.
 - `src/app/`: pages and API routes (`api/search`, `api/connection`, `api/cron/conditions`).
 - `pipelines/`: jobs that run only in GitHub Actions.
+
+Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
+
+- **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, and writes `source_records` and legs like Camptocamp does.
+- **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
+- **`travel/`:** travel times, from the GTFS timetable.
 
 ## Request flow
 
@@ -42,7 +48,7 @@ flowchart LR
   U -->|top 10, on demand| O[/api/connection → OJP/]
 ```
 
-1. Filters in memory over the cached catalogue (activity, grade, route type, ascent).
+1. Filters in memory over the cached tours (activity, grade, route type, ascent).
 2. Travel time from the origin's rows (see "Travel time per tour").
 3. Conditions over a fixed daytime window (08–16) at the tour's weather points: the app doesn't estimate when you are where (see "No durations").
 4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
@@ -52,10 +58,10 @@ Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-
 
 - **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
   1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
-  2. **Next's data cache**, shared by all instances and kept across deployments: read only when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 500,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/catalogue/tour-pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes.
-  3. **The database**: read once per catalogue import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
+  2. **Next's data cache**, shared by all instances and kept across deployments: read only when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 500,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes.
+  3. **The database**: read once per Camptocamp import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
-  Filtering, sorting and paging run in memory (`src/lib/catalogue/tour-filter.ts`), and each tour's travel time comes from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself (every filter combination is its own URL, rendered per request); it comes with `/api/search` (see the roadmap). The browser keeps only the user's filters (`localStorage`), never the catalogue.
+  Filtering, sorting and paging run in memory (`src/lib/tours/filter.ts`), and each tour's travel time comes from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself (every filter combination is its own URL, rendered per request); it comes with `/api/search` (see the roadmap). The browser keeps only the user's filters (`localStorage`), never the catalogue.
 - **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`), laid out like UtoTouren's: a "Filter" button with the count of active filters collapses the panel. At most four are always visible, the ones most people change per search: date, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in the same rows (route type, ascent, show tours with missing values). A new filter goes there unless it is used more than one of the four. Tours with a missing value the search filters on are hidden by default. The sort order (travel time, name, ascent) is its own control above the table. Values different from the default show as chips that remove them; defaults stay out of the URL, and parameters the app no longer has are ignored.
 - **Remembered filters:** every filter except the day is kept in the browser's `localStorage` (`src/app/components/useRememberedFilters.ts`) and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
 - **Table:** like UtoTouren's: route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time. No stops and no durations. Later conditions get one column each only if they fit; otherwise they go into the details. On phones each row shows only the title, and the chevron opens the other values; from sm up there is no fold-out, as in UtoTouren. The two journeys the travel time adds up (departure and arrival only: the nightly rows don't keep the changes in between) show in a tooltip on the travel time from sm up, and in the fold-out on phones. Without travel times for the chosen day, the list shows without them and says why. "Mehr anzeigen" adds 20 at a time, with no cap.
@@ -65,7 +71,7 @@ Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-
 
 ```mermaid
 flowchart LR
-  G[GitHub Actions] -->|weekly| CI[Catalogue import: Camptocamp, GTFS stops]
+  G[GitHub Actions] -->|weekly| CI[Camptocamp import: routes, GTFS stops]
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
   G -->|on main| M[Database migrations]
   V[Vercel Cron, daily] --> CO[New Camptocamp outings]
@@ -75,15 +81,15 @@ flowchart LR
   CO --> PG
 ```
 
-### Catalogue import
+### Camptocamp import
 
-Weekly and on demand (`.github/workflows/catalogue-import.yml`, code in `pipelines/catalogue-import` and `src/server/catalogue/`):
+Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipelines/import-camptocamp` and `src/server/sources/camptocamp/`):
 
 1. Stops: the stations in the Swiss GTFS `stops.txt` replace `stops`. A stop's ID is its DiDok number, the same number the travel times use.
 2. Routes: page through Camptocamp's list of Swiss ski and snowshoe routes, which carries each document's `version`. Fetch the full record only for routes that are new or have a higher version than in `source_records`; mark routes that left the list as withdrawn. No watermark is kept: a failed run is caught up by the next one. Camptocamp's change feed isn't used (worldwide, all document types, includes user names).
 3. Editing an access waypoint probably doesn't change the route's version, so the first scheduled run of each month (and a manual run with `full`) fetches every route again. Requests go one at a time, one per second, with a user agent naming the project. Timeouts, 429 and server errors are retried after the wait `Retry-After` asks for (up to ten minutes), otherwise after 30 s and then 2 min; a run stops after 20 failures in a row.
 4. Before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked). `source_records` keeps the route's own facts and its waypoints.
-5. All active records are mapped (`src/lib/catalogue/camptocamp.ts`), access points get their nearest stop within 2 km (PostGIS), and the run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta` records when the catalogue was last imported.
+5. All active records are mapped (`src/lib/sources/camptocamp/route.ts`), access points get their nearest stop within 2 km (PostGIS), and the run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
 
 ### Travel times (pipeline)
 
@@ -123,7 +129,7 @@ Which source provides what, its access and licence: [DATA-SOURCES.md](DATA-SOURC
 
 | Source | Contacted by | When |
 |---|---|---|
-| Camptocamp routes, GTFS stops | Catalogue import (GitHub Actions) | Weekly and on demand |
+| Camptocamp routes, GTFS stops | Camptocamp import (GitHub Actions) | Weekly and on demand |
 | GTFS timetable | Travel-time pipeline (GitHub Actions) | Nightly |
 | Open-Meteo, SLF bulletin | `api/search` (Vercel) | On a cache miss, cached per grid cell or until the next bulletin |
 | OJP live connections | `api/connection` (Vercel) | On demand for the top 10, cached and rate-limited |
@@ -197,6 +203,15 @@ One scan covers one origin and every trailhead at once, for every departure time
 - **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go. The way back counts from 14:00: a way back around noon is one hardly anybody takes after a tour, and when it is faster than the afternoon ones it would make the travel time too short.
 - **A tour fits the day** when both exist. The page shows those two journeys, so the user can judge whether the tour fits between them.
 
+## Decisions for later increments
+
+Recorded now, so that the next increments don't need a refactor:
+
+- **Conditions are computed ahead, like travel times** (increments 3–5): a GitHub Action computes weather, avalanche and snow values for every tour a few times a day and stores them per tour and day. The page reads them like the travel rows, from memory and the data cache, and never calls Open-Meteo, SLF or MeteoSwiss per search. The few live calls left (the OJP check, later) stay cache-first and rate-limited.
+- **Own IDs, legs from several sources** (schema in increment 7): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field, an order of precedence says which source wins, and where sources disagree both values are shown.
+- **Activity profiles** (with hiking, increment 7): one profile per activity in `src/lib/` holds what differs between activities: grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
+- **Licence and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licences (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
+
 ## No durations
 
 The app doesn't estimate how long a tour takes. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner. It narrows the choice; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` (see DATA-SOURCES.md) isn't shown either, for the same reason. The import no longer writes `legs.duration_min`; the column is dropped in a later migration.
@@ -211,7 +226,7 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 
 ## Start and end
 
-Camptocamp doesn't link routes to stops, so the start and end come from the route's access waypoints (`src/lib/catalogue/camptocamp.ts`):
+Camptocamp doesn't link routes to stops, so the start and end come from the route's access waypoints (`src/lib/sources/camptocamp/route.ts`):
 
 - **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point, so the end stop is the start stop.
 - **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so both directions are tried and the shorter travel time counts.

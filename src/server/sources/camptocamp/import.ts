@@ -1,15 +1,16 @@
 import "server-only";
-import { mapRoute } from "@/lib/catalogue/camptocamp";
-import type { Coverage } from "@/lib/catalogue/day-tours";
-import { parseStops } from "@/lib/catalogue/gtfs-stops";
-import { planFetch } from "@/lib/catalogue/plan";
-import { trimRoute } from "@/lib/catalogue/trim";
-import type { CamptocampClient } from "./camptocamp-client";
-import { activeRoutes, replaceStops, routeVersions, saveRoute, setMeta, withdrawRoutes, writeDayTours } from "./store";
+import { mapRoute } from "@/lib/sources/camptocamp/route";
+import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
+import { parseStops } from "@/lib/sources/gtfs/stops";
+import { planFetch } from "@/lib/sources/camptocamp/plan";
+import { trimRoute } from "@/lib/sources/camptocamp/trim";
+import type { CamptocampClient } from "./client";
+import { setMeta } from "@/server/db/meta";
+import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
 import type { Db } from "@/server/db/query";
 
 /**
- * The catalogue import (see docs/ARCHITECTURE.md, "Catalogue import"): stops from the GTFS
+ * The Camptocamp import (see docs/ARCHITECTURE.md, "Camptocamp import"): stops from the GTFS
  * feed, new and changed Camptocamp routes, then the day tours rebuilt from all stored routes.
  */
 
@@ -39,7 +40,7 @@ export interface ImportResult {
   coverage: Coverage;
 }
 
-export async function runCatalogueImport({
+export async function runCamptocampImport({
   db,
   client,
   stopsCsv,
@@ -107,6 +108,6 @@ export async function runCatalogueImport({
     withdrawn: plan.withdraw.length + gone.length,
     coverage,
   };
-  await setMeta(db, "catalogue", result, startedAt);
+  await setMeta(db, "tours", result, startedAt);
   return result;
 }

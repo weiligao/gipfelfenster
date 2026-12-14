@@ -44,10 +44,10 @@ git clone https://github.com/weiligao/gipfelfenster.git
 cd gipfelfenster
 nvm use              # or any version manager that reads .nvmrc
 npm install
-npm run dev:sample   # http://localhost:3000, on the sample catalogue
+npm run dev:sample   # http://localhost:3000, on the sample tours
 ```
 
-No local configuration is needed. `npm run dev:sample` runs the dev server on an in-memory database with the sample catalogue (the one the browser tests use); its data is gone when it stops. Tests mock the database, Redis and `fetch`. To try a change with real data, open a PR: its preview deployment runs on its own copy of the production database. Plain `npm run dev` needs a `DATABASE_URL`; the variables are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
+No local configuration is needed. `npm run dev:sample` runs the dev server on an in-memory database with the sample tours (the ones the browser tests use); its data is gone when it stops. Tests mock the database, Redis and `fetch`. To try a change with real data, open a PR: its preview deployment runs on its own copy of the production database. Plain `npm run dev` needs a `DATABASE_URL`; the variables are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
 
 `npm install` also installs git hooks ([lefthook](https://lefthook.dev), configured in `lefthook.yml`): lint, format, type check, architecture rules and the docs checks on commit, tests on push. Skip them once with `--no-verify`, or turn them off on your machine with `LEFTHOOK=0`.
 
@@ -130,9 +130,9 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 - Add a test for every new function or non-trivial logic change; when fixing a bug, add a test that fails without the fix.
 - Tests must be deterministic: fake timers for dates, mocks for the database, Redis and `fetch`.
 - Code that writes to Postgres is tested against [PGlite](https://pglite.dev) with PostGIS, in memory, with the real migrations.
-- Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymised fixtures, like the Camptocamp routes in `src/lib/catalogue/fixtures/`.
+- Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymised fixtures, like the Camptocamp routes in `src/lib/sources/camptocamp/fixtures/`.
 - Browser tests (Playwright) live in `e2e/` and run with `npm run test:e2e`. They cover desktop and phone widths and check every page with axe (WCAG 2.2 AA).
-- The browser tests and `npm run dev` need a Postgres with PostGIS on your machine, filled with the sample catalogue (`src/server/catalogue/sample.ts`):
+- The browser tests and `npm run dev` need a Postgres with PostGIS on your machine, filled with the sample tours (`src/server/tours/sample.ts`):
 
   ```sh
   docker run -d --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5

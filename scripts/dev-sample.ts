@@ -1,6 +1,6 @@
 /**
- * `npm run dev:sample`: the dev server on an in-memory database with the sample catalogue
- * (`src/server/catalogue/sample.ts`), the same one the browser tests use. Nothing to set up,
+ * `npm run dev:sample`: the dev server on an in-memory database with the sample tours
+ * (`src/server/tours/sample.ts`), the same one the browser tests use. Nothing to set up,
  * no secrets; the data is gone when it stops. For real data, use a PR's preview deployment.
  */
 import { spawn } from "node:child_process";
@@ -11,7 +11,7 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { swissDate } from "@/lib/tour-search";
-import { seedSample } from "@/server/catalogue/sample";
+import { seedSample } from "@/server/tours/sample";
 import * as schema from "@/server/db/schema";
 
 const PORT = 54329;
@@ -25,7 +25,7 @@ async function main() {
 
   const server = new PGLiteSocketServer({ db: client, port: PORT, host: "127.0.0.1", maxConnections: 20 });
   await server.start();
-  process.stdout.write(`Sample catalogue on 127.0.0.1:${PORT}.\n`);
+  process.stdout.write(`Sample tours on 127.0.0.1:${PORT}.\n`);
 
   // The react-server condition is only for this script (server-only imports); Next sets its own.
   const { NODE_OPTIONS: _, ...env } = process.env;

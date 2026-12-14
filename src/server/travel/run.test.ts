@@ -8,10 +8,10 @@ import { asc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mapRoute } from "@/lib/catalogue/camptocamp";
-import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
+import { mapRoute } from "@/lib/sources/camptocamp/route";
+import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import { decodeTravelRow } from "@/lib/travel/rows";
-import { replaceStops, writeDayTours } from "@/server/catalogue/store";
+import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { loadFeed } from "./feed";
@@ -112,7 +112,7 @@ beforeAll(async () => {
   const pglite = drizzle(client, { schema });
   await migrate(pglite, { migrationsFolder: "drizzle" });
   db = pglite;
-  // The catalogue: the Oberalppass–Andermatt traverse, with its two stops.
+  // The tours: the Oberalppass–Andermatt traverse, with its two stops.
   const now = new Date("2027-01-10T03:00:00Z");
   await replaceStops(
     db,

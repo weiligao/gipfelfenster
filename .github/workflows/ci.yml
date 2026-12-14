@@ -51,10 +51,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Catalogue import starts
+      - name: Camptocamp import starts
         # Loads the import's entry point the way the weekly job does and stops at its usage
         # message, before any request: catches module-format errors that type checks miss.
-        run: npm run import:catalogue 2>&1 | grep -q "Usage:"
+        run: npm run import:camptocamp 2>&1 | grep -q "Usage:"
 
       - name: Architecture rules
         run: npm run lint:architecture
@@ -216,7 +216,7 @@ jobs:
 
   e2e:
     # Browser tests (Playwright) against a production build, without credentials, on a
-    # local PostGIS with the sample catalogue; see playwright.config.ts.
+    # local PostGIS with the sample tours; see playwright.config.ts.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -248,7 +248,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Load the sample catalogue
+      - name: Load the sample tours
         run: npm run e2e:db
 
       - name: Browser tests

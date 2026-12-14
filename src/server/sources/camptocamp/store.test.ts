@@ -5,16 +5,17 @@ import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mapRoute } from "@/lib/catalogue/camptocamp";
-import route1190193 from "@/lib/catalogue/fixtures/route-1190193.json";
-import route1288231 from "@/lib/catalogue/fixtures/route-1288231.json";
-import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
-import route1717732 from "@/lib/catalogue/fixtures/route-1717732.json";
-import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
-import type { Stop } from "@/lib/catalogue/gtfs-stops";
+import { mapRoute } from "@/lib/sources/camptocamp/route";
+import route1190193 from "@/lib/sources/camptocamp/fixtures/route-1190193.json";
+import route1288231 from "@/lib/sources/camptocamp/fixtures/route-1288231.json";
+import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
+import route1717732 from "@/lib/sources/camptocamp/fixtures/route-1717732.json";
+import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
+import type { Stop } from "@/lib/sources/gtfs/stops";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
-import { activeRoutes, replaceStops, routeVersions, saveRoute, setMeta, withdrawRoutes, writeDayTours } from "./store";
+import { setMeta } from "@/server/db/meta";
+import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
 
 // An in-memory Postgres with PostGIS (PGlite), migrated with the committed migrations.
 let client: PGlite;
@@ -54,7 +55,7 @@ async function legRows() {
     .orderBy(asc(schema.legs.externalId), asc(schema.legs.activity));
 }
 
-describe("catalogue store", () => {
+describe("Camptocamp store", () => {
   it("replaces the stops", async () => {
     await replaceStops(db, [...STOPS, { id: "8509999", name: "Gone", lon: 8, lat: 47 }], T1);
     await replaceStops(db, STOPS, T2);
@@ -160,9 +161,9 @@ describe("catalogue store", () => {
   });
 
   it("sets meta values", async () => {
-    await setMeta(db, "catalogue", { routes: 1 }, T1);
-    await setMeta(db, "catalogue", { routes: 2 }, T2);
-    expect(await db.select().from(schema.meta)).toEqual([{ key: "catalogue", value: { routes: 2 }, updatedAt: T2 }]);
+    await setMeta(db, "tours", { routes: 1 }, T1);
+    await setMeta(db, "tours", { routes: 2 }, T2);
+    expect(await db.select().from(schema.meta)).toEqual([{ key: "tours", value: { routes: 2 }, updatedAt: T2 }]);
   });
   it("stores values Camptocamp leaves out as null", async () => {
     await replaceStops(db, STOPS, T3);

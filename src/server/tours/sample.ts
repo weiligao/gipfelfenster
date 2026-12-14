@@ -1,22 +1,23 @@
 import "server-only";
-import { mapRoute } from "@/lib/catalogue/camptocamp";
-import route1190193 from "@/lib/catalogue/fixtures/route-1190193.json";
-import route1288231 from "@/lib/catalogue/fixtures/route-1288231.json";
-import route1489451 from "@/lib/catalogue/fixtures/route-1489451.json";
-import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
-import route1968037 from "@/lib/catalogue/fixtures/route-1968037.json";
-import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
-import type { Stop } from "@/lib/catalogue/gtfs-stops";
-import { trimRoute } from "@/lib/catalogue/trim";
+import { mapRoute } from "@/lib/sources/camptocamp/route";
+import route1190193 from "@/lib/sources/camptocamp/fixtures/route-1190193.json";
+import route1288231 from "@/lib/sources/camptocamp/fixtures/route-1288231.json";
+import route1489451 from "@/lib/sources/camptocamp/fixtures/route-1489451.json";
+import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
+import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
+import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
+import type { Stop } from "@/lib/sources/gtfs/stops";
+import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import { nextDay } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import type { Db } from "@/server/db/query";
 import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
-import { replaceStops, saveRoute, setMeta, writeDayTours } from "./store";
+import { setMeta } from "@/server/db/meta";
+import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 
 /**
- * A small catalogue from the test fixtures, for the query tests and the browser tests
+ * A few tours from the test fixtures, for the query tests and the browser tests
  * (`e2e/seed.ts`). The stops are made up: real names, invented IDs, placed a few hundred
  * metres from the fixtures' access points (one is too far away, so its route drops out).
  */
@@ -70,7 +71,7 @@ function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: strin
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
 /**
- * Loads the sample catalogue as of `now`, and travel times for 14 days from `today`
+ * Loads the sample tours as of `now`, and travel times for 14 days from `today`
  * (YYYY-MM-DD): the browser tests search the real tomorrow.
  */
 export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
@@ -82,7 +83,7 @@ export async function seedSample(db: Db, now: Date, today: string): Promise<void
   }
   const mappings = ROUTES.map((raw) => mapRoute(raw, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
-  await setMeta(db, "catalogue", { importedAt: now.toISOString(), coverage }, now);
+  await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
 }

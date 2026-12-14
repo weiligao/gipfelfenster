@@ -8,7 +8,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/DATA-
 
 | Task | Command |
 |---|---|
-| Dev server | `npm run dev:sample` (<http://localhost:3000>, sample catalogue in memory; plain `npm run dev` needs a `DATABASE_URL`) |
+| Dev server | `npm run dev:sample` (<http://localhost:3000>, sample tours in memory; plain `npm run dev` needs a `DATABASE_URL`) |
 | Lint | `npm run lint` |
 | Format | `npm run format` (CI runs `npm run format:check`) |
 | Architecture rules | `npm run lint:architecture` |
@@ -32,7 +32,8 @@ Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`
 - **`src/lib/`**: pure logic that runs anywhere. May only import `src/lib/`. Travel time per tour, criteria and scoring, grade scales, `Sourced<T>`, deep links (MeteoSwiss, geo.admin), decoding of travel-time rows, `i18n/` (UI text: `de.ts` is the dictionary, `en.ts` must match its shape).
 - **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, configuration from environment variables. Never imports `src/app/`.
 - **`src/app/`**: routes, pages and components. Browser code (`components/`, `*Client.tsx`, `use*.ts` hooks) must not import `src/server/`; it fetches from API routes.
-- **`pipelines/`**: heavy jobs that run only in GitHub Actions (catalogue import, nightly travel times with a connection scan over the GTFS feed). They write data; they never change the database schema.
+- **Sources and tours:** in `src/lib/` and `src/server/`, `sources/<source>/` holds what knows one source's format (Camptocamp, GTFS stops), `tours/` what doesn't depend on a source; `tours/` never imports `sources/` (also enforced). A new source gets its own folder, `pipelines/import-<source>/` and `import-<source>.yml` workflow.
+- **`pipelines/`**: heavy jobs that run only in GitHub Actions (Camptocamp import, nightly travel times with a connection scan over the GTFS feed). They write data; they never change the database schema.
 
 Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.
 

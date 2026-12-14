@@ -1,4 +1,5 @@
-import type { CatalogueTour, ExclusionReason, RouteMapping, TourActivity } from "./camptocamp";
+import type { RouteMapping, MappedTour, ExclusionReason } from "./route";
+import type { TourActivity } from "../../tours/tour";
 
 /**
  * The last step from a mapped route to a day tour: its access points need a stop nearby,
@@ -13,11 +14,11 @@ export interface NearestStop {
   distanceM: number;
 }
 
-type CatalogueAccessPoint = CatalogueTour["accessPoints"][number];
+type MappedAccessPoint = MappedTour["accessPoints"][number];
 
-export interface DayTour extends CatalogueTour {
+export interface DayTour extends MappedTour {
   /** Only the access points with a stop within `MAX_STOP_DISTANCE_M`. */
-  accessPoints: (CatalogueAccessPoint & { stop: NearestStop })[];
+  accessPoints: (MappedAccessPoint & { stop: NearestStop })[];
 }
 
 type DayTourReason = ExclusionReason | "no-stop-nearby";
@@ -27,7 +28,7 @@ type DayTourReason = ExclusionReason | "no-stop-nearby";
  * (both ends), or the tour can't be reached and left by public transport.
  */
 export function withStops(
-  tour: CatalogueTour,
+  tour: MappedTour,
   stopOf: (waypointId: number) => NearestStop | null,
 ): { ok: true; tour: DayTour } | { ok: false; reason: "no-stop-nearby" } {
   const accessPoints = tour.accessPoints.flatMap((accessPoint) => {

@@ -1,14 +1,14 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import type { TourActivity } from "@/lib/catalogue/camptocamp";
-import { filterTours, type CatalogueTour } from "@/lib/catalogue/tour-filter";
-import { PACK_FORMAT, packTours, unpackTours } from "@/lib/catalogue/tour-pack";
-import type { TourResults } from "@/lib/catalogue/tour-summary";
+import type { TourActivity } from "@/lib/tours/tour";
+import { filterTours, type Tour } from "@/lib/tours/filter";
+import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
+import type { TourResults } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
-import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
+import { toursVersion, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import { createMemo } from "@/server/memo";
 import { loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/store";
@@ -18,7 +18,7 @@ import { loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/stor
  * 1. this instance's memory (`createMemo`): a warm instance answers from here;
  * 2. Next's data cache, shared by all instances and kept across deployments: read when an
  *    instance starts cold or a version changes. Billed per 8 KB read, so entries are compact;
- * 3. the database: read once per catalogue import and activity, and once per nightly travel
+ * 3. the database: read once per Camptocamp import and activity, and once per nightly travel
  *    version, origin and date (Neon's free plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes.
  */
@@ -26,7 +26,7 @@ import { loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/stor
 const VERSIONS_IN_MEMORY_MS = 60_000;
 
 const cachedVersions = unstable_cache(
-  async () => ({ catalogue: await catalogueVersion(appDb()), travel: await travelMeta(appDb()) }),
+  async () => ({ tours: await toursVersion(appDb()), travel: await travelMeta(appDb()) }),
   ["versions"],
   { revalidate: 300 },
 );
@@ -52,7 +52,7 @@ const cachedTours = unstable_cache(
   async (activity: TourActivity, _version: string | null) => packTours(activity, await loadTours(appDb(), activity)),
   ["tours", String(PACK_FORMAT)],
 );
-const toursInMemory = createMemo<CatalogueTour[]>();
+const toursInMemory = createMemo<Tour[]>();
 
 function tours(activity: TourActivity, version: string | null) {
   const key = `${activity}|${version ?? ""}`;
@@ -92,7 +92,7 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
   const meta = current.travel;
   const covered = meta !== null && date >= meta.firstDate && date <= meta.lastDate;
   const [all, travel] = await Promise.all([
-    tours(search.activity, current.catalogue),
+    tours(search.activity, current.tours),
     covered ? travelDay(meta.version, origin.id, date) : null,
   ]);
   return {

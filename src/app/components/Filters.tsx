@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { RouteType, TourActivity } from "@/lib/catalogue/camptocamp";
+import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
 import { fill, type Messages } from "@/lib/i18n";
@@ -162,7 +162,7 @@ export function Filters({
   withTravel,
 }: {
   search: TourSearch;
-  /** Matching tours, and tours of the activity in the catalogue. */
+  /** Matching tours, and all tours of the activity. */
   counts: { shown: number; total: number };
   messages: Messages;
   /** Today in Switzerland, YYYY-MM-DD. */

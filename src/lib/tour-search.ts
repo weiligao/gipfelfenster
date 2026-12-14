@@ -1,4 +1,4 @@
-import type { RouteType, TourActivity } from "./catalogue/camptocamp";
+import type { RouteType, TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 
 /**

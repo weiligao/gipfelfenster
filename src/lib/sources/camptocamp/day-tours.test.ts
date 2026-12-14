@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapRoute, type CatalogueTour } from "./camptocamp";
+import { mapRoute, type MappedTour } from "./route";
 import { coverageMarkdown, coverageOf, routeOutcome, withStops, type NearestStop } from "./day-tours";
 import route157754 from "./fixtures/route-157754.json";
 import route1190193 from "./fixtures/route-1190193.json";
@@ -7,7 +7,7 @@ import route1717732 from "./fixtures/route-1717732.json";
 
 const ASOF = "2026-12-13T00:00:00Z";
 
-function toursOf(raw: unknown): CatalogueTour[] {
+function toursOf(raw: unknown): MappedTour[] {
   const mapping = mapRoute(raw, ASOF);
   if (!mapping.ok) {
     throw new Error(mapping.reason);

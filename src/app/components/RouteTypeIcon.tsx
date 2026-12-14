@@ -1,4 +1,4 @@
-import type { RouteType } from "@/lib/catalogue/camptocamp";
+import type { RouteType } from "@/lib/tours/tour";
 
 /** Round trip: arrows there and back. Traverse: one arrow, from one point to another. */
 const ROUTE_TYPE_PATHS: Record<RouteType, string> = {

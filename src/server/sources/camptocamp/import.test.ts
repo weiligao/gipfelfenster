@@ -5,11 +5,11 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import route157754 from "@/lib/catalogue/fixtures/route-157754.json";
-import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
+import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
+import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import * as schema from "@/server/db/schema";
-import type { CamptocampClient } from "./camptocamp-client";
-import { runCatalogueImport } from "./run";
+import type { CamptocampClient } from "./client";
+import { runCamptocampImport } from "./import";
 import { queryRows, type Db } from "@/server/db/query";
 
 let pglite: PGlite;
@@ -59,7 +59,7 @@ function fakeClient(versions: Record<number, number>, routes: Record<number, unk
 
 const clock = (iso: string) => () => new Date(iso);
 
-describe("runCatalogueImport", () => {
+describe("runCamptocampImport", () => {
   it("imports stops and routes, skips what failed, and reports coverage", async () => {
     const client = fakeClient(
       { 48889: 5, 157754: 2, 777: 1, 888: 1 },
@@ -71,7 +71,7 @@ describe("runCatalogueImport", () => {
       },
     );
     const log = vi.fn();
-    const result = await runCatalogueImport({
+    const result = await runCamptocampImport({
       db,
       client,
       stopsCsv: STOPS_CSV,
@@ -101,7 +101,7 @@ describe("runCatalogueImport", () => {
   it("fetches only what changed next time, and everything in a full run", async () => {
     const routes = { 48889: route48889, 157754: route157754, 777: { ...route48889, document_id: 777 } };
     const client = fakeClient({ 48889: 6, 157754: 2, 777: 1 }, routes);
-    const next = await runCatalogueImport({
+    const next = await runCamptocampImport({
       db,
       client,
       stopsCsv: STOPS_CSV,
@@ -113,7 +113,7 @@ describe("runCatalogueImport", () => {
     expect(next).toMatchObject({ fetched: 2, failed: [], withdrawn: 0 });
 
     const fullClient = fakeClient({ 48889: 6, 157754: 2 }, routes);
-    const full = await runCatalogueImport({
+    const full = await runCamptocampImport({
       db,
       client: fullClient,
       stopsCsv: STOPS_CSV,
@@ -131,7 +131,7 @@ describe("runCatalogueImport", () => {
       Object.fromEntries(ids.map((id) => [id, new Error("down")])),
     );
     await expect(
-      runCatalogueImport({ db, client, stopsCsv: STOPS_CSV, full: false, now: clock("2027-01-04T03:00:00Z") }),
+      runCamptocampImport({ db, client, stopsCsv: STOPS_CSV, full: false, now: clock("2027-01-04T03:00:00Z") }),
     ).rejects.toThrow("20 routes in a row failed");
     expect(client.getRoute).toHaveBeenCalledTimes(20);
   });
@@ -140,7 +140,14 @@ describe("runCatalogueImport", () => {
     const ids = Array.from({ length: 100 }, (_, i) => 2000 + i);
     const client = fakeClient(Object.fromEntries(ids.map((id) => [id, 1])), {});
     const log = vi.fn();
-    await runCatalogueImport({ db, client, stopsCsv: STOPS_CSV, full: false, now: clock("2027-01-11T03:00:00Z"), log });
+    await runCamptocampImport({
+      db,
+      client,
+      stopsCsv: STOPS_CSV,
+      full: false,
+      now: clock("2027-01-11T03:00:00Z"),
+      log,
+    });
     expect(log).toHaveBeenCalledWith("Fetched 100 of 100");
   });
 });

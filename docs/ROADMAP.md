@@ -38,6 +38,7 @@ Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times
 - **Value:** for the chosen day (in the future), tours checked against the forecast at the start, along the way and at the summit, over a fixed daytime window (08–16), with the user's limits; chips with elevation and source.
 - **Sources:** Open-Meteo with MeteoSwiss ICON-CH1/CH2 (later days: ECMWF, marked uncertain); swissALTI3D for the elevation of weather points.
 - **Contents:** weather points per leg (access point, every 500 m, summit); temperature at elevation, wind and gusts (pressure level near the summit), fresh snow, freezing level, cloud, precipitation, model snow depth; grid snapping and Redis cache; criteria with limits (see ARCHITECTURE.md), including minimum snow depth and "skis on from". Conditions in the table, or in the details where columns don't fit.
+- **Computed ahead:** a GitHub Action computes the values per tour and day a few times a day; the page never calls the weather service per search (see ARCHITECTURE.md, "Decisions for later increments").
 - **Acceptance:** criteria unit tests with weather fixtures; 3 tours compared with the MeteoSwiss local forecast.
 
 ### Increment 4: Avalanche danger on my route, with slopes
@@ -68,6 +69,7 @@ Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times
 
 - **Value:** summer hiking tours, with their own weather limits (thunderstorms, snow line), from more than one source without duplicates.
 - **Sources:** Camptocamp hiking routes; swissTLM3D hiking network (swisstopo, open); OSM (ODbL: attribution; share-alike only for a published derived database).
+- **Code and schema:** each source in its own `sources/<source>/` folder and `import-<source>` workflow; stable own IDs, `leg_links` and activity profiles (see ARCHITECTURE.md, "Decisions for later increments").
 - **Merging at leg level:** a candidate is the same leg when its line overlaps the other's within a 50 m buffer by at least about 70 % and the end points lie within 200 m. Merged legs keep every source; otherwise they stay separate. The thresholds are tuned on a hand-checked sample.
 - **Search at this size:** measure the cached size per activity after merging. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query over activity, grade, ascent, duration and the stops reachable within the travel limit (from the travel rows in memory) returns compact candidate rows only; the day plan and sorting stay in memory.
 
@@ -82,7 +84,7 @@ Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times
 
 1. **More tour types:** via ferrata, high tours, alpine and rock climbing, with their grades and weather (dry rock, thunderstorms). Sources: Camptocamp; OSM `via_ferrata`.
 2. **Car travel:** travel by car as an alternative to public transport. Sources: the OSM road network (self-hosted routing or openrouteservice), parking from OSM.
-3. **MCP endpoint:** the search for AI assistants. No new source.
+3. **MCP endpoint:** the search for AI assistants, with sources and licences in every response. No new source.
 4. **Wildlife rest zones:** routes crossing one are marked, and the zones appear as a map layer. Source: BAFU Wildruhezonen und Wildschutzgebiete (open, geo.admin).
 5. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
 

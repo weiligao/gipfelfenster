@@ -1,6 +1,6 @@
 import type { Sourced } from "../sourced";
 import type { TourTravel } from "../travel/tour-day";
-import type { RouteType, TourActivity } from "./camptocamp";
+import type { RouteType, TourActivity } from "./tour";
 
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
@@ -21,7 +21,7 @@ export interface TourSummary {
 export interface TourResults {
   /** Tours matching the search. */
   total: number;
-  /** Tours of the chosen activity in the catalogue, with or without the filters. */
+  /** All tours of the chosen activity, with or without the filters. */
   available: number;
   /** The page shown, from 1: the one asked for, or the last if there are fewer. */
   page: number;

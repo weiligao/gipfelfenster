@@ -1,9 +1,9 @@
 import "server-only";
 import { z } from "zod";
-import type { TourActivity } from "@/lib/catalogue/camptocamp";
+import type { TourActivity } from "@/lib/tours/tour";
 
 /**
- * Camptocamp API v6 client for the catalogue import (GitHub Actions only, never the app).
+ * Camptocamp API v6 client for the Camptocamp import (GitHub Actions only, never the app).
  * Requests go one at a time with a pause between them, to stay a polite guest on a
  * volunteer-run service.
  */
@@ -19,7 +19,7 @@ const BACKOFF_MS = [30_000, 120_000];
 /** Longest wait a Retry-After can ask for; the job has a time limit of five hours. */
 const MAX_RETRY_AFTER_MS = 10 * 60_000;
 /** Says who is asking, so Camptocamp's admins can find the project instead of blocking it. */
-const USER_AGENT = "Gipfelfenster catalogue import (+https://github.com/weiligao/gipfelfenster)";
+const USER_AGENT = "Gipfelfenster Camptocamp import (+https://github.com/weiligao/gipfelfenster)";
 
 const listSchema = z.object({
   total: z.number(),

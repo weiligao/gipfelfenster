@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { TourResults } from "@/lib/catalogue/tour-summary";
+import type { TourResults } from "@/lib/tours/summary";
 import { parseTourSearch, swissDate } from "@/lib/tour-search";
 import { ORIGINS } from "@/lib/travel/origins";
 import { searchDay } from "@/server/search";

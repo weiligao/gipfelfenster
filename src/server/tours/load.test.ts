@@ -4,15 +4,15 @@ import { postgis } from "@electric-sql/pglite-postgis";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { filterTours } from "@/lib/catalogue/tour-filter";
-import { packTours, unpackTours } from "@/lib/catalogue/tour-pack";
+import { filterTours } from "@/lib/tours/filter";
+import { packTours, unpackTours } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { Db } from "@/server/db/query";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import * as schema from "@/server/db/schema";
 import { seedSample } from "./sample";
-import { catalogueVersion, loadTours } from "./tours";
+import { toursVersion, loadTours } from "./load";
 
 let client: PGlite;
 let db: Db;
@@ -60,12 +60,12 @@ describe("loadTours", () => {
     }
   });
 
-  it("names the catalogue import, the key its cache is kept under", async () => {
-    expect(await catalogueVersion(db)).toBe(NOW.toISOString());
+  it("names the Camptocamp import, the key its cache is kept under", async () => {
+    expect(await toursVersion(db)).toBe(NOW.toISOString());
   });
 });
 
-describe("filterTours on the sample catalogue", () => {
+describe("filterTours on the sample tours", () => {
   it("lists the tours of an activity with their sourced values", async () => {
     const results = await search({ activity: "skitouring" });
     expect(results.total).toBe(4);

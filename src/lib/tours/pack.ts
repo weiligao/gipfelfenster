@@ -1,5 +1,5 @@
-import type { TourActivity } from "./camptocamp";
-import type { CatalogueTour } from "./tour-filter";
+import type { TourActivity } from "./tour";
+import type { Tour } from "./filter";
 
 /**
  * The cached form of one activity's tours. Next's data cache bills reads per 8 KB and keeps
@@ -44,7 +44,7 @@ const LINK = "https://www.camptocamp.org/routes/";
 const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 
-export function packTours(activity: TourActivity, tours: readonly CatalogueTour[]): PackedTours {
+export function packTours(activity: TourActivity, tours: readonly Tour[]): PackedTours {
   const stops: Record<string, string> = {};
   const packed = tours.map((tour): PackedTour => {
     const accessPoints = tour.accessPoints.map((point) =>
@@ -56,7 +56,7 @@ export function packTours(activity: TourActivity, tours: readonly CatalogueTour[
     return [
       tour.id,
       tour.title,
-      // Every link is built by mapRoute (src/lib/catalogue/camptocamp.ts) and starts with LINK.
+      // Every link is built by mapRoute (src/lib/sources/camptocamp/route.ts) and starts with LINK.
       tour.url.slice(LINK.length),
       tour.routeType === "traverse" ? 1 : 0,
       tour.grade && [tour.grade.label, tour.grade.original, tour.grade.rank],
@@ -70,7 +70,7 @@ export function packTours(activity: TourActivity, tours: readonly CatalogueTour[
   return { activity, stops, tours: packed };
 }
 
-export function unpackTours(packed: PackedTours): CatalogueTour[] {
+export function unpackTours(packed: PackedTours): Tour[] {
   return packed.tours.map(
     ([id, title, link, routeType, grade, ascentM, descentM, highestPointM, fetchedAt, points]) => ({
       id,

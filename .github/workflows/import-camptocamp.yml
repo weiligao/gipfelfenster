@@ -1,4 +1,4 @@
-name: Catalogue import
+name: Camptocamp import
 
 # Imports Swiss ski and snowshoe routes from Camptocamp and the public transport stops
 # from the Swiss GTFS feed into the production database. Weekly it fetches only new or
@@ -18,12 +18,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: catalogue-import
+  group: import-camptocamp
   cancel-in-progress: false
 
 jobs:
   import:
-    name: Import the catalogue (Production)
+    name: Import from Camptocamp (Production)
     runs-on: ubuntu-latest
     # A full run fetches about 5,600 routes at one request per second.
     timeout-minutes: 300
@@ -64,4 +64,4 @@ jobs:
           if [ "$FULL" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%-d)" -le 7 ]; }; then
             args+=(--full)
           fi
-          npm run import:catalogue -- "${args[@]}"
+          npm run import:camptocamp -- "${args[@]}"

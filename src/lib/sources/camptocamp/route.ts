@@ -1,15 +1,15 @@
 import { z } from "zod";
-import { distanceKm, webMercatorToLonLat, type LonLat } from "../geo";
-import { skiGrade, snowshoeGrade, type Grade } from "../grades";
-import type { Sourced } from "../sourced";
+import { distanceKm, webMercatorToLonLat, type LonLat } from "../../geo";
+import { skiGrade, snowshoeGrade, type Grade } from "../../grades";
+import type { Sourced } from "../../sourced";
+import { TOUR_SOURCES } from "../../tours/sources";
+import type { RouteType, TourActivity } from "../../tours/tour";
 
 /**
  * Maps a Camptocamp route (`GET https://api.camptocamp.org/routes/<id>?cook=de`) to the
  * tours Gipfelfenster lists: one per winter activity of the route. Routes that can't be
  * used say why, so the import can report its coverage.
  */
-
-export type TourActivity = "skitouring" | "snowshoeing";
 
 const TOUR_ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
@@ -25,13 +25,6 @@ export type ExclusionReason =
   /** A one-way tour with a single access point: the other end is a hut or unknown. */
   | "no-end-point";
 
-/**
- * round-trip: back to the start (out and back, or a loop), so the end stop is the start stop.
- * traverse: ends elsewhere. Camptocamp doesn't say which access point is the start, so
- * the travel-time step tries both directions.
- */
-export type RouteType = "round-trip" | "traverse";
-
 /** Horizontal distance up to the top and down to the end, in kilometres. */
 interface HorizontalKm {
   ascent: number;
@@ -45,7 +38,7 @@ interface AccessPoint {
   position: LonLat;
 }
 
-export interface CatalogueTour {
+export interface MappedTour {
   routeId: number;
   activity: TourActivity;
   /** "Summit: route", in the language Camptocamp chose for `cook=de`. */
@@ -71,9 +64,7 @@ export interface CatalogueTour {
   grade: Sourced<Grade> | null;
 }
 
-export type RouteMapping = { ok: true; tours: CatalogueTour[] } | { ok: false; reason: ExclusionReason };
-
-export const CAMPTOCAMP_LICENCE = { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" };
+export type RouteMapping = { ok: true; tours: MappedTour[] } | { ok: false; reason: ExclusionReason };
 
 /** A GeoJSON point as Camptocamp sends it: a JSON string in EPSG:3857. */
 const pointSchema = z
@@ -157,12 +148,12 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: "Camptocamp", url },
-    licence: CAMPTOCAMP_LICENCE,
+    licence: TOUR_SOURCES.camptocamp.licence,
     asOf,
     method,
   });
 
-  const tours = activities.map((activity): CatalogueTour => {
+  const tours = activities.map((activity): MappedTour => {
     const grade = activity === "skitouring" ? skiGradeOf(route) : snowshoeGradeOf(route);
     return {
       routeId: route.document_id,
