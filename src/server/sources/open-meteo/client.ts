@@ -88,7 +88,11 @@ export function createOpenMeteoClient({
         });
         const reset = untilReset(response.headers, now());
         if (response.ok) {
-          nextPause = Math.max(delayMs, reset ?? 0);
+          // Capped like a retry: a reported hourly or daily window mustn't outlast the job.
+          nextPause = Math.max(delayMs, Math.min(reset ?? 0, MAX_RETRY_AFTER_MS));
+          if (nextPause > delayMs) {
+            log(`Open-Meteo: rate limit almost used up; waiting ${Math.round(nextPause / 1000)} s for its reset`);
+          }
           return await response.json();
         }
         status = response.status;

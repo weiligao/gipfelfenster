@@ -75,6 +75,24 @@ describe("createOpenMeteoClient", () => {
     expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([6000, 31_000, 6000]);
   });
 
+  it("waits at most 10 minutes for a reset, and says so", async () => {
+    const now = 1_800_000_000_000;
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      // An hourly window reported as the one that's almost used up.
+      .mockResolvedValueOnce(
+        json(fixture, 200, { "x-ratelimit-remaining": "3", "x-ratelimit-reset": String(now / 1000 + 3000) }),
+      )
+      .mockResolvedValueOnce(json(fixture));
+    const sleep = vi.fn((_ms: number) => Promise.resolve());
+    const log = vi.fn();
+    const client = createOpenMeteoClient({ fetch: fetchFn, sleep, now: () => now, log });
+    await client.forecast(POINTS);
+    await client.forecast(POINTS);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([6000, 600_000]);
+    expect(log).toHaveBeenCalledWith("Open-Meteo: rate limit almost used up; waiting 600 s for its reset");
+  });
+
   it("logs each refusal with Open-Meteo's reason", async () => {
     const fetchFn = vi
       .fn<typeof fetch>()
