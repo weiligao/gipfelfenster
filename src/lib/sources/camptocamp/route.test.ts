@@ -50,7 +50,7 @@ describe("mapRoute", () => {
     expect(tour?.grade).toEqual({
       value: { scale: "sac-ski", label: "WS+", original: "PD+", rank: 5 },
       source: { name: "Camptocamp", url: "https://www.camptocamp.org/routes/48889/de" },
-      licence: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
+      license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
       asOf: AS_OF,
       method: "parsed",
     });

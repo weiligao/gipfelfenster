@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatAsOf, formatDay, formatHoursMinutes, formatMetres, formatNumber } from "./format";
+import { formatAsOf, formatDay, formatHoursMinutes, formatMeters, formatNumber } from "./format";
 
-describe("formatMetres", () => {
+describe("formatMeters", () => {
   it("adds the unit", () => {
-    expect(formatMetres(1250, "de-CH")).toMatch(/^1['’]250 m$/);
+    expect(formatMeters(1250, "de-CH")).toMatch(/^1['’]250 m$/);
   });
 });
 

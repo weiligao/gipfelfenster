@@ -14,7 +14,7 @@ export interface TourSearch {
   grades: GradeGroup[];
   /** Round trip, traverse or both (empty: all). */
   routeTypes: RouteType[];
-  /** Ascent in metres; null ends are open. */
+  /** Ascent in meters; null ends are open. */
   ascentM: Range;
   /** Hide tours where a value the search filters on is unknown (the default). */
   hideUnknown: boolean;

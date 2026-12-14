@@ -1,8 +1,8 @@
 /** Number, time span and date formats for the UI, in the dictionary's locale (e.g. "de-CH"). */
 
 /** "1'250 m" in de-CH. */
-export function formatMetres(metres: number, locale: string): string {
-  return `${formatNumber(metres, locale)} m`;
+export function formatMeters(meters: number, locale: string): string {
+  return `${formatNumber(meters, locale)} m`;
 }
 
 /** "1'250" or "4.5" in de-CH. */

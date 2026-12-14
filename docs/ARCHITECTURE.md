@@ -1,6 +1,6 @@
 # Architecture
 
-How Gipfelfenster works today, including its data sources and their licences. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
+How Gipfelfenster works today, including its data sources and their licenses. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
 
 ## Principles
 
@@ -115,7 +115,7 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 
-Values are stored as plain columns; queries put them together as `Sourced` values, with the source and licence from `source` and the as-of time from the record's fetch time.
+Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from `source` and the as-of time from the record's fetch time.
 
 ### Migrations
 
@@ -129,7 +129,7 @@ Values are stored as plain columns; queries put them together as `Sourced` value
 
 ## External sources
 
-What each source provides and its licence: see "Data sources" below. When they are contacted:
+What each source provides and its license: see "Data sources" below. When they are contacted:
 
 | Source | Contacted by | When |
 |---|---|---|
@@ -138,7 +138,7 @@ What each source provides and its licence: see "Data sources" below. When they a
 | Open-Meteo (MeteoSwiss forecast) | Weather pipeline (GitHub Actions) | Twice a day |
 | MeteoSwiss local forecast pages | Camptocamp import (GitHub Actions) | One HEAD request per new locality, again after 180 days |
 
-Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymised.
+Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymized.
 
 ## API endpoints
 
@@ -162,7 +162,7 @@ The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*
 
 ## Source links
 
-Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, licence, and method (stated, parsed, calculated). Tour titles link their Camptocamp route, and the weather tooltips name the model and its run; the credits the licences require are listed on the legal page (`src/app/legal/page.tsx`). Links are plain links: nothing is sent to a third party until the user clicks.
+Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, license, and method (stated, parsed, calculated). Tour titles link their Camptocamp route, and the weather tooltips name the model and its run; the credits the licenses require are listed on the legal page (`src/app/legal/page.tsx`). Links are plain links: nothing is sent to a third party until the user clicks.
 
 | Value | Link |
 |---|---|
@@ -206,7 +206,7 @@ Recorded now, so that the work in the roadmap doesn't need a refactor:
 - **Conditions are computed ahead, like travel times and the weather:** a GitHub Action computes weather, avalanche and snow values for every tour a few times a day and stores them per tour and day. The page reads them like the travel rows, from memory and the data cache, and never calls Open-Meteo, SLF or MeteoSwiss per search. The few live calls left (the OJP check, later) stay cache-first and rate-limited.
 - **Own IDs, legs from several sources** (schema with the second route source): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field, an order of precedence says which source wins, and where sources disagree both values are shown.
 - **Activity profiles** (`src/lib/activities.ts`, with the travel bounds and the weather and snow limits; hiking adds its own): one profile per activity holds what differs between activities: travel bounds, grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
-- **Licence and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licences (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
+- **License and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licenses (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
 
 ## No durations
 
@@ -235,13 +235,13 @@ Two ratings per tour and day, each good / fair / poor, from the forecast at the 
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
 - **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. The avalanche danger will be a second cause here.
-- Each has a filter, named weather and conditions (any, fair, good: at least this good, as the title's tooltip says), "good" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without colour; a tooltip (the details on phones) gives the reasons, the values per half day, the source and links to MeteoSwiss's local forecast and the explanation page. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a grey icon's tooltip says why.
+- Each has a filter, named weather and conditions (any, fair, good: at least this good, as the title's tooltip says), "good" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without color; a tooltip (the details on phones) gives the reasons, the values per half day, the source and links to MeteoSwiss's local forecast and the explanation page. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a gray icon's tooltip says why.
 
 ## Data sources
 
 Checked in December 2026. Check terms, limits and endpoints again before relying on a source for something new.
 
-| Data | Source | Access | Licence / credit |
+| Data | Source | Access | License / credit |
 |---|---|---|---|
 | Routes, grades, access points, summits, passes | [Camptocamp](https://www.camptocamp.org) API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 |
 | Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Free, no key (dataset permalink) | Credit opentransportdata.swiss |

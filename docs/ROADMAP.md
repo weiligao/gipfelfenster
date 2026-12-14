@@ -50,7 +50,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Value:** what was measured now and in the last days: snow depth and new snow from the nearest station at a similar elevation, and the latest Camptocamp outings (date, condition rating, link). When the model's snow depth and the measurement disagree, the lower one counts.
 - **Sources:** SLF IMIS and observer stations (registration for live data first); MeteoSwiss open station data; Camptocamp outings (show and link only, CC BY-NC-ND), fetched daily; optionally Copernicus Sentinel-2 snow cover.
-- **Acceptance:** anonymised fixtures (no author names); links work; "no report in the last 14 days" shown correctly.
+- **Acceptance:** anonymized fixtures (no author names); links work; "no report in the last 14 days" shown correctly.
 
 ### Your own home station
 
@@ -61,7 +61,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
   2. **Parallel jobs:** a GitHub Actions matrix (free for public repos), each job computing a share of the origins and saving its rows under the same new version as it finishes; a final job switches to it, and the next run deletes rows of a version that never went live.
   3. **Hubs,** past roughly 50–70 origins: about 50 hub stations precomputed, the user's trip to the 2–3 nearest hubs checked live with OJP (see ARCHITECTURE.md, "Scaling to many origins"). Storage and nightly compute then stay fixed.
   - **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
-  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; licence check.
+  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
 
 ### Hiking, with merged sources
 
@@ -73,7 +73,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### On the map
 
-- **Value:** results on a swisstopo map, coloured by rating, with a slope > 30° layer; list and map stay in sync. The map always has the list as its accessible equivalent.
+- **Value:** results on a swisstopo map, colored by rating, with a slope > 30° layer; list and map stay in sync. The map always has the list as its accessible equivalent.
 - **Sources:** swisstopo tiles (WMTS) and the slope layer, with MapLibre GL JS.
 - **`/api/search`:** the map (and later the MCP endpoint) reads the results from a public route with CDN caching (`s-maxage` until the next nightly run, `stale-while-revalidate`), keyed by the full query.
 - **Acceptance:** Playwright on desktop and phone with axe; list and map show the same tours; no horizontal scrolling.
@@ -82,7 +82,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 1. **More tour types:** via ferrata, high tours, alpine and rock climbing, with their grades and weather (dry rock, thunderstorms). Sources: Camptocamp; OSM `via_ferrata`.
 2. **Car travel:** travel by car as an alternative to public transport. Sources: the OSM road network (self-hosted routing or openrouteservice), parking from OSM.
-3. **MCP endpoint:** the search for AI assistants, with sources and licences in every response. No new source.
+3. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
 4. **Wildlife rest zones:** routes crossing one are marked, and the zones appear as a map layer. Source: BAFU Wildruhezonen und Wildschutzgebiete (open, geo.admin).
 5. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
 
@@ -92,7 +92,7 @@ Not planned: filling missing winter route lines from OSM paths (ski routes don't
 
 Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Data sources".
 
-| Data | Source | Access | Licence / credit | For |
+| Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | Live check, home station |
 | Avalanche bulletin | SLF CAAML API | Open | Credit SLF | Avalanche danger |
@@ -126,6 +126,6 @@ ODbL: credit "© OpenStreetMap contributors". Share-alike applies to a published
 
 ### Not yet checked
 
-- SchweizMobil routes (check the licence).
+- SchweizMobil routes (check the license).
 - hikr, Gipfelbuch: only with permission.
 - SAC ski and snowshoe route layer, hut availability (hut-reservation.org) and the SAC Tourenportal: no public API; only through SAC, last.

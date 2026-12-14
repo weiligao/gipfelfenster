@@ -89,7 +89,7 @@ describe("filterTours on the sample tours", () => {
       travel: null,
     });
     expect(gruebe).not.toHaveProperty("duration");
-    expect(gruebe?.grade?.licence.name).toBe("CC BY-SA 3.0");
+    expect(gruebe?.grade?.license.name).toBe("CC BY-SA 3.0");
   });
 
   it("filters by grade on the activity's scale, hiding tours without a grade unless asked", async () => {

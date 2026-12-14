@@ -227,10 +227,10 @@ export function Filters({
       // Stored filters may hold parameters that no longer exist: keep what still parses.
       const restored = fromSearch(parseQuery(query), tomorrow);
       const parsed = parseQuery(query);
-      const normalised = tourSearchQuery(toSearch(restored, tomorrow, { sort: parsed.sort, order: parsed.order }));
+      const normalized = tourSearchQuery(toSearch(restored, tomorrow, { sort: parsed.sort, order: parsed.order }));
       setState(restored);
-      apply(normalised);
-      return normalised;
+      apply(normalized);
+      return normalized;
     },
     [apply, tomorrow],
   );
@@ -239,7 +239,7 @@ export function Filters({
   const update = (change: Partial<State>) => setState((previous) => ({ ...previous, ...change }));
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
-  const metres = (value: number) => fill(text.metresUnit, { value: number(value) });
+  const meters = (value: number) => fill(text.metersUnit, { value: number(value) });
   const travel = (value: number) => (value < TRAVEL_BOUNDS.max ? hours(value) : text.travelAny);
   const dayLabel = (date: string) => {
     const day = formatDay(date, messages.intlLocale);
@@ -259,7 +259,7 @@ export function Filters({
   }
   if (state.ascentM.min > ASCENT_BOUNDS.min || state.ascentM.max < ASCENT_BOUNDS.max) {
     advanced.push({
-      label: `${text.ascent} ${rangeSummary(state.ascentM, ASCENT_BOUNDS, metres, text)}`,
+      label: `${text.ascent} ${rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}`,
       clear: { ascentM: { min: ASCENT_BOUNDS.min, max: ASCENT_BOUNDS.max } },
     });
   }
@@ -509,8 +509,8 @@ export function Filters({
                   bounds={ASCENT_BOUNDS}
                   value={state.ascentM}
                   onChange={(value) => update({ ascentM: value })}
-                  format={metres}
-                  summary={rangeSummary(state.ascentM, ASCENT_BOUNDS, metres, text)}
+                  format={meters}
+                  summary={rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}
                 />
               </FilterRow>
 

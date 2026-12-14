@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           Gipfelfenster ist eine kostenlose, nicht-kommerzielle Webanwendung. Sie kommt ohne Nutzerkonten und Cookies
           aus, erhebt nur anonyme Nutzungsstatistik und speichert keine personenbezogenen Daten über ihre Nutzerinnen
           und Nutzer. Die gewählten Filter stehen nur in der Adresse (URL) der Seite; eine gewählte Darstellung (hell
-          oder dunkel) bleibt nur in Ihrem Browser. Diese Erklärung entspricht den Anforderungen des Schweizer
+          oder dunkel) bleibt nur in deinem Browser. Diese Erklärung entspricht den Anforderungen des Schweizer
           Bundesgesetzes über den Datenschutz (nDSG), in Kraft seit 1. September 2023.
         </p>
       </section>
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         <p>
           Verantwortlich für die Datenverarbeitung im Zusammenhang mit Gipfelfenster ist die Person, die diese Anwendung
           unter dem GitHub-Konto <ExternalLink href="https://github.com/weiligao">github.com/weiligao</ExternalLink>{" "}
-          betreibt. Für alle datenschutzrelevanten Anfragen verwenden Sie bitte den{" "}
+          betreibt. Für alle datenschutzrelevanten Anfragen verwende bitte den{" "}
           <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>.
         </p>
       </section>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
         <p>Gipfelfenster selbst erhebt, speichert oder verarbeitet keine der folgenden Daten:</p>
         <ul>
           <li>Namen, E-Mail-Adressen oder sonstige Kontoinformationen</li>
-          <li>Ihre Suchen oder Filter auf unseren Servern</li>
+          <li>Deine Suchen oder Filter auf unseren Servern</li>
           <li>Cookies zur Verfolgung oder Identifizierung</li>
         </ul>
         <p>
@@ -55,15 +55,15 @@ export default function PrivacyPage() {
           angezeigt werden können. Gipfelfenster speichert sie nicht.
         </p>
         <p>
-          Damit Ihre Filter beim nächsten Besuch wieder gelten, speichert Ihr Browser sie lokal (localStorage, Eintrag
-          «filters»), ohne den Tag. Der Eintrag wird nie an uns oder Dritte übertragen und wird gelöscht, sobald Sie die
-          Website-Daten in Ihrem Browser löschen.
+          Damit deine Filter beim nächsten Besuch wieder gelten, speichert dein Browser sie lokal (localStorage, Eintrag
+          «filters»), ohne den Tag. Der Eintrag wird nie an uns oder Dritte übertragen und wird gelöscht, sobald du die
+          Website-Daten in deinem Browser löschst.
         </p>
         <p>
-          Wählen Sie in der Fusszeile unter «Darstellung» die Einstellung «Hell» oder «Dunkel», speichert Ihr Browser
+          Wählst du in der Fusszeile unter «Darstellung» die Einstellung «Hell» oder «Dunkel», speichert dein Browser
           diese Wahl lokal (localStorage, Eintrag «theme»), damit sie beim nächsten Besuch gilt. Der Eintrag enthält nur
-          «light» oder «dark», wird nie an uns oder Dritte übertragen und wird gelöscht, sobald Sie «Automatisch» wählen
-          oder die Website-Daten in Ihrem Browser löschen. Ohne Ihre Wahl wird nichts gespeichert.
+          «light» oder «dark», wird nie an uns oder Dritte übertragen und wird gelöscht, sobald du «Automatisch» wählst
+          oder die Website-Daten in deinem Browser löschst. Ohne deine Wahl wird nichts gespeichert.
         </p>
       </section>
 
@@ -105,21 +105,21 @@ export default function PrivacyPage() {
         <p>
           Die Touren stammen von <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>, die
           Haltestellen von <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink>.
-          Gipfelfenster lädt diese Daten regelmässig auf eigenen Servern; Ihr Browser verbindet sich dafür nicht mit
-          diesen Diensten. Erst wenn Sie einem Link zu Camptocamp folgen, gelten deren Datenschutzbestimmungen. Von
+          Gipfelfenster lädt diese Daten regelmässig auf eigenen Servern; dein Browser verbindet sich dafür nicht mit
+          diesen Diensten. Erst wenn du einem Link zu Camptocamp folgst, gelten deren Datenschutzbestimmungen. Von
           Camptocamp übernimmt Gipfelfenster nur Angaben zu den Routen, keine Namen oder Konten von Autorinnen und
           Autoren und keine Tourenberichte.
         </p>
       </section>
 
       <section>
-        <h2>Ihre Rechte</h2>
+        <h2>Deine Rechte</h2>
         <p>
-          Das Schweizer Bundesgesetz über den Datenschutz gewährt Ihnen insbesondere das Recht auf Auskunft,
-          Berichtigung und Löschung Ihrer Daten sowie das Recht, einer Verarbeitung zu widersprechen. Da Gipfelfenster
-          selbst keine personenbezogenen Daten speichert, sind diese Rechte für Server-Logdaten direkt bei Vercel
-          geltend zu machen. Um uns zu kontaktieren, nutzen Sie den{" "}
-          <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Sie haben ausserdem das Recht, beim{" "}
+          Das Schweizer Bundesgesetz über den Datenschutz gewährt dir insbesondere das Recht auf Auskunft, Berichtigung
+          und Löschung deiner Daten sowie das Recht, einer Verarbeitung zu widersprechen. Da Gipfelfenster selbst keine
+          personenbezogenen Daten speichert, sind diese Rechte für Server-Logdaten direkt bei Vercel geltend zu machen.
+          Um uns zu kontaktieren, nutze den <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>.
+          Du hast ausserdem das Recht, beim{" "}
           <ExternalLink href="https://www.edoeb.admin.ch">
             Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB)
           </ExternalLink>{" "}

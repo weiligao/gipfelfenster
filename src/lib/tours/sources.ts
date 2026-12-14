@@ -1,11 +1,11 @@
 /**
- * The sources tours come from, with the name and licence every value from them carries.
+ * The sources tours come from, with the name and license every value from them carries.
  * Source-independent code reads them here; `src/lib/sources/<source>/` uses them too.
  */
 export const TOUR_SOURCES = {
   camptocamp: {
     name: "Camptocamp",
-    licence: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
+    license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
   },
 } as const;
 
@@ -13,5 +13,5 @@ export const TOUR_SOURCES = {
 export const WEATHER_SOURCE = {
   name: "MeteoSwiss (ICON-CH) via Open-Meteo",
   url: "https://open-meteo.com/en/docs/meteoswiss-api",
-  licence: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+  license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
 } as const;

@@ -23,7 +23,7 @@ import {
  * `npm run db:generate` and commit the SQL it writes to `drizzle/` (plain
  * `drizzle-kit generate` fails: this file imports `server-only`).
  * Positions are WGS84 points (SRID 4326, x = longitude, y = latitude); cast to
- * `geography` for distances in metres.
+ * `geography` for distances in meters.
  */
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -103,7 +103,7 @@ export const nodes = pgTable(
 /**
  * A route segment for one activity. Now only whole day tours from Camptocamp
  * (`kind` = "day-tour"); approaches and summit routes for hut tours come later.
- * Values follow `MappedTour` in src/lib/sources/camptocamp/route.ts; the source, licence
+ * Values follow `MappedTour` in src/lib/sources/camptocamp/route.ts; the source, license
  * and as-of time of each value come from `source` and the record's `fetched_at`.
  */
 export const legs = pgTable(

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ConditionsCause } from "@/lib/conditions/rating";
-import { formatAsOf, formatMetres, formatNumber } from "@/lib/format";
+import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
@@ -30,7 +30,7 @@ function pointName(point: Point, messages: Messages) {
   return fill(text.point, {
     kind: text.pointKinds[point.kind],
     name: point.name,
-    elevation: point.elevationM === null ? "" : formatMetres(point.elevationM, messages.intlLocale),
+    elevation: point.elevationM === null ? "" : formatMeters(point.elevationM, messages.intlLocale),
   }).replace(/, $/, "");
 }
 

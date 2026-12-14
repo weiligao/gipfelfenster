@@ -21,7 +21,7 @@ If every answer is "no", say so and stop.
 
 - User settings (filters, limits) live in the URL and `localStorage`, not on the server.
 - Rate limiting must not store raw IPs (use a truncated HMAC, as in uto-touren's `rate-limit.ts`).
-- Fixtures from Camptocamp outings must be anonymised: no author names or user IDs. Review the diff before committing.
+- Fixtures from Camptocamp outings must be anonymized: no author names or user IDs. Review the diff before committing.
 
 ## 3. Privacy page
 
@@ -29,4 +29,4 @@ The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when da
 
 ## 4. Report
 
-State what data the change handles, what was minimised, and what was updated (or why nothing needed to be).
+State what data the change handles, what was minimized, and what was updated (or why nothing needed to be).

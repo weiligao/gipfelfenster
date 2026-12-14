@@ -36,6 +36,8 @@ const eslintConfig = defineConfig([
       "no-useless-return": "error",
       "no-lonely-if": "error",
       "no-param-reassign": "error",
+      // Identifiers are English, in ASCII: no umlauts or other German letters (AGENTS.md, "Writing").
+      "id-match": ["error", "^[A-Za-z_$][A-Za-z0-9_$]*$", { properties: true, onlyDeclarations: false }],
 
       // TypeScript (syntactic — no type info required)
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],

@@ -63,7 +63,7 @@ export const en: Messages = {
     atMost: "up to {value}",
     between: "{min} – {max}",
     hoursUnit: "{value} h",
-    metresUnit: "{value} m",
+    metersUnit: "{value} m",
     showUnknown: "Show tours with missing values",
     weather: "Weather",
     conditions: "Conditions",

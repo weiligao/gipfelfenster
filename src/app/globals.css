@@ -17,14 +17,14 @@
 }
 
 /*
- * Colour tokens, the same scheme as UtoTouren: cool paper, green-black ink ("rock"),
- * glacier blue for everything interactive. "night" and "sun" are the logo's colours;
+ * Color tokens, the same scheme as UtoTouren: cool paper, green-black ink ("rock"),
+ * glacier blue for everything interactive. "night" and "sun" are the logo's colors;
  * night is also the always-dark header band.
  *
- * Dark mode: every colour is light-dark(light, dark), resolved by the active
+ * Dark mode: every color is light-dark(light, dark), resolved by the active
  * color-scheme (see :root below), so components need no dark: classes. The rock and
  * glacier scales flip in dark mode (50 is the page background, 900 the strongest text,
- * in both), so their roles stay the same. Colours that must not flip have their own
+ * in both), so their roles stay the same. Colors that must not flip have their own
  * tokens: surface (panels; white in light mode), accent (fills under white text),
  * night and night-muted (the header band).
  *
@@ -61,12 +61,12 @@
   --color-accent-strong: light-dark(#174a6e, #1e5a84);
 
   /* Ratings (Gut, Mittel, Schlecht): at least 3:1 against the surface in both schemes, and
-     each icon has its own shape, so colour is never the only cue (WCAG 1.4.1, 1.4.11). */
+     each icon has its own shape, so color is never the only cue (WCAG 1.4.1, 1.4.11). */
   --color-good: light-dark(#2e7d32, #6cc070);
   --color-fair: light-dark(#a15c00, #f0b44c);
   --color-poor: light-dark(#c62828, #f07070);
 
-  /* Logo colours, shared with scripts/brand.mjs (icons). Night is the header band. */
+  /* Logo colors, shared with scripts/brand.mjs (icons). Night is the header band. */
   --color-night: #15233a;
   --color-night-muted: #c3ccd9;
   --color-sun: #f5a524;

@@ -8,7 +8,7 @@ labels: bug
 
 <!-- A clear description of the bug. -->
 
-## Expected behaviour
+## Expected behavior
 
 <!-- What should have happened instead. -->
 

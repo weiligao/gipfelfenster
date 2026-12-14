@@ -16,7 +16,7 @@ Thank you for taking the time to contribute! Whether you're fixing a bug, improv
 
 ## Code of conduct
 
-This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By participating, you agree to uphold a respectful and inclusive environment. Unacceptable behaviour can be reported to the maintainer directly via GitHub.
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By participating, you agree to uphold a respectful and inclusive environment. Unacceptable behavior can be reported to the maintainer directly via GitHub.
 
 ## Reporting bugs
 
@@ -66,6 +66,7 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 | `npm run lint:unused` | Find unused files, exports and dependencies (knip) |
 | `npm run lint:md` | Lint Markdown (markdownlint; `-- --fix` fixes what it can) |
 | `npm run lint:paths` | Check that file paths named in the docs exist |
+| `npm run lint:wording` | Check American English spellings, and "du" and "ss" in German UI text |
 | `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
 | `npm test` | Run Vitest tests |
 | `npm run test:coverage` | Vitest with coverage; fails below the floors for `src/lib` and `src/server` in `vitest.config.ts` |
@@ -130,7 +131,7 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 - Add a test for every new function or non-trivial logic change; when fixing a bug, add a test that fails without the fix.
 - Tests must be deterministic: fake timers for dates, mocks for the database, Redis and `fetch`.
 - Code that writes to Postgres is tested against [PGlite](https://pglite.dev) with PostGIS, in memory, with the real migrations.
-- Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymised fixtures, like the Camptocamp routes in `src/lib/sources/camptocamp/fixtures/`.
+- Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Use saved, anonymized fixtures, like the Camptocamp routes in `src/lib/sources/camptocamp/fixtures/`.
 - Browser tests (Playwright) live in `e2e/` and run with `npm run test:e2e`. They cover desktop and phone widths and check every page with axe (WCAG 2.2 AA).
 - The browser tests and `npm run dev` need a Postgres with PostGIS on your machine, filled with the sample tours (`src/server/tours/sample.ts`):
 

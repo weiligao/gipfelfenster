@@ -23,7 +23,7 @@ const FORECAST_DAYS = 6;
 export interface ForecastPoint {
   lat: number;
   lon: number;
-  /** Metres; Open-Meteo corrects temperature to it. Null: its own elevation model decides. */
+  /** Meters; Open-Meteo corrects temperature to it. Null: its own elevation model decides. */
   elevationM: number | null;
 }
 

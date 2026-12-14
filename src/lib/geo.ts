@@ -3,7 +3,7 @@ export interface LonLat {
   lat: number;
 }
 
-/** Radius of the sphere used by Web Mercator (EPSG:3857), in metres. */
+/** Radius of the sphere used by Web Mercator (EPSG:3857), in meters. */
 const EARTH_RADIUS_M = 6_378_137;
 
 /** Converts Web Mercator coordinates (EPSG:3857, Camptocamp's geometries) to WGS84 degrees. */
@@ -14,10 +14,10 @@ export function webMercatorToLonLat([x, y]: readonly [number, number]): LonLat {
   };
 }
 
-/** Mean Earth radius for great-circle distances, in kilometres. */
+/** Mean Earth radius for great-circle distances, in kilometers. */
 const MEAN_EARTH_RADIUS_KM = 6371;
 
-/** Straight-line (great-circle) distance between two points, in kilometres. */
+/** Straight-line (great-circle) distance between two points, in kilometers. */
 export function distanceKm(a: LonLat, b: LonLat): number {
   const rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad;

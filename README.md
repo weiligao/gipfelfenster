@@ -61,7 +61,7 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 ## License
 
-Code: [MIT](LICENSE). Data from the sources above is under their own licences.
+Code: [MIT](LICENSE). Data from the sources above is under their own licenses.
 
 ## Contributing
 
