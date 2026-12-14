@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TourResults } from "@/lib/catalogue/tour-summary";
+import type { TourResults } from "@/lib/tours/summary";
 import { searchDay } from "@/server/search";
 import { GET } from "./route";
 

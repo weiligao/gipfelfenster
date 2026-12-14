@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { TourResults, TourSummary } from "@/lib/catalogue/tour-summary";
+import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";

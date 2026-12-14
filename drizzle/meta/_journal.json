@@ -22,6 +22,13 @@
       "when": 1797192871964,
       "tag": "0002_travel-rows",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797249299582,
+      "tag": "0003_tours-meta-key",
+      "breakpoints": true
     }
   ]
 }

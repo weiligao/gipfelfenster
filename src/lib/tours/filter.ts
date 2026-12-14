@@ -2,8 +2,9 @@ import type { Sourced } from "../sourced";
 import { PAGE_SIZE, type Range, type TourSearch } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
-import { CAMPTOCAMP_LICENCE, type RouteType, type TourActivity } from "./camptocamp";
-import type { TourResults, TourSummary } from "./tour-summary";
+import { TOUR_SOURCES } from "./sources";
+import type { RouteType, TourActivity } from "./tour";
+import type { TourResults, TourSummary } from "./summary";
 
 /**
  * Filtering, sorting and paging of the day tours, in memory: the server loads (and
@@ -11,7 +12,7 @@ import type { TourResults, TourSummary } from "./tour-summary";
  */
 
 /** One day tour as the server loads it: plain values, so it can be cached as JSON. */
-export interface CatalogueTour {
+export interface Tour {
   id: number;
   activity: TourActivity;
   title: string;
@@ -35,11 +36,11 @@ function within(value: number | null, range: Range, hideUnknown: boolean): boole
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
 }
 
-function summary(tour: CatalogueTour): Omit<TourSummary, "travel"> {
+function summary(tour: Tour): Omit<TourSummary, "travel"> {
   const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
-    source: { name: "Camptocamp", url: tour.url },
-    licence: CAMPTOCAMP_LICENCE,
+    source: { name: TOUR_SOURCES.camptocamp.name, url: tour.url },
+    licence: TOUR_SOURCES.camptocamp.licence,
     asOf: tour.fetchedAt,
     method,
   });
@@ -79,11 +80,7 @@ const by =
  * each tour gets its travel that day, tours without a way there and back drop out, and
  * the travel limit applies.
  */
-export function filterTours(
-  tours: readonly CatalogueTour[],
-  search: TourSearch,
-  travel: TravelDay | null,
-): TourResults {
+export function filterTours(tours: readonly Tour[], search: TourSearch, travel: TravelDay | null): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const matching: TourSummary[] = [];

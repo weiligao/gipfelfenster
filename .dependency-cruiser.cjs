@@ -34,6 +34,15 @@ module.exports = {
       to: { path: "^src/app/" },
     },
     {
+      name: "tours-independent-of-sources",
+      severity: "error",
+      comment:
+        "tours/ is what doesn't depend on a source; sources/<source>/ maps to its types. " +
+        "The sample tours are built from Camptocamp fixtures, so they may.",
+      from: { path: "^src/(lib|server)/tours/", pathNot: "^src/server/tours/sample\\.ts$" },
+      to: { path: "^src/(lib|server)/sources/" },
+    },
+    {
       name: "client-not-server",
       severity: "error",
       comment:

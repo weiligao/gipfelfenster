@@ -1,7 +1,7 @@
 /**
- * Catalogue import, run by .github/workflows/catalogue-import.yml (weekly and on demand):
+ * Camptocamp import, run by .github/workflows/import-camptocamp.yml (weekly and on demand):
  *
- *   npm run import:catalogue -- --stops <path to stops.txt> [--full]
+ *   npm run import:camptocamp -- --stops <path to stops.txt> [--full]
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes the coverage report to the job
  * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes couldn't be fetched,
@@ -9,15 +9,15 @@
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { coverageMarkdown } from "@/lib/catalogue/day-tours";
-import { createCamptocampClient } from "@/server/catalogue/camptocamp-client";
-import { runCatalogueImport } from "@/server/catalogue/run";
+import { coverageMarkdown } from "@/lib/sources/camptocamp/day-tours";
+import { createCamptocampClient } from "@/server/sources/camptocamp/client";
+import { runCamptocampImport } from "@/server/sources/camptocamp/import";
 import { createDb } from "@/server/db/client";
 
 const { values } = parseArgs({ options: { stops: { type: "string" }, full: { type: "boolean", default: false } } });
 const url = process.env.DATABASE_URL;
 if (!values.stops || !url) {
-  throw new Error("Usage: DATABASE_URL=… npm run import:catalogue -- --stops <stops.txt> [--full]");
+  throw new Error("Usage: DATABASE_URL=… npm run import:camptocamp -- --stops <stops.txt> [--full]");
 }
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
@@ -26,7 +26,7 @@ const log = (line: string) => process.stdout.write(`${line}\n`);
 async function main(url: string, stops: string) {
   const { db, close } = createDb(url);
   try {
-    const result = await runCatalogueImport({
+    const result = await runCamptocampImport({
       db,
       client: createCamptocampClient(),
       stopsCsv: readFileSync(stops, "utf8"),
@@ -34,7 +34,7 @@ async function main(url: string, stops: string) {
       log,
     });
     const summary = [
-      `## Catalogue import${result.full ? " (full)" : ""}`,
+      `## Camptocamp import${result.full ? " (full)" : ""}`,
       "",
       `${result.stops} stops; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
       "",

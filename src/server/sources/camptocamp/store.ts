@@ -1,19 +1,19 @@
 import "server-only";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import type { RouteMapping } from "@/lib/catalogue/camptocamp";
+import type { RouteMapping } from "@/lib/sources/camptocamp/route";
 import {
   coverageOf,
   MAX_STOP_DISTANCE_M,
   routeOutcome,
   type Coverage,
   type NearestStop,
-} from "@/lib/catalogue/day-tours";
-import type { Stop } from "@/lib/catalogue/gtfs-stops";
-import type { StoredVersion } from "@/lib/catalogue/plan";
+} from "@/lib/sources/camptocamp/day-tours";
+import type { Stop } from "@/lib/sources/gtfs/stops";
+import type { StoredVersion } from "@/lib/sources/camptocamp/plan";
 import type { Db } from "@/server/db/query";
-import { legAccessPoints, legs, meta, nodes, sourceRecords, stops } from "@/server/db/schema";
+import { legAccessPoints, legs, nodes, sourceRecords, stops } from "@/server/db/schema";
 
-/** Database writes and reads of the catalogue import. Works with any Postgres driver Drizzle supports. */
+/** Database writes and reads of the Camptocamp import. Works with any Postgres driver Drizzle supports. */
 
 const SOURCE = "camptocamp" as const;
 /** Rows per INSERT, well below Postgres's limit of 65,535 parameters per statement. */
@@ -278,11 +278,4 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
 
 function camel(column: string): string {
   return column.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase());
-}
-
-export async function setMeta(db: Db, key: string, value: unknown, now: Date): Promise<void> {
-  await db
-    .insert(meta)
-    .values({ key, value, updatedAt: now })
-    .onConflictDoUpdate({ target: meta.key, set: { value, updatedAt: now } });
 }

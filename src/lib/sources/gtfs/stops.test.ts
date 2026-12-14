@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStops } from "./gtfs-stops";
+import { parseStops } from "./stops";
 
 // Rows in the format of the Swiss GTFS feed (2026/27), with a BOM before the header.
 const STOPS = `﻿stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,platform_code,original_stop_id,didok

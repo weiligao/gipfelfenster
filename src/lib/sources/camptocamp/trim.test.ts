@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapRoute } from "./camptocamp";
+import { mapRoute } from "./route";
 import route48889 from "./fixtures/route-48889.json";
 import { trimRoute } from "./trim";
 

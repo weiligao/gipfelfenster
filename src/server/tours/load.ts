@@ -1,13 +1,13 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import type { RouteType, TourActivity } from "@/lib/catalogue/camptocamp";
-import type { CatalogueTour } from "@/lib/catalogue/tour-filter";
+import type { RouteType, TourActivity } from "@/lib/tours/tour";
+import type { Tour } from "@/lib/tours/filter";
 import { queryRows, type Db } from "@/server/db/query";
 
 /**
  * Every day tour of an activity, with its access points and their stops, for
- * `filterTours` (`src/lib/catalogue/tour-filter.ts`). The page caches the result per
- * catalogue import, in a compact form (`src/server/search.ts`), so searching costs no
+ * `filterTours` (`src/lib/tours/filter.ts`). The page caches the result per
+ * Camptocamp import, in a compact form (`src/server/search.ts`), so searching costs no
  * database read.
  */
 
@@ -29,7 +29,7 @@ interface Row {
 
 const iso = (value: string | Date) => new Date(value).toISOString();
 
-function toTour(row: Row): CatalogueTour {
+function toTour(row: Row): Tour {
   return {
     id: row.id,
     activity: row.activity,
@@ -48,7 +48,7 @@ function toTour(row: Row): CatalogueTour {
   };
 }
 
-export async function loadTours(db: Db, activity: TourActivity): Promise<CatalogueTour[]> {
+export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]> {
   const rows = await queryRows<Row>(
     db,
     sql`
@@ -70,11 +70,8 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Catalog
   return rows.map(toTour);
 }
 
-/** When the catalogue was last imported (ISO), or null before the first import: the cache key. */
-export async function catalogueVersion(db: Db): Promise<string | null> {
-  const rows = await queryRows<{ updated_at: string | Date }>(
-    db,
-    sql`SELECT updated_at FROM meta WHERE key = 'catalogue'`,
-  );
+/** When the tours were last imported (ISO), or null before the first import: the cache key. */
+export async function toursVersion(db: Db): Promise<string | null> {
+  const rows = await queryRows<{ updated_at: string | Date }>(db, sql`SELECT updated_at FROM meta WHERE key = 'tours'`);
   return rows[0] ? iso(rows[0].updated_at) : null;
 }

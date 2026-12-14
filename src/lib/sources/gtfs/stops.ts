@@ -4,7 +4,7 @@
  * A stop is identified by its Swiss stop number (`didok`, the UIC number), which stays the
  * same between feeds and is what the travel times use.
  */
-import { splitCsvLine } from "../csv";
+import { splitCsvLine } from "../../csv";
 
 export interface Stop {
   /** Swiss stop number (`didok`), e.g. "8505000". */

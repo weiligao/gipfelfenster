@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createCamptocampClient, parseRetryAfter } from "./camptocamp-client";
+import { createCamptocampClient, parseRetryAfter } from "./client";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers });

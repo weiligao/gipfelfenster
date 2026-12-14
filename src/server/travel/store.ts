@@ -1,6 +1,6 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { setMeta } from "@/server/catalogue/store";
+import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
 import { meta, travelRows } from "@/server/db/schema";
 

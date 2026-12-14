@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CatalogueTour } from "@/lib/catalogue/tour-filter";
-import { PACK_FORMAT } from "@/lib/catalogue/tour-pack";
+import type { Tour } from "@/lib/tours/filter";
+import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
-import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
+import { toursVersion, loadTours } from "@/server/tours/load";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import type { searchDay as SearchDayFn } from "./search";
 
@@ -18,12 +18,12 @@ vi.mock("next/cache", () => ({
   },
 }));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
-vi.mock("@/server/catalogue/tours", () => ({ catalogueVersion: vi.fn(), loadTours: vi.fn() }));
+vi.mock("@/server/tours/load", () => ({ toursVersion: vi.fn(), loadTours: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi.fn() }));
 
 const ORIGIN = { id: "8503000", name: "Zürich HB" };
 
-const TOUR: CatalogueTour = {
+const TOUR: Tour = {
   id: 1,
   activity: "skitouring",
   title: "Testtour",
@@ -40,7 +40,7 @@ const TOUR: CatalogueTour = {
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };
 
 beforeEach(() => {
-  vi.mocked(catalogueVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
+  vi.mocked(toursVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
   vi.mocked(loadTours).mockReset();
   vi.mocked(loadTours).mockResolvedValue([TOUR]);
   vi.mocked(travelMeta).mockReset();
@@ -103,7 +103,7 @@ describe("searchDay", () => {
   it("loads again once a minute has passed and the versions changed", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-14T08:00:00Z") });
     await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
-    vi.mocked(catalogueVersion).mockResolvedValue("2026-12-21T03:00:00.000Z");
+    vi.mocked(toursVersion).mockResolvedValue("2026-12-21T03:00:00.000Z");
     vi.mocked(travelMeta).mockResolvedValue({ ...META, version: 4 });
 
     vi.advanceTimersByTime(30_000);

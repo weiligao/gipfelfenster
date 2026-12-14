@@ -1,12 +1,12 @@
 /**
  * Prepares the database for the browser tests: applies the migrations and loads the
- * sample catalogue (`src/server/catalogue/sample.ts`). It replaces the catalogue, so it
+ * sample tours (`src/server/tours/sample.ts`). It replaces the tours, so it
  * only runs against a database on this machine: `E2E_DATABASE_URL`, e.g. the PostGIS
  * container of the CI job. Run with `npm run e2e:db`.
  */
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { swissDate } from "@/lib/tour-search";
-import { seedSample } from "@/server/catalogue/sample";
+import { seedSample } from "@/server/tours/sample";
 import { createDb } from "@/server/db/client";
 
 const url = process.env.E2E_DATABASE_URL;
@@ -24,7 +24,7 @@ async function main(url: string) {
   try {
     await migrate(db, { migrationsFolder: "drizzle" });
     await seedSample(db, new Date("2026-12-14T03:00:00Z"), swissDate(new Date()));
-    process.stdout.write("Sample catalogue loaded.\n");
+    process.stdout.write("Sample tours loaded.\n");
   } finally {
     await close();
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapRoute, type CatalogueTour, type RouteMapping } from "./camptocamp";
+import { mapRoute, type MappedTour, type RouteMapping } from "./route";
 import bothActivities from "./fixtures/route-1190193.json";
 import snowshoeWithLength from "./fixtures/route-1288231.json";
 import snowshoeTraverse from "./fixtures/route-1489451.json";
@@ -15,7 +15,7 @@ import multiDay from "./fixtures/route-801403.json";
 
 const AS_OF = "2026-12-13T03:00:00.000Z";
 
-function tours(mapping: RouteMapping): CatalogueTour[] {
+function tours(mapping: RouteMapping): MappedTour[] {
   if (!mapping.ok) {
     throw new Error(`expected tours, got exclusion "${mapping.reason}"`);
   }

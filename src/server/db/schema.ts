@@ -94,7 +94,7 @@ export const nodes = pgTable(
 /**
  * A route segment for one activity. Now only whole day tours from Camptocamp
  * (`kind` = "day-tour"); approaches and summit routes for hut tours come later.
- * Values follow `CatalogueTour` in src/lib/catalogue/camptocamp.ts; the source, licence
+ * Values follow `MappedTour` in src/lib/sources/camptocamp/route.ts; the source, licence
  * and as-of time of each value come from `source` and the record's `fetched_at`.
  */
 export const legs = pgTable(
@@ -201,7 +201,7 @@ export const travelRows = pgTable(
   (t) => [primaryKey({ columns: [t.version, t.origin, t.serviceDate, t.direction] })],
 );
 
-/** Small facts about the data, e.g. when the catalogue was last imported. */
+/** Small facts about the data, e.g. when the tours were last imported. */
 export const meta = pgTable("meta", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
