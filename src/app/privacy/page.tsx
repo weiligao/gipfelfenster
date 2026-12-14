@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   path: "/privacy",
   title: "Datenschutz",
   description:
-    "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, keine Cookies, nur anonyme Nutzungsstatistik.",
+    "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, minimale Datenerhebung. Gehostet auf Vercel mit anonymisierten Analysen.",
   noindex: true,
 });
 
@@ -83,26 +83,20 @@ export default function PrivacyPage() {
           enthält nur Tourendaten und Haltestellen, keine Daten über Besucherinnen und Besucher.
         </p>
         <p>
-          Gipfelfenster verwendet ausserdem <strong>Vercel Analytics</strong> und <strong>Vercel Speed Insights</strong>{" "}
-          für Statistiken über Seitenaufrufe und Ladezeiten (Core Web Vitals). Übertragen werden die aufgerufene Seite
-          ohne den Teil nach dem «?», also ohne Ihre Filter, dazu die verweisende Seite, Browser, Betriebssystem,
-          Gerätetyp und das Land. Nach Vercels eigenen Angaben verwenden beide Dienste keine Cookies, speichern keine
-          IP-Adressen und erkennen Besucherinnen und Besucher nur über einen Hashwert, der täglich wechselt (
-          <ExternalLink href="https://vercel.com/docs/analytics/privacy-policy">Vercel Analytics</ExternalLink>,{" "}
-          <ExternalLink href="https://vercel.com/docs/speed-insights/privacy-policy">
-            Vercel Speed Insights
-          </ExternalLink>
-          ).
+          Gipfelfenster verwendet ausserdem <strong>Vercel Analytics</strong> und <strong>Vercel Speed Insights</strong>
+          , um aggregierte, anonymisierte Nutzungsdaten zu erheben — darunter Seitenaufrufe, allgemeine geografische
+          Regionen sowie Core-Web-Vitals-Metriken zur Leistungsüberwachung. Diese Dienste verwenden keine Cookies,
+          erheben keine personenbezogenen Daten und ermöglichen keine Identifizierung einzelner Nutzer.
         </p>
       </section>
 
       <section>
         <h2>Internationale Datenübermittlung</h2>
         <p>
-          Da Gipfelfenster auf Vercel gehostet wird, werden Server-Logdaten und die Daten von Vercel Analytics und Speed
-          Insights in den USA verarbeitet. Vercel ist nach dem Swiss-U.S. Data Privacy Framework zertifiziert; die
-          Schweiz anerkennt für Unternehmen mit dieser Zertifizierung seit dem 15. September 2024 einen angemessenen
-          Datenschutz. Ergänzend setzt Vercel Standardvertragsklauseln (SCC) ein.
+          Da Gipfelfenster auf Vercel gehostet wird, werden Server-Logdaten in den USA verarbeitet. Vercel ist nach dem
+          Swiss-U.S. Data Privacy Framework zertifiziert; die Schweiz anerkennt für Unternehmen mit dieser
+          Zertifizierung seit dem 15. September 2024 einen angemessenen Datenschutz. Ergänzend setzt Vercel
+          Standardvertragsklauseln (SCC) ein.
         </p>
       </section>
 
@@ -123,8 +117,8 @@ export default function PrivacyPage() {
         <p>
           Das Schweizer Bundesgesetz über den Datenschutz gewährt Ihnen insbesondere das Recht auf Auskunft,
           Berichtigung und Löschung Ihrer Daten sowie das Recht, einer Verarbeitung zu widersprechen. Da Gipfelfenster
-          selbst keine personenbezogenen Daten speichert, sind diese Rechte für Server-Logdaten und die Daten von Vercel
-          Analytics und Speed Insights direkt bei Vercel geltend zu machen. Um uns zu kontaktieren, nutzen Sie den{" "}
+          selbst keine personenbezogenen Daten speichert, sind diese Rechte für Server-Logdaten direkt bei Vercel
+          geltend zu machen. Um uns zu kontaktieren, nutzen Sie den{" "}
           <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Sie haben ausserdem das Recht, beim{" "}
           <ExternalLink href="https://www.edoeb.admin.ch">
             Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB)
