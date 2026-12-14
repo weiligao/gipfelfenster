@@ -13,8 +13,8 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 | Travel time | Computed every night for the next 14 days from each origin (Zürich HB for now). User-chosen home stations add more origins (see "Your own home station") |
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
 | Duration | None: the app doesn't estimate how long a tour takes; the user judges whether the last journey home works |
-| Ratings | Weather and conditions are rated Gut / Mittel / Schlecht as hints with their reasons; the user filters on them. The app never says "safe" |
-| Avalanches | Only for ski and snowshoe tours: the danger at the route's elevation and aspect joins the Verhältnisse rating |
+| Ratings | Weather and conditions are rated good / fair / poor as hints with their reasons; the user filters on them. The app never says "safe" |
+| Avalanches | Only for ski and snowshoe tours: the danger at the route's elevation and aspect joins the conditions rating |
 | Conditions | Camptocamp outings are shown and linked only (CC BY-NC-ND) |
 | Access | Production is public; public routes that call a third party are cache-first and rate-limited |
 | Language | German UI, i18n ready for English |
@@ -24,14 +24,14 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Ski and snowshoe tours that fit the day:** Camptocamp routes with a stop near the start and end, SAC grades, filters for grade, route type and ascent ([v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0)).
 - **Travel by public transport:** travel times from Zürich HB computed every night for 14 days; the shortest journey there (arriving by 12:00) and back (leaving between 14:00 and shortly after sunset); a date filter and a travel-time limit.
-- **Weather and snow:** the MeteoSwiss forecast twice a day at every access point, summit and pass; the ratings Wetter and Verhältnisse with their filters, tooltips and the page "So rechnet Gipfelfenster"; the sources in the Impressum.
+- **Weather and snow:** the MeteoSwiss forecast twice a day at every access point, summit and pass; the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
 
 ## Open, in this order
 
 ### Tune the ratings
 
 - Compare 3 tours with the MeteoSwiss local forecast and tune the thresholds in `src/lib/activities.ts`.
-- **Later causes**, each added to Wetter or Verhältnisse only when it helps narrow the choice: summit wind from pressure levels (the model grid smooths summits: 700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m), freezing level, summit visibility, overnight refreeze for spring ski tours, fresh snow as an optional limit, "skis on from" (the lowest point with enough snow, and how far skis are carried), weather points every 500 m of elevation with swissALTI3D elevations.
+- **Later causes**, each added to weather or conditions only when it helps narrow the choice: summit wind from pressure levels (the model grid smooths summits: 700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m), freezing level, summit visibility, overnight refreeze for spring ski tours, fresh snow as an optional limit, "skis on from" (the lowest point with enough snow, and how far skis are carried), weather points every 500 m of elevation with swissALTI3D elevations.
 - **Forecasts after day 5:** ECMWF, marked uncertain.
 
 ### Check the connection live
@@ -41,7 +41,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Avalanche danger on the route, with slopes
 
-- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect and the avalanche problems, with the bulletin link, as a cause of the Verhältnisse rating. Where the route has a line, the steepest slopes and their aspects along it, and SLF's graphical reduction method shown as information, never a verdict; without a line, "Steilheit unbekannt".
+- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect and the avalanche problems, with the bulletin link, as a cause of the conditions rating. Where the route has a line, the steepest slopes and their aspects along it, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown".
 - **Sources:** SLF bulletin (CAAML) and warning regions; Camptocamp route lines (`geom_detail`, CC BY-SA) where they exist; swissALTI3D for slope and aspect.
 - **First task:** measure how many imported routes have a line (from `source_records`); the saved fixtures have none.
 - **Acceptance:** fixtures for several bulletin cases; 5 routes compared with the White Risk map; not shown for other activities.
