@@ -1,3 +1,5 @@
+import { ACTIVITY_PROFILES } from "../activities";
+import type { LonLat } from "../geo";
 import type { Sourced } from "../sourced";
 import { PAGE_SIZE, type Range, type TourSearch } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
@@ -25,7 +27,7 @@ export interface Tour {
   /** When the route was read from Camptocamp (ISO). */
   fetchedAt: string;
   /** Where it starts or ends, each with the stops near it. */
-  accessPoints: { stops: TravelStop[] }[];
+  accessPoints: { position: LonLat; stops: TravelStop[] }[];
 }
 
 /** `value` within `range` (null ends open); an unknown value passes unless hidden. */
@@ -97,7 +99,7 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, travel: 
       matching.push({ ...summary(tour), travel: null });
       continue;
     }
-    const day = tourTravel(tour, travel);
+    const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
     if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }

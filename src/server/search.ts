@@ -72,7 +72,7 @@ function travelDay(version: number, origin: string, date: string) {
   return travelInMemory.get(`${version}|${origin}|${date}`, async () => {
     const entries = await cachedTravelDay(version, origin, date);
     const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
-    return entries && { out: decode(entries.out), back: decode(entries.back) };
+    return entries && { date, out: decode(entries.out), back: decode(entries.back) };
   });
 }
 

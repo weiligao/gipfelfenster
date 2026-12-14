@@ -24,10 +24,12 @@ interface Row {
   descent_m: number | null;
   highest_point_m: number | null;
   fetched_at: string | Date;
-  access_points: { stops: { id: string; name: string }[] }[];
+  access_points: { lon: number; lat: number; stops: { id: string; name: string }[] }[];
 }
 
 const iso = (value: string | Date) => new Date(value).toISOString();
+/** Two decimals, about 1 km: enough for the sunset, and short in the cached form. */
+const round2 = (value: number) => Math.round(value * 100) / 100;
 
 function toTour(row: Row): Tour {
   return {
@@ -44,7 +46,10 @@ function toTour(row: Row): Tour {
     descentM: row.descent_m,
     highestPointM: row.highest_point_m,
     fetchedAt: iso(row.fetched_at),
-    accessPoints: row.access_points,
+    accessPoints: row.access_points.map(({ lon, lat, stops }) => ({
+      position: { lon: round2(lon), lat: round2(lat) },
+      stops,
+    })),
   };
 }
 
@@ -55,7 +60,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     SELECT l.id, l.activity, l.title, l.url, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, r.fetched_at,
       coalesce((
-        SELECT json_agg(json_build_object('stops', json_build_array(
+        SELECT json_agg(json_build_object('lon', ST_X(n.position), 'lat', ST_Y(n.position), 'stops', json_build_array(
           json_build_object('id', st.id, 'name', st.name))) ORDER BY n.id)
         FROM leg_access_points lap
         JOIN nodes n ON n.id = lap.node_id

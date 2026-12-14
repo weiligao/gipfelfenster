@@ -182,7 +182,7 @@ Computed every night in GitHub Actions for the next 14 dates, from each origin t
 - **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed (`scan.ts`). It gives exact departure and arrival times, so the page can show the journeys there and back. r5py, planned at first, gives durations per time slot instead.
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles:** for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop (`profile.ts`). Per stop and direction, only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
-- **Choosing a connection:** see "Travel time per tour": the shortest journey there arriving by 12:00, the shortest back leaving from 14:00.
+- **Choosing a connection:** see "Travel time per tour": the shortest journey there arriving by 12:00, the shortest back leaving between 14:00 and 30 minutes after sunset.
 - **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later as more origins (ROADMAP.md, "Your own home station").
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`). Each night's rows get a new version, switched in one transaction; the previous night's rows stay until the next run, because the page caches the live version number for 5 minutes.
 
@@ -197,10 +197,11 @@ One scan covers one origin and every trailhead at once, for every departure time
 
 ## Travel time per tour
 
-`src/lib/travel/tour-day.ts`, from the stored journeys of the chosen day:
+`src/lib/travel/tour-day.ts`, from the stored journeys of the chosen day, with the bounds from the activity profile (`src/lib/activities.ts`):
 
-- **There:** the shortest journey to the start stop among those arriving by 12:00. **Back:** the shortest journey from the end stop among those leaving from 14:00 that get home that night. The travel time is the two added up; the travel-time filter and the default sort use it.
-- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go. The way back counts from 14:00: a way back around noon is one hardly anybody takes after a tour, and when it is faster than the afternoon ones it would make the travel time too short.
+- **There:** the shortest journey to the start stop among those arriving by 12:00. **Back:** the shortest journey from the end stop among those leaving between 14:00 and 30 minutes after sunset at the tour's end (civil twilight) that get home that night. The travel time is the two added up; the travel-time filter and the default sort use it.
+- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go. The way back counts from 14:00: a way back around noon is one hardly anybody takes after a tour, and when it is faster than the afternoon ones it would make the travel time too short. It counts until shortly after sunset because a tour is walked in daylight: in December that is about 17:10, in June about 22:00.
+- **Sunset** (`src/lib/sun.ts`) is calculated from the date and the end's access point with NOAA's solar equations, to about a minute, not fetched: it covers every day the travel times do.
 - **A tour fits the day** when both exist. The page shows those two journeys, so the user can judge whether the tour fits between them.
 
 ## Decisions for later increments
@@ -209,7 +210,7 @@ Recorded now, so that the next increments don't need a refactor:
 
 - **Conditions are computed ahead, like travel times** (increments 3–5): a GitHub Action computes weather, avalanche and snow values for every tour a few times a day and stores them per tour and day. The page reads them like the travel rows, from memory and the data cache, and never calls Open-Meteo, SLF or MeteoSwiss per search. The few live calls left (the OJP check, later) stay cache-first and rate-limited.
 - **Own IDs, legs from several sources** (schema in increment 7): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field, an order of precedence says which source wins, and where sources disagree both values are shown.
-- **Activity profiles** (with hiking, increment 7): one profile per activity in `src/lib/` holds what differs between activities: grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
+- **Activity profiles** (`src/lib/activities.ts`, started with the travel bounds; filled further with weather limits in increment 3 and hiking in increment 7): one profile per activity holds what differs between activities: travel bounds, grade scale, default filters, weather limits and whether avalanche danger applies. Code asks the profile instead of checking for "skitouring" or "snowshoeing".
 - **Licence and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licences (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
 
 ## No durations

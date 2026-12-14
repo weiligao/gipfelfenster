@@ -135,19 +135,19 @@ describe("filterTours with the sample travel times", () => {
       throw new Error("no sample travel times");
     }
     const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
-    const travel = { out: decode(entries.out), back: decode(entries.back) };
+    const travel = { date: "2026-12-15", out: decode(entries.out), back: decode(entries.back) };
     return filterTours(await loadTours(db, parsed.activity), parsed, travel);
   };
 
   it("gives each tour its travel time there and back, and sorts by it", async () => {
     const results = await withTravel({ activity: "skitouring" });
     const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
-    // Gruebe is 150 minutes away each way, by every sample train: the earliest there and the
-    // latest back count.
+    // Gruebe is 150 minutes away each way, by every sample train: the earliest there counts,
+    // and the latest back before twilight (sunset there about 16:45, so by 17:15).
     expect(gruebe?.travel).toMatchObject({
       minutes: 300,
       out: { departure: 5 * 60 + 30 },
-      back: { departure: 23 * 60 },
+      back: { departure: 17 * 60 },
     });
     const minutes = results.tours.map((tour) => tour.travel?.minutes);
     expect(minutes).toEqual([...minutes].sort((a = 0, b = 0) => a - b));
