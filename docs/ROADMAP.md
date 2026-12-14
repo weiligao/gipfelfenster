@@ -69,11 +69,13 @@ Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times
 - **Value:** summer hiking tours, with their own weather limits (thunderstorms, snow line), from more than one source without duplicates.
 - **Sources:** Camptocamp hiking routes; swissTLM3D hiking network (swisstopo, open); OSM (ODbL: attribution; share-alike only for a published derived database).
 - **Merging at leg level:** a candidate is the same leg when its line overlaps the other's within a 50 m buffer by at least about 70 % and the end points lie within 200 m. Merged legs keep every source; otherwise they stay separate. The thresholds are tuned on a hand-checked sample.
+- **Search at this size:** measure the cached size per activity after merging. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query over activity, grade, ascent, duration and the stops reachable within the travel limit (from the travel rows in memory) returns compact candidate rows only; the day plan and sorting stay in memory.
 
 ### Increment 8: On the map
 
 - **Value:** results on a swisstopo map, coloured by result, with a slope > 30° layer; list and map stay in sync. The map always has the list as its accessible equivalent.
 - **Sources:** swisstopo tiles (WMTS) and the slope layer.
+- **`/api/search`:** the map (and later the MCP endpoint) reads the results from a public route with CDN caching (`s-maxage` until the next nightly run, `stale-while-revalidate`), keyed by the full query, so repeated queries cost no function call.
 - **Acceptance:** Playwright on desktop and phone with axe; list and map show the same tours; no horizontal scrolling.
 
 ## Later, in this order

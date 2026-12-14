@@ -8,7 +8,8 @@ import { queryRows, type Db } from "@/server/db/query";
 /**
  * Every day tour of an activity, with its access points and their stops, for
  * `filterTours` (`src/lib/catalogue/tour-filter.ts`). The page caches the result per
- * catalogue import (`src/server/search.ts`), so searching costs no database read.
+ * catalogue import, in a compact form (`src/server/search.ts`), so searching costs no
+ * database read.
  */
 
 interface Row {
@@ -32,19 +33,23 @@ interface Row {
 }
 
 const iso = (value: string | Date) => new Date(value).toISOString();
+const roundShare = (share: number) => Math.round(share * 1000) / 1000;
 
 function toTour(row: Row): CatalogueTour {
+  // Rounded to thousandths, as the compact cached form keeps it (src/lib/catalogue/tour-pack.ts).
   const share =
     row.ascent_m === null || row.descent_m === null
       ? 0.5
-      : ascentShare(
-          {
-            ascentM: row.ascent_m,
-            descentM: row.descent_m,
-            ascentKm: row.ascent_km ?? 0,
-            descentKm: row.descent_km ?? 0,
-          },
-          row.activity,
+      : roundShare(
+          ascentShare(
+            {
+              ascentM: row.ascent_m,
+              descentM: row.descent_m,
+              ascentKm: row.ascent_km ?? 0,
+              descentKm: row.descent_km ?? 0,
+            },
+            row.activity,
+          ),
         );
   return {
     id: row.id,
@@ -69,17 +74,7 @@ function toTour(row: Row): CatalogueTour {
   };
 }
 
-/** A share of the tours: those whose id leaves `index` when divided by `count`. */
-export interface Part {
-  index: number;
-  count: number;
-}
-
-export async function loadTours(
-  db: Db,
-  activity: TourActivity,
-  part: Part = { index: 0, count: 1 },
-): Promise<CatalogueTour[]> {
+export async function loadTours(db: Db, activity: TourActivity): Promise<CatalogueTour[]> {
   const rows = await queryRows<Row>(
     db,
     sql`
@@ -102,7 +97,7 @@ export async function loadTours(
       ) AS stops_as_of
     FROM legs l
     JOIN source_records r ON r.source = l.source AND r.kind = 'route' AND r.external_id = l.external_id
-    WHERE l.activity = ${activity} AND l.id % ${part.count} = ${part.index}
+    WHERE l.activity = ${activity}
     ORDER BY l.id`,
   );
   return rows.map(toTour);

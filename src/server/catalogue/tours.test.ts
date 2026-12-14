@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filterTours } from "@/lib/catalogue/tour-filter";
+import { packTours, unpackTours } from "@/lib/catalogue/tour-pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { Db } from "@/server/db/query";
@@ -53,16 +54,15 @@ describe("loadTours", () => {
     expect(gruebe?.stopsAsOf).toBe(NOW.toISOString());
   });
 
-  it("loads the tours in parts that together are all of them", async () => {
-    const all = await loadTours(db, "skitouring");
-    const parts = await Promise.all([0, 1, 2].map((index) => loadTours(db, "skitouring", { index, count: 3 })));
-    expect(
-      parts
-        .flat()
-        .map((tour) => tour.id)
-        .sort(),
-    ).toEqual(all.map((tour) => tour.id).sort());
-    expect(parts.filter((part) => part.length > 0).length).toBeGreaterThan(1);
+  it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {
+    for (const activity of ["skitouring", "snowshoeing"] as const) {
+      const tours = await loadTours(db, activity);
+      const packed = packTours(activity, tours);
+      expect(unpackTours(packed)).toEqual(tours);
+      // Next's data cache bills reads per 8 KB. The stop table is shared by all tours (about
+      // 800 stops); each tour adds its own part, so 3,800 ski tours stay under about 750 KB.
+      expect(JSON.stringify(packed.tours).length / tours.length).toBeLessThan(200);
+    }
   });
 
   it("names the catalogue import, the key its cache is kept under", async () => {

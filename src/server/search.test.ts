@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogueTour } from "@/lib/catalogue/tour-filter";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
-import { searchDay } from "./search";
+import type { searchDay as SearchDayFn } from "./search";
+
+type SearchDay = typeof SearchDayFn;
 
 // Next's data cache is tested by Next; here every call goes straight to the database.
 vi.mock("next/cache", () => ({ unstable_cache: <T>(fn: T) => fn }));
@@ -35,13 +37,25 @@ const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2
 
 beforeEach(() => {
   vi.mocked(catalogueVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
-  // The catalogue comes in parts; the tour is in one of them.
-  vi.mocked(loadTours).mockImplementation(async (_db, _activity, part) => (part?.index === 0 ? [TOUR] : []));
+  vi.mocked(loadTours).mockReset();
+  vi.mocked(loadTours).mockResolvedValue([TOUR]);
+  vi.mocked(travelMeta).mockReset();
   vi.mocked(travelMeta).mockResolvedValue(META);
   vi.mocked(loadTravelDay).mockReset();
   const encode = (departure: number, arrival: number) =>
     Buffer.from(encodeTravelRow(new Map([["8501001", [{ departure, arrival }]]]))).toString("base64");
   vi.mocked(loadTravelDay).mockResolvedValue({ out: encode(390, 540), back: encode(1020, 1170) });
+});
+
+// Each test gets a fresh module, so nothing stays in its memory from the test before.
+let searchDay: SearchDay;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ searchDay } = await import("./search"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("searchDay", () => {
@@ -67,5 +81,37 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
     expect(day.withTravel).toBe(false);
     expect(day.travelDates).toBeNull();
+  });
+
+  it("answers a repeated search from memory, without loading again", async () => {
+    await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    const again = await searchDay(parseTourSearch({ ascentMax: "1500" }), ORIGIN, "2026-12-14");
+    expect(again.results.total).toBe(1);
+    expect(loadTours).toHaveBeenCalledTimes(1);
+    expect(loadTravelDay).toHaveBeenCalledTimes(1);
+    expect(travelMeta).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads again once a minute has passed and the versions changed", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-14T08:00:00Z") });
+    await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    vi.mocked(catalogueVersion).mockResolvedValue("2026-12-21T03:00:00.000Z");
+    vi.mocked(travelMeta).mockResolvedValue({ ...META, version: 4 });
+
+    vi.advanceTimersByTime(30_000);
+    await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    expect(loadTours).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(30_000);
+    await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    expect(loadTours).toHaveBeenCalledTimes(2);
+    expect(loadTravelDay).toHaveBeenLastCalledWith({}, 4, "8503000", "2026-12-15");
+  });
+
+  it("tries again after a failed load instead of keeping the failure", async () => {
+    vi.mocked(loadTours).mockRejectedValueOnce(new Error("connection lost"));
+    await expect(searchDay(parseTourSearch({}), ORIGIN, "2026-12-14")).rejects.toThrow("connection lost");
+    const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    expect(day.results.total).toBe(1);
   });
 });
