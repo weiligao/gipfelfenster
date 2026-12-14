@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/weiligao/gipfelfenster/compare/v1.2.1...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* count the way back only until 30 minutes after sunset ([#29](https://github.com/weiligao/gipfelfenster/issues/29)) ([9ce939c](https://github.com/weiligao/gipfelfenster/commit/9ce939cbdb859899157ff46747149639d94f3459))
+
 ## [1.2.1](https://github.com/weiligao/gipfelfenster/compare/v1.2.0...v1.2.1) (2026-12-14)
 
 
