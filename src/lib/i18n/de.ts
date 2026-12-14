@@ -44,6 +44,8 @@ export const de = {
     tomorrow: "Morgen",
     travel: "Reisezeit bis",
     travelAny: "beliebig",
+    travelInfo: "Was zählt zur Reisezeit?",
+    travelNote: "Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.",
     advanced: "Erweiterte Filter",
     remove: "{label} entfernen",
     advancedCount: "{count} gesetzt",

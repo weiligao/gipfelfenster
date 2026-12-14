@@ -21,6 +21,7 @@ import {
   type TourSearch,
   type TourSort,
 } from "@/lib/tour-search";
+import { InfoButton } from "./InfoButton";
 import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { useApplySearch } from "./SearchShell";
@@ -108,7 +109,17 @@ function Chevron({ className = "" }: { className?: string }) {
 }
 
 /** A label on the left and its controls on the right, as UtoTouren's FilterRow. */
-function FilterRow({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+function FilterRow({
+  id,
+  label,
+  extra,
+  children,
+}: {
+  id: string;
+  label: string;
+  extra?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div
       role="group"
@@ -119,6 +130,7 @@ function FilterRow({ id, label, children }: { id: string; label: string; childre
         <span id={id} className="text-[13px] font-semibold text-rock-700">
           {label}
         </span>
+        {extra}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 px-1 py-1">{children}</div>
     </div>
@@ -333,7 +345,15 @@ export function Filters({
             ))}
           </FilterRow>
 
-          <FilterRow id="filter-travel" label={text.travel}>
+          <FilterRow
+            id="filter-travel"
+            label={text.travel}
+            extra={
+              <InfoButton id="travel-note" label={text.travelInfo}>
+                {text.travelNote}
+              </InfoButton>
+            }
+          >
             <div className="flex w-full max-w-sm flex-col gap-1">
               <span className="text-sm text-rock-800 tabular-nums">{travel(state.travelHours)}</span>
               <input

@@ -45,6 +45,8 @@ export const en: Messages = {
     tomorrow: "Tomorrow",
     travel: "Travel time up to",
     travelAny: "any",
+    travelInfo: "What counts as travel time?",
+    travelNote: "Sum of the shortest journeys there and back by public transport.",
     advanced: "Advanced filters",
     remove: "Remove {label}",
     advancedCount: "{count} set",
