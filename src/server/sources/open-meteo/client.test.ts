@@ -102,8 +102,25 @@ describe("createOpenMeteoClient", () => {
     const log = vi.fn();
     await createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve(), now: () => 0, log }).forecast(POINTS);
     expect(log).toHaveBeenCalledWith(
-      "Open-Meteo: TypeError: fetch failed (UND_ERR_SOCKET other side closed) after 0 s; attempt 1 of 5, trying again in 60 s",
+      "Open-Meteo: TypeError: fetch failed (UND_ERR_SOCKET other side closed) after 0 s; no answer 1 of 10 times, trying again in 10 s",
     );
+  });
+
+  it("tries a request without answer again after 10 s, up to 10 times", async () => {
+    const cause = Object.assign(new Error("Connect Timeout Error"), { code: "UND_ERR_CONNECT_TIMEOUT" });
+    const sleep = vi.fn((_ms: number) => Promise.resolve());
+    const recovers = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("fetch failed", { cause }))
+      .mockRejectedValueOnce(new TypeError("fetch failed", { cause }))
+      .mockResolvedValueOnce(json(fixture));
+    await createOpenMeteoClient({ fetch: recovers, sleep, delayMs: 0 }).forecast(POINTS);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([0, 10_000, 10_000]);
+    const gone = vi.fn<typeof fetch>(() => Promise.reject(new TypeError("fetch failed", { cause })));
+    await expect(createOpenMeteoClient({ fetch: gone, sleep }).forecast(POINTS)).rejects.toThrow(
+      "no answer in 10 attempts",
+    );
+    expect(gone).toHaveBeenCalledTimes(10);
   });
 
   it("logs each refusal with Open-Meteo's reason", async () => {
