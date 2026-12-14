@@ -43,12 +43,8 @@ export const en: Messages = {
     date: "Date",
     today: "Today",
     tomorrow: "Tomorrow",
-    origin: "from {origin}",
     travel: "Travel time up to",
     travelAny: "any",
-    travelInfo: "What counts as travel time?",
-    travelNote:
-      "Shortest journey arriving at the start by 12:00 plus shortest journey back from 14:00, by train, bus and cable car, from {origin}. Without delays.",
     advanced: "Advanced filters",
     remove: "Remove {label}",
     advancedCount: "{count} set",

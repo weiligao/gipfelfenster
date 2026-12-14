@@ -187,14 +187,6 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await count(page, 1, 2);
 });
 
-test("explains the travel time next to its filter", async ({ page }) => {
-  await page.goto("/");
-  const note = page.locator("#travel-note");
-  await expect(note).toBeHidden();
-  await page.getByRole("button", { name: "Was zählt zur Reisezeit?" }).first().click();
-  await expect(note).toContainText("Kürzeste Hinfahrt mit Ankunft am Start bis 12:00");
-});
-
 test("says when no tour fits", async ({ page }) => {
   await page.goto("/?activity=skitouring&ascentMax=100");
   await expect(page.getByText("Keine Tour passt zu diesen Filtern.")).toBeVisible();

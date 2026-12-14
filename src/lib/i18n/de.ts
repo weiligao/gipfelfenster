@@ -42,12 +42,8 @@ export const de = {
     date: "Datum",
     today: "Heute",
     tomorrow: "Morgen",
-    origin: "ab {origin}",
     travel: "Reisezeit bis",
     travelAny: "beliebig",
-    travelInfo: "Was zählt zur Reisezeit?",
-    travelNote:
-      "Kürzeste Hinfahrt mit Ankunft am Start bis 12:00 plus kürzeste Rückfahrt ab 14:00, mit Bahn, Bus und Seilbahn, ab {origin}. Ohne Verspätungen.",
     advanced: "Erweiterte Filter",
     remove: "{label} entfernen",
     advancedCount: "{count} gesetzt",
