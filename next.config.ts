@@ -9,14 +9,17 @@ const isProduction = process.env.VERCEL_ENV === "production";
 // hydration scripts and Tailwind's runtime styles. 'unsafe-eval' is development only.
 // The Vercel preview toolbar needs vercel.live outside production.
 // Map tiles (swisstopo) and other third-party hosts are added with the increment that uses them.
+// Vercel Analytics and Speed Insights (as in UtoTouren): connect-src covers the beacons,
+// script-src the injected scripts.
+const VERCEL_HOSTS = "https://vitals.vercel-insights.com https://va.vercel-scripts.com";
 const VERCEL_PREVIEW_HOSTS = "https://vercel.live https://vercel.com";
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${VERCEL_HOSTS}${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  `connect-src 'self'${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
+  `connect-src 'self' ${VERCEL_HOSTS}${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
   `frame-src ${!isProduction ? "https://vercel.live" : "'none'"}`,
   "object-src 'none'",
   "frame-ancestors 'none'",

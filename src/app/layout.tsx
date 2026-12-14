@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
@@ -35,6 +37,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </a>
         {children}
         <Footer messages={messages} />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
