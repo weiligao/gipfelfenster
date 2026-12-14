@@ -1,11 +1,9 @@
-import { withBuffer } from "../duration";
 import type { Sourced } from "../sourced";
-import { LAST_HOME, PAGE_SIZE, type Range, type TourSearch } from "../tour-search";
-import type { LinkStop } from "../travel/sbb-link";
-import { travelMinutes } from "../travel/timeline";
-import { planTourDay, type TravelDay } from "../travel/tour-day";
+import { PAGE_SIZE, type Range, type TourSearch } from "../tour-search";
+import type { TravelStop } from "../travel/stop";
+import { tourTravel, type TravelDay } from "../travel/tour-day";
 import { CAMPTOCAMP_LICENCE, type RouteType, type TourActivity } from "./camptocamp";
-import type { TourResults, TourStop, TourSummary } from "./tour-summary";
+import type { TourResults, TourSummary } from "./tour-summary";
 
 /**
  * Filtering, sorting and paging of the day tours, in memory: the server loads (and
@@ -23,22 +21,11 @@ export interface CatalogueTour {
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;
-  /** Moving time with Munter's rates, without buffer; null when unknown. */
-  durationMin: number | null;
-  /** The ascent's share of the moving time (0–1). */
-  ascentShare: number;
   /** When the route was read from Camptocamp (ISO). */
   fetchedAt: string;
-  /** Where it starts or ends, each with its nearest stop and the straight line to it. */
-  accessPoints: { stops: (LinkStop & { distanceM: number })[] }[];
-  /** When the stops were read from the timetable (ISO). */
-  stopsAsOf: string;
+  /** Where it starts or ends, each with the stops near it. */
+  accessPoints: { stops: TravelStop[] }[];
 }
-
-const GTFS = {
-  source: { name: "opentransportdata.swiss", url: "https://opentransportdata.swiss/" },
-  licence: { name: "opentransportdata.swiss", url: "https://opentransportdata.swiss/en/terms-of-use/" },
-};
 
 /** `value` within `range` (null ends open); an unknown value passes unless hidden. */
 function within(value: number | null, range: Range, hideUnknown: boolean): boolean {
@@ -48,7 +35,7 @@ function within(value: number | null, range: Range, hideUnknown: boolean): boole
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
 }
 
-function summary(tour: CatalogueTour, bufferPercent: number): Omit<TourSummary, "day"> {
+function summary(tour: CatalogueTour): Omit<TourSummary, "travel"> {
   const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: "Camptocamp", url: tour.url },
@@ -57,18 +44,6 @@ function summary(tour: CatalogueTour, bufferPercent: number): Omit<TourSummary, 
     method,
   });
   const stated = (value: number | null) => (value === null ? null : camptocamp(value, "stated"));
-  const byId = new Map<string, TourStop>();
-  for (const stop of tour.accessPoints.flatMap((point) => point.stops)) {
-    const known = byId.get(stop.id);
-    if (!known || stop.distanceM < known.distanceM.value) {
-      // Straight line from the access point (Camptocamp) to the stop (GTFS).
-      byId.set(stop.id, {
-        id: stop.id,
-        name: stop.name,
-        distanceM: { ...GTFS, value: stop.distanceM, asOf: tour.stopsAsOf, method: "calculated" },
-      });
-    }
-  }
   return {
     id: tour.id,
     activity: tour.activity,
@@ -79,21 +54,30 @@ function summary(tour: CatalogueTour, bufferPercent: number): Omit<TourSummary, 
     ascentM: stated(tour.ascentM),
     descentM: stated(tour.descentM),
     highestPointM: stated(tour.highestPointM),
-    duration: tour.durationMin === null ? null : camptocamp(withBuffer(tour.durationMin, bufferPercent), "calculated"),
-    stops: [...byId.values()].sort((a, b) => a.distanceM.value - b.distanceM.value || a.name.localeCompare(b.name)),
   };
 }
 
 const byTitle = (a: TourSummary, b: TourSummary) => a.title.localeCompare(b.title, "de") || a.id - b.id;
 
-/** Minutes in trains and buses there and back; null without a way home. */
-function travelOf(tour: TourSummary): number | null {
-  return tour.day ? travelMinutes(tour.day) : null;
-}
+/** Ascending by `key`, unknown values last, then by title. */
+const by =
+  (key: (tour: TourSummary) => number | null) =>
+  (a: TourSummary, b: TourSummary): number => {
+    const ka = key(a);
+    const kb = key(b);
+    if (ka === kb) {
+      return byTitle(a, b);
+    }
+    if (ka === null || kb === null) {
+      return ka === null ? 1 : -1;
+    }
+    return ka - kb;
+  };
 
 /**
- * The tours of `tours` (one activity) matching `search`. With `travel`, each tour gets its
- * day, tours that can't be done that day drop out, and the travel limit applies.
+ * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
+ * each tour gets its travel that day, tours without a way there and back drop out, and
+ * the travel limit applies.
  */
 export function filterTours(
   tours: readonly CatalogueTour[],
@@ -101,62 +85,45 @@ export function filterTours(
   travel: TravelDay | null,
 ): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
-  const hours = (range: Range): Range => ({
-    min: range.min === null ? null : range.min * 60,
-    max: range.max === null ? null : range.max * 60,
-  });
-  const limits = { earliestDeparture: search.leaveFrom, homeBy: search.homeBy ?? LAST_HOME };
+  const types = new Set(search.routeTypes);
   const matching: TourSummary[] = [];
   for (const tour of tours) {
     if (
       tour.activity !== search.activity ||
+      (types.size > 0 && !types.has(tour.routeType)) ||
       (ranks.size > 0 && (tour.grade ? !ranks.has(tour.grade.rank) : search.hideUnknown)) ||
       !within(tour.ascentM, search.ascentM, search.hideUnknown)
     ) {
       continue;
     }
-    const minutes = tour.durationMin === null ? null : withBuffer(tour.durationMin, search.bufferPercent);
-    if (!within(minutes, hours(search.hours), search.hideUnknown)) {
-      continue;
-    }
     if (travel === null) {
-      matching.push({ ...summary(tour, search.bufferPercent), day: null });
+      matching.push({ ...summary(tour), travel: null });
       continue;
     }
-    const times = minutes === null ? null : { minutes, ascentShare: tour.ascentShare };
-    const day = planTourDay(tour, travel, times, limits);
-    // Without a duration only the way there is known: shown unless unknown values are hidden.
-    const fits = day !== null && (times === null ? !search.hideUnknown : day.home !== null);
-    const total = day && travelMinutes(day);
-    if (!fits || (search.travelHours !== null && total !== null && total > search.travelHours * 60)) {
+    const day = tourTravel(tour, travel);
+    if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }
-    matching.push({ ...summary(tour, search.bufferPercent), day });
+    matching.push({ ...summary(tour), travel: day });
   }
 
-  if (travel !== null && search.sort === "travel") {
-    matching.sort((a, b) => {
-      const ta = travelOf(a);
-      const tb = travelOf(b);
-      if (ta === tb) {
-        return byTitle(a, b);
-      }
-      if (ta === null || tb === null) {
-        return ta === null ? 1 : -1;
-      }
-      return ta - tb;
-    });
+  if (search.sort === "ascent") {
+    matching.sort(by((tour) => tour.ascentM?.value ?? null));
+  } else if (search.sort === "travel" && travel !== null) {
+    matching.sort(by((tour) => tour.travel?.minutes ?? null));
   } else {
     matching.sort(byTitle);
   }
 
   const total = matching.length;
-  // An old link can ask for more pages than the results have: show them all.
-  const page = Math.min(search.page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // An old link can ask for a page past the end: show the last one.
+  const page = Math.min(search.page, pages);
   return {
     total,
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,
-    tours: matching.slice(0, page * PAGE_SIZE),
+    pages,
+    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
   };
 }

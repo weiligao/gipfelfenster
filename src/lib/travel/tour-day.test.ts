@@ -1,64 +1,72 @@
 import { describe, expect, it } from "vitest";
-import { planTourDay, type TravelDay } from "./tour-day";
+import { tourTravel, type TravelDay } from "./tour-day";
 
 const A = { id: "8501002", name: "Oberalppass" };
 const B = { id: "8501003", name: "Andermatt" };
-const limits = { earliestDeparture: 6 * 60, homeBy: 21 * 60 };
-const times = { minutes: 300, ascentShare: 0.6 };
+const h = (hours: number, minutes = 0) => hours * 60 + minutes;
 
-// To Oberalppass by 08:30, to Andermatt by 08:00; home from Andermatt at 15:00 or 17:00,
-// from Oberalppass only at 13:00.
 const travel: TravelDay = {
   out: new Map([
-    [A.id, [{ departure: 6 * 60, arrival: 8 * 60 + 30 }]],
-    [B.id, [{ departure: 6 * 60, arrival: 8 * 60 }]],
-  ]),
-  back: new Map([
-    [A.id, [{ departure: 13 * 60, arrival: 15 * 60 + 30 }]],
+    // To Andermatt: 2 h at 06:00, 3 h at 05:00 (night-time detour), 1:30 h arriving 12:30 (too late).
     [
       B.id,
       [
-        { departure: 15 * 60, arrival: 17 * 60 },
-        { departure: 17 * 60, arrival: 19 * 60 },
+        { departure: h(5), arrival: h(8) },
+        { departure: h(6), arrival: h(8) },
+        { departure: h(11), arrival: h(12, 30) },
       ],
     ],
+    [A.id, [{ departure: h(6), arrival: h(8, 30) }]],
+  ]),
+  back: new Map([
+    // From Andermatt: 2 h at 11:00 (too early), 2:30 h at 15:00, 2 h at 18:00.
+    [
+      B.id,
+      [
+        { departure: h(11), arrival: h(13) },
+        { departure: h(15), arrival: h(17, 30) },
+        { departure: h(18), arrival: h(20) },
+      ],
+    ],
+    [A.id, [{ departure: h(13), arrival: h(16) }]],
   ]),
 };
 
-describe("planTourDay", () => {
-  it("goes out and back from the same stop on a round trip", () => {
-    const day = planTourDay({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, travel, times, limits);
-    expect(day).toMatchObject({ startStop: B, endStop: B, back: 13 * 60 + 10 });
-    expect(day?.home).toEqual({ journey: { departure: 15 * 60, arrival: 17 * 60 }, laterOptions: 1 });
+describe("tourTravel", () => {
+  it("adds the shortest way there by noon to the shortest way back from noon", () => {
+    const result = tourTravel({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, travel);
+    expect(result).toEqual({
+      startStop: B,
+      endStop: B,
+      minutes: 120 + 120,
+      firstArrival: h(8),
+      lastDeparture: h(18),
+    });
   });
 
-  it("tries a traverse in both directions and keeps the one home earliest", () => {
-    // Oberalppass → Andermatt: back 13:40, home 17:00. Andermatt → Oberalppass: back
-    // 13:10, the 13:00 is gone, so no way home.
-    const day = planTourDay(
-      { routeType: "traverse", accessPoints: [{ stops: [B] }, { stops: [A] }] },
-      travel,
-      times,
-      limits,
-    );
-    expect(day).toMatchObject({ startStop: A, endStop: B, start: 8 * 60 + 40 });
-    expect(day?.home?.journey.arrival).toBe(17 * 60);
+  it("ignores a fast connection that arrives after noon or leaves before noon", () => {
+    const late = new Map([[B.id, [{ departure: h(11), arrival: h(12, 30) }]]]);
+    expect(
+      tourTravel({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, { ...travel, out: late }),
+    ).toBeNull();
+    const early = new Map([[B.id, [{ departure: h(11), arrival: h(13) }]]]);
+    expect(
+      tourTravel({ routeType: "round-trip", accessPoints: [{ stops: [B] }] }, { ...travel, back: early }),
+    ).toBeNull();
+  });
+
+  it("tries a traverse in both directions and keeps the shorter travel", () => {
+    // A → B: 2:30 h there, 2 h back. B → A: 2 h there, 3 h back.
+    const result = tourTravel({ routeType: "traverse", accessPoints: [{ stops: [B] }, { stops: [A] }] }, travel);
+    expect(result).toMatchObject({ startStop: A, endStop: B, minutes: 150 + 120 });
   });
 
   it("never pairs an access point with itself on a traverse", () => {
-    const day = planTourDay({ routeType: "traverse", accessPoints: [{ stops: [A, B] }] }, travel, times, limits);
-    expect(day).toBeNull();
+    expect(tourTravel({ routeType: "traverse", accessPoints: [{ stops: [A, B] }] }, travel)).toBeNull();
   });
 
-  it("plans only the way there without a duration", () => {
-    const day = planTourDay({ routeType: "round-trip", accessPoints: [{ stops: [A] }] }, travel, null, limits);
-    expect(day).toMatchObject({ startStop: A, start: 8 * 60 + 40, home: null });
-  });
-
-  it("is null when no stop of the tour can be reached", () => {
-    const far = { id: "8509999", name: "Nirgends" };
-    expect(
-      planTourDay({ routeType: "round-trip", accessPoints: [{ stops: [far] }] }, travel, times, limits),
-    ).toBeNull();
+  it("is null for a stop without connections", () => {
+    const tour = { routeType: "round-trip" as const, accessPoints: [{ stops: [{ id: "1", name: "Nowhere" }] }] };
+    expect(tourTravel(tour, travel)).toBeNull();
   });
 });

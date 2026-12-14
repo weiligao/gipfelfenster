@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -8,13 +9,23 @@ import "./globals.css";
 
 const messages = getMessages("de");
 
+// The same font as UtoTouren, built for legibility at small sizes. next/font downloads it
+// at build time and serves it from this site: visitors make no request to Google.
+const atkinson = Atkinson_Hyperlegible_Next({
+  variable: "--font-atkinson",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Atkinson Fallback", "Arial", "sans-serif"],
+});
+
 export const metadata: Metadata = siteMetadata();
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     // suppressHydrationWarning: the theme script below may add data-theme to <html>
     // before React hydrates (this element only; children are still checked).
-    <html lang="de-CH" className="h-full antialiased" suppressHydrationWarning>
+    <html lang="de-CH" className={`${atkinson.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* Restores a stored light/dark choice before the first paint. Safe: a constant
             from src/lib/theme.ts, no user input. */}

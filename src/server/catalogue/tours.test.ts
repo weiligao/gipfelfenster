@@ -39,7 +39,7 @@ const titles = async (params: Record<string, string | string[]>) =>
   (await search(params)).tours.map((tour) => tour.title);
 
 describe("loadTours", () => {
-  it("loads every tour of an activity with its access points and the share of time going up", async () => {
+  it("loads every tour of an activity with its access points", async () => {
     const tours = await loadTours(db, "skitouring");
     expect(tours).toHaveLength(4);
     const traverse = tours.find((tour) => tour.routeType === "traverse");
@@ -47,11 +47,6 @@ describe("loadTours", () => {
       ["Oberalppass"],
       ["Andermatt"],
     ]);
-    const gruebe = tours.find((tour) => tour.url.includes("/48889/"));
-    // Up and down 1'250 m: up takes longer (4 units/h) than down (10 units/h).
-    expect(gruebe?.ascentShare).toBeGreaterThan(0.6);
-    expect(gruebe?.ascentShare).toBeLessThan(0.8);
-    expect(gruebe?.stopsAsOf).toBe(NOW.toISOString());
   });
 
   it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {
@@ -80,50 +75,41 @@ describe("filterTours on the sample catalogue", () => {
       routeType: "round-trip",
       grade: { value: { label: "WS+", original: "PD+" }, method: "parsed", source: { name: "Camptocamp" } },
       ascentM: { value: 1250, method: "stated", asOf: NOW.toISOString() },
-      // 326 min moving time plus the default 20 % buffer (391), rounded up to the half hour.
-      duration: { value: 420, method: "calculated" },
-      stops: [{ id: "8501001", name: "Gruebe", distanceM: { method: "calculated" } }],
+      travel: null,
     });
+    expect(gruebe).not.toHaveProperty("duration");
     expect(gruebe?.grade?.licence.name).toBe("CC BY-SA 3.0");
   });
 
-  it("lists both ends of a traverse, nearest first", async () => {
-    const { tours } = await search({ activity: "skitouring" });
-    const traverse = tours.find((tour) => tour.routeType === "traverse");
-    expect(traverse?.stops.map((stop) => stop.name)).toEqual(["Oberalppass", "Andermatt"]);
-  });
-
-  it("filters by grade on the activity's scale, keeping tours without a grade unless hidden", async () => {
-    const all = await titles({ activity: "skitouring" });
-    const easy = await titles({ activity: "skitouring", skiGrade: ["L"] });
-    const ungraded = all.filter((title) => !easy.includes(title));
+  it("filters by grade on the activity's scale, hiding tours without a grade unless asked", async () => {
+    const all = await titles({ activity: "skitouring", unknown: "show" });
+    const easy = await titles({ activity: "skitouring", skiGrade: ["L"], unknown: "show" });
     expect(easy.length).toBeLessThan(all.length);
-    expect(ungraded.length).toBeGreaterThan(0);
-    const { tours } = await search({ activity: "skitouring", skiGrade: ["L"], unknown: "hide" });
+    const { tours } = await search({ activity: "skitouring", skiGrade: ["L"] });
     expect(tours.length).toBe(easy.length - 1);
     expect(tours.every((tour) => tour.grade !== null)).toBe(true);
   });
 
+  it("filters by route type", async () => {
+    const { tours } = await search({ activity: "skitouring", type: "traverse" });
+    expect(tours.map((tour) => tour.routeType)).toEqual(["traverse"]);
+    expect((await search({ activity: "skitouring", type: ["traverse", "round-trip"] })).total).toBe(4);
+  });
+
+  it("sorts by ascent, least first", async () => {
+    const { tours } = await search({ activity: "skitouring", sort: "ascent", unknown: "show" });
+    const ascents = tours.flatMap((tour) => (tour.ascentM ? [tour.ascentM.value] : []));
+    expect(ascents).toEqual([...ascents].sort((a, b) => a - b));
+  });
+
   it("filters by ascent", async () => {
-    const { tours } = await search({ activity: "skitouring", ascentMin: "800", ascentMax: "1100", unknown: "hide" });
+    const { tours } = await search({ activity: "skitouring", ascentMin: "800", ascentMax: "1100" });
     expect(tours.map((tour) => tour.ascentM?.value).sort()).toEqual([1100, 900]);
   });
 
   it("counts the activity's tours next to the matches", async () => {
-    const results = await search({ activity: "skitouring", ascentMax: "1000", unknown: "hide" });
+    const results = await search({ activity: "skitouring", ascentMax: "1000" });
     expect(results).toMatchObject({ total: 2, available: 4 });
-  });
-
-  it("filters by duration including the buffer, the same way it shows it", async () => {
-    // Gruebe: 326 min moving time; shown as 420 with 20 %, 360 with 10 %, 330 with 0 %.
-    const gruebe = (params: Record<string, string>) =>
-      search({ activity: "skitouring", ...params }).then(({ tours }) => tours.some((t) => t.url.includes("/48889/")));
-    expect(await gruebe({ hoursMax: "6.5" })).toBe(false);
-    expect(await gruebe({ hoursMax: "6.5", buffer: "10" })).toBe(true);
-    expect(await gruebe({ hoursMin: "5.5", hoursMax: "6.5", buffer: "10" })).toBe(true);
-    expect(await gruebe({ hoursMin: "6.5" })).toBe(true);
-    const { tours } = await search({ activity: "skitouring", hoursMax: "6.5", buffer: "0" });
-    expect(tours.find((t) => t.url.includes("/48889/"))?.duration?.value).toBe(330);
   });
 
   it("lists snowshoe tours with WT grades", async () => {
@@ -132,7 +118,7 @@ describe("filterTours on the sample catalogue", () => {
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
 
-  it("shows all results when a link asks for more pages than they have", async () => {
+  it("shows the last page when a link asks for a page past the end", async () => {
     const { tours, total, page } = await search({ activity: "skitouring", page: "2" });
     expect(total).toBe(4);
     expect(page).toBe(1);
@@ -153,21 +139,21 @@ describe("filterTours with the sample travel times", () => {
     return filterTours(await loadTours(db, parsed.activity), parsed, travel);
   };
 
-  it("plans each tour's day and sorts by travel time", async () => {
+  it("gives each tour its travel time there and back, and sorts by it", async () => {
     const results = await withTravel({ activity: "skitouring" });
-    const first = results.tours[0];
-    expect(first?.day?.outbound.departure).toBe(6 * 60 + 30);
-    const travel = results.tours.flatMap((tour) =>
-      tour.day?.home ? [tour.day.outbound.arrival - tour.day.outbound.departure] : [],
-    );
-    expect(travel).toEqual([...travel].sort((a, b) => a - b));
+    const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
+    // Gruebe is 150 minutes away each way; the sample's first train arrives 08:00, the
+    // last one back leaves at 23:00.
+    expect(gruebe?.travel).toMatchObject({ minutes: 300, firstArrival: 8 * 60, lastDeparture: 23 * 60 });
+    const minutes = results.tours.map((tour) => tour.travel?.minutes);
+    expect(minutes).toEqual([...minutes].sort((a = 0, b = 0) => a - b));
   });
 
   it("hides tours beyond the travel limit, there and back together", async () => {
     const all = await withTravel({ activity: "skitouring" });
     const limited = await withTravel({ activity: "skitouring", travelMax: "6" });
     // Lauenen is 250 minutes away: 500 minutes there and back.
-    expect(all.tours.some((tour) => tour.day?.startStop.name === "Lauenen")).toBe(true);
-    expect(limited.tours.some((tour) => tour.day?.startStop.name === "Lauenen")).toBe(false);
+    expect(all.tours.some((tour) => tour.travel?.startStop.name === "Lauenen")).toBe(true);
+    expect(limited.tours.some((tour) => tour.travel?.startStop.name === "Lauenen")).toBe(false);
   });
 });

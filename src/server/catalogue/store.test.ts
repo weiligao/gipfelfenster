@@ -96,7 +96,6 @@ describe("catalogue store", () => {
       routeType: "round-trip",
       gradeLabel: "WS+",
       gradeOriginal: "PD+",
-      durationMin: 326,
       horizontalKmMethod: "calculated",
     });
 
@@ -184,7 +183,6 @@ describe("catalogue store", () => {
       descentM: null,
       gradeLabel: null,
       gradeRank: null,
-      durationMin: null,
     });
   });
 });

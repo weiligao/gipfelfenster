@@ -30,9 +30,10 @@ export default function LegalPage() {
       <section>
         <h2>Keine Sicherheitsbeurteilung</h2>
         <p>
-          Gipfelfenster macht Vorschläge und sagt nie, dass eine Tour sicher ist. Angaben wie Dauer und Distanz zur
-          Haltestelle sind berechnet und können von der Wirklichkeit abweichen. Prüfen Sie Lawinenbulletin, Wetter und
-          Verhältnisse selbst, planen Sie mit offiziellen Quellen und entscheiden Sie vor Ort.
+          Gipfelfenster macht Vorschläge und sagt nie, dass eine Tour sicher ist. Es schätzt nicht, wie lange eine Tour
+          dauert. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan berechnet, ohne Verspätungen, und können von der
+          Wirklichkeit abweichen. Prüfen Sie Lawinenbulletin, Wetter und Verhältnisse selbst, planen Sie mit offiziellen
+          Quellen und entscheiden Sie vor Ort.
         </p>
       </section>
 

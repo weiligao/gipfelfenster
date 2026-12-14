@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* Arial adjusted to Atkinson Hyperlegible Next's metrics, so swapping fonts doesn't shift
+   the layout (as in UtoTouren). */
+@font-face {
+  font-family: "Atkinson Fallback";
+  src: local("Arial");
+  size-adjust: 99.37%;
+  ascent-override: 95.6%;
+  descent-override: 29.18%;
+  line-gap-override: 0%;
+}
+
+/* inline: the variable is set on <html> by next/font, so it must resolve there. */
+@theme inline {
+  --font-sans: var(--font-atkinson);
+}
+
 /*
  * Colour tokens, the same scheme as UtoTouren: cool paper, green-black ink ("rock"),
  * glacier blue for everything interactive. "night" and "sun" are the logo's colours;

@@ -12,7 +12,7 @@ Gipfelfenster is built in small increments. Each takes about 1–2 weeks of even
 | Season | Winter first: ski and snowshoe tours. Then hiking, then via ferrata, high tours and climbing |
 | Travel time | Computed every night for the actual next 14 days from each origin (Zürich HB for now). User-chosen home stations add more origins (see "Your own home station" below) |
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
-| Duration | Munter's formula, labelled "calculated"; buffer set by the user (default 20 %) |
+| Duration | None: the app doesn't estimate how long a tour takes; the user judges whether the last journey home works |
 | Go/no-go | The app measures, the user sets the limits (avalanche danger, weather, snow). The app never says "safe" |
 | Avalanches | Only for ski and snowshoe tours: maximum danger level at the route's elevation and aspect, default 2 |
 | Conditions | Camptocamp outings are shown and linked only (CC BY-NC-ND) |
@@ -28,17 +28,17 @@ Done in [v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0).
 
 ### Increment 2: Can I get there and back by train?
 
-Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times from Zürich HB every night, day filter, travel-time limit, timeline and SBB links. Source: the GTFS timetable.
+Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times from Zürich HB every night, date filter, travel-time limit, the first arrival and the last journey back per tour. Source: the GTFS timetable.
 
 - **Still open:** live check of the top 10 with OJP (opentransportdata.swiss, API key), behind a cached, rate-limited `/api/connection`.
-- **Acceptance still to do:** 10 random (stop, date) pairs against the SBB app within ±5 min; the nightly run without failures for a week; whether SBB links open the SBB Mobile app on a phone.
+- **Acceptance still to do:** 10 random (stop, date) pairs against the SBB app within ±5 min; the nightly run without failures for a week.
 
 ### Increment 3: Weather forecast at elevation
 
-- **Value:** for the chosen day (in the future), tours checked against the forecast at the start, along the way and at the summit, at the time you're there, with the user's limits; chips with elevation, time and source.
+- **Value:** for the chosen day (in the future), tours checked against the forecast at the start, along the way and at the summit, over a fixed daytime window (08–16), with the user's limits; chips with elevation and source.
 - **Sources:** Open-Meteo with MeteoSwiss ICON-CH1/CH2 (later days: ECMWF, marked uncertain); swissALTI3D for the elevation of weather points.
-- **Contents:** weather points per leg (access point, every 500 m, summit); temperature at elevation, wind and gusts (pressure level near the summit), fresh snow, freezing level, cloud, precipitation, model snow depth; grid snapping and Redis cache; criteria with limits (see ARCHITECTURE.md), including minimum snow depth and "skis on from". A "Bedingungen" column group in the table.
-- **Acceptance:** criteria unit tests with weather fixtures; 3 tours compared with the MeteoSwiss local forecast; the summit chip shows the timeline time.
+- **Contents:** weather points per leg (access point, every 500 m, summit); temperature at elevation, wind and gusts (pressure level near the summit), fresh snow, freezing level, cloud, precipitation, model snow depth; grid snapping and Redis cache; criteria with limits (see ARCHITECTURE.md), including minimum snow depth and "skis on from". Conditions in the table, or in the details where columns don't fit.
+- **Acceptance:** criteria unit tests with weather fixtures; 3 tours compared with the MeteoSwiss local forecast.
 
 ### Increment 4: Avalanche danger on my route, with slopes
 

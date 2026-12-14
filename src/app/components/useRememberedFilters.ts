@@ -32,10 +32,11 @@ function write(value: string): void {
 
 /**
  * Remembers the filters in the browser (never on the server). On a visit whose URL sets
- * no filter (at most a day), `restore` gets the remembered ones; after that, every change
- * of `query` is stored. The URL stays the search: links keep working as sent.
+ * no filter (at most a day), `restore` gets the remembered ones and returns the query it
+ * applied (stored filters can hold parameters that no longer exist); after that, every
+ * change of `query` is stored. The URL stays the search: links keep working as sent.
  */
-export function useRememberedFilters(query: string, restore: (query: string) => void): void {
+export function useRememberedFilters(query: string, restore: (query: string) => string): void {
   // What is being restored: don't overwrite it with the defaults rendered meanwhile.
   const pending = useRef<string | null>(null);
   const started = useRef(false);
@@ -53,8 +54,7 @@ export function useRememberedFilters(query: string, restore: (query: string) => 
       if (date) {
         merged.set("date", date);
       }
-      pending.current = stored;
-      restore(`?${merged.toString()}`);
+      pending.current = remembered(restore(`?${merged.toString()}`));
     }
   }, [restore]);
 

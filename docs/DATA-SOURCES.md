@@ -44,7 +44,6 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 - Timetable as files: GTFS (used for stops and travel times), HRDF, NeTEx. The GTFS feed is published per timetable year (`timetable-<year>-gtfs2020`) and updated during the year; next year's appears in autumn. The December 2026 feed: `stop_times.txt` 1.6 GB, `trips.txt` 170 MB, `transfers.txt` (minimum change times between stops) 150 MB, `frequencies.txt` for a few lifts and shuttles.
 - APIs: OJP 2.0 (trip planning, XML), GTFS-RT and SIRI (real time).
 - SBB's own APIs (Swiss Mobility API, developer portal) are business offers with a contract and are not needed. transport.opendata.ch is an unofficial community API: fine for experiments, not a basis.
-- Links into the SBB timetable follow SBB's guide "Deep Linking SBB Fahrplan": `https://www.sbb.ch/de?stops=[{"value":"<stop id>","type":"ID","label":"<name>"},…]&date="YYYY-MM-DD"&time="HH:MM"`, URL-encoded. There is no documented URL scheme for the SBB Mobile app.
 
 ## Weather (Open-Meteo, MeteoSwiss models)
 

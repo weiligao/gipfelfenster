@@ -125,7 +125,7 @@ export const legs = pgTable(
     gradeLabel: text("grade_label"),
     gradeOriginal: text("grade_original"),
     gradeRank: smallint("grade_rank"),
-    /** Moving time with Munter's default rates, without buffer; null when unknown. */
+    /** Unused since the app stopped estimating tour durations; dropped by a later migration. */
     durationMin: integer("duration_min"),
     createdAt,
     updatedAt,

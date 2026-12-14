@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { chooseOutbound, chooseReturn } from "./choose";
 import { outboundProfile, returnProfile } from "./profile";
 import { buildTimetable, type Connection } from "./timetable";
 
@@ -58,30 +57,6 @@ describe("outboundProfile", () => {
   it("leaves the origin itself out", () => {
     expect(profile.has(HOME)).toBe(false);
   });
-
-  it("picks the later connection when it arrives within the tolerance", () => {
-    // 05:40 arrives 5 minutes earlier but leaves 45 minutes sooner: 06:25 wins.
-    expect(chooseOutbound(profile.get(TRAILHEAD) ?? [], t("04:00"))).toEqual({
-      departure: t("06:25"),
-      arrival: t("08:10"),
-    });
-  });
-
-  it("keeps a much earlier arrival", () => {
-    // Leaving from 05:00, 05:40 reaches the hub at 06:10, an hour before 06:25 (07:05).
-    expect(chooseOutbound(profile.get(HUB) ?? [], t("05:00"))).toEqual({
-      departure: t("05:40"),
-      arrival: t("06:10"),
-    });
-  });
-
-  it("respects the earliest departure", () => {
-    expect(chooseOutbound(profile.get(HUB) ?? [], t("06:00"))).toEqual({
-      departure: t("06:25"),
-      arrival: t("07:05"),
-    });
-    expect(chooseOutbound(profile.get(HUB) ?? [], t("07:00"))).toBeNull();
-  });
 });
 
 describe("returnProfile", () => {
@@ -92,17 +67,5 @@ describe("returnProfile", () => {
       { departure: t("14:00"), arrival: t("16:30") },
       { departure: t("15:00"), arrival: t("17:30") },
     ]);
-  });
-
-  it("picks a connection that gets home by the limit and counts later ones", () => {
-    expect(chooseReturn(profile.get(TRAILHEAD) ?? [], t("13:30"), t("21:00"))).toEqual({
-      journey: { departure: t("14:00"), arrival: t("16:30") },
-      laterOptions: 1,
-    });
-    expect(chooseReturn(profile.get(TRAILHEAD) ?? [], t("14:30"), t("21:00"))).toEqual({
-      journey: { departure: t("15:00"), arrival: t("17:30") },
-      laterOptions: 0,
-    });
-    expect(chooseReturn(profile.get(TRAILHEAD) ?? [], t("14:30"), t("17:00"))).toBeNull();
   });
 });
