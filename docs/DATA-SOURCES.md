@@ -55,6 +55,8 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | Up to about 5 days | ICON-CH2 | about 2 km | hourly |
 | Up to about 10–15 days | ECMWF and other global models | about 9–25 km | 1–3 hours, marked "uncertain" |
 
+Gipfelfenster uses `models=meteoswiss_icon_seamless` (ICON-CH1, then ICON-CH2) and no global model yet, so it has no forecast after about day 5. The weather pipeline asks twice a day for every distinct weather point (at most 4,500 a run, see ARCHITECTURE.md); the free tier allows 600 points a minute, 5,000 an hour and 10,000 a day, for non-commercial use. Credit: "Weather data by Open-Meteo.com" (CC BY 4.0) and MeteoSwiss as the model's source.
+
 Temperature can be corrected to a given elevation; summit wind is taken from the pressure level near the summit (700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m) because the model grid smooths summits. Check whether ensemble forecasts (probabilities) are available for ICON-CH. If the free limit is not enough later, MeteoSwiss publishes the ICON-CH model fields as open data (GRIB, STAC) for processing in GitHub Actions.
 
 The weather details link MeteoSwiss's local forecast for the tour's start: `meteoschweiz.admin.ch/lokalprognose/<locality>/<postcode>.html` (`meteoswiss.admin.ch/local-forecasts/…` in English). The locality is the nearest one in swisstopo's directory (downloaded by the Camptocamp import from data.geo.admin.ch); the import checks that the page exists, since MeteoSwiss spells a few localities its own way.

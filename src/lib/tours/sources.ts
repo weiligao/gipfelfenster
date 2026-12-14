@@ -8,3 +8,10 @@ export const TOUR_SOURCES = {
     licence: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
   },
 } as const;
+
+/** The forecast's source: MeteoSwiss's models, through Open-Meteo. */
+export const WEATHER_SOURCE = {
+  name: "MeteoSwiss (ICON-CH) via Open-Meteo",
+  url: "https://open-meteo.com/en/docs/meteoswiss-api",
+  licence: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+} as const;

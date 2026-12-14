@@ -4,7 +4,8 @@ import type { Sourced } from "../sourced";
 import { PAGE_SIZE, type Range, type TourSearch } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
-import { TOUR_SOURCES } from "./sources";
+import { tourWeather, type WeatherDay } from "../weather/tour";
+import { TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
 import type { TourResults, TourSummary } from "./summary";
 
@@ -26,8 +27,20 @@ export interface Tour {
   highestPointM: number | null;
   /** When the route was read from Camptocamp (ISO). */
   fetchedAt: string;
-  /** Where it starts or ends, each with the stops near it. */
-  accessPoints: { position: LonLat; stops: TravelStop[] }[];
+  /**
+   * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, the
+   * local forecast page of its locality.
+   */
+  accessPoints: {
+    id: number;
+    name: string;
+    elevationM: number | null;
+    position: LonLat;
+    forecastPlace: string | null;
+    stops: TravelStop[];
+  }[];
+  /** Its summits and passes, where the weather is checked too; highest first. */
+  points: { id: number; kind: "summit" | "pass"; name: string; elevationM: number | null }[];
 }
 
 /** `value` within `range` (null ends open); an unknown value passes unless hidden. */
@@ -38,7 +51,21 @@ function within(value: number | null, range: Range, hideUnknown: boolean): boole
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
 }
 
-function summary(tour: Tour): Omit<TourSummary, "travel"> {
+function weatherOf(tour: Tour, weather: WeatherDay | null): TourSummary["weather"] {
+  const value = weather && tourWeather(tour, weather);
+  return (
+    value && {
+      value,
+      source: { name: WEATHER_SOURCE.name, url: WEATHER_SOURCE.url },
+      licence: WEATHER_SOURCE.licence,
+      asOf: weather.asOf,
+      // Aggregated over the activity's window from the hourly forecast.
+      method: "calculated",
+    }
+  );
+}
+
+function summary(tour: Tour): Omit<TourSummary, "travel" | "weather"> {
   const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: TOUR_SOURCES.camptocamp.name, url: tour.url },
@@ -80,9 +107,14 @@ const by =
 /**
  * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
  * each tour gets its travel that day, tours without a way there and back drop out, and
- * the travel limit applies.
+ * the travel limit applies. With `weather`, each tour gets its forecast for the day.
  */
-export function filterTours(tours: readonly Tour[], search: TourSearch, travel: TravelDay | null): TourResults {
+export function filterTours(
+  tours: readonly Tour[],
+  search: TourSearch,
+  travel: TravelDay | null,
+  weather: WeatherDay | null,
+): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const matching: TourSummary[] = [];
@@ -96,14 +128,14 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, travel: 
       continue;
     }
     if (travel === null) {
-      matching.push({ ...summary(tour), travel: null });
+      matching.push({ ...summary(tour), travel: null, weather: weatherOf(tour, weather) });
       continue;
     }
     const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
     if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }
-    matching.push({ ...summary(tour), travel: day });
+    matching.push({ ...summary(tour), travel: day, weather: weatherOf(tour, weather) });
   }
 
   if (search.sort === "ascent") {

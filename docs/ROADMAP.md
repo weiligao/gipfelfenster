@@ -33,13 +33,17 @@ Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times
 - **Still open:** live check of the top 10 with OJP (opentransportdata.swiss, API key), behind a cached, rate-limited `/api/connection`.
 - **Acceptance still to do:** 10 random (stop, date) pairs against the SBB app within ±5 min; the nightly run without failures for a week.
 
-### Increment 3: Weather forecast at elevation
+### Increment 3: Weather and snow for the day
 
-- **Value:** for the chosen day (in the future), tours checked against the forecast at the start, along the way and at the summit, over a fixed daytime window (08–16), with the user's limits; chips with elevation and source.
-- **Sources:** Open-Meteo with MeteoSwiss ICON-CH1/CH2 (later days: ECMWF, marked uncertain); swissALTI3D for the elevation of weather points.
-- **Contents:** weather points per leg (access point, every 500 m, summit); temperature at elevation, wind and gusts (pressure level near the summit), fresh snow, freezing level, cloud, precipitation, model snow depth; grid snapping and Redis cache; criteria with limits (see ARCHITECTURE.md), including minimum snow depth and "skis on from". Conditions in the table, or in the details where columns don't fit.
-- **Computed ahead:** a GitHub Action computes the values per tour and day a few times a day; the page never calls the weather service per search (see ARCHITECTURE.md, "Decisions for later increments").
-- **Acceptance:** criteria unit tests with weather fixtures; 3 tours compared with the MeteoSwiss local forecast.
+- **Value:** for the chosen day, up to about 5 days ahead, each tour gets two ratings, Wetter and Verhältnisse, each Gut / Mittel / Schlecht, with one filter each (default Gut). Details on hover: the forecast per half day at each point, and a link to MeteoSwiss's local forecast for the start.
+- **Sources:** Open-Meteo with MeteoSwiss ICON-CH1/CH2; swisstopo's locality directory for the MeteoSwiss link.
+- **Contents:**
+  - Done: the way back counts only until 30 minutes after sunset; summits, passes and localities kept as weather points; the weather pipeline (twice a day, values per point, date and activity window).
+  - Next: the ratings (thresholds in the activity profiles), the two columns and filters, tooltips on the filter titles, and a page "So rechnet Gipfelfenster" explaining travel time and ratings.
+- **Wetter:** thunderstorm, precipitation, gusts, wind chill and fog during the activity's window (ski and snowshoe 08–16) at the tour's access points, summits and passes. **Verhältnisse:** the thinnest snow depth over those points; the avalanche danger joins it in increment 4. Fresh snow over 48 h is shown, not rated.
+- **Later:** weather points every 500 m with swissALTI3D elevations, summit wind from pressure levels, freezing level, visibility, overnight refreeze, "skis on from", forecasts after day 5 (ECMWF, marked uncertain).
+- **Computed ahead:** a GitHub Action computes the values a few times a day; the page never calls the weather service per search (see ARCHITECTURE.md, "Decisions for later increments").
+- **Acceptance:** rating unit tests with weather fixtures; 3 tours compared with the MeteoSwiss local forecast.
 
 ### Increment 4: Avalanche danger on my route, with slopes
 

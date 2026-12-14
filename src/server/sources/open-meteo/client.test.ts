@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from "vitest";
+import fixture from "@/lib/sources/open-meteo/fixtures/forecast-2-points.json";
+import { createOpenMeteoClient } from "./client";
+
+const POINTS = [
+  { lat: 46.63, lon: 8.68, elevationM: 2950 },
+  { lat: 46.52, lon: 7.49, elevationM: 1650 },
+];
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+describe("createOpenMeteoClient", () => {
+  it("asks for MeteoSwiss's models at each point's elevation, in Swiss time", async () => {
+    const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(json(fixture)));
+    const sleep = vi.fn((_ms: number) => Promise.resolve());
+    const [summit] = await createOpenMeteoClient({ fetch: fetchFn, sleep }).forecast(POINTS);
+    expect(summit?.time[0]).toBe("2026-12-12T00:00");
+    const url = new URL(String(fetchFn.mock.calls[0]?.[0]));
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      latitude: "46.63,46.52",
+      longitude: "8.68,7.49",
+      elevation: "2950,1650",
+      models: "meteoswiss_icon_seamless",
+      timezone: "Europe/Zurich",
+      past_days: "2",
+    });
+    expect(sleep).toHaveBeenCalledWith(6000);
+  });
+
+  it("leaves the elevation to Open-Meteo for points without one", async () => {
+    const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(json((fixture as unknown[])[0])));
+    await createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve() }).forecast([
+      { lat: 46.63, lon: 8.68, elevationM: null },
+    ]);
+    expect(new URL(String(fetchFn.mock.calls[0]?.[0])).searchParams.has("elevation")).toBe(false);
+  });
+
+  it("waits as long as a 429 asks and tries again", async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ error: true, reason: "Too many requests" }, 429, { "retry-after": "90" }))
+      .mockResolvedValueOnce(json(fixture));
+    const sleep = vi.fn((_ms: number) => Promise.resolve());
+    await createOpenMeteoClient({ fetch: fetchFn, sleep }).forecast(POINTS);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([6000, 90_000]);
+  });
+
+  it("fails on a bad request without retrying, and after three server errors", async () => {
+    const bad = vi.fn<typeof fetch>(() => Promise.resolve(json({ error: true, reason: "Bad" }, 400)));
+    const client = (fetchFn: typeof fetch) => createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve() });
+    await expect(client(bad).forecast(POINTS)).rejects.toThrow("Open-Meteo: 400");
+    expect(bad).toHaveBeenCalledTimes(1);
+    const down = vi.fn<typeof fetch>(() => Promise.resolve(json({}, 503)));
+    await expect(client(down).forecast(POINTS)).rejects.toThrow("503 after 3 attempts");
+  });
+
+  it("refuses an answer with the wrong number of points", async () => {
+    const fetchFn = vi.fn<typeof fetch>(() => Promise.resolve(json(fixture)));
+    await expect(
+      createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve() }).forecast(POINTS.slice(0, 1)),
+    ).rejects.toThrow("answered 2 points for 1");
+  });
+});

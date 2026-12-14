@@ -73,10 +73,12 @@ Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-
 flowchart LR
   G[GitHub Actions] -->|weekly| CI[Camptocamp import: routes, GTFS stops]
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
+  G -->|twice a day| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
   G -->|on main| M[Database migrations]
   V[Vercel Cron, daily] --> CO[New Camptocamp outings]
   CI --> PG[(Neon Postgres)]
   TT --> PG
+  W --> PG
   M --> PG
   CO --> PG
 ```
@@ -96,6 +98,17 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
 
 Nightly and on demand (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`): download the current GTFS feed, stream it into flat arrays (only the trips running in the next 14 days and the night before), then for each date and origin compute the profiles to and from every trailhead stop (see "Travel times" below) and store them in `travel_rows` under a new version. The switch to the new version and the removal of the old one happen in one transaction, so the site never reads a half-written night. On a GitHub runner it takes about 6 minutes and under 1 GB of memory per origin. It opens a connection only to read the trailheads and to save, and holds none while it computes: Neon suspends an idle compute after 5 minutes and drops its connections.
 
+### Weather (pipeline)
+
+Twice a day, after new MeteoSwiss model runs, and on demand (`.github/workflows/weather.yml`, code in `pipelines/weather`, `src/server/weather/`, `src/lib/weather/` and `src/server/sources/open-meteo/`):
+
+1. Points: every access point, summit and pass of a leg (`leg_access_points`, `leg_points`), snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`). A run stops before calling Open-Meteo when there are more than 4,500 points, under half of the free daily limit, since it runs twice a day.
+2. Fetch: Open-Meteo's forecast with MeteoSwiss's models (`meteoswiss_icon_seamless`: ICON-CH1, then ICON-CH2, up to about 5 days), hourly, at each point's elevation; the 2 days before for fresh snow. 50 points per request, 6 s apart (Open-Meteo allows 600 points a minute), retried like the Camptocamp client.
+3. Per point and day (`src/lib/weather/day.ts`), over each activity's window (`src/lib/activities.ts`; ski and snowshoe 08–16, halves 08–12 and 12–16, Swiss time): for each half the most severe weather code, the precipitation, the strongest gust and the lowest wind chill; the snow depth at the window's start and the snowfall in the 48 hours before it. A day with a missing hour in the window has no value.
+4. Store: one row per date and window in `weather_days`, with the values of every point, under a new version, switched in `meta.weather` in one transaction like the travel times.
+
+The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`), so the pipeline doesn't depend on how tours are filtered or rated.
+
 ## Data storage
 
 ### Data model
@@ -108,6 +121,7 @@ Nightly and on demand (`.github/workflows/travel-times.yml`, code in `pipelines/
 - `leg_points`: the summits and passes of a leg; with its access points, they are where the weather and snow are checked.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
+- `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - Later: `leg_links` (from merging sources).
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and licence from `source` and the as-of time from the record's fetch time.
@@ -132,7 +146,9 @@ Which source provides what, its access and licence: [DATA-SOURCES.md](DATA-SOURC
 |---|---|---|
 | Camptocamp routes, GTFS stops | Camptocamp import (GitHub Actions) | Weekly and on demand |
 | GTFS timetable | Travel-time pipeline (GitHub Actions) | Nightly |
-| Open-Meteo, SLF bulletin | `api/search` (Vercel) | On a cache miss, cached per grid cell or until the next bulletin |
+| Open-Meteo (MeteoSwiss forecast) | Weather pipeline (GitHub Actions) | Twice a day |
+| MeteoSwiss local forecast pages | Camptocamp import (GitHub Actions) | One HEAD request per new locality, again after 180 days |
+| SLF bulletin | Planned with increment 4 | |
 | OJP live connections | `api/connection` (Vercel) | On demand for the top 10, cached and rate-limited |
 | Camptocamp outings | `api/cron/conditions` (Vercel Cron) | Daily |
 
@@ -236,6 +252,8 @@ Camptocamp doesn't link routes to stops, so the start and end come from the rout
 - The travel-time filter uses the whole journey: home to the start stop plus the end stop back home.
 
 ## Go/no-go criteria
+
+Increment 3 starts with a lean version of this: the forecast at the tour's access points, summits and passes, summed up as two ratings, weather and conditions (snow depth), each Gut / Mittel / Schlecht with one filter (see ROADMAP.md). The criteria below are the fuller plan.
 
 Each criterion (in `src/lib/criteria.ts`) applies to certain activities, measures the worst value over the daytime window (08–16) at the tour's weather points (as a `Sourced` value), and compares it with the user's limit:
 
