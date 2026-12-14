@@ -32,7 +32,7 @@ async function main(url: string) {
   const result = await runWeather({
     // A fresh connection for each database step, closed while the run fetches.
     withDb: connectionPerStep(url),
-    client: createOpenMeteoClient(),
+    client: createOpenMeteoClient({ log }),
     today,
     maxPlaces: MAX_PLACES,
     log,

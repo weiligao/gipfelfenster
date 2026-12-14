@@ -12,14 +12,17 @@ import { parseRetryAfter } from "@/server/sources/camptocamp/client";
  * Open-Meteo forecast client for the weather pipeline (GitHub Actions only, never the app).
  * Open-Meteo's free, non-commercial tier counts every point as a call and allows 600 a
  * minute, 5,000 an hour and 10,000 a day; requests of `BATCH` points go one at a time with a
- * pause that keeps a run at about 500 points a minute.
+ * pause that keeps a run at about 500 points a minute. GitHub's runners share IP addresses, and
+ * the limits count per address, so other projects can use up a minute's share: each answer says
+ * what is left of it (`X-RateLimit-Remaining`, `X-RateLimit-Reset`), and when that is less than
+ * a request, the next one waits for the reset. Refusals are logged with Open-Meteo's reason.
  */
 
 /** Points per request: keeps the URL well under common length limits. */
 export const BATCH = 50;
 const TIMEOUT_MS = 60_000;
-const ATTEMPTS = 3;
-const BACKOFF_MS = [60_000, 120_000];
+const ATTEMPTS = 5;
+const BACKOFF_MS = [60_000, 120_000, 300_000, 600_000];
 const MAX_RETRY_AFTER_MS = 10 * 60_000;
 const USER_AGENT = "Gipfelfenster weather pipeline (+https://github.com/weiligao/gipfelfenster)";
 
@@ -32,6 +35,32 @@ interface ClientOptions {
   fetch?: typeof fetch;
   delayMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  log?: (line: string) => void;
+}
+
+/** Milliseconds until the rate-limit window resets, when less than a request's share is left. */
+function untilReset(headers: Headers, now: number): number | null {
+  const remaining = Number(headers.get("x-ratelimit-remaining"));
+  const reset = Number(headers.get("x-ratelimit-reset"));
+  if (!headers.has("x-ratelimit-remaining") || !Number.isFinite(remaining) || remaining >= BATCH) {
+    return null;
+  }
+  return Number.isFinite(reset) ? Math.max(0, reset * 1000 - now) + 1000 : null;
+}
+
+/** Open-Meteo's reason for a refusal, from its JSON body, or the body itself. */
+async function reasonOf(response: Response): Promise<string> {
+  const text = await response.text();
+  try {
+    const body: unknown = JSON.parse(text);
+    if (body && typeof body === "object") {
+      return "reason" in body && typeof body.reason === "string" ? body.reason : "";
+    }
+  } catch {
+    // Not JSON: the text is the reason.
+  }
+  return text.slice(0, 200);
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -40,9 +69,14 @@ export function createOpenMeteoClient({
   fetch: fetchFn = fetch,
   delayMs = 6000,
   sleep = wait,
+  now = Date.now,
+  log = () => {},
 }: ClientOptions = {}): OpenMeteoClient {
+  // The wait before the next request: the usual pause, or until the window resets.
+  let nextPause = delayMs;
+
   async function getJson(url: string): Promise<unknown> {
-    let pause = delayMs;
+    let pause = nextPause;
     for (let attempt = 1; ; attempt++) {
       await sleep(pause);
       let status: number | string;
@@ -52,14 +86,19 @@ export function createOpenMeteoClient({
           headers: { accept: "application/json", "user-agent": USER_AGENT },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
+        const reset = untilReset(response.headers, now());
         if (response.ok) {
+          nextPause = Math.max(delayMs, reset ?? 0);
           return await response.json();
         }
         status = response.status;
-        retryAfterMs = parseRetryAfter(response.headers.get("retry-after"), Date.now());
-        if (status !== 429 && status < 500) {
-          throw new Error(`Open-Meteo: ${status} ${await response.text()}`);
+        retryAfterMs = parseRetryAfter(response.headers.get("retry-after"), now()) ?? reset;
+        const reason = await reasonOf(response);
+        // A daily limit doesn't lift within a run: stop with the reason.
+        if ((status !== 429 && status < 500) || /daily/i.test(reason)) {
+          throw new Error(`Open-Meteo: ${status} ${reason}`);
         }
+        status = reason ? `${status} (${reason})` : status;
       } catch (err) {
         if (err instanceof Error && err.message.startsWith("Open-Meteo: ")) {
           throw err;
@@ -70,6 +109,7 @@ export function createOpenMeteoClient({
         throw new Error(`Open-Meteo: ${status} after ${ATTEMPTS} attempts`);
       }
       pause = Math.min(retryAfterMs ?? BACKOFF_MS[attempt - 1] ?? MAX_RETRY_AFTER_MS, MAX_RETRY_AFTER_MS);
+      log(`Open-Meteo: ${status}; attempt ${attempt} of ${ATTEMPTS}, trying again in ${Math.round(pause / 1000)} s`);
     }
   }
 

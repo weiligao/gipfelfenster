@@ -46,13 +46,55 @@ describe("createOpenMeteoClient", () => {
     expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([6000, 90_000]);
   });
 
-  it("fails on a bad request without retrying, and after three server errors", async () => {
+  it("fails on a bad request without retrying, and after five server errors", async () => {
     const bad = vi.fn<typeof fetch>(() => Promise.resolve(json({ error: true, reason: "Bad" }, 400)));
     const client = (fetchFn: typeof fetch) => createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve() });
     await expect(client(bad).forecast(POINTS)).rejects.toThrow("Open-Meteo: 400");
     expect(bad).toHaveBeenCalledTimes(1);
     const down = vi.fn<typeof fetch>(() => Promise.resolve(json({}, 503)));
-    await expect(client(down).forecast(POINTS)).rejects.toThrow("503 after 3 attempts");
+    await expect(client(down).forecast(POINTS)).rejects.toThrow("503 after 5 attempts");
+  });
+
+  it("waits for the window to reset when less than a request is left of it", async () => {
+    const now = 1_800_000_000_000;
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      // Other projects on the runner's address used up most of the minute.
+      .mockResolvedValueOnce(
+        json(fixture, 200, { "x-ratelimit-remaining": "12", "x-ratelimit-reset": String(now / 1000 + 30) }),
+      )
+      .mockResolvedValueOnce(
+        json(fixture, 200, { "x-ratelimit-remaining": "550", "x-ratelimit-reset": String(now / 1000 + 60) }),
+      )
+      .mockResolvedValueOnce(json(fixture));
+    const sleep = vi.fn((_ms: number) => Promise.resolve());
+    const client = createOpenMeteoClient({ fetch: fetchFn, sleep, now: () => now });
+    await client.forecast(POINTS);
+    await client.forecast(POINTS);
+    await client.forecast(POINTS);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([6000, 31_000, 6000]);
+  });
+
+  it("logs each refusal with Open-Meteo's reason", async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ error: true, reason: "Minutely API request limit exceeded" }, 429))
+      .mockResolvedValueOnce(json(fixture));
+    const log = vi.fn();
+    await createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve(), log }).forecast(POINTS);
+    expect(log).toHaveBeenCalledWith(
+      "Open-Meteo: 429 (Minutely API request limit exceeded); attempt 1 of 5, trying again in 60 s",
+    );
+  });
+
+  it("stops at once when the daily limit is used up", async () => {
+    const fetchFn = vi.fn<typeof fetch>(() =>
+      Promise.resolve(json({ error: true, reason: "Daily API request limit exceeded" }, 429)),
+    );
+    await expect(
+      createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve() }).forecast(POINTS),
+    ).rejects.toThrow("Open-Meteo: 429 Daily API request limit exceeded");
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an answer with the wrong number of points", async () => {
