@@ -209,11 +209,20 @@ describe("runTravelTimes", () => {
     expect(await loadTravelDay(db, 999, "8503000", "2027-01-16")).toBeNull();
   });
 
-  it("switches to the next night's version and removes the old one", async () => {
-    const result = await runTravelTimes(options("2027-01-17T02:30:00Z"));
-    expect(result.version).toBe(2);
-    const versions = await db.selectDistinct({ version: schema.travelRows.version }).from(schema.travelRows);
-    expect(versions).toEqual([{ version: 2 }]);
+  it("switches to the next night's version, keeping the previous night until the next run", async () => {
+    const versions = async () =>
+      (await db.selectDistinct({ version: schema.travelRows.version }).from(schema.travelRows))
+        .map((row) => row.version)
+        .sort();
+    const second = await runTravelTimes(options("2027-01-17T02:30:00Z"));
+    expect(second.version).toBe(2);
+    expect((await travelMeta(db))?.version).toBe(2);
+    // The page may still ask for version 1 for a few minutes after the switch.
+    expect(await versions()).toEqual([1, 2]);
+    expect(await loadTravelDay(db, 1, "8503000", "2027-01-16")).not.toBeNull();
+    const third = await runTravelTimes(options("2027-01-17T03:30:00Z"));
+    expect(third.version).toBe(3);
+    expect(await versions()).toEqual([2, 3]);
   });
 
   it("fails without saving when the feed doesn't cover the dates", async () => {
@@ -226,7 +235,7 @@ describe("runTravelTimes", () => {
     await expect(runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: feedDir(noTrains) })).rejects.toThrow(
       "From Zürich HB, no trailhead is reachable on 2027-01-16",
     );
-    expect((await travelMeta(db))?.version).toBe(2);
+    expect((await travelMeta(db))?.version).toBe(3);
   });
 
   it("fails when an origin isn't in the feed", async () => {

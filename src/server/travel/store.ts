@@ -39,7 +39,9 @@ export async function travelMeta(db: Db): Promise<TravelMeta | null> {
 
 /**
  * Stores a night's rows under a new version and switches to it in one transaction, then
- * removes older versions: readers see either the old night or the new one, never a mix.
+ * removes the versions before the previous one: readers see either the old night or the new
+ * one, never a mix. The previous night stays until the next run, because the page caches
+ * the live version number for 5 minutes (`src/server/search.ts`) and keeps reading it.
  */
 export async function saveTravelRows(
   db: Db,
@@ -54,7 +56,7 @@ export async function saveTravelRows(
     }
     const value: TravelMeta = { version, computedAt: now.toISOString(), ...covered };
     await setMeta(tx, "travel", value, now);
-    await tx.delete(travelRows).where(sql`${travelRows.version} <> ${version}`);
+    await tx.delete(travelRows).where(sql`${travelRows.version} < ${version - 1}`);
     return version;
   });
 }
