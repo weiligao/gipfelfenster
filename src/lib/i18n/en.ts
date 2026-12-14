@@ -78,8 +78,6 @@ export const en: Messages = {
   results: {
     heading: "Tours",
     noTravel: "There are no connections for {date} yet. Tours are shown without travel time.",
-    noForecast:
-      "There is no weather forecast for {date} yet (up to about 5 days ahead). Weather and conditions are missing, and their filters don't apply.",
     shownLong: "Showing {shown} of {total} tours",
     shownShort: "{shown} / {total} tours",
     none: "No tour fits these filters.",

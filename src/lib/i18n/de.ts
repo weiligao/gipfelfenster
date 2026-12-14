@@ -77,8 +77,6 @@ export const de = {
   results: {
     heading: "Touren",
     noTravel: "Für den {date} gibt es noch keine Verbindungen. Die Touren werden ohne Reisezeit angezeigt.",
-    noForecast:
-      "Für den {date} gibt es noch keine Wetterprognose (bis etwa 5 Tage im Voraus). Wetter und Verhältnisse fehlen, ihre Filter gelten nicht.",
     shownLong: "{shown} von {total} Touren angezeigt",
     shownShort: "{shown} / {total} Touren",
     none: "Keine Tour passt zu diesen Filtern.",

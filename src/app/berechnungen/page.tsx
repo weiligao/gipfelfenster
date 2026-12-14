@@ -34,10 +34,11 @@ export default function CalculationsPage() {
         </p>
         <ul>
           <li>
-            Hinfahrt: die kürzeste Verbindung zur Haltestelle am Start mit Ankunft bis {clockTime(travel.arriveBy)}.
+            <strong>Hinfahrt:</strong> die kürzeste Verbindung zur Haltestelle am Start mit Ankunft bis{" "}
+            {clockTime(travel.arriveBy)}.
           </li>
           <li>
-            Rückfahrt: die kürzeste Verbindung ab der Haltestelle am Ziel, mit Abfahrt zwischen{" "}
+            <strong>Rückfahrt:</strong> die kürzeste Verbindung ab der Haltestelle am Ziel, mit Abfahrt zwischen{" "}
             {clockTime(travel.leaveFrom)} und {travel.leaveByAfterSunset} Minuten nach Sonnenuntergang dort, denn man
             ist unterwegs, solange es hell ist. Sind mehrere gleich kurz, zählt die späteste.
           </li>
@@ -78,11 +79,12 @@ export default function CalculationsPage() {
         </p>
         <ul>
           <li>
-            Skitour: gut ab {SKI.snow.goodFromCm} cm, mittel ab {SKI.snow.fairFromCm} cm, darunter schlecht.
+            <strong>Skitour:</strong> gut ab {SKI.snow.goodFromCm} cm, mittel ab {SKI.snow.fairFromCm} cm, darunter
+            schlecht.
           </li>
           <li>
-            Schneeschuhtour: gut ab {SNOWSHOE.snow.goodFromCm} cm, mittel ab {SNOWSHOE.snow.fairFromCm} cm, darunter
-            schlecht.
+            <strong>Schneeschuhtour:</strong> gut ab {SNOWSHOE.snow.goodFromCm} cm, mittel ab {SNOWSHOE.snow.fairFromCm}{" "}
+            cm, darunter schlecht.
           </li>
         </ul>
         <p>

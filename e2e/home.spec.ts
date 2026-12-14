@@ -125,7 +125,6 @@ test("says when there are no connections for a day yet", async ({ page }) => {
   await page.goto("/?date=2099-01-01");
   await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Verbindungen" })).toBeVisible();
   // Nor a forecast: the rating filters don't apply, so all tours show.
-  await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Wetterprognose" })).toBeVisible();
   // The rating columns stay, each cell saying why it is empty.
   await expect(page.getByRole("img", { name: "Keine Angabe", includeHidden: true }).first()).toBeAttached();
   await count(page, 4);
