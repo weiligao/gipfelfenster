@@ -29,18 +29,17 @@ const td = "px-4 py-3 align-top text-rock-700";
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
 
-/** A missing value, shown as a dash like UtoTouren's and read as "unknown". */
-function Unknown({ messages }: { messages: Messages }) {
+/** A missing value in its column: the grey icon, with why it is missing in a tooltip. */
+function Missing({ id, reason, messages }: { id: string; reason: string; messages: Messages }) {
   return (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{messages.common.unknown}</span>
-    </>
+    <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
+      {reason}
+    </Tooltip>
   );
 }
 
 function metres(value: Sourced<number> | null, messages: Messages) {
-  return value ? formatMetres(value.value, messages.intlLocale) : <Unknown messages={messages} />;
+  return value ? formatMetres(value.value, messages.intlLocale) : null;
 }
 
 function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
@@ -87,11 +86,7 @@ function RatingCell({
   messages: Messages;
 }) {
   if (rating === null) {
-    return (
-      <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
-        {details}
-      </Tooltip>
-    );
+    return <Missing id={id} reason={String(details)} messages={messages} />;
   }
   return (
     <Tooltip id={id} interactive trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
@@ -116,12 +111,12 @@ function Row({
   const text = messages.tour;
   const typeName = text.routeTypes[tour.routeType];
   const travel = tour.travel;
-  // [label, value]: columns from sm up, the details below sm.
-  const values: [string, ReactNode][] = [
-    [text.grade, tour.grade?.value.label ?? <Unknown messages={messages} />],
-    [text.ascent, metres(tour.ascentM, messages)],
-    [text.descent, metres(tour.descentM, messages)],
-    [text.highestPoint, metres(tour.highestPointM, messages)],
+  // [key, label, value or null when Camptocamp doesn't give it]: columns from sm up, the details below sm.
+  const values: [string, string, ReactNode][] = [
+    ["grade", text.grade, tour.grade?.value.label ?? null],
+    ["ascent", text.ascent, metres(tour.ascentM, messages)],
+    ["descent", text.descent, metres(tour.descentM, messages)],
+    ["highest", text.highestPoint, metres(tour.highestPointM, messages)],
   ];
   const journey = (from: string, departure: number, to: string, arrival: number) =>
     fill(text.journey, {
@@ -145,7 +140,7 @@ function Row({
         ],
       ]
     : [];
-  const travelTime = travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />;
+  const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
   const journeys = (
     <dl className="space-y-1">
       {timetable.map(([label, value]) => (
@@ -198,9 +193,9 @@ function Row({
           <td className={td}>
             <TourTitle tour={tour} messages={messages} />
           </td>
-          {values.map(([label, value], index) => (
+          {values.map(([key, label, value], index) => (
             <td key={label} className={`${td} ${wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}>
-              {value}
+              {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
             </td>
           ))}
           {withTravel && (
@@ -210,7 +205,7 @@ function Row({
                   {journeys}
                 </Tooltip>
               ) : (
-                travelTime
+                <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />
               )}
             </td>
           )}
@@ -230,16 +225,16 @@ function Row({
               {typeName}
             </dd>
           </div>
-          {values.map(([label, value]) => (
-            <div key={label}>
+          {values.map(([, label, value]) => (
+            <div key={label} className={value === null ? "col-span-2" : undefined}>
               <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800 tabular-nums">{value}</dd>
+              <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
             </div>
           ))}
           {withTravel && (
-            <div>
+            <div className={travelTime === null ? "col-span-2" : undefined}>
               <dt className="font-medium text-rock-500">{text.travel}</dt>
-              <dd className="text-rock-800 tabular-nums">{travelTime}</dd>
+              <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
             </div>
           )}
           {timetable.map(([label, value]) => (

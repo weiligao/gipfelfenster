@@ -36,7 +36,7 @@ export const en: Messages = {
   },
   disclaimer: {
     title: "Note",
-    text: "Gipfelfenster only makes suggestions. The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.",
+    text: "The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.",
   },
   filters: {
     title: "Filters",
@@ -109,6 +109,8 @@ export const en: Messages = {
     latest: "latest",
     later: "{count} later",
     missing: "No data",
+    noCamptocampValue: "Camptocamp doesn't give this value.",
+    noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "There is no forecast for this day yet, only up to about 5 days ahead.",
     noForecastTour: "There is no forecast for this tour's points.",
     noSnowDepth: "There is no snow depth for this tour's points.",

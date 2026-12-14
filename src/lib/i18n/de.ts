@@ -35,7 +35,7 @@ export const de = {
   },
   disclaimer: {
     title: "Hinweis",
-    text: "Gipfelfenster macht nur Vorschläge. Die Bewertungen sind Hinweise, um Touren einzugrenzen, keine Aussage darüber, ob eine Tour sicher ist. Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
+    text: "Die Bewertungen sind Hinweise, um Touren einzugrenzen, keine Aussage darüber, ob eine Tour sicher ist. Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
   },
   filters: {
     title: "Filter",
@@ -108,6 +108,8 @@ export const de = {
     latest: "späteste",
     later: "noch {count} spätere",
     missing: "Keine Angabe",
+    noCamptocampValue: "Camptocamp gibt diesen Wert nicht an.",
+    noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Für diesen Tag gibt es noch keine Prognose, nur bis etwa 5 Tage im Voraus.",
     noForecastTour: "Für die Punkte dieser Tour gibt es keine Prognose.",
     noSnowDepth: "Für die Punkte dieser Tour gibt es keine Schneehöhe.",
