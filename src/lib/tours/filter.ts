@@ -1,7 +1,8 @@
 import { ACTIVITY_PROFILES } from "../activities";
 import type { LonLat } from "../geo";
 import type { Sourced } from "../sourced";
-import { PAGE_SIZE, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
+import { ratingRank, type Rating } from "../ratings";
+import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
 import { tourWeather, type WeatherDay } from "../weather/tour";
@@ -52,7 +53,7 @@ function within(value: number | null, range: Range, hideUnknown: boolean): boole
 }
 
 function weatherOf(tour: Tour, weather: WeatherDay | null): TourSummary["weather"] {
-  const value = weather && tourWeather(tour, weather);
+  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity]);
   return (
     value && {
       value,
@@ -99,7 +100,24 @@ const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number
   descent: (tour) => tour.descentM?.value ?? null,
   highest: (tour) => tour.highestPointM?.value ?? null,
   travel: (tour) => tour.travel?.minutes ?? null,
+  // Best first.
+  weather: (tour) => (tour.weather ? ratingRank(tour.weather.value.weather.rating) : null),
+  conditions: (tour) => {
+    const conditions = tour.weather?.value.conditions;
+    return conditions ? ratingRank(conditions.rating) : null;
+  },
 };
+
+/** A rating at least `min`; an unknown one passes unless hidden. */
+function atLeast(rating: Rating | null, min: MinRating, hideUnknown: boolean): boolean {
+  if (min === "any") {
+    return true;
+  }
+  if (rating === null) {
+    return !hideUnknown;
+  }
+  return ratingRank(rating) <= ratingRank(min);
+}
 
 /** By `sort` in `order`; unknown values last either way, equal values by title. */
 function sorter(sort: TourSort, order: SortOrder) {
@@ -124,7 +142,8 @@ function sorter(sort: TourSort, order: SortOrder) {
 /**
  * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
  * each tour gets its travel that day, tours without a way there and back drop out, and
- * the travel limit applies. With `weather`, each tour gets its forecast for the day.
+ * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
+ * day, and the minimum weather and conditions apply.
  */
 export function filterTours(
   tours: readonly Tour[],
@@ -144,15 +163,24 @@ export function filterTours(
     ) {
       continue;
     }
+    // Weather limits apply only on days with a forecast.
+    const forecast = weatherOf(tour, weather);
+    if (
+      weather !== null &&
+      (!atLeast(forecast?.value.weather.rating ?? null, search.minWeather, search.hideUnknown) ||
+        !atLeast(forecast?.value.conditions?.rating ?? null, search.minConditions, search.hideUnknown))
+    ) {
+      continue;
+    }
     if (travel === null) {
-      matching.push({ ...summary(tour), travel: null, weather: weatherOf(tour, weather) });
+      matching.push({ ...summary(tour), travel: null, weather: forecast });
       continue;
     }
     const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
     if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }
-    matching.push({ ...summary(tour), travel: day, weather: weatherOf(tour, weather) });
+    matching.push({ ...summary(tour), travel: day, weather: forecast });
   }
 
   // Without travel times for the day, a list sorted by them is sorted by name.

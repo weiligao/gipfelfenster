@@ -31,6 +31,9 @@ export function Footer({ messages }: { messages: Messages }) {
             <Link href="/legal" className={footerLink}>
               {text.legal}
             </Link>
+            <Link href="/berechnungen" className={footerLink}>
+              {text.calculations}
+            </Link>
             <ExternalLink href={REPO} messages={messages}>
               {text.github}
             </ExternalLink>

@@ -11,9 +11,21 @@ import { useApplySearch } from "./SearchShell";
  * choice and an order button above the list. Links and the form work without JavaScript.
  */
 
-/** The sort in effect: without travel times for the day, the list is sorted by name. */
-function effectiveSort(search: TourSearch, withTravel: boolean): { sort: TourSort; order: SortOrder } {
-  return search.sort === "travel" && !withTravel ? { sort: "name", order: "asc" } : search;
+/** The sort in effect: by a column the day doesn't have (no travel times, no forecast), by name. */
+function effectiveSort(search: TourSearch, columns: Columns): { sort: TourSort; order: SortOrder } {
+  return available(columns).includes(search.sort) ? search : { sort: "name", order: "asc" };
+}
+
+/** Which of the day's columns exist: travel time and the ratings need data for the day. */
+interface Columns {
+  withTravel: boolean;
+  withWeather: boolean;
+}
+
+function available({ withTravel, withWeather }: Columns): TourSort[] {
+  return SORTS.filter(
+    (sort) => (withTravel || sort !== "travel") && (withWeather || (sort !== "weather" && sort !== "conditions")),
+  );
 }
 
 function sortQuery(search: TourSearch, sort: TourSort, order: SortOrder) {
@@ -42,17 +54,19 @@ export function SortHeader({
   column,
   search,
   withTravel,
+  withWeather,
   className,
   children,
 }: {
   column: TourSort;
   search: TourSearch;
   withTravel: boolean;
+  withWeather: boolean;
   className: string;
   children: ReactNode;
 }) {
   const apply = useApplySearch();
-  const current = effectiveSort(search, withTravel);
+  const current = effectiveSort(search, { withTravel, withWeather });
   const active = current.sort === column;
   const next: SortOrder = active && current.order === "asc" ? "desc" : "asc";
   const href = `/${sortQuery(search, column, next)}`;
@@ -82,10 +96,12 @@ export function SortHeader({
 export function SortBar({
   search,
   withTravel,
+  withWeather,
   messages,
 }: {
   search: TourSearch;
   withTravel: boolean;
+  withWeather: boolean;
   messages: Messages;
 }) {
   const apply = useApplySearch();
@@ -99,9 +115,11 @@ export function SortBar({
     descent: columns.descent,
     highest: columns.highestPoint,
     travel: columns.travel,
+    weather: columns.weather,
+    conditions: columns.conditions,
   };
-  const current = effectiveSort(search, withTravel);
-  const sorts = SORTS.filter((sort) => withTravel || sort !== "travel");
+  const current = effectiveSort(search, { withTravel, withWeather });
+  const sorts = available({ withTravel, withWeather });
   const reversed: SortOrder = current.order === "asc" ? "desc" : "asc";
   // Without JavaScript the form sends the other parameters along as they are.
   const others = [...new URLSearchParams(tourSearchQuery(search)).entries()].filter(

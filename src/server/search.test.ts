@@ -55,8 +55,8 @@ const WEATHER_META = {
   firstDate: "2026-12-14",
   lastDate: "2026-12-18",
 };
-// Clear morning, snow in the afternoon; 60 cm of snow, 12 cm fresh.
-const PACKED = [0, 0, 30, -8, 71, 25, 55, -14, 60, 12];
+// Clear morning, overcast afternoon, 60 cm of snow, 12 cm fresh: good weather and conditions.
+const PACKED = [0, 0, 30, -8, 3, 0, 35, -12, 60, 12];
 
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };
 
@@ -160,11 +160,19 @@ describe("searchDay", () => {
       ["summit", "Gipfel", 60],
     ]);
     expect(weather?.value.points[0]?.day.halves[1]).toEqual({
-      code: 71,
-      precipitationMm: 2.5,
-      gustKmh: 55,
-      windChillC: -14,
+      code: 3,
+      precipitationMm: 0,
+      gustKmh: 35,
+      windChillC: -12,
     });
+    expect([weather?.value.weather.rating, weather?.value.conditions?.rating]).toEqual(["good", "good"]);
+  });
+
+  it("hides tours below the minimum weather, by default Gut", async () => {
+    vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": [95, 30, 80, -20, 3, 0, 35, -12, 60, 12] });
+    expect((await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14")).results.total).toBe(0);
+    const any = await searchDay(parseTourSearch({ weather: "any" }), ORIGIN, "2026-12-14");
+    expect(any.results.tours[0]?.weather?.value.weather.rating).toBe("poor");
   });
 
   it("has no forecast for a day after the last one", async () => {

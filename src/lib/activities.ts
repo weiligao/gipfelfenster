@@ -1,5 +1,20 @@
 import type { TourActivity } from "./tours/tour";
 
+/** From which value on a cause makes the weather "fair" or "poor" (activity profile). */
+export interface WeatherLimits {
+  /** Precipitation in one half of the window, mm. */
+  precipitationMm: { fair: number; poor: number };
+  gustKmh: { fair: number; poor: number };
+  /** Wind chill at or below, °C. */
+  windChillC: { fair: number; poor: number };
+}
+
+/** Ski and snowshoe tours need snow: good from `good` cm at every point, fair from `fair`. */
+export interface SnowLimits {
+  goodFromCm: number;
+  fairFromCm: number;
+}
+
 /**
  * What differs between activities, in one place (docs/ARCHITECTURE.md, "Activity
  * profiles"): code asks the profile instead of checking for an activity.
@@ -22,14 +37,23 @@ export interface ActivityProfile {
    * [split, to). Rain after `to` doesn't count; the app doesn't estimate when you are where.
    */
   weather: { from: number; split: number; to: number };
+  /** When the weather during the tour is fair or poor (src/lib/weather/rating.ts). */
+  weatherLimits: WeatherLimits;
+  /** How much snow the tour needs (src/lib/conditions/rating.ts). */
+  snow: SnowLimits;
 }
 
-const WINTER_DAY_TOUR: ActivityProfile = {
+const WINTER_DAY_TOUR = {
   travel: { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 },
   weather: { from: 8, split: 12, to: 16 },
-};
+  weatherLimits: {
+    precipitationMm: { fair: 0.2, poor: 2 },
+    gustKmh: { fair: 50, poor: 70 },
+    windChillC: { fair: -15, poor: -25 },
+  },
+} satisfies Omit<ActivityProfile, "snow">;
 
 export const ACTIVITY_PROFILES: Record<TourActivity, ActivityProfile> = {
-  skitouring: WINTER_DAY_TOUR,
-  snowshoeing: WINTER_DAY_TOUR,
+  skitouring: { ...WINTER_DAY_TOUR, snow: { goodFromCm: 40, fairFromCm: 15 } },
+  snowshoeing: { ...WINTER_DAY_TOUR, snow: { goodFromCm: 25, fairFromCm: 10 } },
 };

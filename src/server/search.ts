@@ -110,6 +110,8 @@ export interface DaySearch {
   travelDates: Pick<TravelMeta, "firstDate" | "lastDate"> | null;
   /** Whether the results include the day by public transport. */
   withTravel: boolean;
+  /** Whether there is a forecast for the day, so the results carry weather and ratings. */
+  withWeather: boolean;
 }
 
 export async function searchDay(search: TourSearch, origin: TravelStop, today: string): Promise<DaySearch> {
@@ -131,5 +133,6 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
     withTravel: travel !== null,
+    withWeather: weather !== null,
   };
 }

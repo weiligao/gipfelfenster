@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
+import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { clockTime } from "@/lib/travel/stop";
@@ -11,6 +12,8 @@ import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
+import { ConditionsDetails, WeatherDetails } from "./WeatherDetails";
+import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
@@ -26,18 +29,17 @@ const td = "px-4 py-3 align-top text-rock-700";
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
 
-/** A missing value, shown as a dash like UtoTouren's and read as "unknown". */
-function Unknown({ messages }: { messages: Messages }) {
+/** A missing value in its column: the grey icon, with why it is missing in a tooltip. */
+function Missing({ id, reason, messages }: { id: string; reason: string; messages: Messages }) {
   return (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{messages.common.unknown}</span>
-    </>
+    <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
+      {reason}
+    </Tooltip>
   );
 }
 
 function metres(value: Sourced<number> | null, messages: Messages) {
-  return value ? formatMetres(value.value, messages.intlLocale) : <Unknown messages={messages} />;
+  return value ? formatMetres(value.value, messages.intlLocale) : null;
 }
 
 function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
@@ -71,26 +73,50 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
+/** A rating in its column: the icon, with what it rests on in a tooltip, or why it is missing. */
+function RatingCell({
+  id,
+  rating,
+  details,
+  messages,
+}: {
+  id: string;
+  rating: Rating | null;
+  details: ReactNode;
+  messages: Messages;
+}) {
+  if (rating === null) {
+    return <Missing id={id} reason={String(details)} messages={messages} />;
+  }
+  return (
+    <Tooltip id={id} interactive trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
+      {details}
+    </Tooltip>
+  );
+}
+
 function Row({
   tour,
   withTravel,
+  withWeather,
   origin,
   messages,
 }: {
   tour: TourSummary;
   withTravel: boolean;
+  withWeather: boolean;
   origin: string;
   messages: Messages;
 }) {
   const text = messages.tour;
   const typeName = text.routeTypes[tour.routeType];
   const travel = tour.travel;
-  // [label, value]: columns from sm up, the details below sm.
-  const values: [string, ReactNode][] = [
-    [text.grade, tour.grade?.value.label ?? <Unknown messages={messages} />],
-    [text.ascent, metres(tour.ascentM, messages)],
-    [text.descent, metres(tour.descentM, messages)],
-    [text.highestPoint, metres(tour.highestPointM, messages)],
+  // [key, label, value or null when Camptocamp doesn't give it]: columns from sm up, the details below sm.
+  const values: [string, string, ReactNode][] = [
+    ["grade", text.grade, tour.grade?.value.label ?? null],
+    ["ascent", text.ascent, metres(tour.ascentM, messages)],
+    ["descent", text.descent, metres(tour.descentM, messages)],
+    ["highest", text.highestPoint, metres(tour.highestPointM, messages)],
   ];
   const journey = (from: string, departure: number, to: string, arrival: number) =>
     fill(text.journey, {
@@ -100,13 +126,21 @@ function Row({
       arrival: clockTime(arrival),
       duration: formatHoursMinutes(arrival - departure),
     });
+  // After each journey: whether there are slower ones arriving earlier or leaving later.
+  const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
   const timetable: [string, string][] = travel
     ? [
-        [text.outbound, journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)],
-        [text.return, journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)],
+        [
+          text.outbound,
+          `${journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)} · ${others(travel.earlierOut, text.earliest, text.earlier)}`,
+        ],
+        [
+          text.return,
+          `${journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)} · ${others(travel.laterBack, text.latest, text.later)}`,
+        ],
       ]
     : [];
-  const travelTime = travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />;
+  const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
   const journeys = (
     <dl className="space-y-1">
       {timetable.map(([label, value]) => (
@@ -117,10 +151,36 @@ function Row({
       ))}
     </dl>
   );
+  const weather = tour.weather;
+  // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
+  let missing = text.noForecastDay;
+  if (withWeather) {
+    missing = text.noForecastTour;
+  }
+  let conditionsDetails: ReactNode = missing;
+  if (weather?.value.conditions) {
+    conditionsDetails = <ConditionsDetails weather={weather} messages={messages} />;
+  } else if (weather) {
+    conditionsDetails = text.noSnowDepth;
+  }
+  const ratings: { key: string; label: string; rating: Rating | null; details: ReactNode }[] = [
+    {
+      key: "weather",
+      label: text.weather,
+      rating: weather?.value.weather.rating ?? null,
+      details: weather ? <WeatherDetails weather={weather} messages={messages} /> : missing,
+    },
+    {
+      key: "conditions",
+      label: text.conditions,
+      rating: weather?.value.conditions?.rating ?? null,
+      details: conditionsDetails,
+    },
+  ];
   return (
     <ExpandableRow
       id={String(tour.id)}
-      colSpan={values.length + (withTravel ? 4 : 3)}
+      colSpan={values.length + (withTravel ? 4 : 3) + ratings.length}
       labels={{
         expand: fill(text.expand, { title: tour.title }),
         collapse: fill(text.collapse, { title: tour.title }),
@@ -133,9 +193,9 @@ function Row({
           <td className={td}>
             <TourTitle tour={tour} messages={messages} />
           </td>
-          {values.map(([label, value], index) => (
+          {values.map(([key, label, value], index) => (
             <td key={label} className={`${td} ${wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}>
-              {value}
+              {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
             </td>
           ))}
           {withTravel && (
@@ -145,10 +205,15 @@ function Row({
                   {journeys}
                 </Tooltip>
               ) : (
-                travelTime
+                <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />
               )}
             </td>
           )}
+          {ratings.map(({ key, rating, details }) => (
+            <td key={key} className={`${td} ${wide} text-center`}>
+              <RatingCell id={`${key}-${tour.id}`} rating={rating} details={details} messages={messages} />
+            </td>
+          ))}
         </>
       }
       details={
@@ -160,16 +225,16 @@ function Row({
               {typeName}
             </dd>
           </div>
-          {values.map(([label, value]) => (
-            <div key={label}>
+          {values.map(([, label, value]) => (
+            <div key={label} className={value === null ? "col-span-2" : undefined}>
               <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800 tabular-nums">{value}</dd>
+              <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
             </div>
           ))}
           {withTravel && (
-            <div>
+            <div className={travelTime === null ? "col-span-2" : undefined}>
               <dt className="font-medium text-rock-500">{text.travel}</dt>
-              <dd className="text-rock-800 tabular-nums">{travelTime}</dd>
+              <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
             </div>
           )}
           {timetable.map(([label, value]) => (
@@ -177,6 +242,12 @@ function Row({
             <div key={label} className="col-span-2">
               <dt className="font-medium text-rock-500">{label}</dt>
               <dd className="text-rock-800 tabular-nums">{value}</dd>
+            </div>
+          ))}
+          {ratings.map(({ key, label, details }) => (
+            <div key={key} className="col-span-2">
+              <dt className="font-medium text-rock-500">{label}</dt>
+              <dd className="text-rock-800">{details}</dd>
             </div>
           ))}
         </dl>
@@ -191,12 +262,14 @@ export function TourTable({
   messages,
   origin,
   withTravel,
+  withWeather,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
   origin: string;
   withTravel: boolean;
+  withWeather: boolean;
 }) {
   const text = messages.results;
   const columns = messages.tour;
@@ -226,10 +299,10 @@ export function TourTable({
   if (tours.length === 0) {
     return <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>;
   }
-  const sorting = { search, withTravel };
+  const sorting = { search, withTravel, withWeather };
   return (
     <>
-      <SortBar search={search} withTravel={withTravel} messages={messages} />
+      <SortBar search={search} withTravel={withTravel} withWeather={withWeather} messages={messages} />
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">
@@ -260,12 +333,39 @@ export function TourTable({
                   {columns.travel}
                 </SortHeader>
               )}
+              {/* Without a forecast for the day the columns stay, unsorted, and say why they are empty. */}
+              {withWeather ? (
+                <>
+                  <SortHeader column="weather" className={th} {...sorting}>
+                    {columns.weather}
+                  </SortHeader>
+                  <SortHeader column="conditions" className={th} {...sorting}>
+                    {columns.conditions}
+                  </SortHeader>
+                </>
+              ) : (
+                <>
+                  <th scope="col" className={th}>
+                    {columns.weather}
+                  </th>
+                  <th scope="col" className={th}>
+                    {columns.conditions}
+                  </th>
+                </>
+              )}
               <td />
             </tr>
           </thead>
           <tbody>
             {tours.map((tour) => (
-              <Row key={tour.id} tour={tour} withTravel={withTravel} origin={origin} messages={messages} />
+              <Row
+                key={tour.id}
+                tour={tour}
+                withTravel={withTravel}
+                withWeather={withWeather}
+                origin={origin}
+                messages={messages}
+              />
             ))}
           </tbody>
         </table>

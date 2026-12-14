@@ -60,6 +60,12 @@
   --color-accent: light-dark(#1e5a84, #2a6a99);
   --color-accent-strong: light-dark(#174a6e, #1e5a84);
 
+  /* Ratings (Gut, Mittel, Schlecht): at least 3:1 against the surface in both schemes, and
+     each icon has its own shape, so colour is never the only cue (WCAG 1.4.1, 1.4.11). */
+  --color-good: light-dark(#2e7d32, #6cc070);
+  --color-fair: light-dark(#a15c00, #f0b44c);
+  --color-poor: light-dark(#c62828, #f07070);
+
   /* Logo colours, shared with scripts/brand.mjs (icons). Night is the header band. */
   --color-night: #15233a;
   --color-night-muted: #c3ccd9;

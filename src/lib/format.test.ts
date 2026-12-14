@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatHoursMinutes, formatMetres, formatNumber } from "./format";
+import { formatAsOf, formatDay, formatHoursMinutes, formatMetres, formatNumber } from "./format";
 
 describe("formatMetres", () => {
   it("adds the unit", () => {
@@ -30,5 +30,11 @@ describe("formatDay", () => {
   it("shows the weekday and the date, whatever the time zone", () => {
     expect(formatDay("2026-12-19", "de-CH")).toMatch(/^Sa\.?, 19\.12\.?$/);
     expect(formatDay("2026-12-19", "en-GB")).toMatch(/Sat/);
+  });
+});
+
+describe("formatAsOf", () => {
+  it("shows the day and the Swiss time", () => {
+    expect(formatAsOf("2026-12-14T04:40:00Z", "de-CH")).toMatch(/^14\.12\.?,? 05:40$/);
   });
 });

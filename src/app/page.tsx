@@ -57,6 +57,7 @@ export default async function HomePage({
               messages={messages}
               origin={origin.name}
               withTravel={day.withTravel}
+              withWeather={day.withWeather}
             />
           </SearchShell>
         </section>

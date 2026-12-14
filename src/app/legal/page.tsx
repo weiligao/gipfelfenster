@@ -38,25 +38,43 @@ export default function LegalPage() {
       </section>
 
       <section>
-        <h2>Keine Verbindung zu Datenquellen und Verbänden</h2>
+        <h2>Keine Verbindung zu Datenquellen</h2>
         <p>
-          Gipfelfenster ist ein unabhängiges Projekt. Es ist <strong>nicht</strong> mit Camptocamp, dem Schweizer
-          Alpen-Club (SAC/CAS) oder opentransportdata.swiss verbunden, von diesen unterstützt oder offiziell anerkannt.
-          Die Schwierigkeitsskalen des SAC werden nur zur Einordnung verwendet.
+          Gipfelfenster ist ein unabhängiges Projekt. Es ist <strong>nicht</strong> mit Camptocamp,
+          opentransportdata.swiss, MeteoSchweiz, Open-Meteo, swisstopo oder anderen verwendeten Datenquellen verbunden,
+          von diesen unterstützt oder offiziell anerkannt.
         </p>
       </section>
 
       <section>
         <h2>Datenquellen und Lizenzen</h2>
-        <p>
-          Die Touren stammen von <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink> und stehen
-          unter der Lizenz{" "}
-          <ExternalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</ExternalLink>. Jede Tour
-          verlinkt ihre Quelle. Die Haltestellen stammen aus dem Fahrplan von{" "}
-          <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> (
-          <ExternalLink href="https://opentransportdata.swiss/en/terms-of-use/">Nutzungsbedingungen</ExternalLink>).
-          Gipfelfenster übernimmt keine Gewähr für die Richtigkeit, Vollständigkeit oder Aktualität der Daten.
-        </p>
+        <ul>
+          <li>
+            <strong>Touren:</strong> <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</ExternalLink>. Jede Tour
+            verlinkt ihre Quelle.
+          </li>
+          <li>
+            <strong>Fahrplan und Haltestellen:</strong>{" "}
+            <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> (
+            <ExternalLink href="https://opentransportdata.swiss/en/terms-of-use/">Nutzungsbedingungen</ExternalLink>).
+          </li>
+          <li>
+            <strong>Wetterprognose:</strong> Modelle ICON-CH1 und ICON-CH2 von{" "}
+            <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>, über{" "}
+            <ExternalLink href="https://open-meteo.com">Open-Meteo</ExternalLink>, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
+          </li>
+          <li>
+            <strong>Ortschaften für die Lokalprognose:</strong> Amtliches Ortschaftenverzeichnis, Quelle: Bundesamt für
+            Landestopografie <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink> (
+            <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
+              Nutzungsbedingungen
+            </ExternalLink>
+            ).
+          </li>
+        </ul>
+        <p>Gipfelfenster übernimmt keine Gewähr für die Richtigkeit, Vollständigkeit oder Aktualität der Daten.</p>
       </section>
 
       <section>
