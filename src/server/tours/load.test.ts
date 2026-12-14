@@ -33,7 +33,7 @@ afterAll(async () => {
 
 const search = async (params: Record<string, string | string[]>) => {
   const parsed = parseTourSearch(params);
-  return filterTours(await loadTours(db, parsed.activity), parsed, null);
+  return filterTours(await loadTours(db, parsed.activity), parsed, null, null);
 };
 const titles = async (params: Record<string, string | string[]>) =>
   (await search(params)).tours.map((tour) => tour.title);
@@ -47,6 +47,16 @@ describe("loadTours", () => {
       ["Oberalppass"],
       ["Andermatt"],
     ]);
+  });
+
+  it("loads the summits and passes as weather points, highest first", async () => {
+    const tours = await loadTours(db, "skitouring");
+    const withPoints = tours.filter((tour) => tour.points.length > 0);
+    expect(withPoints.length).toBeGreaterThan(0);
+    for (const tour of withPoints) {
+      const elevations = tour.points.map((point) => point.elevationM ?? 0);
+      expect(elevations).toEqual([...elevations].sort((a, b) => b - a));
+    }
   });
 
   it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {
@@ -136,7 +146,7 @@ describe("filterTours with the sample travel times", () => {
     }
     const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
     const travel = { date: "2026-12-15", out: decode(entries.out), back: decode(entries.back) };
-    return filterTours(await loadTours(db, parsed.activity), parsed, travel);
+    return filterTours(await loadTours(db, parsed.activity), parsed, travel, null);
   };
 
   it("gives each tour its travel time there and back, and sorts by it", async () => {

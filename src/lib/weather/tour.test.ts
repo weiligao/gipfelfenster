@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import type { PointDay } from "./day";
+import { tourWeather } from "./tour";
+
+const day = (snowDepthCm: number): PointDay => ({
+  halves: [
+    { code: 0, precipitationMm: 0, gustKmh: 20, windChillC: -5 },
+    { code: 3, precipitationMm: 0, gustKmh: 30, windChillC: -8 },
+  ],
+  snowDepthCm,
+  freshSnowCm: 0,
+});
+
+const TOUR = {
+  accessPoints: [
+    { id: 1, name: "Parkplatz", elevationM: 1400, forecastPlace: null },
+    { id: 2, name: "Dorf", elevationM: 1450, forecastPlace: "andermatt/6490" },
+  ],
+  points: [{ id: 3, kind: "summit" as const, name: "Gipfel", elevationM: 2900 }],
+};
+
+describe("tourWeather", () => {
+  it("lists the points with a forecast, access points first, and the first forecast place", () => {
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [2, day(30)],
+        [3, day(80)],
+      ]),
+    };
+    expect(tourWeather(TOUR, weather)).toEqual({
+      points: [
+        { kind: "access-point", name: "Dorf", elevationM: 1450, day: day(30) },
+        { kind: "summit", name: "Gipfel", elevationM: 2900, day: day(80) },
+      ],
+      forecastPlace: "andermatt/6490",
+    });
+  });
+
+  it("is null when none of the tour's points has a forecast", () => {
+    expect(tourWeather(TOUR, { asOf: "2026-12-14T04:40:00Z", points: new Map([[9, day(30)]]) })).toBeNull();
+  });
+});

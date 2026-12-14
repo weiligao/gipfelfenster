@@ -8,25 +8,33 @@ import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { unpackPointDay, windowKey } from "@/lib/weather/day";
+import type { WeatherDay } from "@/lib/weather/tour";
 import { toursVersion, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import { createMemo } from "@/server/memo";
 import { loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/store";
+import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 
 /**
  * The search behind the home page, with three layers so a search usually reads nothing:
  * 1. this instance's memory (`createMemo`): a warm instance answers from here;
  * 2. Next's data cache, shared by all instances and kept across deployments: read when an
  *    instance starts cold or a version changes. Billed per 8 KB read, so entries are compact;
- * 3. the database: read once per Camptocamp import and activity, and once per nightly travel
- *    version, origin and date (Neon's free plan allows 5 GB of transfer a month).
+ * 3. the database: read once per Camptocamp import and activity, once per nightly travel
+ *    version, origin and date, and once per weather version, date and window (Neon's free plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes.
  */
 
 const VERSIONS_IN_MEMORY_MS = 60_000;
 
 const cachedVersions = unstable_cache(
-  async () => ({ tours: await toursVersion(appDb()), travel: await travelMeta(appDb()) }),
+  async () => ({
+    tours: await toursVersion(appDb()),
+    travel: await travelMeta(appDb()),
+    weather: await weatherMeta(appDb()),
+  }),
   ["versions"],
   { revalidate: 300 },
 );
@@ -76,6 +84,24 @@ function travelDay(version: number, origin: string, date: string) {
   });
 }
 
+const cachedWeatherDay = unstable_cache(async (version: number, date: string, window: string) =>
+  loadWeatherDay(appDb(), version, date, window),
+);
+const weatherInMemory = createMemo<WeatherDay | null>();
+
+function weatherDay(version: number, computedAt: string, date: string, window: string) {
+  weatherInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
+  return weatherInMemory.get(`${version}|${date}|${window}`, async () => {
+    const data = await cachedWeatherDay(version, date, window);
+    return (
+      data && {
+        asOf: computedAt,
+        points: new Map(Object.entries(data).map(([id, values]) => [Number(id), unpackPointDay(values)])),
+      }
+    );
+  });
+}
+
 export interface DaySearch {
   results: TourResults;
   /** The day searched, YYYY-MM-DD. */
@@ -91,12 +117,17 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
   const date = search.date ?? nextDay(today);
   const meta = current.travel;
   const covered = meta !== null && date >= meta.firstDate && date <= meta.lastDate;
-  const [all, travel] = await Promise.all([
+  const forecast = current.weather;
+  const withForecast = forecast !== null && date >= forecast.firstDate && date <= forecast.lastDate;
+  const [all, travel, weather] = await Promise.all([
     tours(search.activity, current.tours),
     covered ? travelDay(meta.version, origin.id, date) : null,
+    withForecast
+      ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[search.activity].weather))
+      : null,
   ]);
   return {
-    results: filterTours(all, search, travel),
+    results: filterTours(all, search, travel, weather),
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
     withTravel: travel !== null,

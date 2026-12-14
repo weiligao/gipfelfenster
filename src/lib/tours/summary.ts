@@ -1,5 +1,6 @@
 import type { Sourced } from "../sourced";
 import type { TourTravel } from "../travel/tour-day";
+import type { TourWeather } from "../weather/tour";
 import type { RouteType, TourActivity } from "./tour";
 
 /** One tour in the result list. Unknown values are null. */
@@ -16,6 +17,8 @@ export interface TourSummary {
   highestPointM: Sourced<number> | null;
   /** The tour's travel that day; null without travel times for the date. */
   travel: TourTravel | null;
+  /** The tour's weather that day; null without a forecast for the date or its points. */
+  weather: Sourced<TourWeather> | null;
 }
 
 export interface TourResults {

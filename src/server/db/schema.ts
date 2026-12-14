@@ -225,6 +225,25 @@ export const travelRows = pgTable(
 );
 
 /** Small facts about the data, e.g. when the tours were last imported. */
+/**
+ * The forecast per weather point and day, under a version like `travel_rows`: one row per
+ * date and weather window (`src/lib/activities.ts`), with node id → the day's values in
+ * their stored form (`packPointDay` in src/lib/weather/day.ts). `meta.weather` names the
+ * version in use.
+ */
+export const weatherDays = pgTable(
+  "weather_days",
+  {
+    version: integer("version").notNull(),
+    day: date("day").notNull(),
+    /** "8-12-16": the window's start, split and end hours. */
+    window: text("window").notNull(),
+    data: jsonb("data").$type<Record<string, (number | null)[]>>().notNull(),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.version, t.day, t.window] })],
+);
+
 export const meta = pgTable("meta", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),

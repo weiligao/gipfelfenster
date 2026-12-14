@@ -4,7 +4,7 @@ import type { TravelStop } from "@/lib/travel/stop";
 import { outboundProfile, returnProfile, type Profile } from "@/lib/travel/profile";
 import { encodeTravelRow, type TravelRow } from "@/lib/travel/rows";
 import { buildTimetable } from "@/lib/travel/timetable";
-import type { Db } from "@/server/db/query";
+import type { WithDb } from "@/server/db/client";
 import { loadFeed } from "./feed";
 import { saveTravelRows, trailheadStops, type TravelRowRecord } from "./store";
 
@@ -16,13 +16,6 @@ import { saveTravelRows, trailheadStops, type TravelRowRecord } from "./store";
 /** Leaving home from 04:00 to 12:00; getting home from 10:00 to 01:00 the next night. */
 const OUT_WINDOW = { from: 4 * 60, to: 12 * 60 };
 const BACK_WINDOW = { from: 10 * 60, to: 25 * 60 };
-
-/**
- * Runs `step` on a database connection that is open only while it runs. The job reads the
- * trailheads, computes for minutes, then saves: holding one connection across that idle
- * stretch fails, because Neon suspends an idle compute after 5 minutes and drops it.
- */
-export type WithDb = <T>(step: (db: Db) => Promise<T>) => Promise<T>;
 
 export interface TravelOptions {
   withDb: WithDb;

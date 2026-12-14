@@ -5,6 +5,7 @@ import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { toursVersion, loadTours } from "@/server/tours/load";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
+import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import type { searchDay as SearchDayFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -20,6 +21,7 @@ vi.mock("next/cache", () => ({
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
 vi.mock("@/server/tours/load", () => ({ toursVersion: vi.fn(), loadTours: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi.fn() }));
+vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
 
 const ORIGIN = { id: "8503000", name: "Zürich HB" };
 
@@ -34,8 +36,27 @@ const TOUR: Tour = {
   descentM: 1000,
   highestPointM: 2500,
   fetchedAt: "2026-12-14T03:00:00.000Z",
-  accessPoints: [{ position: { lon: 7.49, lat: 46.52 }, stops: [{ id: "8501001", name: "Gruebe" }] }],
+  accessPoints: [
+    {
+      id: 10,
+      name: "Gruebe",
+      elevationM: 1650,
+      position: { lon: 7.49, lat: 46.52 },
+      forecastPlace: "andermatt/6490",
+      stops: [{ id: "8501001", name: "Gruebe" }],
+    },
+  ],
+  points: [{ id: 11, kind: "summit", name: "Gipfel", elevationM: 2500 }],
 };
+
+const WEATHER_META = {
+  version: 7,
+  computedAt: "2026-12-14T04:40:00.000Z",
+  firstDate: "2026-12-14",
+  lastDate: "2026-12-18",
+};
+// Clear morning, snow in the afternoon; 60 cm of snow, 12 cm fresh.
+const PACKED = [0, 0, 30, -8, 71, 25, 55, -14, 60, 12];
 
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };
 
@@ -46,6 +67,10 @@ beforeEach(() => {
   vi.mocked(travelMeta).mockReset();
   vi.mocked(travelMeta).mockResolvedValue(META);
   vi.mocked(loadTravelDay).mockReset();
+  vi.mocked(weatherMeta).mockReset();
+  vi.mocked(weatherMeta).mockResolvedValue(WEATHER_META);
+  vi.mocked(loadWeatherDay).mockReset();
+  vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": PACKED });
   const encode = (departure: number, arrival: number) =>
     Buffer.from(encodeTravelRow(new Map([["8501001", [{ departure, arrival }]]]))).toString("base64");
   vi.mocked(loadTravelDay).mockResolvedValue({ out: encode(390, 540), back: encode(1020, 1170) });
@@ -121,5 +146,30 @@ describe("searchDay", () => {
     await expect(searchDay(parseTourSearch({}), ORIGIN, "2026-12-14")).rejects.toThrow("connection lost");
     const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
     expect(day.results.total).toBe(1);
+  });
+
+  it("adds the day's forecast at each weather point, for the activity's window", async () => {
+    const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    expect(loadWeatherDay).toHaveBeenCalledWith({}, 7, "2026-12-15", "8-12-16");
+    const weather = day.results.tours[0]?.weather;
+    expect(weather?.asOf).toBe("2026-12-14T04:40:00.000Z");
+    expect(weather?.method).toBe("calculated");
+    expect(weather?.value.forecastPlace).toBe("andermatt/6490");
+    expect(weather?.value.points.map((point) => [point.kind, point.name, point.day.snowDepthCm])).toEqual([
+      ["access-point", "Gruebe", 60],
+      ["summit", "Gipfel", 60],
+    ]);
+    expect(weather?.value.points[0]?.day.halves[1]).toEqual({
+      code: 71,
+      precipitationMm: 2.5,
+      gustKmh: 55,
+      windChillC: -14,
+    });
+  });
+
+  it("has no forecast for a day after the last one", async () => {
+    const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), ORIGIN, "2026-12-14");
+    expect(loadWeatherDay).not.toHaveBeenCalled();
+    expect(day.results.tours[0]?.weather).toBeNull();
   });
 });
