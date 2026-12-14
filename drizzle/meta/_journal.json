@@ -29,6 +29,13 @@
       "when": 1797249299582,
       "tag": "0003_tours-meta-key",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797252890384,
+      "tag": "0004_drop-catalogue-meta-key",
+      "breakpoints": true
     }
   ]
 }
