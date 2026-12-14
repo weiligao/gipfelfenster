@@ -9,7 +9,8 @@ import { getMessages } from "@/lib/i18n";
 export const metadata = pageMetadata({
   path: "/privacy",
   title: "Datenschutz",
-  description: "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, keine Cookies, keine Analysen.",
+  description:
+    "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, minimale Datenerhebung. Gehostet auf Vercel mit anonymisierten Analysen.",
   noindex: true,
 });
 
@@ -22,11 +23,11 @@ export default function PrivacyPage() {
       <section>
         <h2>Überblick</h2>
         <p>
-          Gipfelfenster ist eine kostenlose, nicht-kommerzielle Webanwendung. Sie kommt ohne Nutzerkonten, Cookies und
-          Analysewerkzeuge aus und speichert keine personenbezogenen Daten über ihre Nutzerinnen und Nutzer. Die
-          gewählten Filter stehen nur in der Adresse (URL) der Seite; eine gewählte Darstellung (hell oder dunkel)
-          bleibt nur in Ihrem Browser. Diese Erklärung entspricht den Anforderungen des Schweizer Bundesgesetzes über
-          den Datenschutz (nDSG), in Kraft seit 1. September 2023.
+          Gipfelfenster ist eine kostenlose, nicht-kommerzielle Webanwendung. Sie kommt ohne Nutzerkonten und Cookies
+          aus, erhebt nur anonyme Nutzungsstatistik und speichert keine personenbezogenen Daten über ihre Nutzerinnen
+          und Nutzer. Die gewählten Filter stehen nur in der Adresse (URL) der Seite; eine gewählte Darstellung (hell
+          oder dunkel) bleibt nur in Ihrem Browser. Diese Erklärung entspricht den Anforderungen des Schweizer
+          Bundesgesetzes über den Datenschutz (nDSG), in Kraft seit 1. September 2023.
         </p>
       </section>
 
@@ -80,6 +81,12 @@ export default function PrivacyPage() {
         <p>
           Der Tourenkatalog liegt in einer Datenbank bei <ExternalLink href="https://neon.com">Neon</ExternalLink>. Sie
           enthält nur Tourendaten und Haltestellen, keine Daten über Besucherinnen und Besucher.
+        </p>
+        <p>
+          Gipfelfenster verwendet ausserdem <strong>Vercel Analytics</strong> und <strong>Vercel Speed Insights</strong>
+          , um aggregierte, anonymisierte Nutzungsdaten zu erheben — darunter Seitenaufrufe, allgemeine geografische
+          Regionen sowie Core-Web-Vitals-Metriken zur Leistungsüberwachung. Diese Dienste verwenden keine Cookies,
+          erheben keine personenbezogenen Daten und ermöglichen keine Identifizierung einzelner Nutzer.
         </p>
       </section>
 
