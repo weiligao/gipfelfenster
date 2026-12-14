@@ -89,7 +89,8 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
 2. Routes: page through Camptocamp's list of Swiss ski and snowshoe routes, which carries each document's `version`. Fetch the full record only for routes that are new or have a higher version than in `source_records`; mark routes that left the list as withdrawn. No watermark is kept: a failed run is caught up by the next one. Camptocamp's change feed isn't used (worldwide, all document types, includes user names).
 3. Editing an access waypoint probably doesn't change the route's version, so the first scheduled run of each month (and a manual run with `full`) fetches every route again. Requests go one at a time, one per second, with a user agent naming the project. Timeouts, 429 and server errors are retried after the wait `Retry-After` asks for (up to ten minutes), otherwise after 30 s and then 2 min; a run stops after 20 failures in a row.
 4. Before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked). `source_records` keeps the route's own facts and its waypoints.
-5. All active records are mapped (`src/lib/sources/camptocamp/route.ts`), access points get their nearest stop within 2 km (PostGIS), and the run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
+5. All active records are mapped (`src/lib/sources/camptocamp/route.ts`): access points get their nearest stop within 2 km (PostGIS); summits and passes linked to the route are kept as weather points (huts and other waypoint types are often only near the route, so they aren't). The run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
+6. Localities: each access point gets the nearest locality from swisstopo's directory (`src/lib/sources/swisstopo-localities/`) and the matching MeteoSwiss local forecast page (`src/lib/sources/meteoswiss/forecast-page.ts`). MeteoSwiss names a few localities its own way, so each page is checked with one HEAD request (one per second) before the weather details link it; a page is checked again when its locality changes or after 180 days (`src/server/sources/swisstopo-localities/assign.ts`).
 
 ### Travel times (pipeline)
 
@@ -99,12 +100,12 @@ Nightly and on demand (`.github/workflows/travel-times.yml`, code in `pipelines/
 
 ### Data model
 
-- `nodes`: access point, hut, summit, car park; with the nearest stop within 2 km and its distance.
+- `nodes`: access point, hut, summit, pass, car park; access points with the nearest stop within 2 km and its distance, and their locality with its MeteoSwiss forecast page (and whether that page exists).
 - `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. Geometry comes with the map.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg.
 - `itinerary_legs`: day, order, overnight hut.
-- `leg_weather_points`: points along a leg (access point, every 500 m of elevation, summit) with elevation, grid cell and offset from the start of the leg.
+- `leg_points`: the summits and passes of a leg; with its access points, they are where the weather and snow are checked.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
 - Later: `leg_links` (from merging sources).

@@ -1,0 +1,32 @@
+/**
+ * MeteoSwiss's local forecast pages, addressed by locality and postcode:
+ * meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html. The name is spelled lower case,
+ * umlauts as ae/oe/ue, other accents dropped, everything else as hyphens. MeteoSwiss names
+ * a few localities its own way (Sils/Segl Maria is "sils-maria"), so the import checks each
+ * page before linking it.
+ */
+import type { Locale } from "../../i18n";
+
+/** "andermatt/6490" for Andermatt, 6490. */
+export function forecastPlace(name: string, postcode: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${slug}/${postcode}`;
+}
+
+const PAGES: Record<Locale, string> = {
+  de: "https://www.meteoschweiz.admin.ch/lokalprognose/",
+  en: "https://www.meteoswiss.admin.ch/local-forecasts/",
+};
+
+/** The local forecast page of `place` (from `forecastPlace`), in the page's language. */
+export function forecastPageUrl(place: string, locale: Locale): string {
+  return `${PAGES[locale]}${place}.html`;
+}

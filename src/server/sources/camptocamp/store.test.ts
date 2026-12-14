@@ -108,6 +108,21 @@ describe("Camptocamp store", () => {
       WHERE l.external_id = '157754' ORDER BY n.external_id`,
     );
     expect(traverseEnds.map((row) => row.external_id)).toEqual(["108245", "108247"]);
+    // Its summits are weather points; the hut linked to it is not.
+    const traversePoints = await queryRows<{ external_id: string; kind: string }>(
+      db,
+      sql`
+      SELECT n.external_id, n.kind FROM leg_points lp
+      JOIN legs l ON l.id = lp.leg_id JOIN nodes n ON n.id = lp.node_id
+      WHERE l.external_id = '157754' AND l.activity = 'skitouring' ORDER BY n.external_id`,
+    );
+    expect(traversePoints).toEqual([
+      { external_id: "39570", kind: "summit" },
+      { external_id: "39828", kind: "summit" },
+    ]);
+    // Summits get no stop.
+    const [summit] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "39828"));
+    expect(summit).toMatchObject({ kind: "summit", elevationM: 2928, stopId: null });
 
     const itineraries = await queryRows<{ legs: number; same_activity: boolean }>(
       db,
@@ -124,12 +139,15 @@ describe("Camptocamp store", () => {
     const after = await legRows();
     expect(after.map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
     expect(after.map((row) => row.id)).toEqual(before.filter((row) => row.route !== "157754").map((row) => row.id));
-    const counts = await queryRows<{ itineraries: number; nodes: number }>(
+    const counts = await queryRows<{ itineraries: number; access_points: number }>(
       db,
       sql`
-      SELECT (SELECT count(*)::int FROM itineraries) AS itineraries, (SELECT count(*)::int FROM nodes) AS nodes`,
+      SELECT (SELECT count(*)::int FROM itineraries) AS itineraries,
+        (SELECT count(*)::int FROM nodes WHERE kind = 'access-point') AS access_points`,
     );
-    expect(counts[0]).toEqual({ itineraries: 3, nodes: 2 });
+    expect(counts[0]).toEqual({ itineraries: 3, access_points: 2 });
+    // The traverse's summits went with it.
+    expect(await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "39828"))).toEqual([]);
   });
 
   it("drops a tour whose stop is gone", async () => {

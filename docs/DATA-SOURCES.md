@@ -12,6 +12,8 @@ Facts checked on 12 December 2026. Check terms, limits and endpoints again befor
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | 2 |
 | Weather at elevation | Open-Meteo (MeteoSwiss ICON-CH1/CH2, ECMWF) | Free for non-commercial use, about 10,000 locations/day | Credit MeteoSwiss / Open-Meteo | 3 |
 | Avalanche bulletin | SLF CAAML API | Open | Credit SLF | 4 |
+| Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Free OGD | Credit swisstopo | 3 |
+| Local forecast pages | MeteoSwiss (linked, not read) | Linking | Credit MeteoSwiss | 3 |
 | Elevation, slope, aspect | swisstopo swissALTI3D | Free OGD | Credit swisstopo | 3, 4 |
 | Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | 4 |
 | Measured snow | SLF IMIS and manual stations (measurement API), MeteoSwiss SwissMetNet | SLF live data: registration | Credit SLF / MeteoSwiss | 5 |
@@ -54,6 +56,8 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | Up to about 10–15 days | ECMWF and other global models | about 9–25 km | 1–3 hours, marked "uncertain" |
 
 Temperature can be corrected to a given elevation; summit wind is taken from the pressure level near the summit (700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m) because the model grid smooths summits. Check whether ensemble forecasts (probabilities) are available for ICON-CH. If the free limit is not enough later, MeteoSwiss publishes the ICON-CH model fields as open data (GRIB, STAC) for processing in GitHub Actions.
+
+The weather details link MeteoSwiss's local forecast for the tour's start: `meteoschweiz.admin.ch/lokalprognose/<locality>/<postcode>.html` (`meteoswiss.admin.ch/local-forecasts/…` in English). The locality is the nearest one in swisstopo's directory (downloaded by the Camptocamp import from data.geo.admin.ch); the import checks that the page exists, since MeteoSwiss spells a few localities its own way.
 
 ## Snow and avalanches (SLF)
 
