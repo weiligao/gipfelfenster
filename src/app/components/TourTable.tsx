@@ -1,33 +1,29 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import type { RouteType } from "@/lib/catalogue/camptocamp";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import type { TourResults, TourSummary } from "@/lib/catalogue/tour-summary";
-import { formatDuration, formatHoursMinutes, formatMetres } from "@/lib/format";
+import { formatHoursMinutes, formatMetres } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import { MAX_PAGE, nextDay, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import { clockTime, sbbLink, type LinkStop } from "@/lib/travel/sbb-link";
-import { travelMinutes } from "@/lib/travel/timeline";
-import type { TourDay } from "@/lib/travel/tour-day";
+import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { clockTime } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
-import { InfoButton } from "./InfoButton";
-import { WarningIcon } from "./WarningIcon";
+import { RouteTypeIcon } from "./RouteTypeIcon";
+import { Tooltip } from "./Tooltip";
 
 /**
- * The fitting tours as a table, its columns grouped by the question they answer: the tour,
- * how demanding it is ("Anspruch") and how the day works out ("Dein Tag"). Below lg only
- * the title, the grade and the time home show; every row's chevron opens the timeline,
- * the SBB links and the rest. "Mehr anzeigen" loads the next PAGE_SIZE tours (a link, so
- * it also works without JavaScript).
+ * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
+ * phones only the title, with the rest in the details under the chevron. With travel
+ * times, the two journeys the travel time adds up show in a tooltip on the travel time
+ * (from sm up) or in the details (phones). "Mehr anzeigen" appends the next
+ * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
-const thBase = "whitespace-nowrap px-3 py-2 text-xs font-semibold text-rock-500";
-const th = `${thBase} text-left`;
-const thNumeric = `${thBase} text-right`;
-const td = "px-3 py-3 align-top text-sm text-rock-700";
-const wide = "hidden lg:table-cell";
+const th = "whitespace-nowrap px-4 py-3 text-left font-medium text-rock-600";
+const td = "px-4 py-3 align-top text-rock-700";
 /** Number columns are right-aligned, so the digits line up. */
 const numeric = "whitespace-nowrap text-right tabular-nums";
+const wide = "hidden sm:table-cell";
 
 /** A missing value, shown as a dash like UtoTouren's and read as "unknown". */
 function Unknown({ messages }: { messages: Messages }) {
@@ -41,33 +37,6 @@ function Unknown({ messages }: { messages: Messages }) {
 
 function metres(value: Sourced<number> | null, messages: Messages) {
   return value ? formatMetres(value.value, messages.intlLocale) : <Unknown messages={messages} />;
-}
-
-/** Round trip: a loop back to the start. Traverse: from one point to another. */
-const ROUTE_TYPE_PATHS: Record<RouteType, string> = {
-  "round-trip": "M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4",
-  traverse: "M3 12h16m-5-5 5 5-5 5",
-};
-
-/** The route type as an icon; its name shows as a tooltip and is read by screen readers. */
-function RouteTypeIcon({ type, messages }: { type: RouteType; messages: Messages }) {
-  const name = messages.tour.routeTypes[type];
-  return (
-    <svg
-      role="img"
-      aria-label={name}
-      className="inline h-4 w-4 shrink-0 text-rock-500"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <title>{name}</title>
-      <path d={ROUTE_TYPE_PATHS[type]} />
-    </svg>
-  );
 }
 
 function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
@@ -101,216 +70,118 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
-/** Where the day starts and ends: the chosen stops, or else the nearest stop. */
-function stopsLine(tour: TourSummary): string {
-  if (tour.day) {
-    const { startStop, endStop } = tour.day;
-    return startStop.id === endStop.id ? startStop.name : `${startStop.name} → ${endStop.name}`;
-  }
-  return tour.stops[0]?.name ?? "";
-}
-
-/** A link to the SBB timetable; trips after midnight are on the next day's timetable. */
-function SbbButton({ href, label, messages }: { href: string; label: string; messages: Messages }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-8 items-center rounded-md border border-rock-300 bg-surface px-3 text-sm font-medium text-rock-700 hover:bg-rock-100"
-    >
-      {label}
-      <span className="sr-only"> {messages.common.opensInNewTab}</span>
-    </a>
-  );
-}
-
-function tripLink(from: LinkStop, to: LinkStop, date: string, minutes: number): string {
-  return minutes >= 1440 ? sbbLink(from, to, nextDay(date), minutes) : sbbLink(from, to, date, minutes);
-}
-
-function Timeline({
-  day,
+function Row({
+  tour,
+  withTravel,
   origin,
-  date,
-  homeBy,
   messages,
 }: {
-  day: TourDay;
-  origin: LinkStop;
-  date: string;
-  homeBy: number | null;
+  tour: TourSummary;
+  withTravel: boolean;
+  origin: string;
   messages: Messages;
 }) {
   const text = messages.tour;
-  const home = day.home;
-  let later = "";
-  if (home) {
-    if (home.laterOptions === 0) {
-      later = text.noLater;
-    } else if (homeBy === null) {
-      later = fill(text.laterToday, { count: home.laterOptions });
-    } else {
-      later = fill(text.later, { count: home.laterOptions, time: clockTime(homeBy) });
-    }
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <ol aria-label={text.timeline} className="flex flex-col gap-1 text-sm text-rock-800">
-        <li>
-          {fill(text.leave, { stop: origin.name, time: clockTime(day.outbound.departure) })} →{" "}
-          {fill(text.arrive, { stop: day.startStop.name, time: clockTime(day.outbound.arrival) })}
-        </li>
-        {home ? (
-          <>
-            <li>
-              {fill(text.start, { time: clockTime(day.start) })} · {fill(text.summit, { time: clockTime(day.summit) })}{" "}
-              · {fill(text.back, { time: clockTime(day.back) })}
-            </li>
-            <li className="flex flex-wrap items-center gap-x-1.5">
-              <span>
-                {fill(text.returnTrip, { stop: day.endStop.name, time: clockTime(home.journey.departure) })} →{" "}
-                {fill(text.arrive, { stop: origin.name, time: clockTime(home.journey.arrival) })}
-              </span>
-              <span className="inline-flex items-center gap-1 text-rock-500">
-                {home.laterOptions === 0 && <WarningIcon className="h-4 w-4" />}({later})
-              </span>
-            </li>
-          </>
-        ) : (
-          <li>
-            {fill(text.start, { time: clockTime(day.start) })} · {text.durationUnknown}
-          </li>
-        )}
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        <SbbButton
-          href={tripLink(origin, day.startStop, date, day.outbound.departure)}
-          label={text.sbbOut}
-          messages={messages}
-        />
-        {home && (
-          <SbbButton
-            href={tripLink(day.endStop, origin, date, home.journey.departure)}
-            label={text.sbbBack}
-            messages={messages}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Row({ tour, context, messages }: { tour: TourSummary; context: TableContext; messages: Messages }) {
-  const text = messages.tour;
-  const { withTravel } = context;
-  const grade = tour.grade?.value.label ?? <Unknown messages={messages} />;
-  const duration = tour.duration ? (
-    formatDuration(tour.duration.value, messages.intlLocale)
-  ) : (
-    <Unknown messages={messages} />
-  );
-  const day = tour.day;
-  const travel = day ? travelMinutes(day) : null;
-  const underway = day ? (
-    <>
-      {clockTime(day.outbound.departure)}–
-      {day.home ? clockTime(day.home.journey.arrival) : <Unknown messages={messages} />}
-    </>
-  ) : (
-    <Unknown messages={messages} />
-  );
-  const travelTime = travel === null ? <Unknown messages={messages} /> : formatHoursMinutes(travel);
-
-  // Columns from lg up: [label, value, alignment]. Below lg they move into the details.
-  const effort: [string, ReactNode, string][] = [
-    [text.grade, grade, "whitespace-nowrap"],
-    [text.ascent, metres(tour.ascentM, messages), numeric],
-    [text.duration, duration, numeric],
-  ];
-  const dayColumns: [string, ReactNode, string][] = withTravel
-    ? [
-        [text.underway, underway, numeric],
-        [text.travel, travelTime, numeric],
-      ]
-    : [];
-  const more: [string, ReactNode][] = [
+  const typeName = text.routeTypes[tour.routeType];
+  const travel = tour.travel;
+  // [label, value]: columns from sm up, the details below sm.
+  const values: [string, ReactNode][] = [
+    [text.grade, tour.grade?.value.label ?? <Unknown messages={messages} />],
+    [text.ascent, metres(tour.ascentM, messages)],
     [text.descent, metres(tour.descentM, messages)],
     [text.highestPoint, metres(tour.highestPointM, messages)],
-    [text.routeType, text.routeTypes[tour.routeType]],
-    [text.stops, tour.stops.map((stop) => stop.name).join(", ") || <Unknown messages={messages} />],
   ];
+  const journey = (from: string, departure: number, to: string, arrival: number) =>
+    fill(text.journey, {
+      from,
+      departure: clockTime(departure),
+      to,
+      arrival: clockTime(arrival),
+      duration: formatHoursMinutes(arrival - departure),
+    });
+  const timetable: [string, string][] = travel
+    ? [
+        [text.outbound, journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)],
+        [text.return, journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)],
+      ]
+    : [];
+  const travelTime = travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />;
+  const journeys = (
+    <dl className="space-y-1">
+      {timetable.map(([label, value]) => (
+        <div key={label}>
+          <dt className="font-medium text-rock-500">{label}</dt>
+          <dd className="whitespace-nowrap text-rock-800 tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <ExpandableRow
       id={String(tour.id)}
-      colSpan={context.columns}
+      colSpan={values.length + (withTravel ? 4 : 3)}
       labels={{
         expand: fill(text.expand, { title: tour.title }),
         collapse: fill(text.collapse, { title: tour.title }),
       }}
       cells={
         <>
+          <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
+            <RouteTypeIcon type={tour.routeType} label={typeName} />
+          </td>
           <td className={td}>
             <TourTitle tour={tour} messages={messages} />
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-rock-500">
-              <RouteTypeIcon type={tour.routeType} messages={messages} />
-              <span>{stopsLine(tour)}</span>
-            </div>
           </td>
-          {[...effort, ...dayColumns].map(([term, value, align]) => (
-            <td key={term} className={`${td} ${wide} ${align}`}>
+          {values.map(([label, value], index) => (
+            <td key={label} className={`${td} ${wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}>
               {value}
             </td>
           ))}
-          <td className={`${td} text-right whitespace-nowrap lg:hidden`}>
-            <div className="font-medium text-rock-800">{grade}</div>
-            {day?.home && (
-              <div className="text-xs text-rock-500 tabular-nums">
-                {fill(text.homeAt, { time: clockTime(day.home.journey.arrival) })}
-              </div>
-            )}
-          </td>
+          {withTravel && (
+            <td className={`${td} ${wide} ${numeric}`}>
+              {travel ? (
+                <Tooltip id={`travel-${tour.id}`} trigger={travelTime}>
+                  {journeys}
+                </Tooltip>
+              ) : (
+                travelTime
+              )}
+            </td>
+          )}
         </>
       }
       details={
-        <div className="flex flex-col gap-4">
-          {day && (
-            <Timeline
-              day={day}
-              origin={context.origin}
-              date={context.date}
-              homeBy={context.homeBy}
-              messages={messages}
-            />
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div>
+            <dt className="font-medium text-rock-500">{text.routeType}</dt>
+            <dd className="flex items-center gap-1 text-rock-800">
+              <RouteTypeIcon type={tour.routeType} />
+              {typeName}
+            </dd>
+          </div>
+          {values.map(([label, value]) => (
+            <div key={label}>
+              <dt className="font-medium text-rock-500">{label}</dt>
+              <dd className="text-rock-800 tabular-nums">{value}</dd>
+            </div>
+          ))}
+          {withTravel && (
+            <div>
+              <dt className="font-medium text-rock-500">{text.travel}</dt>
+              <dd className="text-rock-800 tabular-nums">{travelTime}</dd>
+            </div>
           )}
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
-            {[...effort, ...dayColumns].map(([term, value]) => (
-              <div key={term} className="lg:hidden">
-                <dt className="font-medium text-rock-500">{term}</dt>
-                <dd className="text-rock-800 tabular-nums">{value}</dd>
-              </div>
-            ))}
-            {more.map(([term, value]) => (
-              <div key={term}>
-                <dt className="font-medium text-rock-500">{term}</dt>
-                <dd className="text-rock-800">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+          {timetable.map(([label, value]) => (
+            // The journeys are long: they take the whole row.
+            <div key={label} className="col-span-2">
+              <dt className="font-medium text-rock-500">{label}</dt>
+              <dd className="text-rock-800 tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
       }
     />
   );
-}
-
-interface TableContext {
-  withTravel: boolean;
-  origin: LinkStop;
-  /** The day searched, YYYY-MM-DD. */
-  date: string;
-  homeBy: number | null;
-  /** All columns, for the details row. */
-  columns: number;
 }
 
 export function TourTable({
@@ -318,95 +189,102 @@ export function TourTable({
   search,
   messages,
   origin,
-  date,
   withTravel,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
-  origin: LinkStop;
-  date: string;
+  origin: string;
   withTravel: boolean;
 }) {
   const text = messages.results;
   const columns = messages.tour;
-  const shown = results.tours.length;
-  // Title, three effort columns, two for the day, the phone summary and the chevron.
-  const context: TableContext = {
-    withTravel,
-    origin,
-    date,
-    homeBy: search.homeBy,
-    columns: withTravel ? 8 : 6,
-  };
+  // Tours appended by "Mehr anzeigen", and the last page loaded.
+  const [more, setMore] = useState<TourSummary[]>([]);
+  const [page, setPage] = useState(results.page);
+  const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  const tours = [...results.tours, ...more];
+  const shown = (results.page - 1) * PAGE_SIZE + tours.length;
+
+  async function loadMore() {
+    setState("loading");
+    try {
+      const response = await fetch(`/api/tours${tourSearchQuery(search, page + 1)}`);
+      if (!response.ok) {
+        throw new Error(`GET /api/tours: ${response.status}`);
+      }
+      const next = (await response.json()) as TourResults;
+      setMore((previous) => [...previous, ...next.tours]);
+      setPage(next.page);
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  if (tours.length === 0) {
+    return <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>;
+  }
   return (
     <>
-      {results.tours.length === 0 ? (
-        <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <caption className="sr-only">
-              {withTravel
-                ? fill(text.fitting, { shown: results.total })
-                : fill(text.shownLong, { shown: results.total, total: results.available })}
-            </caption>
-            <thead className="hidden border-b border-rock-200 bg-rock-50 lg:table-header-group">
-              <tr>
-                <th scope="col" rowSpan={2} className={`${th} align-bottom`}>
-                  {columns.title}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">
+            {fill(text.shownLong, { shown: results.total, total: results.available })}
+          </caption>
+          <thead className="hidden border-b border-rock-200 bg-rock-50 sm:table-header-group">
+            <tr>
+              <th scope="col" className={th}>
+                {columns.routeType}
+              </th>
+              <th scope="col" className={th}>
+                {columns.title}
+              </th>
+              <th scope="col" className={th}>
+                {columns.grade}
+              </th>
+              {[columns.ascent, columns.descent, columns.highestPoint].map((label) => (
+                <th key={label} scope="col" className={`${th} text-right`}>
+                  {label}
                 </th>
-                <th scope="colgroup" colSpan={3} className={`${th} border-b border-rock-200`}>
-                  {columns.effort}
-                </th>
-                {withTravel && (
-                  <th scope="colgroup" colSpan={2} className={`${th} border-b border-rock-200`}>
-                    <span className="inline-flex items-center gap-1.5">
-                      {columns.day}
-                      <InfoButton id="day-note" label={columns.dayInfo}>
-                        {columns.dayNote}
-                      </InfoButton>
-                    </span>
-                  </th>
-                )}
-                <td rowSpan={2} />
-              </tr>
-              <tr>
-                <th scope="col" className={th}>
-                  {columns.grade}
-                </th>
-                {[columns.ascent, columns.duration, ...(withTravel ? [columns.underway, columns.travel] : [])].map(
-                  (label) => (
-                    <th key={label} scope="col" className={thNumeric}>
-                      {label}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {results.tours.map((tour) => (
-                <Row key={tour.id} tour={tour} context={context} messages={messages} />
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              {withTravel && (
+                <th scope="col" className={`${th} text-right`}>
+                  {columns.travel}
+                </th>
+              )}
+              <td />
+            </tr>
+          </thead>
+          <tbody>
+            {tours.map((tour) => (
+              <Row key={tour.id} tour={tour} withTravel={withTravel} origin={origin} messages={messages} />
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      {shown < results.total && (
+      {page < results.pages && (
         <div className="border-t border-rock-200 bg-rock-50 px-4 py-4 text-center">
-          {results.page < MAX_PAGE ? (
-            // A link to the same search with one more page: the server renders the longer
-            // list, and it works without JavaScript. The visible text is the accessible name.
-            <Link
-              href={`/${tourSearchQuery({ ...search, page: results.page + 1 })}`}
-              scroll={false}
-              className="inline-flex w-full items-center justify-center rounded-md border border-rock-300 bg-surface px-6 py-3 text-sm font-medium text-rock-700 hover:bg-rock-100 sm:w-auto sm:py-2"
-            >
-              {text.showMore}
-            </Link>
-          ) : (
-            <p className="text-sm text-rock-600">{fill(text.refine, { shown, total: results.total })}</p>
+          {/* A link to the next page, so it works without JavaScript; with JavaScript the
+              next rows are appended instead. The visible text is the accessible name. */}
+          <a
+            href={`/${tourSearchQuery(search, page + 1)}`}
+            aria-disabled={state === "loading"}
+            onClick={(event) => {
+              event.preventDefault();
+              if (state !== "loading") {
+                void loadMore();
+              }
+            }}
+            className="inline-flex w-full items-center justify-center rounded-md border border-rock-300 bg-surface px-6 py-3 text-sm font-medium text-rock-700 hover:bg-rock-100 sm:w-auto sm:py-2"
+          >
+            {state === "loading" ? text.loading : fill(text.showMore, { shown, total: results.total })}
+          </a>
+          {state === "failed" && (
+            <p role="alert" className="mt-2 text-sm text-rock-700">
+              {text.loadError}
+            </p>
           )}
         </div>
       )}

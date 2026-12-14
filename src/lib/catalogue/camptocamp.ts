@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { munterMinutes } from "../duration";
 import { distanceKm, webMercatorToLonLat, type LonLat } from "../geo";
 import { skiGrade, snowshoeGrade, type Grade } from "../grades";
 import type { Sourced } from "../sourced";
@@ -70,11 +69,6 @@ export interface CatalogueTour {
   /** Aspects of the route, e.g. ["N", "NW"]. */
   aspects: string[];
   grade: Sourced<Grade> | null;
-  /**
-   * Moving time in minutes with Munter's default rates, without buffer; null (unknown)
-   * without an ascent. Without a horizontal distance only the elevation counts.
-   */
-  duration: Sourced<number> | null;
 }
 
 export type RouteMapping = { ok: true; tours: CatalogueTour[] } | { ok: false; reason: ExclusionReason };
@@ -170,18 +164,6 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
 
   const tours = activities.map((activity): CatalogueTour => {
     const grade = activity === "skitouring" ? skiGradeOf(route) : snowshoeGradeOf(route);
-    const minutes =
-      ascentM === null
-        ? null
-        : munterMinutes(
-            {
-              ascentM,
-              descentM: descentM ?? ascentM,
-              ascentKm: horizontal?.value.ascent ?? 0,
-              descentKm: horizontal?.value.descent ?? 0,
-            },
-            activity,
-          );
     return {
       routeId: route.document_id,
       activity,
@@ -197,7 +179,6 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       aspects: route.orientations ?? [],
       // Both grades are converted to SAC scales, so they are "parsed".
       grade: grade && sourced(grade, "parsed"),
-      duration: minutes === null ? null : sourced(minutes, "calculated"),
     };
   });
   return { ok: true, tours };

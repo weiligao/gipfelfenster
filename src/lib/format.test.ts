@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatDuration, formatHoursMinutes, formatMetres, formatNumber } from "./format";
-
-describe("formatDuration", () => {
-  it.each([
-    [30, "0.5 h"],
-    [60, "1 h"],
-    [360, "6 h"],
-    [390, "6.5 h"],
-  ])("shows %i minutes as %j", (minutes, text) => {
-    expect(formatDuration(minutes, "de-CH")).toBe(text);
-  });
-});
+import { formatDay, formatHoursMinutes, formatMetres, formatNumber } from "./format";
 
 describe("formatMetres", () => {
   it("adds the unit", () => {

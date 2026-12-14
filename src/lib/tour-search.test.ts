@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_BUFFER_PERCENT,
-  DEFAULT_LEAVE_FROM,
-  formatTime,
-  dateChoices,
-  nextDay,
-  nextWeekend,
-  parseTourSearch,
-  swissDate,
-  tourSearchQuery,
-} from "./tour-search";
+import { dateChoices, nextDay, parseTourSearch, swissDate, tourSearchQuery } from "./tour-search";
 
 const OPEN = { min: null, max: null };
 
@@ -19,13 +9,10 @@ describe("parseTourSearch", () => {
       date: null,
       activity: "skitouring",
       grades: [],
+      routeTypes: [],
       ascentM: OPEN,
-      hours: OPEN,
-      bufferPercent: DEFAULT_BUFFER_PERCENT,
-      hideUnknown: false,
+      hideUnknown: true,
       travelHours: null,
-      leaveFrom: DEFAULT_LEAVE_FROM,
-      homeBy: null,
       sort: "travel",
       page: 1,
     });
@@ -39,14 +26,10 @@ describe("parseTourSearch", () => {
         snowshoeGrade: ["WT1", "WT3"],
         ascentMin: "500",
         ascentMax: "1200",
-        hoursMin: "4",
-        hoursMax: "8.5",
-        buffer: "0",
-        unknown: "hide",
+        type: ["traverse", "round-trip"],
+        unknown: "show",
         travelMax: "4.5",
-        leave: "07:30",
-        home: "24:30",
-        sort: "name",
+        sort: "ascent",
         date: "2027-01-16",
         page: "3",
       }),
@@ -57,14 +40,11 @@ describe("parseTourSearch", () => {
         { label: "WT1", ranks: [1] },
         { label: "WT3", ranks: [3] },
       ],
+      routeTypes: ["round-trip", "traverse"],
       ascentM: { min: 500, max: 1200 },
-      hours: { min: 4, max: 8.5 },
-      bufferPercent: 0,
-      hideUnknown: true,
+      hideUnknown: false,
       travelHours: 4.5,
-      leaveFrom: 7 * 60 + 30,
-      homeBy: 24 * 60 + 30,
-      sort: "name",
+      sort: "ascent",
       page: 3,
     });
   });
@@ -74,7 +54,6 @@ describe("parseTourSearch", () => {
   });
 
   it("leaves a range end open at the slider's end", () => {
-    expect(parseTourSearch({ hoursMin: "0", hoursMax: "12" }).hours).toEqual(OPEN);
     expect(parseTourSearch({ ascentMin: "0", ascentMax: "2500" }).ascentM).toEqual(OPEN);
   });
 
@@ -84,7 +63,7 @@ describe("parseTourSearch", () => {
   });
 
   it("swaps a range given the wrong way round", () => {
-    expect(parseTourSearch({ hoursMin: "8", hoursMax: "4" }).hours).toEqual({ min: 4, max: 8 });
+    expect(parseTourSearch({ ascentMin: "1200", ascentMax: "500" }).ascentM).toEqual({ min: 500, max: 1200 });
   });
 
   it.each([
@@ -92,26 +71,29 @@ describe("parseTourSearch", () => {
     ["ascentMin", "-5"],
     ["ascentMax", "99999"],
     ["ascentMax", "1250"],
-    ["hoursMax", "abc"],
-    ["hoursMin", "4.25"],
-    ["buffer", "15"],
+    ["ascentMax", "abc"],
+    ["type", "loop"],
+    ["unknown", "hide"],
     ["page", "0"],
     ["page", "1.5"],
-    ["page", "21"],
     ["page", "1e300"],
     ["date", "2027-02-30"],
     ["date", "16.01.2027"],
     ["travelMax", "0.5"],
     ["travelMax", "8"],
     ["travelMax", "2.25"],
-    ["leave", "03:30"],
-    ["leave", "06:15"],
-    ["leave", "6:30"],
-    ["home", "11:30"],
-    ["home", "25:00"],
     ["sort", "grade"],
+    // Filters the app no longer has: old links and remembered filters still load.
+    ["hoursMax", "6"],
+    ["buffer", "0"],
+    ["leave", "07:30"],
+    ["home", "21:00"],
   ])("ignores %s=%j", (key, value) => {
     expect(parseTourSearch({ [key]: value })).toEqual(parseTourSearch({}));
+  });
+
+  it("has no last page: the results clamp a page past the end", () => {
+    expect(parseTourSearch({ page: "250" }).page).toBe(250);
   });
 });
 
@@ -120,24 +102,21 @@ describe("tourSearchQuery", () => {
     const search = parseTourSearch({
       activity: "skitouring",
       skiGrade: ["WS", "ZS"],
-      hoursMax: "6",
+      type: "traverse",
       ascentMin: "800",
-      unknown: "hide",
+      unknown: "show",
       date: "2027-01-16",
       travelMax: "5",
-      leave: "05:00",
-      home: "21:00",
       sort: "name",
-      page: "2",
     });
-    const query = tourSearchQuery(search);
+    const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&activity=skitouring&skiGrade=WS&skiGrade=ZS&hoursMax=6&ascentMin=800&unknown=hide" +
-        "&travelMax=5&leave=05%3A00&home=21%3A00&sort=name&page=2",
+      "?date=2027-01-16&activity=skitouring&skiGrade=WS&skiGrade=ZS&type=traverse&ascentMin=800&unknown=show" +
+        "&travelMax=5&sort=name&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));
-    expect(parseTourSearch(record)).toEqual(search);
+    expect(parseTourSearch(record)).toEqual({ ...search, page: 2 });
   });
 
   it("leaves out defaults", () => {
@@ -156,11 +135,6 @@ describe("dates and times", () => {
     expect(swissDate(new Date("2026-12-14T23:30:00Z"))).toBe("2026-12-15");
     expect(swissDate(new Date("2026-06-30T21:59:00Z"))).toBe("2026-06-30");
   });
-
-  it("writes times past midnight as they are", () => {
-    expect(formatTime(6 * 60)).toBe("06:00");
-    expect(formatTime(24 * 60 + 30)).toBe("24:30");
-  });
 });
 
 describe("dateChoices", () => {
@@ -176,15 +150,5 @@ describe("dateChoices", () => {
   it("offers at least tomorrow, and a chosen date outside the range", () => {
     expect(dateChoices("2026-12-14", null, "2026-12-15")).toEqual(["2026-12-14", "2026-12-15"]);
     expect(dateChoices("2026-12-14", null, "2027-01-02")).toEqual(["2026-12-14", "2026-12-15", "2027-01-02"]);
-  });
-});
-
-describe("nextWeekend", () => {
-  it.each([
-    ["2026-12-14", ["2026-12-19", "2026-12-20"]],
-    ["2026-12-19", ["2026-12-20", "2026-12-26"]],
-    ["2026-12-20", ["2026-12-26", "2026-12-27"]],
-  ])("after %s is %j", (today, weekend) => {
-    expect(nextWeekend(today)).toEqual(weekend);
   });
 });

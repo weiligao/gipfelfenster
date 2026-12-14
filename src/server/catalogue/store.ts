@@ -210,7 +210,6 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
             gradeLabel: tour.grade?.value.label ?? null,
             gradeOriginal: tour.grade?.value.original ?? null,
             gradeRank: tour.grade?.value.rank ?? null,
-            durationMin: tour.duration?.value ?? null,
             updatedAt: now,
           })),
         )
@@ -233,7 +232,6 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
               "grade_label",
               "grade_original",
               "grade_rank",
-              "duration_min",
               "updated_at",
             ].map((column) => [camel(column), excluded(column)]),
           ),

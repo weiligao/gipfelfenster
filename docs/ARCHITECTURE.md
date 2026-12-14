@@ -24,7 +24,7 @@ How Gipfelfenster works. The data sources and their licences are in [DATA-SOURCE
 
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
-- `src/lib/`: pure logic: duration, timeline, criteria, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
+- `src/lib/`: pure logic: travel time per tour, criteria, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
 - `src/server/`: `db/` (Drizzle schema and queries), `clients/` (Open-Meteo, SLF, OJP, Camptocamp; each with a timeout and a Redis cache), `search.ts` (orchestration), configuration from environment variables.
 - `src/app/`: pages and API routes (`api/search`, `api/connection`, `api/cron/conditions`).
 - `pipelines/`: jobs that run only in GitHub Actions.
@@ -38,28 +38,28 @@ flowchart LR
   S --> T[(Postgres: travel_rows for origin and date)]
   S --> R[(Redis cache)]
   R -. miss .-> W[Open-Meteo] & A[SLF bulletin]
-  S -->|tours, timeline, criteria, sources, GeoJSON| U
+  S -->|tours, travel time, criteria, sources, GeoJSON| U
   U -->|top 10, on demand| O[/api/connection → OJP/]
 ```
 
-1. Filters in memory over the cached catalogue (activity, grade, ascent, duration).
-2. Travel time from the origin's rows: arrival at the start stop, last usable return.
-3. Timeline per tour: the time at each weather point.
+1. Filters in memory over the cached catalogue (activity, grade, route type, ascent).
+2. Travel time from the origin's rows (see "Travel time per tour").
+3. Conditions over a fixed daytime window (08–16) at the tour's weather points: the app doesn't estimate when you are where (see "No durations").
 4. Weather and bulletin from the cache or the API, then each criterion is checked against the user's limits.
 5. Response: green and amber tours (ranked), plus the count of hidden ones and why.
 
-Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-search.ts`) and the server renders the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
+Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-search.ts`) and the server renders the first page of the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). "Mehr anzeigen" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache. Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 
 - **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
   1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
-  2. **Next's data cache**, shared by all instances and kept across deployments: read only when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 500,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/catalogue/tour-pack.ts`, about 150 bytes per tour, about 600 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes.
+  2. **Next's data cache**, shared by all instances and kept across deployments: read only when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 500,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/catalogue/tour-pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes.
   3. **The database**: read once per catalogue import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
-  Filtering, sorting and paging run in memory (`src/lib/catalogue/tour-filter.ts`), and each tour's day is planned from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself (every filter combination is its own URL, rendered per request); it comes with `/api/search` (see the roadmap). The browser keeps only the user's filters (`localStorage`), never the catalogue.
-- **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`). At most four are always visible, the ones most people change per search: day, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in titled sections (Tour: ascent, duration with the buffer beside it, hide unknown values; Zeiten: earliest departure, home by). A new filter goes there unless it is used more than one of the four. Settings that change a computed value sit with that value (the buffer next to the duration); the sort order is its own control. Values different from the default show as chips that remove them; defaults stay out of the URL.
+  Filtering, sorting and paging run in memory (`src/lib/catalogue/tour-filter.ts`), and each tour's travel time comes from the rows (`src/lib/travel/tour-day.ts`). The CDN can't help the page itself (every filter combination is its own URL, rendered per request); it comes with `/api/search` (see the roadmap). The browser keeps only the user's filters (`localStorage`), never the catalogue.
+- **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`), laid out like UtoTouren's: a "Filter" button with the count of active filters collapses the panel. At most four are always visible, the ones most people change per search: date, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in the same rows (route type, ascent, show tours with missing values). A new filter goes there unless it is used more than one of the four. Tours with a missing value the search filters on are hidden by default. The sort order (travel time, name, ascent) is its own control above the table. Values different from the default show as chips that remove them; defaults stay out of the URL, and parameters the app no longer has are ignored.
 - **Remembered filters:** every filter except the day is kept in the browser's `localStorage` (`src/app/components/useRememberedFilters.ts`) and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
-- **Table:** columns grouped by the question they answer: the tour (title, start stop, round trip or traverse), "Anspruch" (grade, ascent, duration) and "Dein Tag" (leave home – home, travel time). Later conditions get one more group, not one column each. Each row opens the timeline and the SBB links; on phones also the hidden columns. Without travel times for the chosen day, the list shows without "Dein Tag" and says why.
-- **No JavaScript:** the filters are a plain GET form with an apply button.
+- **Table:** like UtoTouren's: route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time. No stops and no durations. Later conditions get one column each only if they fit; otherwise they go into the details. On phones each row shows only the title, and the chevron opens the other values; from sm up there is no fold-out, as in UtoTouren. The two journeys the travel time adds up (departure and arrival only: the nightly rows don't keep the changes in between) show in a tooltip on the travel time from sm up, and in the fold-out on phones. Without travel times for the chosen day, the list shows without them and says why. "Mehr anzeigen" adds 20 at a time, with no cap.
+- **JavaScript:** the controls use it, as in UtoTouren (the Filter and Erweiterte Filter toggles, the switch for missing values, the travel-time tooltip, appending rows). The first page of results still renders on the server, so the list shows before the scripts load.
 
 ## Background jobs
 
@@ -94,7 +94,7 @@ Nightly and on demand (`.github/workflows/travel-times.yml`, code in `pipelines/
 ### Data model
 
 - `nodes`: access point, hut, summit, car park; with the nearest stop within 2 km and its distance.
-- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, duration, highest point, aspects, source. Geometry comes with the map.
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. Geometry comes with the map.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg.
 - `itinerary_legs`: day, order, overnight hut.
@@ -133,11 +133,12 @@ Tests and builds never contact a source: `fetch` is mocked and fixtures are save
 
 ## API endpoints
 
-Planned; each comes with its increment.
+Each comes with its increment.
 
 | Endpoint | Access | What it does | Increment |
 |---|---|---|---|
-| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with timeline, criteria and sources, as JSON | With the map (8) or the MCP endpoint, whichever comes first; until then the page renders on the server |
+| `GET /api/tours` | Public | One page of the home page's results, for "Mehr anzeigen"; answered from memory and the data cache, no third-party API | Done (2) |
+| `GET /api/search` | Public, rate-limited | Tours for a date, activity and limits, with travel time, criteria and sources, as JSON | With the map (8) or the MCP endpoint, whichever comes first; until then the page renders on the server |
 | `GET /api/connection` | Public, rate-limited | Live connection for one tour (OJP) | 2 |
 | `GET /api/cron/conditions` | Vercel Cron secret | Fetches new Camptocamp outings | 5 |
 
@@ -161,8 +162,8 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 
 | Value | Link |
 |---|---|
-| Route, duration, grade | Camptocamp route |
-| Train | SBB timetable deep link (there and back) |
+| Route, grade | Camptocamp route |
+| Travel time | Timetable from opentransportdata.swiss (calculated) |
 | Weather | MeteoSwiss local forecast for the nearest place, plus the model used |
 | Avalanche danger | SLF bulletin |
 | Conditions | Camptocamp outing |
@@ -172,10 +173,10 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 
 Computed every night in GitHub Actions for the next 14 dates, from each origin to every stop where a tour starts or ends, and back. The code is pure logic in `src/lib/travel/`; the pipeline only loads the timetable and stores the results.
 
-- **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed (`scan.ts`). It gives exact departure and arrival times, which the timeline and the SBB links need. r5py, planned at first, gives durations per time slot instead.
+- **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed (`scan.ts`). It gives exact departure and arrival times, so the page can show the journeys there and back. r5py, planned at first, gives durations per time slot instead.
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles:** for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop (`profile.ts`). Per stop and direction, only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
-- **Choosing a connection** (`choose.ts`): way there, the earliest arrival among departures at or after the user's earliest departure; way home, the earliest arrival home among departures after the tour ends. Then, within 15 minutes of that earliest arrival, the connection that leaves latest wins, so leaving an hour sooner to arrive 5 minutes earlier never does. The tolerance is measured from the earliest arrival, so it can't creep.
+- **Choosing a connection:** see "Travel time per tour": the shortest journey there arriving by 12:00, the shortest back leaving from 14:00.
 - **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter; user-chosen home stations come later as more origins (ROADMAP.md, "Your own home station").
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`). Each night's rows get a new version, switched in one transaction; the previous night's rows stay until the next run, because the page caches the live version number for 5 minutes.
 
@@ -186,26 +187,19 @@ One scan covers one origin and every trailhead at once, for every departure time
 - **Two segments, not chains:** a hub's stored profile already contains every change after the hub (Zürich HB → Bern → Meiringen is one stored journey). A user's way there is home → hub (live, OJP, cached) plus hub → trailhead (stored); the way back is trailhead → hub (stored) plus hub → home (OJP).
 - **Joining at the hub:** the first stored journey that leaves the hub after the arrival plus the change time. That is exact whenever the best route passes the hub.
 - **When it doesn't:** the best route can bypass the hub (a direct S-Bahn from Oerlikon, say). Trying the 2–3 nearest hubs and keeping the best covers that. About 50 hubs (Zürich HB, Oerlikon, Winterthur, Bern, Luzern, Arth-Goldau, Chur, Landquart, Sargans, Spiez, Interlaken Ost, Brig, Visp, Lausanne, …) take about 350 MB, 700 MB with the previous night kept.
-- **Ready in the code:** the day planner takes journeys as input (`planDay`), so a shifted access leg needs no rewrite.
+- **Ready in the code:** the travel time takes journeys as input (`tourTravel`), so a shifted access leg needs no rewrite.
 
-## Timeline
+## Travel time per tour
 
-- A leg that starts at a stop starts at the arrival of the chosen connection there (see "Travel times"), plus 10 minutes.
-- A leg that starts at a hut (later increments) starts at the time stated in the source, or at a default per activity and season worked out backwards from a target summit time (high tours: summit around 08:00–10:00, start between 01:00 and 06:00; spring ski tours: summit around 10:00–11:00). The user can override it.
-- Each weather point gets the start time plus its share of the ascent or descent, plus 10 % for breaks.
-- The end of the tour gives the train home (see "Travel times"); the tour fits if you're home by the chosen time. The timeline also says how many later connections still get you home in time.
-- Display (`src/app/components/TourTable.tsx`): "Abfahrt Zürich HB 06:30 → an Gruebe 09:00 · Start 09:10 · Gipfel ca. 14:10 · zurück an der Haltestelle 16:10 · Rückfahrt Gruebe 17:00 → an Zürich HB 19:30 (noch 5 weitere heute)", with a warning when no later connection is left. A tour without a known duration shows only the way there.
+`src/lib/travel/tour-day.ts`, from the stored journeys of the chosen day:
 
-## Duration
+- **There:** the shortest journey to the start stop among those arriving by 12:00. **Back:** the shortest journey from the end stop among those leaving from 14:00 that get home that night. The travel time is the two added up; the travel-time filter and the default sort use it.
+- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go. The way back counts from 14:00: a way back around noon is one hardly anybody takes after a tour, and when it is faster than the afternoon ones it would make the travel time too short.
+- **A tour fits the day** when both exist. The page shows those two journeys, so the user can judge whether the tour fits between them.
 
-Camptocamp gives no duration in hours, so durations are calculated (`src/lib/duration.ts`) and labelled as such, with Werner Munter's time formula as taught by the SAC (*Bergsport Winter*):
+## No durations
 
-- 1 km of horizontal distance and 100 m of ascent or descent are one unit each. Ascent and descent are each their units divided by a rate in units per hour, then added.
-- Rates, fixed for everyone: ski tours 4 up, 10 down (usual descent range 8–10); snowshoe tours 3 up, 5 down (usual descent range 4–5). The user adjusts for their pace with the buffer (0–50 %, in steps of 10). The import stores ascent, descent and horizontal distances, so durations can be recalculated if the rates change.
-- Horizontal distance: Camptocamp's `route_length`, split evenly between ascent and descent; otherwise the straight line from the access point to the route's highest waypoint (summit or hut) and on to the end, a lower bound. Without either, only the elevation counts.
-- The result is moving time without breaks. For the "fits the day" check, the user's buffer is added (chosen in the search form, default 20 %) to cover breaks, transitions and conditions, and the result is rounded up to the next half hour, the precision the formula deserves. The filter uses the same rounded value.
-- A route without an ascent has an unknown duration; the duration filter lets the user include or hide those tours.
-- Stated durations from better sources take precedence when they come.
+The app doesn't estimate how long a tour takes. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner. It narrows the choice; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` (see DATA-SOURCES.md) isn't shown either, for the same reason. The import no longer writes `legs.duration_min`; the column is dropped in a later migration.
 
 ## Grades
 
@@ -220,13 +214,13 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 Camptocamp doesn't link routes to stops, so the start and end come from the route's access waypoints (`src/lib/catalogue/camptocamp.ts`):
 
 - **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point, so the end stop is the start stop.
-- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so the day is planned in both directions and the one that gets you home earliest counts.
+- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so both directions are tried and the shorter travel time counts.
 - A traverse with a single access point (the other end is a hut or unknown), a route without an access point (it usually starts at a hut) and a multi-day route aren't day tours: the import leaves them out and counts them by reason. Their raw records stay in `source_records` for hut tours later.
 - The travel-time filter uses the whole journey: home to the start stop plus the end stop back home.
 
 ## Go/no-go criteria
 
-Each criterion (in `src/lib/criteria.ts`) applies to certain activities, measures the worst value over the hours and points of the tour's timeline (as a `Sourced` value), and compares it with the user's limit:
+Each criterion (in `src/lib/criteria.ts`) applies to certain activities, measures the worst value over the daytime window (08–16) at the tour's weather points (as a `Sourced` value), and compares it with the user's limit:
 
 - **Red:** limit exceeded. The tour is hidden; the page shows how many were hidden and why ("8 hidden: wind (5), precipitation (3)"), with a "show anyway" switch.
 - **Amber:** within 20 % of the limit, or the forecast is uncertain (more than 5 days ahead: never red). Shown with a warning.
@@ -249,4 +243,4 @@ Limits are filters like the others (see "Request flow"): set behind "Erweiterte 
 
 Snow depth: the snow is usually thinnest at the lowest point and on south-facing slopes, so it is checked at the start and at each weather point on the ascent. "Skis on from" is the lowest point with enough snow; if that is higher than the carrying limit, the tour is red, otherwise amber ("carry skis approx. 150 m"). Model snow depth comes first (increment 3); measured values from the nearest station at a similar elevation are added in increment 5, and when model and measurement disagree, the lower value counts and the result is amber.
 
-The tour details show the hourly values along the timeline, so every decision can be traced.
+The tour details show the hourly values over the day, so every decision can be traced.

@@ -1,0 +1,42 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TourResults } from "@/lib/catalogue/tour-summary";
+import { searchDay } from "@/server/search";
+import { GET } from "./route";
+
+vi.mock("@/server/search", () => ({ searchDay: vi.fn() }));
+
+const RESULTS: TourResults = { total: 45, available: 120, page: 2, pages: 3, tours: [] };
+
+beforeEach(() => {
+  vi.mocked(searchDay).mockReset();
+  vi.mocked(searchDay).mockResolvedValue({
+    results: RESULTS,
+    date: "2026-12-15",
+    travelDates: null,
+    withTravel: false,
+  });
+});
+
+describe("GET /api/tours", () => {
+  it("answers one page of the same search as the home page, not cached in shared caches", async () => {
+    const response = await GET(
+      new NextRequest("https://example.test/api/tours?activity=snowshoeing&snowshoeGrade=WT2&type=traverse&page=2"),
+    );
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toEqual(RESULTS);
+    const [search, origin] = vi.mocked(searchDay).mock.calls[0] ?? [];
+    expect(search).toMatchObject({
+      activity: "snowshoeing",
+      grades: [{ label: "WT2" }],
+      routeTypes: ["traverse"],
+      page: 2,
+    });
+    expect(origin?.name).toBe("Zürich HB");
+  });
+
+  it("ignores parameters that don't parse, like the page does", async () => {
+    await GET(new NextRequest("https://example.test/api/tours?page=-3&activity=hiking"));
+    expect(vi.mocked(searchDay).mock.calls[0]?.[0]).toMatchObject({ activity: "skitouring", page: 1 });
+  });
+});

@@ -1,9 +1,4 @@
-/** Number and duration formats for the UI, in the dictionary's locale (e.g. "de-CH"). */
-
-/** "6.5 h", or "7 h" for whole hours (durations are rounded to the half hour). */
-export function formatDuration(minutes: number, locale: string): string {
-  return `${formatNumber(minutes / 60, locale)} h`;
-}
+/** Number, time span and date formats for the UI, in the dictionary's locale (e.g. "de-CH"). */
 
 /** "1'250 m" in de-CH. */
 export function formatMetres(metres: number, locale: string): string {

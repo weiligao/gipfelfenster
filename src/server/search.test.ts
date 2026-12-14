@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogueTour } from "@/lib/catalogue/tour-filter";
+import { PACK_FORMAT } from "@/lib/catalogue/tour-pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
@@ -9,7 +10,13 @@ import type { searchDay as SearchDayFn } from "./search";
 type SearchDay = typeof SearchDayFn;
 
 // Next's data cache is tested by Next; here every call goes straight to the database.
-vi.mock("next/cache", () => ({ unstable_cache: <T>(fn: T) => fn }));
+const cacheKeys = vi.hoisted((): (string[] | undefined)[] => []);
+vi.mock("next/cache", () => ({
+  unstable_cache: <T>(fn: T, keyParts?: string[]) => {
+    cacheKeys.push(keyParts);
+    return fn;
+  },
+}));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
 vi.mock("@/server/catalogue/tours", () => ({ catalogueVersion: vi.fn(), loadTours: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi.fn() }));
@@ -26,11 +33,8 @@ const TOUR: CatalogueTour = {
   ascentM: 1000,
   descentM: 1000,
   highestPointM: 2500,
-  durationMin: 300,
-  ascentShare: 0.7,
   fetchedAt: "2026-12-14T03:00:00.000Z",
-  accessPoints: [{ stops: [{ id: "8501001", name: "Gruebe", distanceM: 200 }] }],
-  stopsAsOf: "2026-12-14T03:00:00.000Z",
+  accessPoints: [{ stops: [{ id: "8501001", name: "Gruebe" }] }],
 };
 
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };
@@ -59,13 +63,17 @@ afterEach(() => {
 });
 
 describe("searchDay", () => {
+  it("keys the cached tours by their form, so a deployment never reads an older one", () => {
+    expect(cacheKeys).toContainEqual(["tours", String(PACK_FORMAT)]);
+  });
+
   it("searches tomorrow by default, with that day's travel times", async () => {
     const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
     expect(day.date).toBe("2026-12-15");
     expect(day.withTravel).toBe(true);
     expect(day.travelDates).toEqual({ firstDate: "2026-12-14", lastDate: "2026-12-27" });
     expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
-    expect(day.results.tours[0]?.day?.home?.journey.arrival).toBe(1170);
+    expect(day.results.tours[0]?.travel?.minutes).toBe(300);
     expect(day.results.total).toBe(1);
   });
 
@@ -73,7 +81,7 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({ date: "2027-02-01" }), ORIGIN, "2026-12-14");
     expect(day.withTravel).toBe(false);
     expect(loadTravelDay).not.toHaveBeenCalled();
-    expect(day.results.tours.map((tour) => tour.day)).toEqual([null]);
+    expect(day.results.tours.map((tour) => tour.travel)).toEqual([null]);
   });
 
   it("works before the first nightly run", async () => {

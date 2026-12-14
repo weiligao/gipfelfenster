@@ -23,7 +23,7 @@ function tours(mapping: RouteMapping): CatalogueTour[] {
 }
 
 describe("mapRoute", () => {
-  it("maps a ski tour with its access point, SAC grade, distance and Munter duration", () => {
+  it("maps a ski tour with its access point, SAC grade, and distance", () => {
     const [tour, ...rest] = tours(mapRoute(skiTour, AS_OF));
     expect(rest).toEqual([]);
     expect(tour).toMatchObject({
@@ -59,8 +59,6 @@ describe("mapRoute", () => {
       value: { ascent: expect.closeTo(3.025, 2), descent: expect.closeTo(3.025, 2) },
       method: "calculated",
     });
-    // Munter: up (3.03 + 12.5) / 4 = 3.88 h, down (3.03 + 12.5) / 10 = 1.55 h, 326.0 min.
-    expect(tour?.duration).toMatchObject({ value: 326, method: "calculated", asOf: AS_OF });
   });
 
   it("makes one tour per winter activity of the route", () => {
@@ -69,20 +67,14 @@ describe("mapRoute", () => {
     // The title is trimmed: Camptocamp has " par Uf der Flue, Blatti".
     expect(ski).toMatchObject({ activity: "skitouring", title: "Fürflue: par Uf der Flue, Blatti" });
     expect(ski?.grade?.value.label).toBe("L");
-    // 5.05 km each way to the Fürflue: (5.05 + 9) / 4 + (5.05 + 9) / 10 = 4.92 h.
-    expect(ski?.duration?.value).toBe(295);
     expect(snowshoe).toMatchObject({ activity: "snowshoeing" });
     // R2 is shown as WT2 on the SAC snowshoe scale.
     expect(snowshoe?.grade).toMatchObject({ value: { label: "WT2", original: "R2" }, method: "parsed" });
-    // Snowshoe rates 3 up, 5 down: 14.05 / 3 + 14.05 / 5 = 7.49 h.
-    expect(snowshoe?.duration?.value).toBe(450);
   });
 
   it("splits Camptocamp's route length evenly between ascent and descent", () => {
     const [tour] = tours(mapRoute(snowshoeWithLength, AS_OF));
     expect(tour?.horizontalKm).toMatchObject({ value: { ascent: 2.45, descent: 2.45 }, method: "parsed" });
-    // (2.45 + 1.75) / 3 + (2.45 + 1.75) / 5 = 1.4 + 0.84 = 2.24 h.
-    expect(tour?.duration?.value).toBe(134);
   });
 
   it("keeps both ends of a traverse and its own descent", () => {
@@ -90,25 +82,19 @@ describe("mapRoute", () => {
     expect(ski?.routeType).toBe("traverse");
     expect(ski?.accessPoints.map((point) => point.name)).toEqual(["Oberalppass", "Andermatt"]);
     expect(ski).toMatchObject({ ascentM: 1100, descentM: 1980 });
-    // Oberalppass up to Six Madun (4.26 km), down to Andermatt (5.60 km):
-    // (4.26 + 11) / 4 + (5.60 + 19.8) / 10 = 3.82 + 2.54 = 6.36 h.
+    // Oberalppass up to Six Madun (4.26 km), down to Andermatt (5.60 km).
     expect(ski?.horizontalKm?.value).toEqual({
       ascent: expect.closeTo(4.262, 2),
       descent: expect.closeTo(5.604, 2),
     });
-    expect(ski?.duration?.value).toBe(381);
 
     const [snowshoe] = tours(mapRoute(snowshoeTraverse, AS_OF));
-    // 12 km, 6 each way; 450 m up, 700 m down: (6 + 4.5) / 3 + (6 + 7) / 5 = 3.5 + 2.6 = 6.1 h.
-    expect(snowshoe?.duration?.value).toBe(366);
+    expect(snowshoe?.routeType).toBe("traverse");
   });
 
   it("lists a ski tour without a grade", () => {
     const [tour] = tours(mapRoute(skiWithoutGrade, AS_OF));
     expect(tour?.grade).toBeNull();
-    // The top is the Sewenhütte (no summit waypoint): 1.35 km each way, 600 m.
-    // (1.35 + 6) / 4 + (1.35 + 6) / 10 = 2.57 h.
-    expect(tour?.duration?.value).toBe(154);
   });
 
   it.each([
@@ -164,14 +150,12 @@ describe("mapRoute", () => {
     const waypoints = skiTour.associations.waypoints.filter((waypoint) => waypoint.waypoint_type === "access");
     const [tour] = tours(mapRoute({ ...skiTour, associations: { waypoints } }, AS_OF));
     expect(tour?.horizontalKm).toBeNull();
-    // 12.5 / 4 + 12.5 / 10 = 4.375 h.
-    expect(tour?.duration?.value).toBe(263);
   });
 
-  it("leaves the duration unknown without an ascent, so the user can choose to include it", () => {
+  it("leaves ascent and descent unknown without an ascent", () => {
     for (const heightDiffUp of [null, 0]) {
       const [tour] = tours(mapRoute({ ...skiTour, height_diff_up: heightDiffUp, height_diff_down: null }, AS_OF));
-      expect(tour).toMatchObject({ ascentM: null, descentM: null, duration: null });
+      expect(tour).toMatchObject({ ascentM: null, descentM: null });
     }
   });
 

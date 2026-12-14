@@ -1,6 +1,6 @@
 import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
-import { dateChoices, parseTourSearch, swissDate } from "@/lib/tour-search";
+import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
 import { ORIGINS } from "@/lib/travel/origins";
 import { searchDay } from "@/server/search";
 import { BrandHeader } from "./components/BrandHeader";
@@ -52,11 +52,12 @@ export default async function HomePage({
               </p>
             )}
             <TourTable
+              // A new search starts a new list: drop the rows "Mehr anzeigen" appended.
+              key={tourSearchQuery(search, results.page)}
               results={results}
               search={search}
               messages={messages}
-              origin={origin}
-              date={day.date}
+              origin={origin.name}
               withTravel={day.withTravel}
             />
           </SearchShell>

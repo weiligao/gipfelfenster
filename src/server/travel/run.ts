@@ -1,6 +1,6 @@
 import "server-only";
 import { dayConnections, serviceDays } from "@/lib/travel/gtfs";
-import type { LinkStop } from "@/lib/travel/sbb-link";
+import type { TravelStop } from "@/lib/travel/stop";
 import { outboundProfile, returnProfile, type Profile } from "@/lib/travel/profile";
 import { encodeTravelRow, type TravelRow } from "@/lib/travel/rows";
 import { buildTimetable } from "@/lib/travel/timetable";
@@ -28,7 +28,7 @@ export interface TravelOptions {
   withDb: WithDb;
   /** Folder of the unzipped GTFS feed. */
   feedDir: string;
-  origins: readonly LinkStop[];
+  origins: readonly TravelStop[];
   /** First date, YYYY-MM-DD (Swiss time). */
   firstDate: string;
   days: number;

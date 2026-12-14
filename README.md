@@ -14,26 +14,26 @@ Gipfelfenster makes suggestions, not safety assessments. Always check the avalan
 
 ## Features
 
-In development: the first release lists ski and snowshoe tours with the filters for difficulty, elevation gain and duration.
+In development: ski and snowshoe tours filtered by difficulty, elevation gain and travel time by public transport from Zürich HB.
 
 ### Your constraints
 
 - Date and activity: ski or snowshoe tours now; hiking, high tours, via ferratas and climbing later
-- Difficulty on the SAC scales, elevation gain and duration, including or excluding tours whose duration is unknown
+- Difficulty on the SAC scales, round trip or traverse, and elevation gain, including or excluding tours with missing values
 - Maximum travel time by public transport from Zürich HB (your own home station later), there and back
 - Your own limits for avalanche danger, wind, precipitation and snow
 
 ### What you get
 
 - The tours that fit the day, ranked by the margin they leave to your limits; the ones that don't, counted with the reason
-- A timeline per tour: arrival at the start, summit, back at the stop, last train home, with links to the SBB timetable
-- Weather at elevation for the hour you're there, avalanche danger at the route's elevation and aspect, and recent conditions
+- Travel time there and back per tour, with the shortest journey there and back; how long the tour takes is yours to judge
+- Weather at elevation over the day, avalanche danger at the route's elevation and aspect, and recent conditions
 - A swisstopo map, with the list as its accessible equivalent
 
 ### Sources
 
 - Every value links to its source, with its age, and calculated values say so
-- Durations with Munter's formula; grades on the SAC ski and snowshoe scales, with the original grade kept
+- Grades on the SAC ski and snowshoe scales, with the original grade kept
 
 ## Development
 

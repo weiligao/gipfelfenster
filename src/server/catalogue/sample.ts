@@ -43,7 +43,7 @@ const TRAVEL_MINUTES: Record<string, number> = {
   "8501008": 150,
 };
 
-/** Hourly connections: there from 05:30 to 11:30, back from 12:00 to 23:00. */
+/** Hourly connections: there from 05:30 to 11:30, back from 14:00 to 23:00. */
 function journeys(first: number, last: number, minutes: number): Journey[] {
   const list: Journey[] = [];
   for (let departure = first; departure <= last; departure += 60) {
@@ -57,7 +57,7 @@ function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: strin
   const out = new Map(
     Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(5 * 60 + 30, 11 * 60 + 30, m)]),
   );
-  const back = new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(12 * 60, 23 * 60, m)]));
+  const back = new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(14 * 60, 23 * 60, m)]));
   const rows: TravelRowRecord[] = [];
   let date = today;
   for (let i = 0; i < 14; i += 1, date = nextDay(date)) {

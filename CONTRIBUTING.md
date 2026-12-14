@@ -25,7 +25,7 @@ Before opening an issue, please:
 1. Search [existing issues](https://github.com/weiligao/gipfelfenster/issues) to avoid duplicates.
 2. Reproduce the problem on the latest `main` branch.
 
-Then use the [bug report template](https://github.com/weiligao/gipfelfenster/issues/new?template=bug_report.md). A wrong value (duration, grade, weather, avalanche danger) is a bug too: name the tour, the date and the source link shown next to the value.
+Then use the [bug report template](https://github.com/weiligao/gipfelfenster/issues/new?template=bug_report.md). A wrong value (travel time, grade, weather, avalanche danger) is a bug too: name the tour, the date and the source link shown next to the value.
 
 ## Suggesting features
 

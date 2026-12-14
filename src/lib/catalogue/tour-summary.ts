@@ -1,13 +1,6 @@
 import type { Sourced } from "../sourced";
-import type { TourDay } from "../travel/tour-day";
+import type { TourTravel } from "../travel/tour-day";
 import type { RouteType, TourActivity } from "./camptocamp";
-
-/** A stop where a tour starts or ends, with its straight-line distance to the access point. */
-export interface TourStop {
-  id: string;
-  name: string;
-  distanceM: Sourced<number>;
-}
 
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
@@ -21,19 +14,19 @@ export interface TourSummary {
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   highestPointM: Sourced<number> | null;
-  /** Moving time plus the search's buffer, in minutes. */
-  duration: Sourced<number> | null;
-  stops: TourStop[];
-  /** The chosen day by public transport; null without travel times for the date. */
-  day: TourDay | null;
+  /** The tour's travel that day; null without travel times for the date. */
+  travel: TourTravel | null;
 }
 
 export interface TourResults {
-  /** Tours matching the search, on all pages. */
+  /** Tours matching the search. */
   total: number;
   /** Tours of the chosen activity in the catalogue, with or without the filters. */
   available: number;
-  /** Pages shown: the number asked for, or fewer if that's all the results have. */
+  /** The page shown, from 1: the one asked for, or the last if there are fewer. */
   page: number;
+  /** Pages of PAGE_SIZE tours the results fill (at least 1). */
+  pages: number;
+  /** The tours on this page. */
   tours: TourSummary[];
 }

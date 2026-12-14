@@ -5,7 +5,7 @@ import type { CatalogueTour } from "./tour-filter";
  * The cached form of one activity's tours. Next's data cache bills reads per 8 KB and keeps
  * at most 2 MB per entry, so the cached form drops what repeats or can be derived: stop
  * names sit in one table, the Camptocamp link keeps only its route and language, and
- * timestamps are whole seconds. About 150 bytes per tour as JSON.
+ * timestamps are whole seconds. About 120 bytes per tour as JSON.
  */
 export interface PackedTours {
   activity: TourActivity;
@@ -16,9 +16,8 @@ export interface PackedTours {
 
 /**
  * One tour: id, title, the Camptocamp link's end (`<route id>/<language>`), route type (0 round
- * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, moving
- * time in minutes, ascent share in thousandths, when it was read from Camptocamp and when
- * its stops were (Unix seconds), and per access point its stops as [id, metres].
+ * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, when it
+ * was read from Camptocamp (Unix seconds), and per access point the ids of its stops.
  */
 type PackedTour = [
   id: number,
@@ -29,12 +28,16 @@ type PackedTour = [
   ascentM: number | null,
   descentM: number | null,
   highestPointM: number | null,
-  durationMin: number | null,
-  ascentShare: number,
   fetchedAt: number,
-  stopsAsOf: number,
-  accessPoints: [stopId: string, distanceM: number][][],
+  accessPoints: string[][],
 ];
+
+/**
+ * The version of this form. Next's data cache keeps entries across deployments, so it is
+ * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
+ * entries an older one wrote.
+ */
+export const PACK_FORMAT = 2;
 
 const LINK = "https://www.camptocamp.org/routes/";
 
@@ -45,9 +48,9 @@ export function packTours(activity: TourActivity, tours: readonly CatalogueTour[
   const stops: Record<string, string> = {};
   const packed = tours.map((tour): PackedTour => {
     const accessPoints = tour.accessPoints.map((point) =>
-      point.stops.map((stop): [string, number] => {
+      point.stops.map((stop) => {
         stops[stop.id] = stop.name;
-        return [stop.id, stop.distanceM];
+        return stop.id;
       }),
     );
     return [
@@ -60,10 +63,7 @@ export function packTours(activity: TourActivity, tours: readonly CatalogueTour[
       tour.ascentM,
       tour.descentM,
       tour.highestPointM,
-      tour.durationMin,
-      Math.round(tour.ascentShare * 1000),
       seconds(tour.fetchedAt),
-      seconds(tour.stopsAsOf),
       accessPoints,
     ];
   });
@@ -72,21 +72,7 @@ export function packTours(activity: TourActivity, tours: readonly CatalogueTour[
 
 export function unpackTours(packed: PackedTours): CatalogueTour[] {
   return packed.tours.map(
-    ([
-      id,
-      title,
-      link,
-      routeType,
-      grade,
-      ascentM,
-      descentM,
-      highestPointM,
-      durationMin,
-      share,
-      fetchedAt,
-      stopsAsOf,
-      points,
-    ]) => ({
+    ([id, title, link, routeType, grade, ascentM, descentM, highestPointM, fetchedAt, points]) => ({
       id,
       activity: packed.activity,
       title,
@@ -96,13 +82,10 @@ export function unpackTours(packed: PackedTours): CatalogueTour[] {
       ascentM,
       descentM,
       highestPointM,
-      durationMin,
-      ascentShare: share / 1000,
       fetchedAt: iso(fetchedAt),
       accessPoints: points.map((stops) => ({
-        stops: stops.map(([stopId, distanceM]) => ({ id: stopId, name: packed.stops[stopId] ?? stopId, distanceM })),
+        stops: stops.map((stopId) => ({ id: stopId, name: packed.stops[stopId] ?? stopId })),
       })),
-      stopsAsOf: iso(stopsAsOf),
     }),
   );
 }

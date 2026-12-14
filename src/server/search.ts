@@ -2,11 +2,11 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import type { TourActivity } from "@/lib/catalogue/camptocamp";
 import { filterTours, type CatalogueTour } from "@/lib/catalogue/tour-filter";
-import { packTours, unpackTours } from "@/lib/catalogue/tour-pack";
+import { PACK_FORMAT, packTours, unpackTours } from "@/lib/catalogue/tour-pack";
 import type { TourResults } from "@/lib/catalogue/tour-summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
-import type { LinkStop } from "@/lib/travel/sbb-link";
+import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
 import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
 import { appDb } from "@/server/db/client";
@@ -47,9 +47,10 @@ function versions() {
   return versionsInMemory.value;
 }
 
-/** The version is part of the cache key: a new import is read fresh. */
-const cachedTours = unstable_cache(async (activity: TourActivity, _version: string | null) =>
-  packTours(activity, await loadTours(appDb(), activity)),
+/** The import's version and the cached form's are part of the key: either change is read fresh. */
+const cachedTours = unstable_cache(
+  async (activity: TourActivity, _version: string | null) => packTours(activity, await loadTours(appDb(), activity)),
+  ["tours", String(PACK_FORMAT)],
 );
 const toursInMemory = createMemo<CatalogueTour[]>();
 
@@ -85,7 +86,7 @@ export interface DaySearch {
   withTravel: boolean;
 }
 
-export async function searchDay(search: TourSearch, origin: LinkStop, today: string): Promise<DaySearch> {
+export async function searchDay(search: TourSearch, origin: TravelStop, today: string): Promise<DaySearch> {
   const current = await versions();
   const date = search.date ?? nextDay(today);
   const meta = current.travel;
