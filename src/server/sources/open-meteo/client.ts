@@ -49,6 +49,23 @@ function untilReset(headers: Headers, now: number): number | null {
   return Number.isFinite(reset) ? Math.max(0, reset * 1000 - now) + 1000 : null;
 }
 
+/**
+ * What went wrong when no answer came: fetch's own error says little ("TypeError: fetch failed"),
+ * its cause names the network error (a reset connection, a timeout, a cut-off body).
+ */
+function describeError(err: unknown): string {
+  if (!(err instanceof Error)) {
+    return String(err);
+  }
+  const cause: unknown = err.cause;
+  let detail = "";
+  if (cause instanceof Error) {
+    const code = "code" in cause && typeof cause.code === "string" ? `${cause.code} ` : "";
+    detail = ` (${code}${cause.message})`;
+  }
+  return `${err.name}: ${err.message}${detail}`;
+}
+
 /** Open-Meteo's reason for a refusal, from its JSON body, or the body itself. */
 async function reasonOf(response: Response): Promise<string> {
   const text = await response.text();
@@ -81,6 +98,7 @@ export function createOpenMeteoClient({
       await sleep(pause);
       let status: number | string;
       let retryAfterMs: number | null = null;
+      const started = now();
       try {
         const response = await fetchFn(url, {
           headers: { accept: "application/json", "user-agent": USER_AGENT },
@@ -107,7 +125,7 @@ export function createOpenMeteoClient({
         if (err instanceof Error && err.message.startsWith("Open-Meteo: ")) {
           throw err;
         }
-        status = err instanceof Error ? err.name : String(err);
+        status = `${describeError(err)} after ${Math.round((now() - started) / 1000)} s`;
       }
       if (attempt >= ATTEMPTS) {
         throw new Error(`Open-Meteo: ${status} after ${ATTEMPTS} attempts`);

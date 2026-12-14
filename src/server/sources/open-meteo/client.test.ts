@@ -93,6 +93,19 @@ describe("createOpenMeteoClient", () => {
     expect(log).toHaveBeenCalledWith("Open-Meteo: rate limit almost used up; waiting 600 s for its reset");
   });
 
+  it("logs the network error's cause when no answer comes", async () => {
+    const cause = Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" });
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("fetch failed", { cause }))
+      .mockResolvedValueOnce(json(fixture));
+    const log = vi.fn();
+    await createOpenMeteoClient({ fetch: fetchFn, sleep: () => Promise.resolve(), now: () => 0, log }).forecast(POINTS);
+    expect(log).toHaveBeenCalledWith(
+      "Open-Meteo: TypeError: fetch failed (UND_ERR_SOCKET other side closed) after 0 s; attempt 1 of 5, trying again in 60 s",
+    );
+  });
+
   it("logs each refusal with Open-Meteo's reason", async () => {
     const fetchFn = vi
       .fn<typeof fetch>()
