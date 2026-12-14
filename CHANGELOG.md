@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/weiligao/gipfelfenster/compare/v1.2.0...v1.2.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* shorten the note on the travel-time filter ([#27](https://github.com/weiligao/gipfelfenster/issues/27)) ([3b3b2fa](https://github.com/weiligao/gipfelfenster/commit/3b3b2faec74d55f32cc2b2572fc13b808c28d1f9))
+
 ## [1.2.0](https://github.com/weiligao/gipfelfenster/compare/v1.1.0...v1.2.0) (2026-12-14)
 
 
