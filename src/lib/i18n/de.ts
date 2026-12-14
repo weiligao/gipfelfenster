@@ -49,8 +49,6 @@ export const de = {
     advanced: "Erweiterte Filter",
     remove: "{label} entfernen",
     advancedCount: "{count} gesetzt",
-    sort: "Sortieren nach",
-    sorts: { travel: "Reisezeit", name: "Name", ascent: "Aufstieg" },
     activity: "Aktivität",
     activities: { skitouring: "Skitour", snowshoeing: "Schneeschuhtour" },
     grade: "Schwierigkeit",
@@ -93,6 +91,13 @@ export const de = {
     expand: "Details zu {title} anzeigen",
     collapse: "Details zu {title} ausblenden",
     onCamptocamp: "auf Camptocamp",
+  },
+  sort: {
+    label: "Sortieren nach",
+    ascending: "aufsteigend",
+    descending: "absteigend",
+    toggle: "Reihenfolge umkehren, jetzt {order}",
+    apply: "Sortieren",
   },
 };
 

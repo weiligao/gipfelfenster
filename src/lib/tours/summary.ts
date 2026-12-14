@@ -11,7 +11,7 @@ export interface TourSummary {
   /** The route on Camptocamp. */
   url: string;
   routeType: RouteType;
-  grade: Sourced<{ label: string; original: string }> | null;
+  grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   highestPointM: Sourced<number> | null;

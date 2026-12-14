@@ -20,13 +20,16 @@ export interface TourSearch {
   hideUnknown: boolean;
   /** Most hours in trains and buses, there and back; null for no limit. */
   travelHours: number | null;
+  /** The column the list is sorted by, and which way; unknown values always come last. */
   sort: TourSort;
+  order: SortOrder;
   /** The page of PAGE_SIZE tours, from 1. "Mehr anzeigen" adds the next one below. */
   page: number;
 }
 
-export type TourSort = "travel" | "name" | "ascent";
-export const SORTS: readonly TourSort[] = ["travel", "name", "ascent"];
+export type TourSort = "type" | "name" | "grade" | "ascent" | "descent" | "highest" | "travel";
+export const SORTS: readonly TourSort[] = ["type", "name", "grade", "ascent", "descent", "highest", "travel"];
+export type SortOrder = "asc" | "desc";
 export const ROUTE_TYPES: readonly RouteType[] = ["round-trip", "traverse"];
 
 export interface Range {
@@ -160,6 +163,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     hideUnknown: first(params, "unknown") !== "show",
     travelHours: upTo(first(params, "travelMax"), TRAVEL_BOUNDS),
     sort: sort ?? "travel",
+    order: first(params, "order") === "desc" ? "desc" : "asc",
     // Past the last page, the results show the last one (filterTours).
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
   };
@@ -193,6 +197,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.sort !== "travel") {
     params.set("sort", search.sort);
+  }
+  if (search.order === "desc") {
+    params.set("order", "desc");
   }
   if (page > 1) {
     params.set("page", String(page));

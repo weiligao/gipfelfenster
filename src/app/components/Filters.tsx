@@ -14,12 +14,10 @@ import {
   parseTourSearch,
   RANGE_PARAMS,
   ROUTE_TYPES,
-  SORTS,
   tourSearchQuery,
   TRAVEL_BOUNDS,
   type RangeBounds,
   type TourSearch,
-  type TourSort,
 } from "@/lib/tour-search";
 import { InfoButton } from "./InfoButton";
 import { RangeField } from "./RangeField";
@@ -46,7 +44,6 @@ interface State {
   travelHours: number;
   ascentM: Span;
   hideUnknown: boolean;
-  sort: TourSort;
 }
 
 function fromSearch(search: TourSearch, tomorrow: string): State {
@@ -62,11 +59,11 @@ function fromSearch(search: TourSearch, tomorrow: string): State {
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
     hideUnknown: search.hideUnknown,
-    sort: search.sort,
   };
 }
 
-function toSearch(state: State, tomorrow: string): TourSearch {
+/** The search the filters ask for; the table header sets the order (`sort`). */
+function toSearch(state: State, tomorrow: string, sort: Pick<TourSearch, "sort" | "order">): TourSearch {
   const chosen = new Set(state.grades[state.activity]);
   return {
     date: state.date === tomorrow ? null : state.date,
@@ -79,7 +76,8 @@ function toSearch(state: State, tomorrow: string): TourSearch {
       max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
     },
     hideUnknown: state.hideUnknown,
-    sort: state.sort,
+    sort: sort.sort,
+    order: sort.order,
     page: 1,
   };
 }
@@ -158,7 +156,6 @@ export function Filters({
   messages,
   today,
   dates,
-  withTravel,
 }: {
   search: TourSearch;
   /** Matching tours, and all tours of the activity. */
@@ -169,7 +166,6 @@ export function Filters({
   /** The dates the date filter offers. */
   dates: readonly string[];
   /** Whether the results include travel times. */
-  withTravel: boolean;
 }) {
   const text = messages.filters;
   const results = messages.results;
@@ -183,7 +179,8 @@ export function Filters({
       search.routeTypes.length > 0 || search.ascentM.min !== null || search.ascentM.max !== null || !search.hideUnknown,
   );
   const current = tourSearchQuery({ ...search, page: 1 });
-  const target = tourSearchQuery(toSearch(state, tomorrow));
+  const order = { sort: search.sort, order: search.order };
+  const target = tourSearchQuery(toSearch(state, tomorrow, order));
 
   // Apply a change once the user pauses (sliders change on every step).
   useEffect(() => {
@@ -205,7 +202,8 @@ export function Filters({
     (query: string) => {
       // Stored filters may hold parameters that no longer exist: keep what still parses.
       const restored = fromSearch(parseQuery(query), tomorrow);
-      const normalised = tourSearchQuery(toSearch(restored, tomorrow));
+      const parsed = parseQuery(query);
+      const normalised = tourSearchQuery(toSearch(restored, tomorrow, { sort: parsed.sort, order: parsed.order }));
       setState(restored);
       apply(normalised);
       return normalised;
@@ -248,10 +246,6 @@ export function Filters({
     advanced.length +
     (state.grades[state.activity].length > 0 ? 1 : 0) +
     (state.travelHours < TRAVEL_BOUNDS.max ? 1 : 0);
-
-  // Without travel times for the day, the list can't be sorted by them.
-  const sorts = SORTS.filter((sort) => withTravel || sort !== "travel");
-  const sortValue = sorts.includes(state.sort) ? state.sort : "name";
 
   return (
     <div>
@@ -518,25 +512,6 @@ export function Filters({
               </button>
             </noscript>
           </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2 border-t border-rock-100 px-6 py-2">
-          <label htmlFor="sort" className="text-[13px] font-semibold text-rock-700">
-            {text.sort}
-          </label>
-          <select
-            id="sort"
-            name="sort"
-            value={sortValue}
-            onChange={(event) => update({ sort: SORTS.find((sort) => sort === event.target.value) ?? "travel" })}
-            className={select}
-          >
-            {sorts.map((sort) => (
-              <option key={sort} value={sort}>
-                {text.sorts[sort]}
-              </option>
-            ))}
-          </select>
         </div>
       </form>
     </div>

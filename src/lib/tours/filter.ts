@@ -1,7 +1,7 @@
 import { ACTIVITY_PROFILES } from "../activities";
 import type { LonLat } from "../geo";
 import type { Sourced } from "../sourced";
-import { PAGE_SIZE, type Range, type TourSearch } from "../tour-search";
+import { PAGE_SIZE, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
 import { tourWeather, type WeatherDay } from "../weather/tour";
@@ -80,7 +80,9 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather"> {
     title: tour.title,
     url: tour.url,
     routeType: tour.routeType,
-    grade: tour.grade && camptocamp({ label: tour.grade.label, original: tour.grade.original }, "parsed"),
+    grade:
+      tour.grade &&
+      camptocamp({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
     ascentM: stated(tour.ascentM),
     descentM: stated(tour.descentM),
     highestPointM: stated(tour.highestPointM),
@@ -89,10 +91,24 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather"> {
 
 const byTitle = (a: TourSummary, b: TourSummary) => a.title.localeCompare(b.title, "de") || a.id - b.id;
 
-/** Ascending by `key`, unknown values last, then by title. */
-const by =
-  (key: (tour: TourSummary) => number | null) =>
-  (a: TourSummary, b: TourSummary): number => {
+const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number | null> = {
+  // Round trips first.
+  type: (tour) => (tour.routeType === "traverse" ? 1 : 0),
+  grade: (tour) => tour.grade?.value.rank ?? null,
+  ascent: (tour) => tour.ascentM?.value ?? null,
+  descent: (tour) => tour.descentM?.value ?? null,
+  highest: (tour) => tour.highestPointM?.value ?? null,
+  travel: (tour) => tour.travel?.minutes ?? null,
+};
+
+/** By `sort` in `order`; unknown values last either way, equal values by title. */
+function sorter(sort: TourSort, order: SortOrder) {
+  const sign = order === "desc" ? -1 : 1;
+  if (sort === "name") {
+    return (a: TourSummary, b: TourSummary) => sign * byTitle(a, b);
+  }
+  const key = SORT_KEYS[sort];
+  return (a: TourSummary, b: TourSummary): number => {
     const ka = key(a);
     const kb = key(b);
     if (ka === kb) {
@@ -101,8 +117,9 @@ const by =
     if (ka === null || kb === null) {
       return ka === null ? 1 : -1;
     }
-    return ka - kb;
+    return sign * (ka - kb);
   };
+}
 
 /**
  * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
@@ -138,13 +155,9 @@ export function filterTours(
     matching.push({ ...summary(tour), travel: day, weather: weatherOf(tour, weather) });
   }
 
-  if (search.sort === "ascent") {
-    matching.sort(by((tour) => tour.ascentM?.value ?? null));
-  } else if (search.sort === "travel" && travel !== null) {
-    matching.sort(by((tour) => tour.travel?.minutes ?? null));
-  } else {
-    matching.sort(byTitle);
-  }
+  // Without travel times for the day, a list sorted by them is sorted by name.
+  const sort = search.sort === "travel" && travel === null ? "name" : search.sort;
+  matching.sort(sorter(sort, search.order));
 
   const total = matching.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
