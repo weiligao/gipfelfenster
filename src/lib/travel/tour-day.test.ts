@@ -48,6 +48,46 @@ describe("tourTravel", () => {
       // At 06:00, not the 05:00 that waits to arrive at the same time.
       out: { departure: h(6), arrival: h(8) },
       back: { departure: h(18), arrival: h(20) },
+      // Nothing arrives before 08:00 or leaves after 18:00 within the bounds.
+      earlierOut: 0,
+      laterBack: 0,
+    });
+  });
+
+  it("counts the slower connections arriving earlier there and leaving later back", () => {
+    const result = tourTravel(
+      { routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] },
+      {
+        ...travel,
+        out: new Map([
+          [
+            B.id,
+            [
+              { departure: h(5), arrival: h(7, 30) },
+              { departure: h(6), arrival: h(7, 50) },
+              { departure: h(8), arrival: h(9, 30) },
+            ],
+          ],
+        ]),
+        back: new Map([
+          [
+            B.id,
+            [
+              { departure: h(15), arrival: h(16, 30) },
+              { departure: h(17), arrival: h(19) },
+              { departure: h(19), arrival: h(21) },
+              // After twilight (about 21:52): doesn't count.
+              { departure: h(22), arrival: h(23, 59) },
+            ],
+          ],
+        ]),
+      },
+    );
+    expect(result).toMatchObject({
+      out: { departure: h(8), arrival: h(9, 30) },
+      earlierOut: 2,
+      back: { departure: h(15), arrival: h(16, 30) },
+      laterBack: 2,
     });
   });
 

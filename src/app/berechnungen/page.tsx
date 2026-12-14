@@ -1,5 +1,4 @@
 import { ContentPage } from "@/app/components/ContentPage";
-import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
@@ -89,36 +88,6 @@ export default function CalculationsPage() {
         <p>
           Der Neuschnee der letzten 48 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
           Lawinengefahr grösser. Die Lawinengefahr selbst ist noch nicht Teil der Bewertung.
-        </p>
-      </section>
-
-      <section>
-        <h2>Filter</h2>
-        <p>
-          Standardmässig zeigt Gipfelfenster nur Touren mit gutem Wetter und guten Verhältnissen. Unter «Erweiterte
-          Filter» lässt sich das lockern. Touren ohne Prognose an ihren Punkten sind ausgeblendet, ausser «Touren ohne
-          Angabe anzeigen» ist eingeschaltet. Für Tage ohne Prognose gelten die beiden Filter nicht.
-        </p>
-      </section>
-
-      <section>
-        <h2>Quellen und Grenzen</h2>
-        <p>
-          Die Prognose stammt aus den Modellen ICON-CH1 und ICON-CH2 von{" "}
-          <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>, abgerufen über{" "}
-          <ExternalLink href="https://open-meteo.com">Open-Meteo</ExternalLink>, zweimal täglich, für etwa 5 Tage. Die
-          Modelle rechnen auf einem Raster von etwa 1 bis 2 km, auf die Höhe jedes Punkts umgerechnet: Gipfel, Grate und
-          Mulden können anders sein. Auch die Schneehöhe ist ein Modellwert, keine Messung. Die Fahrpläne stammen von{" "}
-          <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink>, die Touren von{" "}
-          <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>.
-        </p>
-      </section>
-
-      <section>
-        <h2>Keine Sicherheitsbeurteilung</h2>
-        <p>
-          Die Bewertungen sind Hinweise, um Touren einzugrenzen, keine Aussage darüber, ob eine Tour sicher ist. Prüfe
-          die aktuellen Verhältnisse selbst und entscheide vor Ort.
         </p>
       </section>
     </ContentPage>

@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * A tooltip on a button: opens on hover and keyboard focus, stays open while the pointer is
  * on it, closes on leaving, blur or Escape (WCAG 1.4.13). It is a manual popover, so it sits
  * in the top layer and the table's scroll container doesn't clip it; it opens below the
- * button, right-aligned. With links in it (`interactive`), Tab moves from the button into
+ * button, aligned to its left (`align="start"`) or right edge. With links in it (`interactive`), Tab moves from the button into
  * the tooltip, which stays open until focus leaves both; it is then not a `tooltip` role,
  * which may hold no focusable content.
  */
@@ -14,11 +14,13 @@ export function Tooltip({
   id,
   trigger,
   interactive = false,
+  align = "end",
   children,
 }: {
   id: string;
   trigger: ReactNode;
   interactive?: boolean;
+  align?: "start" | "end";
   children: ReactNode;
 }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -37,7 +39,10 @@ export function Tooltip({
     }
     const rect = anchor.getBoundingClientRect();
     element.style.top = `${rect.bottom + 4}px`;
-    element.style.left = `${Math.max(8, rect.right - element.offsetWidth)}px`;
+    // Opens towards the side with room: from the button's left edge to the right ("start"),
+    // or right-aligned to the left ("end", for columns near the table's right edge).
+    const left = align === "start" ? rect.left : rect.right - element.offsetWidth;
+    element.style.left = `${Math.max(8, Math.min(left, window.innerWidth - element.offsetWidth - 8))}px`;
   }
 
   /** Close unless focus moves within the button and the tooltip. */
@@ -110,7 +115,7 @@ export function Tooltip({
         id={id}
         popover="manual"
         role={interactive ? undefined : "tooltip"}
-        className="fixed m-0 max-w-sm rounded-md border border-rock-200 bg-surface px-3 py-2 text-left text-xs text-rock-800 shadow-lg"
+        className="fixed m-0 max-w-sm rounded-md border border-rock-200 bg-surface px-3 py-2 text-left text-xs font-normal text-rock-800 shadow-lg"
       >
         {children}
       </div>

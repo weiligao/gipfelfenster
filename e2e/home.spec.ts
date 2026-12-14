@@ -24,7 +24,7 @@ test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Gipfelfenster" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Hinweis" })).toContainText(
-    "Gipfelfenster macht nur Vorschläge, keine Sicherheitsbeurteilung.",
+    "Die Bewertungen sind Hinweise, um Touren einzugrenzen, keine Aussage darüber, ob eine Tour sicher ist.",
   );
 });
 
@@ -104,9 +104,9 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
   await expect(journeys).toContainText("Kürzeste Hinfahrt");
-  await expect(journeys).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h)");
+  await expect(journeys).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h) · früheste");
   await expect(journeys).toContainText("Kürzeste Rückfahrt");
-  await expect(journeys).toContainText(/Gruebe \d\d:00 → Zürich HB \d\d:30 \(2:30 h\)/);
+  await expect(journeys).toContainText(/Gruebe \d\d:00 → Zürich HB \d\d:30 \(2:30 h\) · späteste/);
   if (!isMobile) {
     await page.keyboard.press("Escape");
     await expect(journeys).toBeHidden();
@@ -115,7 +115,7 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
 
 test("limits the travel time there and back", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("slider", { name: "Reisezeit bis" }).fill("6");
+  await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
   await expect(page).toHaveURL(/travelMax=6/);
   await count(page, 3);
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Uf der Flue"));
@@ -126,6 +126,8 @@ test("says when there are no connections for a day yet", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Verbindungen" })).toBeVisible();
   // Nor a forecast: the rating filters don't apply, so all tours show.
   await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Wetterprognose" })).toBeVisible();
+  // The rating columns stay, each cell saying why it is empty.
+  await expect(page.getByRole("img", { name: "Keine Angabe", includeHidden: true }).first()).toBeAttached();
   await count(page, 4);
   await expect(page.getByRole("option", { name: "Reisezeit" })).toHaveCount(0);
 });
@@ -146,10 +148,10 @@ test("rates weather and conditions, and shows only good days by default", async 
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Rügge Tälti"));
 
   await advanced(page);
-  await page.getByRole("group", { name: "Wetter mindestens" }).getByText("beliebig").click();
+  await page.getByRole("group", { name: "Wetter", exact: true }).getByText("beliebig").click();
   await expect(page).toHaveURL(/weather=any/);
   await count(page, 3);
-  await page.getByRole("group", { name: "Verhältnisse mindestens" }).getByText("Mittel").click();
+  await page.getByRole("group", { name: "Verhältnisse", exact: true }).getByText("Mittel").click();
   await expect(page).toHaveURL(/conditions=fair/);
   await count(page, 4);
   await expect(page.getByRole("button", { name: "Wetter: beliebig entfernen" })).toBeVisible();
@@ -176,8 +178,8 @@ test("rates weather and conditions, and shows only good days by default", async 
 
 test("explains the filters in a tooltip on their titles", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Reisezeit bis" }).focus();
-  await expect(page.getByText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.")).toBeVisible();
+  await page.getByRole("button", { name: "Reisezeit", exact: true }).focus();
+  await expect(page.getByText(/Summe der kürzesten Hin- und Rückfahrt mit dem ÖV\./)).toBeVisible();
   // Tab moves into the tooltip, to its link, and keeps it open.
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Mehr dazu" }).filter({ visible: true })).toBeFocused();
@@ -191,16 +193,16 @@ test("collapses the filters with the Filter button", async ({ page }) => {
   const toggle = page.getByRole("button", { name: /^Filter/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await toggle.click();
-  await expect(page.getByRole("slider", { name: "Reisezeit bis" })).toBeHidden();
+  await expect(page.getByRole("slider", { name: "Reisezeit höchstens" })).toBeHidden();
   // The count of active filters stays visible on the button.
   await expect(toggle).toContainText("1");
   await toggle.click();
-  await expect(page.getByRole("slider", { name: "Reisezeit bis" })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Reisezeit höchstens" })).toBeVisible();
 });
 
 test("remembers the filters but not the date", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("slider", { name: "Reisezeit bis" }).fill("6");
+  await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
   await expect(page).toHaveURL(/travelMax=6/);
   await page.getByRole("combobox", { name: "Datum" }).selectOption({ index: 3 });
   await expect(page).toHaveURL(/date=/);

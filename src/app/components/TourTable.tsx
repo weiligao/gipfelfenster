@@ -13,7 +13,7 @@ import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
 import { ConditionsDetails, WeatherDetails } from "./WeatherDetails";
-import { RatingIcon } from "./WeatherIcons";
+import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
@@ -74,7 +74,7 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
-/** A rating in its column: the icon, with what it rests on in a tooltip. */
+/** A rating in its column: the icon, with what it rests on in a tooltip, or why it is missing. */
 function RatingCell({
   id,
   rating,
@@ -87,7 +87,11 @@ function RatingCell({
   messages: Messages;
 }) {
   if (rating === null) {
-    return <Unknown messages={messages} />;
+    return (
+      <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
+        {details}
+      </Tooltip>
+    );
   }
   return (
     <Tooltip id={id} interactive trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
@@ -127,10 +131,18 @@ function Row({
       arrival: clockTime(arrival),
       duration: formatHoursMinutes(arrival - departure),
     });
+  // After each journey: whether there are slower ones arriving earlier or leaving later.
+  const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
   const timetable: [string, string][] = travel
     ? [
-        [text.outbound, journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)],
-        [text.return, journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)],
+        [
+          text.outbound,
+          `${journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)} · ${others(travel.earlierOut, text.earliest, text.earlier)}`,
+        ],
+        [
+          text.return,
+          `${journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)} · ${others(travel.laterBack, text.latest, text.later)}`,
+        ],
       ]
     : [];
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />;
@@ -145,19 +157,31 @@ function Row({
     </dl>
   );
   const weather = tour.weather;
-  const weatherDetails = weather && <WeatherDetails weather={weather} messages={messages} />;
-  const conditionsDetails = weather && <ConditionsDetails weather={weather} messages={messages} />;
-  const ratings: { key: string; label: string; rating: Rating | null; details: ReactNode }[] = withWeather
-    ? [
-        { key: "weather", label: text.weather, rating: weather?.value.weather.rating ?? null, details: weatherDetails },
-        {
-          key: "conditions",
-          label: text.conditions,
-          rating: weather?.value.conditions?.rating ?? null,
-          details: conditionsDetails,
-        },
-      ]
-    : [];
+  // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
+  let missing = text.noForecastDay;
+  if (withWeather) {
+    missing = text.noForecastTour;
+  }
+  let conditionsDetails: ReactNode = missing;
+  if (weather?.value.conditions) {
+    conditionsDetails = <ConditionsDetails weather={weather} messages={messages} />;
+  } else if (weather) {
+    conditionsDetails = text.noSnowDepth;
+  }
+  const ratings: { key: string; label: string; rating: Rating | null; details: ReactNode }[] = [
+    {
+      key: "weather",
+      label: text.weather,
+      rating: weather?.value.weather.rating ?? null,
+      details: weather ? <WeatherDetails weather={weather} messages={messages} /> : missing,
+    },
+    {
+      key: "conditions",
+      label: text.conditions,
+      rating: weather?.value.conditions?.rating ?? null,
+      details: conditionsDetails,
+    },
+  ];
   return (
     <ExpandableRow
       id={String(tour.id)}
@@ -225,10 +249,10 @@ function Row({
               <dd className="text-rock-800 tabular-nums">{value}</dd>
             </div>
           ))}
-          {ratings.map(({ key, label, rating, details }) => (
+          {ratings.map(({ key, label, details }) => (
             <div key={key} className="col-span-2">
               <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800">{rating === null ? <Unknown messages={messages} /> : details}</dd>
+              <dd className="text-rock-800">{details}</dd>
             </div>
           ))}
         </dl>
@@ -314,7 +338,8 @@ export function TourTable({
                   {columns.travel}
                 </SortHeader>
               )}
-              {withWeather && (
+              {/* Without a forecast for the day the columns stay, unsorted, and say why they are empty. */}
+              {withWeather ? (
                 <>
                   <SortHeader column="weather" className={th} {...sorting}>
                     {columns.weather}
@@ -322,6 +347,15 @@ export function TourTable({
                   <SortHeader column="conditions" className={th} {...sorting}>
                     {columns.conditions}
                   </SortHeader>
+                </>
+              ) : (
+                <>
+                  <th scope="col" className={th}>
+                    {columns.weather}
+                  </th>
+                  <th scope="col" className={th}>
+                    {columns.conditions}
+                  </th>
                 </>
               )}
               <td />

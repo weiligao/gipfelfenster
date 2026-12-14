@@ -42,6 +42,10 @@ export interface TourTravel {
   out: Journey;
   /** The shortest way back, from the end stop to the origin. */
   back: Journey;
+  /** Connections there that arrive earlier than `out` (slower ones). */
+  earlierOut: number;
+  /** Connections back within the window that leave later than `back` (slower ones). */
+  laterBack: number;
 }
 
 const length = (journey: Journey) => journey.arrival - journey.departure;
@@ -91,14 +95,10 @@ function pairTravel(
   const leaveBy = sunsetMinutes(travel.date, endPoint.position) + leaveByAfterSunset;
   const out = travel.out.get(startStop.id) ?? [];
   const back = travel.back.get(endStop.id) ?? [];
-  const there = shortest(
-    out.filter((journey) => journey.arrival <= arriveBy),
-    "earliest",
-  );
-  const home = shortest(
-    back.filter((journey) => journey.departure >= leaveFrom && journey.departure <= leaveBy),
-    "latest",
-  );
+  const outs = out.filter((journey) => journey.arrival <= arriveBy);
+  const backs = back.filter((journey) => journey.departure >= leaveFrom && journey.departure <= leaveBy);
+  const there = shortest(outs, "earliest");
+  const home = shortest(backs, "latest");
   if (there === null || home === null) {
     return null;
   }
@@ -108,6 +108,8 @@ function pairTravel(
     minutes: length(there) + length(home),
     out: there,
     back: home,
+    earlierOut: outs.filter((journey) => journey.arrival < there.arrival).length,
+    laterBack: backs.filter((journey) => journey.departure > home.departure).length,
   };
 }
 
