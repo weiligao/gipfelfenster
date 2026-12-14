@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filterTours } from "@/lib/catalogue/tour-filter";
 import { parseTourSearch } from "@/lib/tour-search";
+import { decodeTravelRow } from "@/lib/travel/rows";
 import type { Db } from "@/server/db/query";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import * as schema from "@/server/db/schema";
@@ -50,6 +51,18 @@ describe("loadTours", () => {
     expect(gruebe?.ascentShare).toBeGreaterThan(0.6);
     expect(gruebe?.ascentShare).toBeLessThan(0.8);
     expect(gruebe?.stopsAsOf).toBe(NOW.toISOString());
+  });
+
+  it("loads the tours in parts that together are all of them", async () => {
+    const all = await loadTours(db, "skitouring");
+    const parts = await Promise.all([0, 1, 2].map((index) => loadTours(db, "skitouring", { index, count: 3 })));
+    expect(
+      parts
+        .flat()
+        .map((tour) => tour.id)
+        .sort(),
+    ).toEqual(all.map((tour) => tour.id).sort());
+    expect(parts.filter((part) => part.length > 0).length).toBeGreaterThan(1);
   });
 
   it("names the catalogue import, the key its cache is kept under", async () => {
@@ -135,7 +148,8 @@ describe("filterTours with the sample travel times", () => {
     if (!entries) {
       throw new Error("no sample travel times");
     }
-    const travel = { out: new Map(entries.out), back: new Map(entries.back) };
+    const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
+    const travel = { out: decode(entries.out), back: decode(entries.back) };
     return filterTours(await loadTours(db, parsed.activity), parsed, travel);
   };
 

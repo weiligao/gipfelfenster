@@ -8,7 +8,7 @@ import { queryRows, type Db } from "@/server/db/query";
 /**
  * Every day tour of an activity, with its access points and their stops, for
  * `filterTours` (`src/lib/catalogue/tour-filter.ts`). The page caches the result per
- * catalogue import (`src/server/cached.ts`), so searching costs no database read.
+ * catalogue import (`src/server/search.ts`), so searching costs no database read.
  */
 
 interface Row {
@@ -69,7 +69,17 @@ function toTour(row: Row): CatalogueTour {
   };
 }
 
-export async function loadTours(db: Db, activity: TourActivity): Promise<CatalogueTour[]> {
+/** A share of the tours: those whose id leaves `index` when divided by `count`. */
+export interface Part {
+  index: number;
+  count: number;
+}
+
+export async function loadTours(
+  db: Db,
+  activity: TourActivity,
+  part: Part = { index: 0, count: 1 },
+): Promise<CatalogueTour[]> {
   const rows = await queryRows<Row>(
     db,
     sql`
@@ -92,7 +102,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Catalog
       ) AS stops_as_of
     FROM legs l
     JOIN source_records r ON r.source = l.source AND r.kind = 'route' AND r.external_id = l.external_id
-    WHERE l.activity = ${activity}
+    WHERE l.activity = ${activity} AND l.id % ${part.count} = ${part.index}
     ORDER BY l.id`,
   );
   return rows.map(toTour);

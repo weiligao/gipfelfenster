@@ -4,6 +4,7 @@ import type { TourActivity } from "@/lib/catalogue/camptocamp";
 import { filterTours } from "@/lib/catalogue/tour-filter";
 import type { TourResults } from "@/lib/catalogue/tour-summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
+import { decodeTravelRow } from "@/lib/travel/rows";
 import type { LinkStop } from "@/lib/travel/sbb-link";
 import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
 import { appDb } from "@/server/db/client";
@@ -22,8 +23,21 @@ const versions = unstable_cache(
   { revalidate: 300 },
 );
 
-/** The version is part of the cache key: a new import is read fresh. */
-const tours = unstable_cache(async (activity: TourActivity, _version: string | null) => loadTours(appDb(), activity));
+/**
+ * Next's data cache keeps at most 2 MB per entry and skips larger ones, which would mean
+ * a database read per request. The ski catalogue is about 1.9 MB as JSON (3,800 tours,
+ * about 500 bytes each), so it is cached in parts. The version is part of the cache key:
+ * a new import is read fresh.
+ */
+const CATALOGUE_PARTS = 4;
+const tourPart = unstable_cache(async (activity: TourActivity, index: number, _version: string | null) =>
+  loadTours(appDb(), activity, { index, count: CATALOGUE_PARTS }),
+);
+
+async function tours(activity: TourActivity, version: string | null) {
+  const parts = Array.from({ length: CATALOGUE_PARTS }, (_, index) => tourPart(activity, index, version));
+  return (await Promise.all(parts)).flat();
+}
 
 const travelDay = unstable_cache(async (version: number, origin: string, date: string) =>
   loadTravelDay(appDb(), version, origin, date),
@@ -48,7 +62,8 @@ export async function searchDay(search: TourSearch, origin: LinkStop, today: str
     tours(search.activity, current.catalogue),
     covered ? travelDay(meta.version, origin.id, date) : null,
   ]);
-  const travel = entries && { out: new Map(entries.out), back: new Map(entries.back) };
+  const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
+  const travel = entries && { out: decode(entries.out), back: decode(entries.back) };
   return {
     results: filterTours(catalogue, search, travel),
     date,

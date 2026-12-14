@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogueTour } from "@/lib/catalogue/tour-filter";
 import { parseTourSearch } from "@/lib/tour-search";
+import { encodeTravelRow } from "@/lib/travel/rows";
 import { catalogueVersion, loadTours } from "@/server/catalogue/tours";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import { searchDay } from "./search";
@@ -34,13 +35,13 @@ const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2
 
 beforeEach(() => {
   vi.mocked(catalogueVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
-  vi.mocked(loadTours).mockResolvedValue([TOUR]);
+  // The catalogue comes in parts; the tour is in one of them.
+  vi.mocked(loadTours).mockImplementation(async (_db, _activity, part) => (part?.index === 0 ? [TOUR] : []));
   vi.mocked(travelMeta).mockResolvedValue(META);
   vi.mocked(loadTravelDay).mockReset();
-  vi.mocked(loadTravelDay).mockResolvedValue({
-    out: [["8501001", [{ departure: 390, arrival: 540 }]]],
-    back: [["8501001", [{ departure: 1020, arrival: 1170 }]]],
-  });
+  const encode = (departure: number, arrival: number) =>
+    Buffer.from(encodeTravelRow(new Map([["8501001", [{ departure, arrival }]]]))).toString("base64");
+  vi.mocked(loadTravelDay).mockResolvedValue({ out: encode(390, 540), back: encode(1020, 1170) });
 });
 
 describe("searchDay", () => {
@@ -51,6 +52,7 @@ describe("searchDay", () => {
     expect(day.travelDates).toEqual({ firstDate: "2026-12-14", lastDate: "2026-12-27" });
     expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
     expect(day.results.tours[0]?.day?.home?.journey.arrival).toBe(1170);
+    expect(day.results.total).toBe(1);
   });
 
   it("lists the tours without travel for a date the nightly run doesn't cover", async () => {

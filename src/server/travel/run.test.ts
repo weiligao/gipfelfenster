@@ -202,8 +202,9 @@ describe("runTravelTimes", () => {
   it("reads one date's journeys of the live version back", async () => {
     const meta = await travelMeta(db);
     const day = await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-01-16");
-    expect(new Map(day?.out).get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
-    expect(new Map(day?.back).get("8501002")).toEqual([{ departure: 840, arrival: 1023 }]);
+    const decode = (base64 = "") => decodeTravelRow(Buffer.from(base64, "base64"));
+    expect(decode(day?.out).get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
+    expect(decode(day?.back).get("8501002")).toEqual([{ departure: 840, arrival: 1023 }]);
     expect(await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-02-01")).toBeNull();
     expect(await loadTravelDay(db, 999, "8503000", "2027-01-16")).toBeNull();
   });
