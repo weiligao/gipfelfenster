@@ -47,10 +47,20 @@ export interface TourTravel {
 
 const length = (journey: Journey) => journey.arrival - journey.departure;
 
-function shortest(journeys: readonly Journey[]): Journey | null {
+/**
+ * The shortest journey. Among equally short ones, the earliest departure there and the
+ * latest back, so the day keeps the most time between the two.
+ */
+function shortest(journeys: readonly Journey[], tie: "earliest" | "latest"): Journey | null {
+  const better = (a: Journey, b: Journey) => {
+    if (length(a) !== length(b)) {
+      return length(a) < length(b);
+    }
+    return tie === "earliest" ? a.departure < b.departure : a.departure > b.departure;
+  };
   let best: Journey | null = null;
   for (const journey of journeys) {
-    if (best === null || length(journey) < length(best)) {
+    if (best === null || better(journey, best)) {
       best = journey;
     }
   }
@@ -72,8 +82,14 @@ function stopPairs(tour: TourAccess): [TravelStop, TravelStop][] {
 function pairTravel(startStop: TravelStop, endStop: TravelStop, travel: TravelDay): TourTravel | null {
   const out = travel.out.get(startStop.id) ?? [];
   const back = travel.back.get(endStop.id) ?? [];
-  const there = shortest(out.filter((journey) => journey.arrival <= ARRIVE_BY));
-  const home = shortest(back.filter((journey) => journey.departure >= LEAVE_FROM));
+  const there = shortest(
+    out.filter((journey) => journey.arrival <= ARRIVE_BY),
+    "earliest",
+  );
+  const home = shortest(
+    back.filter((journey) => journey.departure >= LEAVE_FROM),
+    "latest",
+  );
   if (there === null || home === null) {
     return null;
   }

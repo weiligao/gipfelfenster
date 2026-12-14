@@ -8,7 +8,6 @@ import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { clockTime } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
-import { InfoButton } from "./InfoButton";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 
 /**
@@ -228,12 +227,7 @@ export function TourTable({
               ))}
               {withTravel && (
                 <th scope="col" className={`${th} text-right`}>
-                  <span className="inline-flex items-center gap-1.5">
-                    {columns.travel}
-                    <InfoButton id="travel-column-note" label={messages.filters.travelInfo}>
-                      {fill(messages.filters.travelNote, { origin })}
-                    </InfoButton>
-                  </span>
+                  {columns.travel}
                 </th>
               )}
               <td />

@@ -59,7 +59,7 @@ Today there is no `/api/search` yet: the search lives in the URL (`src/lib/tour-
 - **Filters:** everything that narrows the list is a filter, in one form (`src/app/components/Filters.tsx`), laid out like UtoTouren's: a "Filter" button with the count of active filters collapses the panel. At most four are always visible, the ones most people change per search: date, activity, travel time there and back, grade. Everything else sits behind "Erweiterte Filter", in the same rows (route type, ascent, show tours with missing values). A new filter goes there unless it is used more than one of the four. Tours with a missing value the search filters on are hidden by default. The sort order (travel time, name, ascent) is its own control above the table. Values different from the default show as chips that remove them; defaults stay out of the URL, and parameters the app no longer has are ignored.
 - **Remembered filters:** every filter except the day is kept in the browser's `localStorage` (`src/app/components/useRememberedFilters.ts`) and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
 - **Table:** like UtoTouren's: route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time. No stops and no durations. Later conditions get one column each only if they fit; otherwise they go into the details. On phones each row shows only the title, and the chevron opens the other values; with travel times it also opens the two journeys the travel time adds up (departure and arrival only: the nightly rows don't keep the changes in between), the first arrival at the start and the last journey back. Without travel times for the chosen day, the list shows without them and says why. "Mehr anzeigen" adds 20 at a time, with no cap.
-- **No JavaScript:** the filters are a plain GET form with an apply button, and "Mehr anzeigen" is a link to the next page.
+- **JavaScript:** the controls use it, as in UtoTouren (the Filter and Erweiterte Filter toggles, the switch for missing values, appending rows). The first page of results still renders on the server, so the list shows before the scripts load.
 
 ## Background jobs
 
@@ -194,7 +194,7 @@ One scan covers one origin and every trailhead at once, for every departure time
 `src/lib/travel/tour-day.ts`, from the stored journeys of the chosen day:
 
 - **There:** the shortest journey to the start stop among those arriving by 12:00. **Back:** the shortest journey from the end stop among those leaving from 12:00 that get home that night. The travel time is the two added up; the travel-time filter and the default sort use it.
-- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. The two bounds only decide which connections count, not when to go.
+- **Shortest, not earliest or latest:** the earliest arrival can mean a night train or an hour's wait; the shortest journey skips those. Among equally short journeys, the earliest there and the latest back, so the day keeps the most time between them. The two bounds only decide which connections count, not when to go.
 - **A tour fits the day** when both exist. The details also show those two journeys, the first arrival at the start and the last journey back that still gets home, so the user can judge whether the tour fits between them.
 
 ## No durations

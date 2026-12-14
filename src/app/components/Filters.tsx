@@ -179,6 +179,11 @@ export function Filters({
   const apply = useApplySearch();
   const [state, setState] = useState(() => fromSearch(search, tomorrow));
   const [open, setOpen] = useState(true);
+  // Erweiterte Filter start open when something in them is set.
+  const [advancedOpen, setAdvancedOpen] = useState(
+    () =>
+      search.routeTypes.length > 0 || search.ascentM.min !== null || search.ascentM.max !== null || !search.hideUnknown,
+  );
   const current = tourSearchQuery({ ...search, page: 1 });
   const target = tourSearchQuery(toSearch(state, tomorrow));
 
@@ -404,11 +409,14 @@ export function Filters({
             </div>
           ))}
 
-          <details
-            open={advanced.length > 0 ? true : undefined}
-            className="group/advanced border-t border-rock-100 pt-4"
-          >
-            <summary className="inline-flex min-h-6 cursor-pointer list-none items-center gap-2 text-sm font-medium text-rock-700 hover:text-rock-900 [&::-webkit-details-marker]:hidden">
+          <div className="border-t border-rock-100 pt-4">
+            <button
+              type="button"
+              aria-expanded={advancedOpen}
+              aria-controls="advanced-filters"
+              onClick={() => setAdvancedOpen((value) => !value)}
+              className="inline-flex min-h-6 cursor-pointer items-center gap-2 text-sm font-medium text-rock-700 hover:text-rock-900"
+            >
               {text.advanced}
               {advanced.length > 0 && (
                 <>
@@ -421,10 +429,29 @@ export function Filters({
                   <span className="sr-only">({fill(text.advancedCount, { count: advanced.length })})</span>
                 </>
               )}
-              <Chevron className="group-open/advanced:rotate-180" />
-            </summary>
+              <Chevron className={advancedOpen ? "rotate-180" : ""} />
+            </button>
 
-            <div className="mt-4 flex flex-col gap-4">
+            <div id="advanced-filters" hidden={!advancedOpen} className="mt-4 flex flex-col gap-4">
+              {/* An on/off switch named by its visible text (WCAG 2.5.3), as in UtoTouren. */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!state.hideUnknown}
+                onClick={() => update({ hideUnknown: !state.hideUnknown })}
+                className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full text-sm text-rock-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-glacier-500 focus-visible:ring-offset-2"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${state.hideUnknown ? "bg-rock-300" : "bg-accent"}`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${state.hideUnknown ? "translate-x-0.5" : "translate-x-5"}`}
+                  />
+                </span>
+                <span>{text.showUnknown}</span>
+              </button>
+
               <FilterRow id="filter-type" label={text.routeType}>
                 {ROUTE_TYPES.map((type) => (
                   <label key={type} className={chip}>
@@ -462,20 +489,8 @@ export function Filters({
                   summary={rangeSummary(state.ascentM, ASCENT_BOUNDS, metres, text)}
                 />
               </FilterRow>
-
-              <label className="flex min-h-6 items-center gap-2 text-sm text-rock-700 sm:pl-[146px]">
-                <input
-                  type="checkbox"
-                  name="unknown"
-                  value="show"
-                  checked={!state.hideUnknown}
-                  onChange={(event) => update({ hideUnknown: !event.target.checked })}
-                  className="size-4 accent-accent"
-                />
-                {text.showUnknown}
-              </label>
             </div>
-          </details>
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-rock-100 pt-4">
             {advanced.map((filter) => (

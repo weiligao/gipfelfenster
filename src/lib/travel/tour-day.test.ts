@@ -47,6 +47,18 @@ describe("tourTravel", () => {
     });
   });
 
+  it("takes the earliest of equally short ways there and the latest of equally short ways back", () => {
+    const same = (hours: number[]) => hours.map((hour) => ({ departure: h(hour), arrival: h(hour, 30) }));
+    const result = tourTravel(
+      { routeType: "round-trip", accessPoints: [{ stops: [B] }] },
+      { out: new Map([[B.id, same([7, 6, 9])]]), back: new Map([[B.id, same([16, 19, 14])]]) },
+    );
+    expect(result).toMatchObject({
+      out: { departure: h(6), arrival: h(6, 30) },
+      back: { departure: h(19), arrival: h(19, 30) },
+    });
+  });
+
   it("ignores a fast connection that arrives after noon or leaves before noon", () => {
     const late = new Map([[B.id, [{ departure: h(11), arrival: h(12, 30) }]]]);
     expect(

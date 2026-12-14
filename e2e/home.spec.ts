@@ -65,11 +65,12 @@ test("opens a tour's details with the journeys behind the travel time", async ({
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  // Every sample journey to Gruebe takes 2:30 h: the earliest of the shortest counts.
+  // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
+  // latest back count.
   await expect(details).toContainText("Kürzeste Hinfahrt");
   await expect(details).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h)");
   await expect(details).toContainText("Kürzeste Rückfahrt");
-  await expect(details).toContainText("Gruebe 12:00 → Zürich HB 14:30 (2:30 h)");
+  await expect(details).toContainText("Gruebe 23:00 → Zürich HB 01:30 (2:30 h)");
   await expect(details).toContainText("Erste Ankunft am Start");
   await expect(details).toContainText("08:00");
   await expect(details).toContainText("Letzte Rückfahrt");
@@ -154,7 +155,10 @@ test("hides tours with missing values unless asked", async ({ page }) => {
   await page.goto("/?skiGrade=L&skiGrade=WS&skiGrade=ZS&skiGrade=S&skiGrade=SS&skiGrade=AS&skiGrade=EX");
   await count(page, 3);
   await advanced(page);
-  await page.getByText("Touren ohne Angabe anzeigen").click();
+  const unknown = page.getByRole("switch", { name: "Touren ohne Angabe anzeigen" });
+  await expect(unknown).toHaveAttribute("aria-checked", "false");
+  await unknown.click();
+  await expect(unknown).toHaveAttribute("aria-checked", "true");
   await expect(page).toHaveURL(/unknown=show/);
   await count(page, 4);
 });
