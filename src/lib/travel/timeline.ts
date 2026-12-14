@@ -67,8 +67,8 @@ export function travelMinutes(day: Day): number | null {
 }
 
 /** Of several possible days (traverses: both directions), the one home earliest. */
-export function bestDay(days: readonly (Day | null)[]): Day | null {
-  let best: Day | null = null;
+export function bestDay<T extends Day>(days: readonly (T | null)[]): T | null {
+  let best: T | null = null;
   for (const day of days) {
     if (day === null) {
       continue;

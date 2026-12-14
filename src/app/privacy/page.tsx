@@ -49,8 +49,14 @@ export default function PrivacyPage() {
           <li>Cookies zur Verfolgung oder Identifizierung</li>
         </ul>
         <p>
-          Die Filter (Aktivität, Schwierigkeit, Dauer, Aufstieg, Puffer) werden als Teil der Seitenadresse übertragen,
-          damit die passenden Touren angezeigt werden können. Gipfelfenster speichert sie nicht.
+          Die Filter (Tag, Aktivität, Reisezeit, Schwierigkeit, Aufstieg, Dauer, Puffer, Abfahrts- und Ankunftszeit)
+          werden als Teil der Seitenadresse übertragen, damit die passenden Touren angezeigt werden können.
+          Gipfelfenster speichert sie nicht.
+        </p>
+        <p>
+          Damit Ihre Filter beim nächsten Besuch wieder gelten, speichert Ihr Browser sie lokal (localStorage, Eintrag
+          «filters»), ohne den Tag. Der Eintrag wird nie an uns oder Dritte übertragen und wird gelöscht, sobald Sie die
+          Website-Daten in Ihrem Browser löschen.
         </p>
         <p>
           Wählen Sie in der Fusszeile unter «Darstellung» die Einstellung «Hell» oder «Dunkel», speichert Ihr Browser

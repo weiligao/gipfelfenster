@@ -39,7 +39,9 @@ export async function travelMeta(db: Db): Promise<TravelMeta | null> {
 
 /**
  * Stores a night's rows under a new version and switches to it in one transaction, then
- * removes older versions: readers see either the old night or the new one, never a mix.
+ * removes the versions before the previous one: readers see either the old night or the new
+ * one, never a mix. The previous night stays until the next run, because the page caches
+ * the live version number for 5 minutes (`src/server/search.ts`) and keeps reading it.
  */
 export async function saveTravelRows(
   db: Db,
@@ -54,7 +56,33 @@ export async function saveTravelRows(
     }
     const value: TravelMeta = { version, computedAt: now.toISOString(), ...covered };
     await setMeta(tx, "travel", value, now);
-    await tx.delete(travelRows).where(sql`${travelRows.version} <> ${version}`);
+    await tx.delete(travelRows).where(sql`${travelRows.version} < ${version - 1}`);
     return version;
   });
+}
+
+/**
+ * The stored rows of `origin` on `date` (YYYY-MM-DD) in `version`, base64-encoded so they
+ * can be cached as JSON at their binary size (decode with `decodeTravelRow`); null when
+ * that version has no rows for the date.
+ */
+export async function loadTravelDay(
+  db: Db,
+  version: number,
+  origin: string,
+  date: string,
+): Promise<{ out: string; back: string } | null> {
+  const rows = await db
+    .select({ direction: travelRows.direction, data: travelRows.data })
+    .from(travelRows)
+    .where(
+      sql`${travelRows.version} = ${version} AND ${travelRows.origin} = ${origin} AND ${travelRows.serviceDate} = ${date}`,
+    );
+  const encoded = (direction: "out" | "back") => {
+    const row = rows.find((candidate) => candidate.direction === direction);
+    return row ? Buffer.from(row.data).toString("base64") : null;
+  };
+  const out = encoded("out");
+  const back = encoded("back");
+  return out && back ? { out, back } : null;
 }

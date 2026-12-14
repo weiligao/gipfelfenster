@@ -8,7 +8,11 @@ import route1968037 from "@/lib/catalogue/fixtures/route-1968037.json";
 import route48889 from "@/lib/catalogue/fixtures/route-48889.json";
 import type { Stop } from "@/lib/catalogue/gtfs-stops";
 import { trimRoute } from "@/lib/catalogue/trim";
+import { nextDay } from "@/lib/tour-search";
+import type { Journey } from "@/lib/travel/profile";
+import { encodeTravelRow } from "@/lib/travel/rows";
 import type { Db } from "@/server/db/query";
+import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { replaceStops, saveRoute, setMeta, writeDayTours } from "./store";
 
 /**
@@ -28,9 +32,48 @@ const STOPS: Stop[] = [
   { id: "8501008", name: "Semsales", lon: 6.9269, lat: 46.574 }, // 1489451 other end
 ];
 
+/** Minutes by public transport from Zürich HB to each stop (made up); Lauenen is far. */
+const TRAVEL_MINUTES: Record<string, number> = {
+  "8501001": 150,
+  "8501002": 150,
+  "8501003": 120,
+  "8501004": 250,
+  "8501006": 110,
+  "8501007": 160,
+  "8501008": 150,
+};
+
+/** Hourly connections: there from 05:30 to 11:30, back from 12:00 to 23:00. */
+function journeys(first: number, last: number, minutes: number): Journey[] {
+  const list: Journey[] = [];
+  for (let departure = first; departure <= last; departure += 60) {
+    list.push({ departure, arrival: departure + minutes });
+  }
+  return list;
+}
+
+/** Travel rows from Zürich HB for 14 days from `today`, as the nightly job writes them. */
+function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: string } {
+  const out = new Map(
+    Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(5 * 60 + 30, 11 * 60 + 30, m)]),
+  );
+  const back = new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(12 * 60, 23 * 60, m)]));
+  const rows: TravelRowRecord[] = [];
+  let date = today;
+  for (let i = 0; i < 14; i += 1, date = nextDay(date)) {
+    rows.push({ origin: "8503000", serviceDate: date, direction: "out", data: encodeTravelRow(out) });
+    rows.push({ origin: "8503000", serviceDate: date, direction: "back", data: encodeTravelRow(back) });
+  }
+  return { rows, lastDate: rows.at(-1)?.serviceDate ?? today };
+}
+
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
-export async function seedSample(db: Db, now: Date): Promise<void> {
+/**
+ * Loads the sample catalogue as of `now`, and travel times for 14 days from `today`
+ * (YYYY-MM-DD): the browser tests search the real tomorrow.
+ */
+export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
   await replaceStops(db, STOPS, now);
   for (const raw of ROUTES) {
     // The fixtures were saved without a version.
@@ -40,4 +83,6 @@ export async function seedSample(db: Db, now: Date): Promise<void> {
   const mappings = ROUTES.map((raw) => mapRoute(raw, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "catalogue", { importedAt: now.toISOString(), coverage }, now);
+  const travel = sampleTravel(today);
+  await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
 }

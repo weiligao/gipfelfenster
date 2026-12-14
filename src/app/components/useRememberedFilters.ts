@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+/** The `localStorage` key; the privacy page names it. */
+const FILTERS_KEY = "filters";
+
+/** The query without the day and the page: those aren't remembered. */
+function remembered(query: string): string {
+  const params = new URLSearchParams(query);
+  params.delete("date");
+  params.delete("page");
+  return params.toString();
+}
+
+function read(): string | null {
+  try {
+    return localStorage.getItem(FILTERS_KEY);
+  } catch {
+    // Storage blocked by the browser: nothing remembered.
+    return null;
+  }
+}
+
+function write(value: string): void {
+  try {
+    localStorage.setItem(FILTERS_KEY, value);
+  } catch {
+    // Storage blocked or full: the filters just aren't remembered.
+  }
+}
+
+/**
+ * Remembers the filters in the browser (never on the server). On a visit whose URL sets
+ * no filter (at most a day), `restore` gets the remembered ones; after that, every change
+ * of `query` is stored. The URL stays the search: links keep working as sent.
+ */
+export function useRememberedFilters(query: string, restore: (query: string) => void): void {
+  // What is being restored: don't overwrite it with the defaults rendered meanwhile.
+  const pending = useRef<string | null>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) {
+      return;
+    }
+    started.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const stored = read();
+    if (stored && [...params.keys()].every((key) => key === "date")) {
+      const merged = new URLSearchParams(stored);
+      const date = params.get("date");
+      if (date) {
+        merged.set("date", date);
+      }
+      pending.current = stored;
+      restore(`?${merged.toString()}`);
+    }
+  }, [restore]);
+
+  useEffect(() => {
+    const current = remembered(query);
+    if (pending.current !== null) {
+      if (current !== pending.current) {
+        return;
+      }
+      pending.current = null;
+    }
+    write(current);
+  }, [query]);
+}

@@ -12,9 +12,16 @@ Facts checked on 12 December 2026. Check terms, limits and endpoints again befor
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | 2 |
 | Weather at elevation | Open-Meteo (MeteoSwiss ICON-CH1/CH2, ECMWF) | Free for non-commercial use, about 10,000 locations/day | Credit MeteoSwiss / Open-Meteo | 3 |
 | Avalanche bulletin | SLF CAAML API | Open | Credit SLF | 4 |
+| Elevation, slope, aspect | swisstopo swissALTI3D | Free OGD | Credit swisstopo | 3, 4 |
+| Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | 4 |
 | Measured snow | SLF IMIS and manual stations (measurement API), MeteoSwiss SwissMetNet | SLF live data: registration | Credit SLF / MeteoSwiss | 5 |
 | Conditions | Camptocamp outings | Free | CC BY-NC-ND 3.0: show and link only | 5 |
-| Base map, overlays | swisstopo (geo.admin.ch) | Free OGD | Credit swisstopo | 6 |
+| Snow cover (optional) | Copernicus Sentinel-2 | Free | Credit Copernicus | 5 |
+| Disruptions | opentransportdata.swiss SIRI-SX | API key | Credit opentransportdata.swiss | 6 |
+| Hiking routes | Camptocamp; swisstopo swissTLM3D hiking network; OSM | Free | CC BY-SA 3.0; credit swisstopo; ODbL | 7 |
+| Base map, overlays | swisstopo (geo.admin.ch) WMTS, slope > 30° | Free OGD | Credit swisstopo | 8 |
+| Roads, parking | OSM (self-hosted routing or openrouteservice) | Free | ODbL | Later: car travel |
+| Wildlife rest zones | BAFU Wildruhezonen und Wildschutzgebiete (geo.admin) | Free OGD | Credit BAFU | Later |
 
 ## Camptocamp
 
@@ -60,11 +67,14 @@ Temperature can be corrected to a given elevation; summit wind is taken from the
 
 ## Map (swisstopo)
 
-Base maps and layers from geo.admin.ch as free open government data, with the credit "© swisstopo". Overlays used: slopes over 30°, wildlife rest areas, hiking trail network. Links: map.geo.admin.ch with `center` and `z`.
+Base maps and layers from geo.admin.ch as free open government data, with the credit "© swisstopo". Overlays used: slopes over 30°, wildlife rest areas (BAFU), hiking trail network. swissALTI3D (the 2 m elevation model) gives the elevation of weather points and the slope and aspect along a route line. Links: map.geo.admin.ch with `center` and `z`.
+
+## OpenStreetMap
+
+ODbL: credit "© OpenStreetMap contributors". Share-alike applies to a published derived database, not to a page that shows results. Used for hiking routes (increment 7, merged with Camptocamp and swissTLM3D at leg level), via ferratas (`via_ferrata`), and later roads and parking for car travel. Not used to fill missing winter route lines: ski routes don't follow summer trails.
 
 ## Later
 
-- OSM hiking route relations and via ferratas (ODbL), swisstopo/SAC ski and snowshoe route layers.
 - SchweizMobil routes (check the licence).
 - hikr, Gipfelbuch: only with permission.
-- Hut availability (hut-reservation.org) and the SAC Tourenportal: no public API; only through SAC.
+- SAC ski and snowshoe route layer, hut availability (hut-reservation.org) and the SAC Tourenportal: no public API; only through SAC, last on the roadmap.

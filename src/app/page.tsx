@@ -1,11 +1,13 @@
-import { getMessages } from "@/lib/i18n";
-import { parseTourSearch } from "@/lib/tour-search";
-import { searchTours } from "@/server/catalogue/tours";
-import { appDb } from "@/server/db/client";
+import { formatDay } from "@/lib/format";
+import { fill, getMessages } from "@/lib/i18n";
+import { dateChoices, parseTourSearch, swissDate } from "@/lib/tour-search";
+import { ORIGINS } from "@/lib/travel/origins";
+import { searchDay } from "@/server/search";
 import { BrandHeader } from "./components/BrandHeader";
 import { Filters } from "./components/Filters";
 import { SearchShell } from "./components/SearchShell";
 import { TourTable } from "./components/TourTable";
+import { WarningIcon } from "./components/WarningIcon";
 
 export default async function HomePage({
   searchParams,
@@ -14,32 +16,21 @@ export default async function HomePage({
 }) {
   const messages = getMessages("de");
   const search = parseTourSearch(await searchParams);
-  const results = await searchTours(appDb(), search);
+  const today = swissDate(new Date());
+  // The public site's origin; user-chosen home stations come later (docs/ROADMAP.md).
+  const origin = ORIGINS[0];
+  const day = await searchDay(search, origin, today);
+  const { results } = day;
   return (
     <>
       <BrandHeader messages={messages} isHome />
       <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
         <aside
-          aria-labelledby="disclaimer-title"
+          aria-label={messages.disclaimer.title}
           className="flex items-start gap-3 rounded-lg border border-rock-200 bg-surface px-4 py-3 text-sm text-rock-700"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-px h-5 w-5 shrink-0">
-            <path
-              d="M12 2.5 1.5 21h21L12 2.5Z"
-              fill="var(--color-sun)"
-              stroke="#8a5a00"
-              strokeWidth="1"
-              strokeLinejoin="round"
-            />
-            <path d="M12 9v5.5" stroke="#18211f" strokeWidth="2.2" strokeLinecap="round" />
-            <circle cx="12" cy="17.6" r="1.3" fill="#18211f" />
-          </svg>
-          <div>
-            <h2 id="disclaimer-title" className="inline font-semibold text-rock-900">
-              {messages.disclaimer.title}
-            </h2>
-            : {messages.disclaimer.text}
-          </div>
+          <WarningIcon className="mt-px h-5 w-5" />
+          <p>{messages.disclaimer.text}</p>
         </aside>
         <section aria-labelledby="results-title" className="rounded-lg border border-rock-200 bg-surface">
           <SearchShell
@@ -48,10 +39,26 @@ export default async function HomePage({
                 search={search}
                 counts={{ shown: results.total, total: results.available }}
                 messages={messages}
+                today={today}
+                dates={dateChoices(today, day.travelDates?.lastDate ?? null, day.date)}
+                origin={origin.name}
+                withTravel={day.withTravel}
               />
             }
           >
-            <TourTable results={results} search={search} messages={messages} />
+            {!day.withTravel && (
+              <p role="status" className="border-b border-rock-200 bg-rock-50 px-4 py-3 text-sm text-rock-700">
+                {fill(messages.results.noTravel, { date: formatDay(day.date, messages.intlLocale) })}
+              </p>
+            )}
+            <TourTable
+              results={results}
+              search={search}
+              messages={messages}
+              origin={origin}
+              date={day.date}
+              withTravel={day.withTravel}
+            />
           </SearchShell>
         </section>
       </main>
