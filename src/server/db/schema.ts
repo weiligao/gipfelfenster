@@ -224,7 +224,6 @@ export const travelRows = pgTable(
   (t) => [primaryKey({ columns: [t.version, t.origin, t.serviceDate, t.direction] })],
 );
 
-/** Small facts about the data, e.g. when the tours were last imported. */
 /**
  * The forecast per weather point and day, under a version like `travel_rows`: one row per
  * date and weather window (`src/lib/activities.ts`), with node id → the day's values in
@@ -244,6 +243,7 @@ export const weatherDays = pgTable(
   (t) => [primaryKey({ columns: [t.version, t.day, t.window] })],
 );
 
+/** Small facts about the data, e.g. when the tours were last imported. */
 export const meta = pgTable("meta", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
