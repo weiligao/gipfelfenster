@@ -26,7 +26,7 @@ In development: ski and snowshoe tours filtered by difficulty, elevation gain an
 ### What you get
 
 - The tours that fit the day, ranked by the margin they leave to your limits; the ones that don't, counted with the reason
-- Travel time there and back per tour, with the first arrival at the start and the last journey home; how long the tour takes is yours to judge
+- Travel time there and back per tour, with the shortest journey there and back; how long the tour takes is yours to judge
 - Weather at elevation over the day, avalanche danger at the route's elevation and aspect, and recent conditions
 - A swisstopo map, with the list as its accessible equivalent
 

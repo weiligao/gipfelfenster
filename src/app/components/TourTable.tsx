@@ -9,12 +9,13 @@ import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { clockTime } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
+import { Tooltip } from "./Tooltip";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
  * phones only the title, with the rest in the details under the chevron. With travel
- * times, the details also hold the two journeys the travel time adds up, the first
- * arrival at the start and the last journey back. "Mehr anzeigen" appends the next
+ * times, the two journeys the travel time adds up show in a tooltip on the travel time
+ * (from sm up) or in the details (phones). "Mehr anzeigen" appends the next
  * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
@@ -90,9 +91,6 @@ function Row({
     [text.descent, metres(tour.descentM, messages)],
     [text.highestPoint, metres(tour.highestPointM, messages)],
   ];
-  if (withTravel) {
-    values.push([text.travel, travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />]);
-  }
   const journey = (from: string, departure: number, to: string, arrival: number) =>
     fill(text.journey, {
       from,
@@ -105,15 +103,23 @@ function Row({
     ? [
         [text.outbound, journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)],
         [text.return, journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)],
-        [text.firstArrival, clockTime(travel.firstArrival)],
-        [text.lastDeparture, clockTime(travel.lastDeparture)],
       ]
     : [];
+  const travelTime = travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />;
+  const journeys = (
+    <dl className="space-y-1">
+      {timetable.map(([label, value]) => (
+        <div key={label}>
+          <dt className="font-medium text-rock-500">{label}</dt>
+          <dd className="whitespace-nowrap text-rock-800 tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <ExpandableRow
       id={String(tour.id)}
-      colSpan={values.length + 3}
-      wideDetails={timetable.length > 0}
+      colSpan={values.length + (withTravel ? 4 : 3)}
       labels={{
         expand: fill(text.expand, { title: tour.title }),
         collapse: fill(text.collapse, { title: tour.title }),
@@ -131,11 +137,22 @@ function Row({
               {value}
             </td>
           ))}
+          {withTravel && (
+            <td className={`${td} ${wide} ${numeric}`}>
+              {travel ? (
+                <Tooltip id={`travel-${tour.id}`} trigger={travelTime}>
+                  {journeys}
+                </Tooltip>
+              ) : (
+                travelTime
+              )}
+            </td>
+          )}
         </>
       }
       details={
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:flex sm:flex-wrap sm:gap-x-8">
-          <div className="sm:hidden">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div>
             <dt className="font-medium text-rock-500">{text.routeType}</dt>
             <dd className="flex items-center gap-1 text-rock-800">
               <RouteTypeIcon type={tour.routeType} />
@@ -143,14 +160,20 @@ function Row({
             </dd>
           </div>
           {values.map(([label, value]) => (
-            <div key={label} className="sm:hidden">
+            <div key={label}>
               <dt className="font-medium text-rock-500">{label}</dt>
               <dd className="text-rock-800 tabular-nums">{value}</dd>
             </div>
           ))}
-          {timetable.map(([label, value], index) => (
-            // The journeys are long: on phones they take the whole row.
-            <div key={label} className={index < 2 ? "col-span-2" : undefined}>
+          {withTravel && (
+            <div>
+              <dt className="font-medium text-rock-500">{text.travel}</dt>
+              <dd className="text-rock-800 tabular-nums">{travelTime}</dd>
+            </div>
+          )}
+          {timetable.map(([label, value]) => (
+            // The journeys are long: they take the whole row.
+            <div key={label} className="col-span-2">
               <dt className="font-medium text-rock-500">{label}</dt>
               <dd className="text-rock-800 tabular-nums">{value}</dd>
             </div>

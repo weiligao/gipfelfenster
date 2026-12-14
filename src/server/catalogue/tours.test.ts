@@ -142,9 +142,13 @@ describe("filterTours with the sample travel times", () => {
   it("gives each tour its travel time there and back, and sorts by it", async () => {
     const results = await withTravel({ activity: "skitouring" });
     const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
-    // Gruebe is 150 minutes away each way; the sample's first train arrives 08:00, the
-    // last one back leaves at 23:00.
-    expect(gruebe?.travel).toMatchObject({ minutes: 300, firstArrival: 8 * 60, lastDeparture: 23 * 60 });
+    // Gruebe is 150 minutes away each way, by every sample train: the earliest there and the
+    // latest back count.
+    expect(gruebe?.travel).toMatchObject({
+      minutes: 300,
+      out: { departure: 5 * 60 + 30 },
+      back: { departure: 23 * 60 },
+    });
     const minutes = results.tours.map((tour) => tour.travel?.minutes);
     expect(minutes).toEqual([...minutes].sort((a = 0, b = 0) => a - b));
   });

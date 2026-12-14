@@ -28,7 +28,7 @@ Done in [v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0).
 
 ### Increment 2: Can I get there and back by train?
 
-Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times from Zürich HB every night, date filter, travel-time limit, the first arrival and the last journey back per tour. Source: the GTFS timetable.
+Done, except the live check (see the [changelog](../CHANGELOG.md)): travel times from Zürich HB every night, date filter, travel-time limit, the shortest journey there and back per tour. Source: the GTFS timetable.
 
 - **Still open:** live check of the top 10 with OJP (opentransportdata.swiss, API key), behind a cached, rate-limited `/api/connection`.
 - **Acceptance still to do:** 10 random (stop, date) pairs against the SBB app within ±5 min; the nightly run without failures for a week.

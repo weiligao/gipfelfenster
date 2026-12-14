@@ -36,7 +36,8 @@ test("lists ski tours with a link to Camptocamp, without durations or stops", as
     "href",
     "https://www.camptocamp.org/routes/48889/de",
   );
-  await expect(row).not.toContainText("Gruebe");
+  // No stop in the visible row; it only appears in the journeys, behind the travel time.
+  expect(await row.innerText()).not.toContain("Gruebe");
   await expect(page.getByText(/Dauer|Puffer|SBB/)).toHaveCount(0);
   if (!isMobile) {
     await expect(row).toContainText("WS+");
@@ -61,23 +62,37 @@ test("sorts by travel time by default, and by name or ascent", async ({ page }) 
   await expect(page).toHaveURL(/sort=ascent/);
 });
 
-test("opens a tour's details with the journeys behind the travel time", async ({ page, isMobile }) => {
+test("shows the journeys behind the travel time", async ({ page, isMobile }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  const row = page.getByRole("row").filter({ hasText: "Rügge Tälti" });
+  let journeys;
+  if (isMobile) {
+    // Phones: the fold-out holds the other values and the journeys.
+    await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
+    journeys = page.locator("[id^=tour-details-]").filter({ visible: true });
+    await expect(journeys).toContainText("WS+");
+    await expect(journeys).toContainText("Rundtour");
+  } else {
+    // Desktop: no fold-out; a tooltip on the travel time, on hover and on focus.
+    await expect(row.getByRole("button", { name: /Details zu/ })).toBeHidden();
+    const travel = row.getByRole("button", { name: "5:00 h" });
+    await travel.hover();
+    journeys = page.getByRole("tooltip").filter({ visible: true });
+    await expect(journeys).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(journeys).toBeHidden();
+    await travel.focus();
+    await expect(journeys).toBeVisible();
+  }
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back count.
-  await expect(details).toContainText("Kürzeste Hinfahrt");
-  await expect(details).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h)");
-  await expect(details).toContainText("Kürzeste Rückfahrt");
-  await expect(details).toContainText("Gruebe 23:00 → Zürich HB 01:30 (2:30 h)");
-  await expect(details).toContainText("Erste Ankunft am Start");
-  await expect(details).toContainText("08:00");
-  await expect(details).toContainText("Letzte Rückfahrt");
-  await expect(details).toContainText("23:00");
-  if (isMobile) {
-    await expect(details).toContainText("WS+");
-    await expect(details).toContainText("Rundtour");
+  await expect(journeys).toContainText("Kürzeste Hinfahrt");
+  await expect(journeys).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h)");
+  await expect(journeys).toContainText("Kürzeste Rückfahrt");
+  await expect(journeys).toContainText("Gruebe 23:00 → Zürich HB 01:30 (2:30 h)");
+  if (!isMobile) {
+    await page.keyboard.press("Escape");
+    await expect(journeys).toBeHidden();
   }
 });
 

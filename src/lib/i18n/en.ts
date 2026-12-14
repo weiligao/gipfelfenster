@@ -93,8 +93,6 @@ export const en: Messages = {
     outbound: "Shortest journey there",
     return: "Shortest journey back",
     journey: "{from} {departure} → {to} {arrival} ({duration})",
-    firstArrival: "First arrival at the start",
-    lastDeparture: "Last journey back",
     expand: "Show details for {title}",
     collapse: "Hide details for {title}",
     onCamptocamp: "on Camptocamp",

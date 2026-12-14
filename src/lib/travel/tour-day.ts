@@ -39,10 +39,6 @@ export interface TourTravel {
   out: Journey;
   /** The shortest way back, from the end stop to the origin. */
   back: Journey;
-  /** The earliest arrival at the start stop that day. */
-  firstArrival: number;
-  /** The latest departure from the end stop that still gets home that night. */
-  lastDeparture: number;
 }
 
 const length = (journey: Journey) => journey.arrival - journey.departure;
@@ -99,8 +95,6 @@ function pairTravel(startStop: TravelStop, endStop: TravelStop, travel: TravelDa
     minutes: length(there) + length(home),
     out: there,
     back: home,
-    firstArrival: Math.min(...out.map((journey) => journey.arrival)),
-    lastDeparture: Math.max(...back.map((journey) => journey.departure)),
   };
 }
 

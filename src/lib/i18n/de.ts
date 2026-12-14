@@ -92,8 +92,6 @@ export const de = {
     outbound: "Kürzeste Hinfahrt",
     return: "Kürzeste Rückfahrt",
     journey: "{from} {departure} → {to} {arrival} ({duration})",
-    firstArrival: "Erste Ankunft am Start",
-    lastDeparture: "Letzte Rückfahrt",
     expand: "Details zu {title} anzeigen",
     collapse: "Details zu {title} ausblenden",
     onCamptocamp: "auf Camptocamp",

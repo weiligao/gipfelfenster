@@ -4,16 +4,14 @@ import { useState, type ReactNode } from "react";
 
 /**
  * A table row that ends in a chevron button showing its details in a row underneath,
- * like UtoTouren's table on phones. The details hold the columns hidden below sm and,
- * with `wideDetails`, more that doesn't fit in a row; without it, the chevron only
- * shows below sm.
+ * like UtoTouren's table on phones: the details hold the columns hidden below sm. From sm
+ * up the row shows everything, so there is no chevron.
  */
 export function ExpandableRow({
   id,
   cells,
   details,
   colSpan,
-  wideDetails,
   labels,
 }: {
   id: string;
@@ -21,8 +19,6 @@ export function ExpandableRow({
   details: ReactNode;
   /** Columns the details row spans. */
   colSpan: number;
-  /** Whether the details hold anything from sm up. */
-  wideDetails: boolean;
   labels: { expand: string; collapse: string };
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -31,7 +27,7 @@ export function ExpandableRow({
     <>
       <tr className="border-b border-rock-100 hover:bg-rock-50">
         {cells}
-        <td className={`w-12 px-1 py-1 text-center align-top ${wideDetails ? "" : "sm:hidden"}`}>
+        <td className="w-12 px-1 py-1 text-center align-top sm:hidden">
           <button
             type="button"
             onClick={() => setExpanded((open) => !open)}
@@ -53,11 +49,7 @@ export function ExpandableRow({
           </button>
         </td>
       </tr>
-      <tr
-        id={detailsId}
-        hidden={!expanded}
-        className={`border-b border-rock-100 bg-rock-50 ${wideDetails ? "" : "sm:hidden"}`}
-      >
+      <tr id={detailsId} hidden={!expanded} className="border-b border-rock-100 bg-rock-50 sm:hidden">
         <td colSpan={colSpan} className="px-4 py-3">
           {details}
         </td>
