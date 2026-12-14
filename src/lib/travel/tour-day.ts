@@ -35,6 +35,10 @@ export interface TourTravel {
   endStop: TravelStop;
   /** Minutes in trains and buses: the shortest way there plus the shortest way back. */
   minutes: number;
+  /** The shortest way there, from the origin to the start stop. */
+  out: Journey;
+  /** The shortest way back, from the end stop to the origin. */
+  back: Journey;
   /** The earliest arrival at the start stop that day. */
   firstArrival: number;
   /** The latest departure from the end stop that still gets home that night. */
@@ -77,6 +81,8 @@ function pairTravel(startStop: TravelStop, endStop: TravelStop, travel: TravelDa
     startStop,
     endStop,
     minutes: length(there) + length(home),
+    out: there,
+    back: home,
     firstArrival: Math.min(...out.map((journey) => journey.arrival)),
     lastDeparture: Math.max(...back.map((journey) => journey.departure)),
   };

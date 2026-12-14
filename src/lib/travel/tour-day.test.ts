@@ -39,6 +39,9 @@ describe("tourTravel", () => {
       startStop: B,
       endStop: B,
       minutes: 120 + 120,
+      // At 06:00, not the 05:00 that waits to arrive at the same time.
+      out: { departure: h(6), arrival: h(8) },
+      back: { departure: h(18), arrival: h(20) },
       firstArrival: h(8),
       lastDeparture: h(18),
     });

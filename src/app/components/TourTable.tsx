@@ -14,7 +14,8 @@ import { RouteTypeIcon } from "./RouteTypeIcon";
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
  * phones only the title, with the rest in the details under the chevron. With travel
- * times, the details also hold two timetable facts. "Mehr anzeigen" appends the next
+ * times, the details also hold the two journeys the travel time adds up, the first
+ * arrival at the start and the last journey back. "Mehr anzeigen" appends the next
  * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
@@ -69,7 +70,17 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
-function Row({ tour, withTravel, messages }: { tour: TourSummary; withTravel: boolean; messages: Messages }) {
+function Row({
+  tour,
+  withTravel,
+  origin,
+  messages,
+}: {
+  tour: TourSummary;
+  withTravel: boolean;
+  origin: string;
+  messages: Messages;
+}) {
   const text = messages.tour;
   const typeName = text.routeTypes[tour.routeType];
   const travel = tour.travel;
@@ -83,8 +94,18 @@ function Row({ tour, withTravel, messages }: { tour: TourSummary; withTravel: bo
   if (withTravel) {
     values.push([text.travel, travel ? formatHoursMinutes(travel.minutes) : <Unknown messages={messages} />]);
   }
+  const journey = (from: string, departure: number, to: string, arrival: number) =>
+    fill(text.journey, {
+      from,
+      departure: clockTime(departure),
+      to,
+      arrival: clockTime(arrival),
+      duration: formatHoursMinutes(arrival - departure),
+    });
   const timetable: [string, string][] = travel
     ? [
+        [text.outbound, journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)],
+        [text.return, journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)],
         [text.firstArrival, clockTime(travel.firstArrival)],
         [text.lastDeparture, clockTime(travel.lastDeparture)],
       ]
@@ -114,7 +135,7 @@ function Row({ tour, withTravel, messages }: { tour: TourSummary; withTravel: bo
         </>
       }
       details={
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:flex sm:gap-x-8">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:flex sm:flex-wrap sm:gap-x-8">
           <div className="sm:hidden">
             <dt className="font-medium text-rock-500">{text.routeType}</dt>
             <dd className="flex items-center gap-1 text-rock-800">
@@ -128,8 +149,9 @@ function Row({ tour, withTravel, messages }: { tour: TourSummary; withTravel: bo
               <dd className="text-rock-800 tabular-nums">{value}</dd>
             </div>
           ))}
-          {timetable.map(([label, value]) => (
-            <div key={label}>
+          {timetable.map(([label, value], index) => (
+            // The journeys are long: on phones they take the whole row.
+            <div key={label} className={index < 2 ? "col-span-2" : undefined}>
               <dt className="font-medium text-rock-500">{label}</dt>
               <dd className="text-rock-800 tabular-nums">{value}</dd>
             </div>
@@ -191,7 +213,7 @@ export function TourTable({
           <thead className="hidden border-b border-rock-200 bg-rock-50 sm:table-header-group">
             <tr>
               <th scope="col" className={th}>
-                <span className="sr-only">{columns.routeType}</span>
+                {columns.routeType}
               </th>
               <th scope="col" className={th}>
                 {columns.title}
@@ -219,7 +241,7 @@ export function TourTable({
           </thead>
           <tbody>
             {tours.map((tour) => (
-              <Row key={tour.id} tour={tour} withTravel={withTravel} messages={messages} />
+              <Row key={tour.id} tour={tour} withTravel={withTravel} origin={origin} messages={messages} />
             ))}
           </tbody>
         </table>

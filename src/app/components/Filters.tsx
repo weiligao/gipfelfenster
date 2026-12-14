@@ -253,36 +253,45 @@ export function Filters({
   return (
     <div>
       <div className="flex flex-col gap-2 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <h2 id="results-title" className="text-lg font-semibold text-rock-800">
-            {results.heading}
-          </h2>
+        <h2 id="results-title" className="text-lg font-semibold text-rock-800">
+          {results.heading}
+        </h2>
+        <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-12">
           <button
             type="button"
             aria-expanded={open}
             aria-controls="filter-panel"
             onClick={() => setOpen((value) => !value)}
-            className="flex min-h-6 cursor-pointer items-center gap-1.5 text-sm text-rock-500 hover:text-rock-700"
+            className="flex cursor-pointer items-center gap-1.5 text-sm text-rock-500 hover:text-rock-700"
           >
-            {text.title}
+            <Chevron className={open ? "rotate-180" : ""} />
+            <span>{text.title}</span>
             {active > 0 && (
               <>
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] leading-none font-bold text-white"
                 >
                   {active}
                 </span>
                 <span className="sr-only">({fill(text.activeCount, { count: active })})</span>
               </>
             )}
-            <Chevron className={open ? "rotate-180" : ""} />
           </button>
+          <span
+            aria-live="polite"
+            title={fill(results.shownLong, counts)}
+            className="text-sm text-rock-500 tabular-nums"
+          >
+            <span aria-hidden="true" className="sm:hidden">
+              {fill(results.shownShort, counts)}
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              {fill(results.shownLong, counts)}
+            </span>
+            <span className="sr-only">{fill(results.shownLong, counts)}</span>
+          </span>
         </div>
-        <span aria-live="polite" className="text-sm text-rock-500 tabular-nums">
-          <span className="sm:hidden">{fill(results.shownShort, counts)}</span>
-          <span className="hidden sm:inline">{fill(results.shownLong, counts)}</span>
-        </span>
       </div>
 
       <form

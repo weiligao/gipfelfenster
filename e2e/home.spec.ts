@@ -41,7 +41,7 @@ test("lists ski tours with a link to Camptocamp, without durations or stops", as
   if (!isMobile) {
     await expect(row).toContainText("WS+");
     await expect(row.getByRole("img", { name: "Rundtour" })).toBeVisible();
-    for (const name of ["Schwierigkeit", "Aufstieg", "Abstieg", "Höchster Punkt", "Reisezeit"]) {
+    for (const name of ["Art", "Schwierigkeit", "Aufstieg", "Abstieg", "Höchster Punkt", "Reisezeit"]) {
       await expect(page.getByRole("columnheader", { name })).toBeVisible();
     }
     await expect(row).toContainText("5:00 h");
@@ -61,10 +61,15 @@ test("sorts by travel time by default, and by name or ascent", async ({ page }) 
   await expect(page).toHaveURL(/sort=ascent/);
 });
 
-test("opens a tour's details with the first arrival and the last journey back", async ({ page, isMobile }) => {
+test("opens a tour's details with the journeys behind the travel time", async ({ page, isMobile }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  // Every sample journey to Gruebe takes 2:30 h: the earliest of the shortest counts.
+  await expect(details).toContainText("Kürzeste Hinfahrt");
+  await expect(details).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h)");
+  await expect(details).toContainText("Kürzeste Rückfahrt");
+  await expect(details).toContainText("Gruebe 12:00 → Zürich HB 14:30 (2:30 h)");
   await expect(details).toContainText("Erste Ankunft am Start");
   await expect(details).toContainText("08:00");
   await expect(details).toContainText("Letzte Rückfahrt");
