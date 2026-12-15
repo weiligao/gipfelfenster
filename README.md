@@ -38,7 +38,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0
 - **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
 
-Details, access and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#data-sources).
+Details, access and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#sources).
 
 ## Development
 

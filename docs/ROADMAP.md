@@ -61,12 +61,12 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Value:** each user enters their station; travel times are computed from it.
 - **Sources:** GTFS (more origins, then hubs); OJP for home ↔ hub; SIRI-SX disruptions on opentransportdata.swiss.
-- **Approach,** measured on the first runs (about 6 minutes of GitHub Actions and 7 MB per origin for 14 days, twice that while the previous night is kept, so Neon's free 1 GB holds roughly 50–70 origins and one job about 60), in order:
+- **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 50–70 origins, one job about 60):
   1. **Each station once:** users share stations, so origins grow much more slowly than users.
-  2. **Parallel jobs:** a GitHub Actions matrix (free for public repos), each job computing a share of the origins and saving its rows under the same new version as it finishes; a final job switches to it, and the next run deletes rows of a version that never went live.
-  3. **Hubs,** past roughly 50–70 origins: about 50 hub stations precomputed, the user's trip to the 2–3 nearest hubs checked live with OJP (see ARCHITECTURE.md, "Scaling to many origins"). Storage and nightly compute then stay fixed.
-  - **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
-  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
+  2. **Parallel jobs:** a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
+  3. **Hubs,** past roughly 50–70 origins: about 50 hubs precomputed, the trip to the 2–3 nearest checked live with OJP. Storage and nightly compute then stay fixed.
+- **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
+- **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
 
 ### Hiking, with merged sources
 
@@ -94,7 +94,7 @@ Not planned: filling missing winter route lines from OSM paths (ski routes don't
 
 ## Sources for what comes next
 
-Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Data sources".
+Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Sources".
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
