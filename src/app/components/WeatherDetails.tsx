@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { ConditionsCause } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -15,8 +15,8 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
 /**
  * What a tour's weather and conditions ratings rest on, in the tour's details: a line per
  * rating with its reasons, and one table of the values at each waypoint (weather for the
- * morning and the afternoon, snow for the day) with when the forecast was made and a link to
- * MeteoSwiss's local forecast for the tour's start.
+ * morning and the afternoon, snow for the day) with when the forecast was made and, per
+ * waypoint, a link to MeteoSwiss's forecast for it or for the village nearby.
  */
 
 /** The page that explains travel time and ratings. */
@@ -106,118 +106,224 @@ function number(value: number | null, messages: Messages): ReactNode {
 }
 
 const cell = "w-9 px-1 py-1 text-center align-middle";
+/** The wide table's values, a little wider apart than on phones. */
+const wideCell = "w-12 px-1.5 py-1 text-center align-middle";
 /** The first snow column: a line marks where the weather ends. */
 const snowStart = "border-l border-rock-200";
+/** Where a group of columns starts in the wide table. */
+const groupStart = "border-l border-rock-200 pl-2";
+
+type Column = { key: string; icon: ValueKind | "sky"; label: string };
+
+function ColumnHeading({
+  column,
+  wide = false,
+  className = "",
+}: {
+  column: Column;
+  wide?: boolean;
+  className?: string;
+}) {
+  return (
+    <th scope="col" title={column.label} className={`${wide ? wideCell : cell} font-normal ${className}`}>
+      {column.icon === "sky" ? (
+        <span className="sr-only">{column.label}</span>
+      ) : (
+        <span className="inline-flex justify-center">
+          <ValueIcon kind={column.icon} label={column.label} />
+        </span>
+      )}
+    </th>
+  );
+}
+
+/** A waypoint's icon, name and elevation, and below them the link to its MeteoSwiss forecast. */
+function WaypointName({ point, messages }: { point: WeatherPointDay; messages: Messages }) {
+  const text = messages.tour;
+  const page = point.forecastPage;
+  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="shrink-0">
+        <WaypointIcon kind={point.kind} label={text.pointKinds[point.kind]} />
+      </span>
+      <span>
+        <span className="block font-medium">
+          {point.name}
+          {point.elevationM !== null && (
+            <>
+              , <span className="whitespace-nowrap">{elevation(point, messages)}</span>
+            </>
+          )}
+        </span>
+        {page && (
+          <ExternalLink
+            href={forecastPageUrl(page.place, language)}
+            messages={messages}
+            className="font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
+            {fill(text.forecastLink, { place: page.locality ?? point.name })}
+          </ExternalLink>
+        )}
+      </span>
+    </span>
+  );
+}
+
+function SkyCell({
+  code,
+  messages,
+  wide = false,
+  className = "",
+}: {
+  code: number;
+  messages: Messages;
+  wide?: boolean;
+  className?: string;
+}) {
+  const pointSky = sky(code);
+  const label = messages.tour.sky[pointSky];
+  return (
+    <td className={`${wide ? wideCell : cell} ${className}`} title={label}>
+      <span className="inline-flex justify-center">
+        <SkyIcon sky={pointSky} />
+      </span>
+      <span className="sr-only">{label}</span>
+    </td>
+  );
+}
 
 /**
- * The values at each waypoint: a row per waypoint with its name and the snow of the day, then
- * a row each for the morning and the afternoon with the weather. The avalanche danger will be
- * one more column.
+ * The values at each waypoint: weather for the morning and the afternoon, snow for the day,
+ * and when the forecast was made. From sm up one row per waypoint, with a group of columns
+ * each for the morning, the afternoon and the snow; below sm, where that is too wide, a row
+ * with the waypoint's name, then a row each for the morning and the afternoon. Only one of the
+ * two tables is displayed. The avalanche danger will be one more column.
  */
 export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeather>; messages: Messages }) {
   const text = messages.tour;
-  const columns: { key: string; icon: ValueKind | "sky"; label: string }[] = [
+  const weatherColumns: Column[] = [
     { key: "sky", icon: "sky", label: text.columns.sky },
     { key: "precipitation", icon: "precipitation", label: text.columns.precipitation },
     { key: "gust", icon: "gust", label: text.columns.gust },
     { key: "chill", icon: "chill", label: text.columns.chill },
+  ];
+  const snowColumns: Column[] = [
     { key: "snowDepth", icon: "snowDepth", label: text.columns.snowDepth },
     { key: "freshSnow", icon: "freshSnow", label: text.columns.freshSnow },
   ];
   const halves = [
-    { long: text.halves.morning, short: text.halvesShort.morning },
-    { long: text.halves.afternoon, short: text.halvesShort.afternoon },
+    { label: text.halves.morning, group: text.weatherHalves.morning },
+    { label: text.halves.afternoon, group: text.weatherHalves.afternoon },
   ];
-  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  const points = weather.value.points;
+  const key = (point: WeatherPointDay) => `${point.kind}-${point.name}-${point.elevationM}`;
   return (
-    <div className="space-y-1.5">
-      <table className="w-full border-collapse text-left tabular-nums sm:w-auto">
+    <div className="space-y-3 sm:w-fit sm:max-w-full">
+      {/* sm and up: one row per waypoint. */}
+      <table className="hidden border-collapse text-left tabular-nums sm:table">
         <thead>
           <tr className="text-rock-500">
             <td />
-            {columns.map((column) => (
+            {[...halves.map((half) => half.group), text.conditions].map((heading, index) => (
               <th
-                key={column.key}
-                scope="col"
-                title={column.label}
-                className={`${cell} font-normal ${column.key === "snowDepth" ? snowStart : ""}`}
+                key={heading}
+                scope="colgroup"
+                colSpan={index < 2 ? weatherColumns.length : snowColumns.length}
+                className={`${groupStart} pb-3 text-center font-medium`}
               >
-                {column.icon === "sky" ? (
-                  <span className="sr-only">{column.label}</span>
-                ) : (
-                  <span className="inline-flex justify-center">
-                    <ValueIcon kind={column.icon} label={column.label} />
-                  </span>
-                )}
+                {heading}
               </th>
             ))}
           </tr>
+          <tr className="text-rock-500">
+            <td />
+            {[0, 1].map((half) =>
+              weatherColumns.map((column, index) => (
+                <ColumnHeading
+                  key={`${half}-${column.key}`}
+                  column={column}
+                  className={index === 0 ? groupStart : ""}
+                />
+              )),
+            )}
+            {snowColumns.map((column, index) => (
+              <ColumnHeading key={column.key} column={column} wide className={index === 0 ? groupStart : ""} />
+            ))}
+          </tr>
         </thead>
-        {weather.value.points.map((point) => {
-          const page = point.forecastPage;
-          return (
-            <tbody key={`${point.kind}-${point.name}-${point.elevationM}`} className="border-t border-rock-200">
-              <tr>
-                <th scope="rowgroup" colSpan={5} className="py-1 pr-2 align-middle font-medium">
-                  <span className="flex items-center gap-1.5">
-                    <WaypointIcon kind={point.kind} label={text.pointKinds[point.kind]} />
-                    <span>
-                      {page?.locality === null ? (
-                        <ExternalLink href={forecastPageUrl(page.place, language)} messages={messages}>
-                          {point.name}
-                        </ExternalLink>
-                      ) : (
-                        point.name
-                      )}
-                      {point.elevationM !== null && `, ${elevation(point, messages)}`}
-                      {page?.locality && (
-                        <>
-                          {" · "}
-                          <ExternalLink
-                            href={forecastPageUrl(page.place, language)}
-                            messages={messages}
-                            className="font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
-                          >
-                            {fill(text.localForecast, { place: page.locality })}
-                          </ExternalLink>
-                        </>
-                      )}
-                    </span>
-                  </span>
-                </th>
-                <td className={`${cell} ${snowStart}`}>{number(point.day.snowDepthCm, messages)}</td>
-                <td className={cell}>{number(point.day.freshSnowCm, messages)}</td>
-              </tr>
-              {point.day.halves.map((values, half) => {
-                const pointSky = sky(values.code);
-                const label = halves[half];
-                return (
-                  <tr key={label?.long} className="text-rock-700">
-                    <th scope="row" className="py-1 pr-2 pl-6 align-middle font-normal whitespace-nowrap">
-                      <span className="sm:hidden" aria-hidden="true">
-                        {label?.short}
-                      </span>
-                      <span className="max-sm:sr-only">{label?.long}</span>
-                    </th>
-                    <td className={cell} title={text.sky[pointSky]}>
-                      <span className="inline-flex justify-center">
-                        <SkyIcon sky={pointSky} />
-                      </span>
-                      <span className="sr-only">{text.sky[pointSky]}</span>
-                    </td>
-                    <td className={cell}>{number(values.precipitationMm, messages)}</td>
-                    <td className={cell}>{number(values.gustKmh, messages)}</td>
-                    <td className={cell}>{number(values.windChillC, messages)}</td>
-                    <td className={`${cell} ${snowStart}`} />
-                    <td className={cell} />
-                  </tr>
-                );
-              })}
-            </tbody>
-          );
-        })}
+        <tbody>
+          {points.map((point) => (
+            <tr key={key(point)} className="border-t border-rock-200 text-rock-700">
+              <th scope="row" className="min-w-56 py-1.5 pr-6 text-left align-middle font-normal text-rock-800">
+                <WaypointName point={point} messages={messages} />
+              </th>
+              {point.day.halves.map((values, half) => (
+                <Fragment key={half}>
+                  <SkyCell code={values.code} messages={messages} wide className={groupStart} />
+                  <td className={wideCell}>{number(values.precipitationMm, messages)}</td>
+                  <td className={wideCell}>{number(values.gustKmh, messages)}</td>
+                  <td className={wideCell}>{number(values.windChillC, messages)}</td>
+                </Fragment>
+              ))}
+              <td className={`${wideCell} ${groupStart}`}>{number(point.day.snowDepthCm, messages)}</td>
+              <td className={wideCell}>{number(point.day.freshSnowCm, messages)}</td>
+            </tr>
+          ))}
+        </tbody>
       </table>
-      <p className="text-rock-500">
+      {/* Below sm: the name on its own row, then the morning and the afternoon. */}
+      <table className="w-full border-collapse text-left tabular-nums sm:hidden">
+        <thead>
+          <tr className="text-rock-500">
+            <td />
+            {weatherColumns.map((column) => (
+              <ColumnHeading key={column.key} column={column} />
+            ))}
+            {snowColumns.map((column, index) => (
+              <ColumnHeading key={column.key} column={column} className={index === 0 ? snowStart : ""} />
+            ))}
+          </tr>
+        </thead>
+        {points.map((point) => (
+          <tbody key={key(point)} className="border-t border-rock-200">
+            <tr>
+              <th
+                scope="rowgroup"
+                colSpan={1 + weatherColumns.length + snowColumns.length}
+                className="pt-1.5 pb-0.5 text-left align-top font-normal text-rock-800"
+              >
+                <WaypointName point={point} messages={messages} />
+              </th>
+            </tr>
+            {point.day.halves.map((values, half) => {
+              const label = halves[half];
+              return (
+                <tr key={label?.label} className="text-rock-700">
+                  <th scope="row" className="py-1 pr-2 pl-6 align-middle font-normal whitespace-nowrap">
+                    {label?.label}
+                  </th>
+                  <SkyCell code={values.code} messages={messages} />
+                  <td className={cell}>{number(values.precipitationMm, messages)}</td>
+                  <td className={cell}>{number(values.gustKmh, messages)}</td>
+                  <td className={cell}>{number(values.windChillC, messages)}</td>
+                  {half === 0 && (
+                    <>
+                      <td rowSpan={2} className={`${cell} ${snowStart}`}>
+                        {number(point.day.snowDepthCm, messages)}
+                      </td>
+                      <td rowSpan={2} className={cell}>
+                        {number(point.day.freshSnowCm, messages)}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
+      </table>
+      <p className="text-rock-500 sm:text-right">
         {fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}
       </p>
     </div>

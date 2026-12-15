@@ -119,7 +119,7 @@ export const de = {
     noSnowDepth: "Für die Punkte dieser Tour gibt es keine Schneehöhe.",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
-    halvesShort: { morning: "Vorm.", afternoon: "Nachm." },
+    weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },
     hours: "{from}–{to} Uhr",
     sky: {
       clear: "Sonnig",
@@ -150,8 +150,8 @@ export const de = {
     point: "{kind} {name}, {elevation}",
     pointKinds: { "access-point": "Start", summit: "Gipfel", pass: "Pass", hut: "Hütte" },
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
-    localForecast: "Lokalprognose {place}",
-    forecastSource: "Quelle: MeteoSwiss über Open-Meteo · Prognose vom {time}",
+    forecastLink: "Prognose {place}",
+    forecastSource: "Stand vom {time}",
   },
   sort: {
     label: "Sortieren nach",
