@@ -98,7 +98,7 @@ export const de = {
     outbound: "Kürzeste Hinfahrt",
     return: "Kürzeste Rückfahrt",
     journeyTitle: "{label} ({duration}, {others})",
-    onSbb: "auf sbb.ch",
+    onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
     details: "Details",
     sections: { travel: "Reise", ratings: "Bewertung", waypoints: "Wegpunkte" },

@@ -68,6 +68,12 @@ const eslintConfig = defineConfig([
           selector: "CallExpression[callee.object.name='document'][callee.property.name=/^(write|writeln)$/]",
           message: "Don't use document.write; render with React or build DOM nodes.",
         },
+        {
+          // Every link that opens a new tab shows the external-link icon and says so to screen readers.
+          selector: "JSXAttribute[name.name='target'][value.value='_blank']",
+          message:
+            "Open new tabs with <ExternalLink> (src/app/components/ExternalLink.tsx): it adds the icon and the screen-reader text.",
+        },
       ],
     },
   },

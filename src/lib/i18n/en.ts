@@ -99,7 +99,7 @@ export const en: Messages = {
     outbound: "Shortest journey there",
     return: "Shortest journey back",
     journeyTitle: "{label} ({duration}, {others})",
-    onSbb: "on sbb.ch",
+    onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
     details: "Details",
     sections: { travel: "Travel", ratings: "Ratings", waypoints: "Waypoints" },
