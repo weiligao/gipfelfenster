@@ -338,3 +338,17 @@ test.describe("without JavaScript", () => {
     await count(page, 1, 2);
   });
 });
+
+test("scrolls back to the top with the button in the corner", async ({ page }) => {
+  await page.goto("/?date=2099-01-01");
+  const button = page.getByRole("button", { name: "Nach oben" });
+  await expect(button).toHaveCount(0);
+  // Room to scroll on any screen, even with only a few sample tours.
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = "3000px";
+    window.scrollTo(0, 1000);
+  });
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(button).toHaveCount(0);
+});

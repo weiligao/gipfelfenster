@@ -6,6 +6,7 @@ import { searchDay } from "@/server/search";
 import { BrandHeader } from "./components/BrandHeader";
 import { Filters } from "./components/Filters";
 import { SearchShell } from "./components/SearchShell";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { TourTable } from "./components/TourTable";
 import { WarningIcon } from "./components/WarningIcon";
 
@@ -63,6 +64,7 @@ export default async function HomePage({
           </SearchShell>
         </section>
       </main>
+      <ScrollToTop label={messages.common.scrollToTop} />
     </>
   );
 }

@@ -15,6 +15,7 @@ export const de = {
     opensInNewTab: "(öffnet neuen Tab)",
     unknown: "unbekannt",
     close: "Schliessen",
+    scrollToTop: "Nach oben",
   },
   header: {
     tagline: "Du setzt die Grenzen, Gipfelfenster findet die Tour.",

@@ -16,6 +16,7 @@ export const en: Messages = {
     opensInNewTab: "(opens in a new tab)",
     unknown: "unknown",
     close: "Close",
+    scrollToTop: "Back to top",
   },
   header: {
     tagline: "You set the limits, Gipfelfenster finds the tour.",
