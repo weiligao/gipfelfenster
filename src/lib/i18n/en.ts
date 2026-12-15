@@ -172,6 +172,8 @@ export const en: Messages = {
         cornices: "Cornices",
         no_distinct_avalanche_problem: "No distinct avalanche problem",
         favourable_situation: "Favorable situation",
+        dry_avalanches: "Dry avalanches",
+        wet_avalanches: "Wet avalanches",
       },
       aspects: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SW", W: "W", NW: "NW" },
       above: "above {meters}",
@@ -186,7 +188,7 @@ export const en: Messages = {
       link: "Avalanche bulletin {region} (PDF)",
       source: "SLF avalanche bulletin of {time}",
       noBulletin:
-        "No avalanche bulletin: SLF publishes it at 17:00 for the next day, and not for regions without snow.",
+        "No avalanche bulletin: SLF publishes it only for today and tomorrow, and not for regions without snow.",
     },
   },
   sort: {

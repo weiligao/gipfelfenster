@@ -10,7 +10,7 @@ import { saveAvalancheDays, type AvalancheDayRecord } from "./store";
 
 /**
  * The avalanche run (see docs/ARCHITECTURE.md, "Avalanche danger"), after each of SLF's
- * issues: the bulletin for today and, once it is out (17:00), tomorrow, with every weather point's
+ * issues: the bulletin for today and tomorrow, with every weather point's
  * warning region, stored under a new version.
  */
 
@@ -51,7 +51,8 @@ export async function runAvalanche({
   for (const day of [today, nextDay(today)]) {
     const activeAt = middayUtc(day);
     const bulletin = parseBulletin(await client.bulletin(activeAt));
-    // Before 17:00 there is no bulletin for tomorrow yet: SLF answers with the regions only.
+    // Tomorrow is covered by the evening issue's forecast for the day after until the next evening
+    // issue replaces it. Should SLF have none, it answers with the regions only: the day is skipped.
     const { publishedAt, validTime } = bulletin;
     const at = Date.parse(activeAt);
     if (

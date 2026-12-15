@@ -7,7 +7,7 @@ import type { Rated, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
-import { ASPECTS } from "@/lib/avalanche/bulletin";
+import { ASPECTS, GENERAL_PROBLEM_TYPES } from "@/lib/avalanche/bulletin";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import type { WeatherPointDay } from "@/lib/weather/day";
@@ -243,6 +243,8 @@ function DangerValue({ danger, messages }: { danger: PointDanger | null; message
   );
 }
 
+const isGeneral = (type: string) => (GENERAL_PROBLEM_TYPES as readonly string[]).includes(type);
+
 function problemText(problem: RegionReport["problems"][number], messages: Messages) {
   const text = messages.tour.avalanche;
   const meters = (value: number) => formatMeters(value, messages.intlLocale);
@@ -262,7 +264,10 @@ function problemText(problem: RegionReport["problems"][number], messages: Messag
     problem.level === null ? "" : fill(text.problemLevel, { level: problem.level }),
     problem.period === "all_day" ? "" : text.periods[problem.period],
   ].filter(Boolean);
-  const line = fill(text.problem, { type: text.problemTypes[problem.type], elevation, aspects });
+  const type = text.problemTypes[problem.type];
+  // SLF's forecast for the day after says only dry or wet avalanches, not where: no "all elevations".
+  const located = problem.lowerM !== null || problem.upperM !== null || problem.aspects.length > 0;
+  const line = located || !isGeneral(problem.type) ? fill(text.problem, { type, elevation, aspects }) : type;
   return extras.length > 0 ? `${line} (${extras.join(", ")})` : line;
 }
 
