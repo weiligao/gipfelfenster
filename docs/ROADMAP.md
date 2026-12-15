@@ -29,19 +29,19 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ## Open, in this order
 
-### Slopes along the route
-
-- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of Camptocamp's aspects: they become the terrain pieces that `src/lib/avalanche/danger.ts` matches (see ARCHITECTURE.md, "Avalanche danger").
-- **Sources:** Camptocamp route lines (`geom_detail`, CC BY-SA, already kept in `source_records`); swisstopo swissALTI3D.
-- **Route lines, measured December 15, 2026:** in Camptocamp's Swiss list (`has_geom_detail`), 914 of 4,736 one-day ski routes (19 %) and 116 of 538 snowshoe routes (22 %) have a line, routes of quality "great" far more often (78 %) than "medium" (14 %). The share among imported tours is still to be counted in `source_records`.
-- **Elevation model:** swissALTI3D's 2 m cloud-optimized GeoTIFFs, 1 km tiles of about 1 MB, found through the STAC API (`https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=…`; the newest year per tile counts). A sample of 25 lines: median 9 km and 8 tiles. About 10,000 tiles (5–10 GB) for all lines, streamed once on a runner and not kept; then only lines that changed in the weekly import.
-- **Stored:** per leg, the steepest slope and the stretches over 30°, 35° and 40° with their elevation and aspect: under 1 KB per tour, about 1 MB in all, written by a workflow of its own after the Camptocamp import.
-
 ### Measured snow and recent reports
 
 - **Value:** what was measured now and in the last days: snow depth and new snow from the nearest station at a similar elevation, and the latest Camptocamp outings (date, condition rating, link). When the model's snow depth and the measurement disagree, the lower one counts.
 - **Sources:** SLF IMIS and observer stations (registration for live data first); MeteoSwiss open station data; Camptocamp outings (show and link only, CC BY-NC-ND), fetched daily; optionally Copernicus Sentinel-2 snow cover.
 - **Acceptance:** anonymized fixtures (no author names); links work; "no report in the last 14 days" shown correctly.
+
+### Slopes along the route
+
+- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of Camptocamp's aspects: they become the terrain pieces that `src/lib/avalanche/danger.ts` matches (see ARCHITECTURE.md, "Avalanche danger").
+- **Sources:** Camptocamp route lines (`geom_detail`, CC BY-SA, already kept in `source_records`); swisstopo swissALTI3D.
+- **Route lines, measured December 15, 2026:** in Camptocamp's Swiss list (`has_geom_detail`), 914 of 4,736 one-day ski routes (19 %) and 116 of 538 snowshoe routes (22 %) have a line, routes of quality "great" far more often (78 %) than "medium" (14 %). Among the imported tours (December 16, 2026), 688 of 3,827 ski tours (18.0 %) and 102 of 501 snowshoe tours (20.4 %) have one, so about 4 in 5 tours would show "slope unknown": hence after measured snow and recent reports, which help every tour.
+- **Elevation model:** swissALTI3D's 2 m cloud-optimized GeoTIFFs, 1 km tiles of about 1 MB, found through the STAC API (`https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=…`; the newest year per tile counts). A sample of 25 lines: median 9 km and 8 tiles. About 10,000 tiles (5–10 GB) for all lines, streamed once on a runner and not kept; then only lines that changed in the weekly import.
+- **Stored:** per leg, the steepest slope and the stretches over 30°, 35° and 40° with their elevation and aspect: under 1 KB per tour, about 1 MB in all, written by a workflow of its own after the Camptocamp import.
 
 ### Your own home station
 
