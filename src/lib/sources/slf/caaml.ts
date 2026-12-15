@@ -36,14 +36,25 @@ const propertiesSchema = z.object({
   avalancheProblems: z
     .array(
       z.object({
-        problemType: z.enum(PROBLEM_TYPES),
+        // Missing in the forecast for the day after: the region's aggregation says dry or wet.
+        problemType: z.enum(PROBLEM_TYPES).optional(),
         dangerRatingValue: z.string().optional(),
         validTimePeriod: periodSchema.optional(),
         elevation: z.object({ lowerBound: z.string().optional(), upperBound: z.string().optional() }).optional(),
         aspects: z.array(z.enum(ASPECTS)).optional(),
         comment: z.string().optional(),
+        customData: z.object({ CH: z.object({ problemID: z.string().optional() }) }).optional(),
       }),
     )
+    .optional(),
+  customData: z
+    .object({
+      CH: z.object({
+        aggregation: z
+          .array(z.object({ category: z.enum(["dry", "wet"]), problemIDs: z.array(z.string()) }))
+          .optional(),
+      }),
+    })
     .optional(),
 });
 
@@ -114,6 +125,12 @@ export function parseBulletin(raw: unknown): ParsedBulletin {
   let validTime: ParsedBulletin["validTime"] = null;
   const shapes = features.map(({ geometry, properties }): RegionShape => {
     const [region] = properties.regions;
+    const aggregation = properties.customData?.CH.aggregation ?? [];
+    // A problem without a type is described as dry or wet avalanches; one in neither group counts as dry.
+    const generalType = (id: string | undefined) =>
+      aggregation.some((group) => group.category === "wet" && id !== undefined && group.problemIDs.includes(id))
+        ? "wet_avalanches"
+        : "dry_avalanches";
     const id = regionId(region?.regionID ?? "");
     // On spring days a morning and an afternoon level: the worse one counts.
     const ratings = (properties.dangerRatings ?? []).flatMap((rating) => {
@@ -130,7 +147,7 @@ export function parseBulletin(raw: unknown): ParsedBulletin {
         level: worst.level,
         subdivision: worst.subdivision,
         problems: (properties.avalancheProblems ?? []).map((problem): AvalancheProblem => ({
-          type: problem.problemType,
+          type: problem.problemType ?? generalType(problem.customData?.CH.problemID),
           level: LEVELS[problem.dangerRatingValue ?? ""] ?? null,
           period: problem.validTimePeriod ?? "all_day",
           lowerM: bound(problem.elevation?.lowerBound),

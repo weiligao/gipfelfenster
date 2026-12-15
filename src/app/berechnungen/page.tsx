@@ -98,8 +98,8 @@ export default function CalculationsPage() {
           <h2>Lawinengefahr</h2>
           <p>
             Für heute und morgen zählt auch die Lawinengefahr aus dem Lawinenbulletin des SLF. Das SLF publiziert es um
-            17 Uhr für den nächsten Tag und aktualisiert es um 8 Uhr. Für spätere Tage gibt es kein Bulletin, dann wird
-            nur die Schneehöhe bewertet.
+            17 Uhr für den nächsten Tag, mit einer Prognose für den Tag danach, und aktualisiert es um 8 Uhr. Für
+            spätere Tage gibt es kein Bulletin, dann wird nur die Schneehöhe bewertet.
           </p>
           <ul>
             <li>
@@ -115,6 +115,10 @@ export default function CalculationsPage() {
               <strong>Ausserhalb der Kernzone:</strong> Dort sagt das SLF nur, dass die Gefahr kleiner ist, nicht um wie
               viel. Gipfelfenster zeigt dann «&lt;&nbsp;3» und bewertet mit einer Stufe weniger. Eine Stufe wird nie
               geschätzt.
+            </li>
+            <li>
+              <strong>Prognose für den Tag danach:</strong> Sie nennt nur trockene und nasse Lawinen, ohne Höhenlagen
+              und Expositionen. Dann zählt ihre Stufe an jedem Punkt der Region.
             </li>
             <li>
               <strong>Vormittag und Nachmittag:</strong> Nennt das Bulletin im Frühling zwei Stufen, zählt die höhere.

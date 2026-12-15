@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { regionAt } from "../../avalanche/regions";
 import winter from "./fixtures/bulletin-2026-12-15.json";
 import spring from "./fixtures/bulletin-2026-04-10.json";
+import forecast from "./fixtures/bulletin-2026-12-17-forecast.json";
 import { bulletinPdfUrl } from "./bulletin-link";
 import { parseBulletin, plainText } from "./caaml";
 
@@ -45,6 +46,23 @@ describe("parseBulletin", () => {
     expect(regionAt({ lon: 8.5934, lat: 46.6385 }, parsed.shapes)).toBe("2223"); // Andermatt
     expect(regionAt({ lon: 6.9269, lat: 46.574 }, parsed.shapes)).toBe("9111"); // Semsales
     expect(regionAt({ lon: 7.0, lat: 47.6 }, parsed.shapes)).toBeNull(); // far outside
+  });
+});
+
+describe("parseBulletin, the forecast for the day after", () => {
+  // Published with the evening issue: levels, and dry or wet avalanches with a text, nothing on where.
+  const parsed = parseBulletin(forecast);
+
+  it("reads its levels, and takes dry or wet avalanches from the region's groups for problems without a type", () => {
+    expect(parsed.publishedAt).toBe("2026-12-15T16:00:00Z");
+    expect(parsed.validTime).toEqual({ startTime: "2026-12-16T16:00:00Z", endTime: "2026-12-17T16:00:00Z" });
+    expect(parsed.regions["2224"]).toMatchObject({ name: "Südliche Urseren", level: 3 });
+    const problems = Object.values(parsed.regions).flatMap((region) => region.problems);
+    expect(new Set(problems.map((problem) => problem.type))).toEqual(new Set(["dry_avalanches", "wet_avalanches"]));
+    for (const problem of problems) {
+      expect(problem).toMatchObject({ lowerM: null, upperM: null, aspects: [] });
+      expect(problem.text).not.toBeNull();
+    }
   });
 });
 

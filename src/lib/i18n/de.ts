@@ -172,6 +172,8 @@ export const de = {
         cornices: "Wechten",
         no_distinct_avalanche_problem: "Kein ausgeprägtes Lawinenproblem",
         favourable_situation: "Günstige Situation",
+        dry_avalanches: "Trockene Lawinen",
+        wet_avalanches: "Nasse Lawinen",
       },
       aspects: { N: "N", NE: "NO", E: "O", SE: "SO", S: "S", SW: "SW", W: "W", NW: "NW" },
       above: "über {meters}",
@@ -186,7 +188,7 @@ export const de = {
       link: "Lawinenbulletin {region} (PDF)",
       source: "Lawinenbulletin SLF vom {time}",
       noBulletin:
-        "Kein Lawinenbulletin: das SLF publiziert es um 17 Uhr für den nächsten Tag, und nicht für Regionen ohne Schnee.",
+        "Kein Lawinenbulletin: das SLF publiziert es nur für heute und morgen, und nicht für Regionen ohne Schnee.",
     },
   },
   sort: {

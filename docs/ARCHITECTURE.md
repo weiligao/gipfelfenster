@@ -122,7 +122,7 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 
 At 07:15 and 16:15 UTC, after SLF's morning update (08:00 Swiss time) and evening issue (17:00), and on demand (`.github/workflows/avalanche.yml`, code in `pipelines/avalanche`, `src/server/avalanche/`, `src/lib/avalanche/` and `src/lib/sources/slf/`):
 
-1. **Fetch:** SLF's bulletin as CAAML GeoJSON, in German, for midday of today and of tomorrow (`src/server/sources/slf/client.ts`). A day whose bulletin isn't valid then yet (tomorrow before 17:00) is skipped.
+1. **Fetch:** SLF's bulletin as CAAML GeoJSON, in German, for midday of today and of tomorrow (`src/server/sources/slf/client.ts`). The evening issue includes a forecast for the day after, so tomorrow has one all day; until the next evening issue it names no avalanche problems, only dry and wet avalanches without elevations or aspects. A day without a valid bulletin is skipped.
 2. **Parse** (`src/lib/sources/slf/caaml.ts`): per warning region, the level and its subdivision (−, =, +), and the avalanche problems with their elevations and aspects; when SLF gives a morning and an afternoon level, the higher one. SLF's texts are turned into plain text and stored once each. Regions without a bulletin are left out.
 3. **Regions:** each weather point (see "Weather") gets the warning region it lies in, or the nearest within 1 km for the gaps between SLF's simplified borders (`src/lib/avalanche/regions.ts`). The polygons aren't stored.
 4. **Store:** one row per day in `avalanche_days`, under a new version named in `meta.avalanche`. A run without any bulletin stores nothing and fails.
