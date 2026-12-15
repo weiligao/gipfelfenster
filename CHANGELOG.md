@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.0](https://github.com/weiligao/gipfelfenster/compare/v1.5.1...v1.6.0) (2026-12-15)
+
+
+### Features
+
+* rate the avalanche danger from SLF's bulletin at each waypoint ([#52](https://github.com/weiligao/gipfelfenster/issues/52)) ([43b9716](https://github.com/weiligao/gipfelfenster/commit/43b971686bed28f1e84c834ae6d17fc59634295c))
+
+
+### Bug Fixes
+
+* keep a URL that spells out default filters, so an open tour stays open ([#54](https://github.com/weiligao/gipfelfenster/issues/54)) ([5e6fc65](https://github.com/weiligao/gipfelfenster/commit/5e6fc65e31098ec66e9693f1a9d1578d8b352f54))
+* read SLF's forecast for the day after, whose problems have no type ([#55](https://github.com/weiligao/gipfelfenster/issues/55)) ([774adaf](https://github.com/weiligao/gipfelfenster/commit/774adaf06e4c058280931399b30105ed54321577))
+* show rating and weather icons at the same size as the other icons ([#51](https://github.com/weiligao/gipfelfenster/issues/51)) ([2abeb36](https://github.com/weiligao/gipfelfenster/commit/2abeb36babcad8daa739523fc83d745cfd0f68a4))
+
 ## [1.5.1](https://github.com/weiligao/gipfelfenster/compare/v1.5.0...v1.5.1) (2026-12-15)
 
 
