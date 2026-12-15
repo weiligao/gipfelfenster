@@ -202,9 +202,12 @@ export function Filters({
     () =>
       search.routeTypes.length > 0 || search.ascentM.min !== null || search.ascentM.max !== null || !search.hideUnknown,
   );
-  const current = tourSearchQuery({ ...search, page: 1 });
   const order = { sort: search.sort, order: search.order };
   const target = tourSearchQuery(toSearch(state, tomorrow, order));
+  // The URL's search as the filters would write it: a URL that only spells out defaults (tomorrow's
+  // date, the longest travel time) or lists values in another order is no change, and stays as it is.
+  // Rewriting it would render the table again and close the tour the user just opened.
+  const current = tourSearchQuery(toSearch(fromSearch(search, tomorrow), tomorrow, order));
 
   // Apply a change once the user pauses (sliders change on every step).
   useEffect(() => {

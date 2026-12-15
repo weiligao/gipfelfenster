@@ -212,6 +212,19 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(table.getByRole("link", { name: /^Lawinenbulletin/ })).toHaveCount(0);
 });
 
+test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {
+  // Tomorrow is the default date and 8 h the default travel limit: the same search as "/".
+  const url = `/?date=${inDays(1)}&activity=skitouring&travelMax=8`;
+  await page.goto(url);
+  const open = page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ });
+  await open.click();
+  await expect(page.getByRole("button", { name: /Details zu .*Maighels.* ausblenden/ })).toBeVisible();
+  // The filters apply a change after a 300 ms pause; give a rewrite time to happen.
+  await page.waitForTimeout(1000);
+  expect(new URL(page.url()).search).toBe(url.slice(1));
+  await expect(page.getByRole("button", { name: /Details zu .*Maighels.* ausblenden/ })).toBeVisible();
+});
+
 test("shows the avalanche danger at each waypoint, with SLF's bulletin", async ({ page }) => {
   // The sample's tomorrow, the default date, has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches
   // Tavetsch further up. "/" and not "?date=…": the filters drop a default date from the URL, which re-renders the page.
