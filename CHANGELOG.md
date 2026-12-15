@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/weiligao/gipfelfenster/compare/v1.4.0...v1.5.0) (2026-12-15)
+
+
+### Features
+
+* link each waypoint's own MeteoSwiss forecast, and add huts as waypoints ([#45](https://github.com/weiligao/gipfelfenster/issues/45)) ([38e96ae](https://github.com/weiligao/gipfelfenster/commit/38e96aef29219db34a8b53addb96679be71c8e9f))
+* open each tour's journeys, weather and conditions in an expandable row ([#43](https://github.com/weiligao/gipfelfenster/issues/43)) ([43b3e78](https://github.com/weiligao/gipfelfenster/commit/43b3e78785d390849f97f3e599b492609c24fbc3))
+
 ## [1.4.0](https://github.com/weiligao/gipfelfenster/compare/v1.3.0...v1.4.0) (2026-12-15)
 
 
