@@ -94,7 +94,8 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
     await expect(row.getByRole("button", { name: /Details zu/ })).toBeHidden();
     const travel = row.getByRole("button", { name: "5:00 h" });
     await travel.hover();
-    journeys = page.getByRole("tooltip").filter({ visible: true });
+    // It holds links, so it is a popover, not a `tooltip` role.
+    journeys = page.locator("[popover]").filter({ visible: true });
     await expect(journeys).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(journeys).toBeHidden();
@@ -103,10 +104,17 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
   }
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
-  await expect(journeys).toContainText("Kürzeste Hinfahrt");
-  await expect(journeys).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h) · früheste");
-  await expect(journeys).toContainText("Kürzeste Rückfahrt");
-  await expect(journeys).toContainText(/Gruebe \d\d:00 → Zürich HB \d\d:30 \(2:30 h\) · späteste/);
+  await expect(journeys).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
+  await expect(journeys).toContainText("Kürzeste Rückfahrt (2:30 h, späteste)");
+  // Each journey links into SBB's timetable.
+  await expect(journeys.getByRole("link", { name: /^Zürich HB 05:30 → Gruebe 08:00/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.sbb\.ch\/de\?stops=/,
+  );
+  await expect(journeys.getByRole("link", { name: /^Gruebe \d\d:00 → Zürich HB \d\d:30/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.sbb\.ch\/de\?stops=/,
+  );
   if (!isMobile) {
     await page.keyboard.press("Escape");
     await expect(journeys).toBeHidden();
@@ -167,11 +175,13 @@ test("rates weather and conditions, and shows only good days by default", async 
     await traverse.getByRole("img", { name: "Schlecht" }).hover();
     const tip = page.locator("[popover]").filter({ visible: true });
     await expect(tip).toContainText("Böen 78 km/h");
-    await expect(tip.getByRole("link", { name: /Lokalprognose MeteoSwiss/ })).toHaveAttribute(
+    // The rating links to MeteoSwiss's local forecast; no source line, no "Mehr dazu".
+    await expect(tip.getByRole("link", { name: /^Schlecht/ })).toHaveAttribute(
       "href",
       /meteoschweiz\.admin\.ch\/lokalprognose\//,
     );
-    await expect(tip.getByRole("link", { name: "Mehr dazu" })).toHaveAttribute("href", "/berechnungen");
+    await expect(tip).not.toContainText("Mehr dazu");
+    await expect(tip).not.toContainText("via Open-Meteo");
   }
 });
 

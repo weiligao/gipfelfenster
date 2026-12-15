@@ -7,7 +7,9 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import { clockTime } from "@/lib/travel/stop";
+import { sbbLink } from "@/lib/travel/sbb-link";
+import { clockTime, type TravelStop } from "@/lib/travel/stop";
+import { ExternalLink } from "./ExternalLink";
 import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
@@ -100,12 +102,14 @@ function Row({
   withTravel,
   withWeather,
   origin,
+  date,
   messages,
 }: {
   tour: TourSummary;
   withTravel: boolean;
   withWeather: boolean;
-  origin: string;
+  origin: TravelStop;
+  date: string;
   messages: Messages;
 }) {
   const text = messages.tour;
@@ -118,35 +122,49 @@ function Row({
     ["descent", text.descent, meters(tour.descentM, messages)],
     ["highest", text.highestPoint, meters(tour.highestPointM, messages)],
   ];
-  const journey = (from: string, departure: number, to: string, arrival: number) =>
-    fill(text.journey, {
-      from,
-      departure: clockTime(departure),
-      to,
-      arrival: clockTime(arrival),
-      duration: formatHoursMinutes(arrival - departure),
-    });
-  // After each journey: whether there are slower ones arriving earlier or leaving later.
+  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  // Each journey the travel time adds up: its length and whether there are slower ones arriving
+  // earlier or leaving later in the title, the journey itself as a link into SBB's timetable.
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
-  const timetable: [string, string][] = travel
+  const timetable = travel
     ? [
-        [
-          text.outbound,
-          `${journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)} · ${others(travel.earlierOut, text.earliest, text.earlier)}`,
-        ],
-        [
-          text.return,
-          `${journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)} · ${others(travel.laterBack, text.latest, text.later)}`,
-        ],
+        {
+          label: text.outbound,
+          from: origin,
+          to: travel.startStop,
+          leg: travel.out,
+          others: others(travel.earlierOut, text.earliest, text.earlier),
+        },
+        {
+          label: text.return,
+          from: travel.endStop,
+          to: origin,
+          leg: travel.back,
+          others: others(travel.laterBack, text.latest, text.later),
+        },
       ]
     : [];
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
+  const journeyItems = timetable.map(({ label, from, to, leg, others }) => ({
+    key: label,
+    title: fill(text.journeyTitle, { label, duration: formatHoursMinutes(leg.arrival - leg.departure), others }),
+    link: (
+      <ExternalLink href={sbbLink(from, to, date, leg.departure, language)}>
+        {fill(text.journey, {
+          from: from.name,
+          departure: clockTime(leg.departure),
+          to: to.name,
+          arrival: clockTime(leg.arrival),
+        })}
+      </ExternalLink>
+    ),
+  }));
   const journeys = (
     <dl className="space-y-1">
-      {timetable.map(([label, value]) => (
-        <div key={label}>
-          <dt className="font-medium text-rock-500">{label}</dt>
-          <dd className="whitespace-nowrap text-rock-800 tabular-nums">{value}</dd>
+      {journeyItems.map(({ key, title, link }) => (
+        <div key={key}>
+          <dt className="font-medium text-rock-500">{title}</dt>
+          <dd className="whitespace-nowrap text-rock-800 tabular-nums">{link}</dd>
         </div>
       ))}
     </dl>
@@ -201,7 +219,7 @@ function Row({
           {withTravel && (
             <td className={`${td} ${wide} ${numeric}`}>
               {travel ? (
-                <Tooltip id={`travel-${tour.id}`} trigger={travelTime}>
+                <Tooltip id={`travel-${tour.id}`} interactive trigger={travelTime}>
                   {journeys}
                 </Tooltip>
               ) : (
@@ -237,11 +255,11 @@ function Row({
               <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
             </div>
           )}
-          {timetable.map(([label, value]) => (
+          {journeyItems.map(({ key, title, link }) => (
             // The journeys are long: they take the whole row.
-            <div key={label} className="col-span-2">
-              <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800 tabular-nums">{value}</dd>
+            <div key={key} className="col-span-2">
+              <dt className="font-medium text-rock-500">{title}</dt>
+              <dd className="text-rock-800 tabular-nums">{link}</dd>
             </div>
           ))}
           {ratings.map(({ key, label, details }) => (
@@ -261,13 +279,16 @@ export function TourTable({
   search,
   messages,
   origin,
+  date,
   withTravel,
   withWeather,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
-  origin: string;
+  /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
+  origin: TravelStop;
+  date: string;
   withTravel: boolean;
   withWeather: boolean;
 }) {
@@ -364,6 +385,7 @@ export function TourTable({
                 withTravel={withTravel}
                 withWeather={withWeather}
                 origin={origin}
+                date={date}
                 messages={messages}
               />
             ))}
