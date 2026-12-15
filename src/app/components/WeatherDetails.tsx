@@ -204,7 +204,9 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
         {place && (
           <>
             {" · "}
-            <ExternalLink href={forecastPageUrl(place, language)}>{text.localForecast}</ExternalLink>
+            <ExternalLink href={forecastPageUrl(place, language)} messages={messages}>
+              {text.localForecast}
+            </ExternalLink>
           </>
         )}
       </p>
