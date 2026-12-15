@@ -7,6 +7,7 @@
  * GITHUB_STEP_SUMMARY is set.
  */
 import { appendFileSync } from "node:fs";
+import { Agent, setGlobalDispatcher } from "undici";
 import { connectionPerStep } from "@/server/db/client";
 import { createOpenMeteoClient } from "@/server/sources/open-meteo/client";
 import { runWeather } from "@/server/weather/run";
@@ -15,6 +16,14 @@ const url = process.env.DATABASE_URL;
 if (!url) {
   throw new Error("Usage: DATABASE_URL=… npm run weather");
 }
+
+/**
+ * Keep the connection to Open-Meteo open between requests. Node's fetch closes an idle
+ * connection after 4 s when the server doesn't say how long it keeps it, and Open-Meteo doesn't;
+ * with 6 s between requests, each one needed a new connection, and from GitHub's runners new
+ * connections to Open-Meteo often time out. The server keeps an open one for longer.
+ */
+setGlobalDispatcher(new Agent({ keepAliveTimeout: 60_000, keepAliveMaxTimeout: 60_000 }));
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
 
