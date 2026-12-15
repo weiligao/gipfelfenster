@@ -5,7 +5,7 @@ import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
  * Checks whether MeteoSwiss has a local forecast page for a place, for the Camptocamp import
  * (GitHub Actions only). One HEAD request per place, with a pause before each; a place is
  * checked again only when it changes or after `RECHECK_DAYS` (see
- * src/server/sources/swisstopo-localities/assign.ts).
+ * src/server/sources/meteoswiss/forecast-pages.ts).
  */
 
 const TIMEOUT_MS = 20_000;

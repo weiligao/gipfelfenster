@@ -53,8 +53,8 @@ export default function CalculationsPage() {
         <h2>Wetter</h2>
         <p>
           Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, je für den Vormittag
-          und den Nachmittag, an jedem Start, Pass und Gipfel der Tour. Es zählt der schlechteste Wert. Bewölkung allein
-          zählt nicht: Ein grauer, trockener Tag ist gut.
+          und den Nachmittag, an jedem Start, Pass, Gipfel und jeder Hütte der Tour. Es zählt der schlechteste Wert.
+          Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut.
         </p>
         <ul>
           <li>
@@ -74,8 +74,8 @@ export default function CalculationsPage() {
       <section>
         <h2>Verhältnisse</h2>
         <p>
-          Bewertet wird die Schneehöhe am Morgen ({hour(weather.from)} Uhr) an jedem Start, Pass und Gipfel der Tour. Es
-          zählt die dünnste Stelle, ob am Start oder auf einem abgeblasenen Gipfel.
+          Bewertet wird die Schneehöhe am Morgen ({hour(weather.from)} Uhr) an jedem Start, Pass, Gipfel und jeder Hütte
+          der Tour. Es zählt die dünnste Stelle, ob am Start oder auf einem abgeblasenen Gipfel.
         </p>
         <ul>
           <li>

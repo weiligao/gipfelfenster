@@ -8,11 +8,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
+import type { ForecastPoint } from "@/lib/sources/meteoswiss/points";
 import type { Locality } from "@/lib/sources/swisstopo-localities/localities";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { writeDayTours } from "@/server/sources/camptocamp/store";
-import { assignLocalities } from "./assign";
+import { assignForecastPages } from "./forecast-pages";
 
 let client: PGlite;
 let db: Db;
@@ -25,6 +26,14 @@ const LOCALITIES: Locality[] = [
   { name: "Hospental", postcode: "6493", position: { lon: 8.5678, lat: 46.6187 } },
   { name: "Adelboden", postcode: "3715", position: { lon: 7.5596, lat: 46.4921 } },
 ];
+// Three of MeteoSwiss's points of interest, as in its list: the pass is a start of 157754,
+// the hut is on its way.
+const POINTS: ForecastPoint[] = [
+  { name: "Oberalppass", elevationM: 2044, position: { lon: 8.671208, lat: 46.658669 } },
+  { name: "Six Madun", elevationM: 2928, position: { lon: 8.663675, lat: 46.622506 } },
+  { name: "Camona da Maighels CAS", elevationM: 2310, position: { lon: 8.690111, lat: 46.625339 } },
+];
+const SOURCES = { localities: LOCALITIES, points: POINTS };
 
 beforeAll(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
@@ -42,7 +51,7 @@ afterAll(async () => {
   await client.close();
 });
 
-const accessPoints = () =>
+const waypoints = () =>
   db
     .select({
       name: schema.nodes.name,
@@ -52,41 +61,52 @@ const accessPoints = () =>
       checkedAt: schema.nodes.forecastPageCheckedAt,
     })
     .from(schema.nodes)
-    .where(sql`kind = 'access-point'`)
+    .where(sql`kind IN ('access-point', 'summit', 'pass', 'hut')`)
     .orderBy(asc(schema.nodes.name));
 
-describe("assignLocalities", () => {
-  it("gives each access point its nearest locality and checks each page once", async () => {
+describe("assignForecastPages", () => {
+  it("gives points of interest their own page, other starts their locality's, and checks each page once", async () => {
     const check = vi.fn((place: string) => Promise.resolve(place !== "hospental/6493"));
-    const result = await assignLocalities(db, LOCALITIES, check, T1);
-    // Gruebe → Adelboden; Oberalppass and Andermatt (157754) → Andermatt.
-    expect(result).toEqual({ accessPoints: 3, checked: 2, found: 2 });
-    expect(check.mock.calls.map(([place]) => place).sort()).toEqual(["adelboden/3715", "andermatt/6490"]);
-    expect(await accessPoints()).toEqual([
+    const result = await assignForecastPages(db, SOURCES, check, T1);
+    expect(result).toEqual({ waypoints: 7, ownPages: 3, checked: 5, found: 5 });
+    expect(check.mock.calls.map(([place]) => place).sort()).toEqual([
+      "adelboden/3715",
+      "andermatt/6490",
+      "camona-da-maighels-cas",
+      "oberalppass",
+      "six-madun",
+    ]);
+    const none = { locality: null, place: null, exists: null, checkedAt: null };
+    expect(await waypoints()).toEqual([
       { name: "Andermatt", locality: "Andermatt", place: "andermatt/6490", exists: true, checkedAt: T1 },
       { name: "Gruebe (Färmeltal)", locality: "Adelboden", place: "adelboden/3715", exists: true, checkedAt: T1 },
-      { name: "Oberalppass", locality: "Andermatt", place: "andermatt/6490", exists: true, checkedAt: T1 },
+      // A summit MeteoSwiss doesn't know gets no village page.
+      { name: "Landvogtehore / Klein Gsür", ...none },
+      { name: "Maighels Camona da  CAS", locality: null, place: "camona-da-maighels-cas", exists: true, checkedAt: T1 },
+      { name: "Martschalstock", ...none },
+      { name: "Oberalppass", locality: null, place: "oberalppass", exists: true, checkedAt: T1 },
+      { name: "Six Madun / Badus", locality: null, place: "six-madun", exists: true, checkedAt: T1 },
     ]);
   });
 
   it("doesn't ask again until a page is due", async () => {
     const check = vi.fn(() => Promise.resolve(true));
-    await assignLocalities(db, LOCALITIES, check, new Date("2027-03-01T03:00:00Z"));
+    await assignForecastPages(db, SOURCES, check, new Date("2027-03-01T03:00:00Z"));
     expect(check).not.toHaveBeenCalled();
-    await assignLocalities(db, LOCALITIES, check, new Date("2027-06-14T03:00:00Z"));
-    expect(check).toHaveBeenCalledTimes(2);
+    await assignForecastPages(db, SOURCES, check, new Date("2027-06-14T03:00:00Z"));
+    expect(check).toHaveBeenCalledTimes(5);
   });
 
   it("keeps what it knows when MeteoSwiss doesn't answer, and starts over for a new place", async () => {
     const T2 = new Date("2027-12-31T03:00:00Z");
     const noAnswer = vi.fn(() => Promise.resolve(null));
-    await assignLocalities(db, LOCALITIES, noAnswer, T2);
-    const [andermatt] = await accessPoints();
+    await assignForecastPages(db, SOURCES, noAnswer, T2);
+    const [andermatt] = await waypoints();
     expect(andermatt).toMatchObject({ exists: true, checkedAt: new Date("2027-06-14T03:00:00Z") });
 
     // Without Andermatt in the directory, its access points move to Hospental, which has no page.
     const check = vi.fn((place: string) => Promise.resolve(place !== "hospental/6493"));
-    await assignLocalities(db, LOCALITIES.slice(1), check, T2);
-    expect((await accessPoints())[0]).toMatchObject({ locality: "Hospental", place: "hospental/6493", exists: false });
+    await assignForecastPages(db, { ...SOURCES, localities: LOCALITIES.slice(1) }, check, T2);
+    expect((await waypoints())[0]).toMatchObject({ locality: "Hospental", place: "hospental/6493", exists: false });
   });
 });

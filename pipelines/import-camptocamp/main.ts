@@ -1,7 +1,8 @@
 /**
  * Camptocamp import, run by .github/workflows/import-camptocamp.yml (weekly and on demand):
  *
- *   npm run import:camptocamp -- --stops <path to stops.txt> --localities <path to the locality CSV> [--full]
+ *   npm run import:camptocamp -- --stops <path to stops.txt> --localities <path to the locality CSV> \
+ *     --forecast-points <path to MeteoSwiss's point list> [--full]
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes the coverage report to the job
  * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes couldn't be fetched,
@@ -16,19 +17,24 @@ import { createDb } from "@/server/db/client";
 import { createForecastPageCheck } from "@/server/sources/meteoswiss/forecast-page";
 
 const { values } = parseArgs({
-  options: { stops: { type: "string" }, localities: { type: "string" }, full: { type: "boolean", default: false } },
+  options: {
+    stops: { type: "string" },
+    localities: { type: "string" },
+    "forecast-points": { type: "string" },
+    full: { type: "boolean", default: false },
+  },
 });
 const url = process.env.DATABASE_URL;
-if (!values.stops || !values.localities || !url) {
+if (!values.stops || !values.localities || !values["forecast-points"] || !url) {
   throw new Error(
-    "Usage: DATABASE_URL=… npm run import:camptocamp -- --stops <stops.txt> --localities <localities.csv> [--full]",
+    "Usage: DATABASE_URL=… npm run import:camptocamp -- --stops <stops.txt> --localities <localities.csv> --forecast-points <meta_point.csv> [--full]",
   );
 }
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
-async function main(url: string, stops: string, localities: string) {
+async function main(url: string, stops: string, localities: string, forecastPoints: string) {
   const { db, close } = createDb(url);
   try {
     const result = await runCamptocampImport({
@@ -36,6 +42,8 @@ async function main(url: string, stops: string, localities: string) {
       client: createCamptocampClient(),
       stopsCsv: readFileSync(stops, "utf8"),
       localitiesCsv: readFileSync(localities, "utf8"),
+      // MeteoSwiss writes the list in Latin-1.
+      forecastPointsCsv: readFileSync(forecastPoints, "latin1"),
       checkForecastPage: createForecastPageCheck(),
       full: values.full,
       log,
@@ -46,7 +54,7 @@ async function main(url: string, stops: string, localities: string) {
       `${result.stops} stops; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
       "",
       coverageMarkdown(result.coverage),
-      `${result.localities.accessPoints} access points with a locality; ${result.localities.checked} MeteoSwiss pages checked, ${result.localities.found} found.`,
+      `${result.forecastPages.waypoints} waypoints, ${result.forecastPages.ownPages} with their own MeteoSwiss page; ${result.forecastPages.checked} pages checked, ${result.forecastPages.found} found.`,
       "",
       ...(result.failed.length > 0 ? [`Failed (tried again next run): ${result.failed.join(", ")}`, ""] : []),
     ].join("\n");
@@ -60,4 +68,4 @@ async function main(url: string, stops: string, localities: string) {
   }
 }
 
-void main(url, values.stops, values.localities);
+void main(url, values.stops, values.localities, values["forecast-points"]);

@@ -115,7 +115,7 @@ function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; 
   );
 }
 
-export type WaypointKind = "access-point" | "summit" | "pass";
+export type WaypointKind = "access-point" | "summit" | "pass" | "hut";
 
 const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   // A signpost.
@@ -124,9 +124,11 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   summit: ["M3 20 10 6l7 14Z", "M7.5 11h5", "M14 13l2-3 5 10h-4"],
   // A saddle between two peaks.
   pass: ["M2 20 7 7l5 7 5-7 5 13", "M12 14v-3"],
+  // A hut: a steep roof over a house with a door.
+  hut: ["M2 12 12 4l10 8", "M5 10v10h14V10", "M10 20v-5h4v5"],
 };
 
-/** The kind of a weather point: start, summit or pass; `label` names it. */
+/** The kind of a weather point: start, summit, pass or hut; `label` names it. */
 export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: string }) {
   return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
 }

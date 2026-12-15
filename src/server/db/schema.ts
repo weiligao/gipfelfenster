@@ -68,7 +68,7 @@ export const sourceRecords = pgTable(
   (t) => [primaryKey({ columns: [t.source, t.kind, t.externalId] })],
 );
 
-/** Places tours start, end or pass: access points, and summits and passes for the weather; huts later. */
+/** Places tours start, end or pass: access points, and summits, passes and huts for the weather. */
 export const nodes = pgTable(
   "nodes",
   {
@@ -163,7 +163,7 @@ export const legAccessPoints = pgTable(
   (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_access_points_node_id_idx").on(t.nodeId)],
 );
 
-/** The summits and passes of a leg, where the weather is checked besides its access points. */
+/** The summits, passes and huts of a leg, where the weather is checked besides its access points. */
 export const legPoints = pgTable(
   "leg_points",
   {

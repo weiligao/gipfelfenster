@@ -16,14 +16,22 @@ const day = (snowDepthCm: number): PointDay => ({
 
 const TOUR = {
   accessPoints: [
-    { id: 1, name: "Parkplatz", elevationM: 1400, forecastPlace: null },
-    { id: 2, name: "Dorf", elevationM: 1450, forecastPlace: "andermatt/6490" },
+    { id: 1, name: "Parkplatz", elevationM: 1400, forecastPage: null },
+    { id: 2, name: "Dorf", elevationM: 1450, forecastPage: { place: "andermatt/6490", locality: "Andermatt" } },
   ],
-  points: [{ id: 3, kind: "summit" as const, name: "Gipfel", elevationM: 2900 }],
+  points: [
+    {
+      id: 3,
+      kind: "summit" as const,
+      name: "Gipfel",
+      elevationM: 2900,
+      forecastPage: { place: "gipfel", locality: null },
+    },
+  ],
 };
 
 describe("tourWeather", () => {
-  it("lists the points with a forecast, access points first, and the first forecast place", () => {
+  it("lists the points with a forecast, access points first, each with its forecast page", () => {
     const weather = {
       asOf: "2026-12-14T04:40:00Z",
       points: new Map([
@@ -33,10 +41,21 @@ describe("tourWeather", () => {
     };
     expect(tourWeather(TOUR, weather, SKI)).toMatchObject({
       points: [
-        { kind: "access-point", name: "Dorf", elevationM: 1450, day: day(30) },
-        { kind: "summit", name: "Gipfel", elevationM: 2900, day: day(80) },
+        {
+          kind: "access-point",
+          name: "Dorf",
+          elevationM: 1450,
+          forecastPage: { place: "andermatt/6490", locality: "Andermatt" },
+          day: day(30),
+        },
+        {
+          kind: "summit",
+          name: "Gipfel",
+          elevationM: 2900,
+          forecastPage: { place: "gipfel", locality: null },
+          day: day(80),
+        },
       ],
-      forecastPlace: "andermatt/6490",
       weather: { rating: "good", reasons: [] },
       // 30 cm at the start is fair for ski tours (from 40 cm good).
       conditions: { rating: "fair", reasons: [{ cause: "snow", value: 30, point: { name: "Dorf" } }] },

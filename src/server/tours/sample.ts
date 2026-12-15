@@ -127,11 +127,15 @@ export async function seedSample(db: Db, now: Date, today: string): Promise<void
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
-  // The import finds each start's locality in swisstopo's directory; here the Oberalp
-  // traverse's starts get Andermatt's local forecast page.
+  // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;
+  // here the Oberalp traverse's starts get Andermatt's local forecast page and Six Madun its own.
   await db.execute(
     sql`UPDATE nodes SET locality_name = 'Andermatt', forecast_place = 'andermatt/6490', forecast_page_exists = true
         WHERE kind = 'access-point' AND ST_X(position) > 8.55`,
+  );
+  await db.execute(
+    sql`UPDATE nodes SET locality_name = NULL, forecast_place = 'six-madun', forecast_page_exists = true
+        WHERE kind = 'summit' AND name LIKE 'Six Madun%'`,
   );
   const weather = sampleWeather(await weatherNodes(db), today);
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);

@@ -25,7 +25,7 @@ The ratings are hints to narrow down tours, not a statement that a tour is safe.
 
 - The tours that fit, sortable by every column, 20 at a time
 - Travel time per tour with the shortest journey there and back, and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
-- Weather (thunderstorm, precipitation, gusts, cold and fog) and conditions (snow depth) rated good, fair or poor from the MeteoSwiss forecast at the start, the passes and the summit, up to about 5 days ahead, with the values and a link to MeteoSwiss's local forecast
+- Weather (thunderstorm, precipitation, gusts, cold and fog) and conditions (snow depth) rated good, fair or poor from the MeteoSwiss forecast at the start, the passes, the huts and the summit, up to about 5 days ahead, with the values and links to MeteoSwiss's local forecast for each waypoint
 - A page that explains how the travel time and the ratings are calculated
 
 What comes next is in the [roadmap](docs/ROADMAP.md).
@@ -35,6 +35,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 - **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
 - **Weather and snow depth:** MeteoSwiss models ICON-CH1 and ICON-CH2 via [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0
 - **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
 
 Details, access and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#data-sources).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastPageUrl, forecastPlace } from "./forecast-page";
+import { forecastPageUrl, forecastPlace, pointPlace } from "./forecast-page";
 
 describe("forecastPlace", () => {
   // Each checked against meteoschweiz.admin.ch, December 2026.
@@ -21,6 +21,19 @@ describe("forecastPlace", () => {
 
   it("drops accents other than umlauts", () => {
     expect(forecastPlace("Évolène", "1983")).toBe("evolene/1983");
+  });
+});
+
+describe("pointPlace", () => {
+  // Each checked against meteoschweiz.admin.ch, December 2026.
+  it.each([
+    ["Six Madun", "six-madun"],
+    ["Oberalppass", "oberalppass"],
+    ["Säntis", "saentis"],
+    ["Domhütte SAC", "domhuette-sac"],
+    ["Hollandiahütte (Lötschenhütte) SAC", "hollandiahuette-loetschenhuette-sac"],
+  ])("%s", (name, place) => {
+    expect(pointPlace(name)).toBe(place);
   });
 });
 

@@ -5,6 +5,7 @@ import { ratingRank, type Rating } from "../ratings";
 import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
+import type { ForecastPage } from "../weather/day";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
@@ -29,19 +30,26 @@ export interface Tour {
   /** When the route was read from Camptocamp (ISO). */
   fetchedAt: string;
   /**
-   * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, the
-   * local forecast page of its locality.
+   * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, its
+   * local forecast page: its own, or its locality's.
    */
   accessPoints: {
     id: number;
     name: string;
     elevationM: number | null;
     position: LonLat;
-    forecastPlace: string | null;
+    forecastPage: ForecastPage | null;
     stops: TravelStop[];
   }[];
-  /** Its summits and passes, where the weather is checked too; highest first. */
-  points: { id: number; kind: "summit" | "pass"; name: string; elevationM: number | null }[];
+  /** Its summits, passes and huts, where the weather is checked too; highest first. */
+  points: {
+    id: number;
+    kind: "summit" | "pass" | "hut";
+    name: string;
+    elevationM: number | null;
+    /** Only the waypoint's own: a village's forecast would be for the valley. */
+    forecastPage: ForecastPage | null;
+  }[];
 }
 
 /** `value` within `range` (null ends open); an unknown value passes unless hidden. */

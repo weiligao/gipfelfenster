@@ -11,8 +11,14 @@ export interface PackedTours {
   activity: TourActivity;
   /** Stop id → name. */
   stops: Record<string, string>;
-  /** Node id (access point, summit, pass) → name, elevation, MeteoSwiss forecast place. */
-  nodes: Record<string, [name: string, elevationM: number | null, forecastPlace: string | null]>;
+  /**
+   * Node id (access point, summit, pass, hut) → name, elevation, MeteoSwiss forecast place and the
+   * locality it is for (null: the waypoint's own page).
+   */
+  nodes: Record<
+    string,
+    [name: string, elevationM: number | null, forecastPlace: string | null, forecastLocality: string | null]
+  >;
   tours: PackedTour[];
 }
 
@@ -20,7 +26,7 @@ export interface PackedTours {
  * One tour: id, title, the Camptocamp link's end (`<route id>/<language>`), route type (0 round
  * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, when it
  * was read from Camptocamp (Unix seconds), per access point its node, position and the ids of
- * its stops, and per summit or pass its node and kind (0 summit, 1 pass).
+ * its stops, and per summit, pass or hut its node and kind (0 summit, 1 pass, 2 hut).
  */
 type PackedTour = [
   id: number,
@@ -33,7 +39,7 @@ type PackedTour = [
   highestPointM: number | null,
   fetchedAt: number,
   accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
-  points: [nodeId: number, kind: 0 | 1][],
+  points: [nodeId: number, kind: 0 | 1 | 2][],
 ];
 
 /**
@@ -41,7 +47,10 @@ type PackedTour = [
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 4;
+export const PACK_FORMAT = 5;
+
+const KINDS = ["summit", "pass", "hut"] as const;
+const KIND_CODES = { summit: 0, pass: 1, hut: 2 } as const;
 
 const LINK = "https://www.camptocamp.org/routes/";
 
@@ -53,7 +62,12 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
   const nodes: PackedTours["nodes"] = {};
   const packed = tours.map((tour): PackedTour => {
     const accessPoints = tour.accessPoints.map((point): PackedTour[9][number] => {
-      nodes[point.id] = [point.name, point.elevationM, point.forecastPlace];
+      nodes[point.id] = [
+        point.name,
+        point.elevationM,
+        point.forecastPage?.place ?? null,
+        point.forecastPage?.locality ?? null,
+      ];
       return [
         point.id,
         point.position.lon,
@@ -65,11 +79,11 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       ];
     });
     const points = tour.points.map((point): PackedTour[10][number] => {
-      // A node that is also an access point keeps its forecast place.
+      // A node that is also an access point keeps its forecast page.
       if (!(point.id in nodes)) {
-        nodes[point.id] = [point.name, point.elevationM, null];
+        nodes[point.id] = [point.name, point.elevationM, point.forecastPage?.place ?? null, null];
       }
-      return [point.id, point.kind === "pass" ? 1 : 0];
+      return [point.id, KIND_CODES[point.kind]];
     });
     return [
       tour.id,
@@ -90,7 +104,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
 }
 
 export function unpackTours(packed: PackedTours): Tour[] {
-  const node = (id: number) => packed.nodes[id] ?? ["", null, null];
+  const node = (id: number) => packed.nodes[id] ?? ["", null, null, null];
   return packed.tours.map(
     ([id, title, link, routeType, grade, ascentM, descentM, highestPointM, fetchedAt, accessPoints, points]) => ({
       id,
@@ -104,19 +118,26 @@ export function unpackTours(packed: PackedTours): Tour[] {
       highestPointM,
       fetchedAt: iso(fetchedAt),
       accessPoints: accessPoints.map(([nodeId, lon, lat, stops]) => {
-        const [name, elevationM, forecastPlace] = node(nodeId);
+        const [name, elevationM, place, locality] = node(nodeId);
         return {
           id: nodeId,
           name,
           elevationM,
           position: { lon, lat },
-          forecastPlace,
+          forecastPage: place === null ? null : { place, locality },
           stops: stops.map((stopId) => ({ id: stopId, name: packed.stops[stopId] ?? stopId })),
         };
       }),
       points: points.map(([nodeId, kind]) => {
-        const [name, elevationM] = node(nodeId);
-        return { id: nodeId, kind: kind === 1 ? ("pass" as const) : ("summit" as const), name, elevationM };
+        const [name, elevationM, place, locality] = node(nodeId);
+        return {
+          id: nodeId,
+          kind: KINDS[kind],
+          name,
+          elevationM,
+          // A summit, pass or hut links only its own page, never a village's.
+          forecastPage: place === null || locality !== null ? null : { place, locality: null },
+        };
       }),
     }),
   );

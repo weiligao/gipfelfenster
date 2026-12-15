@@ -83,8 +83,8 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
 2. Routes: page through Camptocamp's list of Swiss ski and snowshoe routes, which carries each document's `version`. Fetch the full record only for routes that are new or have a higher version than in `source_records`; mark routes that left the list as withdrawn. No watermark is kept: a failed run is caught up by the next one. Camptocamp's change feed isn't used (worldwide, all document types, includes user names).
 3. Editing an access waypoint probably doesn't change the route's version, so the first scheduled run of each month (and a manual run with `full`) fetches every route again. Requests go one at a time, one per second, with a user agent naming the project. Timeouts, 429 and server errors are retried after the wait `Retry-After` asks for (up to ten minutes), otherwise after 30 s and then 2 min; a run stops after 20 failures in a row.
 4. Before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked). `source_records` keeps the route's own facts and its waypoints.
-5. All active records are mapped (`src/lib/sources/camptocamp/route.ts`): access points get their nearest stop within 2 km (PostGIS); summits and passes linked to the route are kept as weather points (huts and other waypoint types are often only near the route, so they aren't). The run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
-6. Localities: each access point gets the nearest locality from swisstopo's directory (`src/lib/sources/swisstopo-localities/`) and the matching MeteoSwiss local forecast page (`src/lib/sources/meteoswiss/forecast-page.ts`). MeteoSwiss names a few localities its own way, so each page is checked with one HEAD request (one per second) before the weather details link it; a page is checked again when its locality changes or after 180 days (`src/server/sources/swisstopo-localities/assign.ts`).
+5. All active records are mapped (`src/lib/sources/camptocamp/route.ts`): access points get their nearest stop within 2 km (PostGIS); summits, passes and huts linked to the route are kept as weather points (a hut linked to a day tour lies on its way; where the route has a track, within a few meters of it). Other waypoint types are left out. The run ends with a coverage report in the job summary ("X of N routes usable", by exclusion reason). `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
+6. Forecast pages: each access point, summit, pass and hut that is one of MeteoSwiss's points of interest (the nearest within 300 m and 150 m of elevation, from MeteoSwiss's open data list of local forecast points, `src/lib/sources/meteoswiss/points.ts`) gets that point's own local forecast page. Other access points get the page of the nearest locality in swisstopo's directory (`src/lib/sources/swisstopo-localities/`); other summits, passes and huts get none, since a village's forecast is for the valley. MeteoSwiss names a few places its own way (`src/lib/sources/meteoswiss/forecast-page.ts`), so each page is checked with one HEAD request (one per second) before the waypoint table links it; a page is checked again when its place changes or after 180 days (`src/server/sources/meteoswiss/forecast-pages.ts`).
 
 ### Travel times (pipeline)
 
@@ -105,12 +105,12 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 
 ### Data model
 
-- `nodes`: access point, hut, summit, pass, car park; access points with the nearest stop within 2 km and its distance, and their locality with its MeteoSwiss forecast page (and whether that page exists).
+- `nodes`: access point, hut, summit, pass, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes and huts with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
 - `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. No route lines are stored.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg.
 - `itinerary_legs`: day, order, overnight hut.
-- `leg_points`: the summits and passes of a leg; with its access points, they are where the weather and snow are checked.
+- `leg_points`: the summits, passes and huts of a leg; with its access points, they are where the weather and snow are checked.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop (see "Travel times"). `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
@@ -136,7 +136,8 @@ What each source provides and its license: see "Data sources" below. When they a
 | Camptocamp routes, GTFS stops | Camptocamp import (GitHub Actions) | Weekly and on demand |
 | GTFS timetable | Travel-time pipeline (GitHub Actions) | Nightly |
 | Open-Meteo (MeteoSwiss forecast) | Weather pipeline (GitHub Actions) | Twice a day |
-| MeteoSwiss local forecast pages | Camptocamp import (GitHub Actions) | One HEAD request per new locality, again after 180 days |
+| MeteoSwiss local forecast points (open data CSV) | Camptocamp import (GitHub Actions) | Weekly |
+| MeteoSwiss local forecast pages | Camptocamp import (GitHub Actions) | One HEAD request per new place, again after 180 days |
 
 Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymized.
 
@@ -168,7 +169,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 |---|---|
 | Route, grade | Camptocamp route |
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable, opened at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
-| Weather, snow | MeteoSwiss local forecast for the start's locality, linked under the waypoint table in a row's details, next to when the forecast was made |
+| Weather, snow | Under the waypoint table in a row's details: «Quelle: MeteoSwiss über Open-Meteo» and when the forecast was made. Each waypoint MeteoSwiss knows links its own local forecast by its name; a start without one links its village's («Lokalprognose Andermatt») |
 
 ## Travel times
 
@@ -231,7 +232,7 @@ Camptocamp doesn't link routes to stops, so the start and end come from the rout
 
 ## Ratings
 
-Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits and passes over the activity's window (thresholds in `src/lib/activities.ts`, explained on the calculations page, `src/app/berechnungen/page.tsx`):
+Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits, passes and huts over the activity's window (thresholds in `src/lib/activities.ts`, explained on the calculations page, `src/app/berechnungen/page.tsx`):
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
 - **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. The avalanche danger will be a second cause here.
@@ -243,10 +244,11 @@ Checked in December 2026. Check terms, limits and endpoints again before relying
 
 | Data | Source | Access | License / credit |
 |---|---|---|---|
-| Routes, grades, access points, summits, passes | [Camptocamp](https://www.camptocamp.org) API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 |
+| Routes, grades, access points, summits, passes, huts | [Camptocamp](https://www.camptocamp.org) API v6 | Free, no key | Routes and waypoints CC BY-SA 3.0 |
 | Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Free, no key (dataset permalink) | Credit opentransportdata.swiss |
 | Weather and snow depth | [Open-Meteo](https://open-meteo.com) with MeteoSwiss ICON-CH1/CH2 | Free for non-commercial use, 10,000 points a day | CC BY 4.0, credit MeteoSwiss and Open-Meteo |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Free open government data | Credit swisstopo |
+| Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Local forecast pages | MeteoSwiss (linked, not read) | Linking | Credit MeteoSwiss |
 
 All are credited on the legal page. Sources planned for later are listed in [ROADMAP.md](ROADMAP.md).
@@ -275,4 +277,4 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 
 `models=meteoswiss_icon_seamless`: ICON-CH1 (about 1 km grid) for about the next 1.5 days, then ICON-CH2 (about 2 km) up to about day 5, hourly. No global model yet, so there is no forecast after about day 5. The free tier allows 600 points a minute, 5,000 an hour and 10,000 a day, for non-commercial use; the pipeline stays under half of that per run (see "Weather (pipeline)"). Temperature is corrected to each point's elevation.
 
-The rating in the weather and conditions details links MeteoSwiss's local forecast for the tour's start: `meteoschweiz.admin.ch/lokalprognose/<locality>/<postcode>.html` (`meteoswiss.admin.ch/local-forecasts/…` in English). The locality is the nearest one in swisstopo's directory (downloaded by the Camptocamp import from data.geo.admin.ch); the import checks that the page exists, since MeteoSwiss spells a few localities its own way.
+The waypoint table links MeteoSwiss's local forecasts: a summit, pass, hut or start that MeteoSwiss knows by name at `meteoschweiz.admin.ch/lokalprognose/<name>.html`, other starts at their locality's `…/lokalprognose/<locality>/<postcode>.html` (`meteoswiss.admin.ch/local-forecasts/…` in English). The points come from MeteoSwiss's list of local forecast points, the localities from swisstopo's directory, both downloaded by the Camptocamp import; the import checks that each page exists, since MeteoSwiss spells a few places its own way. On phones the link may open the MeteoSwiss app; that is MeteoSwiss's doing and not documented.

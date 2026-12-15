@@ -112,13 +112,13 @@ export async function activeRoutes(db: Db): Promise<{ payload: unknown; fetchedA
 
 /**
  * Rebuilds the day tours from the mapped routes, in one transaction: access points (with
- * their nearest stop), summits and passes, legs, where they start and end and which points
+ * their nearest stop), summits, passes and huts, legs, where they start and end and which points
  * they pass, and one itinerary per leg. IDs of legs and nodes that are still there stay the
  * same; the rest is deleted.
  */
 export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], now: Date): Promise<Coverage> {
   return db.transaction(async (tx) => {
-    // 1. Access points, summits and passes, once each.
+    // 1. Access points, summits, passes and huts, once each.
     type Waypoint = Omit<RoutePoint, "kind"> & { kind: "access-point" | RoutePoint["kind"] };
     const waypoints = new Map<number, Waypoint>();
     for (const mapping of mappings) {
@@ -265,7 +265,7 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
     }
     await tx.delete(legs).where(and(eq(legs.source, SOURCE), notInArray(legs.id, legIds)));
 
-    // 4. Where each leg starts and ends, and the summits and passes on it.
+    // 4. Where each leg starts and ends, and the summits, passes and huts on it.
     if (legIds.length > 0) {
       await tx.delete(legAccessPoints).where(inArray(legAccessPoints.legId, legIds));
       await tx.delete(legPoints).where(inArray(legPoints.legId, legIds));

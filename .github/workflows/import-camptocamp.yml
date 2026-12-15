@@ -59,13 +59,19 @@ jobs:
             "https://data.geo.admin.ch/ch.swisstopo-vd.ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz/ortschaftenverzeichnis_plz_4326.csv.zip"
           unzip -p "$RUNNER_TEMP/localities.zip" "*.csv" > "$RUNNER_TEMP/localities.csv"
 
+      - name: Download MeteoSwiss's local forecast points
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/forecast-points.csv" \
+            "https://data.geo.admin.ch/ch.meteoschweiz.ogd-local-forecasting/ogd-local-forecasting_meta_point.csv"
+
       - name: Import
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FULL: ${{ inputs.full }}
           EVENT: ${{ github.event_name }}
         run: |
-          args=(--stops "$RUNNER_TEMP/stops.txt" --localities "$RUNNER_TEMP/localities.csv")
+          args=(--stops "$RUNNER_TEMP/stops.txt" --localities "$RUNNER_TEMP/localities.csv" \
+            --forecast-points "$RUNNER_TEMP/forecast-points.csv")
           # Full on request, and on the first scheduled run of each month.
           if [ "$FULL" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%-d)" -le 7 ]; }; then
             args+=(--full)
