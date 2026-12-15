@@ -116,4 +116,8 @@ describe("plainText", () => {
   it("turns line breaks into new lines and drops other markup", () => {
     expect(plainText("Erste Zeile. <br/> Zweite <b>Zeile</b>.")).toBe("Erste Zeile.\nZweite Zeile.");
   });
+
+  it("leaves no angle bracket of nested tags", () => {
+    expect(plainText("a<scr<b>ipt>alert(1)</script>b")).not.toMatch(/[<>]/);
+  });
 });

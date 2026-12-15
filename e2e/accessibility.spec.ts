@@ -38,11 +38,8 @@ test("an expanded row with weather and conditions has no WCAG 2.2 AA violations"
 });
 
 test("an expanded row with the avalanche bulletin open has no WCAG 2.2 AA violations", async ({ page }) => {
-  // The sample's tomorrow has an avalanche bulletin.
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
-  const date = new Date(`${today}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
-  await page.goto(`/?date=${date.toISOString().slice(0, 10)}`);
+  // The sample's tomorrow, the default date, has an avalanche bulletin.
+  await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
   await page.locator("[id^=tour-details-] summary").filter({ visible: true }).first().click();
   const results = await new AxeBuilder({ page })

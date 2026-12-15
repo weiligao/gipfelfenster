@@ -213,8 +213,9 @@ test("rates weather and conditions, and shows only good days by default", async 
 });
 
 test("shows the avalanche danger at each waypoint, with SLF's bulletin", async ({ page }) => {
-  // The sample's tomorrow has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches Tavetsch further up.
-  await page.goto(`/?date=${inDays(1)}`);
+  // The sample's tomorrow, the default date, has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches
+  // Tavetsch further up. "/" and not "?date=…": the filters drop a default date from the URL, which re-renders the page.
+  await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
   const table = details.getByRole("table").filter({ visible: true });
