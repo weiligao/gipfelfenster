@@ -59,16 +59,22 @@ const collectionSchema = z.object({
   ),
 });
 
-/** SLF's text with its line breaks (`<br/>`) as new lines and no other markup: the page shows it as text. */
+/**
+ * SLF's text with its line breaks (`<br/>`) as new lines and no other markup: the page shows it as text.
+ * The text between tags is kept and every angle bracket dropped, so nested tags ("<scr<b>ipt>") leave none.
+ */
 export function plainText(html: string): string {
-  return (
-    html
-      .replace(/\s*<br\s*\/?>\s*/gi, "\n")
-      .replace(/<[^>]*>/g, "")
-      // What one pass leaves of nested tags ("<scr<b>ipt>"): no angle bracket survives.
-      .replace(/[<>]/g, "")
-      .trim()
-  );
+  return html
+    .split(/\s*<br\s*\/?>\s*/i)
+    .map((line) =>
+      line
+        .split(/<[^>]*>/)
+        .join("")
+        .split(/[<>]/)
+        .join(""),
+    )
+    .join("\n")
+    .trim();
 }
 
 /** "2200" → 2200; a "treeline" bound or anything else unreadable counts as no bound. */
