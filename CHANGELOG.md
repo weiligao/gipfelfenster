@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.0](https://github.com/weiligao/gipfelfenster/compare/v1.3.0...v1.4.0) (2026-12-15)
+
+
+### Features
+
+* fetch the MeteoSwiss forecast twice a day for every weather point ([#33](https://github.com/weiligao/gipfelfenster/issues/33)) ([e596d3e](https://github.com/weiligao/gipfelfenster/commit/e596d3eaa581dfb372e20d8028044a5e8bb4aa00))
+* keep summits, passes and localities as weather points ([#31](https://github.com/weiligao/gipfelfenster/issues/31)) ([48354b4](https://github.com/weiligao/gipfelfenster/commit/48354b49b216ac01f34811bc77c768dac6e866bf))
+* rate the weather and the snow for each tour, Gut to Schlecht ([#35](https://github.com/weiligao/gipfelfenster/issues/35)) ([9c5bbf6](https://github.com/weiligao/gipfelfenster/commit/9c5bbf6ec821c30f0277e1e71f738c1753272c13))
+* sort by any column from the table head, either way ([#34](https://github.com/weiligao/gipfelfenster/issues/34)) ([149760e](https://github.com/weiligao/gipfelfenster/commit/149760e1bade826ddef95ec22285b9b7d81a9f7a))
+
+
+### Bug Fixes
+
+* keep the weather run's connection to Open-Meteo open between requests ([#42](https://github.com/weiligao/gipfelfenster/issues/42)) ([2f2fbd9](https://github.com/weiligao/gipfelfenster/commit/2f2fbd9ca7375019ee3f8884eb69683a8ce68e19))
+* log why a weather request fails, not only "TypeError" ([#40](https://github.com/weiligao/gipfelfenster/issues/40)) ([15f6ff2](https://github.com/weiligao/gipfelfenster/commit/15f6ff2fa617724b8e0991e19fd8754002daa3df))
+* pace the weather run on Open-Meteo's rate-limit headers ([#39](https://github.com/weiligao/gipfelfenster/issues/39)) ([b5ee475](https://github.com/weiligao/gipfelfenster/commit/b5ee475e81f3ba8200fad3a42fc92ee1911d0ee1))
+* say "du" everywhere, use American English, and check both ([#38](https://github.com/weiligao/gipfelfenster/issues/38)) ([8be20c3](https://github.com/weiligao/gipfelfenster/commit/8be20c3cc6b1fd3333193c26dd1978b324c1659f))
+* try a weather request without answer again after 10 seconds ([#41](https://github.com/weiligao/gipfelfenster/issues/41)) ([13daa67](https://github.com/weiligao/gipfelfenster/commit/13daa679a498c101fce5f9a5149f76d5a048755a))
+
 ## [1.3.0](https://github.com/weiligao/gipfelfenster/compare/v1.2.1...v1.3.0) (2026-12-14)
 
 
