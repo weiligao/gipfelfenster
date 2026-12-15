@@ -28,23 +28,28 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ## Open, in this order
 
-### Tune the ratings
+### Avalanche danger on the route
 
-- Compare 3 tours with the MeteoSwiss local forecast and tune the thresholds in `src/lib/activities.ts`.
-- **Later causes**, each added to weather or conditions only when it helps narrow the choice: summit wind from pressure levels (the model grid smooths summits: 700 hPa ≈ 3,000 m, 600 hPa ≈ 4,200 m), freezing level, summit visibility, overnight refreeze for spring ski tours, fresh snow as an optional limit, "skis on from" (the lowest point with enough snow, and how far skis are carried), weather points every 500 m of elevation with swissALTI3D elevations.
-- **Forecasts after day 5:** ECMWF, marked uncertain.
+- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect, as a second cause of the conditions rating. Each waypoint links its warning region's bulletin, and the row's details show the avalanche problems with SLF's own description.
+- **Sources:** SLF bulletin (CAAML v6) and its warning regions.
+- **Decisions:**
+  - **Levels:** 1–2 good, 3 fair, 4–5 poor. They count where the route lies in the bulletin's core zone (the elevation and aspects its problems name); elsewhere the page says "lower than" the level and rates one level lower, never a guessed level.
+  - **Spring days:** when the bulletin gives a morning and an afternoon level (`earlier`, `later`), the worse one counts.
+  - **Text:** SLF's description of each problem is shown (CC BY 4.0), collapsed under the table.
+- **Bulletin, measured December 15, 2026:**
+  - **Endpoint:** `https://aws.slf.ch/api/bulletin/caaml/<lang>/geojson`, which carries each region's polygon (149 regions, 130 KB); `?activeAt=<time>` returns the bulletin valid then, for fixtures. A region's bulletin as a PDF: `https://aws.slf.ch/api/bulletin/document/regional/<lang>/<id>`, with the region ID without `CH-`.
+  - **Timing:** issued at 17:00 for the next day, updated at 08:00. So there is a value for today and, from 17:00, for tomorrow, never for the other days of the 14. Regions without a bulletin (16 of 149 that day) have none.
+  - **Size:** 2.3 MB per answer, almost all text; the levels, problems and texts the page needs fit in about 300 KB per day for German and English.
+- **Where it runs:** a GitHub Action at 07:15 and 16:15 UTC stores the bulletin per day under a new version, with every waypoint's region, like the weather; the page never calls SLF.
+- **Acceptance:** fixtures for a region without a bulletin, a spring day with `earlier` and `later`, and a problem without elevation or aspects; 5 routes compared with the White Risk map; not shown for other activities.
 
-### Check the connection live
+### Slopes along the route
 
-- Live check of the top 10 with OJP (opentransportdata.swiss, API key), behind a cached, rate-limited `/api/connection`.
-- **Acceptance:** 10 random (stop, date) pairs against the SBB app within ±5 min; the nightly run without failures for a week.
-
-### Avalanche danger on the route, with slopes
-
-- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect and the avalanche problems, with the bulletin link, as a cause of the conditions rating. Where the route has a line, the steepest slopes and their aspects along it, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown".
-- **Sources:** SLF bulletin (CAAML) and warning regions; Camptocamp route lines (`geom_detail`, CC BY-SA) where they exist; swissALTI3D for slope and aspect.
-- **First task:** measure how many imported routes have a line (from `source_records`); the saved fixtures have none.
-- **Acceptance:** fixtures for several bulletin cases; 5 routes compared with the White Risk map; not shown for other activities.
+- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of Camptocamp's aspects.
+- **Sources:** Camptocamp route lines (`geom_detail`, CC BY-SA, already kept in `source_records`); swisstopo swissALTI3D.
+- **Route lines, measured December 15, 2026:** in Camptocamp's Swiss list (`has_geom_detail`), 914 of 4,736 one-day ski routes (19 %) and 116 of 538 snowshoe routes (22 %) have a line, routes of quality "great" far more often (78 %) than "medium" (14 %). The share among imported tours is still to be counted in `source_records`.
+- **Elevation model:** swissALTI3D's 2 m cloud-optimized GeoTIFFs, 1 km tiles of about 1 MB, found through the STAC API (`https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=…`; the newest year per tile counts). A sample of 25 lines: median 9 km and 8 tiles. About 10,000 tiles (5–10 GB) for all lines, streamed once on a runner and not kept; then only lines that changed in the weekly import.
+- **Stored:** per leg, the steepest slope and the stretches over 30°, 35° and 40° with their elevation and aspect: under 1 KB per tour, about 1 MB in all, written by a workflow of its own after the Camptocamp import.
 
 ### Measured snow and recent reports
 
@@ -56,12 +61,12 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Value:** each user enters their station; travel times are computed from it.
 - **Sources:** GTFS (more origins, then hubs); OJP for home ↔ hub; SIRI-SX disruptions on opentransportdata.swiss.
-- **Approach,** measured on the first runs (about 6 minutes of GitHub Actions and 7 MB per origin for 14 days, twice that while the previous night is kept, so Neon's free 1 GB holds roughly 50–70 origins and one job about 60), in order:
+- **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 50–70 origins, one job about 60):
   1. **Each station once:** users share stations, so origins grow much more slowly than users.
-  2. **Parallel jobs:** a GitHub Actions matrix (free for public repos), each job computing a share of the origins and saving its rows under the same new version as it finishes; a final job switches to it, and the next run deletes rows of a version that never went live.
-  3. **Hubs,** past roughly 50–70 origins: about 50 hub stations precomputed, the user's trip to the 2–3 nearest hubs checked live with OJP (see ARCHITECTURE.md, "Scaling to many origins"). Storage and nightly compute then stay fixed.
-  - **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
-  - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
+  2. **Parallel jobs:** a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
+  3. **Hubs,** past roughly 50–70 origins: about 50 hubs precomputed, the trip to the 2–3 nearest checked live with OJP. Storage and nightly compute then stay fixed.
+- **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
+- **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
 
 ### Hiking, with merged sources
 
@@ -83,21 +88,20 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 1. **More tour types:** via ferrata, high tours, alpine and rock climbing, with their grades and weather (dry rock, thunderstorms). Sources: Camptocamp; OSM `via_ferrata`.
 2. **Car travel:** travel by car as an alternative to public transport. Sources: the OSM road network (self-hosted routing or openrouteservice), parking from OSM.
 3. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
-4. **Wildlife rest zones:** routes crossing one are marked, and the zones appear as a map layer. Source: BAFU Wildruhezonen und Wildschutzgebiete (open, geo.admin).
-5. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
+4. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
 
 Not planned: filling missing winter route lines from OSM paths (ski routes don't follow summer trails).
 
 ## Sources for what comes next
 
-Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Data sources".
+Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Sources".
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | Live check, home station |
-| Avalanche bulletin | SLF CAAML API | Open | Credit SLF | Avalanche danger |
-| Elevation, slope, aspect | swisstopo swissALTI3D | Free open government data | Credit swisstopo | Ratings, avalanche danger |
-| Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | Avalanche danger, map |
+| Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | Home station |
+| Avalanche bulletin, warning regions | SLF CAAML API | Open, no key | CC BY 4.0, credit SLF | Avalanche danger |
+| Elevation, slope, aspect | swisstopo swissALTI3D | Free open government data | Credit swisstopo | Slopes |
+| Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | Slopes, map |
 | Measured snow | SLF IMIS and manual stations (measurement API), MeteoSwiss SwissMetNet | SLF live data: registration | Credit SLF / MeteoSwiss | Measured snow |
 | Recent reports | Camptocamp outings | Free | CC BY-NC-ND 3.0: show and link only | Recent reports |
 | Snow cover (optional) | Copernicus Sentinel-2 | Free | Credit Copernicus | Measured snow |
@@ -105,20 +109,19 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 | Hiking routes | Camptocamp; swisstopo swissTLM3D hiking network; OSM | Free | CC BY-SA 3.0; credit swisstopo; ODbL | Hiking |
 | Base map, overlays | swisstopo (geo.admin.ch) WMTS, slope > 30° | Free open government data | Credit swisstopo | Map |
 | Roads, parking | OSM (self-hosted routing or openrouteservice) | Free | ODbL | Car travel |
-| Wildlife rest zones | BAFU Wildruhezonen und Wildschutzgebiete (geo.admin) | Free open government data | Credit BAFU | Wildlife rest zones |
 
 ### SLF (snow and avalanches)
 
 | Data | Endpoint | Notes |
 |---|---|---|
-| Avalanche bulletin: danger level per warning region, elevation limit, aspects, avalanche problems, snowpack and weather text | `https://aws.slf.ch/api/bulletin/caaml` (products under `/api/bulletin/document/`) | Winter: evening issue and morning update; check the publication times |
+| Avalanche bulletin: danger level per warning region, elevation limit, aspects, avalanche problems, snowpack and weather text | `https://aws.slf.ch/api/bulletin/caaml/<lang>/json` (`/geojson` with the region polygons, `?activeAt=` for past bulletins) | Issued at 17:00, updated at 08:00; see "Avalanche danger on the route" |
 | IMIS stations (about 190, mostly 2,000–3,000 m): snow depth, simulated new snow (SNOWPACK), air and surface temperature, wind; every 30 minutes, unchecked | `https://measurement-api.slf.ch` | Live data needs registration (SLF data service); older than 7 days as file download or on EnviDat |
 | Manual observer stations: measured new snow and snow depth, daily around 07:00 | Same | |
 | Snow maps (new snow, snow depth, relative snow depth, snow profiles) | slf.ch | Viewer only: link, don't embed |
 
 ### Map (swisstopo)
 
-Base maps and layers from geo.admin.ch as free open government data, with the credit "© swisstopo". Overlays: slopes over 30°, wildlife rest areas (BAFU), hiking trail network. swissALTI3D (the 2 m elevation model) gives the elevation of weather points and the slope and aspect along a route line. Links: map.geo.admin.ch with `center` and `z`. The map needs its credit on the map itself.
+Base maps and layers from geo.admin.ch as free open government data, with the credit "© swisstopo". Overlays: slopes over 30°, hiking trail network. swissALTI3D (the 2 m elevation model) gives the elevation of weather points and the slope and aspect along a route line. Links: map.geo.admin.ch with `center` and `z`. The map needs its credit on the map itself.
 
 ### OpenStreetMap
 

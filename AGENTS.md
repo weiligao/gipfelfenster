@@ -40,9 +40,9 @@ Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computa
 
 ## Deployment, and what it rules out
 
-The app runs on Vercel (Hobby plan, non-commercial), deployed from GitHub Actions with the Vercel CLI, not Vercel's Git integration: every PR gets a preview deployment (`ci.yml`, `deploy-preview`), and production is deployed when release-please creates a release and the checks on `main` pass (`release.yml`). `VERCEL_TOKEN` is a repository secret; `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are repository variables (`vars.*` in the workflows), the same for every environment. `VERCEL_ORG_ID` is the Vercel team ID (`team_…`), not the user ID: with the user ID, Vercel answers "Project not found". The GitHub environments `Preview` and `Production` only track deployments. Only production (`gipfelfenster.vercel.app`) is public. Every other deployment, including each PR preview, sits behind Vercel Authentication, so only the owner can open it. Each PR preview uses its own Neon branch with the PR's migrations applied, not the production database (`NEON_API_KEY` secret, `NEON_PROJECT_ID` variable; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions with the Vercel CLI: a preview for every PR (`ci.yml`), production when a release-please release passes the checks on `main` (`release.yml`). Only production (`gipfelfenster.vercel.app`) is public; every preview sits behind Vercel Authentication and uses its own Neon branch with the PR's migrations. Secrets and variables: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
 
-Keep code simple: handle what can happen in production. Don't add code or tests for cases that this setup rules out. If such an assumption matters to the code, note it in one comment. Before adding a guard, fallback or retry, name the production scenario it covers; if there is none, leave it out.
+Keep code simple: handle what can happen in production, and write code and tests only for cases this setup allows. If such an assumption matters to the code, note it in one comment. Before adding a guard, fallback or retry, name the production scenario it covers; if there is none, leave it out.
 
 ## Rules
 
