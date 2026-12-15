@@ -168,33 +168,44 @@ test("rates weather and conditions, and shows only good days by default", async 
   }
   await traverse.getByRole("button", { name: /Details zu/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  // One sheet on every width: travel, ratings, waypoints; nothing more to open.
-  for (const heading of ["Reise", "Bewertung", "Wegpunkte"]) {
+  // Travel and waypoints on every width; the ratings only on phones, where the row has no rating cells.
+  for (const heading of ["Reise", "Wegpunkte"]) {
     await expect(details.getByRole("heading", { name: heading })).toBeVisible();
   }
+  await expect(details.getByRole("heading", { name: "Bewertung" })).toBeVisible({ visible: isMobile });
   await expect(details.locator("summary")).toHaveCount(0);
-  await expect(details).toContainText(/Wetter Schlecht: Böen 78 km\/h/);
+  if (isMobile) {
+    await expect(details).toContainText(/Wetter Schlecht: Böen 78 km\/h/);
+  }
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
-  const table = details.getByRole("table");
-  await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
-  await expect(table.getByRole("rowheader", { name: "Nachmittag" }).first()).toBeAttached();
-  await expect(table.getByRole("columnheader", { name: "Böen in km/h" })).toBeAttached();
-  await expect(table.getByRole("columnheader", { name: "Schneehöhe in cm" })).toBeAttached();
+  const table = details.getByRole("table").filter({ visible: true });
+  await expect(table).toHaveCount(1);
+  await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Schneehöhe in cm" })).toBeVisible();
+  if (isMobile) {
+    // Phones: a row each for the morning and the afternoon.
+    await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
+  } else {
+    // Wider: one row per waypoint, a group of columns each for the weather in the morning and the afternoon, and the conditions.
+    for (const group of ["Wetter Vormittag", "Wetter Nachmittag", "Verhältnisse"]) {
+      await expect(table.getByRole("columnheader", { name: group, exact: true })).toBeVisible();
+    }
+  }
   await expect(table).toContainText("78");
   // The hut on the way is a waypoint too, with its own icon.
-  await expect(table.getByRole("img", { name: "Hütte" })).toBeAttached();
+  await expect(table.getByRole("img", { name: "Hütte" })).toBeVisible();
   await expect(table).toContainText("Maighels Camona da");
-  // A summit MeteoSwiss knows links its own forecast; a start links its village's.
-  await expect(table.getByRole("link", { name: /^Six Madun/ })).toHaveAttribute(
+  // Every waypoint with a MeteoSwiss page links it the same way: its own, or its village's.
+  await expect(table.getByRole("link", { name: /^Prognose Six Madun/ })).toHaveAttribute(
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/six-madun.html",
   );
-  await expect(table.getByRole("link", { name: /^Lokalprognose Andermatt/ }).first()).toHaveAttribute(
+  await expect(table.getByRole("link", { name: /^Prognose Andermatt/ }).first()).toHaveAttribute(
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html",
   );
-  // The source and when the forecast was made, once, without a link.
-  const source = details.getByText(/^Quelle: MeteoSwiss über Open-Meteo · Prognose vom \d/);
+  // When the forecast was made, once, without a link.
+  const source = details.getByText(/^Stand vom \d/);
   await expect(source).toHaveCount(1);
   await expect(source.getByRole("link")).toHaveCount(0);
 });

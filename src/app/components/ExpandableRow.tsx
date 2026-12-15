@@ -49,7 +49,7 @@ export function ExpandableRow({
         </td>
       </tr>
       <tr id={detailsId} hidden={!expanded} className="border-b border-rock-100 bg-rock-50">
-        <td colSpan={colSpan} className="px-4 py-3">
+        <td colSpan={colSpan} className="px-4 py-3 sm:px-6 sm:py-4 xl:px-10">
           {details}
         </td>
       </tr>

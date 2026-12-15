@@ -120,7 +120,7 @@ export const en: Messages = {
     noSnowDepth: "There is no snow depth for this tour's points.",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
-    halvesShort: { morning: "Morn.", afternoon: "Aftn." },
+    weatherHalves: { morning: "Weather morning", afternoon: "Weather afternoon" },
     hours: "{from}–{to}",
     sky: {
       clear: "Sunny",
@@ -150,8 +150,8 @@ export const en: Messages = {
     at: "{what} ({point})",
     point: "{kind} {name}, {elevation}",
     pointKinds: { "access-point": "Start", summit: "Summit", pass: "Pass", hut: "Hut" },
-    localForecast: "Local forecast {place}",
-    forecastSource: "Source: MeteoSwiss via Open-Meteo · Forecast of {time}",
+    forecastLink: "Forecast {place}",
+    forecastSource: "As of {time}",
   },
   sort: {
     label: "Sort by",

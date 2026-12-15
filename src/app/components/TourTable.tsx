@@ -25,11 +25,14 @@ import { MissingIcon, RatingIcon } from "./WeatherIcons";
  * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
-const th = "whitespace-nowrap px-4 py-3 text-left font-medium text-rock-600";
-const td = "px-4 py-3 align-top text-rock-700";
+const th = "px-2 py-3 text-left font-medium text-rock-600 xl:px-4 xl:whitespace-nowrap";
+const td = "px-2 py-3 align-top text-rock-700 xl:px-4";
 /** Number columns are right-aligned, so the digits line up. */
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
+/** Descent and highest point need 900 px; below that they are in the details. */
+const wider = "hidden min-[900px]:table-cell";
+const widerKeys = new Set(["descent", "highest"]);
 
 /** A missing value in its column: the gray icon, with why it is missing in a tooltip. */
 function Missing({ id, reason, messages }: { id: string; reason: string; messages: Messages }) {
@@ -96,7 +99,7 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
   const text = messages.tour;
   const language = messages.intlLocale.startsWith("de") ? "de" : "en";
   return (
-    <div className="grid max-w-xl gap-x-6 gap-y-2 sm:grid-cols-2">
+    <div className="grid max-w-xl gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
       {journeys.map(({ label, from, to, leg, others }) => (
         <div key={label}>
           <p className="font-medium text-rock-500">
@@ -128,11 +131,11 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
 }
 
 /** A part of the details sheet: its heading in a label column from sm up, above it on phones. */
-function Section({ heading, children }: { heading: string; children: ReactNode }) {
+function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
   return (
-    <section className="sm:grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-6">
-      <h3 className="mb-1 font-semibold text-rock-700">{heading}</h3>
-      <div>{children}</div>
+    <section className={className}>
+      <h3 className="mb-2 font-semibold text-rock-700">{heading}</h3>
+      {children}
     </section>
   );
 }
@@ -224,7 +227,10 @@ function Row({
             <TourTitle tour={tour} messages={messages} />
           </td>
           {values.map(([key, label, value], index) => (
-            <td key={label} className={`${td} ${wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}>
+            <td
+              key={label}
+              className={`${td} ${widerKeys.has(key) ? wider : wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}
+            >
               {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
             </td>
           ))}
@@ -246,24 +252,30 @@ function Row({
         </>
       }
       details={
-        <div className="space-y-3 text-xs sm:space-y-4">
-          {/* Phones: the values that are columns from sm up. */}
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:hidden">
-            <div>
+        <div
+          className={`grid gap-y-3 text-xs sm:gap-y-4 ${withTravel ? "xl:grid-cols-[16rem_auto] xl:justify-center xl:gap-x-16" : ""}`}
+        >
+          {/* From xl up travel and waypoints sit side by side; the rest is for phones only. */}
+          {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 min-[900px]:hidden">
+            <div className="sm:hidden">
               <dt className="font-medium text-rock-500">{text.routeType}</dt>
               <dd className="flex items-center gap-1 text-rock-800">
                 <RouteTypeIcon type={tour.routeType} />
                 {typeName}
               </dd>
             </div>
-            {values.map(([, label, value]) => (
-              <div key={label} className={value === null ? "col-span-2" : undefined}>
+            {values.map(([key, label, value]) => (
+              <div
+                key={label}
+                className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "" : "sm:hidden"}`}
+              >
                 <dt className="font-medium text-rock-500">{label}</dt>
                 <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
               </div>
             ))}
             {withTravel && (
-              <div className={travelTime === null ? "col-span-2" : undefined}>
+              <div className={`${travelTime === null ? "col-span-2" : ""} sm:hidden`}>
                 <dt className="font-medium text-rock-500">{text.travel}</dt>
                 <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
               </div>
@@ -278,7 +290,8 @@ function Row({
               )}
             </Section>
           )}
-          <Section heading={text.sections.ratings}>
+          {/* From sm up the row's rating cells show the ratings, and their hints the reasons. */}
+          <Section heading={text.sections.ratings} className="sm:hidden">
             <div className="space-y-1">
               {ratings.map(({ key, label, rated, missing: reason }) => (
                 <RatingLine key={key} label={label} rated={rated} missing={reason} messages={messages} />
@@ -365,10 +378,10 @@ export function TourTable({
               <SortHeader column="ascent" className={`${th} text-right`} {...sorting}>
                 {columns.ascent}
               </SortHeader>
-              <SortHeader column="descent" className={`${th} text-right`} {...sorting}>
+              <SortHeader column="descent" className={`${th} ${wider} text-right`} {...sorting}>
                 {columns.descent}
               </SortHeader>
-              <SortHeader column="highest" className={`${th} text-right`} {...sorting}>
+              <SortHeader column="highest" className={`${th} ${wider} text-right`} {...sorting}>
                 {columns.highestPoint}
               </SortHeader>
               {withTravel && (
