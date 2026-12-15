@@ -204,10 +204,36 @@ test("rates weather and conditions, and shows only good days by default", async 
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html",
   );
-  // When the forecast was made, once, without a link.
-  const source = details.getByText(/^Stand vom \d/);
+  // When the forecast was made, once, without a link. The sample has no avalanche bulletin past tomorrow.
+  const source = details.getByText(/^Prognose MeteoSwiss vom \d/);
   await expect(source).toHaveCount(1);
   await expect(source.getByRole("link")).toHaveCount(0);
+  await expect(details).toContainText("Kein Lawinenbulletin");
+  await expect(table.getByRole("link", { name: /^Lawinenbulletin/ })).toHaveCount(0);
+});
+
+test("shows the avalanche danger at each waypoint, with SLF's bulletin", async ({ page }) => {
+  // The sample's tomorrow has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches Tavetsch further up.
+  await page.goto(`/?date=${inDays(1)}`);
+  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  const table = details.getByRole("table").filter({ visible: true });
+  await expect(table.getByRole("columnheader", { name: "Lawinengefahr (Stufe)" })).toBeVisible();
+  // Each waypoint links its warning region's bulletin, a PDF from SLF.
+  await expect(table.getByRole("link", { name: /^Lawinenbulletin Nördliche Urseren \(PDF\)/ }).first()).toHaveAttribute(
+    "href",
+    "https://aws.slf.ch/api/bulletin/document/regional/de/2223",
+  );
+  // Below the table: the regions' danger and problems, SLF's text behind a disclosure that opens by keyboard.
+  await expect(details.getByRole("heading", { name: /^Lawinenbulletin Südliches Tavetsch: Mässig/ })).toBeVisible();
+  const summary = details.locator("summary").first();
+  await expect(summary).toHaveText("Beschreibung des SLF");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(details.locator("details").first()).toHaveAttribute("open", "");
+  // One as-of line per source.
+  await expect(details.getByText(/^Prognose MeteoSwiss vom \d/)).toHaveCount(1);
+  await expect(details.getByText(/^Lawinenbulletin SLF vom \d/)).toHaveCount(1);
 });
 
 test("explains a filter on click, with a link to the calculations", async ({ page, isMobile }) => {

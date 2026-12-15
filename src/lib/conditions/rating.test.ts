@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
-import type { WeatherPointDay } from "../weather/day";
-import { rateConditions } from "./rating";
+import type { PointDanger } from "../avalanche/danger";
+import { rateConditions, type ConditionsPoint } from "./rating";
 
-const point = (name: string, snowDepthCm: number | null): WeatherPointDay => ({
+const point = (name: string, snowDepthCm: number | null, danger: PointDanger | null = null): ConditionsPoint => ({
   kind: "access-point",
   name,
   elevationM: 1500,
@@ -16,6 +16,7 @@ const point = (name: string, snowDepthCm: number | null): WeatherPointDay => ({
     snowDepthCm,
     freshSnowCm: 0,
   },
+  danger,
 });
 
 describe("rateConditions", () => {
@@ -28,13 +29,13 @@ describe("rateConditions", () => {
     ["snowshoeing", 24, "fair"],
     ["snowshoeing", 9, "poor"],
   ] as const)("rates %s with %i cm as %s", (activity, depth, rating) => {
-    expect(rateConditions([point("Start", depth)], ACTIVITY_PROFILES[activity].snow)?.rating).toBe(rating);
+    expect(rateConditions([point("Start", depth)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
   });
 
   it("goes by the thinnest snow over the points, thinnest first", () => {
     const result = rateConditions(
       [point("Start", 80), point("Gipfel", 12), point("Pass", 10)],
-      ACTIVITY_PROFILES.skitouring.snow,
+      ACTIVITY_PROFILES.skitouring,
     );
     expect(result?.rating).toBe("poor");
     expect(result?.reasons.map((reason) => [reason.point.name, reason.value])).toEqual([
@@ -44,8 +45,54 @@ describe("rateConditions", () => {
   });
 
   it("skips points without a snow depth, and is null without any", () => {
-    const snow = ACTIVITY_PROFILES.skitouring.snow;
+    const snow = ACTIVITY_PROFILES.skitouring;
     expect(rateConditions([point("Start", null), point("Gipfel", 60)], snow)?.rating).toBe("good");
     expect(rateConditions([point("Start", null)], snow)).toBeNull();
+  });
+
+  const danger = (level: 1 | 2 | 3 | 4 | 5, inZone = true): PointDanger => ({
+    regionId: "2224",
+    level,
+    subdivision: null,
+    inZone,
+    ratedLevel: inZone ? level : (Math.max(1, level - 1) as 1 | 2 | 3 | 4),
+  });
+
+  it.each([
+    [1, "good"],
+    [2, "good"],
+    [3, "fair"],
+    [4, "poor"],
+    [5, "poor"],
+  ] as const)("rates avalanche danger %i in the core zone as %s", (level, rating) => {
+    expect(rateConditions([point("Gipfel", 80, danger(level))], ACTIVITY_PROFILES.skitouring)?.rating).toBe(rating);
+  });
+
+  it("rates the region's level one lower outside the core zone", () => {
+    const result = rateConditions([point("Gipfel", 80, danger(3, false))], ACTIVITY_PROFILES.skitouring);
+    expect(result?.rating).toBe("good");
+    const high = rateConditions([point("Gipfel", 80, danger(4, false))], ACTIVITY_PROFILES.skitouring);
+    expect(high?.rating).toBe("fair");
+    expect(high?.reasons[0]).toMatchObject({ cause: "avalancheOutside", value: 4 });
+  });
+
+  it("puts the highest danger before thin snow at the same rating", () => {
+    const result = rateConditions(
+      [point("Start", 20, danger(2)), point("Gipfel", 80, danger(3))],
+      ACTIVITY_PROFILES.skitouring,
+    );
+    expect(result?.rating).toBe("fair");
+    expect(result?.reasons.map((reason) => [reason.cause, reason.point.name])).toEqual([
+      ["avalanche", "Gipfel"],
+      ["snow", "Start"],
+    ]);
+  });
+
+  it("leaves the danger out where the activity has no avalanche limits", () => {
+    const result = rateConditions([point("Gipfel", 80, danger(4))], {
+      ...ACTIVITY_PROFILES.skitouring,
+      avalanche: null,
+    });
+    expect(result?.rating).toBe("good");
   });
 });

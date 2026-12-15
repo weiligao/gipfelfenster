@@ -1,0 +1,1164 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [6.97353, 46.44584],
+            [6.97448, 46.43707],
+            [6.99266, 46.41137],
+            [6.98754, 46.40001],
+            [6.92375, 46.39781],
+            [6.81998, 46.4248],
+            [6.83138, 46.46708],
+            [6.86665, 46.50258],
+            [6.87457, 46.51141],
+            [6.90269, 46.5339],
+            [6.95741, 46.54773],
+            [6.98446, 46.5244],
+            [7.00226, 46.50904],
+            [6.99155, 46.49963],
+            [6.97853, 46.47327],
+            [6.97353, 46.44584]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "d1db3e4e-e954-4028-8def-13cc47faa385",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-1111",
+            "name": "Waadtländer Voralpen"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "low",
+            "validTimePeriod": "all_day"
+          },
+          {
+            "mainValue": "moderate",
+            "validTimePeriod": "later"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Einzelne Gefahrenstellen für trockene Lawinen liegen vor allem an extrem steilen Schattenhängen in der Höhe. Nebst der Verschüttungsgefahr sollte vor allem die Mitreiss- und Absturzgefahr beachtet werden.",
+            "dangerRatingValue": "low",
+            "validTimePeriod": "all_day",
+            "problemType": "no_distinct_avalanche_problem",
+            "elevation": {
+              "lowerBound": "2000"
+            },
+            "aspects": ["N", "NE", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"gering\" (1) an Nordwest- über Nord- bis Nordosthängen über 2000m.",
+                "problemID": "no_distinct_avalanche_problem"
+              }
+            }
+          },
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit der tageszeitlichen Erwärmung und der Sonneneinstrahlung steigt die Gefahr von Nass- und Gleitschneelawinen im Tagesverlauf an. Spontane Lawinen sind zu erwarten. Diese können mittlere Grösse erreichen. <br/> Touren sollten rechtzeitig beendet werden.",
+            "dangerRatingValue": "moderate",
+            "validTimePeriod": "later",
+            "problemType": "wet_snow",
+            "customData": {
+              "CH": {
+                "problemID": "wet_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["no_distinct_avalanche_problem"],
+                "problemIDs": ["no_distinct_avalanche_problem"],
+                "title": "Trockene Lawinen, ganzer Tag"
+              },
+              {
+                "category": "wet",
+                "validTimePeriod": "later",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen, im Tagesverlauf"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [7.36676, 46.48408],
+            [7.38776, 46.46641],
+            [7.38709, 46.44865],
+            [7.38707, 46.44803],
+            [7.38398, 46.41729],
+            [7.38241, 46.40586],
+            [7.3718, 46.40578],
+            [7.33795, 46.40116],
+            [7.25885, 46.38031],
+            [7.206, 46.35559],
+            [7.19341, 46.37874],
+            [7.20835, 46.40465],
+            [7.23893, 46.44405],
+            [7.24494, 46.44685],
+            [7.26391, 46.46217],
+            [7.26599, 46.46674],
+            [7.27213, 46.49518],
+            [7.27106, 46.52276],
+            [7.27179, 46.5224],
+            [7.27056, 46.53088],
+            [7.26611, 46.53702],
+            [7.27861, 46.54302],
+            [7.30358, 46.55499],
+            [7.37464, 46.55303],
+            [7.35682, 46.50809],
+            [7.35547, 46.49745],
+            [7.35733, 46.49023],
+            [7.36676, 46.48408]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "3b9ab5b5-1827-434d-ba1d-f2199617fcfd",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-1222",
+            "name": "Gstaad"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "low",
+            "validTimePeriod": "all_day"
+          },
+          {
+            "mainValue": "considerable",
+            "validTimePeriod": "later"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Einzelne Gefahrenstellen für trockene Lawinen liegen vor allem im extremen Steilgelände. <br/> Nebst der Verschüttungsgefahr sollte vor allem die Mitreiss- und Absturzgefahr beachtet werden.",
+            "dangerRatingValue": "low",
+            "validTimePeriod": "all_day",
+            "problemType": "no_distinct_avalanche_problem",
+            "elevation": {
+              "lowerBound": "2000"
+            },
+            "aspects": ["N", "NE", "E", "W", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"gering\" (1) an West- über Nord- bis Osthängen über 2000m.",
+                "problemID": "no_distinct_avalanche_problem"
+              }
+            }
+          },
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit der tageszeitlichen Erwärmung und der Sonneneinstrahlung steigt die Gefahr von Nass- und Gleitschneelawinen im Tagesverlauf deutlich an. Dies vor allem an steilen Sonnenhängen zwischen etwa 2000 und 3000 m sowie an steilen Nordhängen zwischen etwa 1600 und 2400 m. Spontane Lawinen sind zu erwarten. Zudem können stellenweise nasse Lawinen durch Personen ausgelöst werden. Einzelne Wummgeräusche können auf die Gefahr hinweisen. Lawinen können gross werden. <br/> Touren sollten früh gestartet und rechtzeitig beendet werden.",
+            "dangerRatingValue": "considerable",
+            "validTimePeriod": "later",
+            "problemType": "wet_snow",
+            "customData": {
+              "CH": {
+                "problemID": "wet_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["no_distinct_avalanche_problem"],
+                "problemIDs": ["no_distinct_avalanche_problem"],
+                "title": "Trockene Lawinen, ganzer Tag"
+              },
+              {
+                "category": "wet",
+                "validTimePeriod": "later",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen, im Tagesverlauf"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [7.49618, 46.44474],
+            [7.46928, 46.44324],
+            [7.42759, 46.43699],
+            [7.41101, 46.432],
+            [7.38398, 46.41729],
+            [7.38707, 46.44803],
+            [7.38709, 46.44865],
+            [7.38776, 46.46641],
+            [7.36676, 46.48408],
+            [7.35733, 46.49023],
+            [7.35547, 46.49745],
+            [7.35682, 46.50809],
+            [7.37464, 46.55303],
+            [7.42826, 46.54354],
+            [7.45122, 46.53877],
+            [7.45127, 46.53876],
+            [7.47895, 46.53301],
+            [7.52527, 46.51405],
+            [7.49981, 46.4984],
+            [7.49385, 46.46971],
+            [7.49618, 46.44474]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "3b9ab5b5-1827-434d-ba1d-f2199617fcfd",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-1224",
+            "name": "Lenk"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "low",
+            "validTimePeriod": "all_day"
+          },
+          {
+            "mainValue": "considerable",
+            "validTimePeriod": "later"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Einzelne Gefahrenstellen für trockene Lawinen liegen vor allem im extremen Steilgelände. <br/> Nebst der Verschüttungsgefahr sollte vor allem die Mitreiss- und Absturzgefahr beachtet werden.",
+            "dangerRatingValue": "low",
+            "validTimePeriod": "all_day",
+            "problemType": "no_distinct_avalanche_problem",
+            "elevation": {
+              "lowerBound": "2000"
+            },
+            "aspects": ["N", "NE", "E", "W", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"gering\" (1) an West- über Nord- bis Osthängen über 2000m.",
+                "problemID": "no_distinct_avalanche_problem"
+              }
+            }
+          },
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit der tageszeitlichen Erwärmung und der Sonneneinstrahlung steigt die Gefahr von Nass- und Gleitschneelawinen im Tagesverlauf deutlich an. Dies vor allem an steilen Sonnenhängen zwischen etwa 2000 und 3000 m sowie an steilen Nordhängen zwischen etwa 1600 und 2400 m. Spontane Lawinen sind zu erwarten. Zudem können stellenweise nasse Lawinen durch Personen ausgelöst werden. Einzelne Wummgeräusche können auf die Gefahr hinweisen. Lawinen können gross werden. <br/> Touren sollten früh gestartet und rechtzeitig beendet werden.",
+            "dangerRatingValue": "considerable",
+            "validTimePeriod": "later",
+            "problemType": "wet_snow",
+            "customData": {
+              "CH": {
+                "problemID": "wet_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["no_distinct_avalanche_problem"],
+                "problemIDs": ["no_distinct_avalanche_problem"],
+                "title": "Trockene Lawinen, ganzer Tag"
+              },
+              {
+                "category": "wet",
+                "validTimePeriod": "later",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen, im Tagesverlauf"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [8.64602, 46.77259],
+            [8.6685, 46.76878],
+            [8.67361, 46.77022],
+            [8.69206, 46.70426],
+            [8.66561, 46.70751],
+            [8.65821, 46.70831],
+            [8.59123, 46.70776],
+            [8.55224, 46.70163],
+            [8.44858, 46.67216],
+            [8.41504, 46.65859],
+            [8.41137, 46.65502],
+            [8.39877, 46.67492],
+            [8.39903, 46.68406],
+            [8.40068, 46.6912],
+            [8.40429, 46.69183],
+            [8.41342, 46.69095],
+            [8.43731, 46.68666],
+            [8.44113, 46.6869],
+            [8.45213, 46.68903],
+            [8.4547, 46.69487],
+            [8.4543, 46.70731],
+            [8.44999, 46.7295],
+            [8.45092, 46.7642],
+            [8.49128, 46.77299],
+            [8.52104, 46.77946],
+            [8.52765, 46.77713],
+            [8.53439, 46.77681],
+            [8.58262, 46.78301],
+            [8.64602, 46.77259]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "5023b3cb-5fa5-40f0-8701-31836519ae1d",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-2221",
+            "name": "Meiental"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "considerable",
+            "validTimePeriod": "all_day"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit dem Regen sind spontane nasse Lawinen zu erwarten. Vorsicht an steilen Nordhängen unterhalb von rund 2400 m. Zudem können stellenweise nasse Lawinen durch Personen ausgelöst werden. Wummgeräusche können auf die Gefahr hinweisen. An steilen Grashängen sind weiterhin Gleitschneelawinen möglich. <br/> Lawinen können gross werden. Erfahrung in der Beurteilung der Lawinengefahr ist nötig.",
+            "dangerRatingValue": "considerable",
+            "validTimePeriod": "all_day",
+            "problemType": "wet_snow",
+            "elevation": {
+              "upperBound": "2400"
+            },
+            "aspects": ["N", "NE", "E", "W", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"erheblich\" (3) an West- über Nord- bis Osthängen unter 2400m.",
+                "problemID": "wet_snow"
+              }
+            }
+          },
+          {
+            "comment": "Einzelne Gefahrenstellen für trockene Lawinen liegen vor allem im extremen Steilgelände. <br/> Nebst der Verschüttungsgefahr sollte vor allem die Mitreiss- und Absturzgefahr beachtet werden.",
+            "dangerRatingValue": "low",
+            "validTimePeriod": "all_day",
+            "problemType": "no_distinct_avalanche_problem",
+            "elevation": {
+              "lowerBound": "2000"
+            },
+            "aspects": ["N", "NE", "E", "W", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"gering\" (1) an West- über Nord- bis Osthängen über 2000m.",
+                "problemID": "no_distinct_avalanche_problem"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "wet",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen"
+              },
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["no_distinct_avalanche_problem"],
+                "problemIDs": ["no_distinct_avalanche_problem"],
+                "title": "Trockene Lawinen"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [8.65888, 46.65937],
+            [8.64423, 46.65496],
+            [8.62899, 46.64893],
+            [8.5587, 46.61731],
+            [8.47275, 46.58604],
+            [8.46275, 46.5886],
+            [8.45425, 46.58769],
+            [8.42471, 46.57953],
+            [8.41381, 46.57549],
+            [8.42214, 46.62853],
+            [8.41137, 46.65502],
+            [8.41504, 46.65859],
+            [8.44858, 46.67216],
+            [8.55224, 46.70163],
+            [8.59123, 46.70776],
+            [8.65821, 46.70831],
+            [8.66561, 46.70751],
+            [8.69206, 46.70426],
+            [8.69372, 46.70141],
+            [8.68106, 46.67843],
+            [8.67076, 46.65972],
+            [8.65888, 46.65937]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "4481b3e8-b04c-42f8-a957-6106ff87a5d9",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-2223",
+            "name": "Nördliche Urseren"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "moderate",
+            "validTimePeriod": "all_day",
+            "customData": {
+              "CH": {
+                "subdivision": "neutral"
+              }
+            }
+          },
+          {
+            "mainValue": "considerable",
+            "validTimePeriod": "later"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Stellenweise können trockene Lawinen im Altschnee ausgelöst werden und vereinzelt gross werden. Vorsicht an eher schneearmen Stellen im selten befahrenen Tourengelände. Diese Gefahrenstellen sind auch für Geübte kaum zu erkennen. <br/> Eine vorsichtige Routenwahl ist empfohlen.",
+            "dangerRatingValue": "moderate",
+            "validTimePeriod": "all_day",
+            "problemType": "persistent_weak_layers",
+            "elevation": {
+              "lowerBound": "2400"
+            },
+            "aspects": ["N", "NE", "NW"],
+            "customData": {
+              "CH": {
+                "subdivision": "neutral",
+                "coreZoneText": "Gefahrenstufe \"mässig\" (2=) an Nordwest- über Nord- bis Nordosthängen über 2400m.",
+                "problemID": "persistent_weak_layers"
+              }
+            }
+          },
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit der tageszeitlichen Erwärmung und der Sonneneinstrahlung steigt die Gefahr von Nass- und Gleitschneelawinen im Tagesverlauf deutlich an. Dies vor allem an steilen Sonnenhängen zwischen etwa 2000 und 3000 m sowie an steilen Nordhängen zwischen etwa 1600 und 2400 m. Spontane Lawinen sind zu erwarten. Zudem können stellenweise nasse Lawinen durch Personen ausgelöst werden. Einzelne Wummgeräusche können auf die Gefahr hinweisen. Lawinen können gross werden. <br/> Touren sollten früh gestartet und rechtzeitig beendet werden.",
+            "dangerRatingValue": "considerable",
+            "validTimePeriod": "later",
+            "problemType": "wet_snow",
+            "customData": {
+              "CH": {
+                "problemID": "wet_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["persistent_weak_layers"],
+                "problemIDs": ["persistent_weak_layers"],
+                "title": "Trockene Lawinen, ganzer Tag"
+              },
+              {
+                "category": "wet",
+                "validTimePeriod": "later",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen, im Tagesverlauf"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [8.65691, 46.64334],
+            [8.65213, 46.63742],
+            [8.65134, 46.63406],
+            [8.65998, 46.62483],
+            [8.66839, 46.61965],
+            [8.67649, 46.61646],
+            [8.67976, 46.59488],
+            [8.6803, 46.57912],
+            [8.57027, 46.56194],
+            [8.47537, 46.52663],
+            [8.42688, 46.54668],
+            [8.41381, 46.57549],
+            [8.42471, 46.57953],
+            [8.45425, 46.58769],
+            [8.46275, 46.5886],
+            [8.47275, 46.58604],
+            [8.5587, 46.61731],
+            [8.62899, 46.64893],
+            [8.64423, 46.65496],
+            [8.65888, 46.65937],
+            [8.67076, 46.65972],
+            [8.65691, 46.64334]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "4481b3e8-b04c-42f8-a957-6106ff87a5d9",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-2224",
+            "name": "Südliche Urseren"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "moderate",
+            "validTimePeriod": "all_day",
+            "customData": {
+              "CH": {
+                "subdivision": "neutral"
+              }
+            }
+          },
+          {
+            "mainValue": "considerable",
+            "validTimePeriod": "later"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Stellenweise können trockene Lawinen im Altschnee ausgelöst werden und vereinzelt gross werden. Vorsicht an eher schneearmen Stellen im selten befahrenen Tourengelände. Diese Gefahrenstellen sind auch für Geübte kaum zu erkennen. <br/> Eine vorsichtige Routenwahl ist empfohlen.",
+            "dangerRatingValue": "moderate",
+            "validTimePeriod": "all_day",
+            "problemType": "persistent_weak_layers",
+            "elevation": {
+              "lowerBound": "2400"
+            },
+            "aspects": ["N", "NE", "NW"],
+            "customData": {
+              "CH": {
+                "subdivision": "neutral",
+                "coreZoneText": "Gefahrenstufe \"mässig\" (2=) an Nordwest- über Nord- bis Nordosthängen über 2400m.",
+                "problemID": "persistent_weak_layers"
+              }
+            }
+          },
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit der tageszeitlichen Erwärmung und der Sonneneinstrahlung steigt die Gefahr von Nass- und Gleitschneelawinen im Tagesverlauf deutlich an. Dies vor allem an steilen Sonnenhängen zwischen etwa 2000 und 3000 m sowie an steilen Nordhängen zwischen etwa 1600 und 2400 m. Spontane Lawinen sind zu erwarten. Zudem können stellenweise nasse Lawinen durch Personen ausgelöst werden. Einzelne Wummgeräusche können auf die Gefahr hinweisen. Lawinen können gross werden. <br/> Touren sollten früh gestartet und rechtzeitig beendet werden.",
+            "dangerRatingValue": "considerable",
+            "validTimePeriod": "later",
+            "problemType": "wet_snow",
+            "customData": {
+              "CH": {
+                "problemID": "wet_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["persistent_weak_layers"],
+                "problemIDs": ["persistent_weak_layers"],
+                "title": "Trockene Lawinen, ganzer Tag"
+              },
+              {
+                "category": "wet",
+                "validTimePeriod": "later",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen, im Tagesverlauf"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [8.92093, 46.62125],
+            [8.9157, 46.59545],
+            [8.91394, 46.59134],
+            [8.9116, 46.58876],
+            [8.9045, 46.58401],
+            [8.84195, 46.56343],
+            [8.83658, 46.5633],
+            [8.83166, 46.56459],
+            [8.83079, 46.56801],
+            [8.82854, 46.57081],
+            [8.81684, 46.57043],
+            [8.81254, 46.56967],
+            [8.78714, 46.55991],
+            [8.78214, 46.55737],
+            [8.77776, 46.5494],
+            [8.75936, 46.55209],
+            [8.70095, 46.5583],
+            [8.6962, 46.55942],
+            [8.69238, 46.56182],
+            [8.6803, 46.57912],
+            [8.67976, 46.59488],
+            [8.67649, 46.61646],
+            [8.66839, 46.61965],
+            [8.65998, 46.62483],
+            [8.65134, 46.63406],
+            [8.65213, 46.63742],
+            [8.65691, 46.64334],
+            [8.67069, 46.63965],
+            [8.67543, 46.63971],
+            [8.72115, 46.65774],
+            [8.75395, 46.6723],
+            [8.75976, 46.67357],
+            [8.79073, 46.67848],
+            [8.84913, 46.68512],
+            [8.88184, 46.68883],
+            [8.90462, 46.69004],
+            [8.92093, 46.62125]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "4481b3e8-b04c-42f8-a957-6106ff87a5d9",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-5212",
+            "name": "Südliches Tavetsch"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "moderate",
+            "validTimePeriod": "all_day",
+            "customData": {
+              "CH": {
+                "subdivision": "neutral"
+              }
+            }
+          },
+          {
+            "mainValue": "considerable",
+            "validTimePeriod": "later"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Stellenweise können trockene Lawinen im Altschnee ausgelöst werden und vereinzelt gross werden. Vorsicht an eher schneearmen Stellen im selten befahrenen Tourengelände. Diese Gefahrenstellen sind auch für Geübte kaum zu erkennen. <br/> Eine vorsichtige Routenwahl ist empfohlen.",
+            "dangerRatingValue": "moderate",
+            "validTimePeriod": "all_day",
+            "problemType": "persistent_weak_layers",
+            "elevation": {
+              "lowerBound": "2400"
+            },
+            "aspects": ["N", "NE", "NW"],
+            "customData": {
+              "CH": {
+                "subdivision": "neutral",
+                "coreZoneText": "Gefahrenstufe \"mässig\" (2=) an Nordwest- über Nord- bis Nordosthängen über 2400m.",
+                "problemID": "persistent_weak_layers"
+              }
+            }
+          },
+          {
+            "comment": "In hohen Lagen ist die Schneedecke nur dünn gefroren. <br/> Mit der tageszeitlichen Erwärmung und der Sonneneinstrahlung steigt die Gefahr von Nass- und Gleitschneelawinen im Tagesverlauf deutlich an. Dies vor allem an steilen Sonnenhängen zwischen etwa 2000 und 3000 m sowie an steilen Nordhängen zwischen etwa 1600 und 2400 m. Spontane Lawinen sind zu erwarten. Zudem können stellenweise nasse Lawinen durch Personen ausgelöst werden. Einzelne Wummgeräusche können auf die Gefahr hinweisen. Lawinen können gross werden. <br/> Touren sollten früh gestartet und rechtzeitig beendet werden.",
+            "dangerRatingValue": "considerable",
+            "validTimePeriod": "later",
+            "problemType": "wet_snow",
+            "customData": {
+              "CH": {
+                "problemID": "wet_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "dry",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["persistent_weak_layers"],
+                "problemIDs": ["persistent_weak_layers"],
+                "title": "Trockene Lawinen, ganzer Tag"
+              },
+              {
+                "category": "wet",
+                "validTimePeriod": "later",
+                "problemTypes": ["wet_snow"],
+                "problemIDs": ["wet_snow"],
+                "title": "Nasse Lawinen, im Tagesverlauf"
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [9.07765, 46.12045],
+            [9.07625, 46.11686],
+            [9.08874, 46.09278],
+            [9.09039, 46.0861],
+            [9.08952, 46.08226],
+            [9.08132, 46.07507],
+            [9.08028, 46.06417],
+            [9.0645, 46.06007],
+            [9.04754, 46.06092],
+            [9.02572, 46.05218],
+            [9.01846, 46.04764],
+            [9.01593, 46.04058],
+            [9.0086, 46.03207],
+            [9.00938, 46.0289],
+            [9.02328, 46.01605],
+            [9.01567, 46.00586],
+            [8.99531, 45.99762],
+            [8.97477, 45.9968],
+            [8.96541, 46.0005],
+            [8.96135, 45.99643],
+            [8.9639, 45.9887],
+            [8.96437, 45.97715],
+            [8.95643, 45.96131],
+            [8.95489, 45.94923],
+            [8.9459, 45.93924],
+            [8.91697, 45.91777],
+            [8.91352, 45.91717],
+            [8.90513, 45.91997],
+            [8.89278, 45.93183],
+            [8.89267, 45.93787],
+            [8.89873, 45.94872],
+            [8.89398, 45.95879],
+            [8.89096, 45.95977],
+            [8.87924, 45.9577],
+            [8.86925, 45.95979],
+            [8.86409, 45.96409],
+            [8.85201, 45.96942],
+            [8.84408, 45.97563],
+            [8.83989, 45.9818],
+            [8.83071, 45.98713],
+            [8.8182, 45.98795],
+            [8.80331, 45.99155],
+            [8.79267, 45.99171],
+            [8.78783, 45.99044],
+            [8.79398, 46.00781],
+            [8.80517, 46.02073],
+            [8.8209, 46.02497],
+            [8.82362, 46.0274],
+            [8.83292, 46.04168],
+            [8.83061, 46.04617],
+            [8.83179, 46.04879],
+            [8.83539, 46.0513],
+            [8.84471, 46.04882],
+            [8.84863, 46.0511],
+            [8.85566, 46.06316],
+            [8.85378, 46.07465],
+            [8.85133, 46.07516],
+            [8.84857, 46.07573],
+            [8.84458, 46.07656],
+            [8.80793, 46.09955],
+            [8.80476, 46.09938],
+            [8.79892, 46.09533],
+            [8.78371, 46.09441],
+            [8.76207, 46.10221],
+            [8.75647, 46.10501],
+            [8.77726, 46.11914],
+            [8.80592, 46.13653],
+            [8.85785, 46.15083],
+            [8.86963, 46.15478],
+            [8.91402, 46.16368],
+            [8.93964, 46.16805],
+            [8.96695, 46.17129],
+            [8.97873, 46.17074],
+            [8.99099, 46.16795],
+            [8.99457, 46.16649],
+            [8.998, 46.16468],
+            [9.00274, 46.16188],
+            [9.00675, 46.15933],
+            [9.00957, 46.15583],
+            [9.01157, 46.15265],
+            [9.01304, 46.15005],
+            [9.01427, 46.14771],
+            [9.02332, 46.14376],
+            [9.07765, 46.12045]
+          ]
+        ]
+      },
+      "properties": {
+        "bulletinID": "f19a4f37-b0bb-432c-a2eb-abbb53fb387a",
+        "lang": "de",
+        "validTime": {
+          "startTime": "2026-04-10T06:00:00Z",
+          "endTime": "2026-04-10T15:00:00Z"
+        },
+        "nextUpdate": "2026-04-10T15:00:00Z",
+        "unscheduled": false,
+        "regions": [
+          {
+            "regionID": "CH-6131",
+            "name": "Luganese"
+          }
+        ],
+        "dangerRatings": [
+          {
+            "mainValue": "low",
+            "validTimePeriod": "all_day"
+          }
+        ],
+        "avalancheProblems": [
+          {
+            "comment": "Die Schneedecke ist durchnässt. An steilen Grashängen sind im Tagesverlauf einzelne Gleitschneelawinen und feuchte Rutsche möglich. Schon ein Rutsch kann Personen mitreissen und zum Absturz bringen.",
+            "dangerRatingValue": "low",
+            "validTimePeriod": "all_day",
+            "problemType": "wet_snow",
+            "elevation": {
+              "lowerBound": "1400"
+            },
+            "aspects": ["N", "NE", "E", "W", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"gering\" (1) an West- über Nord- bis Osthängen über 1400m.",
+                "problemID": "wet_snow"
+              }
+            }
+          },
+          {
+            "comment": "Die Schneedecke ist durchnässt. An steilen Grashängen sind im Tagesverlauf einzelne Gleitschneelawinen und feuchte Rutsche möglich. Schon ein Rutsch kann Personen mitreissen und zum Absturz bringen.",
+            "dangerRatingValue": "low",
+            "validTimePeriod": "all_day",
+            "problemType": "gliding_snow",
+            "elevation": {
+              "lowerBound": "1400"
+            },
+            "aspects": ["N", "NE", "E", "W", "NW"],
+            "customData": {
+              "CH": {
+                "coreZoneText": "Gefahrenstufe \"gering\" (1) an West- über Nord- bis Osthängen über 1400m.",
+                "problemID": "gliding_snow"
+              }
+            }
+          }
+        ],
+        "customData": {
+          "CH": {
+            "aggregation": [
+              {
+                "category": "wet",
+                "validTimePeriod": "all_day",
+                "problemTypes": ["wet_snow", "gliding_snow"],
+                "problemIDs": ["wet_snow", "gliding_snow"]
+              }
+            ]
+          }
+        },
+        "publicationTime": "2026-04-10T06:00:00Z"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [6.26701, 46.24909],
+            [6.27057, 46.24851],
+            [6.28061, 46.25225],
+            [6.29312, 46.26235],
+            [6.29522, 46.26146],
+            [6.29652, 46.25521],
+            [6.30718, 46.25504],
+            [6.30823, 46.24321],
+            [6.2883, 46.22152],
+            [6.27553, 46.21534],
+            [6.25474, 46.21002],
+            [6.24219, 46.20358],
+            [6.23288, 46.20441],
+            [6.22766, 46.20317],
+            [6.21564, 46.19466],
+            [6.20591, 46.19123],
+            [6.19757, 46.18442],
+            [6.18576, 46.17822],
+            [6.18941, 46.16835],
+            [6.18631, 46.16485],
+            [6.177, 46.15945],
+            [6.14881, 46.14937],
+            [6.13985, 46.14257],
+            [6.13344, 46.14006],
+            [6.12775, 46.13992],
+            [6.11888, 46.14232],
+            [6.09814, 46.1424],
+            [6.09118, 46.15173],
+            [6.07664, 46.14996],
+            [6.05235, 46.1507],
+            [6.04968, 46.1489],
+            [6.04692, 46.14213],
+            [6.0361, 46.13601],
+            [6.02425, 46.14111],
+            [5.99138, 46.14438],
+            [5.98431, 46.14276],
+            [5.9816, 46.13689],
+            [5.97576, 46.13271],
+            [5.95918, 46.12802],
+            [5.95559, 46.12936],
+            [5.95366, 46.13177],
+            [5.96488, 46.13835],
+            [5.96548, 46.14712],
+            [5.97614, 46.16093],
+            [5.97976, 46.17025],
+            [5.99174, 46.17603],
+            [5.99386, 46.18176],
+            [5.99283, 46.18584],
+            [5.96521, 46.19692],
+            [5.97209, 46.20203],
+            [5.97022, 46.2085],
+            [5.97702, 46.21503],
+            [5.98281, 46.21721],
+            [5.99698, 46.21556],
+            [6.00779, 46.227],
+            [6.01599, 46.23199],
+            [6.02484, 46.23333],
+            [6.03318, 46.23726],
+            [6.04359, 46.23375],
+            [6.06153, 46.24505],
+            [6.0698, 46.24108],
+            [6.08729, 46.24634],
+            [6.10423, 46.23819],
+            [6.12248, 46.25061],
+            [6.12007, 46.26071],
+            [6.10356, 46.27833],
+            [6.10308, 46.28565],
+            [6.11939, 46.29847],
+            [6.12, 46.31139],
+            [6.12553, 46.31782],
+            [6.13588, 46.32984],
+            [6.13747, 46.33687],
+            [6.14599, 46.34038],
+            [6.15353, 46.34595],
+            [6.15739, 46.35119],
+            [6.15939, 46.35896],
+            [6.16816, 46.36557],
+            [6.15941, 46.37698],
+            [6.21011, 46.41235],
+            [6.2598, 46.45776],
+            [6.27106, 46.48239],
+            [6.26534, 46.48933],
+            [6.33179, 46.5548],
+            [6.40892, 46.6301],
+            [6.45284, 46.67028],
+            [6.48151, 46.69171],
+            [6.51879, 46.71792],
+            [6.53497, 46.72545],
+            [6.58238, 46.74767],
+            [6.59117, 46.75179],
+            [6.61108, 46.76272],
+            [6.63868, 46.78161],
+            [6.64381, 46.79196],
+            [6.63764, 46.79902],
+            [6.63828, 46.80412],
+            [6.68461, 46.82978],
+            [6.71959, 46.85163],
+            [6.75204, 46.87187],
+            [6.76154, 46.87779],
+            [6.84204, 46.9359],
+            [6.85898, 46.95303],
+            [6.87417, 46.96839],
+            [6.89424, 46.98107],
+            [6.93651, 46.99123],
+            [7.02508, 47.00699],
+            [7.06497, 47.04673],
+            [7.07765, 47.05361],
+            [7.23075, 47.13644],
+            [7.26907, 47.15663],
+            [7.27273, 47.15287],
+            [7.27814, 47.1478],
+            [7.28584, 47.12857],
+            [7.28786, 47.11287],
+            [7.23864, 47.06596],
+            [7.20529, 47.04753],
+            [7.27319, 47.03245],
+            [7.24512, 47.02347],
+            [7.22279, 47.00046],
+            [7.22279, 47.00046],
+            [7.2162, 46.98897],
+            [7.21484, 46.97939],
+            [7.21778, 46.9753],
+            [7.2214, 46.93214],
+            [7.21461, 46.90884],
+            [7.23274, 46.90629],
+            [7.22424, 46.89177],
+            [7.21279, 46.81922],
+            [7.21405, 46.81327],
+            [7.26026, 46.79932],
+            [7.27654, 46.79552],
+            [7.27904, 46.7934],
+            [7.29698, 46.79297],
+            [7.29679, 46.78795],
+            [7.29532, 46.78352],
+            [7.28715, 46.7671],
+            [7.26305, 46.74591],
+            [7.25229, 46.74308],
+            [7.24741, 46.74385],
+            [7.24382, 46.74545],
+            [7.21748, 46.75885],
+            [7.19832, 46.77007],
+            [7.19181, 46.78053],
+            [7.13116, 46.78556],
+            [7.1173, 46.78041],
+            [7.10934, 46.77589],
+            [7.08805, 46.75552],
+            [7.08064, 46.74537],
+            [7.08197, 46.74202],
+            [7.10344, 46.72926],
+            [7.10625, 46.72668],
+            [7.10372, 46.72151],
+            [7.04519, 46.67963],
+            [7.00557, 46.65122],
+            [7.00092, 46.64789],
+            [6.96428, 46.62378],
+            [6.95109, 46.59689],
+            [6.96884, 46.57596],
+            [6.96905, 46.56594],
+            [6.95741, 46.54773],
+            [6.90269, 46.5339],
+            [6.87457, 46.51141],
+            [6.86665, 46.50258],
+            [6.83138, 46.46708],
+            [6.81998, 46.4248],
+            [6.81611, 46.42711],
+            [6.77074, 46.43586],
+            [6.57356, 46.44339],
+            [6.47945, 46.43363],
+            [6.3846, 46.41394],
+            [6.30367, 46.38267],
+            [6.25968, 46.35777],
+            [6.24553, 46.34545],
+            [6.24235, 46.34269],
+            [6.24043, 46.34101],
+            [6.22327, 46.31472],
+            [6.224, 46.31173],
+            [6.24508, 46.30396],
+            [6.25282, 46.28997],
+            [6.24283, 46.28483],
+            [6.23717, 46.27778],
+            [6.25059, 46.26239],
+            [6.26701, 46.24909]
+          ]
+        ]
+      },
+      "properties": {
+        "regions": [
+          {
+            "regionID": "CH-9111",
+            "name": "Westliches Mittelland"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import "server-only";
 import { sql } from "drizzle-orm";
+import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/filter";
 import { queryRows, type Db } from "@/server/db/query";
@@ -23,6 +24,7 @@ interface Row {
   ascent_m: number | null;
   descent_m: number | null;
   highest_point_m: number | null;
+  aspects: string[];
   fetched_at: string | Date;
   access_points: {
     id: number;
@@ -63,6 +65,8 @@ function toTour(row: Row): Tour {
     ascentM: row.ascent_m,
     descentM: row.descent_m,
     highestPointM: row.highest_point_m,
+    // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
+    aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
     fetchedAt: iso(row.fetched_at),
     accessPoints: row.access_points.map((point) => ({
       id: point.id,
@@ -87,7 +91,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     db,
     sql`
     SELECT l.id, l.activity, l.title, l.url, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
-      l.ascent_m, l.descent_m, l.highest_point_m, r.fetched_at,
+      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, r.fetched_at,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,

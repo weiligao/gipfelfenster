@@ -41,8 +41,8 @@ export default function LegalPage() {
         <h2>Keine Verbindung zu Datenquellen</h2>
         <p>
           Gipfelfenster ist ein unabhängiges Projekt. Es ist <strong>nicht</strong> mit Camptocamp,
-          opentransportdata.swiss, MeteoSchweiz, Open-Meteo, swisstopo oder anderen verwendeten Datenquellen verbunden,
-          von diesen unterstützt oder offiziell anerkannt.
+          opentransportdata.swiss, MeteoSchweiz, Open-Meteo, dem SLF, swisstopo oder anderen verwendeten Datenquellen
+          verbunden, von diesen unterstützt oder offiziell anerkannt.
         </p>
       </section>
 
@@ -64,6 +64,12 @@ export default function LegalPage() {
             <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>, über{" "}
             <ExternalLink href="https://open-meteo.com">Open-Meteo</ExternalLink>, Lizenz{" "}
             <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
+          </li>
+          <li>
+            <strong>Lawinenbulletin:</strong> WSL-Institut für Schnee- und Lawinenforschung{" "}
+            <ExternalLink href="https://www.slf.ch">SLF</ExternalLink>, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>. Die Beschreibung
+            der Lawinengefahr ist der Text des SLF im Wortlaut.
           </li>
           <li>
             <strong>Gipfel, Pässe und Hütten für die Lokalprognose:</strong> Lokalprognose-Punkte von{" "}

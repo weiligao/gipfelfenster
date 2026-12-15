@@ -1,5 +1,6 @@
 import "server-only";
 import { sql } from "drizzle-orm";
+import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import {
   boolean,
   customType,
@@ -241,6 +242,22 @@ export const weatherDays = pgTable(
     createdAt,
   },
   (t) => [primaryKey({ columns: [t.version, t.day, t.window] })],
+);
+
+/**
+ * The avalanche bulletin per day, under a version like `weather_days`: the day's bulletin per
+ * warning region and each weather point's region (`AvalancheDay` in src/lib/avalanche/bulletin.ts).
+ * `meta.avalanche` names the version in use.
+ */
+export const avalancheDays = pgTable(
+  "avalanche_days",
+  {
+    version: integer("version").notNull(),
+    day: date("day").notNull(),
+    data: jsonb("data").$type<AvalancheDay>().notNull(),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.version, t.day] })],
 );
 
 /** Small facts about the data, e.g. when the tours were last imported. */

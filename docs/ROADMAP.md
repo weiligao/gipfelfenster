@@ -25,27 +25,13 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Ski and snowshoe tours that fit the day:** Camptocamp routes with a stop near the start and end, SAC grades, filters for grade, route type and ascent ([v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0)).
 - **Travel by public transport:** travel times from Zürich HB computed every night for 14 days; the shortest journey there (arriving by 12:00) and back (leaving between 14:00 and shortly after sunset); a date filter and a travel-time limit.
 - **Weather and snow:** the MeteoSwiss forecast twice a day at every access point, summit and pass; the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
+- **Avalanche danger:** SLF's bulletin twice a day for today and tomorrow; the danger at each waypoint's elevation and the tour's aspects joins the conditions rating; each waypoint links its region's bulletin, and the details show the avalanche problems with SLF's text.
 
 ## Open, in this order
 
-### Avalanche danger on the route
-
-- **Value:** for ski and snowshoe tours, the danger level at the route's elevation and aspect, as a second cause of the conditions rating. Each waypoint links its warning region's bulletin, and the row's details show the avalanche problems with SLF's own description.
-- **Sources:** SLF bulletin (CAAML v6) and its warning regions.
-- **Decisions:**
-  - **Levels:** 1–2 good, 3 fair, 4–5 poor. They count where the route lies in the bulletin's core zone (the elevation and aspects its problems name); elsewhere the page says "lower than" the level and rates one level lower, never a guessed level.
-  - **Spring days:** when the bulletin gives a morning and an afternoon level (`earlier`, `later`), the worse one counts.
-  - **Text:** SLF's description of each problem is shown (CC BY 4.0), collapsed under the table.
-- **Bulletin, measured December 15, 2026:**
-  - **Endpoint:** `https://aws.slf.ch/api/bulletin/caaml/<lang>/geojson`, which carries each region's polygon (149 regions, 130 KB); `?activeAt=<time>` returns the bulletin valid then, for fixtures. A region's bulletin as a PDF: `https://aws.slf.ch/api/bulletin/document/regional/<lang>/<id>`, with the region ID without `CH-`.
-  - **Timing:** issued at 17:00 for the next day, updated at 08:00. So there is a value for today and, from 17:00, for tomorrow, never for the other days of the 14. Regions without a bulletin (16 of 149 that day) have none.
-  - **Size:** 2.3 MB per answer, almost all text; the levels, problems and texts the page needs fit in about 300 KB per day for German and English.
-- **Where it runs:** a GitHub Action at 07:15 and 16:15 UTC stores the bulletin per day under a new version, with every waypoint's region, like the weather; the page never calls SLF.
-- **Acceptance:** fixtures for a region without a bulletin, a spring day with `earlier` and `later`, and a problem without elevation or aspects; 5 routes compared with the White Risk map; not shown for other activities.
-
 ### Slopes along the route
 
-- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of Camptocamp's aspects.
+- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of Camptocamp's aspects: they become the terrain pieces that `src/lib/avalanche/danger.ts` matches (see ARCHITECTURE.md, "Avalanche danger").
 - **Sources:** Camptocamp route lines (`geom_detail`, CC BY-SA, already kept in `source_records`); swisstopo swissALTI3D.
 - **Route lines, measured December 15, 2026:** in Camptocamp's Swiss list (`has_geom_detail`), 914 of 4,736 one-day ski routes (19 %) and 116 of 538 snowshoe routes (22 %) have a line, routes of quality "great" far more often (78 %) than "medium" (14 %). The share among imported tours is still to be counted in `source_records`.
 - **Elevation model:** swissALTI3D's 2 m cloud-optimized GeoTIFFs, 1 km tiles of about 1 MB, found through the STAC API (`https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=…`; the newest year per tile counts). A sample of 25 lines: median 9 km and 8 tiles. About 10,000 tiles (5–10 GB) for all lines, streamed once on a runner and not kept; then only lines that changed in the weekly import.
@@ -99,7 +85,6 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
 | Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | Home station |
-| Avalanche bulletin, warning regions | SLF CAAML API | Open, no key | CC BY 4.0, credit SLF | Avalanche danger |
 | Elevation, slope, aspect | swisstopo swissALTI3D | Free open government data | Credit swisstopo | Slopes |
 | Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | Slopes, map |
 | Measured snow | SLF IMIS and manual stations (measurement API), MeteoSwiss SwissMetNet | SLF live data: registration | Credit SLF / MeteoSwiss | Measured snow |
@@ -114,7 +99,6 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 
 | Data | Endpoint | Notes |
 |---|---|---|
-| Avalanche bulletin: danger level per warning region, elevation limit, aspects, avalanche problems, snowpack and weather text | `https://aws.slf.ch/api/bulletin/caaml/<lang>/json` (`/geojson` with the region polygons, `?activeAt=` for past bulletins) | Issued at 17:00, updated at 08:00; see "Avalanche danger on the route" |
 | IMIS stations (about 190, mostly 2,000–3,000 m): snow depth, simulated new snow (SNOWPACK), air and surface temperature, wind; every 30 minutes, unchecked | `https://measurement-api.slf.ch` | Live data needs registration (SLF data service); older than 7 days as file download or on EnviDat |
 | Manual observer stations: measured new snow and snow depth, daily around 07:00 | Same | |
 | Snow maps (new snow, snow depth, relative snow depth, snow profiles) | slf.ch | Viewer only: link, don't embed |

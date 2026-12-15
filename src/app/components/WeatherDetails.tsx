@@ -1,22 +1,26 @@
 import { Fragment, type ReactNode } from "react";
-import type { ConditionsCause } from "@/lib/conditions/rating";
+import type { PointDanger } from "@/lib/avalanche/danger";
+import type { ConditionsCause, ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
+import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
+import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import type { WeatherPointDay } from "@/lib/weather/day";
-import type { TourWeather } from "@/lib/weather/tour";
+import type { RegionReport, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
 /**
  * What a tour's weather and conditions ratings rest on, in the tour's details: a line per
  * rating with its reasons, and one table of the values at each waypoint (weather for the
- * morning and the afternoon, snow for the day) with when the forecast was made and, per
- * waypoint, a link to MeteoSwiss's forecast for it or for the village nearby.
+ * morning and the afternoon, snow and avalanche danger for the day) with when the forecast and
+ * the bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
+ * village nearby and to its region's avalanche bulletin; below it each region's bulletin.
  */
 
 /** The page that explains travel time and ratings. */
@@ -105,9 +109,9 @@ function number(value: number | null, messages: Messages): ReactNode {
   return formatNumber(value, messages.intlLocale);
 }
 
-const cell = "w-9 px-1 py-1 text-center align-middle";
+const cell = "w-8 px-0.5 py-1 text-center align-middle";
 /** The wide table's values, a little wider apart than on phones. */
-const wideCell = "w-12 px-1.5 py-1 text-center align-middle";
+const wideCell = "w-10 px-1 py-1 text-center align-middle";
 /** The first snow column: a line marks where the weather ends. */
 const snowStart = "border-l border-rock-200";
 /** Where a group of columns starts in the wide table. */
@@ -137,8 +141,23 @@ function ColumnHeading({
   );
 }
 
-/** A waypoint's icon, name and elevation, and below them the link to its MeteoSwiss forecast. */
-function WaypointName({ point, messages }: { point: WeatherPointDay; messages: Messages }) {
+/**
+ * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast and
+ * to its region's avalanche bulletin.
+ */
+/** The links under a waypoint's name: one per line, each at least 24 px high (WCAG 2.5.8), as they sit right below each other. */
+const WAYPOINT_LINK =
+  "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
+
+function WaypointName({
+  point,
+  region,
+  messages,
+}: {
+  point: WeatherPointDay;
+  region: RegionReport | null;
+  messages: Messages;
+}) {
   const text = messages.tour;
   const page = point.forecastPage;
   const language = messages.intlLocale.startsWith("de") ? "de" : "en";
@@ -157,13 +176,18 @@ function WaypointName({ point, messages }: { point: WeatherPointDay; messages: M
           )}
         </span>
         {page && (
-          <ExternalLink
-            href={forecastPageUrl(page.place, language)}
-            messages={messages}
-            className="font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
-          >
-            {fill(text.forecastLink, { place: page.locality ?? point.name })}
-          </ExternalLink>
+          <span className="block">
+            <ExternalLink href={forecastPageUrl(page.place, language)} messages={messages} className={WAYPOINT_LINK}>
+              {fill(text.forecastLink, { place: page.locality ?? point.name })}
+            </ExternalLink>
+          </span>
+        )}
+        {region && (
+          <span className="block">
+            <ExternalLink href={bulletinPdfUrl(region.id, language)} messages={messages} className={WAYPOINT_LINK}>
+              {fill(text.avalanche.link, { region: region.name })}
+            </ExternalLink>
+          </span>
         )}
       </span>
     </span>
@@ -193,12 +217,109 @@ function SkyCell({
   );
 }
 
+/** "3−" for SLF's level 3 minus. */
+function levelText(level: number, subdivision: PointDanger["subdivision"], messages: Messages) {
+  return `${level}${subdivision ? messages.tour.avalanche.subdivisions[subdivision] : ""}`;
+}
+
+/**
+ * A waypoint's avalanche danger: the level in the core zone ("3−"), or "< 3" outside it, with
+ * the level's name read out and in the title.
+ */
+function DangerValue({ danger, messages }: { danger: PointDanger | null; messages: Messages }) {
+  if (danger === null) {
+    return number(null, messages);
+  }
+  const text = messages.tour.avalanche;
+  const level = levelText(danger.level, danger.subdivision, messages);
+  const label = fill(danger.inZone ? text.inZone : text.outside, { word: text.levels[danger.level], level });
+  return (
+    <span title={label}>
+      <span aria-hidden="true" className="whitespace-nowrap">
+        {danger.inZone ? level : `<\u00a0${danger.level}`}
+      </span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+function problemText(problem: RegionReport["problems"][number], messages: Messages) {
+  const text = messages.tour.avalanche;
+  const meters = (value: number) => formatMeters(value, messages.intlLocale);
+  let elevation = text.allElevations;
+  if (problem.lowerM !== null && problem.upperM !== null) {
+    elevation = fill(text.between, { lower: meters(problem.lowerM), upper: meters(problem.upperM) });
+  } else if (problem.lowerM !== null) {
+    elevation = fill(text.above, { meters: meters(problem.lowerM) });
+  } else if (problem.upperM !== null) {
+    elevation = fill(text.below, { meters: meters(problem.upperM) });
+  }
+  const aspects =
+    problem.aspects.length === 0 || problem.aspects.length === ASPECTS.length
+      ? text.allAspects
+      : problem.aspects.map((aspect) => text.aspects[aspect]).join(", ");
+  const extras = [
+    problem.level === null ? "" : fill(text.problemLevel, { level: problem.level }),
+    problem.period === "all_day" ? "" : text.periods[problem.period],
+  ].filter(Boolean);
+  const line = fill(text.problem, { type: text.problemTypes[problem.type], elevation, aspects });
+  return extras.length > 0 ? `${line} (${extras.join(", ")})` : line;
+}
+
+/**
+ * Each warning region's bulletin: its level, its problems with where they lie, and SLF's own
+ * description behind a disclosure, so the table stays in view. A native <details> opens by
+ * keyboard and screen reader and without JavaScript, and stays open to be read.
+ */
+function Bulletins({ regions, messages }: { regions: RegionReport[]; messages: Messages }) {
+  const text = messages.tour.avalanche;
+  return (
+    <div className="space-y-3">
+      {regions.map((region) => {
+        const descriptions = [...new Set(region.problems.flatMap((problem) => (problem.text ? [problem.text] : [])))];
+        return (
+          <section key={region.id} className="text-rock-700">
+            <h4 className="font-medium text-rock-800">
+              {fill(text.regionHeading, {
+                region: region.name,
+                word: text.levels[region.level],
+                level: levelText(region.level, region.subdivision, messages),
+              })}
+            </h4>
+            {region.problems.length > 0 && (
+              <ul className="mt-0.5 list-disc space-y-0.5 pl-5">
+                {region.problems.map((problem, index) => (
+                  <li key={`${problem.type}-${index}`}>{problemText(problem, messages)}</li>
+                ))}
+              </ul>
+            )}
+            {descriptions.length > 0 && (
+              <details className="mt-1">
+                <summary className="w-fit cursor-pointer text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+                  {text.description}
+                </summary>
+                <div className="mt-1 max-w-prose space-y-2">
+                  {descriptions.map((description) => (
+                    <p key={description} className="whitespace-pre-line">
+                      {description}
+                    </p>
+                  ))}
+                </div>
+              </details>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * The values at each waypoint: weather for the morning and the afternoon, snow for the day,
  * and when the forecast was made. From sm up one row per waypoint, with a group of columns
  * each for the morning, the afternoon and the snow; below sm, where that is too wide, a row
  * with the waypoint's name, then a row each for the morning and the afternoon. Only one of the
- * two tables is displayed. The avalanche danger will be one more column.
+ * two tables is displayed.
  */
 export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeather>; messages: Messages }) {
   const text = messages.tour;
@@ -211,12 +332,16 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
   const snowColumns: Column[] = [
     { key: "snowDepth", icon: "snowDepth", label: text.columns.snowDepth },
     { key: "freshSnow", icon: "freshSnow", label: text.columns.freshSnow },
+    { key: "avalanche", icon: "avalanche", label: text.columns.avalanche },
   ];
   const halves = [
     { label: text.halves.morning, group: text.weatherHalves.morning },
     { label: text.halves.afternoon, group: text.weatherHalves.afternoon },
   ];
   const points = weather.value.points;
+  const avalanche = weather.value.avalanche;
+  const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
+  const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
   const key = (point: WeatherPointDay) => `${point.kind}-${point.name}-${point.elevationM}`;
   return (
     <div className="space-y-3 sm:w-fit sm:max-w-full">
@@ -255,8 +380,8 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
         <tbody>
           {points.map((point) => (
             <tr key={key(point)} className="border-t border-rock-200 text-rock-700">
-              <th scope="row" className="min-w-56 py-1.5 pr-6 text-left align-middle font-normal text-rock-800">
-                <WaypointName point={point} messages={messages} />
+              <th scope="row" className="min-w-56 py-1.5 pr-4 text-left align-middle font-normal text-rock-800">
+                <WaypointName point={point} region={regionOf(point)} messages={messages} />
               </th>
               {point.day.halves.map((values, half) => (
                 <Fragment key={half}>
@@ -268,6 +393,9 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
               ))}
               <td className={`${wideCell} ${groupStart}`}>{number(point.day.snowDepthCm, messages)}</td>
               <td className={wideCell}>{number(point.day.freshSnowCm, messages)}</td>
+              <td className={wideCell}>
+                <DangerValue danger={point.danger} messages={messages} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -293,14 +421,14 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                 colSpan={1 + weatherColumns.length + snowColumns.length}
                 className="pt-1.5 pb-0.5 text-left align-top font-normal text-rock-800"
               >
-                <WaypointName point={point} messages={messages} />
+                <WaypointName point={point} region={regionOf(point)} messages={messages} />
               </th>
             </tr>
             {point.day.halves.map((values, half) => {
               const label = halves[half];
               return (
                 <tr key={label?.label} className="text-rock-700">
-                  <th scope="row" className="py-1 pr-2 pl-6 align-middle font-normal whitespace-nowrap">
+                  <th scope="row" className="py-1 pr-1 pl-4 align-middle font-normal whitespace-nowrap">
                     {label?.label}
                   </th>
                   <SkyCell code={values.code} messages={messages} />
@@ -315,6 +443,9 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                       <td rowSpan={2} className={cell}>
                         {number(point.day.freshSnowCm, messages)}
                       </td>
+                      <td rowSpan={2} className={cell}>
+                        <DangerValue danger={point.danger} messages={messages} />
+                      </td>
                     </>
                   )}
                 </tr>
@@ -323,9 +454,15 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
           </tbody>
         ))}
       </table>
-      <p className="text-rock-500 sm:text-right">
-        {fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}
-      </p>
+      {avalanche && <Bulletins regions={avalanche.value} messages={messages} />}
+      <div className="text-rock-500 sm:text-right">
+        <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
+        <p>
+          {avalanche
+            ? fill(text.avalanche.source, { time: formatAsOf(avalanche.asOf, messages.intlLocale) })
+            : text.avalanche.noBulletin}
+        </p>
+      </div>
     </div>
   );
 }

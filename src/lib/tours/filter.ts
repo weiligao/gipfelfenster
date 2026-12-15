@@ -6,6 +6,7 @@ import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch,
 import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
 import type { ForecastPage } from "../weather/day";
+import type { AvalancheDay } from "../avalanche/bulletin";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
@@ -27,6 +28,8 @@ export interface Tour {
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;
+  /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
+  aspects: string[];
   /** When the route was read from Camptocamp (ISO). */
   fetchedAt: string;
   /**
@@ -60,8 +63,8 @@ function within(value: number | null, range: Range, hideUnknown: boolean): boole
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
 }
 
-function weatherOf(tour: Tour, weather: WeatherDay | null): TourSummary["weather"] {
-  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity]);
+function weatherOf(tour: Tour, weather: WeatherDay | null, avalanche: AvalancheDay | null): TourSummary["weather"] {
+  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche);
   return (
     value && {
       value,
@@ -158,6 +161,7 @@ export function filterTours(
   search: TourSearch,
   travel: TravelDay | null,
   weather: WeatherDay | null,
+  avalanche: AvalancheDay | null = null,
 ): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
@@ -172,7 +176,7 @@ export function filterTours(
       continue;
     }
     // Weather limits apply only on days with a forecast.
-    const forecast = weatherOf(tour, weather);
+    const forecast = weatherOf(tour, weather, avalanche);
     if (
       weather !== null &&
       (!atLeast(forecast?.value.weather.rating ?? null, search.minWeather, search.hideUnknown) ||

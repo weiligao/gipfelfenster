@@ -30,6 +30,7 @@
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
     "import:camptocamp": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-camptocamp/main.ts",
     "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts",
+    "avalanche": "NODE_OPTIONS=--conditions=react-server tsx pipelines/avalanche/main.ts",
     "weather": "NODE_OPTIONS=--conditions=react-server tsx pipelines/weather/main.ts"
   },
   "dependencies": {

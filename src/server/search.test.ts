@@ -6,6 +6,7 @@ import { encodeTravelRow } from "@/lib/travel/rows";
 import { toursVersion, loadTours } from "@/server/tours/load";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
+import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import type { searchDay as SearchDayFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -22,6 +23,7 @@ vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
 vi.mock("@/server/tours/load", () => ({ toursVersion: vi.fn(), loadTours: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi.fn() }));
 vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
+vi.mock("@/server/avalanche/store", () => ({ avalancheMeta: vi.fn(), loadAvalancheDay: vi.fn() }));
 
 const ORIGIN = { id: "8503000", name: "Zürich HB" };
 
@@ -35,6 +37,7 @@ const TOUR: Tour = {
   ascentM: 1000,
   descentM: 1000,
   highestPointM: 2500,
+  aspects: ["N"],
   fetchedAt: "2026-12-14T03:00:00.000Z",
   accessPoints: [
     {
@@ -60,6 +63,20 @@ const PACKED = [0, 0, 30, -8, 3, 0, 35, -12, 60, 12];
 
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };
 
+const AVALANCHE_META = {
+  version: 2,
+  computedAt: "2026-12-14T16:15:00.000Z",
+  firstDate: "2026-12-14",
+  lastDate: "2026-12-15",
+};
+/** Considerable everywhere in the region of both points. */
+const AVALANCHE = {
+  publishedAt: "2026-12-14T16:00:00Z",
+  regions: { "2224": { name: "Südliche Urseren", level: 3 as const, subdivision: null, problems: [] } },
+  texts: [],
+  nodeRegions: { "10": "2224", "11": "2224" },
+};
+
 beforeEach(() => {
   vi.mocked(toursVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
   vi.mocked(loadTours).mockReset();
@@ -71,6 +88,10 @@ beforeEach(() => {
   vi.mocked(weatherMeta).mockResolvedValue(WEATHER_META);
   vi.mocked(loadWeatherDay).mockReset();
   vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": PACKED });
+  vi.mocked(avalancheMeta).mockReset();
+  vi.mocked(avalancheMeta).mockResolvedValue(null);
+  vi.mocked(loadAvalancheDay).mockReset();
+  vi.mocked(loadAvalancheDay).mockResolvedValue(AVALANCHE);
   const encode = (departure: number, arrival: number) =>
     Buffer.from(encodeTravelRow(new Map([["8501001", [{ departure, arrival }]]]))).toString("base64");
   vi.mocked(loadTravelDay).mockResolvedValue({ out: encode(390, 540), back: encode(1020, 1170) });
@@ -179,5 +200,22 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), ORIGIN, "2026-12-14");
     expect(loadWeatherDay).not.toHaveBeenCalled();
     expect(day.results.tours[0]?.weather).toBeNull();
+  });
+
+  it("adds the day's avalanche danger at each point and rates the conditions with it", async () => {
+    vi.mocked(avalancheMeta).mockResolvedValue(AVALANCHE_META);
+    const day = await searchDay(parseTourSearch({ conditions: "any" }), ORIGIN, "2026-12-14");
+    expect(loadAvalancheDay).toHaveBeenCalledWith({}, 2, "2026-12-15");
+    const weather = day.results.tours[0]?.weather?.value;
+    expect(weather?.points.map((point) => point.danger?.level)).toEqual([3, 3]);
+    expect(weather?.conditions?.rating).toBe("fair");
+    expect(weather?.avalanche).toMatchObject({ asOf: "2026-12-14T16:00:00Z", value: [{ id: "2224" }] });
+  });
+
+  it("has no avalanche danger for a day without a bulletin", async () => {
+    vi.mocked(avalancheMeta).mockResolvedValue(AVALANCHE_META);
+    const day = await searchDay(parseTourSearch({ date: "2026-12-16" }), ORIGIN, "2026-12-14");
+    expect(loadAvalancheDay).not.toHaveBeenCalled();
+    expect(day.results.tours[0]?.weather?.value.avalanche).toBeNull();
   });
 });
