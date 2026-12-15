@@ -23,7 +23,7 @@ export function RatingIcon({ rating, label }: { rating: Rating; label?: string }
       aria-label={label}
       aria-hidden={label ? undefined : true}
       viewBox="0 0 24 24"
-      className={`inline h-5 w-5 shrink-0 ${style.color}`}
+      className={`inline-block h-5 w-5 shrink-0 align-middle ${style.color}`}
     >
       <path d={style.shape} fill="currentColor" />
       <path d={style.mark} fill="none" stroke="white" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" />
@@ -34,7 +34,12 @@ export function RatingIcon({ rating, label }: { rating: Rating; label?: string }
 /** No rating: a gray circle with a question mark; `label` names it. */
 export function MissingIcon({ label }: { label: string }) {
   return (
-    <svg role="img" aria-label={label} viewBox="0 0 24 24" className="inline h-5 w-5 shrink-0 text-rock-400">
+    <svg
+      role="img"
+      aria-label={label}
+      viewBox="0 0 24 24"
+      className="inline-block h-5 w-5 shrink-0 align-middle text-rock-400"
+    >
       <title>{label}</title>
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth={1.75} />
       <path
@@ -73,7 +78,7 @@ export function SkyIcon({ sky }: { sky: Sky }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="inline h-5 w-5 shrink-0 text-rock-700"
+      className="inline-block h-5 w-5 shrink-0 align-middle text-rock-700"
       fill="none"
       stroke="currentColor"
       strokeWidth={1.75}
@@ -95,7 +100,7 @@ function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; 
       aria-label={label}
       aria-hidden={label ? undefined : true}
       viewBox="0 0 24 24"
-      className={`inline h-4 w-4 shrink-0 ${className}`}
+      className={`inline-block h-4 w-4 shrink-0 align-middle ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.75}

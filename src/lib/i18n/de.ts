@@ -101,6 +101,7 @@ export const de = {
     onSbbLabel: "{label} auf sbb.ch",
     travelHint: "Hinfahrt {out} · Rückfahrt {back}",
     details: "Details",
+    sections: { travel: "Reise", ratings: "Bewertung", waypoints: "Wegpunkte" },
     expand: "Details zu {title} anzeigen",
     collapse: "Details zu {title} ausblenden",
     onCamptocamp: "auf Camptocamp",
@@ -118,6 +119,7 @@ export const de = {
     noSnowDepth: "Für die Punkte dieser Tour gibt es keine Schneehöhe.",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
+    halvesShort: { morning: "Vorm.", afternoon: "Nachm." },
     hours: "{from}–{to} Uhr",
     sky: {
       clear: "Sonnig",

@@ -102,6 +102,7 @@ export const en: Messages = {
     onSbbLabel: "{label} on sbb.ch",
     travelHint: "Outbound {out} · return {back}",
     details: "Details",
+    sections: { travel: "Travel", ratings: "Ratings", waypoints: "Waypoints" },
     expand: "Show details for {title}",
     collapse: "Hide details for {title}",
     onCamptocamp: "on Camptocamp",
@@ -119,6 +120,7 @@ export const en: Messages = {
     noSnowDepth: "There is no snow depth for this tour's points.",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
+    halvesShort: { morning: "Morn.", afternoon: "Aftn." },
     hours: "{from}–{to}",
     sky: {
       clear: "Sunny",

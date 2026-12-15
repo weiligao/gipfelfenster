@@ -13,7 +13,7 @@ import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
-import { ConditionsDetails, ratingSummary, WeatherDetails } from "./WeatherDetails";
+import { RatingLine, ratingSummary, WaypointTable } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
@@ -113,7 +113,7 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
   const text = messages.tour;
   const language = messages.intlLocale.startsWith("de") ? "de" : "en";
   return (
-    <div className="space-y-2">
+    <div className="grid max-w-xl gap-x-6 gap-y-2 sm:grid-cols-2">
       {journeys.map(({ label, from, to, leg, others }) => (
         <div key={label}>
           <p className="font-medium text-rock-500">
@@ -124,7 +124,7 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
               { key: "departure", minutes: leg.departure, stop: from },
               { key: "arrival", minutes: leg.arrival, stop: to },
             ].map(({ key, minutes, stop }) => (
-              <li key={key} className="flex gap-2">
+              <li key={key} className="flex items-baseline gap-2">
                 <span className="w-10 shrink-0">{clockTime(minutes)}</span>
                 <span>{stop.name}</span>
               </li>
@@ -145,38 +145,12 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
   );
 }
 
-/** A block of the details: its heading, and on phones a line that opens it. */
-function Section({
-  heading,
-  summary,
-  children,
-}: {
-  heading: string;
-  /** Collapsed on phones behind this line (rating and main reason); always open without. */
-  summary?: ReactNode;
-  children: ReactNode;
-}) {
-  const title = <h3 className="mb-1 font-semibold text-rock-700">{heading}</h3>;
-  if (summary === undefined) {
-    return (
-      <section>
-        {title}
-        {children}
-      </section>
-    );
-  }
+/** A part of the details sheet: its heading in a label column from sm up, above it on phones. */
+function Section({ heading, children }: { heading: string; children: ReactNode }) {
   return (
-    <section>
-      <details className="sm:hidden">
-        <summary className="flex cursor-pointer items-center gap-1.5 py-1 font-semibold text-rock-700">
-          {heading} <span className="font-normal">{summary}</span>
-        </summary>
-        <div className="mt-1">{children}</div>
-      </details>
-      <div className="hidden sm:block">
-        {title}
-        {children}
-      </div>
+    <section className="sm:grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-6">
+      <h3 className="mb-1 font-semibold text-rock-700">{heading}</h3>
+      <div>{children}</div>
     </section>
   );
 }
@@ -247,16 +221,14 @@ function Row({
     {
       key: "weather",
       label: text.weather,
-      rating: weather?.value.weather.rating ?? null,
-      hint: weather ? ratingSummary(weather.value.weather, messages) : missing,
-      details: weather ? <WeatherDetails weather={weather} messages={messages} /> : null,
+      rated: weather?.value.weather ?? null,
+      missing,
     },
     {
       key: "conditions",
       label: text.conditions,
-      rating: conditions?.rating ?? null,
-      hint: conditions ? ratingSummary(conditions, messages) : conditionsMissing,
-      details: weather && conditions ? <ConditionsDetails weather={weather} messages={messages} /> : null,
+      rated: conditions,
+      missing: conditionsMissing,
     },
   ];
   return (
@@ -291,15 +263,20 @@ function Row({
               )}
             </td>
           )}
-          {ratings.map(({ key, rating, hint }) => (
+          {ratings.map(({ key, rated, missing: reason }) => (
             <td key={key} className={`${td} ${wide} text-center`}>
-              <RatingCell id={`${key}-${tour.id}`} rating={rating} hint={hint} messages={messages} />
+              <RatingCell
+                id={`${key}-${tour.id}`}
+                rating={rated?.rating ?? null}
+                hint={rated ? ratingSummary(rated, messages) : reason}
+                messages={messages}
+              />
             </td>
           ))}
         </>
       }
       details={
-        <div className="space-y-3 text-xs">
+        <div className="space-y-3 text-xs sm:space-y-4">
           {/* Phones: the values that are columns from sm up. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:hidden">
             <div>
@@ -322,31 +299,27 @@ function Row({
               </div>
             )}
           </dl>
-          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-[repeat(3,auto)] sm:justify-start">
-            {withTravel && (
-              <Section heading={text.travel}>
-                {travel ? (
-                  <Journeys journeys={journeys} date={date} messages={messages} />
-                ) : (
-                  <p className="text-rock-700">{text.noConnection}</p>
-                )}
-              </Section>
-            )}
-            {ratings.map(({ key, label, rating, hint, details }) => (
-              <Section
-                key={key}
-                heading={label}
-                summary={
-                  <span className="inline-flex items-center gap-1.5">
-                    {rating ? <RatingIcon rating={rating} /> : <MissingIcon label={text.missing} />}
-                    {hint}
-                  </span>
-                }
-              >
-                {details ?? <p className="text-rock-700">{hint}</p>}
-              </Section>
-            ))}
-          </div>
+          {withTravel && (
+            <Section heading={text.sections.travel}>
+              {travel ? (
+                <Journeys journeys={journeys} date={date} messages={messages} />
+              ) : (
+                <p className="text-rock-700">{text.noConnection}</p>
+              )}
+            </Section>
+          )}
+          <Section heading={text.sections.ratings}>
+            <div className="space-y-1">
+              {ratings.map(({ key, label, rated, missing: reason }) => (
+                <RatingLine key={key} label={label} rated={rated} missing={reason} messages={messages} />
+              ))}
+            </div>
+          </Section>
+          {weather && (
+            <Section heading={text.sections.waypoints}>
+              <WaypointTable weather={weather} messages={messages} />
+            </Section>
+          )}
         </div>
       }
     />

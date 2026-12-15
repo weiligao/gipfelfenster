@@ -168,65 +168,63 @@ test("rates weather and conditions, and shows only good days by default", async 
   }
   await traverse.getByRole("button", { name: /Details zu/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  if (isMobile) {
-    // Phones: weather and conditions are collapsed behind a line with the rating and main reason.
-    const summary = details.locator("summary").filter({ hasText: "Wetter" });
-    await expect(summary).toContainText(/Schlecht: Böen 78 km\/h/);
-    await summary.click();
+  // One sheet on every width: travel, ratings, waypoints; nothing more to open.
+  for (const heading of ["Reise", "Bewertung", "Wegpunkte"]) {
+    await expect(details.getByRole("heading", { name: heading })).toBeVisible();
   }
-  // The weather at each waypoint, morning and afternoon, as a table.
-  const weather = details.getByRole("table").filter({ visible: true }).first();
-  await expect(weather.getByRole("rowheader", { name: "Vormittag" }).first()).toBeVisible();
-  await expect(weather.getByRole("rowheader", { name: "Nachmittag" }).first()).toBeVisible();
-  await expect(weather.getByRole("columnheader", { name: "Böen in km/h" })).toBeAttached();
-  await expect(weather).toContainText("78");
-  // When the forecast was made, and MeteoSwiss's local forecast.
-  await expect(
-    details
-      .getByText(/Prognose vom \d/)
-      .filter({ visible: true })
-      .first(),
-  ).toBeVisible();
-  await expect(
-    details
-      .getByRole("link", { name: /^Lokalprognose MeteoSwiss/ })
-      .filter({ visible: true })
-      .first(),
-  ).toHaveAttribute("href", /meteoschweiz\.admin\.ch\/lokalprognose\//);
+  await expect(details.locator("summary")).toHaveCount(0);
+  await expect(details).toContainText(/Wetter Schlecht: Böen 78 km\/h/);
+  // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
+  const table = details.getByRole("table");
+  await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
+  await expect(table.getByRole("rowheader", { name: "Nachmittag" }).first()).toBeAttached();
+  await expect(table.getByRole("columnheader", { name: "Böen in km/h" })).toBeAttached();
+  await expect(table.getByRole("columnheader", { name: "Schneehöhe in cm" })).toBeAttached();
+  await expect(table).toContainText("78");
+  // When the forecast was made and MeteoSwiss's local forecast, once.
+  await expect(details.getByText(/Prognose vom \d/)).toHaveCount(1);
+  await expect(details.getByRole("link", { name: /^Lokalprognose MeteoSwiss/ })).toHaveAttribute(
+    "href",
+    /meteoschweiz\.admin\.ch\/lokalprognose\//,
+  );
 });
 
-test("explains the filters in a tooltip on their titles", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Reisezeit", exact: true }).focus();
-  await expect(page.getByText(/Summe der kürzesten Hin- und Rückfahrt mit dem ÖV\./)).toBeVisible();
-  // Tab moves into the tooltip, to its link, and keeps it open.
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Mehr dazu" }).filter({ visible: true })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/berechnungen$/);
-  await expect(page.getByRole("heading", { level: 1, name: "So rechnet Gipfelfenster" })).toBeVisible();
-});
-
-test("pins a filter's explanation open on click", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Hover and pointer leaving are desktop behavior.");
+test("explains a filter on click, with a link to the calculations", async ({ page, isMobile }) => {
   await page.goto("/");
   const title = page.getByRole("button", { name: "Reisezeit", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Reisezeit" });
+  if (!isMobile) {
+    // A toggletip: hovering shows nothing.
+    await title.hover();
+    await expect(dialog).toBeHidden();
+  }
   await title.click();
   await expect(title).toHaveAttribute("aria-expanded", "true");
-  const dialog = page.getByRole("dialog", { name: "Reisezeit" });
-  await page.mouse.move(0, 0);
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.");
+  await title.click();
+  await expect(dialog).toBeHidden();
+  // The close button, Escape and a click outside close it; focus goes back to the title.
+  await title.click();
   await dialog.getByRole("button", { name: "Schliessen" }).click();
   await expect(dialog).toBeHidden();
   await expect(title).toBeFocused();
-  // Escape and a click outside close it too.
   await title.click();
-  await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect(title).toBeFocused();
   await title.click();
   await page.locator("h1").first().click();
   await expect(dialog).toBeHidden();
+  // From the keyboard: Enter opens it, Tab reaches its close button, then its link.
+  await title.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("link", { name: "Mehr dazu" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/berechnungen$/);
+  await expect(page.getByRole("heading", { level: 1, name: "So rechnet Gipfelfenster" })).toBeVisible();
 });
 
 test("collapses the filters with the Filter button", async ({ page }) => {

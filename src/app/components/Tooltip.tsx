@@ -9,10 +9,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * button (above it when the window has no room below), aligned to its left (`align="start"`)
  * or right edge.
  *
- * With links in it (`interactive`), hovering only previews it: a click or Enter on the button
- * pins it open as a small dialog named `label`, with a close button, until the close button,
- * Escape or a click outside closes it. Tab moves from the button into it. It is then not a
- * `tooltip` role, which may hold no focusable content.
+ * With links in it (`interactive`) it is a toggletip instead: hover and focus don't open it; a
+ * click, tap or Enter on the button opens and closes it, as a small dialog named `label` with a
+ * close button. Escape, the close button, a click outside or focus leaving it closes it. It is
+ * not a `tooltip` role, which may hold no focusable content.
  */
 export function Tooltip({
   id,
@@ -26,7 +26,7 @@ export function Tooltip({
   id: string;
   trigger: ReactNode;
   interactive?: boolean;
-  /** The pinned dialog's name, e.g. "Wetter Six Madun"; interactive tooltips only. */
+  /** The dialog's name, e.g. "Reisezeit"; interactive tooltips only. */
   label?: string;
   /** The close button's text; interactive tooltips only. */
   closeLabel?: string;
@@ -36,10 +36,8 @@ export function Tooltip({
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const closing = useRef<number | undefined>(undefined);
-  const [pinned, setPinned] = useState(false);
-  // Read by the listeners below, which aren't re-created on every render.
-  const isPinned = useRef(false);
-  isPinned.current = pinned;
+  // An interactive tooltip's state; a plain one is only the popover's.
+  const [shown, setShown] = useState(false);
 
   function open() {
     window.clearTimeout(closing.current);
@@ -62,35 +60,39 @@ export function Tooltip({
     element.style.left = `${Math.max(8, Math.min(left, window.innerWidth - element.offsetWidth - 8))}px`;
   }
 
-  /** Close a preview unless focus moves within the button and the tooltip. */
+  /** Close unless focus moves within the button and the tooltip. */
   function leave(event: FocusEvent) {
     const next = event.relatedTarget;
     if (next instanceof Node && (button.current?.contains(next) || tip.current?.contains(next))) {
       return;
     }
-    close();
+    if (interactive) {
+      hide();
+    } else {
+      close();
+    }
   }
 
-  /** Close a preview; a pinned tooltip stays open. */
+  /** Close a plain tooltip, after a short delay so the pointer can move onto it. */
   function close() {
     window.clearTimeout(closing.current);
-    if (isPinned.current) {
-      return;
-    }
-    // A short delay, so the pointer can move from the button onto the tooltip.
     closing.current = window.setTimeout(() => tip.current?.hidePopover(), 100);
   }
 
-  /** Close, pinned or not, and give focus back to the button. */
-  function dismiss() {
+  function hide() {
     window.clearTimeout(closing.current);
-    setPinned(false);
+    setShown(false);
     tip.current?.hidePopover();
+  }
+
+  /** Close and give focus back to the button. */
+  function dismiss() {
+    hide();
     button.current?.focus();
   }
 
-  // Focus inside the tooltip (its links): leaving it closes a preview, Escape closes it and
-  // returns to the button.
+  // Focus inside the tooltip (its links): leaving it closes it, Escape closes it and returns
+  // to the button.
   useEffect(() => {
     const element = tip.current;
     const escape = (event: KeyboardEvent) => {
@@ -106,9 +108,12 @@ export function Tooltip({
     };
   });
 
-  // Hovering the button or the tooltip keeps it open. Plain listeners: the pointer is
-  // only one way in; the button's focus covers keyboards and touch.
+  // A plain tooltip: hovering the button or the tooltip keeps it open. Plain listeners: the
+  // pointer is only one way in; the button's focus covers keyboards.
   useEffect(() => {
+    if (interactive) {
+      return;
+    }
     const elements = [button.current, tip.current];
     for (const element of elements) {
       element?.addEventListener("mouseenter", open);
@@ -122,27 +127,20 @@ export function Tooltip({
     };
   });
 
-  // While pinned, a click outside the button and the tooltip closes it.
+  // An open toggletip: a click outside the button and the tooltip closes it.
   useEffect(() => {
-    if (!pinned) {
+    if (!shown) {
       return;
     }
     const outside = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && !button.current?.contains(target) && !tip.current?.contains(target)) {
-        setPinned(false);
-        tip.current?.hidePopover();
+        hide();
       }
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [pinned]);
-
-  // A plain tooltip; an interactive one is a dialog once pinned, a preview before.
-  let role: "tooltip" | "dialog" | undefined = "tooltip";
-  if (interactive) {
-    role = pinned ? "dialog" : undefined;
-  }
+  });
 
   return (
     <>
@@ -150,18 +148,18 @@ export function Tooltip({
         ref={button}
         type="button"
         aria-describedby={interactive ? undefined : id}
-        aria-expanded={interactive ? pinned : undefined}
+        aria-expanded={interactive ? shown : undefined}
         aria-controls={interactive ? id : undefined}
-        onFocus={open}
+        onFocus={interactive ? undefined : open}
         onBlur={(event) => leave(event.nativeEvent)}
         onClick={() => {
           if (!interactive) {
             return;
           }
-          if (pinned) {
-            dismiss();
+          if (shown) {
+            hide();
           } else {
-            setPinned(true);
+            setShown(true);
             open();
           }
         }}
@@ -178,11 +176,11 @@ export function Tooltip({
         ref={tip}
         id={id}
         popover="manual"
-        role={role}
-        aria-label={interactive && pinned ? label : undefined}
+        role={interactive ? "dialog" : "tooltip"}
+        aria-label={interactive ? label : undefined}
         className="fixed m-0 max-w-sm rounded-md border border-rock-200 bg-surface px-3 py-2 text-left text-xs font-normal text-rock-800 shadow-lg"
       >
-        {interactive && pinned && (
+        {interactive && (
           <button
             type="button"
             onClick={dismiss}
