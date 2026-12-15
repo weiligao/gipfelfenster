@@ -15,7 +15,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
-| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather (twice a day) |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather and avalanche bulletin (twice a day) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
 ## Code layers
@@ -86,10 +86,12 @@ flowchart LR
   G[GitHub Actions] -->|weekly| CI[Camptocamp import: routes, GTFS stops]
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
   G -->|twice a day| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
+  G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   TT --> PG
   W --> PG
+  A --> PG
   M --> PG
 ```
 
@@ -115,6 +117,17 @@ Twice a day, after new MeteoSwiss model runs, and on demand (`.github/workflows/
 4. **Store:** one row per date and window in `weather_days`, with the values of every point, under a new version named in `meta.weather`.
 
 The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`), so the pipeline doesn't depend on how tours are filtered or rated.
+
+### Avalanche danger
+
+At 07:15 and 16:15 UTC, after SLF's morning update (08:00 Swiss time) and evening issue (17:00), and on demand (`.github/workflows/avalanche.yml`, code in `pipelines/avalanche`, `src/server/avalanche/`, `src/lib/avalanche/` and `src/lib/sources/slf/`):
+
+1. **Fetch:** SLF's bulletin as CAAML GeoJSON, in German, for midday of today and of tomorrow (`src/server/sources/slf/client.ts`). A day whose bulletin isn't valid then yet (tomorrow before 17:00) is skipped.
+2. **Parse** (`src/lib/sources/slf/caaml.ts`): per warning region, the level and its subdivision (−, =, +), and the avalanche problems with their elevations and aspects; when SLF gives a morning and an afternoon level, the higher one. SLF's texts are turned into plain text and stored once each. Regions without a bulletin are left out.
+3. **Regions:** each weather point (see "Weather") gets the warning region it lies in, or the nearest within 1 km for the gaps between SLF's simplified borders (`src/lib/avalanche/regions.ts`). The polygons aren't stored.
+4. **Store:** one row per day in `avalanche_days`, under a new version named in `meta.avalanche`. A run without any bulletin stores nothing and fails.
+
+The page matches each point to its region's problems (`src/lib/avalanche/danger.ts`): a point is in the core zone when a problem's elevations include it and its aspects include one of the tour's (none named counts as all). In the zone it shows that level; outside it shows "lower than" the level and is rated one level lower, never guessed. Matching takes a list of terrain pieces, so slopes along a route line can be added later without changing it.
 
 ## Travel times
 
@@ -150,7 +163,7 @@ One scan covers one origin and every trailhead, for every departure time, so the
 Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits, passes and huts over the activity's window. The thresholds are in `src/lib/activities.ts` and explained on the calculations page (`src/app/berechnungen/page.tsx`). The app doesn't estimate when you are where (see "No durations").
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
-- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. Fresh snow over 48 hours is shown, not rated.
+- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. On days with an avalanche bulletin (today and tomorrow), also the highest danger over the points (see "Avalanche danger"): good up to level 2, fair at 3, poor from 4. Fresh snow over 48 hours is shown, not rated.
 - **Filters:** weather and conditions (any, fair, good: at least this good), "good" by default; on days without a forecast they don't apply.
 - **Shown:** as icons in the row (see "The page"); the row's details give all reasons and the values per waypoint. Without a rating (no forecast for the day or the tour's points, no snow depth) the cell shows a gray icon whose hint says why.
 
@@ -188,6 +201,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
+- `avalanche_days`: version, date → JSON with the bulletin per warning region, SLF's texts, and the region of each weather point (about 60 KB). `meta.avalanche` names the version in use and the dates it covers.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from `source` and the as-of time from the record's fetch time.
 
@@ -210,17 +224,19 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Weather and snow depth | [Open-Meteo](https://open-meteo.com) with MeteoSwiss ICON-CH1/CH2 | Weather pipeline, twice a day | Free for non-commercial use, 10,000 points a day | CC BY 4.0, credit MeteoSwiss and Open-Meteo |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |
+| Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
 ### Source links
 
-Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, license, and method (stated, parsed, calculated). Links are plain links: nothing is sent to a third party until the user clicks. A source the legal page credits needn't be named next to its values.
+Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time, license, and method (stated, parsed, calculated). Links are plain links: nothing is sent to a third party until the user clicks. A source the legal page credits needn't be named next to each value, but when a table holds values from several sources, its as-of lines name each one.
 
 | Value | Link |
 |---|---|
 | Route, grade | Camptocamp route |
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
-| Weather, snow | Under the waypoint table: «Stand vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
+| Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
+| Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published, and per region the problems with SLF's own text in a disclosure. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp
 

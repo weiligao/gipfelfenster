@@ -136,7 +136,7 @@ export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: strin
   return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
 }
 
-export type ValueKind = "precipitation" | "gust" | "chill" | "snowDepth" | "freshSnow";
+export type ValueKind = "precipitation" | "gust" | "chill" | "snowDepth" | "freshSnow" | "avalanche";
 
 const VALUE_PATHS: Record<ValueKind, string[]> = {
   precipitation: ["M12 3c3.5 4.5 6 7.7 6 10.5a6 6 0 0 1-12 0C6 10.7 8.5 7.5 12 3Z"],
@@ -144,6 +144,8 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
   chill: ["M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z", "M12 9v8"],
   snowDepth: ["M3 20h18", "M3 16h18", "M12 3v9", "M8.5 5l7 5", "M15.5 5l-7 5"],
   freshSnow: ["M12 3v18", "M4.2 7.5l15.6 9", "M4.2 16.5l15.6-9"],
+  // A slope with snow breaking off.
+  avalanche: ["M3 20h18V5Z", "M9 9.5l2.5-1", "M12.5 7l2-1.5", "M8 13l1.5-.5"],
 };
 
 /** What a column of values measures, for its header; `label` names it with its unit. */

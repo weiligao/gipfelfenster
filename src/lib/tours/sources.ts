@@ -15,3 +15,10 @@ export const WEATHER_SOURCE = {
   url: "https://open-meteo.com/en/docs/meteoswiss-api",
   license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
 } as const;
+
+/** The avalanche bulletin's source: SLF, the WSL Institute for Snow and Avalanche Research. */
+export const AVALANCHE_SOURCE = {
+  name: "SLF",
+  url: "https://www.slf.ch/de/lawinenbulletin-und-schneesituation/",
+  license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+} as const;

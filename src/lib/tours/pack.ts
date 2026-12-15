@@ -1,3 +1,4 @@
+import { ASPECTS } from "../avalanche/bulletin";
 import type { TourActivity } from "./tour";
 import type { Tour } from "./filter";
 
@@ -25,7 +26,7 @@ export interface PackedTours {
 /**
  * One tour: id, title, the Camptocamp link's end (`<route id>/<language>`), route type (0 round
  * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, when it
- * was read from Camptocamp (Unix seconds), per access point its node, position and the ids of
+ * was read from Camptocamp (Unix seconds), its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
  * its stops, and per summit, pass or hut its node and kind (0 summit, 1 pass, 2 hut).
  */
 type PackedTour = [
@@ -38,6 +39,7 @@ type PackedTour = [
   descentM: number | null,
   highestPointM: number | null,
   fetchedAt: number,
+  aspects: number,
   accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
   points: [nodeId: number, kind: 0 | 1 | 2][],
 ];
@@ -47,12 +49,17 @@ type PackedTour = [
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 5;
+export const PACK_FORMAT = 6;
 
 const KINDS = ["summit", "pass", "hut"] as const;
 const KIND_CODES = { summit: 0, pass: 1, hut: 2 } as const;
 
 const LINK = "https://www.camptocamp.org/routes/";
+
+const ASPECT_BITS: readonly string[] = ASPECTS;
+const packAspects = (aspects: readonly string[]) =>
+  aspects.reduce((mask, aspect) => mask | (ASPECT_BITS.includes(aspect) ? 1 << ASPECT_BITS.indexOf(aspect) : 0), 0);
+const unpackAspects = (mask: number) => ASPECT_BITS.filter((_, bit) => mask & (1 << bit));
 
 const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
@@ -61,7 +68,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
   const stops: PackedTours["stops"] = {};
   const nodes: PackedTours["nodes"] = {};
   const packed = tours.map((tour): PackedTour => {
-    const accessPoints = tour.accessPoints.map((point): PackedTour[9][number] => {
+    const accessPoints = tour.accessPoints.map((point): PackedTour[10][number] => {
       nodes[point.id] = [
         point.name,
         point.elevationM,
@@ -78,7 +85,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
         }),
       ];
     });
-    const points = tour.points.map((point): PackedTour[10][number] => {
+    const points = tour.points.map((point): PackedTour[11][number] => {
       // A node that is also an access point keeps its forecast page.
       if (!(point.id in nodes)) {
         nodes[point.id] = [point.name, point.elevationM, point.forecastPage?.place ?? null, null];
@@ -96,6 +103,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       tour.descentM,
       tour.highestPointM,
       seconds(tour.fetchedAt),
+      packAspects(tour.aspects),
       accessPoints,
       points,
     ];
@@ -106,7 +114,20 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
 export function unpackTours(packed: PackedTours): Tour[] {
   const node = (id: number) => packed.nodes[id] ?? ["", null, null, null];
   return packed.tours.map(
-    ([id, title, link, routeType, grade, ascentM, descentM, highestPointM, fetchedAt, accessPoints, points]) => ({
+    ([
+      id,
+      title,
+      link,
+      routeType,
+      grade,
+      ascentM,
+      descentM,
+      highestPointM,
+      fetchedAt,
+      aspects,
+      accessPoints,
+      points,
+    ]) => ({
       id,
       activity: packed.activity,
       title,
@@ -117,6 +138,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       descentM,
       highestPointM,
       fetchedAt: iso(fetchedAt),
+      aspects: unpackAspects(aspects),
       accessPoints: accessPoints.map(([nodeId, lon, lat, stops]) => {
         const [name, elevationM, place, locality] = node(nodeId);
         return {

@@ -1,0 +1,41 @@
+name: Avalanche
+
+# Fetches SLF's avalanche bulletin for today and tomorrow, assigns every weather point to its
+# warning region, and stores it in the production database under a new version (see
+# docs/ARCHITECTURE.md, "Avalanche danger"). After SLF's evening issue (17:00) and morning
+# update (08:00), Swiss winter time.
+on:
+  schedule:
+    - cron: "15 7,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avalanche
+  cancel-in-progress: false
+
+jobs:
+  avalanche:
+    name: Fetch the avalanche bulletin (Production)
+    runs-on: ubuntu-latest
+    # Two requests to SLF: under a minute.
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run avalanche

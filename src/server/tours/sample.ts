@@ -20,6 +20,11 @@ import type { WeatherNode } from "@/lib/weather/points";
 import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
+import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
+import { regionAt } from "@/lib/avalanche/regions";
+import { parseBulletin } from "@/lib/sources/slf/caaml";
+import winterBulletin from "@/lib/sources/slf/fixtures/bulletin-2026-12-15.json";
+import { saveAvalancheDays } from "@/server/avalanche/store";
 
 /**
  * A few tours from the test fixtures, for the query tests and the browser tests
@@ -109,11 +114,41 @@ function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: We
   return { days, lastDate: days.at(-1)?.day ?? today };
 }
 
+/**
+ * SLF's bulletin of 15 December 2026 for today and tomorrow, as the avalanche run stores it: its
+ * regions, outlines, problems and texts, but every level capped at moderate (2), so tomorrow's
+ * tours keep good conditions and the browser tests' default search finds them all. How levels
+ * rate is tested in src/lib/conditions/rating.test.ts.
+ */
+function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date) {
+  const bulletin = parseBulletin(winterBulletin);
+  const moderate = (level: DangerLevel) => Math.min(level, 2) as DangerLevel;
+  const regions: AvalancheDay["regions"] = Object.fromEntries(
+    Object.entries(bulletin.regions).map(([id, region]) => [
+      id,
+      {
+        ...region,
+        level: moderate(region.level),
+        problems: region.problems.map((problem) => ({ ...problem, level: problem.level && moderate(problem.level) })),
+      },
+    ]),
+  );
+  const nodeRegions: AvalancheDay["nodeRegions"] = {};
+  for (const node of nodes) {
+    const region = regionAt({ lon: node.lon, lat: node.lat }, bulletin.shapes);
+    if (region !== null) {
+      nodeRegions[String(node.id)] = region;
+    }
+  }
+  const data: AvalancheDay = { publishedAt: now.toISOString(), regions, texts: bulletin.texts, nodeRegions };
+  return [today, nextDay(today)].map((day) => ({ day, data }));
+}
+
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
 /**
- * Loads the sample tours as of `now`, travel times for 14 days and the forecast for 5 days
- * from `today` (YYYY-MM-DD): the browser tests search the real tomorrow.
+ * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days and the
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD): the browser tests search the real tomorrow.
  */
 export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
   await replaceStops(db, STOPS, now);
@@ -137,6 +172,8 @@ export async function seedSample(db: Db, now: Date, today: string): Promise<void
     sql`UPDATE nodes SET locality_name = NULL, forecast_place = 'six-madun', forecast_page_exists = true
         WHERE kind = 'summit' AND name LIKE 'Six Madun%'`,
   );
-  const weather = sampleWeather(await weatherNodes(db), today);
+  const nodes = await weatherNodes(db);
+  const weather = sampleWeather(nodes, today);
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
+  await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
 }

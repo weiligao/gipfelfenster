@@ -15,6 +15,12 @@ export interface SnowLimits {
   fairFromCm: number;
 }
 
+/** From which danger level (at the tour's elevation and aspect) the conditions are fair or poor. */
+export interface AvalancheLimits {
+  fairFrom: number;
+  poorFrom: number;
+}
+
 /**
  * What differs between activities, in one place (docs/ARCHITECTURE.md, "Activity
  * profiles"): code asks the profile instead of checking for an activity.
@@ -41,6 +47,8 @@ export interface ActivityProfile {
   weatherLimits: WeatherLimits;
   /** How much snow the tour needs (src/lib/conditions/rating.ts). */
   snow: SnowLimits;
+  /** When the avalanche danger makes the conditions fair or poor; null where it doesn't apply. */
+  avalanche: AvalancheLimits | null;
 }
 
 const WINTER_DAY_TOUR = {
@@ -51,6 +59,8 @@ const WINTER_DAY_TOUR = {
     gustKmh: { fair: 50, poor: 70 },
     windChillC: { fair: -15, poor: -25 },
   },
+  // Levels 1-2 good, 3 fair, 4-5 poor (docs/ROADMAP.md).
+  avalanche: { fairFrom: 3, poorFrom: 4 },
 } satisfies Omit<ActivityProfile, "snow">;
 
 export const ACTIVITY_PROFILES: Record<TourActivity, ActivityProfile> = {
