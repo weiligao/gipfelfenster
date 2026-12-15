@@ -148,12 +148,6 @@ function sorter(sort: TourSort, order: SortOrder) {
 }
 
 /**
- * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
- * each tour gets its travel that day, tours without a way there and back drop out, and
- * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
- * day, and the minimum weather and conditions apply.
- */
-/**
  * One tour on one day, for its page: its values, its travel (null without travel times for
  * the day, or without a connection) and its weather (null without a forecast).
  */
@@ -165,6 +159,12 @@ export function summarizeTour(tour: Tour, travel: TravelDay | null, weather: Wea
   };
 }
 
+/**
+ * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
+ * each tour gets its travel that day, tours without a way there and back drop out, and
+ * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
+ * day, and the minimum weather and conditions apply.
+ */
 export function filterTours(
   tours: readonly Tour[],
   search: TourSearch,
