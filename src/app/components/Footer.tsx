@@ -1,18 +1,10 @@
 import Link from "next/link";
 import type { Messages } from "@/lib/i18n";
+import { ExternalLink } from "./ExternalLink";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 const REPO = "https://github.com/weiligao/gipfelfenster";
 const footerLink = "hover:text-rock-700 hover:underline";
-
-function ExternalLink({ href, children, messages }: { href: string; children: string; messages: Messages }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={footerLink}>
-      {children}
-      <span className="sr-only"> {messages.common.opensInNewTab}</span>
-    </a>
-  );
-}
 
 /**
  * Site footer, the same structure as UtoTouren's: legal links on the left; appearance,
@@ -34,14 +26,14 @@ export function Footer({ messages }: { messages: Messages }) {
             <Link href="/berechnungen" className={footerLink}>
               {text.calculations}
             </Link>
-            <ExternalLink href={REPO} messages={messages}>
+            <ExternalLink href={REPO} messages={messages} className={footerLink}>
               {text.github}
             </ExternalLink>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-rock-500">
             <ThemeSwitcher text={messages.theme} />
             <span className="tabular-nums">{process.env.NEXT_PUBLIC_APP_VERSION}</span>
-            <ExternalLink href={`${REPO}/releases`} messages={messages}>
+            <ExternalLink href={`${REPO}/releases`} messages={messages} className={footerLink}>
               {text.releaseNotes}
             </ExternalLink>
           </div>

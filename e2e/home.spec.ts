@@ -82,35 +82,38 @@ test("sorts by travel time by default, and by any column either way", async ({ p
 test("shows the journeys behind the travel time", async ({ page, isMobile }) => {
   await page.goto("/");
   const row = page.getByRole("row").filter({ hasText: "Rügge Tälti" });
-  let journeys;
+  if (!isMobile) {
+    // The cell is plain text: the journeys are in the details.
+    await expect(row.getByRole("cell", { name: "5:00 h", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "5:00 h" })).toHaveCount(0);
+  }
+  // Every row's chevron opens its details, on every width.
+  const toggle = page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ });
+  await toggle.click();
+  await expect(page.getByRole("button", { name: /Details zu .*Rügge Tälti ausblenden/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
   if (isMobile) {
-    // Phones: the fold-out holds the other values and the journeys.
-    await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
-    journeys = page.locator("[id^=tour-details-]").filter({ visible: true });
-    await expect(journeys).toContainText("WS+");
-    await expect(journeys).toContainText("Rundtour");
-  } else {
-    // Desktop: no fold-out; a tooltip on the travel time, on hover and on focus.
-    await expect(row.getByRole("button", { name: /Details zu/ })).toBeHidden();
-    const travel = row.getByRole("button", { name: "5:00 h" });
-    await travel.hover();
-    journeys = page.getByRole("tooltip").filter({ visible: true });
-    await expect(journeys).toBeVisible();
-    await page.mouse.move(0, 0);
-    await expect(journeys).toBeHidden();
-    await travel.focus();
-    await expect(journeys).toBeVisible();
+    // Phones: the fold-out also holds the values that are columns from sm up.
+    await expect(details).toContainText("WS+");
+    await expect(details).toContainText("Rundtour");
   }
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
-  await expect(journeys).toContainText("Kürzeste Hinfahrt");
-  await expect(journeys).toContainText("Zürich HB 05:30 → Gruebe 08:00 (2:30 h) · früheste");
-  await expect(journeys).toContainText("Kürzeste Rückfahrt");
-  await expect(journeys).toContainText(/Gruebe \d\d:00 → Zürich HB \d\d:30 \(2:30 h\) · späteste/);
-  if (!isMobile) {
-    await page.keyboard.press("Escape");
-    await expect(journeys).toBeHidden();
-  }
+  await expect(details).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
+  await expect(details).toContainText(/05:30\s*Zürich HB\s*08:00\s*Gruebe/);
+  await expect(details).toContainText("Kürzeste Rückfahrt (2:30 h, späteste)");
+  // Each journey opens in SBB's timetable, through a link of its own.
+  await expect(details.getByRole("link", { name: /^Kürzeste Hinfahrt auf sbb\.ch/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.sbb\.ch\/de\?stops=Z%C3%BCrich\+HB_I\d+%7EGruebe_I/,
+  );
+  await expect(details.getByRole("link", { name: /^Kürzeste Rückfahrt auf sbb\.ch/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.sbb\.ch\/de\?stops=Gruebe_I\d+%7EZ%C3%BCrich\+HB_I/,
+  );
 });
 
 test("limits the travel time there and back", async ({ page }) => {
@@ -156,32 +159,69 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(page.getByRole("button", { name: "Wetter: beliebig entfernen" })).toBeVisible();
 
   const traverse = page.getByRole("row").filter({ hasText: "Maighels" });
-  if (isMobile) {
-    await traverse.getByRole("button", { name: /Details zu/ }).click();
-    const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-    await expect(details).toContainText("Schlecht");
-    await expect(details).toContainText("Böen 78 km/h");
-  } else {
+  if (!isMobile) {
     await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();
+    // The cell's hint: the rating and its main reason, no links.
     await traverse.getByRole("img", { name: "Schlecht" }).hover();
-    const tip = page.locator("[popover]").filter({ visible: true });
-    await expect(tip).toContainText("Böen 78 km/h");
-    await expect(tip.getByRole("link", { name: /Lokalprognose MeteoSwiss/ })).toHaveAttribute(
-      "href",
-      /meteoschweiz\.admin\.ch\/lokalprognose\//,
-    );
-    await expect(tip.getByRole("link", { name: "Mehr dazu" })).toHaveAttribute("href", "/berechnungen");
+    await expect(page.getByRole("tooltip")).toContainText(/^Schlecht: Böen 78 km\/h/);
   }
+  await traverse.getByRole("button", { name: /Details zu/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  // One sheet on every width: travel, ratings, waypoints; nothing more to open.
+  for (const heading of ["Reise", "Bewertung", "Wegpunkte"]) {
+    await expect(details.getByRole("heading", { name: heading })).toBeVisible();
+  }
+  await expect(details.locator("summary")).toHaveCount(0);
+  await expect(details).toContainText(/Wetter Schlecht: Böen 78 km\/h/);
+  // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
+  const table = details.getByRole("table");
+  await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
+  await expect(table.getByRole("rowheader", { name: "Nachmittag" }).first()).toBeAttached();
+  await expect(table.getByRole("columnheader", { name: "Böen in km/h" })).toBeAttached();
+  await expect(table.getByRole("columnheader", { name: "Schneehöhe in cm" })).toBeAttached();
+  await expect(table).toContainText("78");
+  // When the forecast was made and MeteoSwiss's local forecast, once.
+  await expect(details.getByText(/Prognose vom \d/)).toHaveCount(1);
+  await expect(details.getByRole("link", { name: /^Lokalprognose MeteoSwiss/ })).toHaveAttribute(
+    "href",
+    /meteoschweiz\.admin\.ch\/lokalprognose\//,
+  );
 });
 
-test("explains the filters in a tooltip on their titles", async ({ page }) => {
+test("explains a filter on click, with a link to the calculations", async ({ page, isMobile }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Reisezeit", exact: true }).focus();
-  await expect(page.getByText(/Summe der kürzesten Hin- und Rückfahrt mit dem ÖV\./)).toBeVisible();
-  // Tab moves into the tooltip, to its link, and keeps it open.
+  const title = page.getByRole("button", { name: "Reisezeit", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Reisezeit" });
+  if (!isMobile) {
+    // A toggletip: hovering shows nothing.
+    await title.hover();
+    await expect(dialog).toBeHidden();
+  }
+  await title.click();
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog).toContainText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.");
+  await title.click();
+  await expect(dialog).toBeHidden();
+  // The close button, Escape and a click outside close it; focus goes back to the title.
+  await title.click();
+  await dialog.getByRole("button", { name: "Schliessen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(title).toBeFocused();
+  await title.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(title).toBeFocused();
+  await title.click();
+  await page.locator("h1").first().click();
+  await expect(dialog).toBeHidden();
+  // From the keyboard: Enter opens it, Tab reaches its close button, then its link.
+  await title.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Mehr dazu" }).filter({ visible: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("link", { name: "Mehr dazu" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/berechnungen$/);
   await expect(page.getByRole("heading", { level: 1, name: "So rechnet Gipfelfenster" })).toBeVisible();
@@ -297,4 +337,18 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveURL(/snowshoeGrade=WT2/);
     await count(page, 1, 2);
   });
+});
+
+test("scrolls back to the top with the button in the corner", async ({ page }) => {
+  await page.goto("/?date=2099-01-01");
+  const button = page.getByRole("button", { name: "Nach oben" });
+  await expect(button).toHaveCount(0);
+  // Room to scroll on any screen, even with only a few sample tours.
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = "3000px";
+    window.scrollTo(0, 1000);
+  });
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(button).toHaveCount(0);
 });

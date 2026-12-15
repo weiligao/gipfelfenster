@@ -7,19 +7,21 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import { clockTime } from "@/lib/travel/stop";
+import { sbbLink } from "@/lib/travel/sbb-link";
+import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
+import { ExternalLink } from "./ExternalLink";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
-import { ConditionsDetails, WeatherDetails } from "./WeatherDetails";
+import { RatingLine, ratingSummary, WaypointTable } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
- * phones only the title, with the rest in the details under the chevron. With travel
- * times, the two journeys the travel time adds up show in a tooltip on the travel time
- * (from sm up) or in the details (phones). "Mehr anzeigen" appends the next
+ * phones only the title. Every row's chevron opens its details: the two journeys the travel
+ * time adds up, and the weather and conditions per waypoint (collapsed on phones, where the
+ * details also hold the values the columns show from sm up). The cells only have short hints. "Mehr anzeigen" appends the next
  * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
@@ -44,54 +46,94 @@ function meters(value: Sourced<number> | null, messages: Messages) {
 
 function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
   return (
-    <a
+    <ExternalLink
       href={tour.url}
-      target="_blank"
-      rel="noopener noreferrer"
+      hint={messages.tour.onCamptocamp}
+      messages={messages}
       className="font-medium text-glacier-600 hover:underline"
     >
       {tour.title}
-      <span className="sr-only">
-        {" "}
-        {messages.tour.onCamptocamp} {messages.common.opensInNewTab}
-      </span>
-      <svg
-        aria-hidden="true"
-        className="mb-0.5 ml-1 inline h-3 w-3 shrink-0"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={2}
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-        />
-      </svg>
-    </a>
+    </ExternalLink>
   );
 }
 
-/** A rating in its column: the icon, with what it rests on in a tooltip, or why it is missing. */
+/** A rating in its column: the icon, with its main reason in a hint, or why it is missing. */
 function RatingCell({
   id,
   rating,
-  details,
+  hint,
   messages,
 }: {
   id: string;
   rating: Rating | null;
-  details: ReactNode;
+  hint: string;
   messages: Messages;
 }) {
   if (rating === null) {
-    return <Missing id={id} reason={String(details)} messages={messages} />;
+    return <Missing id={id} reason={hint} messages={messages} />;
   }
   return (
-    <Tooltip id={id} interactive trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
-      {details}
+    <Tooltip id={id} trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
+      {hint}
     </Tooltip>
+  );
+}
+
+interface Journey {
+  label: string;
+  from: TravelStop;
+  to: TravelStop;
+  leg: { departure: number; arrival: number };
+  others: string;
+}
+
+/**
+ * The two journeys the travel time adds up: each with its length and whether there are slower
+ * ones arriving earlier or leaving later in the title, departure and arrival on two lines, and
+ * a link that opens the connection in SBB's timetable.
+ */
+function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: string; messages: Messages }) {
+  const text = messages.tour;
+  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  return (
+    <div className="grid max-w-xl gap-x-6 gap-y-2 sm:grid-cols-2">
+      {journeys.map(({ label, from, to, leg, others }) => (
+        <div key={label}>
+          <p className="font-medium text-rock-500">
+            {fill(text.journeyTitle, { label, duration: formatHoursMinutes(leg.arrival - leg.departure), others })}
+          </p>
+          <ol className="mt-0.5 ml-1 border-l-2 border-rock-200 pl-2 text-rock-800 tabular-nums">
+            {[
+              { key: "departure", minutes: leg.departure, stop: from },
+              { key: "arrival", minutes: leg.arrival, stop: to },
+            ].map(({ key, minutes, stop }) => (
+              <li key={key} className="flex items-baseline gap-2">
+                <span className="w-10 shrink-0">{clockTime(minutes)}</span>
+                <span>{stop.name}</span>
+              </li>
+            ))}
+          </ol>
+          <ExternalLink
+            href={sbbLink(from, to, date, leg.departure, language)}
+            label={fill(text.onSbbLabel, { label })}
+            messages={messages}
+            className="inline-block py-1 text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
+            {text.onSbb}
+          </ExternalLink>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A part of the details sheet: its heading in a label column from sm up, above it on phones. */
+function Section({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <section className="sm:grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-6">
+      <h3 className="mb-1 font-semibold text-rock-700">{heading}</h3>
+      <div>{children}</div>
+    </section>
   );
 }
 
@@ -100,12 +142,14 @@ function Row({
   withTravel,
   withWeather,
   origin,
+  date,
   messages,
 }: {
   tour: TourSummary;
   withTravel: boolean;
   withWeather: boolean;
-  origin: string;
+  origin: TravelStop;
+  date: string;
   messages: Messages;
 }) {
   const text = messages.tour;
@@ -118,63 +162,49 @@ function Row({
     ["descent", text.descent, meters(tour.descentM, messages)],
     ["highest", text.highestPoint, meters(tour.highestPointM, messages)],
   ];
-  const journey = (from: string, departure: number, to: string, arrival: number) =>
-    fill(text.journey, {
-      from,
-      departure: clockTime(departure),
-      to,
-      arrival: clockTime(arrival),
-      duration: formatHoursMinutes(arrival - departure),
-    });
-  // After each journey: whether there are slower ones arriving earlier or leaving later.
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
-  const timetable: [string, string][] = travel
+  const journeys: Journey[] = travel
     ? [
-        [
-          text.outbound,
-          `${journey(origin, travel.out.departure, travel.startStop.name, travel.out.arrival)} · ${others(travel.earlierOut, text.earliest, text.earlier)}`,
-        ],
-        [
-          text.return,
-          `${journey(travel.endStop.name, travel.back.departure, origin, travel.back.arrival)} · ${others(travel.laterBack, text.latest, text.later)}`,
-        ],
+        {
+          label: text.outbound,
+          from: origin,
+          to: travel.startStop,
+          leg: travel.out,
+          others: others(travel.earlierOut, text.earliest, text.earlier),
+        },
+        {
+          label: text.return,
+          from: travel.endStop,
+          to: origin,
+          leg: travel.back,
+          others: others(travel.laterBack, text.latest, text.later),
+        },
       ]
     : [];
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
-  const journeys = (
-    <dl className="space-y-1">
-      {timetable.map(([label, value]) => (
-        <div key={label}>
-          <dt className="font-medium text-rock-500">{label}</dt>
-          <dd className="whitespace-nowrap text-rock-800 tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
   const weather = tour.weather;
   // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
   let missing = text.noForecastDay;
   if (withWeather) {
     missing = text.noForecastTour;
   }
-  let conditionsDetails: ReactNode = missing;
-  if (weather?.value.conditions) {
-    conditionsDetails = <ConditionsDetails weather={weather} messages={messages} />;
-  } else if (weather) {
-    conditionsDetails = text.noSnowDepth;
+  const conditions = weather?.value.conditions ?? null;
+  let conditionsMissing = missing;
+  if (weather) {
+    conditionsMissing = text.noSnowDepth;
   }
-  const ratings: { key: string; label: string; rating: Rating | null; details: ReactNode }[] = [
+  const ratings = [
     {
       key: "weather",
       label: text.weather,
-      rating: weather?.value.weather.rating ?? null,
-      details: weather ? <WeatherDetails weather={weather} messages={messages} /> : missing,
+      rated: weather?.value.weather ?? null,
+      missing,
     },
     {
       key: "conditions",
       label: text.conditions,
-      rating: weather?.value.conditions?.rating ?? null,
-      details: conditionsDetails,
+      rated: conditions,
+      missing: conditionsMissing,
     },
   ];
   return (
@@ -200,57 +230,67 @@ function Row({
           ))}
           {withTravel && (
             <td className={`${td} ${wide} ${numeric}`}>
-              {travel ? (
-                <Tooltip id={`travel-${tour.id}`} trigger={travelTime}>
-                  {journeys}
-                </Tooltip>
-              ) : (
-                <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />
-              )}
+              {travelTime ?? <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />}
             </td>
           )}
-          {ratings.map(({ key, rating, details }) => (
+          {ratings.map(({ key, rated, missing: reason }) => (
             <td key={key} className={`${td} ${wide} text-center`}>
-              <RatingCell id={`${key}-${tour.id}`} rating={rating} details={details} messages={messages} />
+              <RatingCell
+                id={`${key}-${tour.id}`}
+                rating={rated?.rating ?? null}
+                hint={rated ? ratingSummary(rated, messages) : reason}
+                messages={messages}
+              />
             </td>
           ))}
         </>
       }
       details={
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-          <div>
-            <dt className="font-medium text-rock-500">{text.routeType}</dt>
-            <dd className="flex items-center gap-1 text-rock-800">
-              <RouteTypeIcon type={tour.routeType} />
-              {typeName}
-            </dd>
-          </div>
-          {values.map(([, label, value]) => (
-            <div key={label} className={value === null ? "col-span-2" : undefined}>
-              <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
+        <div className="space-y-3 text-xs sm:space-y-4">
+          {/* Phones: the values that are columns from sm up. */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:hidden">
+            <div>
+              <dt className="font-medium text-rock-500">{text.routeType}</dt>
+              <dd className="flex items-center gap-1 text-rock-800">
+                <RouteTypeIcon type={tour.routeType} />
+                {typeName}
+              </dd>
             </div>
-          ))}
+            {values.map(([, label, value]) => (
+              <div key={label} className={value === null ? "col-span-2" : undefined}>
+                <dt className="font-medium text-rock-500">{label}</dt>
+                <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
+              </div>
+            ))}
+            {withTravel && (
+              <div className={travelTime === null ? "col-span-2" : undefined}>
+                <dt className="font-medium text-rock-500">{text.travel}</dt>
+                <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
+              </div>
+            )}
+          </dl>
           {withTravel && (
-            <div className={travelTime === null ? "col-span-2" : undefined}>
-              <dt className="font-medium text-rock-500">{text.travel}</dt>
-              <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
-            </div>
+            <Section heading={text.sections.travel}>
+              {travel ? (
+                <Journeys journeys={journeys} date={date} messages={messages} />
+              ) : (
+                <p className="text-rock-700">{text.noConnection}</p>
+              )}
+            </Section>
           )}
-          {timetable.map(([label, value]) => (
-            // The journeys are long: they take the whole row.
-            <div key={label} className="col-span-2">
-              <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800 tabular-nums">{value}</dd>
+          <Section heading={text.sections.ratings}>
+            <div className="space-y-1">
+              {ratings.map(({ key, label, rated, missing: reason }) => (
+                <RatingLine key={key} label={label} rated={rated} missing={reason} messages={messages} />
+              ))}
             </div>
-          ))}
-          {ratings.map(({ key, label, details }) => (
-            <div key={key} className="col-span-2">
-              <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="text-rock-800">{details}</dd>
-            </div>
-          ))}
-        </dl>
+          </Section>
+          {weather && (
+            <Section heading={text.sections.waypoints}>
+              <WaypointTable weather={weather} messages={messages} />
+            </Section>
+          )}
+        </div>
       }
     />
   );
@@ -261,13 +301,16 @@ export function TourTable({
   search,
   messages,
   origin,
+  date,
   withTravel,
   withWeather,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
-  origin: string;
+  /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
+  origin: TravelStop;
+  date: string;
   withTravel: boolean;
   withWeather: boolean;
 }) {
@@ -353,7 +396,9 @@ export function TourTable({
                   </th>
                 </>
               )}
-              <td />
+              <th scope="col" className="w-12">
+                <span className="sr-only">{columns.details}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -364,6 +409,7 @@ export function TourTable({
                 withTravel={withTravel}
                 withWeather={withWeather}
                 origin={origin}
+                date={date}
                 messages={messages}
               />
             ))}
