@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/weiligao/gipfelfenster/compare/v1.5.0...v1.5.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* lay out a tour's open row across the full width, with one forecast link per waypoint ([#47](https://github.com/weiligao/gipfelfenster/issues/47)) ([c5003bc](https://github.com/weiligao/gipfelfenster/commit/c5003bce711b7e7ae915e5fac47aaa8ac7d3907b))
+
 ## [1.5.0](https://github.com/weiligao/gipfelfenster/compare/v1.4.0...v1.5.0) (2026-12-15)
 
 
