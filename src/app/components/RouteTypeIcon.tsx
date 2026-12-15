@@ -1,4 +1,5 @@
 import type { RouteType } from "@/lib/tours/tour";
+import { ICON_SIZE } from "./WeatherIcons";
 
 /** Round trip: arrows there and back. Traverse: one arrow, from one point to another. */
 const ROUTE_TYPE_PATHS: Record<RouteType, string> = {
@@ -13,7 +14,7 @@ export function RouteTypeIcon({ type, label }: { type: RouteType; label?: string
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className="inline h-4 w-4 shrink-0"
+      className={`inline ${ICON_SIZE} shrink-0`}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
