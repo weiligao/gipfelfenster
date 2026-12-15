@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Half } from "./day";
-import { freshSnow, halfSummary, sky } from "./summary";
+import { freshSnow, sky } from "./summary";
 import type { WeatherPointDay } from "./day";
 
 const point = (name: string, half: Partial<Half>, freshSnowCm: number | null = 0): WeatherPointDay => {
@@ -25,25 +25,6 @@ describe("sky", () => {
     [96, "thunderstorm"],
   ] as const)("shows code %i as %s", (code, expected) => {
     expect(sky(code)).toBe(expected);
-  });
-});
-
-describe("halfSummary", () => {
-  it("takes the worst value of each kind, with its point", () => {
-    const summary = halfSummary(
-      [
-        point("Start", { code: 3, gustKmh: 30, windChillC: -2 }),
-        point("Gipfel", { code: 71, gustKmh: 60, windChillC: -18 }),
-      ],
-      0,
-    );
-    expect(summary?.sky).toBe("snow");
-    expect([summary?.gust.value, summary?.gust.at.name]).toEqual([60, "Gipfel"]);
-    expect([summary?.chill.value, summary?.chill.at.name]).toEqual([-18, "Gipfel"]);
-  });
-
-  it("is null without points", () => {
-    expect(halfSummary([], 0)).toBeNull();
   });
 });
 

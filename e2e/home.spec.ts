@@ -181,7 +181,9 @@ test("rates weather and conditions, and shows only good days by default", async 
       /meteoschweiz\.admin\.ch\/lokalprognose\//,
     );
     await expect(tip).not.toContainText("Mehr dazu");
-    await expect(tip).not.toContainText("via Open-Meteo");
+    // The weather at each point, for the morning and the afternoon, and when the forecast was made.
+    await expect(tip).toContainText(/Vormittag[^]*Start [^]*Nachmittag[^]*Start /);
+    await expect(tip).toContainText(/Prognose vom \d/);
   }
 });
 

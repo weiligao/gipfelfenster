@@ -16,47 +16,6 @@ export function sky(code: number): Sky {
   return (["clear", "partly", "overcast", "fog"] as const)[level] ?? "partly";
 }
 
-type At = WeatherPointDay;
-
-/** One half of the window over all the tour's points: the worst of each value, and where. */
-export interface HalfSummary {
-  sky: Sky;
-  precipitation: { value: number; at: At };
-  gust: { value: number; at: At };
-  chill: { value: number; at: At };
-}
-
-export function halfSummary(points: readonly WeatherPointDay[], half: 0 | 1): HalfSummary | null {
-  const [first, ...rest] = points;
-  if (!first) {
-    return null;
-  }
-  const worst = (pick: (point: At) => number, worse: (a: number, b: number) => boolean) =>
-    rest.reduce((best, point) => (worse(pick(point), best.value) ? { value: pick(point), at: point } : best), {
-      value: pick(first),
-      at: first,
-    });
-  const code = worst(
-    (point) => severity(point.day.halves[half].code),
-    (a, b) => a > b,
-  ).at.day.halves[half].code;
-  return {
-    sky: sky(code),
-    precipitation: worst(
-      (point) => point.day.halves[half].precipitationMm,
-      (a, b) => a > b,
-    ),
-    gust: worst(
-      (point) => point.day.halves[half].gustKmh,
-      (a, b) => a > b,
-    ),
-    chill: worst(
-      (point) => point.day.halves[half].windChillC,
-      (a, b) => a < b,
-    ),
-  };
-}
-
 /** The most fresh snow at any point over the 48 hours before the window; null if unknown. */
 export function freshSnow(points: readonly WeatherPointDay[]): number | null {
   const known = points.map((point) => point.day.freshSnowCm).filter((value) => value !== null);

@@ -1,11 +1,11 @@
 import type { ConditionsCause } from "@/lib/conditions/rating";
-import { formatMeters, formatNumber } from "@/lib/format";
+import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import type { WeatherCause } from "@/lib/weather/rating";
-import { freshSnow, halfSummary } from "@/lib/weather/summary";
+import { freshSnow, sky } from "@/lib/weather/summary";
 import type { WeatherPointDay } from "@/lib/weather/day";
 import type { TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
@@ -14,7 +14,8 @@ import { RatingIcon, SkyIcon } from "./WeatherIcons";
 /**
  * What a tour's weather and conditions ratings rest on, for the tooltip on the rating
  * (from sm up) and the details under the chevron (phones): the reason first, then the
- * values. The rating links to MeteoSwiss's local forecast for the tour's start.
+ * values at each point, then when the forecast was made. The rating links to MeteoSwiss's
+ * local forecast for the tour's start.
  */
 
 /** The page that explains travel time and ratings. */
@@ -76,6 +77,15 @@ function Verdict<Cause extends WeatherCause | ConditionsCause>({
   );
 }
 
+/** When the forecast was made: the model run the twice-daily weather run fetched. */
+function AsOf({ weather, messages }: { weather: Sourced<TourWeather>; messages: Messages }) {
+  return (
+    <p className="border-t border-rock-200 pt-1.5 text-rock-500">
+      {fill(messages.tour.asOf, { time: formatAsOf(weather.asOf, messages.intlLocale) })}
+    </p>
+  );
+}
+
 export function WeatherDetails({ weather, messages }: { weather: Sourced<TourWeather>; messages: Messages }) {
   const text = messages.tour;
   const halves = [
@@ -85,28 +95,34 @@ export function WeatherDetails({ weather, messages }: { weather: Sourced<TourWea
   return (
     <div className="space-y-2">
       <Verdict rated={weather.value.weather} weather={weather} messages={messages} />
-      <dl className="space-y-1">
-        {halves.map(({ label, half }) => {
-          const summary = halfSummary(weather.value.points, half);
-          return (
-            summary && (
-              <div key={label}>
-                <dt className="flex items-center gap-1.5 font-medium">
-                  <SkyIcon sky={summary.sky} />
-                  {label}: {text.sky[summary.sky]}
-                </dt>
-                <dd className="text-rock-700 tabular-nums">
-                  {fill(text.halfValues, {
-                    precipitation: formatNumber(summary.precipitation.value, messages.intlLocale),
-                    gust: formatNumber(summary.gust.value, messages.intlLocale),
-                    chill: formatNumber(summary.chill.value, messages.intlLocale),
-                  })}
+      {/* Each half at each point the rating used. */}
+      <dl className="space-y-1.5">
+        {halves.map(({ label, half }) => (
+          <div key={label}>
+            <dt className="font-medium">{label}</dt>
+            {weather.value.points.map((point) => {
+              const values = point.day.halves[half];
+              const pointSky = sky(values.code);
+              return (
+                <dd key={`${point.kind}-${point.name}-${point.elevationM}`} className="mt-0.5">
+                  <span className="flex items-center gap-1.5">
+                    <SkyIcon sky={pointSky} />
+                    {pointName(point, messages)}: {text.sky[pointSky]}
+                  </span>
+                  <span className="block pl-5 text-rock-700 tabular-nums">
+                    {fill(text.halfValues, {
+                      precipitation: formatNumber(values.precipitationMm, messages.intlLocale),
+                      gust: formatNumber(values.gustKmh, messages.intlLocale),
+                      chill: formatNumber(values.windChillC, messages.intlLocale),
+                    })}
+                  </span>
                 </dd>
-              </div>
-            )
-          );
-        })}
+              );
+            })}
+          </div>
+        ))}
       </dl>
+      <AsOf weather={weather} messages={messages} />
     </div>
   );
 }
@@ -134,6 +150,7 @@ export function ConditionsDetails({ weather, messages }: { weather: Sourced<Tour
           <p className="mt-1">{fill(text.freshSnow, { value: formatNumber(fresh, messages.intlLocale) })}</p>
         )}
       </div>
+      <AsOf weather={weather} messages={messages} />
     </div>
   );
 }

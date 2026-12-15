@@ -2,34 +2,20 @@ import { describe, expect, it } from "vitest";
 import { sbbLink } from "./sbb-link";
 
 const ZURICH = { id: "8503000", name: "Zürich HB" };
-const ANDERMATT = { id: "8505112", name: "Andermatt" };
-
-function params(url: string) {
-  const query = new URL(url).searchParams;
-  return {
-    stops: JSON.parse(query.get("stops") ?? "null") as unknown,
-    date: query.get("date"),
-    time: query.get("time"),
-  };
-}
+const BERN = { id: "8507000", name: "Bern" };
 
 describe("sbbLink", () => {
-  it("names both stops by number and label, with the date and time in quotes", () => {
-    const url = sbbLink(ZURICH, ANDERMATT, "2026-12-16", 5 * 60 + 30, "de");
-    expect(url.startsWith("https://www.sbb.ch/de?")).toBe(true);
-    expect(params(url)).toEqual({
-      stops: [
-        { value: "8503000", type: "ID", label: "Zürich HB" },
-        { value: "8505112", type: "ID", label: "Andermatt" },
-      ],
-      date: '"2026-12-16"',
-      time: '"05:30"',
-    });
+  it("opens the journey in the format sbb.ch shares", () => {
+    // Checked by hand on sbb.ch: opens the 07:02 Zürich HB → Bern on 16.12.2026.
+    expect(sbbLink(ZURICH, BERN, "2026-12-16", 7 * 60, "de")).toBe(
+      "https://www.sbb.ch/de?stops=Z%C3%BCrich+HB_I8503000%7EBern_I8507000&day=2026-12-16&time=07_00&moment=dep&selected_trip=0&trip=0_0",
+    );
   });
 
   it("moves a departure after midnight to the next day, across a month", () => {
-    const url = sbbLink(ANDERMATT, ZURICH, "2026-12-31", 24 * 60 + 15, "en");
-    expect(url.startsWith("https://www.sbb.ch/en?")).toBe(true);
-    expect(params(url)).toMatchObject({ date: '"2027-01-01"', time: '"00:15"' });
+    const url = new URL(sbbLink(BERN, ZURICH, "2026-12-31", 24 * 60 + 15, "en"));
+    expect(url.pathname).toBe("/en");
+    expect(url.searchParams.get("day")).toBe("2027-01-01");
+    expect(url.searchParams.get("time")).toBe("00_15");
   });
 });

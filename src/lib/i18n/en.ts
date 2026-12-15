@@ -140,6 +140,7 @@ export const en: Messages = {
     snowDepth: "Snow depth",
     freshSnow: "Fresh snow 48 h: {value} cm",
     localForecast: "MeteoSwiss local forecast",
+    asOf: "Forecast of {time}",
   },
   sort: {
     label: "Sort by",

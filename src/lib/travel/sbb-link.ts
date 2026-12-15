@@ -1,10 +1,12 @@
 import { clockTime, type TravelStop } from "./stop";
 
 /**
- * A link into SBB's timetable for one journey, in the format SBB's guide "Deep Linking SBB
- * Fahrplan" describes: `https://www.sbb.ch/de?stops=[…]&date="YYYY-MM-DD"&time="HH:MM"`,
- * URL-encoded. `minutes` count from midnight of `date`; a departure after midnight moves to the
- * next day.
+ * A link into SBB's timetable that opens one journey: the format sbb.ch itself shares
+ * (`stops=Name_I<number>~Name_I<number>&day=YYYY-MM-DD&time=HH_MM&moment=dep`, and
+ * `selected_trip=0&trip=0_0` to open the first connection from that time). It isn't the one in
+ * SBB's guide "Deep Linking SBB Fahrplan", whose `date`/`time` sbb.ch ignores, so SBB may change
+ * it; the link then shows the timetable without the journey. `minutes` count from midnight of
+ * `date`; a departure after midnight moves to the next day.
  */
 export function sbbLink(
   from: TravelStop,
@@ -15,11 +17,14 @@ export function sbbLink(
 ): string {
   const day = new Date(`${date}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() + Math.floor(minutes / 1440));
-  const stops = [from, to].map((stop) => ({ value: stop.id, type: "ID", label: stop.name }));
+  const stop = ({ name, id }: TravelStop) => `${encodeURIComponent(name).replace(/%20/g, "+")}_I${id}`;
   const params = [
-    `stops=${encodeURIComponent(JSON.stringify(stops))}`,
-    `date=${encodeURIComponent(`"${day.toISOString().slice(0, 10)}"`)}`,
-    `time=${encodeURIComponent(`"${clockTime(minutes)}"`)}`,
+    `stops=${stop(from)}%7E${stop(to)}`,
+    `day=${day.toISOString().slice(0, 10)}`,
+    `time=${clockTime(minutes).replace(":", "_")}`,
+    "moment=dep",
+    "selected_trip=0",
+    "trip=0_0",
   ];
   return `https://www.sbb.ch/${language}?${params.join("&")}`;
 }

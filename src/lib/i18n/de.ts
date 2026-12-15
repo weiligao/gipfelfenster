@@ -139,6 +139,7 @@ export const de = {
     snowDepth: "Schneehöhe",
     freshSnow: "Neuschnee 48 h: {value} cm",
     localForecast: "Lokalprognose MeteoSwiss",
+    asOf: "Prognose vom {time}",
   },
   sort: {
     label: "Sortieren nach",

@@ -167,8 +167,8 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Value | Link |
 |---|---|
 | Route, grade | Camptocamp route |
-| Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable for that departure (`src/lib/travel/sbb-link.ts`, the format of SBB's guide "Deep Linking SBB Fahrplan") |
-| Weather, snow | MeteoSwiss local forecast for the start's locality, linked from the rating in the tooltip |
+| Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable, opened at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
+| Weather, snow | MeteoSwiss local forecast for the start's locality, linked from the rating in the tooltip, which also says when the forecast was made |
 
 ## Travel times
 
@@ -235,7 +235,7 @@ Two ratings per tour and day, each good / fair / poor, from the forecast at the 
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
 - **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. The avalanche danger will be a second cause here.
-- Each has a filter, named weather and conditions (any, fair, good: at least this good, as the title's tooltip says), "good" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without color; a tooltip (the details on phones) gives the reasons, the values per half day, the source and links to MeteoSwiss's local forecast and the explanation page. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a gray icon's tooltip says why.
+- Each has a filter, named weather and conditions (any, fair, good: at least this good, as the title's tooltip says), "good" by default; on days without a forecast they don't apply. Fresh snow over 48 hours is shown, not rated. Columns show the rating as an icon whose shape tells it apart without color; a tooltip (the details on phones) gives the reasons, the weather at each point for the morning and the afternoon (the snow depth at each point for the conditions) and when the forecast was made; the rating in it links MeteoSwiss's local forecast. Without a rating (no forecast for the day or the tour's points, no snow depth) the columns stay and a gray icon's tooltip says why.
 
 ## Data sources
 

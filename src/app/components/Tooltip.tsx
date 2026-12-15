@@ -38,7 +38,10 @@ export function Tooltip({
       element.showPopover();
     }
     const rect = anchor.getBoundingClientRect();
-    element.style.top = `${rect.bottom + 4}px`;
+    // Below the button, or above it when the window has no room below but more above.
+    const height = element.offsetHeight;
+    const above = rect.bottom + 4 + height > window.innerHeight - 8 && rect.top > window.innerHeight - rect.bottom;
+    element.style.top = `${above ? Math.max(8, rect.top - 4 - height) : rect.bottom + 4}px`;
     // Opens towards the side with room: from the button's left edge to the right ("start"),
     // or right-aligned to the left ("end", for columns near the table's right edge).
     const left = align === "start" ? rect.left : rect.right - element.offsetWidth;
