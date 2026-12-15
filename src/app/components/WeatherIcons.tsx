@@ -1,6 +1,9 @@
 import type { Rating } from "@/lib/ratings";
 import type { Sky } from "@/lib/weather/summary";
 
+/** The size of every icon that sits in text or a table cell, so values and ratings look alike. */
+export const ICON_SIZE = "h-4 w-4";
+
 const RATING_STYLE: Record<Rating, { color: string; shape: string; mark: string }> = {
   // A circle with a check.
   good: { color: "text-good", shape: "M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Z", mark: "m7.5 12.5 3 3 6-6.5" },
@@ -23,10 +26,10 @@ export function RatingIcon({ rating, label }: { rating: Rating; label?: string }
       aria-label={label}
       aria-hidden={label ? undefined : true}
       viewBox="0 0 24 24"
-      className={`inline-block h-5 w-5 shrink-0 align-middle ${style.color}`}
+      className={`inline-block ${ICON_SIZE} shrink-0 align-middle ${style.color}`}
     >
       <path d={style.shape} fill="currentColor" />
-      <path d={style.mark} fill="none" stroke="white" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={style.mark} fill="none" stroke="white" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -38,7 +41,7 @@ export function MissingIcon({ label }: { label: string }) {
       role="img"
       aria-label={label}
       viewBox="0 0 24 24"
-      className="inline-block h-5 w-5 shrink-0 align-middle text-rock-400"
+      className={`inline-block ${ICON_SIZE} shrink-0 align-middle text-rock-400`}
     >
       <title>{label}</title>
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth={1.75} />
@@ -78,7 +81,7 @@ export function SkyIcon({ sky }: { sky: Sky }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="inline-block h-5 w-5 shrink-0 align-middle text-rock-700"
+      className={`inline-block ${ICON_SIZE} shrink-0 align-middle text-rock-700`}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.75}
@@ -100,7 +103,7 @@ function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; 
       aria-label={label}
       aria-hidden={label ? undefined : true}
       viewBox="0 0 24 24"
-      className={`inline-block h-4 w-4 shrink-0 align-middle ${className}`}
+      className={`inline-block ${ICON_SIZE} shrink-0 align-middle ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.75}
