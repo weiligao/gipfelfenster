@@ -83,9 +83,9 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
   await page.goto("/");
   const row = page.getByRole("row").filter({ hasText: "Rügge Tälti" });
   if (!isMobile) {
-    // The cell only has a short hint with both durations.
-    await row.getByRole("button", { name: "5:00 h" }).hover();
-    await expect(page.getByRole("tooltip")).toHaveText("Hinfahrt 2:30 h · Rückfahrt 2:30 h");
+    // The cell is plain text: the journeys are in the details.
+    await expect(row.getByRole("cell", { name: "5:00 h", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "5:00 h" })).toHaveCount(0);
   }
   // Every row's chevron opens its details, on every width.
   const toggle = page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ });

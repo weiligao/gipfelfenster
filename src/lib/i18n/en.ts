@@ -101,7 +101,6 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "on sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
-    travelHint: "Outbound {out} · return {back}",
     details: "Details",
     sections: { travel: "Travel", ratings: "Ratings", waypoints: "Waypoints" },
     expand: "Show details for {title}",

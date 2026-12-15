@@ -200,12 +200,6 @@ function Row({
       ]
     : [];
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
-  const travelHint = travel
-    ? fill(text.travelHint, {
-        out: formatHoursMinutes(travel.out.arrival - travel.out.departure),
-        back: formatHoursMinutes(travel.back.arrival - travel.back.departure),
-      })
-    : text.noConnection;
   const weather = tour.weather;
   // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
   let missing = text.noForecastDay;
@@ -254,13 +248,7 @@ function Row({
           ))}
           {withTravel && (
             <td className={`${td} ${wide} ${numeric}`}>
-              {travel ? (
-                <Tooltip id={`travel-${tour.id}`} trigger={travelTime}>
-                  {travelHint}
-                </Tooltip>
-              ) : (
-                <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />
-              )}
+              {travelTime ?? <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />}
             </td>
           )}
           {ratings.map(({ key, rated, missing: reason }) => (

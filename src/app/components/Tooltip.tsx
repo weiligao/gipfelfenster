@@ -168,7 +168,11 @@ export function Tooltip({
             dismiss();
           }
         }}
-        className={`${interactive ? "cursor-pointer" : "cursor-help"} underline decoration-rock-400 decoration-dotted underline-offset-4`}
+        className={
+          interactive
+            ? "cursor-pointer underline decoration-rock-400 decoration-dotted underline-offset-4"
+            : "cursor-default"
+        }
       >
         {trigger}
       </button>

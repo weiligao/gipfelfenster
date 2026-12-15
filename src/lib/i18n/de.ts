@@ -100,7 +100,6 @@ export const de = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
-    travelHint: "Hinfahrt {out} · Rückfahrt {back}",
     details: "Details",
     sections: { travel: "Reise", ratings: "Bewertung", waypoints: "Wegpunkte" },
     expand: "Details zu {title} anzeigen",
