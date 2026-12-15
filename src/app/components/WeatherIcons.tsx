@@ -86,3 +86,57 @@ export function SkyIcon({ sky }: { sky: Sky }) {
     </svg>
   );
 }
+
+/** A line icon in the style of the others; with `label` it is an image, else decoration. */
+function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; label?: string; className?: string }) {
+  return (
+    <svg
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      viewBox="0 0 24 24"
+      className={`inline h-4 w-4 shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {label && <title>{label}</title>}
+      {paths.map((path) => (
+        <path key={path} d={path} />
+      ))}
+    </svg>
+  );
+}
+
+export type WaypointKind = "access-point" | "summit" | "pass";
+
+const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
+  // A signpost.
+  "access-point": ["M12 3v18", "M12 5h6l2 2.5-2 2.5h-6", "M12 12H6l-2 2.5L6 17h6"],
+  // A peak with a snowy top.
+  summit: ["M3 20 10 6l7 14Z", "M7.5 11h5", "M14 13l2-3 5 10h-4"],
+  // A saddle between two peaks.
+  pass: ["M2 20 7 7l5 7 5-7 5 13", "M12 14v-3"],
+};
+
+/** The kind of a weather point: start, summit or pass; `label` names it. */
+export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: string }) {
+  return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
+}
+
+export type ValueKind = "precipitation" | "gust" | "chill" | "snowDepth" | "freshSnow";
+
+const VALUE_PATHS: Record<ValueKind, string[]> = {
+  precipitation: ["M12 3c3.5 4.5 6 7.7 6 10.5a6 6 0 0 1-12 0C6 10.7 8.5 7.5 12 3Z"],
+  gust: ["M3 9h11a3 3 0 1 0-3-3", "M3 15h15a3 3 0 1 1-3 3", "M3 12h7"],
+  chill: ["M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z", "M12 9v8"],
+  snowDepth: ["M3 20h18", "M3 16h18", "M12 3v9", "M8.5 5l7 5", "M15.5 5l-7 5"],
+  freshSnow: ["M12 3v18", "M4.2 7.5l15.6 9", "M4.2 16.5l15.6-9"],
+};
+
+/** What a column of values measures, for its header; `label` names it with its unit. */
+export function ValueIcon({ kind, label }: { kind: ValueKind; label: string }) {
+  return <LineIcon paths={VALUE_PATHS[kind]} label={label} className="text-rock-500" />;
+}

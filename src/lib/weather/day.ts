@@ -14,7 +14,7 @@ export function windowKey(window: WeatherWindow): string {
   return `${window.from}-${window.split}-${window.to}`;
 }
 
-export interface Half {
+interface Half {
   /** WMO weather code, the most severe of the half (see `severity`). */
   code: number;
   precipitationMm: number;
