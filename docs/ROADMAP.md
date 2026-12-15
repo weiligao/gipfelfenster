@@ -74,7 +74,8 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 1. **More tour types:** via ferrata, high tours, alpine and rock climbing, with their grades and weather (dry rock, thunderstorms). Sources: Camptocamp; OSM `via_ferrata`.
 2. **Car travel:** travel by car as an alternative to public transport. Sources: the OSM road network (self-hosted routing or openrouteservice), parking from OSM.
 3. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
-4. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
+4. **English UI:** the pages in English, chosen by the visitor. The UI text is ready (`src/lib/i18n/en.ts` has the shape of `de.ts`); still German only are the content pages (privacy, legal, calculations) and SLF's avalanche descriptions and region names, as the avalanche run fetches only `/caaml/de/geojson`. SLF publishes the same bulletin in English: fetch `/caaml/en/geojson` too and store the texts and names per language (levels, problems and regions are the same in every language), about 60 KB more a day. French and Italian would work the same way. No new source.
+5. **Proprietary data or an SAC partnership, last:** SAC Tourenportal data and the SAC ski-route layer; hut availability and reservations, with which multi-day hut tours come.
 
 Not planned: filling missing winter route lines from OSM paths (ski routes don't follow summer trails).
 
