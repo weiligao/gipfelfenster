@@ -30,11 +30,22 @@ export interface PointDay {
   freshSnowCm: number | null;
 }
 
-/** A point of a tour (access point, summit or pass) with its forecast that day. */
+/**
+ * A waypoint's MeteoSwiss local forecast page: `place` for `forecastPageUrl`, and the
+ * locality it is for, or null when the page is the waypoint's own (a summit, pass or hut
+ * MeteoSwiss knows by name).
+ */
+export interface ForecastPage {
+  place: string;
+  locality: string | null;
+}
+
+/** A point of a tour (access point, summit, pass or hut) with its forecast that day. */
 export interface WeatherPointDay {
-  kind: "access-point" | "summit" | "pass";
+  kind: "access-point" | "summit" | "pass" | "hut";
   name: string;
   elevationM: number | null;
+  forecastPage: ForecastPage | null;
   day: PointDay;
 }
 

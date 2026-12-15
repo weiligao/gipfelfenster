@@ -146,12 +146,12 @@ export const de = {
       snowDepth: "Schneehöhe in cm",
       freshSnow: "Neuschnee der letzten 48 Stunden in cm",
     },
-    pointPlace: "{name}, {elevation}",
     at: "{what} ({point})",
     point: "{kind} {name}, {elevation}",
-    pointKinds: { "access-point": "Start", summit: "Gipfel", pass: "Pass" },
-    localForecast: "Lokalprognose MeteoSwiss",
-    asOf: "Prognose vom {time}",
+    pointKinds: { "access-point": "Start", summit: "Gipfel", pass: "Pass", hut: "Hütte" },
+    /** After a start whose page is its village's: «Lokalprognose Andermatt». */
+    localForecast: "Lokalprognose {place}",
+    forecastSource: "Quelle: MeteoSwiss über Open-Meteo · Prognose vom {time}",
   },
   sort: {
     label: "Sortieren nach",

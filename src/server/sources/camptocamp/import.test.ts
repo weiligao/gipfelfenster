@@ -66,6 +66,10 @@ const SOURCES = {
     "Ortschaftsname;PLZ4;Zusatzziffer;ZIP_ID;Gemeindename;BFS-Nr;Kantonskürzel;Adressenanteil;E;N;Sprache;Validity",
     "Andermatt;6490;00;3522;Andermatt;1202;UR;100 %;8.5963;46.6355;de;2008-07-01",
   ].join("\n"),
+  forecastPointsCsv: [
+    "point_id;point_type_id;station_abbr;postal_code;point_name;point_type_de;point_type_fr;point_type_it;point_type_en;point_height_masl;point_coordinates_lv95_east;point_coordinates_lv95_north;point_coordinates_wgs84_lat;point_coordinates_wgs84_lon",
+    "781;3;;;Six Madun;Point of Interest;Point of Interest;Point of Interest;Point of Interest;2928.0;2693824.0;1164205.0;46.622506;8.663675",
+  ].join("\r\n"),
   checkForecastPage: () => Promise.resolve(true),
 };
 
@@ -98,8 +102,9 @@ describe("runCamptocampImport", () => {
       failed: [777],
       withdrawn: 1,
       coverage: { routes: 2, usable: 2, tours: { skitouring: 2, snowshoeing: 0 }, excluded: {} },
-      // Gruebe, Oberalppass and Andermatt, all nearest to Andermatt here: one page checked.
-      localities: { accessPoints: 3, checked: 1, found: 1 },
+      // Six Madun has its own page; Gruebe, Oberalppass and Andermatt are all nearest to
+      // Andermatt here; the other summits and the hut get none. Two pages checked.
+      forecastPages: { waypoints: 7, ownPages: 1, checked: 2, found: 2 },
     });
     expect(log).toHaveBeenCalledWith("Route 777: GET /routes/777?cook=de: 503 after 3 attempts");
 

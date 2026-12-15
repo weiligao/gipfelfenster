@@ -38,9 +38,12 @@ interface AccessPoint {
   position: LonLat;
 }
 
-/** A summit or pass linked to the route: where the weather is checked besides the access points. */
+/**
+ * A summit, pass or hut linked to the route: where the weather is checked besides the access
+ * points. Every linked one is kept; nothing checks that it lies on the route.
+ */
 export interface RoutePoint extends AccessPoint {
-  kind: "summit" | "pass";
+  kind: "summit" | "pass" | "hut";
 }
 
 export interface MappedTour {
@@ -54,8 +57,10 @@ export interface MappedTour {
   /** Round trip: where it can start and end. Traverse: its ends (at least two). */
   accessPoints: AccessPoint[];
   /**
-   * Its summits and passes. Huts and other waypoint types are left out: they are often only
-   * near the route (an alternative start, a hut nearby). Camptocamp gives no order.
+   * Its summits, passes and huts, all those Camptocamp links to it. Huts count like summits:
+   * in a sample of 80 routes, every hut on a route with a track lay on it (4–21 m), though a
+   * hut only near the route would count too. Other waypoint types are left out. Camptocamp
+   * gives no order.
    */
   points: RoutePoint[];
   /** Null when Camptocamp doesn't give it. */
@@ -265,7 +270,7 @@ function accessPointsOf(route: Route): AccessPoint[] {
 }
 
 function pointsOf(route: Route): RoutePoint[] {
-  return waypointsOf(route, ["summit", "pass"]);
+  return waypointsOf(route, ["summit", "pass", "hut"]);
 }
 
 function titleOf(locale: z.infer<typeof localeSchema>): string {

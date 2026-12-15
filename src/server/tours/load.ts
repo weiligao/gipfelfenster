@@ -29,12 +29,21 @@ interface Row {
     name: string;
     elevation_m: number | null;
     forecast_place: string | null;
+    locality_name: string | null;
     lon: number;
     lat: number;
     stops: { id: string; name: string }[];
   }[];
-  points: { id: number; kind: "summit" | "pass"; name: string; elevation_m: number | null }[];
+  points: {
+    id: number;
+    kind: "summit" | "pass" | "hut";
+    name: string;
+    elevation_m: number | null;
+    forecast_place: string | null;
+  }[];
 }
+
+const forecastPage = (place: string | null, locality: string | null) => (place === null ? null : { place, locality });
 
 const iso = (value: string | Date) => new Date(value).toISOString();
 /** Two decimals, about 1 km: enough for the sunset, and short in the cached form. */
@@ -60,7 +69,7 @@ function toTour(row: Row): Tour {
       name: point.name,
       elevationM: point.elevation_m,
       position: { lon: round2(point.lon), lat: round2(point.lat) },
-      forecastPlace: point.forecast_place,
+      forecastPage: forecastPage(point.forecast_place, point.locality_name),
       stops: point.stops,
     })),
     points: row.points.map((point) => ({
@@ -68,6 +77,7 @@ function toTour(row: Row): Tour {
       kind: point.kind,
       name: point.name,
       elevationM: point.elevation_m,
+      forecastPage: forecastPage(point.forecast_place, null),
     })),
   };
 }
@@ -81,6 +91,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,
+          'locality_name', n.locality_name,
           'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'stops', json_build_array(
           json_build_object('id', st.id, 'name', st.name))) ORDER BY n.id)
         FROM leg_access_points lap
@@ -89,7 +100,8 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         WHERE lap.leg_id = l.id
       ), '[]'::json) AS access_points,
       coalesce((
-        SELECT json_agg(json_build_object('id', n.id, 'kind', n.kind, 'name', n.name, 'elevation_m', n.elevation_m)
+        SELECT json_agg(json_build_object('id', n.id, 'kind', n.kind, 'name', n.name, 'elevation_m', n.elevation_m,
+          'forecast_place', CASE WHEN n.forecast_page_exists AND n.locality_name IS NULL THEN n.forecast_place END)
           ORDER BY n.elevation_m DESC NULLS LAST, n.id)
         FROM leg_points lp
         JOIN nodes n ON n.id = lp.node_id

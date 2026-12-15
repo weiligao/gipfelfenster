@@ -8,7 +8,7 @@ import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "./store";
 
 /**
  * The weather run (see docs/ARCHITECTURE.md, "Weather"), twice a day: the forecast at every
- * place a tour starts, ends or passes a summit or pass, aggregated per day over each activity's
+ * place a tour starts, ends or passes a summit, pass or hut, aggregated per day over each activity's
  * window, stored under a new version.
  */
 

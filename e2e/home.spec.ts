@@ -181,12 +181,22 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" })).toBeAttached();
   await expect(table.getByRole("columnheader", { name: "Schneehöhe in cm" })).toBeAttached();
   await expect(table).toContainText("78");
-  // When the forecast was made and MeteoSwiss's local forecast, once.
-  await expect(details.getByText(/Prognose vom \d/)).toHaveCount(1);
-  await expect(details.getByRole("link", { name: /^Lokalprognose MeteoSwiss/ })).toHaveAttribute(
+  // The hut on the way is a waypoint too, with its own icon.
+  await expect(table.getByRole("img", { name: "Hütte" })).toBeAttached();
+  await expect(table).toContainText("Maighels Camona da");
+  // A summit MeteoSwiss knows links its own forecast; a start links its village's.
+  await expect(table.getByRole("link", { name: /^Six Madun/ })).toHaveAttribute(
     "href",
-    /meteoschweiz\.admin\.ch\/lokalprognose\//,
+    "https://www.meteoschweiz.admin.ch/lokalprognose/six-madun.html",
   );
+  await expect(table.getByRole("link", { name: /^Lokalprognose Andermatt/ }).first()).toHaveAttribute(
+    "href",
+    "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html",
+  );
+  // The source and when the forecast was made, once, without a link.
+  const source = details.getByText(/^Quelle: MeteoSwiss über Open-Meteo · Prognose vom \d/);
+  await expect(source).toHaveCount(1);
+  await expect(source.getByRole("link")).toHaveCount(0);
 });
 
 test("explains a filter on click, with a link to the calculations", async ({ page, isMobile }) => {

@@ -70,8 +70,8 @@ describe("runWeather", () => {
     // 48889: Gruebe and its summit. 157754: two access points and two summits.
     expect(result).toEqual({
       version: 1,
-      nodes: 6,
-      places: 6,
+      nodes: 7,
+      places: 7,
       requests: 1,
       firstDate: "2026-12-14",
       // The saved forecast ends at 13:00 on the 19th.
@@ -81,7 +81,7 @@ describe("runWeather", () => {
     expect(await weatherMeta(db)).toMatchObject({ version: 1, firstDate: "2026-12-14", lastDate: "2026-12-18" });
 
     const day = await loadWeatherDay(db, 1, "2026-12-15", "8-12-16");
-    expect(Object.keys(day ?? {})).toHaveLength(6);
+    expect(Object.keys(day ?? {})).toHaveLength(7);
     const values = Object.values(day ?? {})[0];
     expect(unpackPointDay(values ?? []).halves).toHaveLength(2);
     expect(await loadWeatherDay(db, 1, "2026-12-13", "8-12-16")).toBeNull();
@@ -100,7 +100,7 @@ describe("runWeather", () => {
     const { openMeteo } = fakeOpenMeteo();
     await expect(
       runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 5, now: () => T1 }),
-    ).rejects.toThrow("6 places is more than the 5");
+    ).rejects.toThrow("7 places is more than the 5");
     expect(openMeteo.forecast).not.toHaveBeenCalled();
   });
 });

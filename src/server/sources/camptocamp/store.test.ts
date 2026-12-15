@@ -108,7 +108,7 @@ describe("Camptocamp store", () => {
       WHERE l.external_id = '157754' ORDER BY n.external_id`,
     );
     expect(traverseEnds.map((row) => row.external_id)).toEqual(["108245", "108247"]);
-    // Its summits are weather points; the hut linked to it is not.
+    // Its summits and the hut on its way are weather points.
     const traversePoints = await queryRows<{ external_id: string; kind: string }>(
       db,
       sql`
@@ -117,6 +117,7 @@ describe("Camptocamp store", () => {
       WHERE l.external_id = '157754' AND l.activity = 'skitouring' ORDER BY n.external_id`,
     );
     expect(traversePoints).toEqual([
+      { external_id: "120527", kind: "hut" },
       { external_id: "39570", kind: "summit" },
       { external_id: "39828", kind: "summit" },
     ]);

@@ -1,15 +1,25 @@
 /**
- * MeteoSwiss's local forecast pages, addressed by locality and postcode:
- * meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html. The name is spelled lower case,
- * umlauts as ae/oe/ue, other accents dropped, everything else as hyphens. MeteoSwiss names
- * a few localities its own way (Sils/Segl Maria is "sils-maria"), so the import checks each
- * page before linking it.
+ * MeteoSwiss's local forecast pages, addressed by locality and postcode
+ * (meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html) or, for a summit, pass or hut, by
+ * name alone (…/lokalprognose/six-madun.html). The name is spelled lower case, umlauts as
+ * ae/oe/ue, other accents dropped, everything else as hyphens. MeteoSwiss names a few places
+ * its own way (Sils/Segl Maria is "sils-maria"), so the import checks each page before
+ * linking it.
  */
 import type { Locale } from "../../i18n";
 
 /** "andermatt/6490" for Andermatt, 6490. */
 export function forecastPlace(name: string, postcode: string): string {
-  const slug = name
+  return `${slug(name)}/${postcode}`;
+}
+
+/** "six-madun" for the point of interest Six Madun. */
+export function pointPlace(name: string): string {
+  return slug(name);
+}
+
+function slug(name: string): string {
+  return name
     .toLowerCase()
     .replace(/ä/g, "ae")
     .replace(/ö/g, "oe")
@@ -18,7 +28,6 @@ export function forecastPlace(name: string, postcode: string): string {
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return `${slug}/${postcode}`;
 }
 
 const PAGES: Record<Locale, string> = {

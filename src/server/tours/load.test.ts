@@ -50,7 +50,7 @@ describe("loadTours", () => {
     ]);
   });
 
-  it("loads the summits and passes as weather points, highest first", async () => {
+  it("loads the summits, passes and huts as weather points, highest first", async () => {
     const tours = await loadTours(db, "skitouring");
     const withPoints = tours.filter((tour) => tour.points.length > 0);
     expect(withPoints.length).toBeGreaterThan(0);
@@ -58,6 +58,19 @@ describe("loadTours", () => {
       const elevations = tour.points.map((point) => point.elevationM ?? 0);
       expect(elevations).toEqual([...elevations].sort((a, b) => b - a));
     }
+  });
+
+  it("loads each waypoint's forecast page: a summit's own, a start's village's", async () => {
+    const traverse = (await loadTours(db, "skitouring")).find((tour) => tour.routeType === "traverse");
+    expect(traverse?.accessPoints.map((point) => point.forecastPage)).toEqual([
+      { place: "andermatt/6490", locality: "Andermatt" },
+      { place: "andermatt/6490", locality: "Andermatt" },
+    ]);
+    expect(traverse?.points.map((point) => [point.name, point.forecastPage])).toEqual([
+      ["Six Madun / Badus", { place: "six-madun", locality: null }],
+      ["Martschalstock", null],
+      ["Maighels Camona da  CAS", null],
+    ]);
   });
 
   it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {

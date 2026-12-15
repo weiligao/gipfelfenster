@@ -42,11 +42,11 @@ const TOUR: Tour = {
       name: "Gruebe",
       elevationM: 1650,
       position: { lon: 7.49, lat: 46.52 },
-      forecastPlace: "andermatt/6490",
+      forecastPage: { place: "andermatt/6490", locality: "Andermatt" },
       stops: [{ id: "8501001", name: "Gruebe" }],
     },
   ],
-  points: [{ id: 11, kind: "summit", name: "Gipfel", elevationM: 2500 }],
+  points: [{ id: 11, kind: "summit", name: "Gipfel", elevationM: 2500, forecastPage: null }],
 };
 
 const WEATHER_META = {
@@ -154,7 +154,7 @@ describe("searchDay", () => {
     const weather = day.results.tours[0]?.weather;
     expect(weather?.asOf).toBe("2026-12-14T04:40:00.000Z");
     expect(weather?.method).toBe("calculated");
-    expect(weather?.value.forecastPlace).toBe("andermatt/6490");
+    expect(weather?.value.points[0]?.forecastPage).toEqual({ place: "andermatt/6490", locality: "Andermatt" });
     expect(weather?.value.points.map((point) => [point.kind, point.name, point.day.snowDepthCm])).toEqual([
       ["access-point", "Gruebe", 60],
       ["summit", "Gipfel", 60],

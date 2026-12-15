@@ -128,7 +128,6 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
     { long: text.halves.morning, short: text.halvesShort.morning },
     { long: text.halves.afternoon, short: text.halvesShort.afternoon },
   ];
-  const place = weather.value.forecastPlace;
   const language = messages.intlLocale.startsWith("de") ? "de" : "en";
   return (
     <div className="space-y-1.5">
@@ -154,61 +153,72 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
             ))}
           </tr>
         </thead>
-        {weather.value.points.map((point) => (
-          <tbody key={`${point.kind}-${point.name}-${point.elevationM}`} className="border-t border-rock-200">
-            <tr>
-              <th scope="rowgroup" colSpan={5} className="py-1 pr-2 align-middle font-medium">
-                <span className="flex items-center gap-1.5">
-                  <WaypointIcon kind={point.kind} label={text.pointKinds[point.kind]} />
-                  <span>
-                    {fill(text.pointPlace, { name: point.name, elevation: elevation(point, messages) }).replace(
-                      /, $/,
-                      "",
-                    )}
+        {weather.value.points.map((point) => {
+          const page = point.forecastPage;
+          return (
+            <tbody key={`${point.kind}-${point.name}-${point.elevationM}`} className="border-t border-rock-200">
+              <tr>
+                <th scope="rowgroup" colSpan={5} className="py-1 pr-2 align-middle font-medium">
+                  <span className="flex items-center gap-1.5">
+                    <WaypointIcon kind={point.kind} label={text.pointKinds[point.kind]} />
+                    <span>
+                      {page?.locality === null ? (
+                        <ExternalLink href={forecastPageUrl(page.place, language)} messages={messages}>
+                          {point.name}
+                        </ExternalLink>
+                      ) : (
+                        point.name
+                      )}
+                      {point.elevationM !== null && `, ${elevation(point, messages)}`}
+                      {page?.locality && (
+                        <>
+                          {" · "}
+                          <ExternalLink
+                            href={forecastPageUrl(page.place, language)}
+                            messages={messages}
+                            className="font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+                          >
+                            {fill(text.localForecast, { place: page.locality })}
+                          </ExternalLink>
+                        </>
+                      )}
+                    </span>
                   </span>
-                </span>
-              </th>
-              <td className={`${cell} ${snowStart}`}>{number(point.day.snowDepthCm, messages)}</td>
-              <td className={cell}>{number(point.day.freshSnowCm, messages)}</td>
-            </tr>
-            {point.day.halves.map((values, half) => {
-              const pointSky = sky(values.code);
-              const label = halves[half];
-              return (
-                <tr key={label?.long} className="text-rock-700">
-                  <th scope="row" className="py-1 pr-2 pl-6 align-middle font-normal whitespace-nowrap">
-                    <span className="sm:hidden" aria-hidden="true">
-                      {label?.short}
-                    </span>
-                    <span className="max-sm:sr-only">{label?.long}</span>
-                  </th>
-                  <td className={cell} title={text.sky[pointSky]}>
-                    <span className="inline-flex justify-center">
-                      <SkyIcon sky={pointSky} />
-                    </span>
-                    <span className="sr-only">{text.sky[pointSky]}</span>
-                  </td>
-                  <td className={cell}>{number(values.precipitationMm, messages)}</td>
-                  <td className={cell}>{number(values.gustKmh, messages)}</td>
-                  <td className={cell}>{number(values.windChillC, messages)}</td>
-                  <td className={`${cell} ${snowStart}`} />
-                  <td className={cell} />
-                </tr>
-              );
-            })}
-          </tbody>
-        ))}
+                </th>
+                <td className={`${cell} ${snowStart}`}>{number(point.day.snowDepthCm, messages)}</td>
+                <td className={cell}>{number(point.day.freshSnowCm, messages)}</td>
+              </tr>
+              {point.day.halves.map((values, half) => {
+                const pointSky = sky(values.code);
+                const label = halves[half];
+                return (
+                  <tr key={label?.long} className="text-rock-700">
+                    <th scope="row" className="py-1 pr-2 pl-6 align-middle font-normal whitespace-nowrap">
+                      <span className="sm:hidden" aria-hidden="true">
+                        {label?.short}
+                      </span>
+                      <span className="max-sm:sr-only">{label?.long}</span>
+                    </th>
+                    <td className={cell} title={text.sky[pointSky]}>
+                      <span className="inline-flex justify-center">
+                        <SkyIcon sky={pointSky} />
+                      </span>
+                      <span className="sr-only">{text.sky[pointSky]}</span>
+                    </td>
+                    <td className={cell}>{number(values.precipitationMm, messages)}</td>
+                    <td className={cell}>{number(values.gustKmh, messages)}</td>
+                    <td className={cell}>{number(values.windChillC, messages)}</td>
+                    <td className={`${cell} ${snowStart}`} />
+                    <td className={cell} />
+                  </tr>
+                );
+              })}
+            </tbody>
+          );
+        })}
       </table>
       <p className="text-rock-500">
-        {fill(text.asOf, { time: formatAsOf(weather.asOf, messages.intlLocale) })}
-        {place && (
-          <>
-            {" · "}
-            <ExternalLink href={forecastPageUrl(place, language)} messages={messages}>
-              {text.localForecast}
-            </ExternalLink>
-          </>
-        )}
+        {fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}
       </p>
     </div>
   );

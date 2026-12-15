@@ -82,10 +82,11 @@ describe("mapRoute", () => {
     expect(ski?.routeType).toBe("traverse");
     expect(ski?.accessPoints.map((point) => point.name)).toEqual(["Oberalppass", "Andermatt"]);
     expect(ski).toMatchObject({ ascentM: 1100, descentM: 1980 });
-    // Both summits count as weather points; the hut nearby doesn't.
+    // Both summits and the hut on the way count as weather points.
     expect(ski?.points.map((point) => [point.kind, point.name, point.elevationM])).toEqual([
       ["summit", "Martschalstock", 2743],
       ["summit", "Six Madun / Badus", 2928],
+      ["hut", "Maighels Camona da  CAS", 2314],
     ]);
     // Oberalppass up to Six Madun (4.26 km), down to Andermatt (5.60 km).
     expect(ski?.horizontalKm?.value).toEqual({

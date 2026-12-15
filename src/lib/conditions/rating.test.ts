@@ -7,6 +7,7 @@ const point = (name: string, snowDepthCm: number | null): WeatherPointDay => ({
   kind: "access-point",
   name,
   elevationM: 1500,
+  forecastPage: null,
   day: {
     halves: [
       { code: 0, precipitationMm: 0, gustKmh: 10, windChillC: 0 },

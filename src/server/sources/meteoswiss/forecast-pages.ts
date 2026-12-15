@@ -1,14 +1,18 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { forecastPlace } from "@/lib/sources/meteoswiss/forecast-page";
+import { forecastPlace, pointPlace } from "@/lib/sources/meteoswiss/forecast-page";
+import { matchingForecastPoint, type ForecastPoint } from "@/lib/sources/meteoswiss/points";
 import { nearestLocality, type Locality } from "@/lib/sources/swisstopo-localities/localities";
 import { queryRows, type Db } from "@/server/db/query";
-import type { ForecastPageCheck } from "@/server/sources/meteoswiss/forecast-page";
+import type { ForecastPageCheck } from "./forecast-page";
 
 /**
- * Gives each access point its nearest locality and MeteoSwiss local forecast page, for the
- * link in the weather details. A page is checked when it is new to the access point, not
- * checked yet, or last checked more than `RECHECK_DAYS` ago; each place once per run.
+ * Gives each access point, summit, pass and hut its MeteoSwiss local forecast page, for the links
+ * in the weather details. A waypoint that is one of MeteoSwiss's points of interest gets that
+ * point's own page (`locality_name` stays null); else an access point gets its nearest
+ * locality's page, and a summit, pass or hut none, since a village's forecast is for the valley.
+ * A page is checked when it is new to the waypoint, not checked yet, or last checked more
+ * than `RECHECK_DAYS` ago; each place once per run.
  */
 
 const RECHECK_DAYS = 180;
@@ -17,43 +21,49 @@ const CHUNK = 500;
 
 interface Row {
   id: number;
+  kind: "access-point" | "summit" | "pass" | "hut";
   lon: number;
   lat: number;
+  elevation_m: number | null;
   forecast_place: string | null;
   forecast_page_exists: boolean | null;
   forecast_page_checked_at: string | Date | null;
 }
 
-export interface LocalityResult {
-  accessPoints: number;
+export interface ForecastPageResult {
+  waypoints: number;
+  /** Waypoints that are one of MeteoSwiss's points of interest. */
+  ownPages: number;
   /** Pages asked for this run, and how many of them MeteoSwiss has. */
   checked: number;
   found: number;
 }
 
-export async function assignLocalities(
+export async function assignForecastPages(
   db: Db,
-  localities: readonly Locality[],
+  sources: { localities: readonly Locality[]; points: readonly ForecastPoint[] },
   check: ForecastPageCheck,
   now: Date,
-): Promise<LocalityResult> {
+): Promise<ForecastPageResult> {
   const rows = await queryRows<Row>(
     db,
-    sql`SELECT id, ST_X(position) AS lon, ST_Y(position) AS lat, forecast_place, forecast_page_exists,
-          forecast_page_checked_at
-        FROM nodes WHERE kind = 'access-point'`,
+    sql`SELECT id, kind, ST_X(position) AS lon, ST_Y(position) AS lat, elevation_m, forecast_place,
+          forecast_page_exists, forecast_page_checked_at
+        FROM nodes WHERE kind IN ('access-point', 'summit', 'pass', 'hut')`,
   );
   const recheckBefore = now.getTime() - RECHECK_DAYS * 86_400_000;
   const assigned = rows.map((row) => {
-    const locality = nearestLocality({ lon: row.lon, lat: row.lat }, localities);
-    const place = locality && forecastPlace(locality.name, locality.postcode);
+    const position = { lon: row.lon, lat: row.lat };
+    const point = matchingForecastPoint(position, row.elevation_m, sources.points);
+    const locality = point || row.kind !== "access-point" ? null : nearestLocality(position, sources.localities);
+    const place = point ? pointPlace(point.name) : locality && forecastPlace(locality.name, locality.postcode);
     const due =
       place !== null &&
       (place !== row.forecast_place ||
         row.forecast_page_exists === null ||
         row.forecast_page_checked_at === null ||
         new Date(row.forecast_page_checked_at).getTime() < recheckBefore);
-    return { row, locality, place, due };
+    return { row, own: point !== null, locality, place, due };
   });
 
   const answers = new Map<string, boolean | null>();
@@ -94,7 +104,8 @@ export async function assignLocalities(
 
   const checked = [...answers.values()];
   return {
-    accessPoints: rows.length,
+    waypoints: rows.length,
+    ownPages: assigned.filter(({ own }) => own).length,
     checked: checked.filter((answer) => answer !== null).length,
     found: checked.filter((answer) => answer === true).length,
   };
