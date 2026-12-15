@@ -26,6 +26,7 @@ The ratings are hints to narrow down tours, not a statement that a tour is safe.
 - The tours that fit, sortable by every column, 20 at a time
 - Travel time per tour with the shortest journey there and back, and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
 - Weather (thunderstorm, precipitation, gusts, cold and fog) and conditions (snow depth) rated good, fair or poor from the MeteoSwiss forecast at the start, the passes, the huts and the summit, up to about 5 days ahead, with the values and links to MeteoSwiss's local forecast for each waypoint
+- A page per tour and day, to share: the journeys, the ratings and the values at each waypoint, with links to SBB, MeteoSwiss and Camptocamp
 - A page that explains how the travel time and the ratings are calculated
 
 What comes next is in the [roadmap](docs/ROADMAP.md).

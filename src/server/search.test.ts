@@ -6,9 +6,10 @@ import { encodeTravelRow } from "@/lib/travel/rows";
 import { toursVersion, loadTours } from "@/server/tours/load";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
-import type { searchDay as SearchDayFn } from "./search";
+import type { searchDay as SearchDayFn, searchTour as SearchTourFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
+type SearchTour = typeof SearchTourFn;
 
 // Next's data cache is tested by Next; here every call goes straight to the database.
 const cacheKeys = vi.hoisted((): (string[] | undefined)[] => []);
@@ -78,9 +79,10 @@ beforeEach(() => {
 
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
 let searchDay: SearchDay;
+let searchTour: SearchTour;
 beforeEach(async () => {
   vi.resetModules();
-  ({ searchDay } = await import("./search"));
+  ({ searchDay, searchTour } = await import("./search"));
 });
 
 afterEach(() => {
@@ -179,5 +181,37 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), ORIGIN, "2026-12-14");
     expect(loadWeatherDay).not.toHaveBeenCalled();
     expect(day.results.tours[0]?.weather).toBeNull();
+  });
+});
+
+describe("searchTour", () => {
+  it("finds a tour by its id, tomorrow by default, with that day's travel and weather", async () => {
+    const day = await searchTour(1, null, ORIGIN, "2026-12-14");
+    expect(day?.date).toBe("2026-12-15");
+    expect(day?.tour.title).toBe("Testtour");
+    expect(day?.tour.travel?.minutes).toBe(300);
+    expect(day?.tour.weather?.value.weather.rating).toBe("good");
+    expect(day).toMatchObject({ withTravel: true, withWeather: true });
+  });
+
+  it("finds a tour of either activity, with that activity's forecast window", async () => {
+    vi.mocked(loadTours).mockImplementation((_db, activity) =>
+      Promise.resolve(activity === "snowshoeing" ? [{ ...TOUR, id: 7, activity }] : []),
+    );
+    const day = await searchTour(7, "2026-12-16", ORIGIN, "2026-12-14");
+    expect(day?.tour.activity).toBe("snowshoeing");
+    expect(loadWeatherDay).toHaveBeenCalledWith({}, 7, "2026-12-16", expect.any(String));
+  });
+
+  it("shows a tour without a connection that day instead of hiding it", async () => {
+    const none = Buffer.from(encodeTravelRow(new Map())).toString("base64");
+    vi.mocked(loadTravelDay).mockResolvedValue({ out: none, back: none });
+    const day = await searchTour(1, "2026-12-16", ORIGIN, "2026-12-14");
+    expect(day?.withTravel).toBe(true);
+    expect(day?.tour.travel).toBeNull();
+  });
+
+  it("is null for an id no tour has", async () => {
+    expect(await searchTour(2, null, ORIGIN, "2026-12-14")).toBeNull();
   });
 });

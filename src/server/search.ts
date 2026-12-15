@@ -1,10 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import type { TourActivity } from "@/lib/tours/tour";
-import { filterTours, type Tour } from "@/lib/tours/filter";
+import { filterTours, summarizeTour, type Tour } from "@/lib/tours/filter";
 import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
-import type { TourResults } from "@/lib/tours/summary";
-import { nextDay, type TourSearch } from "@/lib/tour-search";
+import type { TourResults, TourSummary } from "@/lib/tours/summary";
+import { ACTIVITIES, nextDay, type TourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
@@ -114,25 +114,68 @@ export interface DaySearch {
   withWeather: boolean;
 }
 
-export async function searchDay(search: TourSearch, origin: TravelStop, today: string): Promise<DaySearch> {
+/** The day's travel times and forecast, when there are any for the date. */
+async function dayData(activity: TourActivity, origin: TravelStop, date: string) {
   const current = await versions();
-  const date = search.date ?? nextDay(today);
   const meta = current.travel;
   const covered = meta !== null && date >= meta.firstDate && date <= meta.lastDate;
   const forecast = current.weather;
   const withForecast = forecast !== null && date >= forecast.firstDate && date <= forecast.lastDate;
-  const [all, travel, weather] = await Promise.all([
-    tours(search.activity, current.tours),
+  const [travel, weather] = await Promise.all([
     covered ? travelDay(meta.version, origin.id, date) : null,
     withForecast
-      ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[search.activity].weather))
+      ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[activity].weather))
       : null,
   ]);
   return {
-    results: filterTours(all, search, travel, weather),
-    date,
+    toursVersion: current.tours,
+    travel,
+    weather,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
-    withTravel: travel !== null,
-    withWeather: weather !== null,
   };
+}
+
+export async function searchDay(search: TourSearch, origin: TravelStop, today: string): Promise<DaySearch> {
+  const date = search.date ?? nextDay(today);
+  const day = await dayData(search.activity, origin, date);
+  const all = await tours(search.activity, day.toursVersion);
+  return {
+    results: filterTours(all, search, day.travel, day.weather),
+    date,
+    travelDates: day.travelDates,
+    withTravel: day.travel !== null,
+    withWeather: day.weather !== null,
+  };
+}
+
+export interface TourDay extends Omit<DaySearch, "results"> {
+  tour: TourSummary;
+}
+
+/**
+ * One tour on one day, for its page; `date` null is tomorrow, as on the list. Null when no
+ * tour has the id (any longer).
+ */
+export async function searchTour(
+  id: number,
+  date: string | null,
+  origin: TravelStop,
+  today: string,
+): Promise<TourDay | null> {
+  const day = date ?? nextDay(today);
+  const current = await versions();
+  for (const activity of ACTIVITIES) {
+    const tour = (await tours(activity, current.tours)).find((candidate) => candidate.id === id);
+    if (tour) {
+      const data = await dayData(activity, origin, day);
+      return {
+        tour: summarizeTour(tour, data.travel, data.weather),
+        date: day,
+        travelDates: data.travelDates,
+        withTravel: data.travel !== null,
+        withWeather: data.weather !== null,
+      };
+    }
+  }
+  return null;
 }

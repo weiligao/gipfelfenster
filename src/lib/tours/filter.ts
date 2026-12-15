@@ -153,6 +153,18 @@ function sorter(sort: TourSort, order: SortOrder) {
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply.
  */
+/**
+ * One tour on one day, for its page: its values, its travel (null without travel times for
+ * the day, or without a connection) and its weather (null without a forecast).
+ */
+export function summarizeTour(tour: Tour, travel: TravelDay | null, weather: WeatherDay | null): TourSummary {
+  return {
+    ...summary(tour),
+    travel: travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel),
+    weather: weatherOf(tour, weather),
+  };
+}
+
 export function filterTours(
   tours: readonly Tour[],
   search: TourSearch,

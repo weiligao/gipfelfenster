@@ -109,8 +109,8 @@ function inside(text: string, bounds: RangeBounds): number | null {
   return onStep && value > bounds.min && value < bounds.max ? value : null;
 }
 
-/** A real calendar date, YYYY-MM-DD. */
-function date(text: string): string | null {
+/** A real calendar date, YYYY-MM-DD; null for anything else. */
+export function parseDate(text: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     return null;
   }
@@ -175,7 +175,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
   const sort = SORTS.find((candidate) => candidate === first(params, "sort"));
   const page = Number(first(params, "page"));
   return {
-    date: date(first(params, "date")),
+    date: parseDate(first(params, "date")),
     activity,
     grades: gradeGroups(GRADE_SCALE[activity]).filter((group) => chosen.has(group.label)),
     routeTypes: ROUTE_TYPES.filter((type) => types.has(type)),

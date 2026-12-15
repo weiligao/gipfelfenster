@@ -18,7 +18,7 @@ const count = (page: Page, shown: number, total = 4) =>
 /** Opens "Erweiterte Filter". */
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
-const titles = (page: Page) => page.getByRole("link", { name: /auf Camptocamp/ }).allTextContents();
+const titles = (page: Page) => page.locator('table a[href^="/tour/"]').allTextContents();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
@@ -28,15 +28,15 @@ test("home page shows the name and the safety note", async ({ page }) => {
   );
 });
 
-test("lists ski tours with a link to Camptocamp, without durations or stops", async ({ page, isMobile }) => {
+test("lists ski tours with a link to their page, without durations or stops", async ({ page, isMobile }) => {
   await page.goto("/");
   await count(page, 4);
   const row = page.getByRole("row", { name: /Rügge Tälti/ });
-  await expect(row.getByRole("link", { name: /Rügge Tälti auf Camptocamp/ })).toHaveAttribute(
+  await expect(row.getByRole("link", { name: /Rügge Tälti/ })).toHaveAttribute(
     "href",
-    "https://www.camptocamp.org/routes/48889/de",
+    /^\/tour\/\d+\?date=\d{4}-\d{2}-\d{2}$/,
   );
-  // No stop in the visible row; it only appears in the journeys, behind the travel time.
+  // No stop in the visible row; it only appears in the journeys, on the tour's page.
   expect(await row.innerText()).not.toContain("Gruebe");
   await expect(page.getByText(/Dauer|Puffer|SBB/)).toHaveCount(0);
   if (!isMobile) {
@@ -87,19 +87,14 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
     await expect(row.getByRole("cell", { name: "5:00 h", exact: true })).toBeVisible();
     await expect(row.getByRole("button", { name: "5:00 h" })).toHaveCount(0);
   }
-  // Every row's chevron opens its details, on every width.
-  const toggle = page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ });
-  await toggle.click();
-  await expect(page.getByRole("button", { name: /Details zu .*Rügge Tälti ausblenden/ })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  if (isMobile) {
-    // Phones: the fold-out also holds the values that are columns from sm up.
-    await expect(details).toContainText("WS+");
-    await expect(details).toContainText("Rundtour");
-  }
+  // The title opens the tour's page for the day, in the same tab, on every width.
+  await row.getByRole("link", { name: /Rügge Tälti/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+\?date=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Rügge Tälti/ })).toBeVisible();
+  const details = page.locator("article");
+  // The values the list's columns show, on every width.
+  await expect(details).toContainText("WS+");
+  await expect(details).toContainText("Rundtour");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
   await expect(details).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
@@ -166,9 +161,10 @@ test("rates weather and conditions, and shows only good days by default", async 
     await traverse.getByRole("img", { name: "Schlecht" }).hover();
     await expect(page.getByRole("tooltip")).toContainText(/^Schlecht: Böen 78 km\/h/);
   }
-  await traverse.getByRole("button", { name: /Details zu/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  // One sheet on every width: travel, ratings, waypoints; nothing more to open.
+  await traverse.getByRole("link", { name: /Maighels/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+\?date=/);
+  const details = page.locator("article");
+  // One page on every width: travel, ratings, waypoints; nothing more to open.
   for (const heading of ["Reise", "Bewertung", "Wegpunkte"]) {
     await expect(details.getByRole("heading", { name: heading })).toBeVisible();
   }
@@ -361,4 +357,33 @@ test("scrolls back to the top with the button in the corner", async ({ page }) =
   await button.click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(button).toHaveCount(0);
+});
+
+test("shares a tour on a day: its own page, with the date in the link", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("row").filter({ hasText: "Maighels" }).getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/tour\/\d+\?date=/);
+  const url = new URL(page.url());
+  // A shared link opens the same tour on the same day in a fresh page.
+  await page.goto(url.pathname + url.search);
+  await expect(page.getByRole("heading", { level: 1, name: /Maighels/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Auf Camptocamp/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.camptocamp\.org\/routes\/157754\//,
+  );
+  // Another day reloads the page for it.
+  const select = page.getByRole("combobox", { name: "Datum" });
+  const other = await select.locator("option").nth(2).getAttribute("value");
+  await select.selectOption(other ?? "");
+  await expect(page).toHaveURL(new RegExp(`date=${other}$`));
+  await expect(select).toHaveValue(other ?? "");
+  // Back to the list, on the same day.
+  await page.getByRole("link", { name: "Alle Touren" }).click();
+  await expect(page).toHaveURL(new RegExp(`/\\?activity=skitouring&date=${other}$`));
+});
+
+test("says when a tour doesn't exist", async ({ page }) => {
+  const response = await page.goto("/tour/999999999");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Tour nicht gefunden" })).toBeVisible();
 });

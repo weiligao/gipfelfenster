@@ -169,7 +169,11 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                       ) : (
                         point.name
                       )}
-                      {point.elevationM !== null && `, ${elevation(point, messages)}`}
+                      {point.elevationM !== null && (
+                        <>
+                          , <span className="whitespace-nowrap">{elevation(point, messages)}</span>
+                        </>
+                      )}
                       {page?.locality && (
                         <>
                           {" · "}
