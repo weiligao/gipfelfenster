@@ -45,3 +45,17 @@ test("a tour's page with weather and conditions has no WCAG 2.2 AA violations", 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("an open quick view in the list has no WCAG 2.2 AA violations", async ({ page }) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 2);
+  await page.goto(`/?date=${date.toISOString().slice(0, 10)}&weather=any&conditions=any`);
+  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

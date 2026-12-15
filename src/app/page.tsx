@@ -56,6 +56,7 @@ export default async function HomePage({
               results={results}
               search={search}
               messages={messages}
+              origin={origin}
               date={day.date}
               withTravel={day.withTravel}
               withWeather={day.withWeather}

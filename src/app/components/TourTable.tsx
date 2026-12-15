@@ -7,17 +7,22 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Rating } from "@/lib/ratings";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
+import type { TravelStop } from "@/lib/travel/stop";
 import { RouteTypeIcon } from "./RouteTypeIcon";
+import { CopyLinkButton } from "./CopyLinkButton";
+import { ExpandableRow } from "./ExpandableRow";
 import { Tooltip } from "./Tooltip";
-import { meters, tourRatings } from "./TourDetails";
+import { meters, TourDetails, tourRatings } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
 import { ratingSummary } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
- * phones only the title. The title opens the tour's page for the day, with its journeys,
- * ratings and waypoints, which can be shared; the cells only have short hints. "Mehr anzeigen"
+ * phones only the title. Every row's chevron opens a quick view of the tour's day in place
+ * (journeys, ratings, waypoints), to compare; the title opens the same as the tour's own
+ * page, to share, and the quick view has a button that copies its link. The cells only have
+ * short hints. "Mehr anzeigen"
  * appends the next PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the
  * next page.
  */
@@ -76,12 +81,14 @@ function Row({
   tour,
   withTravel,
   withWeather,
+  origin,
   date,
   messages,
 }: {
   tour: TourSummary;
   withTravel: boolean;
   withWeather: boolean;
+  origin: TravelStop;
   date: string;
   messages: Messages;
 }) {
@@ -94,35 +101,73 @@ function Row({
     ["highest", meters(tour.highestPointM, messages)],
   ];
   const travelTime = tour.travel ? formatHoursMinutes(tour.travel.minutes) : null;
+  const ratings = tourRatings(tour, withWeather, messages);
+  const path = tourPath(tour.id, date);
   return (
-    <tr className="border-b border-rock-200 last:border-b-0">
-      <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
-        <RouteTypeIcon type={tour.routeType} label={text.routeTypes[tour.routeType]} />
-      </td>
-      <td className={td}>
-        <TourTitle tour={tour} date={date} />
-      </td>
-      {values.map(([key, value], index) => (
-        <td key={key} className={`${td} ${wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}>
-          {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
-        </td>
-      ))}
-      {withTravel && (
-        <td className={`${td} ${wide} ${numeric}`}>
-          {travelTime ?? <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />}
-        </td>
-      )}
-      {tourRatings(tour, withWeather, messages).map(({ key, rated, missing }) => (
-        <td key={key} className={`${td} ${wide} text-center`}>
-          <RatingCell
-            id={`${key}-${tour.id}`}
-            rating={rated?.rating ?? null}
-            hint={rated ? ratingSummary(rated, messages) : missing}
+    <ExpandableRow
+      id={String(tour.id)}
+      colSpan={values.length + (withTravel ? 4 : 3) + ratings.length}
+      labels={{
+        expand: fill(text.expand, { title: tour.title }),
+        collapse: fill(text.collapse, { title: tour.title }),
+      }}
+      details={
+        <div className="space-y-3 sm:space-y-4">
+          <TourDetails
+            tour={tour}
+            origin={origin}
+            date={date}
+            withTravel={withTravel}
+            withWeather={withWeather}
             messages={messages}
+            compact
           />
-        </td>
-      ))}
-    </tr>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <Link href={path} className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+              {text.openPage}
+            </Link>
+            <CopyLinkButton
+              path={path}
+              labels={{
+                copy: text.copyLink,
+                accessible: fill(text.copyLinkLabel, { title: tour.title }),
+                copied: text.copied,
+              }}
+            />
+          </div>
+        </div>
+      }
+      cells={
+        <>
+          <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
+            <RouteTypeIcon type={tour.routeType} label={text.routeTypes[tour.routeType]} />
+          </td>
+          <td className={td}>
+            <TourTitle tour={tour} date={date} />
+          </td>
+          {values.map(([key, value], index) => (
+            <td key={key} className={`${td} ${wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}>
+              {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
+            </td>
+          ))}
+          {withTravel && (
+            <td className={`${td} ${wide} ${numeric}`}>
+              {travelTime ?? <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />}
+            </td>
+          )}
+          {ratings.map(({ key, rated, missing }) => (
+            <td key={key} className={`${td} ${wide} text-center`}>
+              <RatingCell
+                id={`${key}-${tour.id}`}
+                rating={rated?.rating ?? null}
+                hint={rated ? ratingSummary(rated, messages) : missing}
+                messages={messages}
+              />
+            </td>
+          ))}
+        </>
+      }
+    />
   );
 }
 
@@ -130,6 +175,7 @@ export function TourTable({
   results,
   search,
   messages,
+  origin,
   date,
   withTravel,
   withWeather,
@@ -137,7 +183,8 @@ export function TourTable({
   results: TourResults;
   search: TourSearch;
   messages: Messages;
-  /** The day searched (YYYY-MM-DD), for the links to the tours' pages. */
+  /** Where the travel times start, and the day searched (YYYY-MM-DD), for the links. */
+  origin: TravelStop;
   date: string;
   withTravel: boolean;
   withWeather: boolean;
@@ -224,6 +271,9 @@ export function TourTable({
                   </th>
                 </>
               )}
+              <th scope="col" className="w-12">
+                <span className="sr-only">{columns.details}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -233,6 +283,7 @@ export function TourTable({
                 tour={tour}
                 withTravel={withTravel}
                 withWeather={withWeather}
+                origin={origin}
                 date={date}
                 messages={messages}
               />

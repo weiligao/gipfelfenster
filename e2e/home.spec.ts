@@ -18,7 +18,9 @@ const count = (page: Page, shown: number, total = 4) =>
 /** Opens "Erweiterte Filter". */
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
-const titles = (page: Page) => page.locator('table a[href^="/tour/"]').allTextContents();
+// The title links only: the quick views below the rows link the tour's page too.
+const titles = (page: Page) =>
+  page.locator('table tbody tr:not([id^="tour-details-"]) a[href^="/tour/"]').allTextContents();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
@@ -367,6 +369,7 @@ test("shares a tour on a day: its own page, with the date in the link", async ({
   // A shared link opens the same tour on the same day in a fresh page.
   await page.goto(url.pathname + url.search);
   await expect(page.getByRole("heading", { level: 1, name: /Maighels/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Link kopieren: .*Maighels/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Auf Camptocamp/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.camptocamp\.org\/routes\/157754\//,
@@ -386,4 +389,28 @@ test("says when a tour doesn't exist", async ({ page }) => {
   const response = await page.goto("/tour/999999999");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1, name: "Tour nicht gefunden" })).toBeVisible();
+});
+
+test("compares tours in place and copies a tour's link", async ({ page, context, isMobile }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  // The chevron opens a quick view of the tour's day in the list, on every width.
+  await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true }).filter({ hasText: "Gruebe" });
+  await expect(details.getByRole("heading", { name: "Reise" })).toBeVisible();
+  await expect(details).toContainText(/05:30\s*Zürich HB\s*08:00\s*Gruebe/);
+  if (isMobile) {
+    // Phones: the quick view also holds the values that are columns from sm up.
+    await expect(details).toContainText("WS+");
+  }
+  // A second one opens next to it, to compare.
+  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  await expect(page.locator("[id^=tour-details-]").filter({ visible: true })).toHaveCount(2);
+  // Its link is the tour's page for the day, to share.
+  const pageLink = details.getByRole("link", { name: "Tour-Seite öffnen" });
+  const href = await pageLink.getAttribute("href");
+  expect(href).toMatch(/^\/tour\/\d+\?date=\d{4}-\d{2}-\d{2}$/);
+  await details.getByRole("button", { name: /^Link kopieren: .*Rügge Tälti/ }).click();
+  await expect(details.getByRole("status")).toHaveText("Link kopiert");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(href ?? "", page.url()).href);
 });

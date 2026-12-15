@@ -4,12 +4,23 @@ import type { Messages } from "@/lib/i18n";
 /**
  * "Zurück zu Gipfelfenster", with a left arrow, above the title of pages without tours
  * (privacy, legal), where the logo link in the header band alone isn't an obvious way back.
+ * A tour's page uses it too, back to the list of its day.
  */
-export function BackToHomeLink({ messages }: { messages: Messages }) {
+export function BackToHomeLink({
+  messages,
+  href = "/",
+  label = messages.header.backToHome,
+  className = "mb-6",
+}: {
+  messages: Messages;
+  href?: string;
+  label?: string;
+  className?: string;
+}) {
   return (
     <Link
-      href="/"
-      className="group mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-glacier-600 underline-offset-4 hover:underline"
+      href={href}
+      className={`group ${className} inline-flex items-center gap-1.5 text-sm font-medium text-glacier-600 underline-offset-4 hover:underline`}
     >
       <svg
         aria-hidden="true"
@@ -22,7 +33,7 @@ export function BackToHomeLink({ messages }: { messages: Messages }) {
       >
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M11 18l-6-6 6-6" />
       </svg>
-      {messages.header.backToHome}
+      {label}
     </Link>
   );
 }

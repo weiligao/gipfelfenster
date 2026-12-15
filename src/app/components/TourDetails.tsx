@@ -13,8 +13,9 @@ import { RouteTypeIcon } from "./RouteTypeIcon";
 import { RatingLine, WaypointTable } from "./WeatherDetails";
 
 /**
- * Everything about one tour on one day, for its page: the values, the two journeys the travel
- * time adds up, the weather and conditions ratings, and the values at each waypoint.
+ * Everything about one tour on one day: the values, the two journeys the travel time adds up,
+ * the weather and conditions ratings, and the values at each waypoint. On the tour's page, and
+ * compact in a row of the list, where the values are columns from sm up.
  */
 
 export function meters(value: Sourced<number> | null, messages: Messages): string | null {
@@ -92,11 +93,14 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
   );
 }
 
-/** A part of the page: its heading in a label column from sm up, above it on phones. */
-function Section({ heading, children }: { heading: string; children: ReactNode }) {
+/** A part of the details: its heading in a label column from sm up, above it on phones. */
+function Section({ heading, compact, children }: { heading: string; compact: boolean; children: ReactNode }) {
+  const Heading = compact ? "h3" : "h2";
   return (
-    <section className="border-t border-rock-200 pt-4 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
-      <h2 className="mb-2 font-semibold text-rock-700">{heading}</h2>
+    <section
+      className={`sm:grid sm:gap-x-6 ${compact ? "sm:grid-cols-[7rem_minmax(0,1fr)]" : "border-t border-rock-200 pt-4 sm:grid-cols-[8rem_minmax(0,1fr)]"}`}
+    >
+      <Heading className={`${compact ? "mb-1" : "mb-2"} font-semibold text-rock-700`}>{heading}</Heading>
       <div>{children}</div>
     </section>
   );
@@ -109,6 +113,7 @@ export function TourDetails({
   withTravel,
   withWeather,
   messages,
+  compact = false,
 }: {
   tour: TourSummary;
   /** Where the travel times start, and the day (YYYY-MM-DD), for the SBB links. */
@@ -117,6 +122,8 @@ export function TourDetails({
   withTravel: boolean;
   withWeather: boolean;
   messages: Messages;
+  /** In a row of the list: smaller, h3 headings, and the values only on phones. */
+  compact?: boolean;
 }) {
   const text = messages.tour;
   const travel = tour.travel;
@@ -148,8 +155,14 @@ export function TourDetails({
     : [];
   const weather = tour.weather;
   return (
-    <div className="space-y-4 text-sm">
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className={compact ? "space-y-3 text-xs sm:space-y-4" : "space-y-4 text-sm"}>
+      <dl
+        className={
+          compact
+            ? "grid grid-cols-2 gap-x-4 gap-y-2 sm:hidden"
+            : "grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6"
+        }
+      >
         <div>
           <dt className="font-medium text-rock-500">{text.routeType}</dt>
           <dd className="flex items-center gap-1 text-rock-800">
@@ -171,7 +184,7 @@ export function TourDetails({
         )}
       </dl>
       {withTravel && (
-        <Section heading={text.sections.travel}>
+        <Section heading={text.sections.travel} compact={compact}>
           {travel ? (
             <Journeys journeys={journeys} date={date} messages={messages} />
           ) : (
@@ -179,7 +192,7 @@ export function TourDetails({
           )}
         </Section>
       )}
-      <Section heading={text.sections.ratings}>
+      <Section heading={text.sections.ratings} compact={compact}>
         <div className="space-y-1">
           {tourRatings(tour, withWeather, messages).map(({ key, label, rated, missing }) => (
             <RatingLine key={key} label={label} rated={rated} missing={missing} messages={messages} />
@@ -187,7 +200,7 @@ export function TourDetails({
         </div>
       </Section>
       {weather && (
-        <Section heading={text.sections.waypoints}>
+        <Section heading={text.sections.waypoints} compact={compact}>
           <WaypointTable weather={weather} messages={messages} />
         </Section>
       )}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { formatDay, formatHoursMinutes } from "@/lib/format";
@@ -7,7 +6,9 @@ import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, nextDay, parseDate, swissDate } from "@/lib/tour-search";
 import { ORIGINS } from "@/lib/travel/origins";
 import { searchTour } from "@/server/search";
+import { BackToHomeLink } from "@/app/components/BackToHomeLink";
 import { BrandHeader } from "@/app/components/BrandHeader";
+import { CopyLinkButton } from "@/app/components/CopyLinkButton";
 import { DateSelect } from "@/app/components/DateSelect";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { TourDetails, tourRatings } from "@/app/components/TourDetails";
@@ -84,13 +85,12 @@ export default async function TourPage(props: Props) {
     <>
       <BrandHeader messages={messages} />
       <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
-        <Link
+        <BackToHomeLink
+          messages={messages}
           href={`/?activity=${tour.activity}&date=${day.date}`}
-          className="self-start text-sm text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
-        >
-          <span aria-hidden="true">← </span>
-          {text.back}
-        </Link>
+          label={text.back}
+          className="self-start"
+        />
         <aside
           aria-label={messages.disclaimer.title}
           className="flex items-start gap-3 rounded-lg border border-rock-200 bg-surface px-4 py-3 text-sm text-rock-700"
@@ -101,6 +101,14 @@ export default async function TourPage(props: Props) {
         <article className="space-y-4 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
           <header className="space-y-3">
             <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">{tour.title}</h1>
+            <CopyLinkButton
+              path={`/tour/${tour.id}?date=${day.date}`}
+              labels={{
+                copy: messages.tour.copyLink,
+                accessible: fill(messages.tour.copyLinkLabel, { title: tour.title }),
+                copied: messages.tour.copied,
+              }}
+            />
             <p className="text-sm text-rock-600">
               {fill(text.subtitle, {
                 activity: messages.filters.activities[tour.activity],
