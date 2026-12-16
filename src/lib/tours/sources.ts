@@ -22,3 +22,17 @@ export const AVALANCHE_SOURCE = {
   url: "https://www.slf.ch/de/lawinenbulletin-und-schneesituation/",
   license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
 } as const;
+
+/** The sources of measured snow depth: SLF's and MeteoSwiss's measuring stations. */
+export const MEASURED_SNOW_SOURCES = {
+  slf: {
+    name: "SLF",
+    url: "https://www.slf.ch/de/lawinenbulletin-und-schneesituation/messwerte/",
+    license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+  },
+  meteoswiss: {
+    name: "MeteoSwiss",
+    url: "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte-und-messnetze.html",
+    license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+  },
+} as const;

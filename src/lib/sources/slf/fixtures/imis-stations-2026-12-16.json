@@ -1,0 +1,182 @@
+[
+  {
+    "code": "GOS2",
+    "label": "Rientallücke",
+    "lon": 8.6317718837,
+    "lat": 46.6732650302,
+    "elevation": 2325.0,
+    "country_code": "CH",
+    "canton_code": "UR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "ADE3",
+    "label": "Lavey-Sattligrat",
+    "lon": 7.4901379524,
+    "lat": 46.4755274076,
+    "elevation": 2355.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "FLOWCAPT"
+  },
+  {
+    "code": "PLD2",
+    "label": "Primelod",
+    "lon": 7.2506226655,
+    "lat": 46.4263551027,
+    "elevation": 2050.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "FLOWCAPT"
+  },
+  {
+    "code": "PLD3",
+    "label": "Primelod Hang",
+    "lon": 7.251164,
+    "lat": 46.426301,
+    "elevation": 2042.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "SNOW_SLOPE"
+  },
+  {
+    "code": "LAU1",
+    "label": "Lauenehore",
+    "lon": 7.3545037887,
+    "lat": 46.4402079652,
+    "elevation": 2476.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "WIND"
+  },
+  {
+    "code": "LAU2",
+    "label": "Trüttlisbergpass",
+    "lon": 7.3798673829,
+    "lat": 46.4260290609,
+    "elevation": 1970.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "TUJ3",
+    "label": "Nual",
+    "lon": 8.7402231419,
+    "lat": 46.6470311966,
+    "elevation": 2211.0,
+    "country_code": "CH",
+    "canton_code": "GR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "FAE1",
+    "label": "Albristhorn",
+    "lon": 7.4893374776,
+    "lat": 46.497117227,
+    "elevation": 2761.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "WIND"
+  },
+  {
+    "code": "FAE2",
+    "label": "Färmel",
+    "lon": 7.4952491757,
+    "lat": 46.520413095,
+    "elevation": 1971.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "TUJ2",
+    "label": "Culmatsch",
+    "lon": 8.7237506951,
+    "lat": 46.6838798567,
+    "elevation": 2262.0,
+    "country_code": "CH",
+    "canton_code": "GR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "ALI2",
+    "label": "Chenau",
+    "lon": 6.9932975733,
+    "lat": 46.4886315485,
+    "elevation": 1708.0,
+    "country_code": "CH",
+    "canton_code": "FR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "ALI1",
+    "label": "Vanil des Artses",
+    "lon": 6.9872816394,
+    "lat": 46.4822477344,
+    "elevation": 1989.0,
+    "country_code": "CH",
+    "canton_code": "FR",
+    "type": "WIND"
+  },
+  {
+    "code": "GOS3",
+    "label": "Gütsch",
+    "lon": 8.6069666032,
+    "lat": 46.656419602,
+    "elevation": 2209.0,
+    "country_code": "CH",
+    "canton_code": "UR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "MEI2",
+    "label": "Laucheren",
+    "lon": 8.5510141702,
+    "lat": 46.7437676834,
+    "elevation": 2220.0,
+    "country_code": "CH",
+    "canton_code": "UR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "RNZ3",
+    "label": "Rienzenstock",
+    "lon": 8.625968,
+    "lat": 46.684788,
+    "elevation": 2390.0,
+    "country_code": "CH",
+    "canton_code": "UR",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "OTT2",
+    "label": "Ottere",
+    "lon": 7.5616365285,
+    "lat": 46.5397016993,
+    "elevation": 2017.0,
+    "country_code": "CH",
+    "canton_code": "BE",
+    "type": "SNOW_FLAT"
+  },
+  {
+    "code": "URS1",
+    "label": "Gross Schijen",
+    "lon": 8.6383104894,
+    "lat": 46.6681313349,
+    "elevation": 2784.0,
+    "country_code": "CH",
+    "canton_code": "UR",
+    "type": "WIND"
+  },
+  {
+    "code": "TUJ1",
+    "label": "Crispalt",
+    "lon": 8.694490284,
+    "lat": 46.6837291216,
+    "elevation": 3028.0,
+    "country_code": "CH",
+    "canton_code": "GR",
+    "type": "WIND"
+  }
+]

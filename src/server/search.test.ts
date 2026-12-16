@@ -7,6 +7,7 @@ import { toursVersion, loadTours } from "@/server/tours/load";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
+import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
 import type { searchDay as SearchDayFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -24,6 +25,7 @@ vi.mock("@/server/tours/load", () => ({ toursVersion: vi.fn(), loadTours: vi.fn(
 vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi.fn() }));
 vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
 vi.mock("@/server/avalanche/store", () => ({ avalancheMeta: vi.fn(), loadAvalancheDay: vi.fn() }));
+vi.mock("@/server/snow/store", () => ({ snowMeta: vi.fn(), loadMeasuredSnow: vi.fn() }));
 
 const ORIGIN = { id: "8503000", name: "Zürich HB" };
 
@@ -77,7 +79,26 @@ const AVALANCHE = {
   nodeRegions: { "10": "2224", "11": "2224" },
 };
 
+/** Gruebe (1,650 m) has a station nearby; the summit has none. */
+const SNOW = {
+  stations: {
+    "slf-imis:GAD2": {
+      network: "slf-imis" as const,
+      code: "GAD2",
+      name: "Gadmen",
+      elevationM: 1800,
+      depthCm: 25,
+      measuredAt: "2026-12-14T06:30:00.000Z",
+    },
+  },
+  nodeStations: { "10": "slf-imis:GAD2" },
+};
+
 beforeEach(() => {
+  vi.mocked(snowMeta).mockReset();
+  vi.mocked(snowMeta).mockResolvedValue(null);
+  vi.mocked(loadMeasuredSnow).mockReset();
+  vi.mocked(loadMeasuredSnow).mockResolvedValue(SNOW);
   vi.mocked(toursVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
   vi.mocked(loadTours).mockReset();
   vi.mocked(loadTours).mockResolvedValue([TOUR]);
@@ -210,6 +231,23 @@ describe("searchDay", () => {
     expect(weather?.points.map((point) => point.danger?.level)).toEqual([3, 3]);
     expect(weather?.conditions?.rating).toBe("fair");
     expect(weather?.avalanche).toMatchObject({ asOf: "2026-12-14T16:00:00Z", value: [{ id: "2224" }] });
+  });
+
+  it("adds the latest measured snow, whichever day has a forecast, without changing the rating", async () => {
+    vi.mocked(snowMeta).mockResolvedValue({ version: 4, computedAt: "2026-12-14T07:15:00.000Z" });
+    const day = await searchDay(parseTourSearch({ date: "2026-12-17" }), ORIGIN, "2026-12-14");
+    expect(loadMeasuredSnow).toHaveBeenCalledWith({}, 4);
+    const weather = day.results.tours[0]?.weather?.value;
+    expect(weather?.points.map((point) => point.measured?.value.depthCm ?? null)).toEqual([25, null]);
+    // 25 cm measured, 60 cm forecast: the forecast is rated.
+    expect(weather?.conditions?.rating).toBe("good");
+  });
+
+  it("reads no measured snow for a day without a forecast", async () => {
+    vi.mocked(snowMeta).mockResolvedValue({ version: 4, computedAt: "2026-12-14T07:15:00.000Z" });
+    const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), ORIGIN, "2026-12-14");
+    expect(loadMeasuredSnow).not.toHaveBeenCalled();
+    expect(day.withWeather).toBe(false);
   });
 
   it("has no avalanche danger for a day without a bulletin", async () => {

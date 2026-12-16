@@ -25,6 +25,13 @@ import { regionAt } from "@/lib/avalanche/regions";
 import { parseBulletin } from "@/lib/sources/slf/caaml";
 import winterBulletin from "@/lib/sources/slf/fixtures/bulletin-2026-12-15.json";
 import { saveAvalancheDays } from "@/server/avalanche/store";
+import { latestSlfDepths, parseSlfStations } from "@/lib/sources/slf/measurements";
+import imisStations from "@/lib/sources/slf/fixtures/imis-stations-2026-12-16.json";
+import imisMeasurements from "@/lib/sources/slf/fixtures/imis-measurements-2026-12-16.json";
+import studyPlotStations from "@/lib/sources/slf/fixtures/study-plot-stations-2026-12-16.json";
+import studyPlotMeasurements from "@/lib/sources/slf/fixtures/study-plot-measurements-2026-12-16.json";
+import { nearestStation, stationKey, type MeasuredSnow } from "@/lib/snow/stations";
+import { saveMeasuredSnow } from "@/server/snow/store";
 
 /**
  * A few tours from the test fixtures, for the query tests and the browser tests
@@ -144,11 +151,48 @@ function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date
   return [today, nextDay(today)].map((day) => ({ day, data }));
 }
 
+/**
+ * SLF's stations near the sample tours and their snow depth on the morning of 16 December 2026,
+ * matched to the weather points as the snow run does; measured an hour before `now`, so they
+ * count as current whenever the browser tests run.
+ */
+function sampleSnow(nodes: readonly WeatherNode[], now: Date): MeasuredSnow {
+  const measuredAt = new Date(now.getTime() - 3_600_000).toISOString();
+  const networks = [
+    { stations: parseSlfStations(imisStations, "slf-imis"), depths: latestSlfDepths(imisMeasurements) },
+    { stations: parseSlfStations(studyPlotStations, "slf-manual"), depths: latestSlfDepths(studyPlotMeasurements) },
+  ];
+  const measuring = networks.flatMap(({ stations, depths }) =>
+    stations.flatMap((station) => {
+      const depth = depths.get(station.code);
+      return depth ? [{ station, depthCm: depth.depthCm }] : [];
+    }),
+  );
+  const data: MeasuredSnow = { stations: {}, nodeStations: {} };
+  for (const node of nodes) {
+    const station = nearestStation(
+      node,
+      node.elevationM,
+      measuring.map((entry) => entry.station),
+    );
+    const entry = station && measuring.find((candidate) => candidate.station === station);
+    if (!station || !entry) {
+      continue;
+    }
+    const key = stationKey(station);
+    data.nodeStations[String(node.id)] = key;
+    const { position: _position, ...rest } = station;
+    data.stations[key] = { ...rest, depthCm: entry.depthCm, measuredAt };
+  }
+  return data;
+}
+
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
 /**
- * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days and the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD): the browser tests search the real tomorrow.
+ * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD) and measured snow: the browser tests
+ * search the real tomorrow.
  */
 export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
   await replaceStops(db, STOPS, now);
@@ -176,4 +220,5 @@ export async function seedSample(db: Db, now: Date, today: string): Promise<void
   const weather = sampleWeather(nodes, today);
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
+  await saveMeasuredSnow(db, sampleSnow(nodes, now), now);
 }

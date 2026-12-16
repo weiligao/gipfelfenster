@@ -57,6 +57,13 @@
       "when": 1797374525758,
       "tag": "0007_damp_beyonder",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797407232828,
+      "tag": "0008_snow-measurements",
+      "breakpoints": true
     }
   ]
 }

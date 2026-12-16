@@ -1,9 +1,11 @@
-name: Avalanche
+name: Avalanche and snow
 
 # Fetches SLF's avalanche bulletin for today and tomorrow, assigns every weather point to its
 # warning region, and stores it in the production database under a new version (see
 # docs/ARCHITECTURE.md, "Avalanche danger"). After SLF's evening issue (17:00) and morning
-# update (08:00), Swiss winter time.
+# update (08:00), Swiss winter time. A second job fetches the latest snow depth of SLF's and
+# MeteoSwiss's stations and gives every weather point its station (see "Measured snow"); its
+# morning run comes after SLF's and MeteoSwiss's observers report (07:00).
 on:
   schedule:
     - cron: "15 7,16 * * *"
@@ -39,3 +41,26 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run avalanche
+
+  snow:
+    name: Fetch measured snow (Production)
+    runs-on: ubuntu-latest
+    # Four requests to SLF and one per MeteoSwiss station near a waypoint (a few hundred): a few minutes.
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run snow

@@ -71,6 +71,12 @@ export default function LegalPage() {
             <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
           </li>
           <li>
+            <strong>Gemessene Schneehöhe:</strong> Messstationen des WSL-Instituts für Schnee- und Lawinenforschung{" "}
+            <ExternalLink href="https://www.slf.ch">SLF</ExternalLink> und von{" "}
+            <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink> (Open Government Data),
+            Lizenz <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
+          </li>
+          <li>
             <strong>Gipfel, Pässe und Hütten für die Lokalprognose:</strong> Lokalprognose-Punkte von{" "}
             <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink> (Open Government Data),
             Lizenz <ExternalLink href="https://opendatadocs.meteoswiss.ch/general/terms-of-use">CC BY 4.0</ExternalLink>

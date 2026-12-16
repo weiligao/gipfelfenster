@@ -145,7 +145,8 @@ export const de = {
       precipitation: "Niederschlag in mm",
       gust: "Böen in km/h",
       chill: "Windchill in °C",
-      snowDepth: "Schneehöhe in cm",
+      snowDepth: "Schneehöhe laut Prognose in cm",
+      measuredSnow: "Gemessene Schneehöhe in cm",
       freshSnow: "Neuschnee der letzten 48 Stunden in cm",
       avalanche: "Lawinengefahr (Stufe)",
     },
@@ -155,6 +156,10 @@ export const de = {
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
     forecastLink: "Prognose {place}",
     forecastSource: "Prognose MeteoSwiss vom {time}",
+    /** Under a waypoint: the station whose snow depth the table shows, with when it was measured. */
+    measuredLink: "Messstation {name}, {elevation}, {time}",
+    /** «Gemessene Schneehöhe: SLF und MeteoSwiss, Zeitpunkt bei jeder Messstation». */
+    measuredSource: "Gemessene Schneehöhe: {sources}, Zeitpunkt bei jeder Messstation",
     avalanche: {
       levels: { 1: "Gering", 2: "Mässig", 3: "Erheblich", 4: "Gross", 5: "Sehr gross" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

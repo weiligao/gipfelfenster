@@ -194,7 +194,8 @@ test("rates weather and conditions, and shows only good days by default", async 
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Schneehöhe in cm" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" })).toBeVisible();
   if (isMobile) {
     // Phones: a row each for the morning and the afternoon.
     await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
@@ -223,6 +224,12 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(source.getByRole("link")).toHaveCount(0);
   await expect(details).toContainText("Kein Lawinenbulletin");
   await expect(table.getByRole("link", { name: /^Lawinenbulletin/ })).toHaveCount(0);
+  // Measured snow: Andermatt has SLF's manual station; SLF links its page of measured values.
+  await expect(table.getByRole("link", { name: /^Messstation Andermatt, 1.440 m, \d/ }).first()).toHaveAttribute(
+    "href",
+    "https://www.slf.ch/de/lawinenbulletin-und-schneesituation/messwerte/",
+  );
+  await expect(details.getByText(/^Gemessene Schneehöhe: SLF, Zeitpunkt bei jeder Messstation$/)).toHaveCount(1);
 });
 
 test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {
