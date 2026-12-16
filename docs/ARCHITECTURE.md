@@ -4,7 +4,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 
 ## Principles
 
-- **Durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.** Everything fits the free tiers (Vercel Hobby, Neon, Upstash, GitHub Actions); check the quotas before adding a source or a job.
+- **Durable and precomputed data → Postgres, short-lived answers of live calls and rate-limit counters → Redis, heavy computation → GitHub Actions, Vercel only serves.** Data computed ahead stays in Postgres even when it expires daily: it's written in bulk under a version that goes live in one transaction, and the page reads it through memory and the data cache. Everything fits the free tiers (Vercel Hobby, Neon, Upstash, GitHub Actions); check the quotas before adding a source or a job.
 - **The app narrows the choice, the user decides.** Ratings are hints that show their reasons; the app never says a tour is safe.
 - **Every displayed value has a source** (see "Sources").
 
