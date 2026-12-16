@@ -8,6 +8,7 @@ import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
+import { loadRecentReports, reportsMeta } from "@/server/reports/store";
 import type { searchDay as SearchDayFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -26,6 +27,7 @@ vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi
 vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
 vi.mock("@/server/avalanche/store", () => ({ avalancheMeta: vi.fn(), loadAvalancheDay: vi.fn() }));
 vi.mock("@/server/snow/store", () => ({ snowMeta: vi.fn(), loadMeasuredSnow: vi.fn() }));
+vi.mock("@/server/reports/store", () => ({ reportsMeta: vi.fn(), loadRecentReports: vi.fn() }));
 
 const ORIGIN = { id: "8503000", name: "Zürich HB" };
 
@@ -94,7 +96,36 @@ const SNOW = {
   nodeStations: { "10": "slf-imis:GAD2" },
 };
 
+/** Two reports of the tour: one from three days before today, one from three weeks before. */
+const REPORTS = {
+  reports: {
+    "5": {
+      id: 5,
+      url: "https://www.camptocamp.org/outings/5",
+      date: "2026-12-11",
+      rating: "good" as const,
+      snowFromM: 1400,
+      routeIds: [1],
+      activities: ["skitouring" as const],
+    },
+    "6": {
+      id: 6,
+      url: "https://www.camptocamp.org/outings/6",
+      date: "2026-11-23",
+      rating: "poor" as const,
+      snowFromM: null,
+      routeIds: [1],
+      activities: ["skitouring" as const],
+    },
+  },
+  tours: { "1": [5, 6] },
+};
+
 beforeEach(() => {
+  vi.mocked(reportsMeta).mockReset();
+  vi.mocked(reportsMeta).mockResolvedValue(null);
+  vi.mocked(loadRecentReports).mockReset();
+  vi.mocked(loadRecentReports).mockResolvedValue(REPORTS);
   vi.mocked(snowMeta).mockReset();
   vi.mocked(snowMeta).mockResolvedValue(null);
   vi.mocked(loadMeasuredSnow).mockReset();
@@ -248,6 +279,28 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), ORIGIN, "2026-12-14");
     expect(loadMeasuredSnow).not.toHaveBeenCalled();
     expect(day.withWeather).toBe(false);
+  });
+
+  it("adds the tour's reports of the 14 days before today, whichever day is searched", async () => {
+    vi.mocked(reportsMeta).mockResolvedValue({ version: 2, computedAt: "2026-12-14T05:00:00.000Z" });
+    const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), ORIGIN, "2026-12-14");
+    expect(loadRecentReports).toHaveBeenCalledWith({}, 2);
+    const reports = day.results.tours[0]?.reports;
+    expect(reports).toMatchObject({
+      source: { name: "Camptocamp", url: TOUR.url },
+      license: { name: "CC BY-NC-ND 3.0" },
+      asOf: "2026-12-14T05:00:00.000Z",
+      method: "stated",
+    });
+    expect(reports?.value).toEqual([
+      { id: 5, url: "https://www.camptocamp.org/outings/5", date: "2026-12-11", rating: "good", snowFromM: 1400 },
+    ]);
+  });
+
+  it("has no reports before the first reports run", async () => {
+    const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
+    expect(loadRecentReports).not.toHaveBeenCalled();
+    expect(day.results.tours[0]?.reports).toBeNull();
   });
 
   it("has no avalanche danger for a day without a bulletin", async () => {

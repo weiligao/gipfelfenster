@@ -20,6 +20,8 @@ import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
+import type { RecentReports } from "@/lib/reports/recent";
+import { loadRecentReports, reportsMeta } from "@/server/reports/store";
 
 /**
  * The search behind the home page, with three layers so a search usually reads nothing:
@@ -28,8 +30,8 @@ import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
  *    instance starts cold or a version changes. Billed per 8 KB read, so entries are compact;
  * 3. the database: read once per Camptocamp import and activity, once per nightly travel
  *    version, origin and date, once per weather version, date and window, once per avalanche
- *    version and day, and once per version of the measured snow (Neon's free plan allows 5 GB of
- *    transfer a month).
+ *    version and day, and once per version of the measured snow and of the reports (Neon's free
+ *    plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes.
  */
 
@@ -42,6 +44,7 @@ const cachedVersions = unstable_cache(
     weather: await weatherMeta(appDb()),
     avalanche: await avalancheMeta(appDb()),
     snow: await snowMeta(appDb()),
+    reports: await reportsMeta(appDb()),
   }),
   ["versions"],
   { revalidate: 300 },
@@ -128,6 +131,14 @@ function measuredSnow(version: number) {
   return snowInMemory.get(String(version), () => cachedSnow(version));
 }
 
+const cachedReports = unstable_cache(async (version: number) => loadRecentReports(appDb(), version));
+const reportsInMemory = createMemo<RecentReports | null>();
+
+function recentReports(version: number) {
+  reportsInMemory.retain((known) => Number(known) >= version - 1);
+  return reportsInMemory.get(String(version), () => cachedReports(version));
+}
+
 export interface DaySearch {
   results: TourResults;
   /** The day searched, YYYY-MM-DD. */
@@ -150,7 +161,8 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
   const bulletin = current.avalanche;
   const withBulletin = bulletin !== null && date >= bulletin.firstDate && date <= bulletin.lastDate;
   const snow = current.snow;
-  const [all, travel, weather, avalanche, measured] = await Promise.all([
+  const reports = current.reports;
+  const [all, travel, weather, avalanche, measured, reported] = await Promise.all([
     tours(search.activity, current.tours),
     covered ? travelDay(meta.version, origin.id, date) : null,
     withForecast
@@ -159,9 +171,19 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
     withBulletin ? avalancheDay(bulletin.version, date) : null,
     // The latest measurements, whichever day is searched; only shown with a forecast.
     withForecast && snow !== null ? measuredSnow(snow.version) : null,
+    // The reports of the days before today, whichever day is searched.
+    reports && recentReports(reports.version),
   ]);
   return {
-    results: filterTours(all, search, travel, weather, avalanche, measured),
+    results: filterTours(
+      all,
+      search,
+      travel,
+      weather,
+      avalanche,
+      measured,
+      reports && reported && { data: reported, asOf: reports.computedAt, today },
+    ),
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
     withTravel: travel !== null,

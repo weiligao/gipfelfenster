@@ -109,8 +109,9 @@ export default function PrivacyPage() {
           von Messstationen des SLF und von MeteoSchweiz. Gipfelfenster lädt diese Daten regelmässig auf eigenen
           Servern; dein Browser verbindet sich dafür nicht mit diesen Diensten, und sie erhalten nichts über dich. Erst
           wenn du einem Link folgst, etwa zu Camptocamp, zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder
-          zu einer Messstation, gelten deren Datenschutzbestimmungen. Von Camptocamp übernimmt Gipfelfenster nur Angaben
-          zu den Routen, keine Namen oder Konten von Autorinnen und Autoren und keine Tourenberichte.
+          zu einer Messstation, gelten deren Datenschutzbestimmungen. Von Camptocamp übernimmt Gipfelfenster Angaben zu
+          den Routen und aus den Tourenberichten der letzten Tage nur Datum, Bewertung der Verhältnisse und
+          Schneegrenze; keine Namen oder Konten von Autorinnen und Autoren, keine Texte und keine Bilder.
         </p>
       </section>
 

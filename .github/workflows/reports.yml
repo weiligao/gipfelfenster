@@ -1,0 +1,43 @@
+name: Recent reports
+
+# Fetches the Swiss ski and snowshoe outings of the last 14 days from Camptocamp, matches them
+# to the tours, and stores them in the production database under a new version (see
+# docs/ARCHITECTURE.md, "Recent reports"). In the morning for the reports of the evening
+# before, and in the evening for those of the day. Shares the Camptocamp import's concurrency
+# group, so the two never ask Camptocamp at the same time.
+on:
+  schedule:
+    - cron: "0 5,17 * * *" # 06:00 and 18:00 in Swiss winter time, an hour later in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-camptocamp
+  cancel-in-progress: false
+
+jobs:
+  reports:
+    name: Fetch recent reports (Production)
+    runs-on: ubuntu-latest
+    # One request per second: the lists, and each outing not seen before (about 80 on the first
+    # run, a few after that).
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run reports

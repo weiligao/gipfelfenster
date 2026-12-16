@@ -1,0 +1,45 @@
+{
+  "documents": [
+    {
+      "document_id": 1974820,
+      "version": 1,
+      "activities": ["skitouring"],
+      "date_start": "2026-12-16",
+      "date_end": "2026-12-16",
+      "condition_rating": "good"
+    },
+    {
+      "document_id": 1974768,
+      "version": 1,
+      "activities": ["skitouring"],
+      "date_start": "2026-12-16",
+      "date_end": "2026-12-16",
+      "condition_rating": "good"
+    },
+    {
+      "document_id": 1974716,
+      "version": 2,
+      "activities": ["skitouring"],
+      "date_start": "2026-12-15",
+      "date_end": "2026-12-15",
+      "condition_rating": "good"
+    },
+    {
+      "document_id": 1974641,
+      "version": 1,
+      "activities": ["skitouring"],
+      "date_start": "2026-12-15",
+      "date_end": "2026-12-15",
+      "condition_rating": "poor"
+    },
+    {
+      "document_id": 1974628,
+      "version": 3,
+      "activities": ["skitouring"],
+      "date_start": "2026-12-15",
+      "date_end": "2026-12-15",
+      "condition_rating": "average"
+    }
+  ],
+  "total": 71
+}

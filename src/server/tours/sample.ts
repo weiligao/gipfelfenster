@@ -12,7 +12,7 @@ import { nextDay } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { sql } from "drizzle-orm";
-import type { Db } from "@/server/db/query";
+import { queryRows, type Db } from "@/server/db/query";
 import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
@@ -32,6 +32,11 @@ import studyPlotStations from "@/lib/sources/slf/fixtures/study-plot-stations-20
 import studyPlotMeasurements from "@/lib/sources/slf/fixtures/study-plot-measurements-2026-12-16.json";
 import { nearestStation, stationKey, type MeasuredSnow } from "@/lib/snow/stations";
 import { saveMeasuredSnow } from "@/server/snow/store";
+import outing1864292 from "@/lib/sources/camptocamp/fixtures/outing-1864292.json";
+import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json";
+import { parseOuting } from "@/lib/sources/camptocamp/outing";
+import { daysBefore, type RecentReports } from "@/lib/reports/recent";
+import { saveRecentReports } from "@/server/reports/store";
 
 /**
  * A few tours from the test fixtures, for the query tests and the browser tests
@@ -187,11 +192,34 @@ function sampleSnow(nodes: readonly WeatherNode[], now: Date): MeasuredSnow {
   return data;
 }
 
+/**
+ * Two Camptocamp outings of the ski tour from Lauenen (route 1190193), moved to two and five
+ * days before `today` so they count as recent whenever the browser tests run. The other tours
+ * have none.
+ */
+async function sampleReports(db: Db, today: string): Promise<RecentReports> {
+  const reports = [
+    { raw: outing1864292, daysAgo: 2 },
+    { raw: outing1725686, daysAgo: 5 },
+  ].flatMap(({ raw, daysAgo }) => {
+    const report = parseOuting({ ...raw, date_end: daysBefore(today, daysAgo) });
+    return report ? [report] : [];
+  });
+  const rows = await queryRows<{ id: number }>(
+    db,
+    sql`SELECT id FROM legs WHERE external_id = '1190193' AND activity = 'skitouring'`,
+  );
+  return {
+    reports: Object.fromEntries(reports.map((report) => [report.id, report])),
+    tours: Object.fromEntries(rows.map((row) => [row.id, reports.map((report) => report.id)])),
+  };
+}
+
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD) and measured snow: the browser tests
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow and recent reports: the browser tests
  * search the real tomorrow.
  */
 export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
@@ -221,4 +249,5 @@ export async function seedSample(db: Db, now: Date, today: string): Promise<void
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
   await saveMeasuredSnow(db, sampleSnow(nodes, now), now);
+  await saveRecentReports(db, await sampleReports(db, today), now);
 }

@@ -1,0 +1,18 @@
+{
+  "document_id": 1725686,
+  "version": 1,
+  "activities": ["skitouring"],
+  "date_start": "2025-01-18",
+  "date_end": "2025-01-18",
+  "condition_rating": "average",
+  "elevation_up_snow": 1265,
+  "elevation_down_snow": null,
+  "associations": {
+    "routes": [
+      {
+        "document_id": 1190193,
+        "activities": ["skitouring", "snowshoeing"]
+      }
+    ]
+  }
+}

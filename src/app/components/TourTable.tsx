@@ -11,6 +11,7 @@ import { sbbLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
 import { ExternalLink } from "./ExternalLink";
+import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
@@ -255,7 +256,7 @@ function Row({
         <div
           className={`grid gap-y-3 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
-          {/* From xl up waypoints and travel sit side by side, below xl waypoints come first; the values are for narrow screens only. */}
+          {/* From xl up waypoints and travel sit side by side with the reports below the waypoints; below xl waypoints, travel and reports follow each other. The values are for narrow screens only. */}
           {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 min-[900px]:hidden">
             <div className="sm:hidden">
@@ -302,6 +303,11 @@ function Row({
               ) : (
                 <p className="text-rock-700">{text.noConnection}</p>
               )}
+            </Section>
+          )}
+          {tour.reports && (
+            <Section heading={text.sections.reports}>
+              <RecentReports reports={tour.reports} messages={messages} />
             </Section>
           )}
         </div>

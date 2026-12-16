@@ -1,3 +1,4 @@
+import type { Report } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
@@ -19,6 +20,11 @@ export interface TourSummary {
   travel: TourTravel | null;
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
+  /**
+   * Its reports of the last days, newest first, each linked; the source links the route, whose
+   * page lists all its reports. Null before the first reports run.
+   */
+  reports: Sourced<Report[]> | null;
 }
 
 export interface TourResults {
