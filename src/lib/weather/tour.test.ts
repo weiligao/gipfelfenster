@@ -102,21 +102,18 @@ describe("tourWeather", () => {
     ]),
   };
 
-  it("adds the danger at each point, rates it, and reports each region's bulletin with its text", () => {
+  it("adds the danger at each point, rates it, and names each region it lies in", () => {
     const result = tourWeather(TOUR, WEATHER, SKI, AVALANCHE);
     expect(result?.points.map((point) => [point.name, point.danger?.level, point.danger?.inZone])).toEqual([
       ["Dorf", 2, true],
       ["Gipfel", 3, true],
     ]);
     expect(result?.conditions).toMatchObject({ rating: "fair", reasons: [{ cause: "avalanche", value: 3 }] });
-    expect(result?.avalanche).toMatchObject({
-      source: { name: "SLF" },
-      asOf: "2026-12-14T16:00:00Z",
-      value: [
-        { id: "2223", name: "Nördliche Urseren", problems: [] },
-        { id: "2224", level: 3, problems: [{ type: "wind_slab", text: "Triebschnee ist störanfällig." }] },
-      ],
-    });
+    expect(result?.avalanche).toMatchObject({ source: { name: "SLF" }, asOf: "2026-12-14T16:00:00Z" });
+    expect(result?.avalanche?.value).toEqual([
+      { id: "2223", name: "Nördliche Urseren" },
+      { id: "2224", name: "Südliche Urseren" },
+    ]);
   });
 
   it("rates a south-facing tour outside the core zone one level lower", () => {

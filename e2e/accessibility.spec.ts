@@ -37,11 +37,10 @@ test("an expanded row with weather and conditions has no WCAG 2.2 AA violations"
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("an expanded row with the avalanche bulletin open has no WCAG 2.2 AA violations", async ({ page }) => {
+test("an expanded row with the avalanche danger has no WCAG 2.2 AA violations", async ({ page }) => {
   // The sample's tomorrow, the default date, has an avalanche bulletin.
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
-  await page.locator("[id^=tour-details-] summary").filter({ visible: true }).first().click();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

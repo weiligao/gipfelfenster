@@ -7,7 +7,6 @@ import type { Rated, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
-import { ASPECTS, GENERAL_PROBLEM_TYPES } from "@/lib/avalanche/bulletin";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import type { WeatherPointDay } from "@/lib/weather/day";
@@ -224,7 +223,7 @@ function levelText(level: number, subdivision: PointDanger["subdivision"], messa
 
 /**
  * A waypoint's avalanche danger: the level in the core zone ("3−"), or "< 3" outside it, with
- * the level's name read out and in the title.
+ * the level's name read out. The details are in SLF's bulletin, linked under each waypoint.
  */
 function DangerValue({ danger, messages }: { danger: PointDanger | null; messages: Messages }) {
   if (danger === null) {
@@ -234,88 +233,12 @@ function DangerValue({ danger, messages }: { danger: PointDanger | null; message
   const level = levelText(danger.level, danger.subdivision, messages);
   const label = fill(danger.inZone ? text.inZone : text.outside, { word: text.levels[danger.level], level });
   return (
-    <span title={label}>
+    <>
       <span aria-hidden="true" className="whitespace-nowrap">
         {danger.inZone ? level : `<\u00a0${danger.level}`}
       </span>
       <span className="sr-only">{label}</span>
-    </span>
-  );
-}
-
-const isGeneral = (type: string) => (GENERAL_PROBLEM_TYPES as readonly string[]).includes(type);
-
-function problemText(problem: RegionReport["problems"][number], messages: Messages) {
-  const text = messages.tour.avalanche;
-  const meters = (value: number) => formatMeters(value, messages.intlLocale);
-  let elevation = text.allElevations;
-  if (problem.lowerM !== null && problem.upperM !== null) {
-    elevation = fill(text.between, { lower: meters(problem.lowerM), upper: meters(problem.upperM) });
-  } else if (problem.lowerM !== null) {
-    elevation = fill(text.above, { meters: meters(problem.lowerM) });
-  } else if (problem.upperM !== null) {
-    elevation = fill(text.below, { meters: meters(problem.upperM) });
-  }
-  const aspects =
-    problem.aspects.length === 0 || problem.aspects.length === ASPECTS.length
-      ? text.allAspects
-      : problem.aspects.map((aspect) => text.aspects[aspect]).join(", ");
-  const extras = [
-    problem.level === null ? "" : fill(text.problemLevel, { level: problem.level }),
-    problem.period === "all_day" ? "" : text.periods[problem.period],
-  ].filter(Boolean);
-  const type = text.problemTypes[problem.type];
-  // SLF's forecast for the day after says only dry or wet avalanches, not where: no "all elevations".
-  const located = problem.lowerM !== null || problem.upperM !== null || problem.aspects.length > 0;
-  const line = located || !isGeneral(problem.type) ? fill(text.problem, { type, elevation, aspects }) : type;
-  return extras.length > 0 ? `${line} (${extras.join(", ")})` : line;
-}
-
-/**
- * Each warning region's bulletin: its level, its problems with where they lie, and SLF's own
- * description behind a disclosure, so the table stays in view. A native <details> opens by
- * keyboard and screen reader and without JavaScript, and stays open to be read.
- */
-function Bulletins({ regions, messages }: { regions: RegionReport[]; messages: Messages }) {
-  const text = messages.tour.avalanche;
-  return (
-    <div className="space-y-3">
-      {regions.map((region) => {
-        const descriptions = [...new Set(region.problems.flatMap((problem) => (problem.text ? [problem.text] : [])))];
-        return (
-          <section key={region.id} className="text-rock-700">
-            <h4 className="font-medium text-rock-800">
-              {fill(text.regionHeading, {
-                region: region.name,
-                word: text.levels[region.level],
-                level: levelText(region.level, region.subdivision, messages),
-              })}
-            </h4>
-            {region.problems.length > 0 && (
-              <ul className="mt-0.5 list-disc space-y-0.5 pl-5">
-                {region.problems.map((problem, index) => (
-                  <li key={`${problem.type}-${index}`}>{problemText(problem, messages)}</li>
-                ))}
-              </ul>
-            )}
-            {descriptions.length > 0 && (
-              <details className="mt-1">
-                <summary className="w-fit cursor-pointer text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
-                  {text.description}
-                </summary>
-                <div className="mt-1 max-w-prose space-y-2">
-                  {descriptions.map((description) => (
-                    <p key={description} className="whitespace-pre-line">
-                      {description}
-                    </p>
-                  ))}
-                </div>
-              </details>
-            )}
-          </section>
-        );
-      })}
-    </div>
+    </>
   );
 }
 
@@ -459,7 +382,6 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
           </tbody>
         ))}
       </table>
-      {avalanche && <Bulletins regions={avalanche.value} messages={messages} />}
       <div className="text-rock-500 sm:text-right">
         <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
         <p>

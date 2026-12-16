@@ -68,8 +68,7 @@ export default function LegalPage() {
           <li>
             <strong>Lawinenbulletin:</strong> WSL-Institut für Schnee- und Lawinenforschung{" "}
             <ExternalLink href="https://www.slf.ch">SLF</ExternalLink>, Lizenz{" "}
-            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>. Die Beschreibung
-            der Lawinengefahr ist der Text des SLF im Wortlaut.
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
           </li>
           <li>
             <strong>Gipfel, Pässe und Hütten für die Lokalprognose:</strong> Lokalprognose-Punkte von{" "}

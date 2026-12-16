@@ -4,7 +4,7 @@
  * conditions.
  */
 import type { ActivityProfile } from "../activities";
-import type { AvalancheDay, AvalancheProblem, DangerLevel, Subdivision } from "../avalanche/bulletin";
+import type { AvalancheDay } from "../avalanche/bulletin";
 import { dangerAt } from "../avalanche/danger";
 import { rateConditions, type ConditionsCause, type ConditionsPoint } from "../conditions/rating";
 import type { Rated } from "../ratings";
@@ -19,13 +19,10 @@ export interface WeatherDay {
   points: ReadonlyMap<number, PointDay>;
 }
 
-/** A warning region's bulletin as the tour's details show it: the problems with their text. */
+/** A warning region the tour's points lie in, for the link to its bulletin (SLF's PDF has the details). */
 export interface RegionReport {
   id: string;
   name: string;
-  level: DangerLevel;
-  subdivision: Subdivision | null;
-  problems: (Omit<AvalancheProblem, "text"> & { text: string | null })[];
 }
 
 export interface TourWeather {
@@ -57,16 +54,7 @@ function report(id: string, avalanche: AvalancheDay): RegionReport | null {
   if (!region) {
     return null;
   }
-  return {
-    id,
-    name: region.name,
-    level: region.level,
-    subdivision: region.subdivision,
-    problems: region.problems.map((problem) => ({
-      ...problem,
-      text: problem.text === null ? null : (avalanche.texts[problem.text] ?? null),
-    })),
-  };
+  return { id, name: region.name };
 }
 
 /** The tour's weather that day, or null when none of its points has a forecast. */
