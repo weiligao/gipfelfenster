@@ -146,7 +146,8 @@ export const en: Messages = {
       precipitation: "Precipitation in mm",
       gust: "Gusts in km/h",
       chill: "Wind chill in °C",
-      snowDepth: "Snow depth in cm",
+      snowDepth: "Forecast snow depth in cm",
+      measuredSnow: "Measured snow depth in cm",
       freshSnow: "Fresh snow in the last 48 hours in cm",
       avalanche: "Avalanche danger (level)",
     },
@@ -155,6 +156,8 @@ export const en: Messages = {
     pointKinds: { "access-point": "Start", summit: "Summit", pass: "Pass", hut: "Hut" },
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
+    measuredLink: "Station {name}, {elevation}, {time}",
+    measuredSource: "Measured snow depth: {sources}, time at each station",
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

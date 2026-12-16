@@ -1,0 +1,65 @@
+[
+  {
+    "code": "5SE0",
+    "label": "Sedrun",
+    "lon": 8.767489213,
+    "lat": 46.678952266,
+    "elevation": 1413.0,
+    "country_code": "CH",
+    "canton_code": "GR"
+  },
+  {
+    "code": "2GU0",
+    "label": "Gurtnellen",
+    "lon": 8.6264530331,
+    "lat": 46.7374747085,
+    "elevation": 950.0,
+    "country_code": "CH",
+    "canton_code": "UR"
+  },
+  {
+    "code": "1AD0",
+    "label": "Adelboden",
+    "lon": 7.5607085373,
+    "lat": 46.4920439546,
+    "elevation": 1325.0,
+    "country_code": "CH",
+    "canton_code": "BE"
+  },
+  {
+    "code": "2AN0",
+    "label": "Andermatt",
+    "lon": 8.5919025143,
+    "lat": 46.6332001375,
+    "elevation": 1440.0,
+    "country_code": "CH",
+    "canton_code": "UR"
+  },
+  {
+    "code": "2ME0",
+    "label": "Meien",
+    "lon": 8.5568311037,
+    "lat": 46.7245036029,
+    "elevation": 1320.0,
+    "country_code": "CH",
+    "canton_code": "UR"
+  },
+  {
+    "code": "1GS0",
+    "label": "Gsteig",
+    "lon": 7.2753911419,
+    "lat": 46.3793284648,
+    "elevation": 1190.0,
+    "country_code": "CH",
+    "canton_code": "BE"
+  },
+  {
+    "code": "2GA0",
+    "label": "Göscheneralp",
+    "lon": 8.5182235645,
+    "lat": 46.6518250787,
+    "elevation": 1550.0,
+    "country_code": "CH",
+    "canton_code": "UR"
+  }
+]

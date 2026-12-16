@@ -7,6 +7,7 @@ import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
 import type { ForecastPage } from "../weather/day";
 import type { AvalancheDay } from "../avalanche/bulletin";
+import type { MeasuredSnow } from "../snow/stations";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
@@ -63,8 +64,13 @@ function within(value: number | null, range: Range, hideUnknown: boolean): boole
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
 }
 
-function weatherOf(tour: Tour, weather: WeatherDay | null, avalanche: AvalancheDay | null): TourSummary["weather"] {
-  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche);
+function weatherOf(
+  tour: Tour,
+  weather: WeatherDay | null,
+  avalanche: AvalancheDay | null,
+  snow: MeasuredSnow | null,
+): TourSummary["weather"] {
+  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche, snow);
   return (
     value && {
       value,
@@ -154,7 +160,8 @@ function sorter(sort: TourSort, order: SortOrder) {
  * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
  * each tour gets its travel that day, tours without a way there and back drop out, and
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
- * day, and the minimum weather and conditions apply.
+ * day, and the minimum weather and conditions apply; `snow` adds the snow measured near each
+ * waypoint, which doesn't change a rating.
  */
 export function filterTours(
   tours: readonly Tour[],
@@ -162,6 +169,7 @@ export function filterTours(
   travel: TravelDay | null,
   weather: WeatherDay | null,
   avalanche: AvalancheDay | null = null,
+  snow: MeasuredSnow | null = null,
 ): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
@@ -176,7 +184,7 @@ export function filterTours(
       continue;
     }
     // Weather limits apply only on days with a forecast.
-    const forecast = weatherOf(tour, weather, avalanche);
+    const forecast = weatherOf(tour, weather, avalanche, snow);
     if (
       weather !== null &&
       (!atLeast(forecast?.value.weather.rating ?? null, search.minWeather, search.hideUnknown) ||

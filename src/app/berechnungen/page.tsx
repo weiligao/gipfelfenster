@@ -3,6 +3,7 @@ import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
+import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
 
@@ -80,8 +81,8 @@ export default function CalculationsPage() {
 
         <h3>Schneehöhe</h3>
         <p>
-          Bewertet wird die Schneehöhe am Morgen ({hour(weather.from)} Uhr) an jedem Start, Pass, Gipfel und jeder Hütte
-          der Tour. Es zählt die dünnste Stelle, ob am Start oder auf einem abgeblasenen Gipfel.
+          Bewertet wird die Schneehöhe laut Prognose am Morgen ({hour(weather.from)} Uhr) an jedem Start, Pass, Gipfel
+          und jeder Hütte der Tour. Es zählt die dünnste Stelle, ob am Start oder auf einem abgeblasenen Gipfel.
         </p>
         <ul>
           <li>
@@ -96,6 +97,21 @@ export default function CalculationsPage() {
         <p>
           Der Neuschnee der letzten 48 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
           Lawinengefahr grösser.
+        </p>
+
+        <h3>Gemessene Schneehöhe</h3>
+        <p>
+          Neben der Prognose zeigt die Tabelle die zuletzt gemessene Schneehöhe einer Messstation des SLF oder von
+          MeteoSchweiz, so wie die Station sie meldet. Jeder Wegpunkt bekommt die nächste Station, die höchstens{" "}
+          {MAX_KM} km entfernt liegt und höchstens {MAX_ELEVATION_M} m höher oder tiefer; dabei zählen {METERS_PER_KM}{" "}
+          Höhenmeter wie 1 km Distanz. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem
+          Wegpunkt steht, welche Station wann gemessen hat, mit einem Link zu ihren Messwerten.
+        </p>
+        <p>
+          Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
+          einmal am Morgen; MeteoSchweiz veröffentlicht diese Werte ein bis zwei Tage später. Die Messung gilt am Ort
+          der Station, auf einem flachen, geschützten Messfeld, und nicht für den Tag, den du suchst. Sie wird deshalb
+          nicht bewertet: Die Messung hilft dir, die Prognose zu prüfen.
         </p>
 
         {avalanche && (

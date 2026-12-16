@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PointDay } from "./day";
 import { ACTIVITY_PROFILES } from "../activities";
 import type { AvalancheDay } from "../avalanche/bulletin";
+import type { MeasuredSnow } from "../snow/stations";
 import { tourWeather } from "./tour";
 
 const SKI = ACTIVITY_PROFILES.skitouring;
@@ -63,6 +64,42 @@ describe("tourWeather", () => {
       conditions: { rating: "fair", reasons: [{ cause: "snow", value: 30, point: { name: "Dorf" } }] },
       avalanche: null,
     });
+  });
+
+  it("adds the snow measured near a waypoint, with its station as source, and rates by the forecast alone", () => {
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [2, day(30)],
+        [3, day(80)],
+      ]),
+    };
+    const snow: MeasuredSnow = {
+      stations: {
+        "slf-manual:2AN0": {
+          network: "slf-manual",
+          code: "2AN0",
+          name: "Andermatt",
+          elevationM: 1440,
+          depthCm: 5,
+          measuredAt: "2026-12-14T06:00:00.000Z",
+        },
+      },
+      nodeStations: { "2": "slf-manual:2AN0" },
+    };
+    const result = tourWeather(TOUR, weather, SKI, null, snow);
+    expect(result?.points.map((point) => point.measured)).toEqual([
+      {
+        value: snow.stations["slf-manual:2AN0"],
+        source: { name: "SLF", url: expect.stringContaining("slf.ch") },
+        license: { name: "CC BY 4.0", url: expect.any(String) },
+        asOf: "2026-12-14T06:00:00.000Z",
+        method: "stated",
+      },
+      null,
+    ]);
+    // 5 cm measured, but the forecast's 30 cm is what is rated.
+    expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
   });
 
   it("is null when none of the tour's points has a forecast", () => {

@@ -75,8 +75,8 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Without travel times** for the chosen day, the list shows without them and says why.
 - **Row details:** every row ends in a chevron that opens them.
   - **Travel:** the two journeys the travel time adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
-  - **Waypoints:** a table of the weather for the morning and the afternoon and the snow of the day at each waypoint (see "Ratings"), with when the forecast was made and, under each name, a link to MeteoSwiss's forecast.
-  - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) travel and waypoints sit side by side. On phones the details start with the values and ratings the row hides, and each waypoint's name has a row of its own above its morning and afternoon.
+  - **Waypoints:** a table of the weather for the morning and the afternoon and the snow of the day at each waypoint (see "Ratings"), next to the forecast snow depth the latest measured one (see "Measured snow"), with when the forecast was made and, under each name, links to MeteoSwiss's forecast, the region's avalanche bulletin and the measuring station.
+  - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left, and below xl waypoints come first. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
 - **JavaScript:** the controls use it (the filter toggles, the switch for missing values, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
 
 ## Background jobs
@@ -87,11 +87,13 @@ flowchart LR
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
   G -->|twice a day| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
+  G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   TT --> PG
   W --> PG
   A --> PG
+  S --> PG
   M --> PG
 ```
 
@@ -129,6 +131,18 @@ At 07:15 and 16:15 UTC, after SLF's morning update (08:00 Swiss time) and evenin
 
 The page matches each point to its region's problems (`src/lib/avalanche/danger.ts`): a point is in the core zone when a problem's elevations include it and its aspects include one of the tour's (none named counts as all). In the zone it shows that level; outside it shows "lower than" the level and is rated one level lower, never guessed. Matching takes a list of terrain pieces, so slopes along a route line can be added later without changing it.
 
+### Measured snow
+
+With the avalanche run, at 07:15 and 16:15 UTC, after the observers' morning reading (07:00 Swiss time), and on demand (a second job in `.github/workflows/avalanche.yml`, code in `pipelines/snow`, `src/server/snow/`, `src/lib/snow/`, `src/lib/sources/slf/measurements.ts` and `src/lib/sources/meteoswiss/stations.ts`):
+
+1. **Fetch:** four networks of stations that measure snow depth.
+   - **SLF:** the automatic IMIS stations (snow depth every 30 minutes; wind stations and drift gauges left out) and the manual stations (read each morning), from the measurement API's public endpoints: per network the stations and all their measurements of the last 24 hours, in one request each (`src/server/sources/slf/measurements.ts`).
+   - **MeteoSwiss:** the automatic SwissMetNet stations (`ogd-smn`, `htoauts0`, every 10 minutes) and the manual stations (`ogd-nime`, `hto000d0`, read at 06 UTC and published a day or two later), from the open data files: the station lists and inventories, then one data file per station that could stand for a waypoint (`src/server/sources/meteoswiss/stations.ts`).
+2. **Match** (`src/lib/snow/stations.ts`): each weather point gets the nearest station with a measurement at most 3 days old, within 15 km and 300 m of elevation, ranked by distance plus elevation difference (100 m counting as 1 km). A point without an elevation gets none.
+3. **Store:** one row in `snow_measurements` under a new version named in `meta.snow`: the used stations with their latest snow depth and when it was measured, and each weather point's station.
+
+The page shows the measurement as the station reports it, next to the forecast, whatever day is searched, and links the station: MeteoSwiss has a page per station, SLF a page of all its measured values. It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
+
 ## Travel times
 
 Computed every night (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the next 14 dates, from each origin to every stop where a tour starts or ends, and back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results. On a runner it takes about 6 minutes and under 1 GB of memory per origin.
@@ -163,7 +177,7 @@ One scan covers one origin and every trailhead, for every departure time, so the
 Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits, passes and huts over the activity's window. The thresholds are in `src/lib/activities.ts` and explained on the calculations page (`src/app/berechnungen/page.tsx`). The app doesn't estimate when you are where (see "No durations").
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
-- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. On days with an avalanche bulletin (today and tomorrow), also the highest danger over the points (see "Avalanche danger"): good up to level 2, fair at 3, poor from 4. Fresh snow over 48 hours is shown, not rated.
+- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. On days with an avalanche bulletin (today and tomorrow), also the highest danger over the points (see "Avalanche danger"): good up to level 2, fair at 3, poor from 4. Fresh snow over 48 hours and the measured snow depth (see "Measured snow") are shown, not rated.
 - **Filters:** weather and conditions (any, fair, good: at least this good), "good" by default; on days without a forecast they don't apply.
 - **Shown:** as icons in the row (see "The page"); the row's details give all reasons and the values per waypoint. Without a rating (no forecast for the day or the tour's points, no snow depth) the cell shows a gray icon whose hint says why.
 
@@ -202,6 +216,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
+- `snow_measurements`: version → JSON with the latest snow depth of each station a weather point uses, and each weather point's station. `meta.snow` names the version in use and when it was fetched.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from `source` and the as-of time from the record's fetch time.
 
@@ -225,6 +240,8 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
+| Measured snow depth, SLF | [SLF](https://www.slf.ch) measurement API, public endpoints (`https://measurement-api.slf.ch/public/api`): IMIS and manual stations, last 24 hours | Snow pipeline, twice a day, 4 requests | Free, no key; registration (`data@slf.ch`) recommended to hear of changes; SLF asks not to call it from user requests | CC BY 4.0, visible credit SLF with a link to `www.slf.ch` |
+| Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a waypoint | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
 ### Source links

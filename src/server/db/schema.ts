@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
+import type { MeasuredSnow } from "@/lib/snow/stations";
 import {
   boolean,
   customType,
@@ -259,6 +260,17 @@ export const avalancheDays = pgTable(
   },
   (t) => [primaryKey({ columns: [t.version, t.day] })],
 );
+
+/**
+ * Measured snow per run, under a version like `avalanche_days`: each used station's latest snow
+ * depth and each weather point's station (`MeasuredSnow` in src/lib/snow/stations.ts).
+ * `meta.snow` names the version in use.
+ */
+export const snowMeasurements = pgTable("snow_measurements", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<MeasuredSnow>().notNull(),
+  createdAt,
+});
 
 /** Small facts about the data, e.g. when the tours were last imported. */
 export const meta = pgTable("meta", {

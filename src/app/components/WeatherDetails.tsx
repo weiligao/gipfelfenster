@@ -6,11 +6,14 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
+import { stationPageUrl } from "@/lib/sources/meteoswiss/stations";
 import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
+import { slfMeasurementsPage } from "@/lib/sources/slf/measurements";
+import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import type { WeatherPointDay } from "@/lib/weather/day";
-import type { RegionReport, TourWeather } from "@/lib/weather/tour";
+import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
@@ -19,7 +22,8 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * rating with its reasons, and one table of the values at each waypoint (weather for the
  * morning and the afternoon, snow and avalanche danger for the day) with when the forecast and
  * the bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
- * village nearby and to its region's avalanche bulletin; below it each region's bulletin.
+ * village nearby, to its region's avalanche bulletin, and to the station whose snow depth is
+ * shown as measured.
  */
 
 /** The page that explains travel time and ratings. */
@@ -141,20 +145,27 @@ function ColumnHeading({
   );
 }
 
-/**
- * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast and
- * to its region's avalanche bulletin.
- */
 /** The links under a waypoint's name: one per line, each at least 24 px high (WCAG 2.5.8), as they sit right below each other. */
 const WAYPOINT_LINK =
   "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
 
+/** The station's page: MeteoSwiss has one per station, SLF a page of all its measured values. */
+function stationUrl(station: StationSnow, language: "de" | "en") {
+  return station.network === "meteoswiss-automatic" || station.network === "meteoswiss-manual"
+    ? stationPageUrl(station.network, station.code, language)
+    : slfMeasurementsPage(language);
+}
+
+/**
+ * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast, to
+ * its region's avalanche bulletin and to the station whose snow depth the table shows.
+ */
 function WaypointName({
   point,
   region,
   messages,
 }: {
-  point: WeatherPointDay;
+  point: TourPoint;
   region: RegionReport | null;
   messages: Messages;
 }) {
@@ -186,6 +197,21 @@ function WaypointName({
           <span className="block">
             <ExternalLink href={bulletinPdfUrl(region.id, language)} messages={messages} className={WAYPOINT_LINK}>
               {fill(text.avalanche.link, { region: region.name })}
+            </ExternalLink>
+          </span>
+        )}
+        {point.measured && (
+          <span className="block">
+            <ExternalLink
+              href={stationUrl(point.measured.value, language)}
+              messages={messages}
+              className={WAYPOINT_LINK}
+            >
+              {fill(text.measuredLink, {
+                name: point.measured.value.name,
+                elevation: formatMeters(point.measured.value.elevationM, messages.intlLocale),
+                time: formatAsOf(point.measured.asOf, messages.intlLocale),
+              })}
             </ExternalLink>
           </span>
         )}
@@ -260,6 +286,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
   ];
   const snowColumns: Column[] = [
     { key: "snowDepth", icon: "snowDepth", label: text.columns.snowDepth },
+    { key: "measuredSnow", icon: "measuredSnow", label: text.columns.measuredSnow },
     { key: "freshSnow", icon: "freshSnow", label: text.columns.freshSnow },
     { key: "avalanche", icon: "avalanche", label: text.columns.avalanche },
   ];
@@ -272,6 +299,8 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
   const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
   const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
   const key = (point: WeatherPointDay) => `${point.kind}-${point.name}-${point.elevationM}`;
+  const measured = (point: TourPoint) => number(point.measured?.value.depthCm ?? null, messages);
+  const measuredBy = [...new Set(points.flatMap((point) => (point.measured ? [point.measured.source.name] : [])))];
   return (
     <div className="space-y-3 sm:w-fit sm:max-w-full">
       {/* sm and up: one row per waypoint. */}
@@ -321,6 +350,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                 </Fragment>
               ))}
               <td className={`${wideCell} ${groupStart}`}>{number(point.day.snowDepthCm, messages)}</td>
+              <td className={wideCell}>{measured(point)}</td>
               <td className={wideCell}>{number(point.day.freshSnowCm, messages)}</td>
               <td className={wideCell}>
                 <DangerValue danger={point.danger} messages={messages} />
@@ -370,6 +400,9 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                         {number(point.day.snowDepthCm, messages)}
                       </td>
                       <td rowSpan={2} className={cell}>
+                        {measured(point)}
+                      </td>
+                      <td rowSpan={2} className={cell}>
                         {number(point.day.freshSnowCm, messages)}
                       </td>
                       <td rowSpan={2} className={cell}>
@@ -390,6 +423,13 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
             ? fill(text.avalanche.source, { time: formatAsOf(avalanche.asOf, messages.intlLocale) })
             : text.avalanche.noBulletin}
         </p>
+        {measuredBy.length > 0 && (
+          <p>
+            {fill(text.measuredSource, {
+              sources: new Intl.ListFormat(messages.intlLocale, { type: "conjunction" }).format(measuredBy),
+            })}
+          </p>
+        )}
       </div>
     </div>
   );
