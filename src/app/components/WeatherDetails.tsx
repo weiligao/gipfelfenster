@@ -207,10 +207,7 @@ function WaypointName({
               messages={messages}
               className={WAYPOINT_LINK}
             >
-              {fill(text.measuredLink, {
-                name: point.measured.value.name,
-                time: formatAsOf(point.measured.asOf, messages.intlLocale),
-              })}
+              {fill(text.measuredLink, { name: point.measured.value.name })}
             </ExternalLink>
           </span>
         )}

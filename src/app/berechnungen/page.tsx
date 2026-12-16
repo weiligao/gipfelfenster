@@ -106,7 +106,7 @@ export default function CalculationsPage() {
           MeteoSchweiz, so wie die Station sie meldet. Jeder Wegpunkt bekommt die nächste Station, die höchstens{" "}
           {MAX_KM} km entfernt liegt und höchstens {MAX_ELEVATION_M} m höher oder tiefer; dabei zählen {METERS_PER_KM}{" "}
           Höhenmeter wie 1 km Distanz. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem
-          Wegpunkt steht, welche Station wann gemessen hat, mit einem Link zu ihren Messwerten.
+          Wegpunkt steht, welche Station gemessen hat, mit einem Link zu ihren Messwerten; dort steht auch, wann.
         </p>
         <p>
           Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen

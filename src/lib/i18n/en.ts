@@ -107,7 +107,7 @@ export const en: Messages = {
     reports: {
       none: "No report in the last {days} days.",
       reportLabel: "Report of {date} on Camptocamp",
-      rating: "Conditions per report: {rating}",
+      rating: "Conditions: {rating}",
       noRating: "Conditions not rated",
       ratings: {
         excellent: "excellent",
@@ -117,8 +117,6 @@ export const en: Messages = {
         awful: "awful",
       },
       snowFrom: "Snow from {elevation}",
-      source: "Rated by the reports' authors.",
-      all: "All reports for the route on Camptocamp",
     },
     expand: "Show details for {title}",
     collapse: "Hide details for {title}",
@@ -173,7 +171,7 @@ export const en: Messages = {
     pointKinds: { "access-point": "Start", summit: "Summit", pass: "Pass", hut: "Hut" },
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
-    measuredLink: "Station {name}, {time}",
+    measuredLink: "Station {name}",
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */
