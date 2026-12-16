@@ -1,7 +1,7 @@
 /**
  * SLF's measurement API (public endpoints, CC BY 4.0): the automatic IMIS stations and the
  * manual stations (study plots), and their measurements of the last 24 hours. Only the snow
- * depth (`HS`, cm) is read. SLF has no page per station: the link goes to its page of measured values.
+ * depth (`HS`, cm) is read. Each station links its page on SLF's White Risk.
  */
 import { z } from "zod";
 import type { SnowNetwork, SnowStation } from "../../snow/stations";
@@ -13,6 +13,14 @@ export const SLF_NETWORKS = { "slf-imis": "imis", "slf-manual": "study-plot" } a
   Record<SnowNetwork, string>
 >;
 export type SlfNetwork = keyof typeof SLF_NETWORKS;
+
+/** White Risk's name for each network, in a station's address. */
+const WHITE_RISK_NETWORKS = { "slf-imis": "IMIS", "slf-manual": "BEOB" } as const satisfies Record<SlfNetwork, string>;
+
+/** The station's measured values on White Risk, e.g. `https://whiterisk.ch/de/conditions/measurements/station/IMIS/TUM2`. */
+export function slfStationUrl(network: SlfNetwork, code: string, language: "de" | "en"): string {
+  return `https://whiterisk.ch/${language}/conditions/measurements/station/${WHITE_RISK_NETWORKS[network]}/${code}`;
+}
 
 /** IMIS station types that measure snow depth (wind stations on ridges and drift gauges don't). */
 const SNOW_TYPES = new Set(["SNOW_FLAT", "SNOW_SLOPE"]);
@@ -35,13 +43,6 @@ const measurementsSchema = z.array(
     HS: z.number().nullable().optional(),
   }),
 );
-
-/** SLF's page of measured values. */
-export function slfMeasurementsPage(language: "de" | "en"): string {
-  return language === "de"
-    ? "https://www.slf.ch/de/lawinenbulletin-und-schneesituation/messwerte/"
-    : "https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/measured-values/";
-}
 
 /** The stations of a network that measure snow depth. */
 export function parseSlfStations(body: unknown, network: SlfNetwork): SnowStation[] {

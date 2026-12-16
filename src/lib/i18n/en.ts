@@ -67,6 +67,7 @@ export const en: Messages = {
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
     showUnknown: "Show tours with missing values",
+    withReports: "Only tours with a report from the last 14 days",
     weather: "Weather",
     conditions: "Conditions",
     minRatings: { any: "any", fair: "Fair", good: "Good" },
@@ -172,8 +173,7 @@ export const en: Messages = {
     pointKinds: { "access-point": "Start", summit: "Summit", pass: "Pass", hut: "Hut" },
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
-    measuredLink: "Station {name}, {elevation}, {time}",
-    measuredSource: "Measured snow depth: {sources}, time at each station",
+    measuredLink: "Station {name}, {time}",
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

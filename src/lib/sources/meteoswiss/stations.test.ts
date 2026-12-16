@@ -86,8 +86,11 @@ describe("URLs", () => {
     expect(stationDataUrl("meteoswiss-manual", "ANT")).toBe(
       "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/ant/ogd-nime_ant_d_recent.csv",
     );
-    expect(stationPageUrl("meteoswiss-manual", "ANT", "de")).toBe(
-      "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte-und-messnetze.html#param=messnetz-manuell&station=ANT",
+    expect(stationPageUrl("meteoswiss-manual", "HOY", "de")).toBe(
+      "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte.html#param=messwerte-gesamtschnee-1d&station=HOY&table=false",
+    );
+    expect(stationPageUrl("meteoswiss-automatic", "GUE", "en")).toBe(
+      "https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values.html#param=messwerte-schneehoehe-automatisch-10min&station=GUE&table=false",
     );
   });
 });

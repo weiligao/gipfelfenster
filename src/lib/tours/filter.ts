@@ -182,7 +182,7 @@ function sorter(sort: TourSort, order: SortOrder) {
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply; `snow` adds the snow measured near each
  * waypoint, which doesn't change a rating. `reports` adds each tour's recent reports, which
- * change neither a rating nor the order.
+ * change neither a rating nor the order; with `withReports` only tours that have one are listed.
  */
 export function filterTours(
   tours: readonly Tour[],
@@ -205,6 +205,11 @@ export function filterTours(
     ) {
       continue;
     }
+    const recent = reportsOf(tour, reports);
+    // Only once there are reports: before the first run no tour would pass.
+    if (search.withReports && recent !== null && recent.value.length === 0) {
+      continue;
+    }
     // Weather limits apply only on days with a forecast.
     const forecast = weatherOf(tour, weather, avalanche, snow);
     if (
@@ -215,14 +220,14 @@ export function filterTours(
       continue;
     }
     if (travel === null) {
-      matching.push({ ...summary(tour), travel: null, weather: forecast, reports: reportsOf(tour, reports) });
+      matching.push({ ...summary(tour), travel: null, weather: forecast, reports: recent });
       continue;
     }
     const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
     if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }
-    matching.push({ ...summary(tour), travel: day, weather: forecast, reports: reportsOf(tour, reports) });
+    matching.push({ ...summary(tour), travel: day, weather: forecast, reports: recent });
   }
 
   // Without travel times for the day, a list sorted by them is sorted by name.

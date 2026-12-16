@@ -12,6 +12,7 @@ describe("parseTourSearch", () => {
       routeTypes: [],
       ascentM: OPEN,
       hideUnknown: true,
+      withReports: false,
       travelHours: null,
       minWeather: "good",
       minConditions: "good",
@@ -31,6 +32,7 @@ describe("parseTourSearch", () => {
         ascentMax: "1200",
         type: ["traverse", "round-trip"],
         unknown: "show",
+        reports: "recent",
         travelMax: "4.5",
         weather: "any",
         conditions: "fair",
@@ -49,6 +51,7 @@ describe("parseTourSearch", () => {
       routeTypes: ["round-trip", "traverse"],
       ascentM: { min: 500, max: 1200 },
       hideUnknown: false,
+      withReports: true,
       travelHours: 4.5,
       minWeather: "any",
       minConditions: "fair",
@@ -83,6 +86,7 @@ describe("parseTourSearch", () => {
     ["ascentMax", "abc"],
     ["type", "loop"],
     ["unknown", "hide"],
+    ["reports", "all"],
     ["page", "0"],
     ["page", "1.5"],
     ["page", "1e300"],
@@ -117,6 +121,7 @@ describe("tourSearchQuery", () => {
       type: "traverse",
       ascentMin: "800",
       unknown: "show",
+      reports: "recent",
       date: "2027-01-16",
       travelMax: "5",
       sort: "name",
@@ -125,7 +130,7 @@ describe("tourSearchQuery", () => {
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
       "?date=2027-01-16&activity=skitouring&skiGrade=WS&skiGrade=ZS&type=traverse&ascentMin=800&unknown=show" +
-        "&travelMax=5&sort=name&order=desc&page=2",
+        "&reports=recent&travelMax=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));

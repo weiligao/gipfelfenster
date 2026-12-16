@@ -115,15 +115,6 @@ export default function CalculationsPage() {
           nicht bewertet: Die Messung hilft dir, die Prognose zu prüfen.
         </p>
 
-        <h3>Tourenberichte</h3>
-        <p>
-          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, die
-          neuesten {MAX_REPORTS}, auch wenn du einen späteren Tag suchst: das Datum, die Verhältnisse, wie die
-          Verfassenden sie bewerten, und wo der Schnee im Aufstieg begann, je mit einem Link zum Bericht. Gipfelfenster
-          übernimmt diese Angaben, wie sie im Bericht stehen, und bewertet nichts daraus: Die Berichte zählen weder für
-          die Bewertung noch für Filter oder Sortierung.
-        </p>
-
         {avalanche && (
           <>
             <h3>Lawinengefahr</h3>
@@ -165,6 +156,16 @@ export default function CalculationsPage() {
             </p>
           </>
         )}
+
+        <h3>Tourenberichte</h3>
+        <p>
+          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, die
+          neuesten {MAX_REPORTS}, auch wenn du einen späteren Tag suchst: das Datum, die Verhältnisse, wie die
+          Verfassenden sie bewerten, und wo der Schnee im Aufstieg begann, je mit einem Link zum Bericht. Gipfelfenster
+          übernimmt diese Angaben, wie sie im Bericht stehen, und bewertet nichts daraus: Die Berichte zählen weder für
+          die Bewertung noch für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren mit einem solchen
+          Bericht anzeigen lassen.
+        </p>
       </section>
     </ContentPage>
   );

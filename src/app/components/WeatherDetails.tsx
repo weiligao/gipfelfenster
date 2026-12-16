@@ -8,7 +8,7 @@ import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import { stationPageUrl } from "@/lib/sources/meteoswiss/stations";
 import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
-import { slfMeasurementsPage } from "@/lib/sources/slf/measurements";
+import { slfStationUrl } from "@/lib/sources/slf/measurements";
 import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
@@ -149,11 +149,11 @@ function ColumnHeading({
 const WAYPOINT_LINK =
   "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
 
-/** The station's page: MeteoSwiss has one per station, SLF a page of all its measured values. */
+/** The station's snow depth at its source: MeteoSwiss's measured values, or SLF's White Risk. */
 function stationUrl(station: StationSnow, language: "de" | "en") {
   return station.network === "meteoswiss-automatic" || station.network === "meteoswiss-manual"
     ? stationPageUrl(station.network, station.code, language)
-    : slfMeasurementsPage(language);
+    : slfStationUrl(station.network, station.code, language);
 }
 
 /**
@@ -209,7 +209,6 @@ function WaypointName({
             >
               {fill(text.measuredLink, {
                 name: point.measured.value.name,
-                elevation: formatMeters(point.measured.value.elevationM, messages.intlLocale),
                 time: formatAsOf(point.measured.asOf, messages.intlLocale),
               })}
             </ExternalLink>
@@ -285,8 +284,8 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
     { key: "chill", icon: "chill", label: text.columns.chill },
   ];
   const snowColumns: Column[] = [
-    { key: "snowDepth", icon: "snowDepth", label: text.columns.snowDepth },
     { key: "measuredSnow", icon: "measuredSnow", label: text.columns.measuredSnow },
+    { key: "snowDepth", icon: "snowDepth", label: text.columns.snowDepth },
     { key: "freshSnow", icon: "freshSnow", label: text.columns.freshSnow },
     { key: "avalanche", icon: "avalanche", label: text.columns.avalanche },
   ];
@@ -300,7 +299,6 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
   const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
   const key = (point: WeatherPointDay) => `${point.kind}-${point.name}-${point.elevationM}`;
   const measured = (point: TourPoint) => number(point.measured?.value.depthCm ?? null, messages);
-  const measuredBy = [...new Set(points.flatMap((point) => (point.measured ? [point.measured.source.name] : [])))];
   return (
     <div className="space-y-3 sm:w-fit sm:max-w-full">
       {/* sm and up: one row per waypoint. */}
@@ -349,8 +347,8 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                   <td className={wideCell}>{number(values.windChillC, messages)}</td>
                 </Fragment>
               ))}
-              <td className={`${wideCell} ${groupStart}`}>{number(point.day.snowDepthCm, messages)}</td>
-              <td className={wideCell}>{measured(point)}</td>
+              <td className={`${wideCell} ${groupStart}`}>{measured(point)}</td>
+              <td className={wideCell}>{number(point.day.snowDepthCm, messages)}</td>
               <td className={wideCell}>{number(point.day.freshSnowCm, messages)}</td>
               <td className={wideCell}>
                 <DangerValue danger={point.danger} messages={messages} />
@@ -397,10 +395,10 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                   {half === 0 && (
                     <>
                       <td rowSpan={2} className={`${cell} ${snowStart}`}>
-                        {number(point.day.snowDepthCm, messages)}
+                        {measured(point)}
                       </td>
                       <td rowSpan={2} className={cell}>
-                        {measured(point)}
+                        {number(point.day.snowDepthCm, messages)}
                       </td>
                       <td rowSpan={2} className={cell}>
                         {number(point.day.freshSnowCm, messages)}
@@ -423,13 +421,6 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
             ? fill(text.avalanche.source, { time: formatAsOf(avalanche.asOf, messages.intlLocale) })
             : text.avalanche.noBulletin}
         </p>
-        {measuredBy.length > 0 && (
-          <p>
-            {fill(text.measuredSource, {
-              sources: new Intl.ListFormat(messages.intlLocale, { type: "conjunction" }).format(measuredBy),
-            })}
-          </p>
-        )}
       </div>
     </div>
   );
