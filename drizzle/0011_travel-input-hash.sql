@@ -1,0 +1,1 @@
+ALTER TABLE "travel_rows" ADD COLUMN "input_hash" text;
