@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.0](https://github.com/weiligao/gipfelfenster/compare/v1.6.1...v1.7.0) (2026-12-16)
+
+
+### Features
+
+* put waypoints before travel and show ratings as values on phones ([#64](https://github.com/weiligao/gipfelfenster/issues/64)) ([4114967](https://github.com/weiligao/gipfelfenster/commit/4114967f5ff931fc9d54540a49832aca673f46a3))
+* show measured snow depth from SLF and MeteoSwiss stations next to the forecast ([#66](https://github.com/weiligao/gipfelfenster/issues/66)) ([c85afe1](https://github.com/weiligao/gipfelfenster/commit/c85afe14fc083c6085b977e79933fa7951b79c66))
+* show recent Camptocamp reports in the tour details ([#67](https://github.com/weiligao/gipfelfenster/issues/67)) ([2284414](https://github.com/weiligao/gipfelfenster/commit/22844140d72368e4802962f6568324e2c302d3aa))
+
 ## [1.6.1](https://github.com/weiligao/gipfelfenster/compare/v1.6.0...v1.6.1) (2026-12-16)
 
 
