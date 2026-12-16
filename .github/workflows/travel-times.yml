@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "30 2 * * *" # 02:30 UTC, after the feed's nightly update
   workflow_dispatch:
+    inputs:
+      full:
+        description: Compute every day, also those whose inputs haven't changed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,4 +61,9 @@ jobs:
       - name: Compute and store
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run travel-times -- --feed "$RUNNER_TEMP/feed"
+          # Empty on the nightly schedule.
+          FULL: ${{ inputs.full }}
+        run: |
+          args=(--feed "$RUNNER_TEMP/feed")
+          if [ "$FULL" = "true" ]; then args+=(--full); fi
+          npm run travel-times -- "${args[@]}"

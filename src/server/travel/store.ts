@@ -18,6 +18,25 @@ export interface TravelRowRecord {
   serviceDate: string;
   direction: "out" | "back";
   data: Uint8Array;
+  /** See `src/server/travel/inputs.ts`; without one, the row is never reused. */
+  inputHash?: string;
+}
+
+/** An origin's day whose rows in the live version also serve the new one. */
+export interface ReusedDay {
+  origin: string;
+  serviceDate: string;
+}
+
+/** The input hash per origin and date (`origin|YYYY-MM-DD`) of the rows valid in `version`. */
+export async function inputHashes(db: Db, version: number): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ origin: travelRows.origin, serviceDate: travelRows.serviceDate, inputHash: travelRows.inputHash })
+    .from(travelRows)
+    .where(
+      sql`${travelRows.direction} = 'out' AND ${travelRows.version} <= ${version} AND ${travelRows.lastVersion} >= ${version} AND ${travelRows.inputHash} IS NOT NULL`,
+    );
+  return new Map(rows.map((row) => [`${row.origin}|${row.serviceDate}`, row.inputHash ?? ""]));
 }
 
 /** Swiss stop numbers of every stop where a tour starts or ends. */
@@ -42,16 +61,30 @@ export async function travelMeta(db: Db): Promise<TravelMeta | null> {
  * removes the rows no longer valid for the new version or the previous one: readers see
  * either the old night or the new one, never a mix. The previous night stays until the next
  * run, because the page caches the live version number for 5 minutes (`src/server/search.ts`)
- * and keeps reading it.
+ * and keeps reading it. The `reused` days' rows of the live version join the new version too,
+ * without being written again.
  */
 export async function saveTravelRows(
   db: Db,
   rows: readonly TravelRowRecord[],
   covered: Pick<TravelMeta, "firstDate" | "lastDate">,
   now: Date,
+  reused: readonly ReusedDay[] = [],
 ): Promise<number> {
   return db.transaction(async (tx) => {
     const version = ((await travelMeta(tx))?.version ?? 0) + 1;
+    if (reused.length > 0) {
+      const days = sql.join(
+        reused.map((day) => sql`(${day.origin}, ${day.serviceDate}::date)`),
+        sql`, `,
+      );
+      await tx
+        .update(travelRows)
+        .set({ lastVersion: version })
+        .where(
+          sql`${travelRows.lastVersion} = ${version - 1} AND (${travelRows.origin}, ${travelRows.serviceDate}) IN (${days})`,
+        );
+    }
     for (const row of rows) {
       await tx.insert(travelRows).values({ ...row, version, lastVersion: version });
     }

@@ -43,10 +43,10 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Value:** each user enters their station; travel times are computed from it.
 - **Sources:** GTFS (more origins, then hubs); OJP for home ↔ hub; SIRI-SX disruptions on opentransportdata.swiss.
-- **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 200 origins, computed in a few minutes):
+- **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 200 to 400 origins, computed in a few minutes):
   1. **Each station once:** users share stations, so origins grow much more slowly than users.
   2. **Parallel jobs:** a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
-  3. **Hubs,** past roughly 200 origins: about 50 hubs precomputed, the trip to the 2–3 nearest checked live with OJP. Storage and nightly compute then stay fixed.
+  3. **Hubs,** past roughly 200 to 400 origins: about 50 hubs precomputed, the trip to the 2–3 nearest checked live with OJP. Storage and nightly compute then stay fixed.
 - **Ruled out:** computing a station on demand. Loading the timetable alone takes about 15 seconds, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
 - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); the OJP answers cached and stricter rate limits, both in Redis (the first use of it); license check.
 

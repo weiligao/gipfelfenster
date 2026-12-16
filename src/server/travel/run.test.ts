@@ -169,7 +169,13 @@ describe("runTravelTimes", () => {
 
   it("stores the journeys to and from every trailhead, per date and direction", async () => {
     const result = await runTravelTimes(options("2027-01-16T02:30:00Z"));
-    expect(result).toEqual({ version: 1, trailheads: 2, reached: [{ origin: "8503000", out: 2, back: 2 }] });
+    expect(result).toEqual({
+      version: 1,
+      trailheads: 2,
+      reached: [{ origin: "8503000", out: 2, back: 2 }],
+      computed: 2,
+      reused: 0,
+    });
 
     const rows = await db
       .select()
@@ -209,20 +215,82 @@ describe("runTravelTimes", () => {
     expect(await loadTravelDay(db, 999, "8503000", "2027-01-16")).toBeNull();
   });
 
-  it("switches to the next night's version, keeping the previous night until the next run", async () => {
-    const versions = async () =>
-      (await db.selectDistinct({ version: schema.travelRows.version }).from(schema.travelRows))
-        .map((row) => row.version)
-        .sort();
+  /** Every row as "date direction first-last". */
+  const stored = async () =>
+    (
+      await db
+        .select()
+        .from(schema.travelRows)
+        .orderBy(asc(schema.travelRows.serviceDate), asc(schema.travelRows.version), asc(schema.travelRows.direction))
+    ).map((r) => `${r.serviceDate} ${r.direction} ${r.version}-${r.lastVersion}`);
+
+  /** The out journeys to Andermatt on a date, in a version. */
+  const toAndermatt = async (version: number, date: string) => {
+    const day = await loadTravelDay(db, version, "8503000", date);
+    return decodeTravelRow(Buffer.from(day?.out ?? "", "base64")).get("8501003");
+  };
+
+  /** FEED with the train out arriving at Andermatt five minutes later. */
+  const later = () =>
+    feedDir({
+      ...FEED,
+      "stop_times.txt": FEED["stop_times.txt"].map((line) =>
+        line === stopTime(1) ? q("out", "08:05:00", "08:05:00", "ch:1:sloid:1003", "2", "0", "0") : line,
+      ),
+    });
+
+  it("reuses the days whose inputs haven't changed, without storing them again", async () => {
     const second = await runTravelTimes(options("2027-01-17T02:30:00Z"));
-    expect(second.version).toBe(2);
+    expect(second).toMatchObject({
+      version: 2,
+      computed: 0,
+      reused: 2,
+      reached: [{ origin: "8503000", out: null, back: null }],
+    });
     expect((await travelMeta(db))?.version).toBe(2);
-    // The page may still ask for version 1 for a few minutes after the switch.
-    expect(await versions()).toEqual([1, 2]);
-    expect(await loadTravelDay(db, 1, "8503000", "2027-01-16")).not.toBeNull();
-    const third = await runTravelTimes(options("2027-01-17T03:30:00Z"));
-    expect(third.version).toBe(3);
-    expect(await versions()).toEqual([2, 3]);
+    // The version-1 rows now serve version 2 as well.
+    expect(await stored()).toEqual([
+      "2027-01-16 back 1-2",
+      "2027-01-16 out 1-2",
+      "2027-01-17 back 1-2",
+      "2027-01-17 out 1-2",
+    ]);
+    expect(await loadTravelDay(db, 2, "8503000", "2027-01-16")).toEqual(
+      await loadTravelDay(db, 1, "8503000", "2027-01-16"),
+    );
+  });
+
+  it("computes the days whose inputs changed, keeping the previous night until the next run", async () => {
+    const third = await runTravelTimes({ ...options("2027-01-17T03:30:00Z"), feedDir: later() });
+    expect(third).toMatchObject({ version: 3, computed: 2, reused: 0 });
+    expect(await toAndermatt(3, "2027-01-16")).toEqual([{ departure: 360, arrival: 485 }]);
+    // Pages still on version 2 read the old journeys for a few minutes.
+    expect(await toAndermatt(2, "2027-01-16")).toEqual([{ departure: 360, arrival: 480 }]);
+
+    // A day later: the 17th is unchanged and reused, the 18th is new; the rows only version 2
+    // read are gone.
+    const fourth = await runTravelTimes({
+      ...options("2027-01-18T02:30:00Z"),
+      feedDir: later(),
+      firstDate: "2027-01-17",
+    });
+    expect(fourth).toMatchObject({ version: 4, computed: 1, reused: 1 });
+    expect(await stored()).toEqual([
+      "2027-01-16 back 3-3",
+      "2027-01-16 out 3-3",
+      "2027-01-17 back 3-4",
+      "2027-01-17 out 3-4",
+      "2027-01-18 back 4-4",
+      "2027-01-18 out 4-4",
+    ]);
+  });
+
+  it("computes every day when asked to, and the days stored without a hash", async () => {
+    const run = (full: boolean) =>
+      runTravelTimes({ ...options("2027-01-18T03:30:00Z"), feedDir: later(), firstDate: "2027-01-17", full });
+    expect(await run(true)).toMatchObject({ version: 5, computed: 2, reused: 0 });
+    await db.update(schema.travelRows).set({ inputHash: null });
+    expect(await run(false)).toMatchObject({ version: 6, computed: 2, reused: 0 });
   });
 
   it("fails without saving when the feed doesn't cover the dates", async () => {
@@ -235,7 +303,7 @@ describe("runTravelTimes", () => {
     await expect(runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: feedDir(noTrains) })).rejects.toThrow(
       "From Zürich HB, no trailhead is reachable on 2027-01-16",
     );
-    expect((await travelMeta(db))?.version).toBe(3);
+    expect((await travelMeta(db))?.version).toBe(6);
   });
 
   it("fails when an origin isn't in the feed", async () => {

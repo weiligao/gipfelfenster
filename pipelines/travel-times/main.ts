@@ -1,7 +1,9 @@
 /**
  * Travel times, run by .github/workflows/travel-times.yml (nightly and on demand):
  *
- *   npm run travel-times -- --feed <folder of the unzipped GTFS feed> [--days 14]
+ *   npm run travel-times -- --feed <folder of the unzipped GTFS feed> [--days 14] [--full]
+ *
+ * Days whose inputs haven't changed since the live version are reused; --full computes them all.
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes a summary to the job summary
  * when GITHUB_STEP_SUMMARY is set.
@@ -12,10 +14,16 @@ import { ORIGINS } from "@/lib/travel/origins";
 import { connectionPerStep } from "@/server/db/client";
 import { runTravelTimes } from "@/server/travel/run";
 
-const { values } = parseArgs({ options: { feed: { type: "string" }, days: { type: "string", default: "14" } } });
+const { values } = parseArgs({
+  options: {
+    feed: { type: "string" },
+    days: { type: "string", default: "14" },
+    full: { type: "boolean", default: false },
+  },
+});
 const url = process.env.DATABASE_URL;
 if (!values.feed || !url) {
-  throw new Error("Usage: DATABASE_URL=… npm run travel-times -- --feed <folder> [--days 14]");
+  throw new Error("Usage: DATABASE_URL=… npm run travel-times -- --feed <folder> [--days 14] [--full]");
 }
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
@@ -32,15 +40,19 @@ async function main(url: string, feedDir: string) {
     origins: ORIGINS,
     firstDate: today,
     days: Number(values.days),
+    full: values.full,
     log,
   });
   const summary = [
     `## Travel times (version ${result.version})`,
     "",
     `${result.trailheads} trailhead stops, from ${today} for ${values.days} days.`,
+    `${result.computed} origin days computed, ${result.reused} reused (inputs unchanged).`,
     "",
-    ...result.reached.map(
-      (r) => `- From ${r.origin}: ${r.out} stops reachable on the way there, ${r.back} on the way back (first day).`,
+    ...result.reached.map((r) =>
+      r.out === null
+        ? `- From ${r.origin}: first day reused.`
+        : `- From ${r.origin}: ${r.out} stops reachable on the way there, ${r.back} on the way back (first day).`,
     ),
     "",
   ].join("\n");

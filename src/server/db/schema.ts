@@ -226,6 +226,8 @@ export const travelRows = pgTable(
     version: integer("version").notNull(),
     /** The last version the row belongs to. */
     lastVersion: integer("last_version").notNull(),
+    /** Hash of everything the row was computed from (`src/server/travel/inputs.ts`); null for rows written without one. */
+    inputHash: text("input_hash"),
     data: bytea("data").notNull(),
     createdAt,
   },
