@@ -42,13 +42,17 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 ### Your own home station
 
 - **Value:** each user enters their station; travel times are computed from it.
-- **Sources:** GTFS (more origins, then hubs); OJP for home ↔ hub; SIRI-SX disruptions on opentransportdata.swiss.
-- **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 200 to 400 origins, computed in a few minutes):
+- **Sources:** GTFS (more origins, then hubs with the legs between them and the stations nearby); SIRI-SX disruptions on opentransportdata.swiss.
+- **Measured** (December 2026, Zürich HB as the only origin):
+  - **Compute:** the nightly job takes about 2 minutes; setup and loading the feed take about 1.5 of them, the 14 days 34 seconds. Each further origin adds about 15 seconds.
+  - **Storage:** about 1.5 MB per origin and version (940 KB of rows plus Postgres overhead). The whole database is 55 MB; Neon counts 82 MB of storage with its branches, and 3 MB of history.
+  - **Reuse:** a second run on an unchanged timetable computed none of the 14 days and stored nothing new.
+- **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 200 to 400 origins):
   1. **Each station once:** users share stations, so origins grow much more slowly than users.
-  2. **Parallel jobs:** a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
-  3. **Hubs,** past roughly 200 to 400 origins: about 50 hubs precomputed, the trip to the 2–3 nearest checked live with OJP. Storage and nightly compute then stay fixed.
-- **Ruled out:** computing a station on demand. Loading the timetable alone takes about 15 seconds, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
-- **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); the OJP answers cached and stricter rate limits, both in Redis (the first use of it); license check.
+  2. **Parallel jobs,** only if one job gets too long: 400 origins take under two hours in one job (GitHub's limit is 6), less on nights that reuse most days. Then a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
+  3. **Hubs,** past roughly 200 to 400 origins: about 50 hubs precomputed. Their scans also store the journeys between each rail station (about 1,800) and its 2–3 nearest hubs, roughly 15% more rows, so a home station's trip is joined from stored pieces without a live call. Storage and nightly compute then stay fixed.
+- **Ruled out:** computing a station on demand. Loading the timetable alone takes about 35 seconds on a GitHub runner, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
+- **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); license check for SIRI-SX.
 
 ### Hiking, with merged sources
 
@@ -82,7 +86,6 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Live connections | opentransportdata.swiss OJP 2.0 | API key, rate-limited | Credit | Home station |
 | Elevation, slope, aspect | swisstopo swissALTI3D | Free open government data | Credit swisstopo | Slopes |
 | Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | Slopes, map |
 | Measured new snow | SLF manual stations (measurement API), MeteoSwiss manual stations (`hns000d0`) | Free, no key | CC BY 4.0, credit SLF / MeteoSwiss | More snow data |
