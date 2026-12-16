@@ -57,42 +57,43 @@ export function ratingSummary(rated: Rated<Cause>, messages: Messages) {
 }
 
 /**
- * One rating in the details: icon, label, word and reasons (on the same line when there is
- * one, as a list below when there are more), or why the rating is missing.
+ * One rating as a value in the details, below its label: icon and word, then its reasons (one
+ * line, or a list when there are more), or why the rating is missing.
  */
-export function RatingLine({
-  label,
+export function RatingValue({
   rated,
   missing,
   messages,
 }: {
-  label: string;
   rated: Rated<Cause> | null;
   /** Why there is no rating; shown when `rated` is null. */
   missing: string;
   messages: Messages;
 }) {
-  const reasons = rated?.reasons ?? [];
-  let rest = missing;
-  if (rated) {
-    rest = reasons.length === 1 ? ratingSummary(rated, messages) : messages.tour.ratings[rated.rating];
-  }
-  return (
-    <div>
-      <p className="flex items-center gap-2">
-        {rated ? <RatingIcon rating={rated.rating} /> : <MissingIcon label={messages.tour.missing} />}
-        <span>
-          <span className="font-semibold">{label}</span> {rest}
-        </span>
+  if (!rated) {
+    return (
+      <p className="flex items-center gap-1.5">
+        <MissingIcon label={messages.tour.missing} />
+        <span>{missing}</span>
       </p>
-      {reasons.length > 1 && (
-        <ul className="mt-0.5 list-disc space-y-0.5 pl-11">
-          {reasons.map((reason) => (
+    );
+  }
+  const [main, ...more] = rated.reasons;
+  return (
+    <>
+      <p className="flex items-center gap-1.5">
+        <RatingIcon rating={rated.rating} />
+        <span>{messages.tour.ratings[rated.rating]}</span>
+      </p>
+      {main && more.length === 0 && <p className="mt-0.5">{reasonText(main, messages)}</p>}
+      {more.length > 0 && (
+        <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+          {rated.reasons.map((reason) => (
             <li key={`${reason.cause}-${reason.point.name}-${reason.half}`}>{reasonText(reason, messages)}</li>
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }
 

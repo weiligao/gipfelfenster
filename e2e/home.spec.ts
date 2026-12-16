@@ -168,14 +168,27 @@ test("rates weather and conditions, and shows only good days by default", async 
   }
   await traverse.getByRole("button", { name: /Details zu/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  // Travel and waypoints on every width; the ratings only on phones, where the row has no rating cells.
-  for (const heading of ["Reise", "Wegpunkte"]) {
-    await expect(details.getByRole("heading", { name: heading })).toBeVisible();
+  // Waypoints and travel on every width: side by side on desktop, waypoints first on phones.
+  const waypointsBox = await details.getByRole("heading", { name: "Wegpunkte" }).boundingBox();
+  const travelBox = await details.getByRole("heading", { name: "Reise" }).boundingBox();
+  expect(waypointsBox && travelBox).toBeTruthy();
+  if (waypointsBox && travelBox) {
+    if (isMobile) {
+      expect(waypointsBox.y).toBeLessThan(travelBox.y);
+    } else {
+      expect(waypointsBox.x).toBeLessThan(travelBox.x);
+      expect(waypointsBox.y).toBe(travelBox.y);
+    }
   }
-  await expect(details.getByRole("heading", { name: "Bewertung" })).toBeVisible({ visible: isMobile });
   await expect(details.locator("summary")).toHaveCount(0);
+  // The ratings only on phones, where the row has no rating cells: values like the route type, above the waypoints.
+  const weatherValue = details.locator("dt", { hasText: /^Wetter$/ }).locator("+ dd");
+  await expect(weatherValue).toBeVisible({ visible: isMobile });
   if (isMobile) {
-    await expect(details).toContainText(/Wetter Schlecht: Böen 78 km\/h/);
+    await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
+    await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
+    const ratingBox = await weatherValue.boundingBox();
+    expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
   }
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
   const table = details.getByRole("table").filter({ visible: true });
