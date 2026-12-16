@@ -36,7 +36,7 @@ Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`
 - **Sources and tours:** in `src/lib/` and `src/server/`, `sources/<source>/` holds what knows one source's format (Camptocamp, GTFS stops), `tours/` what doesn't depend on a source; `tours/` never imports `sources/` (also enforced). A new source gets its own folder, `pipelines/import-<source>/` and `import-<source>.yml` workflow.
 - **`pipelines/`**: heavy jobs that run only in GitHub Actions (Camptocamp import, nightly travel times with a connection scan over the GTFS feed). They write data; they never change the database schema.
 
-Rule of thumb: durable data → Postgres, expiring data → Redis, heavy computation → GitHub Actions, Vercel only serves.
+Rule of thumb: durable and precomputed data → Postgres (even when it expires daily, like weather or travel times), short-lived answers of live calls and rate-limit counters → Redis, heavy computation → GitHub Actions, Vercel only serves.
 
 ## Deployment, and what it rules out
 

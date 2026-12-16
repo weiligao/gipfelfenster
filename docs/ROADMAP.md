@@ -52,7 +52,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
   2. **Parallel jobs:** a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
   3. **Hubs,** past roughly 50–70 origins: about 50 hubs precomputed, the trip to the 2–3 nearest checked live with OJP. Storage and nightly compute then stay fixed.
 - **Ruled out:** computing a station on demand. A scan takes about 25 seconds per day, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
-- **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); stricter rate limits; license check.
+- **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); the OJP answers cached and stricter rate limits, both in Redis (the first use of it); license check.
 
 ### Hiking, with merged sources
 
