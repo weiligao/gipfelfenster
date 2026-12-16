@@ -211,7 +211,9 @@ export const itineraryLegs = pgTable(
 /**
  * Travel times from an origin to every stop where a tour starts or ends (`out`) and back
  * (`back`), for one date: the journeys per stop in the binary form of `src/lib/travel/rows.ts`.
- * Written every night under a new version; `meta.travel` names the version in use.
+ * Written every night under a new version; `meta.travel` names the version in use. A row is
+ * valid from `version` through `last_version`, so a day that didn't change can serve several
+ * versions without being stored again.
  */
 export const travelRows = pgTable(
   "travel_rows",
@@ -220,7 +222,10 @@ export const travelRows = pgTable(
     origin: text("origin").notNull(),
     serviceDate: date("service_date").notNull(),
     direction: text("direction", { enum: ["out", "back"] }).notNull(),
+    /** The first version the row belongs to. */
     version: integer("version").notNull(),
+    /** The last version the row belongs to. */
+    lastVersion: integer("last_version").notNull(),
     data: bytea("data").notNull(),
     createdAt,
   },
