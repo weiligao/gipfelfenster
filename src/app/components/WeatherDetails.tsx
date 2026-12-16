@@ -231,7 +231,8 @@ function SkyCell({
   const label = messages.tour.sky[pointSky];
   return (
     <td className={`${wide ? wideCell : cell} ${className}`} title={label}>
-      <span className="inline-flex justify-center">
+      {/* A block flex box: an inline one sits on the text baseline, a little above the numbers' middle. */}
+      <span className="flex items-center justify-center">
         <SkyIcon sky={pointSky} />
       </span>
       <span className="sr-only">{label}</span>
