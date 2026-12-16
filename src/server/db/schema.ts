@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
+import type { RecentReports } from "@/lib/reports/recent";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import {
   boolean,
@@ -269,6 +270,17 @@ export const avalancheDays = pgTable(
 export const snowMeasurements = pgTable("snow_measurements", {
   version: integer("version").primaryKey(),
   data: jsonb("data").$type<MeasuredSnow>().notNull(),
+  createdAt,
+});
+
+/**
+ * Recent reports per run, under a version like `snow_measurements`: the Camptocamp outings of the
+ * last days and each tour's (`RecentReports` in src/lib/reports/recent.ts). Only stated values,
+ * never the author, the text or the pictures. `meta.reports` names the version in use.
+ */
+export const recentReports = pgTable("recent_reports", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<RecentReports>().notNull(),
   createdAt,
 });
 

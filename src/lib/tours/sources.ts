@@ -36,3 +36,9 @@ export const MEASURED_SNOW_SOURCES = {
     license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
   },
 } as const;
+
+/** The source of recent reports: Camptocamp outings, under another license than its routes. */
+export const REPORT_SOURCE = {
+  name: "Camptocamp",
+  license: { name: "CC BY-NC-ND 3.0", url: "https://creativecommons.org/licenses/by-nc-nd/3.0/" },
+} as const;

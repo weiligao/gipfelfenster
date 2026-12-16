@@ -3,6 +3,7 @@ import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
+import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
@@ -112,6 +113,15 @@ export default function CalculationsPage() {
           einmal am Morgen; MeteoSchweiz veröffentlicht diese Werte ein bis zwei Tage später. Die Messung gilt am Ort
           der Station, auf einem flachen, geschützten Messfeld, und nicht für den Tag, den du suchst. Sie wird deshalb
           nicht bewertet: Die Messung hilft dir, die Prognose zu prüfen.
+        </p>
+
+        <h3>Tourenberichte</h3>
+        <p>
+          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, die
+          neuesten {MAX_REPORTS}, auch wenn du einen späteren Tag suchst: das Datum, die Verhältnisse, wie die
+          Verfassenden sie bewerten, und wo der Schnee im Aufstieg begann, je mit einem Link zum Bericht. Gipfelfenster
+          übernimmt diese Angaben, wie sie im Bericht stehen, und bewertet nichts daraus: Die Berichte zählen weder für
+          die Bewertung noch für Filter oder Sortierung.
         </p>
 
         {avalanche && (

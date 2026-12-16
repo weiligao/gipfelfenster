@@ -1,9 +1,11 @@
 import "server-only";
 import { z } from "zod";
+import { parseOutingList } from "@/lib/sources/camptocamp/outing";
 import type { TourActivity } from "@/lib/tours/tour";
 
 /**
- * Camptocamp API v6 client for the Camptocamp import (GitHub Actions only, never the app).
+ * Camptocamp API v6 client for the Camptocamp import and the reports run (GitHub Actions only,
+ * never the app).
  * Requests go one at a time with a pause between them, to stay a polite guest on a
  * volunteer-run service.
  */
@@ -19,7 +21,7 @@ const BACKOFF_MS = [30_000, 120_000];
 /** Longest wait a Retry-After can ask for; the job has a time limit of five hours. */
 const MAX_RETRY_AFTER_MS = 10 * 60_000;
 /** Says who is asking, so Camptocamp's admins can find the project instead of blocking it. */
-const USER_AGENT = "Gipfelfenster Camptocamp import (+https://github.com/weiligao/gipfelfenster)";
+const USER_AGENT = "Gipfelfenster (+https://github.com/weiligao/gipfelfenster)";
 
 const listSchema = z.object({
   total: z.number(),
@@ -31,6 +33,10 @@ export interface CamptocampClient {
   listRoutes(activity: TourActivity): Promise<Map<number, number>>;
   /** The full route record in German (`cook=de`), or null when it no longer exists. */
   getRoute(id: number): Promise<unknown>;
+  /** IDs of the Swiss outings for the activity from `from` to `to` (YYYY-MM-DD, both included). */
+  listOutings(activity: TourActivity, from: string, to: string): Promise<number[]>;
+  /** The outing record with its routes, or null when it no longer exists. */
+  getOuting(id: number): Promise<unknown>;
 }
 
 interface ClientOptions {
@@ -105,6 +111,21 @@ export function createCamptocampClient({
     },
     getRoute(id) {
       return get(`/routes/${id}?cook=de`);
+    },
+    async listOutings(activity, from, to) {
+      const ids: number[] = [];
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const page = parseOutingList(
+          await get(`/outings?a=${SWITZERLAND}&act=${activity}&date=${from},${to}&limit=${PAGE_SIZE}&offset=${offset}`),
+        );
+        ids.push(...page.ids);
+        if (page.ids.length === 0 || offset + PAGE_SIZE >= page.total) {
+          return ids;
+        }
+      }
+    },
+    getOuting(id) {
+      return get(`/outings/${id}`);
     },
   };
 }

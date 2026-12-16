@@ -1,0 +1,18 @@
+{
+  "document_id": 1864292,
+  "version": 2,
+  "activities": ["skitouring"],
+  "date_start": "2026-01-17",
+  "date_end": "2026-01-17",
+  "condition_rating": "good",
+  "elevation_up_snow": 1530,
+  "elevation_down_snow": 2131,
+  "associations": {
+    "routes": [
+      {
+        "document_id": 1190193,
+        "activities": ["skitouring", "snowshoeing"]
+      }
+    ]
+  }
+}

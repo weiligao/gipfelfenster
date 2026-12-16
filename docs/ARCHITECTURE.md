@@ -15,7 +15,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
-| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather and avalanche bulletin (twice a day) |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather, avalanche bulletin, measured snow and recent reports (twice a day) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
 ## Code layers
@@ -76,7 +76,8 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Row details:** every row ends in a chevron that opens them.
   - **Travel:** the two journeys the travel time adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
   - **Waypoints:** a table of the weather for the morning and the afternoon and the snow of the day at each waypoint (see "Ratings"), next to the forecast snow depth the latest measured one (see "Measured snow"), with when the forecast was made and, under each name, links to MeteoSwiss's forecast, the region's avalanche bulletin and the measuring station.
-  - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left, and below xl waypoints come first. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
+  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three: the day, the reporter's rating of the conditions and where the snow started, each linked to the report; without one, a line that says so. Below, a link to the route on Camptocamp, which lists all its reports (see "Recent reports").
+  - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left with the reports below them, and below xl waypoints, travel and reports follow each other. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
 - **JavaScript:** the controls use it (the filter toggles, the switch for missing values, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
 
 ## Background jobs
@@ -88,12 +89,14 @@ flowchart LR
   G -->|twice a day| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
+  G -->|twice a day| R[Recent reports: Camptocamp outings, last 14 days]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   TT --> PG
   W --> PG
   A --> PG
   S --> PG
+  R --> PG
   M --> PG
 ```
 
@@ -143,6 +146,18 @@ With the avalanche run, at 07:15 and 16:15 UTC, after the observers' morning rea
 
 The page shows the measurement as the station reports it, next to the forecast, whatever day is searched, and links the station: MeteoSwiss has a page per station, SLF a page of all its measured values. It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
 
+### Recent reports
+
+At 05:00 and 17:00 UTC, for the reports of the evening before and of the day, and on demand (`.github/workflows/reports.yml`, code in `pipelines/reports`, `src/server/reports/`, `src/lib/reports/` and `src/lib/sources/camptocamp/outing.ts`). It shares the Camptocamp import's concurrency group, so the two never ask Camptocamp at the same time.
+
+1. **List:** Camptocamp's Swiss ski and snowshoe outings of the 14 days before today (`/outings?a=14067&act=<activity>&date=<from>,<to>`). The list carries no routes.
+2. **Fetch:** each outing not seen before (`/outings/<id>`), one request a second; about 80 on the first run, a few a day after that. An outing's later edits aren't read; one no longer listed (too old, or deleted) is dropped.
+3. **Keep:** only stated values: the day (its last), the reporter's rating of the conditions (`condition_rating`), where the snow started on the way up (`elevation_up_snow`), its routes and activities. Never the author, the text or the pictures.
+4. **Match:** to the tours of the same route and activity, newest first.
+5. **Store:** one row in `recent_reports` under a new version named in `meta.reports`.
+
+The page counts the 14 days from today, whatever day is searched. Outings are CC BY-NC-ND, so they are shown and linked, never summarized or scored: the reporter's rating isn't part of a rating, a filter or the order.
+
 ## Travel times
 
 Computed every night (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the next 14 dates, from each origin to every stop where a tour starts or ends, and back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results. On a runner it takes about 6 minutes and under 1 GB of memory per origin.
@@ -177,7 +192,7 @@ One scan covers one origin and every trailhead, for every departure time, so the
 Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits, passes and huts over the activity's window. The thresholds are in `src/lib/activities.ts` and explained on the calculations page (`src/app/berechnungen/page.tsx`). The app doesn't estimate when you are where (see "No durations").
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; precipitation per half, gusts and wind chill by limits. Cloud alone doesn't count.
-- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. On days with an avalanche bulletin (today and tomorrow), also the highest danger over the points (see "Avalanche danger"): good up to level 2, fair at 3, poor from 4. Fresh snow over 48 hours and the measured snow depth (see "Measured snow") are shown, not rated.
+- **Conditions** (`src/lib/conditions/rating.ts`): the thinnest snow depth over the points; ski and snowshoe tours need snow. On days with an avalanche bulletin (today and tomorrow), also the highest danger over the points (see "Avalanche danger"): good up to level 2, fair at 3, poor from 4. Fresh snow over 48 hours, the measured snow depth (see "Measured snow") and the reports (see "Recent reports") are shown, not rated.
 - **Filters:** weather and conditions (any, fair, good: at least this good), "good" by default; on days without a forecast they don't apply.
 - **Shown:** as icons in the row (see "The page"); the row's details give all reasons and the values per waypoint. Without a rating (no forecast for the day or the tour's points, no snow depth) the cell shows a gray icon whose hint says why.
 
@@ -217,6 +232,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
 - `snow_measurements`: version → JSON with the latest snow depth of each station a weather point uses, and each weather point's station. `meta.snow` names the version in use and when it was fetched.
+- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only) and each tour's outings. `meta.reports` names the version in use and when it was fetched.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from `source` and the as-of time from the record's fetch time.
 
@@ -242,6 +258,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
 | Measured snow depth, SLF | [SLF](https://www.slf.ch) measurement API, public endpoints (`https://measurement-api.slf.ch/public/api`): IMIS and manual stations, last 24 hours | Snow pipeline, twice a day, 4 requests | Free, no key; registration (`data@slf.ch`) recommended to hear of changes; SLF asks not to call it from user requests | CC BY 4.0, visible credit SLF with a link to `www.slf.ch` |
 | Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a waypoint | Free open government data | CC BY 4.0, credit MeteoSwiss |
+| Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists and each new outing | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
 ### Source links
@@ -253,6 +270,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Route, grade | Camptocamp route |
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
 | Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
+| Reports | Each report links its outing on Camptocamp; below them, the route, whose page lists all its reports |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, the danger column shows the level at its elevation and the tour's aspects, the app's own matching; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp
@@ -264,7 +282,7 @@ API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
 - **Geometries:** GeoJSON strings in Web Mercator (EPSG:3857), converted to WGS84 on import.
 - **`route_types`:** `return_same_way`, `loop`, `loop_hut`, `traverse`, `raid`, `expedition` (several possible).
 - **Coverage, sample of 75 Swiss ski and snowshoe routes:** 64 have an access waypoint, 72 have `height_diff_up`; 88 % of ski tours have `labande_global_rating`, 94 % of snowshoe tours `snowshoe_rating`. `public_transportation_rating` is "unknown service" on every one, so the stop is derived from the access point.
-- **Outings** (`/outings?r=<route_id>`) are CC BY-NC-ND and contain author names: the import drops them.
+- **Outings** are CC BY-NC-ND and contain author names: the import drops them from routes; the reports run keeps only an outing's stated values (see "Recent reports"). The list (`/outings?a=…&act=…&date=<from>,<to>`) gives no routes, the record (`/outings/<id>`) does. In the 14 days to December 16, 2026: 71 Swiss ski outings and 1 snowshoe outing.
 
 ### Public transport (opentransportdata.swiss)
 

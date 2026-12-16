@@ -55,6 +55,13 @@ export default function LegalPage() {
             verlinkt ihre Quelle.
           </li>
           <li>
+            <strong>Tourenberichte:</strong> <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>,
+            Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</ExternalLink>.
+            Gezeigt werden nur Datum, Bewertung der Verhältnisse und Schneegrenze; jeder Bericht ist verlinkt, dort
+            stehen auch die Verfassenden.
+          </li>
+          <li>
             <strong>Fahrplan und Haltestellen:</strong>{" "}
             <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> (
             <ExternalLink href="https://opentransportdata.swiss/en/terms-of-use/">Nutzungsbedingungen</ExternalLink>).

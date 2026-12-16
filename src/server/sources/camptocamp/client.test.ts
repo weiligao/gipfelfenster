@@ -42,6 +42,22 @@ describe("createCamptocampClient", () => {
     expect(await api.listRoutes("skitouring")).toEqual(new Map());
   });
 
+  it("pages through the Swiss outings of an activity in a date range", async () => {
+    const page = (ids: number[]) => json({ total: 101, documents: ids.map((id) => ({ document_id: id })) });
+    const { fetch, api } = client([page([5, 6]), page([7])]);
+    expect(await api.listOutings("skitouring", "2026-12-02", "2026-12-16")).toEqual([5, 6, 7]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "https://api.camptocamp.org/outings?a=14067&act=skitouring&date=2026-12-02,2026-12-16&limit=100&offset=0",
+      "https://api.camptocamp.org/outings?a=14067&act=skitouring&date=2026-12-02,2026-12-16&limit=100&offset=100",
+    ]);
+  });
+
+  it("fetches an outing", async () => {
+    const { fetch, api } = client([json({ document_id: 9 })]);
+    expect(await api.getOuting(9)).toEqual({ document_id: 9 });
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://api.camptocamp.org/outings/9");
+  });
+
   it("fetches a route in German and returns null when it is gone", async () => {
     const { fetch, api } = client([json({ document_id: 7 }), json({}, 404)]);
     expect(await api.getRoute(7)).toEqual({ document_id: 7 });

@@ -8,8 +8,9 @@ import { tourTravel, type TravelDay } from "../travel/tour-day";
 import type { ForecastPage } from "../weather/day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
+import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
-import { TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
 import type { TourResults, TourSummary } from "./summary";
 
@@ -83,7 +84,26 @@ function weatherOf(
   );
 }
 
-function summary(tour: Tour): Omit<TourSummary, "travel" | "weather"> {
+/** The reports run's data, when it was stored, and today (YYYY-MM-DD, Swiss time). */
+export interface ReportsToday {
+  data: RecentReports;
+  asOf: string;
+  today: string;
+}
+
+function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["reports"] {
+  return (
+    reports && {
+      value: recentReports(reports.data, tour.id, reports.today),
+      source: { name: REPORT_SOURCE.name, url: tour.url },
+      license: REPORT_SOURCE.license,
+      asOf: reports.asOf,
+      method: "stated",
+    }
+  );
+}
+
+function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"> {
   const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: TOUR_SOURCES.camptocamp.name, url: tour.url },
@@ -161,7 +181,8 @@ function sorter(sort: TourSort, order: SortOrder) {
  * each tour gets its travel that day, tours without a way there and back drop out, and
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply; `snow` adds the snow measured near each
- * waypoint, which doesn't change a rating.
+ * waypoint, which doesn't change a rating. `reports` adds each tour's recent reports, which
+ * change neither a rating nor the order.
  */
 export function filterTours(
   tours: readonly Tour[],
@@ -170,6 +191,7 @@ export function filterTours(
   weather: WeatherDay | null,
   avalanche: AvalancheDay | null = null,
   snow: MeasuredSnow | null = null,
+  reports: ReportsToday | null = null,
 ): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
@@ -193,14 +215,14 @@ export function filterTours(
       continue;
     }
     if (travel === null) {
-      matching.push({ ...summary(tour), travel: null, weather: forecast });
+      matching.push({ ...summary(tour), travel: null, weather: forecast, reports: reportsOf(tour, reports) });
       continue;
     }
     const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
     if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }
-    matching.push({ ...summary(tour), travel: day, weather: forecast });
+    matching.push({ ...summary(tour), travel: day, weather: forecast, reports: reportsOf(tour, reports) });
   }
 
   // Without travel times for the day, a list sorted by them is sorted by name.

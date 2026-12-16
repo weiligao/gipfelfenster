@@ -232,6 +232,34 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(details.getByText(/^Gemessene Schneehöhe: SLF, Zeitpunkt bei jeder Messstation$/)).toHaveCount(1);
 });
 
+test("shows the recent reports of a tour, each linked to Camptocamp", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Details zu .*Uf der Flue.* anzeigen/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  await expect(details.getByRole("heading", { name: "Berichte" })).toBeVisible();
+  // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
+  const items = details.getByRole("listitem").filter({ hasText: "laut Bericht" });
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText(/Verhältnisse laut Bericht: gut · Schnee ab 1.530 m/);
+  await expect(items.nth(1)).toContainText(/Verhältnisse laut Bericht: mittel · Schnee ab 1.265 m/);
+  await expect(items.first().getByRole("link", { name: /^Bericht vom .+ auf Camptocamp/ })).toHaveAttribute(
+    "href",
+    "https://www.camptocamp.org/outings/1864292",
+  );
+  await expect(details.getByText(/^Bewertet von den Verfassenden der Berichte/)).toBeVisible();
+});
+
+test("says when a tour has no recent report, with a link to all of them", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  await expect(details.getByText("Kein Bericht in den letzten 14 Tagen.")).toBeVisible();
+  await expect(details.getByRole("link", { name: /^Alle Berichte zur Route auf Camptocamp/ })).toHaveAttribute(
+    "href",
+    "https://www.camptocamp.org/routes/48889/de",
+  );
+});
+
 test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {
   // Tomorrow is the default date and 8 h the default travel limit: the same search as "/".
   const url = `/?date=${inDays(1)}&activity=skitouring&travelMax=8`;
