@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.0](https://github.com/weiligao/gipfelfenster/compare/v1.7.0...v1.8.0) (2026-12-16)
+
+
+### Features
+
+* link stations' snow values, filter tours with recent reports, group sources by provider ([#68](https://github.com/weiligao/gipfelfenster/issues/68)) ([5d74152](https://github.com/weiligao/gipfelfenster/commit/5d741521d88bb9859114e1aa20a47ea22a0a86e0))
+* store travel rows with a version range ([#71](https://github.com/weiligao/gipfelfenster/issues/71)) ([39f3228](https://github.com/weiligao/gipfelfenster/commit/39f3228c02d283b5b8d5a3760964dbc5bbec5228))
+
+
+### Performance Improvements
+
+* compute travel-time profiles in one scan per direction ([#70](https://github.com/weiligao/gipfelfenster/issues/70)) ([de1ba9c](https://github.com/weiligao/gipfelfenster/commit/de1ba9c5e2317bfba51b4d821c3c11535e3c3483))
+
 ## [1.7.0](https://github.com/weiligao/gipfelfenster/compare/v1.6.1...v1.7.0) (2026-12-16)
 
 
