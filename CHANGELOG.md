@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.1](https://github.com/weiligao/gipfelfenster/compare/v1.6.0...v1.6.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* explain snow depth and avalanche danger together under conditions on the calculations page ([#58](https://github.com/weiligao/gipfelfenster/issues/58)) ([189bc74](https://github.com/weiligao/gipfelfenster/commit/189bc74b94a34ded75e97d542f2896249bea0b4c))
+* leave SLF's avalanche problems and texts to its PDF ([#59](https://github.com/weiligao/gipfelfenster/issues/59)) ([6a146ad](https://github.com/weiligao/gipfelfenster/commit/6a146adc563432f3507ebd02ff4395d996f4833b))
+
 ## [1.6.0](https://github.com/weiligao/gipfelfenster/compare/v1.5.1...v1.6.0) (2026-12-15)
 
 
