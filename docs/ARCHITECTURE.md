@@ -64,7 +64,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 - **Filters** (`src/app/components/Filters.tsx`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
   - **Always visible:** at most four, the ones most people change per search: date, activity, travel time there and back, grade. A new filter goes behind "advanced filters" unless it is used more than one of these.
-  - **Advanced filters:** route type, ascent, minimum weather and conditions, show tours with missing values. Tours with a missing value the search filters on are hidden by default.
+  - **Advanced filters:** route type, ascent, minimum weather and conditions, show tours with missing values, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run). Tours with a missing value the search filters on are hidden by default.
   - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Parameters the app no longer has are ignored.
   - **Notes:** a filter's title can carry a short note, with a link to the calculations page, in a toggletip that opens on click, tap or Enter, never on hover, so mouse, touch, keyboard and screen readers get the same.
 - **Remembered filters** (`src/app/components/useRememberedFilters.ts`): every filter except the day is kept in the browser's `localStorage` and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
@@ -75,8 +75,8 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Without travel times** for the chosen day, the list shows without them and says why.
 - **Row details:** every row ends in a chevron that opens them.
   - **Travel:** the two journeys the travel time adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
-  - **Waypoints:** a table of the weather for the morning and the afternoon and the snow of the day at each waypoint (see "Ratings"), next to the forecast snow depth the latest measured one (see "Measured snow"), with when the forecast was made and, under each name, links to MeteoSwiss's forecast, the region's avalanche bulletin and the measuring station.
-  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three: the day, the reporter's rating of the conditions and where the snow started, each linked to the report; without one, a line that says so. Below, a link to the route on Camptocamp, which lists all its reports (see "Recent reports").
+  - **Waypoints:** a table of the weather for the morning and the afternoon and the snow of the day at each waypoint (see "Ratings"), the latest measured snow depth first and the forecast one next to it (see "Measured snow"), with when the forecast was made and, under each name, links to MeteoSwiss's forecast, the region's avalanche bulletin and the measuring station (by name; its page says when it measured).
+  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three: the day, the reporter's rating of the conditions and where the snow started, each linked to the report; without one, a line that says so. See "Recent reports".
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left with the reports below them, and below xl waypoints, travel and reports follow each other. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
 - **JavaScript:** the controls use it (the filter toggles, the switch for missing values, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
 
@@ -144,7 +144,7 @@ With the avalanche run, at 07:15 and 16:15 UTC, after the observers' morning rea
 2. **Match** (`src/lib/snow/stations.ts`): each weather point gets the nearest station with a measurement at most 3 days old, within 15 km and 300 m of elevation, ranked by distance plus elevation difference (100 m counting as 1 km). A point without an elevation gets none.
 3. **Store:** one row in `snow_measurements` under a new version named in `meta.snow`: the used stations with their latest snow depth and when it was measured, and each weather point's station.
 
-The page shows the measurement as the station reports it, next to the forecast, whatever day is searched, and links the station: MeteoSwiss has a page per station, SLF a page of all its measured values. It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
+The page shows the measurement as the station reports it, next to the forecast, whatever day is searched, and links the station's snow depth at its source: MeteoSwiss's measured values (`messwerte.html`, the snow parameter of its network), SLF's White Risk (`whiterisk.ch/<lang>/conditions/measurements/station/<IMIS|BEOB>/<code>`). It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
 
 ### Recent reports
 
@@ -271,7 +271,8 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Route, grade | Camptocamp route |
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
 | Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
-| Reports | Each report links its outing on Camptocamp; below them, the route, whose page lists all its reports |
+| Reports | Each report links its outing on Camptocamp |
+| Measured snow | Under each waypoint's name, its station by name, linked to the station's snow depth at MeteoSwiss or on SLF's White Risk; no line under the table |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, the danger column shows the level at its elevation and the tour's aspects, the app's own matching; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp

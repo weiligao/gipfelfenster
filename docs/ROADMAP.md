@@ -27,7 +27,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Weather and snow:** the MeteoSwiss forecast twice a day at every access point, summit and pass; the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
 - **Avalanche danger:** SLF's bulletin twice a day for today and tomorrow; the danger at each waypoint's elevation and the tour's aspects joins the conditions rating; each waypoint links its region's bulletin.
 - **Measured snow:** twice a day the latest snow depth of SLF's and MeteoSwiss's stations; each waypoint shows that of the nearest station within 15 km and 300 m of elevation next to the forecast, linked to the station.
-- **Recent reports:** twice a day the Swiss ski and snowshoe outings on Camptocamp; each tour shows up to three of the last 14 days (date, the reporter's rating, snow line), each linked, or says there is none.
+- **Recent reports:** twice a day the Swiss ski and snowshoe outings on Camptocamp; each tour shows up to three of the last 14 days (date, the reporter's rating, snow line), each linked, or says there is none; a filter shows only tours with one.
 
 ## Open, in this order
 
@@ -96,8 +96,6 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 
 | Data | Endpoint | Notes |
 |---|---|---|
-| IMIS stations (207, of them 133 with snow depth; mostly 2,000–3,000 m): snow depth, simulated new snow (SNOWPACK), air and surface temperature, wind; every 30 minutes, unchecked | `https://measurement-api.slf.ch/public/api/imis` | Public endpoints, no key: the stations, and all their measurements of the last 24 hours in one request. Registration (`data@slf.ch`) recommended to hear of changes; older data as file download or on EnviDat. Snow depth in use (see ARCHITECTURE.md, "Measured snow") |
-| Manual observer stations (100): measured new snow and snow depth, daily around 07:00 | `…/public/api/study-plot` | Same; snow depth in use |
 | Snow maps (new snow, snow depth, relative snow depth, snow profiles) | slf.ch | Viewer only: link, don't embed |
 
 ### Map (swisstopo)

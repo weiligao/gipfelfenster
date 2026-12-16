@@ -106,22 +106,13 @@ export default function CalculationsPage() {
           MeteoSchweiz, so wie die Station sie meldet. Jeder Wegpunkt bekommt die nächste Station, die höchstens{" "}
           {MAX_KM} km entfernt liegt und höchstens {MAX_ELEVATION_M} m höher oder tiefer; dabei zählen {METERS_PER_KM}{" "}
           Höhenmeter wie 1 km Distanz. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem
-          Wegpunkt steht, welche Station wann gemessen hat, mit einem Link zu ihren Messwerten.
+          Wegpunkt steht, welche Station gemessen hat, mit einem Link zu ihren Messwerten; dort steht auch, wann.
         </p>
         <p>
           Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
           einmal am Morgen; MeteoSchweiz veröffentlicht diese Werte ein bis zwei Tage später. Die Messung gilt am Ort
           der Station, auf einem flachen, geschützten Messfeld, und nicht für den Tag, den du suchst. Sie wird deshalb
           nicht bewertet: Die Messung hilft dir, die Prognose zu prüfen.
-        </p>
-
-        <h3>Tourenberichte</h3>
-        <p>
-          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, die
-          neuesten {MAX_REPORTS}, auch wenn du einen späteren Tag suchst: das Datum, die Verhältnisse, wie die
-          Verfassenden sie bewerten, und wo der Schnee im Aufstieg begann, je mit einem Link zum Bericht. Gipfelfenster
-          übernimmt diese Angaben, wie sie im Bericht stehen, und bewertet nichts daraus: Die Berichte zählen weder für
-          die Bewertung noch für Filter oder Sortierung.
         </p>
 
         {avalanche && (
@@ -165,6 +156,16 @@ export default function CalculationsPage() {
             </p>
           </>
         )}
+
+        <h3>Tourenberichte</h3>
+        <p>
+          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, die
+          neuesten {MAX_REPORTS}, auch wenn du einen späteren Tag suchst: das Datum, die Verhältnisse, wie die
+          Verfassenden sie bewerten, und wo der Schnee im Aufstieg begann, je mit einem Link zum Bericht. Gipfelfenster
+          übernimmt diese Angaben, wie sie im Bericht stehen, und bewertet nichts daraus: Die Berichte zählen weder für
+          die Bewertung noch für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren mit einem solchen
+          Bericht anzeigen lassen.
+        </p>
       </section>
     </ContentPage>
   );

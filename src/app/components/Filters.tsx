@@ -48,6 +48,7 @@ interface State {
   travelHours: number;
   ascentM: Span;
   hideUnknown: boolean;
+  withReports: boolean;
   minWeather: MinRating;
   minConditions: MinRating;
 }
@@ -65,6 +66,7 @@ function fromSearch(search: TourSearch, tomorrow: string): State {
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
     hideUnknown: search.hideUnknown,
+    withReports: search.withReports,
     minWeather: search.minWeather,
     minConditions: search.minConditions,
   };
@@ -84,6 +86,7 @@ function toSearch(state: State, tomorrow: string, sort: Pick<TourSearch, "sort" 
       max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
     },
     hideUnknown: state.hideUnknown,
+    withReports: state.withReports,
     minWeather: state.minWeather,
     minConditions: state.minConditions,
     sort: sort.sort,
@@ -117,6 +120,37 @@ function Chevron({ className = "" }: { className?: string }) {
 }
 
 /** A label on the left and its controls on the right, as UtoTouren's FilterRow. */
+/** An on/off switch named by its visible text (WCAG 2.5.3), as in UtoTouren. */
+function Switch({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full text-sm text-rock-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-glacier-500 focus-visible:ring-offset-2"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${checked ? "bg-accent" : "bg-rock-300"}`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`}
+        />
+      </span>
+      <span>{children}</span>
+    </button>
+  );
+}
+
 function FilterRow({
   id,
   label,
@@ -200,7 +234,11 @@ export function Filters({
   // Erweiterte Filter start open when something in them is set.
   const [advancedOpen, setAdvancedOpen] = useState(
     () =>
-      search.routeTypes.length > 0 || search.ascentM.min !== null || search.ascentM.max !== null || !search.hideUnknown,
+      search.routeTypes.length > 0 ||
+      search.ascentM.min !== null ||
+      search.ascentM.max !== null ||
+      !search.hideUnknown ||
+      search.withReports,
   );
   const order = { sort: search.sort, order: search.order };
   const target = tourSearchQuery(toSearch(state, tomorrow, order));
@@ -268,6 +306,9 @@ export function Filters({
   }
   if (!state.hideUnknown) {
     advanced.push({ label: text.showUnknown, clear: { hideUnknown: true } });
+  }
+  if (state.withReports) {
+    advanced.push({ label: text.withReports, clear: { withReports: false } });
   }
   // "Gut" is the default: only a looser limit counts as set.
   if (state.minWeather !== "good") {
@@ -460,24 +501,12 @@ export function Filters({
             </button>
 
             <div id="advanced-filters" hidden={!advancedOpen} className="mt-4 flex flex-col gap-4">
-              {/* An on/off switch named by its visible text (WCAG 2.5.3), as in UtoTouren. */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={!state.hideUnknown}
-                onClick={() => update({ hideUnknown: !state.hideUnknown })}
-                className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full text-sm text-rock-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-glacier-500 focus-visible:ring-offset-2"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${state.hideUnknown ? "bg-rock-300" : "bg-accent"}`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${state.hideUnknown ? "translate-x-0.5" : "translate-x-5"}`}
-                  />
-                </span>
-                <span>{text.showUnknown}</span>
-              </button>
+              <Switch checked={!state.hideUnknown} onChange={(on) => update({ hideUnknown: !on })}>
+                {text.showUnknown}
+              </Switch>
+              <Switch checked={state.withReports} onChange={(on) => update({ withReports: on })}>
+                {text.withReports}
+              </Switch>
 
               <FilterRow id="filter-type" label={text.routeType}>
                 {ROUTE_TYPES.map((type) => (

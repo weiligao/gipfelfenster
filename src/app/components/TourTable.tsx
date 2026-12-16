@@ -222,7 +222,10 @@ function Row({
       cells={
         <>
           <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
-            <RouteTypeIcon type={tour.routeType} label={typeName} />
+            {/* One line high and centered in it, level with the row's text. */}
+            <span className="flex h-lh items-center">
+              <RouteTypeIcon type={tour.routeType} label={typeName} />
+            </span>
           </td>
           <td className={td}>
             <TourTitle tour={tour} messages={messages} />

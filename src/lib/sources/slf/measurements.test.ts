@@ -3,7 +3,7 @@ import imisMeasurements from "./fixtures/imis-measurements-2026-12-16.json";
 import imisStations from "./fixtures/imis-stations-2026-12-16.json";
 import studyPlotMeasurements from "./fixtures/study-plot-measurements-2026-12-16.json";
 import studyPlotStations from "./fixtures/study-plot-stations-2026-12-16.json";
-import { latestSlfDepths, parseSlfStations } from "./measurements";
+import { latestSlfDepths, parseSlfStations, slfStationUrl } from "./measurements";
 
 describe("parseSlfStations", () => {
   it("keeps the IMIS stations that measure snow depth, not wind stations or drift gauges", () => {
@@ -45,5 +45,16 @@ describe("latestSlfDepths", () => {
   it("reads a sensor's reading below zero over bare ground as no snow", () => {
     const depths = latestSlfDepths([{ station_code: "X", measure_date: "2026-12-16T07:30:00Z", HS: -2.4 }]);
     expect(depths.get("X")?.depthCm).toBe(0);
+  });
+});
+
+describe("slfStationUrl", () => {
+  it("links an automatic and an observer station on White Risk", () => {
+    expect(slfStationUrl("slf-imis", "TUM2", "de")).toBe(
+      "https://whiterisk.ch/de/conditions/measurements/station/IMIS/TUM2",
+    );
+    expect(slfStationUrl("slf-manual", "2AN0", "en")).toBe(
+      "https://whiterisk.ch/en/conditions/measurements/station/BEOB/2AN0",
+    );
   });
 });
