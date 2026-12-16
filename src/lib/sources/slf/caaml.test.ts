@@ -4,7 +4,7 @@ import winter from "./fixtures/bulletin-2026-12-15.json";
 import spring from "./fixtures/bulletin-2026-04-10.json";
 import forecast from "./fixtures/bulletin-2026-12-17-forecast.json";
 import { bulletinPdfUrl } from "./bulletin-link";
-import { parseBulletin, plainText } from "./caaml";
+import { parseBulletin } from "./caaml";
 
 describe("parseBulletin", () => {
   const parsed = parseBulletin(winter);
@@ -17,7 +17,6 @@ describe("parseBulletin", () => {
     expect(urseren?.problems.length).toBeGreaterThan(0);
     for (const problem of urseren?.problems ?? []) {
       expect(problem.level).not.toBeNull();
-      expect(problem.text).not.toBeNull();
     }
   });
 
@@ -27,10 +26,11 @@ describe("parseBulletin", () => {
     expect(parsed.shapes.map((shape) => shape.id)).toEqual(expect.arrayContaining(["9111", "6131", "2224"]));
   });
 
-  it("stores each text once, as plain text", () => {
-    expect(new Set(parsed.texts).size).toBe(parsed.texts.length);
-    for (const text of parsed.texts) {
-      expect(text).not.toMatch(/<[^>]*>/);
+  it("keeps only what the matching needs: no problem types or texts", () => {
+    for (const region of Object.values(parsed.regions)) {
+      for (const problem of region.problems) {
+        expect(Object.keys(problem).sort()).toEqual(["aspects", "level", "lowerM", "upperM"]);
+      }
     }
   });
 
@@ -38,8 +38,7 @@ describe("parseBulletin", () => {
     const { regions } = parseBulletin(spring);
     // Morning "low", afternoon "moderate" (wet snow, without elevation or aspects).
     expect(regions["1111"]?.level).toBe(2);
-    const later = regions["1111"]?.problems.find((problem) => problem.period === "later");
-    expect(later).toMatchObject({ type: "wet_snow", level: 2, lowerM: null, upperM: null, aspects: [] });
+    expect(regions["1111"]?.problems).toContainEqual({ level: 2, lowerM: null, upperM: null, aspects: [] });
   });
 
   it("finds the region a point lies in from the outlines", () => {
@@ -50,18 +49,17 @@ describe("parseBulletin", () => {
 });
 
 describe("parseBulletin, the forecast for the day after", () => {
-  // Published with the evening issue: levels, and dry or wet avalanches with a text, nothing on where.
+  // Published with the evening issue: levels, and problems without a type, elevations or aspects.
   const parsed = parseBulletin(forecast);
 
-  it("reads its levels, and takes dry or wet avalanches from the region's groups for problems without a type", () => {
+  it("reads its levels, and its problems as holding everywhere", () => {
     expect(parsed.publishedAt).toBe("2026-12-15T16:00:00Z");
     expect(parsed.validTime).toEqual({ startTime: "2026-12-16T16:00:00Z", endTime: "2026-12-17T16:00:00Z" });
     expect(parsed.regions["2224"]).toMatchObject({ name: "Südliche Urseren", level: 3 });
     const problems = Object.values(parsed.regions).flatMap((region) => region.problems);
-    expect(new Set(problems.map((problem) => problem.type))).toEqual(new Set(["dry_avalanches", "wet_avalanches"]));
+    expect(problems.length).toBeGreaterThan(0);
     for (const problem of problems) {
       expect(problem).toMatchObject({ lowerM: null, upperM: null, aspects: [] });
-      expect(problem.text).not.toBeNull();
     }
   });
 });
@@ -80,7 +78,7 @@ describe("parseBulletin, rare cases", () => {
   };
   const feature = (properties: object) => ({ type: "Feature", geometry: outline, properties });
 
-  it("reads a treeline bound and a missing text as none, and a region without a level as no bulletin", () => {
+  it("reads a treeline bound as none, and a region without a level as no bulletin", () => {
     const parsed = parseBulletin({
       features: [
         feature({
@@ -97,9 +95,7 @@ describe("parseBulletin, rare cases", () => {
       name: "A",
       level: 1,
       subdivision: null,
-      problems: [
-        { type: "wet_snow", level: null, period: "all_day", lowerM: null, upperM: null, aspects: [], text: null },
-      ],
+      problems: [{ level: null, lowerM: null, upperM: null, aspects: [] }],
     });
     expect(parsed.regions["2222"]).toBeUndefined();
     expect(parsed.publishedAt).toBeNull();
@@ -107,35 +103,22 @@ describe("parseBulletin, rare cases", () => {
     expect(parsed.shapes.map((shape) => shape.id)).toEqual(["1111", "2222"]);
   });
 
-  it("stores a text that several regions share once", () => {
-    const problem = { problemType: "new_snow", comment: "Gleicher Text." };
+  it("reads a problem type, a period or a text it doesn't know", () => {
     const parsed = parseBulletin({
-      features: ["CH-1", "CH-2"].map((regionID) =>
+      features: [
         feature({
-          regions: [{ regionID, name: regionID }],
-          dangerRatings: [{ mainValue: "moderate" }],
-          avalancheProblems: [problem],
+          regions: [{ regionID: "CH-1", name: "A" }],
+          dangerRatings: [{ mainValue: "moderate", validTimePeriod: "night" }],
+          avalancheProblems: [{ problemType: "glide_cracks", validTimePeriod: "night", comment: "<b>Neu</b>" }],
         }),
-      ),
+      ],
     });
-    expect(parsed.texts).toEqual(["Gleicher Text."]);
-    expect(parsed.regions["1"]?.problems[0]?.text).toBe(0);
-    expect(parsed.regions["2"]?.problems[0]?.text).toBe(0);
+    expect(parsed.regions["1"]).toMatchObject({ level: 2, problems: [{ level: null, aspects: [] }] });
   });
 });
 
 describe("bulletinPdfUrl", () => {
   it("links SLF's PDF for the region and language", () => {
     expect(bulletinPdfUrl("2223", "de")).toBe("https://aws.slf.ch/api/bulletin/document/regional/de/2223");
-  });
-});
-
-describe("plainText", () => {
-  it("turns line breaks into new lines and drops other markup", () => {
-    expect(plainText("Erste Zeile. <br/> Zweite <b>Zeile</b>.")).toBe("Erste Zeile.\nZweite Zeile.");
-  });
-
-  it("leaves no angle bracket of nested tags", () => {
-    expect(plainText("a<scr<b>ipt>alert(1)</script>b")).not.toMatch(/[<>]/);
   });
 });

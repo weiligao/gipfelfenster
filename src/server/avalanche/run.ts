@@ -77,7 +77,6 @@ export async function runAvalanche({
     const data: AvalancheDay = {
       publishedAt,
       regions: bulletin.regions,
-      texts: bulletin.texts,
       nodeRegions,
     };
     records.push({ day, data });

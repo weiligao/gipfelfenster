@@ -4,25 +4,19 @@ import { dangerAt } from "./danger";
 import { regionAt, type RegionShape } from "./regions";
 
 const problem = (overrides: Partial<AvalancheProblem>): AvalancheProblem => ({
-  type: "wind_slab",
   level: 3,
-  period: "all_day",
   lowerM: null,
   upperM: null,
   aspects: [],
-  text: null,
   ...overrides,
 });
 
-/** Considerable (3-) on north-facing slopes above 2,200 m, moderate wet snow below 2,400 m in the afternoon. */
+/** Considerable (3-) on north-facing slopes above 2,200 m, moderate below 2,400 m on every aspect. */
 const bulletin: RegionBulletin = {
   name: "Südliche Urseren",
   level: 3,
   subdivision: "minus",
-  problems: [
-    problem({ type: "persistent_weak_layers", level: 3, lowerM: 2200, aspects: ["NW", "N", "NE"] }),
-    problem({ type: "wet_snow", level: 2, period: "later", upperM: 2400 }),
-  ],
+  problems: [problem({ level: 3, lowerM: 2200, aspects: ["NW", "N", "NE"] }), problem({ level: 2, upperM: 2400 })],
 };
 
 const at = (m: number, aspects: string[] = ["N"]) => [{ fromM: m, toM: m, aspects }];

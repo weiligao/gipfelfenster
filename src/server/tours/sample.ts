@@ -140,7 +140,7 @@ function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date
       nodeRegions[String(node.id)] = region;
     }
   }
-  const data: AvalancheDay = { publishedAt: now.toISOString(), regions, texts: bulletin.texts, nodeRegions };
+  const data: AvalancheDay = { publishedAt: now.toISOString(), regions, nodeRegions };
   return [today, nextDay(today)].map((day) => ({ day, data }));
 }
 
