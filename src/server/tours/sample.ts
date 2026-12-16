@@ -116,7 +116,7 @@ function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: We
 
 /**
  * SLF's bulletin of 15 December 2026 for today and tomorrow, as the avalanche run stores it: its
- * regions, outlines, problems and texts, but every level capped at moderate (2), so tomorrow's
+ * regions, outlines and problems, but every level capped at moderate (2), so tomorrow's
  * tours keep good conditions and the browser tests' default search finds them all. How levels
  * rate is tested in src/lib/conditions/rating.test.ts.
  */
@@ -140,7 +140,7 @@ function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date
       nodeRegions[String(node.id)] = region;
     }
   }
-  const data: AvalancheDay = { publishedAt: now.toISOString(), regions, texts: bulletin.texts, nodeRegions };
+  const data: AvalancheDay = { publishedAt: now.toISOString(), regions, nodeRegions };
   return [today, nextDay(today)].map((day) => ({ day, data }));
 }
 

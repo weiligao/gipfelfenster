@@ -13,39 +13,16 @@ export type Subdivision = "minus" | "neutral" | "plus";
 export const ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 export type Aspect = (typeof ASPECTS)[number];
 
-export const PROBLEM_TYPES = [
-  "new_snow",
-  "wind_slab",
-  "persistent_weak_layers",
-  "wet_snow",
-  "gliding_snow",
-  "cornices",
-  "no_distinct_avalanche_problem",
-  "favourable_situation",
-] as const;
-/**
- * A problem type, or where SLF names none (its forecast for the day after), the kind of avalanches
- * it describes: dry or wet, without elevations or aspects.
- */
-type ProblemType = (typeof PROBLEM_TYPES)[number] | "dry_avalanches" | "wet_avalanches";
-
-/** When in the day a level or problem holds: all day, or before or after the day warms up (spring). */
-type Period = "all_day" | "earlier" | "later";
-
 /**
  * An avalanche problem: where it lies (elevations and aspects) is the core zone, where the
  * level holds. Null bounds and empty aspects mean "all".
  */
 export interface AvalancheProblem {
-  type: ProblemType;
   /** The level of this problem; null when the bulletin doesn't give one per problem. */
   level: DangerLevel | null;
-  period: Period;
   lowerM: number | null;
   upperM: number | null;
   aspects: Aspect[];
-  /** The bulletin's description, an index into `AvalancheDay.texts`; null without one. */
-  text: number | null;
 }
 
 export interface RegionBulletin {
@@ -62,8 +39,6 @@ export interface AvalancheDay {
   publishedAt: string;
   /** Warning region id (e.g. "2224") → its bulletin; regions without one are missing. */
   regions: Record<string, RegionBulletin>;
-  /** Problem descriptions, each once: many regions share them. */
-  texts: string[];
   /** Weather point (node id) → its warning region id. */
   nodeRegions: Record<string, string>;
 }

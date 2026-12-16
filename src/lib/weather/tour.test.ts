@@ -78,20 +78,9 @@ describe("tourWeather", () => {
         name: "Südliche Urseren",
         level: 3,
         subdivision: "minus",
-        problems: [
-          {
-            type: "wind_slab",
-            level: 3,
-            period: "all_day",
-            lowerM: 2200,
-            upperM: null,
-            aspects: ["N", "NE"],
-            text: 0,
-          },
-        ],
+        problems: [{ level: 3, lowerM: 2200, upperM: null, aspects: ["N", "NE"] }],
       },
     },
-    texts: ["Triebschnee ist störanfällig."],
     nodeRegions: { "2": "2223", "3": "2224" },
   };
   const WEATHER = {
@@ -114,6 +103,32 @@ describe("tourWeather", () => {
       { id: "2223", name: "Nördliche Urseren" },
       { id: "2224", name: "Südliche Urseren" },
     ]);
+  });
+
+  it("reads a day stored before problem types and texts were dropped", () => {
+    // Rows written by the earlier pipeline stay until its next run replaces them. In the database they are JSON.
+    const stored = {
+      ...AVALANCHE,
+      regions: {
+        ...AVALANCHE.regions,
+        "2224": {
+          ...AVALANCHE.regions["2224"],
+          problems: [
+            {
+              type: "wind_slab",
+              period: "all_day",
+              level: 3,
+              lowerM: 2200,
+              upperM: null,
+              aspects: ["N", "NE"],
+              text: 0,
+            },
+          ],
+        },
+      },
+      texts: ["Triebschnee ist störanfällig."],
+    } as unknown as AvalancheDay;
+    expect(tourWeather(TOUR, WEATHER, SKI, stored)).toEqual(tourWeather(TOUR, WEATHER, SKI, AVALANCHE));
   });
 
   it("rates a south-facing tour outside the core zone one level lower", () => {
