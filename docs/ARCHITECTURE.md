@@ -236,7 +236,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Route, grade | Camptocamp route |
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
 | Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
-| Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published, and per region the problems with SLF's own text in a disclosure. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
+| Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, the danger column shows the level at its elevation and the tour's aspects, the app's own matching; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp
 

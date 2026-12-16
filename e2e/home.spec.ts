@@ -225,7 +225,7 @@ test("keeps a URL that spells out default filters, so an open tour stays open", 
   await expect(page.getByRole("button", { name: /Details zu .*Maighels.* ausblenden/ })).toBeVisible();
 });
 
-test("shows the avalanche danger at each waypoint, with SLF's bulletin", async ({ page }) => {
+test("shows the avalanche danger at each waypoint, with a link to SLF's bulletin", async ({ page }) => {
   // The sample's tomorrow, the default date, has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches
   // Tavetsch further up. "/" and not "?date=…": the filters drop a default date from the URL, which re-renders the page.
   await page.goto("/");
@@ -238,13 +238,10 @@ test("shows the avalanche danger at each waypoint, with SLF's bulletin", async (
     "href",
     "https://aws.slf.ch/api/bulletin/document/regional/de/2223",
   );
-  // Below the table: the regions' danger and problems, SLF's text behind a disclosure that opens by keyboard.
-  await expect(details.getByRole("heading", { name: /^Lawinenbulletin Südliches Tavetsch: Mässig/ })).toBeVisible();
-  const summary = details.locator("summary").first();
-  await expect(summary).toHaveText("Beschreibung des SLF");
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(details.locator("details").first()).toHaveAttribute("open", "");
+  // The level is read out, without a hover text; SLF's problems and texts are left to its PDF.
+  await expect(table.getByText("Mässig (2=)").first()).toBeAttached();
+  await expect(table.locator('[title*="Mässig"]')).toHaveCount(0);
+  await expect(details.locator("summary")).toHaveCount(0);
   // One as-of line per source.
   await expect(details.getByText(/^Prognose MeteoSwiss vom \d/)).toHaveCount(1);
   await expect(details.getByText(/^Lawinenbulletin SLF vom \d/)).toHaveCount(1);

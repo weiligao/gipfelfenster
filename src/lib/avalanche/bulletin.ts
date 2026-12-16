@@ -24,11 +24,10 @@ export const PROBLEM_TYPES = [
   "favourable_situation",
 ] as const;
 /**
- * Where SLF names no problem, the kind of avalanches it describes: its forecast for the day after the
- * bulletin gives only "dry" and "wet" avalanches with a text, without elevations or aspects.
+ * A problem type, or where SLF names none (its forecast for the day after), the kind of avalanches
+ * it describes: dry or wet, without elevations or aspects.
  */
-export const GENERAL_PROBLEM_TYPES = ["dry_avalanches", "wet_avalanches"] as const;
-type ProblemType = (typeof PROBLEM_TYPES)[number] | (typeof GENERAL_PROBLEM_TYPES)[number];
+type ProblemType = (typeof PROBLEM_TYPES)[number] | "dry_avalanches" | "wet_avalanches";
 
 /** When in the day a level or problem holds: all day, or before or after the day warms up (spring). */
 type Period = "all_day" | "earlier" | "later";
