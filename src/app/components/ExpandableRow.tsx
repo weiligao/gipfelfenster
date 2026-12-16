@@ -26,7 +26,8 @@ export function ExpandableRow({
     <>
       <tr className="border-b border-rock-100 hover:bg-rock-50">
         {cells}
-        <td className="w-12 px-1 py-1 text-center align-top sm:py-2">
+        {/* The button's middle level with the first line of text (py-3, 20 px line): 44 px on phones, 32 px from sm up. */}
+        <td className="w-12 px-1 py-0 text-center align-top sm:py-1.5">
           <button
             type="button"
             onClick={() => setExpanded((open) => !open)}

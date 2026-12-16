@@ -18,6 +18,8 @@ export interface TourSearch {
   ascentM: Range;
   /** Hide tours where a value the search filters on is unknown (the default). */
   hideUnknown: boolean;
+  /** Only tours with a report of the last days (off by default); applies once there are reports. */
+  withReports: boolean;
   /** Most hours in trains and buses, there and back; null for no limit. */
   travelHours: number | null;
   /** The weather and the conditions at least this good (default "good"); apply on days with a forecast. */
@@ -181,6 +183,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     routeTypes: ROUTE_TYPES.filter((type) => types.has(type)),
     ascentM: range(params, RANGE_PARAMS.ascentM, ASCENT_BOUNDS),
     hideUnknown: first(params, "unknown") !== "show",
+    withReports: first(params, "reports") === "recent",
     travelHours: upTo(first(params, "travelMax"), TRAVEL_BOUNDS),
     minWeather: minRating(first(params, "weather")),
     minConditions: minRating(first(params, "conditions")),
@@ -213,6 +216,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (!search.hideUnknown) {
     params.set("unknown", "show");
+  }
+  if (search.withReports) {
+    params.set("reports", "recent");
   }
   if (search.travelHours !== null) {
     params.set("travelMax", String(search.travelHours));

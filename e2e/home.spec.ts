@@ -194,8 +194,10 @@ test("rates weather and conditions, and shows only good days by default", async 
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" })).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" })).toBeVisible();
+  // The measured snow depth first, the forecast one next to it.
+  const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
+  const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();
+  expect(measuredBox && forecastBox && measuredBox.x < forecastBox.x).toBe(true);
   if (isMobile) {
     // Phones: a row each for the morning and the afternoon.
     await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
@@ -224,12 +226,13 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(source.getByRole("link")).toHaveCount(0);
   await expect(details).toContainText("Kein Lawinenbulletin");
   await expect(table.getByRole("link", { name: /^Lawinenbulletin/ })).toHaveCount(0);
-  // Measured snow: Andermatt has SLF's manual station; SLF links its page of measured values.
-  await expect(table.getByRole("link", { name: /^Messstation Andermatt, 1.440 m, \d/ }).first()).toHaveAttribute(
+  // Measured snow: Andermatt has SLF's observer station, named and linked to its values on White Risk,
+  // without a time or a source line under the table.
+  await expect(table.getByRole("link", { name: /^Messstation Andermatt \(/ }).first()).toHaveAttribute(
     "href",
-    "https://www.slf.ch/de/lawinenbulletin-und-schneesituation/messwerte/",
+    "https://whiterisk.ch/de/conditions/measurements/station/BEOB/2AN0",
   );
-  await expect(details.getByText(/^Gemessene Schneehöhe: SLF, Zeitpunkt bei jeder Messstation$/)).toHaveCount(1);
+  await expect(details.getByText(/^Gemessene Schneehöhe:/)).toHaveCount(0);
 });
 
 test("shows the recent reports of a tour, each linked to Camptocamp", async ({ page }) => {
@@ -238,26 +241,23 @@ test("shows the recent reports of a tour, each linked to Camptocamp", async ({ p
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
   await expect(details.getByRole("heading", { name: "Berichte" })).toBeVisible();
   // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
-  const items = details.getByRole("listitem").filter({ hasText: "laut Bericht" });
+  const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
   await expect(items).toHaveCount(2);
-  await expect(items.first()).toContainText(/Verhältnisse laut Bericht: gut · Schnee ab 1.530 m/);
-  await expect(items.nth(1)).toContainText(/Verhältnisse laut Bericht: mittel · Schnee ab 1.265 m/);
+  await expect(items.first()).toContainText(/Verhältnisse: gut · Schnee ab 1.530 m/);
+  await expect(items.nth(1)).toContainText(/Verhältnisse: mittel · Schnee ab 1.265 m/);
   await expect(items.first().getByRole("link", { name: /^Bericht vom .+ auf Camptocamp/ })).toHaveAttribute(
     "href",
     "https://www.camptocamp.org/outings/1864292",
   );
-  await expect(details.getByText(/^Bewertet von den Verfassenden der Berichte/)).toBeVisible();
+  await expect(details.getByText(/Bewertet von den Verfassenden/)).toHaveCount(0);
 });
 
-test("says when a tour has no recent report, with a link to all of them", async ({ page }) => {
+test("says when a tour has no recent report", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
   await expect(details.getByText("Kein Bericht in den letzten 14 Tagen.")).toBeVisible();
-  await expect(details.getByRole("link", { name: /^Alle Berichte zur Route auf Camptocamp/ })).toHaveAttribute(
-    "href",
-    "https://www.camptocamp.org/routes/48889/de",
-  );
+  await expect(details.getByRole("link", { name: /^Alle Berichte/ })).toHaveCount(0);
 });
 
 test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {
@@ -386,6 +386,23 @@ test("filters by ascent with the slider", async ({ page }) => {
   await expect(page).toHaveURL(/ascentMax=1100/);
   await count(page, 3);
   await expect(page.getByRole("button", { name: /Aufstieg bis 1.100 m entfernen/ })).toBeVisible();
+});
+
+test("shows only tours with a recent report when asked", async ({ page }) => {
+  await page.goto("/");
+  await count(page, 4);
+  await advanced(page);
+  const reports = page.getByRole("switch", { name: "Nur Touren mit Bericht der letzten 14 Tage" });
+  await expect(reports).toHaveAttribute("aria-checked", "false");
+  await reports.click();
+  await expect(reports).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/reports=recent/);
+  // In the sample only the tour from Lauenen has reports.
+  await count(page, 1);
+  expect(await titles(page)).toEqual([expect.stringContaining("Uf der Flue")]);
+  await page.getByRole("button", { name: "Nur Touren mit Bericht der letzten 14 Tage entfernen" }).click();
+  await expect(page).not.toHaveURL(/reports=/);
+  await count(page, 4);
 });
 
 test("hides tours with missing values unless asked", async ({ page }) => {

@@ -297,6 +297,20 @@ describe("searchDay", () => {
     ]);
   });
 
+  it("lists only tours with a recent report when asked", async () => {
+    vi.mocked(reportsMeta).mockResolvedValue({ version: 2, computedAt: "2026-12-14T05:00:00.000Z" });
+    const search = parseTourSearch({ reports: "recent" });
+    expect((await searchDay(search, ORIGIN, "2026-12-14")).results.total).toBe(1);
+    // Three weeks later both reports are too old.
+    expect((await searchDay(search, ORIGIN, "2027-01-04")).results.total).toBe(0);
+    expect((await searchDay(parseTourSearch({}), ORIGIN, "2027-01-04")).results.total).toBe(1);
+  });
+
+  it("ignores the reports filter before the first reports run", async () => {
+    const day = await searchDay(parseTourSearch({ reports: "recent" }), ORIGIN, "2026-12-14");
+    expect(day.results.total).toBe(1);
+  });
+
   it("has no reports before the first reports run", async () => {
     const day = await searchDay(parseTourSearch({}), ORIGIN, "2026-12-14");
     expect(loadRecentReports).not.toHaveBeenCalled();

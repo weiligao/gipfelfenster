@@ -50,48 +50,51 @@ export default function LegalPage() {
         <h2>Datenquellen und Lizenzen</h2>
         <ul>
           <li>
-            <strong>Touren:</strong> <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>, Lizenz{" "}
-            <ExternalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</ExternalLink>. Jede Tour
-            verlinkt ihre Quelle.
-          </li>
-          <li>
-            <strong>Tourenberichte:</strong> <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>,
-            Lizenz{" "}
-            <ExternalLink href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</ExternalLink>.
-            Gezeigt werden nur Datum, Bewertung der Verhältnisse und Schneegrenze; jeder Bericht ist verlinkt, dort
+            <strong>
+              <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>:
+            </strong>{" "}
+            Touren, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</ExternalLink>; jede Tour
+            verlinkt ihre Quelle. Tourenberichte, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</ExternalLink>:
+            gezeigt werden nur Datum, Bewertung der Verhältnisse und Schneegrenze; jeder Bericht ist verlinkt, dort
             stehen auch die Verfassenden.
           </li>
           <li>
-            <strong>Fahrplan und Haltestellen:</strong>{" "}
-            <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> (
+            <strong>
+              <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>:
+            </strong>{" "}
+            Wetterprognose (Modelle ICON-CH1 und ICON-CH2, über Open-Meteo), gemessene Schneehöhe und die
+            Lokalprognose-Punkte für Gipfel, Pässe und Hütten; Open Government Data, Lizenz{" "}
+            <ExternalLink href="https://opendatadocs.meteoswiss.ch/general/terms-of-use">CC BY 4.0</ExternalLink>.
+          </li>
+          <li>
+            <strong>
+              WSL-Institut für Schnee- und Lawinenforschung <ExternalLink href="https://www.slf.ch">SLF</ExternalLink>:
+            </strong>{" "}
+            Lawinenbulletin und gemessene Schneehöhe, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
+          </li>
+          <li>
+            <strong>
+              <ExternalLink href="https://open-meteo.com">Open-Meteo</ExternalLink>:
+            </strong>{" "}
+            Schnittstelle zur Wetterprognose von MeteoSchweiz, Lizenz{" "}
+            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
+          </li>
+          <li>
+            <strong>
+              <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink>:
+            </strong>{" "}
+            Fahrplan und Haltestellen (
             <ExternalLink href="https://opentransportdata.swiss/en/terms-of-use/">Nutzungsbedingungen</ExternalLink>).
           </li>
           <li>
-            <strong>Wetterprognose:</strong> Modelle ICON-CH1 und ICON-CH2 von{" "}
-            <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>, über{" "}
-            <ExternalLink href="https://open-meteo.com">Open-Meteo</ExternalLink>, Lizenz{" "}
-            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
-          </li>
-          <li>
-            <strong>Lawinenbulletin:</strong> WSL-Institut für Schnee- und Lawinenforschung{" "}
-            <ExternalLink href="https://www.slf.ch">SLF</ExternalLink>, Lizenz{" "}
-            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
-          </li>
-          <li>
-            <strong>Gemessene Schneehöhe:</strong> Messstationen des WSL-Instituts für Schnee- und Lawinenforschung{" "}
-            <ExternalLink href="https://www.slf.ch">SLF</ExternalLink> und von{" "}
-            <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink> (Open Government Data),
-            Lizenz <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
-          </li>
-          <li>
-            <strong>Gipfel, Pässe und Hütten für die Lokalprognose:</strong> Lokalprognose-Punkte von{" "}
-            <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink> (Open Government Data),
-            Lizenz <ExternalLink href="https://opendatadocs.meteoswiss.ch/general/terms-of-use">CC BY 4.0</ExternalLink>
-            .
-          </li>
-          <li>
-            <strong>Ortschaften für die Lokalprognose:</strong> Amtliches Ortschaftenverzeichnis, Quelle: Bundesamt für
-            Landestopografie <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink> (
+            <strong>
+              Bundesamt für Landestopografie{" "}
+              <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
+            </strong>{" "}
+            Amtliches Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

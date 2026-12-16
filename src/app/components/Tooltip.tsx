@@ -171,7 +171,8 @@ export function Tooltip({
         className={
           interactive
             ? "cursor-pointer underline decoration-rock-400 decoration-dotted underline-offset-4"
-            : "cursor-default"
+            : // An icon in a table row: one line high and centered in it, level with the row's text.
+              "inline-flex h-lh cursor-default items-center align-top"
         }
       >
         {trigger}

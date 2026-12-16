@@ -6,8 +6,8 @@ import { ExternalLink } from "./ExternalLink";
 
 /**
  * A tour's reports of the last days: date, the reporter's rating of the conditions and the snow
- * line, each linked to the report on Camptocamp. Outings are CC BY-NC-ND, so nothing is
- * derived from them: no summary, no score.
+ * line, each linked to the report on Camptocamp, where its author's rating stands. Outings are
+ * CC BY-NC-ND, so nothing is derived from them: no summary, no score.
  */
 export function RecentReports({ reports, messages }: { reports: Sourced<Report[]>; messages: Messages }) {
   const text = messages.tour.reports;
@@ -33,12 +33,6 @@ export function RecentReports({ reports, messages }: { reports: Sourced<Report[]
           })}
         </ul>
       )}
-      <p className="text-rock-500">
-        {reports.value.length > 0 && `${text.source} `}
-        <ExternalLink href={reports.source.url} messages={messages}>
-          {text.all}
-        </ExternalLink>
-      </p>
     </div>
   );
 }

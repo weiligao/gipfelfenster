@@ -16,10 +16,15 @@ const NETWORKS = {
     collection: "ogd-smn",
     parameter: "htoauts0",
     file: "t_now",
-    param: "messnetz-automatisch",
+    param: "messwerte-schneehoehe-automatisch-10min",
   },
   /** Read by an observer each morning at 06 UTC; the file `d_recent` holds this year's days. */
-  "meteoswiss-manual": { collection: "ogd-nime", parameter: "hto000d0", file: "d_recent", param: "messnetz-manuell" },
+  "meteoswiss-manual": {
+    collection: "ogd-nime",
+    parameter: "hto000d0",
+    file: "d_recent",
+    param: "messwerte-gesamtschnee-1d",
+  },
 } as const satisfies Record<MeteoSwissNetwork, unknown>;
 
 export const METEOSWISS_NETWORKS = Object.keys(NETWORKS) as MeteoSwissNetwork[];
@@ -40,13 +45,13 @@ export function stationDataUrl(network: MeteoSwissNetwork, code: string): string
   return `${DATA}/ch.meteoschweiz.${collection}/${id}/${collection}_${id}_${file}.csv`;
 }
 
-/** The station's page on MeteoSwiss's map of measured values. */
+/** The station's snow depth in MeteoSwiss's app of measured values (`param`: the network's snow depth). */
 export function stationPageUrl(network: MeteoSwissNetwork, code: string, language: "de" | "en"): string {
   const page =
     language === "de"
-      ? "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte-und-messnetze.html"
-      : "https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values-and-measuring-networks.html";
-  return `${page}#param=${NETWORKS[network].param}&station=${code}`;
+      ? "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte.html"
+      : "https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values.html";
+  return `${page}#param=${NETWORKS[network].param}&station=${code}&table=false`;
 }
 
 /** Rows of a semicolon-separated file, by column name. */
