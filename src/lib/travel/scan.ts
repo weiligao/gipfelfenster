@@ -6,6 +6,10 @@
  *
  * Changing vehicles at a stop takes the stop's change time; staying on the same trip doesn't.
  * Walks (footpaths) are taken at most once between two vehicles and include the change.
+ *
+ * One scan answers one departure or arrival time. The pipeline uses the profile scan in
+ * `profile.ts`, which answers all of them at once; these stay as the simple reference its
+ * tests compare against.
  */
 import type { Timetable } from "./timetable";
 
