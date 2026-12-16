@@ -102,7 +102,7 @@ export const en: Messages = {
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
     details: "Details",
-    sections: { travel: "Travel", ratings: "Ratings", waypoints: "Waypoints" },
+    sections: { travel: "Travel", waypoints: "Waypoints" },
     expand: "Show details for {title}",
     collapse: "Hide details for {title}",
     onCamptocamp: "on Camptocamp",

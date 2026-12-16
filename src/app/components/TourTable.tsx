@@ -14,7 +14,7 @@ import { ExternalLink } from "./ExternalLink";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
-import { RatingLine, ratingSummary, WaypointTable } from "./WeatherDetails";
+import { ratingSummary, RatingValue, WaypointTable } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
@@ -253,9 +253,9 @@ function Row({
       }
       details={
         <div
-          className={`grid gap-y-3 text-xs sm:gap-y-4 ${withTravel ? "xl:grid-cols-[16rem_auto] xl:justify-center xl:gap-x-16" : ""}`}
+          className={`grid gap-y-3 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
-          {/* From xl up travel and waypoints sit side by side; the rest is for phones only. */}
+          {/* From xl up waypoints and travel sit side by side, below xl waypoints come first; the values are for narrow screens only. */}
           {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 min-[900px]:hidden">
             <div className="sm:hidden">
@@ -280,7 +280,21 @@ function Row({
                 <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
               </div>
             )}
+            {/* From sm up the row's rating cells show the ratings, and their hints the reasons. */}
+            {ratings.map(({ key, label, rated, missing: reason }) => (
+              <div key={key} className="sm:hidden">
+                <dt className="font-medium text-rock-500">{label}</dt>
+                <dd className="text-rock-800">
+                  <RatingValue rated={rated} missing={reason} messages={messages} />
+                </dd>
+              </div>
+            ))}
           </dl>
+          {weather && (
+            <Section heading={text.sections.waypoints}>
+              <WaypointTable weather={weather} messages={messages} />
+            </Section>
+          )}
           {withTravel && (
             <Section heading={text.sections.travel}>
               {travel ? (
@@ -288,19 +302,6 @@ function Row({
               ) : (
                 <p className="text-rock-700">{text.noConnection}</p>
               )}
-            </Section>
-          )}
-          {/* From sm up the row's rating cells show the ratings, and their hints the reasons. */}
-          <Section heading={text.sections.ratings} className="sm:hidden">
-            <div className="space-y-1">
-              {ratings.map(({ key, label, rated, missing: reason }) => (
-                <RatingLine key={key} label={label} rated={rated} missing={reason} messages={messages} />
-              ))}
-            </div>
-          </Section>
-          {weather && (
-            <Section heading={text.sections.waypoints}>
-              <WaypointTable weather={weather} messages={messages} />
             </Section>
           )}
         </div>

@@ -101,7 +101,7 @@ export const de = {
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
     details: "Details",
-    sections: { travel: "Reise", ratings: "Bewertung", waypoints: "Wegpunkte" },
+    sections: { travel: "Reise", waypoints: "Wegpunkte" },
     expand: "Details zu {title} anzeigen",
     collapse: "Details zu {title} ausblenden",
     onCamptocamp: "auf Camptocamp",
