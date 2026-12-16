@@ -160,11 +160,12 @@ The page counts the 14 days from today, whatever day is searched. Outings are CC
 
 ## Travel times
 
-Computed every night (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the next 14 dates, from each origin to every stop where a tour starts or ends, and back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results. On a runner it takes about 6 minutes and under 1 GB of memory per origin.
+Computed every night (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the next 14 dates, from each origin to every stop where a tour starts or ends, and back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results. Loading the feed takes about 15 seconds, the scans about half a second per origin and day (measured on a laptop in December 2026; a runner takes about twice as long).
 
-- **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed (`scan.ts`). It gives exact departure and arrival times, so the page can show the journeys there and back.
+- **Method:** the Connection Scan Algorithm (Dibbelt, Pajor, Strasser, Wagner) over the Swiss GTFS feed, as a profile scan (`profile.ts`). It gives exact departure and arrival times, so the page can show the journeys there and back.
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles** (`profile.ts`): for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop. Per stop and direction only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
+- **One pass per direction:** the way back is a single scan over the day's connections, latest first: each stop keeps its useful journeys home, each trip the earliest arrival home when staying on board. The way there is the same scan over the timetable with time reversed (`reverseTimetable` in `timetable.ts`). `scan.ts` answers a single departure or arrival time; the tests check that the profile scan gives the same journeys as one such scan per moment, on random timetables.
 - **Origin:** Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point for the public site. Every function takes the origin as a parameter.
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`). The previous night's rows stay until the next run, because the page caches the live version number for 5 minutes.
 
@@ -180,7 +181,7 @@ Computed every night (`.github/workflows/travel-times.yml`, code in `pipelines/t
 
 ### Scaling to many origins
 
-One scan covers one origin and every trailhead, for every departure time, so the cost grows with the number of origins only: about 6 minutes of GitHub Actions and 7 MB of storage per origin for 14 days, twice that while the previous night is kept. Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs (ROADMAP.md, "Your own home station"):
+One profile scan per direction covers one origin and every trailhead, for every departure time, so the cost grows with the number of origins only: about 15 seconds of GitHub Actions and 1.5 MB of storage per origin for 14 days, twice the storage while the previous night is kept (measured in December 2026). Storage is the limit: Neon's free 1 GB holds roughly 200 origins next to the rest of the data. Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs (ROADMAP.md, "Your own home station"):
 
 - **Two segments, not chains:** a hub's stored profile already contains every change after the hub (Zürich HB → Bern → Meiringen is one stored journey). A user's way there is home → hub (live, OJP, cached) plus hub → trailhead (stored); the way back is trailhead → hub (stored) plus hub → home (OJP).
 - **Joining at the hub:** the first stored journey that leaves the hub after the arrival plus the change time. That is exact whenever the best route passes the hub.

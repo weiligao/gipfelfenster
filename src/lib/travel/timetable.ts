@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- typed arrays indexed within their bounds in hot loops; `?? 0` would only hide bugs. */
 /**
- * A compact timetable for one service day, the input of the connection scans in `scan.ts`
- * (see docs/ARCHITECTURE.md, "Travel times"). The travel-time pipeline builds it from the
+ * A compact timetable for one service day, the input of the connection scans in `profile.ts`
+ * and `scan.ts` (see docs/ARCHITECTURE.md, "Travel times"). The travel-time pipeline builds it from the
  * Swiss GTFS feed; tests build small ones by hand.
  *
  * Stops are numbered 0…stopCount-1. Times are minutes after midnight of the service day and
@@ -130,13 +130,57 @@ export function buildTimetable(input: TimetableInput): Timetable {
     tt.alight[i] = c.alight === false ? 0 : 1;
     tt.tripCount = Math.max(tt.tripCount, c.trip + 1);
   });
-  // Ties keep the departure order reversed, so a trip's later connections come first.
+  // Ties keep the departure order reversed, so a trip's later connections come first, also
+  // when several of them depart and arrive in the same minute.
   const order = Array.from({ length: count }, (_, i) => i).sort(
-    (a, b) => tt.arrival[b]! - tt.arrival[a]! || tt.departure[b]! - tt.departure[a]!,
+    (a, b) => tt.arrival[b]! - tt.arrival[a]! || tt.departure[b]! - tt.departure[a]! || b - a,
   );
   tt.byArrivalDesc.set(order);
   for (const [stop, minutes] of input.changeMinutes ?? []) {
     tt.change[stop] = minutes;
   }
   return tt;
+}
+
+/**
+ * The same timetable with time running backwards: every connection goes from its `to` to its
+ * `from`, leaving at minus its arrival and arriving at minus its departure; boarding and
+ * getting off swap, and so do the walks' directions. Latest departures in `tt` are earliest
+ * arrivals in the result and the other way round, so one scan serves both directions.
+ */
+export function reverseTimetable(tt: Timetable): Timetable {
+  const count = tt.departure.length;
+  const reversed: Timetable = {
+    stopCount: tt.stopCount,
+    tripCount: tt.tripCount,
+    from: new Int32Array(count),
+    to: new Int32Array(count),
+    departure: new Int32Array(count),
+    arrival: new Int32Array(count),
+    trip: new Int32Array(count),
+    board: new Uint8Array(count),
+    alight: new Uint8Array(count),
+    byArrivalDesc: new Int32Array(count),
+    change: tt.change,
+    walksFrom: tt.walksTo,
+    walksTo: tt.walksFrom,
+  };
+  // `byArrivalDesc` is the reversed timetable's departure order; position[c] is where
+  // connection c of `tt` ends up.
+  const position = new Int32Array(count);
+  tt.byArrivalDesc.forEach((c, i) => {
+    position[c] = i;
+    reversed.from[i] = tt.to[c]!;
+    reversed.to[i] = tt.from[c]!;
+    reversed.departure[i] = -tt.arrival[c]!;
+    reversed.arrival[i] = -tt.departure[c]!;
+    reversed.trip[i] = tt.trip[c]!;
+    reversed.board[i] = tt.alight[c]!;
+    reversed.alight[i] = tt.board[c]!;
+  });
+  // The departure order of `tt`, read backwards in time, is the arrival order (latest first).
+  for (let c = 0; c < count; c++) {
+    reversed.byArrivalDesc[c] = position[c]!;
+  }
+  return reversed;
 }

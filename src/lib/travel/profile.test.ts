@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- typed arrays indexed within their bounds. */
 import { describe, expect, it } from "vitest";
-import { outboundProfile, returnProfile } from "./profile";
-import { buildTimetable, type Connection } from "./timetable";
+import { outboundProfile, returnProfile, type Profile, type Window } from "./profile";
+import { UNREACHABLE, earliestArrivals, latestDepartures } from "./scan";
+import { buildTimetable, type Connection, type Timetable } from "./timetable";
 
 const HOME = 0;
 const HUB = 1;
@@ -67,5 +69,103 @@ describe("returnProfile", () => {
       { departure: t("14:00"), arrival: t("16:30") },
       { departure: t("15:00"), arrival: t("17:30") },
     ]);
+  });
+});
+
+/** The profile as one scan per moment of leaving or arriving gives it: the reference. */
+function referenceProfile(tt: Timetable, origin: number, window: Window, direction: "out" | "back"): Profile {
+  const walks = direction === "out" ? tt.walksFrom : tt.walksTo;
+  const near = new Map<number, number>([[origin, 0]]);
+  for (let w = walks.start[origin]!; w < walks.start[origin + 1]!; w++) {
+    near.set(walks.stop[w]!, Math.min(near.get(walks.stop[w]!) ?? UNREACHABLE, walks.minutes[w]!));
+  }
+  const times = new Set<number>();
+  for (let c = 0; c < tt.departure.length; c++) {
+    const walk = near.get(direction === "out" ? tt.from[c]! : tt.to[c]!);
+    const allowed = direction === "out" ? tt.board[c] : tt.alight[c];
+    const time = direction === "out" ? tt.departure[c]! - (walk ?? 0) : tt.arrival[c]! + (walk ?? 0);
+    if (walk !== undefined && allowed === 1 && time >= window.from && time <= window.to) {
+      times.add(time);
+    }
+  }
+  const profile: Profile = new Map();
+  for (const time of [...times].sort((a, b) => a - b)) {
+    const reached =
+      direction === "out"
+        ? earliestArrivals(tt, [{ stop: origin, time }])
+        : latestDepartures(tt, [{ stop: origin, time }]);
+    for (let stop = 0; stop < tt.stopCount; stop++) {
+      const at = reached[stop]!;
+      if (stop === origin || Math.abs(at) === UNREACHABLE) {
+        continue;
+      }
+      const journeys = profile.get(stop) ?? [];
+      if (direction === "out") {
+        if (journeys.at(-1)?.arrival === at) {
+          journeys.pop();
+        }
+        journeys.push({ departure: time, arrival: at });
+      } else if (journeys.at(-1)?.departure !== at) {
+        journeys.push({ departure: at, arrival: time });
+      }
+      profile.set(stop, journeys);
+    }
+  }
+  return profile;
+}
+
+/** Deterministic pseudo-random numbers (mulberry32). */
+function random(seed: number): (below: number) => number {
+  let state = seed;
+  return (below) => {
+    state = (state + 0x6d2b79f5) | 0;
+    let x = Math.imul(state ^ (state >>> 15), 1 | state);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return Math.floor((((x ^ (x >>> 14)) >>> 0) / 2 ** 32) * below);
+  };
+}
+
+/**
+ * A small, dense timetable: trips that overlap in time, connections within one minute, stops
+ * where you may not board or get off, walks, and change times of 0 to 3 minutes.
+ */
+function randomTimetable(next: (below: number) => number): Timetable {
+  const stopCount = 6;
+  const connections: Connection[] = [];
+  for (let trip = 0; trip < 12; trip++) {
+    let stop = next(stopCount);
+    let time = 300 + next(60);
+    for (let calls = 1 + next(4); calls > 0; calls--) {
+      const to = (stop + 1 + next(stopCount - 1)) % stopCount;
+      const arrival = time + next(4);
+      connections.push({ from: stop, to, departure: time, arrival, trip, board: next(7) > 0, alight: next(7) > 0 });
+      stop = to;
+      time = arrival + next(2);
+    }
+  }
+  const footpaths = Array.from({ length: next(4) }, () => {
+    const from = next(stopCount);
+    return { from, to: (from + 1 + next(stopCount - 1)) % stopCount, minutes: 1 + next(4) };
+  });
+  const changeMinutes = new Map(Array.from({ length: stopCount }, (_, stop) => [stop, next(4)] as const));
+  return buildTimetable({ stopCount, connections, footpaths, changeMinutes });
+}
+
+describe("the profile scan", () => {
+  it("gives the same journeys as one scan per moment of leaving or arriving", () => {
+    for (let seed = 1; seed <= 2000; seed++) {
+      const next = random(seed);
+      const tt = randomTimetable(next);
+      const origin = next(tt.stopCount);
+      const stops = Array.from({ length: tt.stopCount }, (_, stop) => stop);
+      const window = { from: 290 + next(40), to: 340 + next(60) };
+      const sorted = (profile: Profile) => [...profile].sort(([a], [b]) => a - b);
+      expect(sorted(outboundProfile(tt, origin, window, stops)), `out, seed ${seed}`).toEqual(
+        sorted(referenceProfile(tt, origin, window, "out")),
+      );
+      expect(sorted(returnProfile(tt, origin, window, stops)), `back, seed ${seed}`).toEqual(
+        sorted(referenceProfile(tt, origin, window, "back")),
+      );
+    }
   });
 });

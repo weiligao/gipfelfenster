@@ -108,4 +108,14 @@ describe("latestDepartures", () => {
     // With an earlier deadline, only the direct train is left.
     expect(latestDepartures(tt, [{ stop: HOME, time: t("16:30") }])[TRAILHEAD]).toBe(t("15:00"));
   });
+
+  it("keeps a trip's order when several of its connections fall in the same minute", () => {
+    // Stops a few hundred meters apart: departure and arrival share the minute.
+    const tt = buildTimetable({
+      stopCount: 5,
+      connections: ride(0, [OTHER, "16:00"], [BUS_STOP, "16:00"], [HUB, "16:00"], [HOME, "16:30"]),
+    });
+    // Getting off at the hub, the middle stop: boarding at the first stop still makes it.
+    expect(latestDepartures(tt, [{ stop: HUB, time: t("16:00") }])[OTHER]).toBe(t("16:00"));
+  });
 });
