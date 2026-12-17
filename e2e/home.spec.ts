@@ -483,3 +483,14 @@ test("keeps the station travel starts from when a filter changes, and remembers 
   await page.goto("/");
   await expect(page).toHaveURL(/from=8509000/);
 });
+
+test("picks the station travel starts from by its name", async ({ page }) => {
+  await page.goto("/");
+  const field = page.getByRole("combobox", { name: "Haltestelle, ab der du reist" });
+  await expect(field).toHaveValue("Zürich HB");
+  await field.fill("Ander");
+  await expect(page.locator('datalist option[value="Andermatt"]')).toBeAttached();
+  await field.fill("Andermatt");
+  await expect(page).toHaveURL(/from=8501003/);
+  await expect(field).toHaveValue("Andermatt");
+});

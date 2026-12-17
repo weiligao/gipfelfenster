@@ -10,6 +10,7 @@ import { joinedDay, type Catchments, type HubDay } from "@/lib/travel/join";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { Journey } from "@/lib/travel/profile";
 import { decodeTravelRow } from "@/lib/travel/rows";
+import { findStops, stopIndex, type StopIndex } from "@/lib/travel/stop-search";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
@@ -147,6 +148,17 @@ function stopNames(today: string) {
   return namesInMemory.get(today, async () => new Map(await cachedStopNames()));
 }
 
+const indexInMemory = createMemo<StopIndex>();
+
+/** The station field's suggestions for what was typed (`src/lib/travel/stop-search.ts`). */
+export async function findStations(query: string, today: string): Promise<TravelStop[]> {
+  indexInMemory.retain((known) => known === today);
+  const index = await indexInMemory.get(today, async () =>
+    stopIndex([...(await stopNames(today))].map(([id, name]) => ({ id, name }))),
+  );
+  return findStops(index, query);
+}
+
 /** The station travel starts from: the default, a hub or another stop; a number of no stop counts as none. */
 async function origin(id: string | null, today: string): Promise<TravelStop> {
   if (id === null) {
@@ -164,18 +176,21 @@ async function origin(id: string | null, today: string): Promise<TravelStop> {
  * The day from `origin`: a hub's own journeys; any other stop's joined from its hubs'
  * (`src/lib/travel/join.ts`), or null when it has none, e.g. outside Switzerland.
  */
-async function travelFrom(version: number, origin: string, date: string): Promise<TravelDay | null> {
+async function travelFrom(version: number, origin: string, date: string, today: string): Promise<TravelDay | null> {
   if (HUB_BY_ID.has(origin)) {
     return travelDay(version, origin, date);
   }
-  const hubs = (await catchments(version, date))?.get(origin) ?? [];
+  const [index, names] = await Promise.all([catchments(version, date), stopNames(today)]);
+  const hubs = index?.get(origin) ?? [];
   const days = await Promise.all(
     hubs.map(async (hub): Promise<HubDay | null> => {
       const [day, legs] = await Promise.all([
         travelDay(version, hub.id, date),
         homeLegs(version, hub.id, date, origin),
       ]);
-      return day && legs && { ...hub, out: day.out, back: day.back, ...legs };
+      // The run's hub list can be newer than this deployment's: the stops name every hub.
+      const name = HUB_BY_ID.get(hub.id)?.name ?? names.get(hub.id) ?? hub.id;
+      return day && legs && { ...hub, name, out: day.out, back: day.back, ...legs };
     }),
   );
   return hubs.length > 0 && days.every((day): day is HubDay => day !== null) ? joinedDay(origin, date, days) : null;
@@ -252,7 +267,7 @@ export async function searchDay(search: TourSearch, today: string): Promise<DayS
   const reports = current.reports;
   const [all, travel, weather, avalanche, measured, reported] = await Promise.all([
     tours(search.activity, current.tours),
-    covered ? travelFrom(meta.version, from.id, date) : null,
+    covered ? travelFrom(meta.version, from.id, date, today) : null,
     withForecast
       ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[search.activity].weather))
       : null,

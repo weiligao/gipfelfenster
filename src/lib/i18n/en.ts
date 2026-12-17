@@ -44,6 +44,9 @@ export const en: Messages = {
     title: "Filters",
     activeCount: "{count} active",
     date: "Date",
+    station: "Start",
+    stationLabel: "Stop you travel from",
+    stationNote: "Travel times count from this stop. Type its name and choose it from the list.",
     today: "Today",
     tomorrow: "Tomorrow",
     travel: "Travel time",
@@ -102,6 +105,7 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
+    via: "Calculated with a change at {hub}. sbb.ch may show a faster connection.",
     details: "Details",
     sections: { travel: "Travel", waypoints: "Waypoints", reports: "Reports" },
     reports: {

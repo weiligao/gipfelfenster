@@ -33,6 +33,7 @@ describe("useful", () => {
 describe("joinedDay", () => {
   const hub = (id: string, change: number, rows: Partial<HubDay>): HubDay => ({
     id,
+    name: `Hub ${id}`,
     change,
     out: new Map(),
     back: new Map(),
@@ -57,8 +58,13 @@ describe("joinedDay", () => {
       }),
     ]);
     expect(day.date).toBe("2026-12-17");
-    expect(day.out.get("8509999")).toEqual([j(420, 515)]);
-    expect(day.back.get("8509999")).toEqual([j(900, 1000), j(1000, 1080)]);
+    // Each joined journey names the hub it changes at.
+    const via = (id: string) => ({ via: { id, name: `Hub ${id}` } });
+    expect(day.out.get("8509999")).toEqual([{ ...j(420, 515), ...via("8509002") }]);
+    expect(day.back.get("8509999")).toEqual([
+      { ...j(900, 1000), ...via("8509000") },
+      { ...j(1000, 1080), ...via("8509002") },
+    ]);
   });
 
   it("reaches a trailhead at one of the hubs by the leg alone", () => {
@@ -82,7 +88,7 @@ describe("joinedDay", () => {
       }),
     ]);
     expect(day.out.has("8500001")).toBe(false);
-    expect(day.out.get("8509999")).toEqual([j(300, 400)]);
+    expect(day.out.get("8509999")).toEqual([{ ...j(300, 400), via: { id: "8509000", name: "Hub 8509000" } }]);
     expect(day.back.has("8509999")).toBe(false);
   });
 });
@@ -131,7 +137,7 @@ describe("joinedDay on random timetables", () => {
     for (let seed = 1; seed <= 300; seed++) {
       const next = random(seed);
       const tt = randomTimetable(next);
-      const hubs = [0, 1, 2].map((index) => ({ index, id: String(index), change: tt.change[index] ?? 0 }));
+      const hubs = [0, 1, 2].map((index) => ({ index, id: String(index), name: "", change: tt.change[index] ?? 0 }));
       const homes = stops.filter((stop) => stop > 2);
       const legs = hubLegs(tt, hubs, homes, { toHub: TO_HUB_WINDOW, fromHub: FROM_HUB_WINDOW }, HUBS_PER_STOP);
       for (const home of homes) {

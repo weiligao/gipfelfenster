@@ -43,6 +43,9 @@ export const de = {
     title: "Filter",
     activeCount: "{count} aktiv",
     date: "Datum",
+    station: "Start",
+    stationLabel: "Haltestelle, ab der du reist",
+    stationNote: "Die Reisezeit gilt ab dieser Haltestelle. Tippe ihren Namen und wähle sie aus der Liste.",
     today: "Heute",
     tomorrow: "Morgen",
     travel: "Reisezeit",
@@ -101,6 +104,7 @@ export const de = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
+    via: "Gerechnet mit Umsteigen in {hub}. Auf sbb.ch gibt es vielleicht eine schnellere Verbindung.",
     details: "Details",
     sections: { travel: "Reise", waypoints: "Wegpunkte", reports: "Berichte" },
     reports: {

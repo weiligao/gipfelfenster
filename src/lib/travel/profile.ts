@@ -8,12 +8,15 @@
  * connections, latest first. It gives the same journeys as one scan of `scan.ts` per moment
  * someone can leave or arrive (the tests compare them), in a fraction of the time.
  */
+import type { TravelStop } from "./stop";
 import { reverseTimetable, type Timetable } from "./timetable";
 
 /** One way between two stops: leaves at `departure`, arrives at `arrival` (minutes). */
 export interface Journey {
   departure: number;
   arrival: number;
+  /** For a journey joined at a hub (`join.ts`): the hub it changes at. */
+  via?: TravelStop;
 }
 
 export interface Window {

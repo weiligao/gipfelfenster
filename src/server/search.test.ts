@@ -10,7 +10,7 @@ import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
 import { loadRecentReports, reportsMeta } from "@/server/reports/store";
-import type { searchDay as SearchDayFn } from "./search";
+import type { findStations as FindStationsFn, searchDay as SearchDayFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
 
@@ -164,9 +164,10 @@ beforeEach(() => {
 
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
 let searchDay: SearchDay;
+let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
-  ({ searchDay } = await import("./search"));
+  ({ searchDay, findStations } = await import("./search"));
 });
 
 afterEach(() => {
@@ -227,8 +228,8 @@ describe("searchDay", () => {
       expect(loadHubLegs).toHaveBeenCalledWith({}, 3, "8505000", "2026-12-15");
       // Through Luzern: 05:30 to 08:40 there (a 5-minute change at 06:35), 17:10 to 20:30 back.
       expect(day.results.tours[0]?.travel).toMatchObject({
-        out: { departure: 330, arrival: 520 },
-        back: { departure: 1030, arrival: 1230 },
+        out: { departure: 330, arrival: 520, via: { id: "8505000", name: "Luzern" } },
+        back: { departure: 1030, arrival: 1230, via: { id: "8505000", name: "Luzern" } },
         minutes: 390,
       });
     });
@@ -278,6 +279,13 @@ describe("searchDay", () => {
       await searchDay(parseTourSearch({ from: "8599993" }), "2026-12-15");
       expect(loadStopNames).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("suggests stations from the day's stop names, read once for every query", async () => {
+    expect(await findStations("dah", "2026-12-14")).toEqual([{ id: "8500999", name: "Daheim" }]);
+    expect(await findStations("nirg", "2026-12-14")).toEqual([{ id: "8599999", name: "Nirgends" }]);
+    expect(await findStations("x", "2026-12-14")).toEqual([]);
+    expect(loadStopNames).toHaveBeenCalledTimes(1);
   });
 
   it("lists the tours without travel for a date the nightly run doesn't cover", async () => {
