@@ -10,7 +10,7 @@
  */
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { ORIGINS } from "@/lib/travel/origins";
+import { HUBS } from "@/lib/travel/hubs";
 import { connectionPerStep } from "@/server/db/client";
 import { runTravelTimes } from "@/server/travel/run";
 
@@ -27,6 +27,7 @@ if (!values.feed || !url) {
 }
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
+const mb = (bytes: number) => (bytes / 1e6).toFixed(1);
 
 /** Today in Switzerland, YYYY-MM-DD: the dates the timetable uses. */
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
@@ -37,7 +38,7 @@ async function main(url: string, feedDir: string) {
     // A fresh connection for each database step, closed while the job computes.
     withDb: connectionPerStep(url),
     feedDir,
-    origins: ORIGINS,
+    origins: HUBS,
     firstDate: today,
     days: Number(values.days),
     full: values.full,
@@ -48,6 +49,7 @@ async function main(url: string, feedDir: string) {
     "",
     `${result.trailheads} trailhead stops, from ${today} for ${values.days} days.`,
     `${result.computed} origin days computed, ${result.reused} reused (inputs unchanged).`,
+    `Computed rows: ${mb(result.bytes.trailheads)} MB to and from trailheads, ${mb(result.bytes.legs)} MB of legs between stops and hubs.`,
     "",
     ...result.reached.map((r) =>
       r.out === null

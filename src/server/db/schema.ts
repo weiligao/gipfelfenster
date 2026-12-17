@@ -221,7 +221,8 @@ export const travelRows = pgTable(
     /** Swiss stop number of the origin. */
     origin: text("origin").notNull(),
     serviceDate: date("service_date").notNull(),
-    direction: text("direction", { enum: ["out", "back"] }).notNull(),
+    /** To and from the trailheads; "to-hub"/"from-hub": legs between a hub and the stops of its catchment. */
+    direction: text("direction", { enum: ["out", "back", "to-hub", "from-hub"] }).notNull(),
     /** The first version the row belongs to. */
     version: integer("version").notNull(),
     /** The last version the row belongs to. */

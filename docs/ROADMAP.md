@@ -50,7 +50,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Approach,** in order (costs per origin in ARCHITECTURE.md, "Scaling to many origins"; Neon's free 1 GB holds roughly 200 to 400 origins):
   1. **Each station once:** users share stations, so origins grow much more slowly than users.
   2. **Parallel jobs,** only if one job gets too long: 400 origins take under two hours in one job (GitHub's limit is 6), less on nights that reuse most days. Then a GitHub Actions matrix, each job saving its share of the origins under the same new version; a final job switches to it, and the next run deletes rows of a version that never went live.
-  3. **Hubs,** past roughly 200 to 400 origins: about 50 hubs precomputed. Their scans also store the journeys between each rail station (about 1,800) and its 2–3 nearest hubs, roughly 15% more rows, so a home station's trip is joined from stored pieces without a live call. Storage and nightly compute then stay fixed.
+  3. **Hubs:** the nightly run computes 60 hubs (`src/lib/travel/hubs.ts`) and the legs between every Swiss stop and its 3 fastest hubs, so a home station's trip is joined from stored pieces without a live call (ARCHITECTURE.md, "Scaling to many origins"). Still to do: the join, the search from a chosen stop, and the station picker that names the hub and links the SBB timetable.
 - **Ruled out:** computing a station on demand. Loading the timetable alone takes about 35 seconds on a GitHub runner, too slow for a page and far beyond Vercel Hobby's 4 CPU-hours a month.
 - **Also needed:** the station stays in the URL and the browser, never on the server (privacy check); license check for SIRI-SX.
 

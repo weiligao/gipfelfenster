@@ -1,7 +1,8 @@
 import "server-only";
 import { dayConnections, serviceDays } from "@/lib/travel/gtfs";
-import type { TravelStop } from "@/lib/travel/stop";
+import { HUBS_PER_STOP, hubLegs } from "@/lib/travel/hubs";
 import { outboundProfile, returnProfile, type Profile } from "@/lib/travel/profile";
+import type { TravelStop } from "@/lib/travel/stop";
 import { encodeTravelRow, type TravelRow } from "@/lib/travel/rows";
 import { buildTimetable } from "@/lib/travel/timetable";
 import type { WithDb } from "@/server/db/client";
@@ -11,24 +12,43 @@ import { inputHashes, saveTravelRows, trailheadStops, travelMeta, type ReusedDay
 
 /**
  * The nightly travel-time run (see docs/ARCHITECTURE.md, "Travel times"): for each origin
- * and each of the next days, the journeys to and from every trailhead stop.
+ * and each of the next days, the journeys to and from every trailhead stop, and the legs
+ * between the origin and the stops of its catchment (`src/lib/travel/hubs.ts`).
  */
 
 /** Leaving home from 04:00 to 12:00; getting home from 10:00 to 01:00 the next night. */
 const OUT_WINDOW = { from: 4 * 60, to: 12 * 60 };
 const BACK_WINDOW = { from: 10 * 60, to: 25 * 60 };
+/**
+ * Legs from a stop to a hub arrive in time for the hub's journeys out; legs home leave the
+ * hub from 14:00 only, which saves a third of their storage: someone back at the hub earlier
+ * is offered the first leg after 14:00, too late but never a connection that doesn't exist.
+ */
+const TO_HUB_WINDOW = OUT_WINDOW;
+const FROM_HUB_WINDOW = { from: 14 * 60, to: BACK_WINDOW.to };
 
 /**
  * Raise when `profile.ts`, `timetable.ts`, `scan.ts` or `rows.ts` give other rows for the
  * same inputs: no stored day is reused then, and every day is computed again.
  */
 const TRAVEL_ALGORITHM = 2;
-const SETTINGS = { algorithm: TRAVEL_ALGORITHM, out: OUT_WINDOW, back: BACK_WINDOW };
+const SETTINGS = {
+  algorithm: TRAVEL_ALGORITHM,
+  out: OUT_WINDOW,
+  back: BACK_WINDOW,
+  toHub: TO_HUB_WINDOW,
+  fromHub: FROM_HUB_WINDOW,
+  hubsPerStop: HUBS_PER_STOP,
+};
+
+/** Swiss stop numbers start with 85: only stops in Switzerland can be a home. */
+const SWISS_STOP = /^85/;
 
 export interface TravelOptions {
   withDb: WithDb;
   /** Folder of the unzipped GTFS feed. */
   feedDir: string;
+  /** The hubs: every stop's legs go to the few of them it reaches fastest. */
   origins: readonly TravelStop[];
   /** First date, YYYY-MM-DD (Swiss time). */
   firstDate: string;
@@ -47,6 +67,8 @@ export interface TravelResult {
   /** Origin days computed, and reused from the live version because their inputs are unchanged. */
   computed: number;
   reused: number;
+  /** Bytes of the rows computed: journeys to and from trailheads, and legs between stops and hubs. */
+  bytes: { trailheads: number; legs: number };
 }
 
 function toRow(profile: Profile, stops: readonly string[]): TravelRow {
@@ -82,9 +104,24 @@ export async function runTravelTimes({
     };
   });
   const trailheads = trailheadIds.map((id) => stopIndex.get(id) ?? -1);
+  const hubs = origins.map((origin) => {
+    const index = stopIndex.get(origin.id);
+    if (index === undefined) {
+      throw new Error(`Origin ${origin.name} (${origin.id}) is not in the feed`);
+    }
+    return { origin, index };
+  });
+  const homes = feed.stops.flatMap((id, index) => (SWISS_STOP.test(id) ? [index] : []));
+  const settings = { ...SETTINGS, origins: origins.map((origin) => origin.id) };
   const rows: TravelRowRecord[] = [];
   const reused: ReusedDay[] = [];
   const reached: TravelResult["reached"] = [];
+  const bytes = { trailheads: 0, legs: 0 };
+  const add = (row: Omit<TravelRowRecord, "data">, profile: Profile, kind: keyof typeof bytes) => {
+    const data = encodeTravelRow(toRow(profile, feed.stops));
+    bytes[kind] += data.length;
+    rows.push({ ...row, data });
+  };
   for (let day = 1; day <= days; day++) {
     const tt = buildTimetable({
       stopCount: feed.stops.length,
@@ -94,40 +131,36 @@ export async function runTravelTimes({
     });
     const date = dates[day] ?? "";
     const serviceDate = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
-    const dayHash = dayInputHash({ timetable: tt, stops: feed.stops, trailheads: trailheadIds, settings: SETTINGS });
-    for (const origin of origins) {
-      const index = stopIndex.get(origin.id);
-      if (index === undefined) {
-        throw new Error(`Origin ${origin.name} (${origin.id}) is not in the feed`);
-      }
-      const inputHash = originInputHash(dayHash, origin.id);
-      if (liveHashes.get(`${origin.id}|${serviceDate}`) === inputHash) {
+    const dayHash = dayInputHash({ timetable: tt, stops: feed.stops, trailheads: trailheadIds, settings });
+    const dayHubs = hubs.map((hub) => ({ ...hub, inputHash: originInputHash(dayHash, hub.origin.id) }));
+    // Every hub's legs depend on all hubs (the catchments): a day is reused or computed whole.
+    if (dayHubs.every((hub) => liveHashes.get(`${hub.origin.id}|${serviceDate}`) === hub.inputHash)) {
+      for (const { origin } of dayHubs) {
         reused.push({ origin: origin.id, serviceDate });
         if (day === 1) {
           reached.push({ origin: origin.id, out: null, back: null });
         }
-        continue;
       }
+      log(`${serviceDate}: reused`);
+      continue;
+    }
+    const windows = { toHub: TO_HUB_WINDOW, fromHub: FROM_HUB_WINDOW };
+    for (const { origin, index, inputHash, toHub, fromHub } of hubLegs(tt, dayHubs, homes, windows, HUBS_PER_STOP)) {
       const out = outboundProfile(tt, index, OUT_WINDOW, trailheads);
       const back = returnProfile(tt, index, BACK_WINDOW, trailheads);
-      rows.push(
-        { origin: origin.id, serviceDate, direction: "out", data: encodeTravelRow(toRow(out, feed.stops)), inputHash },
-        {
-          origin: origin.id,
-          serviceDate,
-          direction: "back",
-          data: encodeTravelRow(toRow(back, feed.stops)),
-          inputHash,
-        },
-      );
+      add({ origin: origin.id, serviceDate, direction: "out", inputHash }, out, "trailheads");
+      add({ origin: origin.id, serviceDate, direction: "back", inputHash }, back, "trailheads");
+      add({ origin: origin.id, serviceDate, direction: "to-hub", inputHash }, toHub, "legs");
+      add({ origin: origin.id, serviceDate, direction: "from-hub", inputHash }, fromHub, "legs");
       if (day === 1) {
-        if (trailheads.length > 0 && (out.size === 0 || back.size === 0)) {
-          throw new Error(`From ${origin.name}, no trailhead is reachable on ${serviceDate}: wrong feed?`);
-        }
         reached.push({ origin: origin.id, out: out.size, back: back.size });
       }
     }
-    log(`${serviceDate}: done`);
+    // A small hub may reach no trailhead on some day; no hub reaching one means a wrong feed.
+    if (day === 1 && trailheads.length > 0 && reached.every((r) => r.out === 0 || r.back === 0)) {
+      throw new Error(`No trailhead is reachable from any origin on ${serviceDate}: wrong feed?`);
+    }
+    log(`${serviceDate}: computed`);
   }
   const last = dates.at(-1) ?? "";
   const version = await withDb((db) =>
@@ -139,5 +172,5 @@ export async function runTravelTimes({
       reused,
     ),
   );
-  return { version, trailheads: trailheads.length, reached, computed: rows.length / 2, reused: reused.length };
+  return { version, trailheads: trailheads.length, reached, computed: rows.length / 4, reused: reused.length, bytes };
 }

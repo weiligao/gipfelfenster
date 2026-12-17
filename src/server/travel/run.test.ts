@@ -56,6 +56,8 @@ const FEED: FeedFiles = {
     q("r", "TA", "pass", "", "", "", "", "", ""),
     q("r", "SA", "saturday", "", "", "", "", "", ""),
     q("r", "TA", "lift", "", "", "", "", "", ""),
+    q("r", "TA", "early", "", "", "", "", "", ""),
+    q("r", "TA", "late", "", "", "", "", "", ""),
   ],
   // A lift up from Andermatt every 30 minutes, 09:00 to 10:00; and one for a trip not running.
   "frequencies.txt": [
@@ -77,6 +79,11 @@ const FEED: FeedFiles = {
     q("saturday", "07:30:00", "07:30:00", "ch:1:sloid:1003", "2", "0", "0"),
     q("lift", "09:00:00", "09:00:00", "ch:1:sloid:1003", "1", "0", "0"),
     q("lift", "09:10:00", "09:10:00", "ch:1:sloid:1004", "2", "0", "1"),
+    // For someone living in Andermatt: to Zürich HB 05:00 → 07:00, back 18:00 → 20:00.
+    q("early", "05:00:00", "05:00:00", "ch:1:sloid:1003", "1", "0", "0"),
+    q("early", "07:00:00", "07:00:00", "ch:1:sloid:3000:1:1", "2", "0", "0"),
+    q("late", "18:00:00", "18:00:00", "ch:1:sloid:3000:1:1", "1", "0", "0"),
+    q("late", "20:00:00", "20:00:00", "ch:1:sloid:1003", "2", "0", "0"),
   ],
   "transfers.txt": [
     q("ch:1:sloid:3000", "ch:1:sloid:3000", "", "", "", "", "2", "420", ""),
@@ -139,7 +146,7 @@ describe("loadFeed", () => {
     expect(changeMinutes.get(stopIndex.get("8503000") ?? -1)).toBe(7);
     expect(footpaths).toEqual([{ from: stopIndex.get("8500009"), to: stopIndex.get("8503000"), minutes: 3 }]);
     // The Saturday trip doesn't run: the 15th is a Friday and the 16th is canceled.
-    expect(feed.tripDays.length).toBe(4);
+    expect(feed.tripDays.length).toBe(6);
     expect([...feed.frequencies.values()]).toEqual([[{ start: 540, end: 600, headway: 30 }]]);
     expect([...feed.callFlags]).toContain(2);
   });
@@ -175,6 +182,7 @@ describe("runTravelTimes", () => {
       reached: [{ origin: "8503000", out: 2, back: 2 }],
       computed: 2,
       reused: 0,
+      bytes: { trailheads: expect.any(Number), legs: expect.any(Number) },
     });
 
     const rows = await db
@@ -183,12 +191,16 @@ describe("runTravelTimes", () => {
       .orderBy(asc(schema.travelRows.serviceDate), asc(schema.travelRows.direction));
     expect(rows.map((r) => `${r.serviceDate} ${r.direction}`)).toEqual([
       "2027-01-16 back",
+      "2027-01-16 from-hub",
       "2027-01-16 out",
+      "2027-01-16 to-hub",
       "2027-01-17 back",
+      "2027-01-17 from-hub",
       "2027-01-17 out",
+      "2027-01-17 to-hub",
     ]);
-    const [backRow, outRow] = rows;
-    expect(rows.map((r) => r.data[0])).toEqual([2, 2, 2, 2]); // the compact format
+    const [backRow, fromHubRow, outRow, toHubRow] = rows;
+    expect(rows.map((r) => r.data[0])).toEqual([2, 2, 2, 2, 2, 2, 2, 2]); // the compact format
     const out = decodeTravelRow(outRow?.data ?? new Uint8Array());
     expect(out.get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
     expect(out.get("8501002")).toEqual([{ departure: 360, arrival: 510 }]);
@@ -197,6 +209,17 @@ describe("runTravelTimes", () => {
     // is the bus stop a 3-minute walk from Zürich HB: 17:03.
     expect(back.get("8501003")).toEqual([{ departure: 900, arrival: 1023 }]);
     expect(back.get("8501002")).toEqual([{ departure: 840, arrival: 1023 }]);
+
+    // Legs for the stops whose fastest hubs include Zürich HB: Andermatt by train, the bus
+    // stop on foot. Nothing leaves Oberalppass for Zürich HB by noon.
+    const toHub = decodeTravelRow(toHubRow?.data ?? new Uint8Array());
+    expect([...toHub.keys()].sort()).toEqual(["8500009", "8501003"]);
+    expect(toHub.get("8501003")).toEqual([{ departure: 300, arrival: 420 }]);
+    const fromHub = decodeTravelRow(fromHubRow?.data ?? new Uint8Array());
+    expect(fromHub.get("8501003")).toEqual([{ departure: 1080, arrival: 1200 }]);
+    const size = (directions: string[]) =>
+      rows.filter((r) => directions.includes(r.direction)).reduce((sum, r) => sum + r.data.length, 0);
+    expect(result.bytes).toEqual({ trailheads: size(["out", "back"]), legs: size(["to-hub", "from-hub"]) });
 
     expect(await travelMeta(db)).toEqual({
       version: 1,
@@ -252,9 +275,13 @@ describe("runTravelTimes", () => {
     // The version-1 rows now serve version 2 as well.
     expect(await stored()).toEqual([
       "2027-01-16 back 1-2",
+      "2027-01-16 from-hub 1-2",
       "2027-01-16 out 1-2",
+      "2027-01-16 to-hub 1-2",
       "2027-01-17 back 1-2",
+      "2027-01-17 from-hub 1-2",
       "2027-01-17 out 1-2",
+      "2027-01-17 to-hub 1-2",
     ]);
     expect(await loadTravelDay(db, 2, "8503000", "2027-01-16")).toEqual(
       await loadTravelDay(db, 1, "8503000", "2027-01-16"),
@@ -276,13 +303,22 @@ describe("runTravelTimes", () => {
       firstDate: "2027-01-17",
     });
     expect(fourth).toMatchObject({ version: 4, computed: 1, reused: 1 });
-    expect(await stored()).toEqual([
+    // Only the out and back rows are listed: the legs follow the same versions.
+    expect((await stored()).filter((row) => !row.includes("hub"))).toEqual([
       "2027-01-16 back 3-3",
       "2027-01-16 out 3-3",
       "2027-01-17 back 3-4",
       "2027-01-17 out 3-4",
       "2027-01-18 back 4-4",
       "2027-01-18 out 4-4",
+    ]);
+    expect((await stored()).filter((row) => row.includes("hub"))).toEqual([
+      "2027-01-16 from-hub 3-3",
+      "2027-01-16 to-hub 3-3",
+      "2027-01-17 from-hub 3-4",
+      "2027-01-17 to-hub 3-4",
+      "2027-01-18 from-hub 4-4",
+      "2027-01-18 to-hub 4-4",
     ]);
   });
 
@@ -302,7 +338,7 @@ describe("runTravelTimes", () => {
     // Trips run, but none reaches a trailhead from the origin.
     const noTrains = { ...FEED, "stop_times.txt": FEED["stop_times.txt"].filter((line) => !/"(out|back)"/.test(line)) };
     await expect(runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: feedDir(noTrains) })).rejects.toThrow(
-      "From Zürich HB, no trailhead is reachable on 2027-01-16",
+      "No trailhead is reachable from any origin on 2027-01-16",
     );
     expect((await travelMeta(db))?.version).toBe(6);
   });
@@ -326,11 +362,24 @@ describe("runTravelTimes", () => {
         }
       },
       log: (line) => {
-        if (line.endsWith(": done")) {
+        if (line.endsWith(": computed") || line.endsWith(": reused")) {
           events.push("day");
         }
       },
     });
     expect(events).toEqual(["open", "close", "day", "day", "open", "close"]);
+  });
+
+  it("stores a hub that reaches no trailhead, as long as another one does", async () => {
+    // Nothing leaves Gütsch: the lift only goes up.
+    const gutsch = { id: "8501004", name: "Gütsch" };
+    const result = await runTravelTimes({
+      ...options("2027-01-18T02:30:00Z"),
+      origins: [{ id: "8503000", name: "Zürich HB" }, gutsch],
+    });
+    expect(result.reached).toEqual([
+      { origin: "8503000", out: 2, back: 2 },
+      { origin: "8501004", out: 0, back: 0 },
+    ]);
   });
 });
