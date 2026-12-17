@@ -258,7 +258,7 @@ function Row({
       }
       details={
         <div
-          className={`grid gap-y-3 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
+          className={`grid gap-y-6 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
           {/* From xl up waypoints and travel sit side by side with the reports below the waypoints; below xl waypoints, travel and reports follow each other. The values are for narrow screens only. */}
           {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
