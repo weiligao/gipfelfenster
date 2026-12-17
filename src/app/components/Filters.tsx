@@ -6,6 +6,8 @@ import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
 import { fill, type Messages } from "@/lib/i18n";
+import { ORIGINS } from "@/lib/travel/origins";
+import type { TravelStop } from "@/lib/travel/stop";
 import {
   ACTIVITIES,
   ASCENT_BOUNDS,
@@ -26,6 +28,7 @@ import { Tooltip } from "./Tooltip";
 import { CALCULATIONS_PATH } from "./WeatherDetails";
 import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
+import { StationField } from "./StationField";
 import { useApplySearch } from "./SearchShell";
 import { useRememberedFilters } from "./useRememberedFilters";
 
@@ -41,7 +44,7 @@ type Span = { min: number; max: number };
 
 interface State {
   date: string;
-  /** The station travel starts from: no filter sets it yet, but every change keeps it. */
+  /** The station travel starts from; null for the default. */
   from: string | null;
   activity: TourActivity;
   grades: Record<TourActivity, string[]>;
@@ -214,12 +217,15 @@ function rangeSummary(value: Span, bounds: RangeBounds, format: (n: number) => s
 
 export function Filters({
   search,
+  origin,
   counts,
   messages,
   today,
   dates,
 }: {
   search: TourSearch;
+  /** The station travel starts from, with its name. */
+  origin: TravelStop;
   /** Matching tours, and all tours of the activity. */
   counts: { shown: number; total: number };
   messages: Messages;
@@ -391,6 +397,19 @@ export function Filters({
           hidden={!open}
           className="flex flex-col gap-4 border-t border-rock-100 bg-rock-50/60 px-6 py-4"
         >
+          <FilterRow
+            id="filter-station"
+            label={<NoteTitle id="station-note" title={text.station} note={text.stationNote} messages={messages} />}
+          >
+            <StationField
+              // A new station from the server (or back and forward) starts the field over.
+              key={origin.id}
+              station={origin}
+              text={{ label: text.stationLabel, clear: text.stationClear, none: text.stationNone }}
+              onPick={(stop) => update({ from: stop.id === ORIGINS[0].id ? null : stop.id })}
+            />
+          </FilterRow>
+
           <FilterRow id="filter-date" label={text.date}>
             <select
               name="date"
@@ -601,7 +620,11 @@ export function Filters({
             <button
               type="button"
               onClick={() =>
-                setState({ ...fromSearch(parseTourSearch({ activity: state.activity }), tomorrow), date: state.date })
+                setState({
+                  ...fromSearch(parseTourSearch({ activity: state.activity }), tomorrow),
+                  date: state.date,
+                  from: state.from,
+                })
               }
               className="min-h-6 cursor-pointer px-1 text-sm font-medium text-glacier-600 underline-offset-4 hover:underline"
             >

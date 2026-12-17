@@ -87,14 +87,14 @@ interface Journey {
   label: string;
   from: TravelStop;
   to: TravelStop;
-  leg: { departure: number; arrival: number };
+  leg: { departure: number; arrival: number; via?: TravelStop };
   others: string;
 }
 
 /**
  * The two journeys the travel time adds up: each with its length and whether there are slower
- * ones arriving earlier or leaving later in the title, departure and arrival on two lines, and
- * a link that opens the connection in SBB's timetable.
+ * ones arriving earlier or leaving later in the title, departure and arrival on two lines, the
+ * hub of a journey joined there, and a link that opens the connection in SBB's timetable.
  */
 function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: string; messages: Messages }) {
   const text = messages.tour;
@@ -117,6 +117,7 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
               </li>
             ))}
           </ol>
+          {leg.via && <p className="mt-1 text-rock-600">{fill(text.via, { hub: leg.via.name })}</p>}
           <ExternalLink
             href={sbbLink(from, to, date, leg.departure, language)}
             label={fill(text.onSbbLabel, { label })}

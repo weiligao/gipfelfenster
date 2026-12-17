@@ -21,8 +21,9 @@ interface Hub {
 /** Per stop number, the hubs its legs are stored under that day (at most `HUBS_PER_STOP`). */
 export type Catchments = Map<string, Hub[]>;
 
-/** One hub's day as the join needs it: its journeys to and from the trailheads, and a home stop's legs. */
+/** One hub's day as the join needs it: its name, its journeys to and from the trailheads, and a home stop's legs. */
 export interface HubDay extends Hub {
+  name: string;
   out: TravelRow;
   back: TravelRow;
   /** The home stop's legs to the hub, and from the hub back home. */
@@ -83,11 +84,13 @@ export function joinedDay(home: string, date: string, hubs: readonly HubDay[]): 
     }
   };
   for (const hub of hubs) {
+    const via = (journeys: Journey[]) =>
+      journeys.map((journey) => ({ ...journey, via: { id: hub.id, name: hub.name } }));
     for (const [stop, journeys] of hub.out) {
-      add(out, stop, chain(hub.toHub, journeys, hub.change));
+      add(out, stop, via(chain(hub.toHub, journeys, hub.change)));
     }
     for (const [stop, journeys] of hub.back) {
-      add(back, stop, chain(journeys, hub.fromHub, hub.change));
+      add(back, stop, via(chain(journeys, hub.fromHub, hub.change)));
     }
     add(out, hub.id, hub.toHub);
     add(back, hub.id, hub.fromHub);

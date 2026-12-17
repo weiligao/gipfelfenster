@@ -24,7 +24,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: travel time per tour, ratings, activity profiles, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
 - `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration).
-- `src/app/`: pages and the API route `api/tours`.
+- `src/app/`: pages and the API routes `api/tours` and `api/stops`.
 - `pipelines/`: jobs that run only in GitHub Actions. They write data; they never change the schema.
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
@@ -39,7 +39,8 @@ Within `src/lib/` and `src/server/`, code is named by where data comes from and 
 flowchart LR
   U[Browser: filters, list] -->|search in the URL| P[Home page, rendered on Vercel]
   U -->|show more| A[/api/tours/]
-  P & A --> M[Memory and data cache]
+  U -->|station field| S[/api/stops/]
+  P & A & S --> M[Memory and data cache]
   M -. new version .-> C[(Postgres: tours, travel_rows, weather_days)]
 ```
 
@@ -166,7 +167,7 @@ Computed every night (`.github/workflows/travel-times.yml`, code in `pipelines/t
 - **Changes and walks:** staying on the same trip needs no change time. Changing vehicles at a stop takes the feed's minimum change time (`transfers.txt`), otherwise 2 minutes. Stops close together, such as a station and its bus stop, are joined by short walks.
 - **Profiles** (`profile.ts`): for each moment someone can leave the origin, the earliest arrival at every stop; for each moment someone can arrive home, the latest departure from every stop. Per stop and direction only Pareto-optimal connections are kept: none leaves later and arrives no later. A 04:30 that waits an hour to arrive with the 05:40 is dropped.
 - **One pass per direction:** the way back is a single scan over the day's connections, latest first: each stop keeps its useful journeys home, each trip the earliest arrival home when staying on board. The way there is the same scan over the timetable with time reversed (`reverseTimetable` in `timetable.ts`). `scan.ts` answers a single departure or arrival time; the tests check that the profile scan gives the same journeys as one such scan per moment, on random timetables.
-- **Origins:** the 60 hubs in `src/lib/travel/hubs.ts`. The search starts at Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point, unless the URL names another stop: `from` with its Swiss stop number, which the filters keep and remember like the others. A hub's name comes from the hub list, any other stop's from the `stops` table; a number of no stop counts as none.
+- **Origins:** the 60 hubs in `src/lib/travel/hubs.ts`. The search starts at Zürich HB (`src/lib/travel/origins.ts`), a neutral starting point, unless the URL names another stop: `from` with its Swiss stop number, which the filters keep and remember like the others. The filters' station field sets it: it suggests stops as you type (`GET /api/stops`), and the journey details name the hub of a journey joined there next to the SBB link. A hub's name comes from the hub list, any other stop's from the `stops` table; a number of no stop counts as none.
 - **Legs between stops and hubs** (`hubs.ts`): each Swiss stop belongs to the catchment of the 3 hubs it reaches fastest that day (shortest journey arriving 04:00–12:00). Per hub and date, a "to-hub" row holds the journeys from its catchment's stops to the hub arriving 04:00–12:00, a "from-hub" row those from the hub to them leaving 14:00–01:00. Someone back at the hub before 14:00 gets the first leg after it: too late, never a connection that doesn't exist. One more row per date ("catchments", with an empty origin) lists every stop's hubs and the minutes to change at each (`src/server/travel/catchments.ts`, about 95 kB gzipped), so the page needn't read every hub's legs to find a stop's. The catchments depend on all hubs, so a day is reused or computed as a whole.
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`). Format 2 stores them as small differences between consecutive journeys, about half the size of format 1. The pipeline writes format 2; the app still reads format 1, which rows stored before December 2026 use. The previous night's rows stay until the next run, because the page caches the live version number for 5 minutes. A row is valid from its `version` through its `last_version`, so a day that didn't change can serve several versions without being stored again.
 - **Reusing unchanged days** (`src/server/travel/inputs.ts`): each row keeps a hash of everything it was computed from: the day's whole timetable, the stops behind its numbers, the trailheads, the hubs, the time windows and `TRAVEL_ALGORITHM` in `run.ts`. When a day's hash for an origin equals the live row's, the run skips the scan and only raises that row's `last_version`. Any timetable change that day, anywhere in Switzerland, computes the day again. Raise `TRAVEL_ALGORITHM` when the scan or the row format gives other rows for the same inputs; the workflow's "full" input (`--full`) computes every day once.
@@ -308,6 +309,7 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | Endpoint | Access | What it does |
 |---|---|---|
 | `GET /api/tours` | Public | One page of the home page's results, for "show more"; answered from memory and the data cache, no third-party API |
+| `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
 
 ## Environment variables
 
