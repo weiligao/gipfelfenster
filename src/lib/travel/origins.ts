@@ -1,7 +1,7 @@
 /**
- * Where travel times are computed from. The public site starts at Zürich HB, a neutral
- * point; user-chosen home stations come later through hub stations (docs/ARCHITECTURE.md, "Scaling to many origins").
- * Every travel function takes the origin as a parameter, so adding one needs no other change.
+ * Where the public site's travel times start: Zürich HB, a neutral point. The nightly run
+ * computes them from every hub (`hubs.ts`), which must include these; user-chosen home
+ * stations come later, joined at the hubs (docs/ARCHITECTURE.md, "Scaling to many origins").
  */
 import type { TravelStop } from "./stop";
 

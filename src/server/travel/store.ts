@@ -16,11 +16,15 @@ export interface TravelMeta {
 export interface TravelRowRecord {
   origin: string;
   serviceDate: string;
-  direction: "out" | "back";
+  /** To and from the trailheads; the legs between the stops of a hub's catchment and the hub. */
+  direction: "out" | "back" | "to-hub" | "from-hub";
   data: Uint8Array;
   /** See `src/server/travel/inputs.ts`; without one, the row is never reused. */
   inputHash?: string;
 }
+
+/** Rows per insert: a few MB per statement at most (a leg row is ~50 kB, a trailhead row less). */
+const INSERT_BATCH = 50;
 
 /** An origin's day whose rows in the live version also serve the new one. */
 export interface ReusedDay {
@@ -85,8 +89,11 @@ export async function saveTravelRows(
           sql`${travelRows.lastVersion} = ${version - 1} AND (${travelRows.origin}, ${travelRows.serviceDate}) IN (${days})`,
         );
     }
-    for (const row of rows) {
-      await tx.insert(travelRows).values({ ...row, version, lastVersion: version });
+    // Many rows per statement: with 60 hubs a night writes thousands, one round trip each would take minutes.
+    for (let i = 0; i < rows.length; i += INSERT_BATCH) {
+      await tx
+        .insert(travelRows)
+        .values(rows.slice(i, i + INSERT_BATCH).map((row) => ({ ...row, version, lastVersion: version })));
     }
     const value: TravelMeta = { version, computedAt: now.toISOString(), ...covered };
     await setMeta(tx, "travel", value, now);
