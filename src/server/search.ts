@@ -22,7 +22,7 @@ import { decodeCatchments } from "@/server/travel/catchments";
 import {
   loadCatchments,
   loadHubLegs,
-  loadStop,
+  loadStopNames,
   loadTravelDay,
   travelMeta,
   type TravelMeta,
@@ -138,16 +138,26 @@ function homeLegs(version: number, hub: string, date: string, home: string) {
 
 const HUB_BY_ID = new Map(HUBS.map((hub) => [hub.id, hub]));
 
-/** Stop names change with the yearly timetable at most: one day in the data cache is plenty. */
-const cachedStop = unstable_cache(async (id: string) => loadStop(appDb(), id), ["stop"], { revalidate: 86_400 });
-const stopsInMemory = createMemo<TravelStop | null>();
+/** Stop names change with the yearly timetable at most: read once a day. */
+const cachedStopNames = unstable_cache(async () => loadStopNames(appDb()), ["stop-names"], { revalidate: 86_400 });
+const namesInMemory = createMemo<Map<string, string>>();
+
+function stopNames(today: string) {
+  namesInMemory.retain((known) => known === today);
+  return namesInMemory.get(today, async () => new Map(await cachedStopNames()));
+}
 
 /** The station travel starts from: the default, a hub or another stop; a number of no stop counts as none. */
-async function origin(id: string | null): Promise<TravelStop> {
+async function origin(id: string | null, today: string): Promise<TravelStop> {
   if (id === null) {
     return ORIGINS[0];
   }
-  return HUB_BY_ID.get(id) ?? (await stopsInMemory.get(id, () => cachedStop(id))) ?? ORIGINS[0];
+  const hub = HUB_BY_ID.get(id);
+  if (hub) {
+    return hub;
+  }
+  const name = (await stopNames(today)).get(id);
+  return name === undefined ? ORIGINS[0] : { id, name };
 }
 
 /**
@@ -230,7 +240,7 @@ export interface DaySearch {
 }
 
 export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
-  const [current, from] = await Promise.all([versions(), origin(search.from)]);
+  const [current, from] = await Promise.all([versions(), origin(search.from, today)]);
   const date = search.date ?? nextDay(today);
   const meta = current.travel;
   const covered = meta !== null && date >= meta.firstDate && date <= meta.lastDate;

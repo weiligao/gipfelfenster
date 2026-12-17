@@ -2,7 +2,6 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
-import type { TravelStop } from "@/lib/travel/stop";
 import { meta, stops, travelRows } from "@/server/db/schema";
 
 /** What `meta.travel` holds: the version of `travel_rows` in use and what it covers. */
@@ -148,11 +147,14 @@ export async function loadCatchments(db: Db, version: number, date: string): Pro
   return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, ["catchments"] as const))?.catchments ?? null;
 }
 
-/** A stop by its Swiss stop number, from the stops of the last import; null if there is none. */
-export async function loadStop(db: Db, id: string): Promise<TravelStop | null> {
+/**
+ * Every Swiss stop's number and name, from the stops of the last import: about 25,000, under
+ * 1 MB, read whole so that a stop number in a URL never costs a query of its own.
+ */
+export async function loadStopNames(db: Db): Promise<[id: string, name: string][]> {
   const rows = await db
     .select({ id: stops.id, name: stops.name })
     .from(stops)
-    .where(sql`${stops.id} = ${id}`);
-  return rows[0] ?? null;
+    .where(sql`${stops.id} LIKE '85%'`);
+  return rows.map((row) => [row.id, row.name]);
 }

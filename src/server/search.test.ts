@@ -5,7 +5,7 @@ import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { toursVersion, loadTours } from "@/server/tours/load";
 import { encodeCatchments } from "@/server/travel/catchments";
-import { loadCatchments, loadHubLegs, loadStop, loadTravelDay, travelMeta } from "@/server/travel/store";
+import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, travelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
@@ -29,7 +29,7 @@ vi.mock("@/server/travel/store", () => ({
   loadTravelDay: vi.fn(),
   loadCatchments: vi.fn(),
   loadHubLegs: vi.fn(),
-  loadStop: vi.fn(),
+  loadStopNames: vi.fn(),
 }));
 vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
 vi.mock("@/server/avalanche/store", () => ({ avalancheMeta: vi.fn(), loadAvalancheDay: vi.fn() }));
@@ -153,9 +153,13 @@ beforeEach(() => {
     Buffer.from(encodeTravelRow(new Map([["8501001", [{ departure, arrival }]]]))).toString("base64");
   vi.mocked(loadTravelDay).mockResolvedValue({ out: encode(390, 540), back: encode(1020, 1170) });
   vi.mocked(loadCatchments).mockReset();
+  vi.mocked(loadCatchments).mockResolvedValue(null);
   vi.mocked(loadHubLegs).mockReset();
-  vi.mocked(loadStop).mockReset();
-  vi.mocked(loadStop).mockResolvedValue(null);
+  vi.mocked(loadStopNames).mockReset();
+  vi.mocked(loadStopNames).mockResolvedValue([
+    ["8500999", "Daheim"],
+    ["8599999", "Nirgends"],
+  ]);
 });
 
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
@@ -192,7 +196,6 @@ describe("searchDay", () => {
     const SEARCH = parseTourSearch({ from: HOME.id });
 
     beforeEach(() => {
-      vi.mocked(loadStop).mockImplementation(async (_db, id) => (id === HOME.id ? HOME : null));
       // Its hubs are Zürich HB (7 minutes to change) and Luzern (5 minutes).
       const catchments = new Map([
         [
@@ -233,13 +236,12 @@ describe("searchDay", () => {
     it("keeps the catchments and its legs in memory", async () => {
       await searchDay(SEARCH, "2026-12-14");
       await searchDay({ ...SEARCH, ascentM: { min: null, max: 1500 } }, "2026-12-14");
-      expect(loadStop).toHaveBeenCalledTimes(1);
+      expect(loadStopNames).toHaveBeenCalledTimes(1);
       expect(loadCatchments).toHaveBeenCalledTimes(1);
       expect(loadHubLegs).toHaveBeenCalledTimes(2);
     });
 
     it("has no travel from a stop without hubs", async () => {
-      vi.mocked(loadStop).mockResolvedValue({ id: "8599999", name: "Nirgends" });
       const day = await searchDay(parseTourSearch({ from: "8599999" }), "2026-12-14");
       expect(day.origin.name).toBe("Nirgends");
       expect(day.withTravel).toBe(false);
@@ -252,21 +254,29 @@ describe("searchDay", () => {
     it("is Zürich HB without one in the URL", async () => {
       const day = await searchDay(parseTourSearch({}), "2026-12-14");
       expect(day.origin).toEqual({ id: "8503000", name: "Zürich HB" });
-      expect(loadStop).not.toHaveBeenCalled();
+      expect(loadStopNames).not.toHaveBeenCalled();
     });
 
     it("names a hub from the hub list, and travels from it", async () => {
       const day = await searchDay(parseTourSearch({ from: "8509000" }), "2026-12-14");
       expect(day.origin).toEqual({ id: "8509000", name: "Chur" });
-      expect(loadStop).not.toHaveBeenCalled();
+      expect(loadStopNames).not.toHaveBeenCalled();
       expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8509000", "2026-12-15");
     });
 
     it("is Zürich HB for a number of no stop, as if none were set", async () => {
       const day = await searchDay(parseTourSearch({ from: "8599998" }), "2026-12-14");
-      expect(loadStop).toHaveBeenCalledWith({}, "8599998");
       expect(day.origin.id).toBe("8503000");
       expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
+    });
+
+    it("reads the stop names once a day, however many numbers are asked for", async () => {
+      for (const from of ["8599990", "8599991", "8599992", "8500999"]) {
+        await searchDay(parseTourSearch({ from }), "2026-12-14");
+      }
+      expect(loadStopNames).toHaveBeenCalledTimes(1);
+      await searchDay(parseTourSearch({ from: "8599993" }), "2026-12-15");
+      expect(loadStopNames).toHaveBeenCalledTimes(2);
     });
   });
 
