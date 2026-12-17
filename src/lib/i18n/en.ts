@@ -107,7 +107,7 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
-    via: "Calculated with a change at {hub}. sbb.ch may show a faster connection.",
+    via: "Calculated with a change at {hub}.",
     details: "Details",
     sections: { travel: "Travel", waypoints: "Waypoints", reports: "Reports" },
     reports: {

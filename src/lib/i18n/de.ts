@@ -106,7 +106,7 @@ export const de = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
-    via: "Gerechnet mit Umsteigen in {hub}. Auf sbb.ch gibt es vielleicht eine schnellere Verbindung.",
+    via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
     sections: { travel: "Reise", waypoints: "Wegpunkte", reports: "Berichte" },
     reports: {
