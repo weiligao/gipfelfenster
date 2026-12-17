@@ -68,6 +68,13 @@ export function StationField({
     };
   }, [query, station.name]);
 
+  // The list scrolls when it is taller than its cap: keep the highlighted stop in sight.
+  useEffect(() => {
+    if (active >= 0) {
+      document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [active, listId]);
+
   const choose = (stop: TravelStop) => {
     setText(stop.name);
     setOpen(false);
