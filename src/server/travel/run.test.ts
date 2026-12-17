@@ -188,6 +188,7 @@ describe("runTravelTimes", () => {
       "2027-01-17 out",
     ]);
     const [backRow, outRow] = rows;
+    expect(rows.map((r) => r.data[0])).toEqual([2, 2, 2, 2]); // the compact format
     const out = decodeTravelRow(outRow?.data ?? new Uint8Array());
     expect(out.get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
     expect(out.get("8501002")).toEqual([{ departure: 360, arrival: 510 }]);

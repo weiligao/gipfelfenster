@@ -22,7 +22,7 @@ const BACK_WINDOW = { from: 10 * 60, to: 25 * 60 };
  * Raise when `profile.ts`, `timetable.ts`, `scan.ts` or `rows.ts` give other rows for the
  * same inputs: no stored day is reused then, and every day is computed again.
  */
-const TRAVEL_ALGORITHM = 1;
+const TRAVEL_ALGORITHM = 2;
 const SETTINGS = { algorithm: TRAVEL_ALGORITHM, out: OUT_WINDOW, back: BACK_WINDOW };
 
 export interface TravelOptions {

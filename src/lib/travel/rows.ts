@@ -97,8 +97,8 @@ function encodeFormat2(row: TravelRow): Uint8Array {
   return Uint8Array.from(bytes);
 }
 
-/** Format 1 until every reader decodes format 2 (see docs/ARCHITECTURE.md, "Travel times"). */
-export function encodeTravelRow(row: TravelRow, format: Format = 1): Uint8Array {
+/** Format 1 only for tests: the app still reads rows stored in it before format 2. */
+export function encodeTravelRow(row: TravelRow, format: Format = 2): Uint8Array {
   return format === 1 ? encodeFormat1(row) : encodeFormat2(row);
 }
 
