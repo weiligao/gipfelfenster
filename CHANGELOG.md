@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/weiligao/gipfelfenster/compare/v1.8.0...v1.9.0) (2026-12-17)
+
+
+### Features
+
+* read travel rows in a compact format 2 ([#75](https://github.com/weiligao/gipfelfenster/issues/75)) ([5f93a04](https://github.com/weiligao/gipfelfenster/commit/5f93a04f1b45cc74fed6af2d5158f7d4eac1c482))
+* reuse travel-time days whose inputs haven't changed ([#72](https://github.com/weiligao/gipfelfenster/issues/72)) ([7728514](https://github.com/weiligao/gipfelfenster/commit/7728514cdd87742a51429ee1456f2765010f9f96))
+
 ## [1.8.0](https://github.com/weiligao/gipfelfenster/compare/v1.7.0...v1.8.0) (2026-12-16)
 
 
