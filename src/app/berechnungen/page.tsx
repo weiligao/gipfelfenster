@@ -51,11 +51,12 @@ export default function CalculationsPage() {
           schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
         <p>
-          Gipfelfenster berechnet die Verbindungen jede Nacht ab {HUBS.length} grossen Bahnhöfen. Ab einer anderen
-          Haltestelle setzt es die Reise aus zwei Teilen zusammen: von der Haltestelle zu einem ihrer {HUBS_PER_STOP}{" "}
-          schnellsten dieser Bahnhöfe, dort umsteigen, und weiter zur Tour; auf der Rückfahrt umgekehrt. So kann die
-          Reisezeit länger ausfallen als die schnellste Verbindung, etwa mit einem Umweg über den Bahnhof, aber nie
-          kürzer. Die Links zum SBB-Fahrplan zeigen die tatsächlichen Verbindungen.
+          Gipfelfenster berechnet die Verbindungen jede Nacht ab {HUBS.length} grossen Bahnhöfen. Startest du an einer
+          anderen Haltestelle, setzt es die Reise aus zwei Teilen zusammen: von deiner Haltestelle zu einem der{" "}
+          {HUBS_PER_STOP} dieser Bahnhöfe, die du am schnellsten erreichst, und nach dem Umsteigen dort weiter zur Tour.
+          Für die Rückfahrt gilt dasselbe in umgekehrter Richtung. Die Reisezeit kann deshalb länger sein als mit der
+          schnellsten Verbindung, etwa wegen eines Umwegs über den Bahnhof, aber nie kürzer. Die Links zum SBB-Fahrplan
+          zeigen die tatsächlichen Verbindungen.
         </p>
       </section>
 

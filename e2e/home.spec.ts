@@ -488,12 +488,21 @@ test("picks the station travel starts from by its name", async ({ page }) => {
   await page.goto("/");
   const field = page.getByRole("combobox", { name: "Haltestelle, ab der du reist" });
   await expect(field).toHaveValue("Zürich HB");
-  await field.fill("Ander");
-  await expect(page.locator('datalist option[value="Andermatt"]')).toBeAttached();
-  await field.fill("Andermatt");
+  // The × empties the field and keeps the focus there.
+  await page.getByRole("button", { name: "Eingabe löschen" }).click();
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await field.pressSequentially("Ander");
+  await page.getByRole("option", { name: "Andermatt" }).click();
   await expect(page).toHaveURL(/from=8501003/);
   await expect(field).toHaveValue("Andermatt");
-  // A whole name at once, as pasted, before its suggestions have arrived.
-  await field.fill("Oberalppass");
+  // By keyboard: the arrow keys move through the list, Enter picks.
+  await field.fill("Oberal");
+  await expect(page.getByRole("option", { name: "Oberalppass" })).toBeVisible();
+  await field.press("ArrowDown");
+  await field.press("Enter");
   await expect(page).toHaveURL(/from=8501002/);
+  // A whole name at once, as pasted, before its suggestions have arrived.
+  await field.fill("Lauenen");
+  await expect(page).toHaveURL(/from=8501004/);
 });

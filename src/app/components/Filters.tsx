@@ -405,9 +405,8 @@ export function Filters({
               // A new station from the server (or back and forward) starts the field over.
               key={origin.id}
               station={origin}
-              label={text.stationLabel}
+              text={{ label: text.stationLabel, clear: text.stationClear, none: text.stationNone }}
               onPick={(stop) => update({ from: stop.id === ORIGINS[0].id ? null : stop.id })}
-              className={`${select} w-full max-w-sm`}
             />
           </FilterRow>
 
