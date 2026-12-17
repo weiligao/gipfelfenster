@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
+import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
 
@@ -31,8 +32,8 @@ export default function CalculationsPage() {
       <section>
         <h2>Reisezeit</h2>
         <p>
-          Die Reisezeit ist die Summe der kürzesten Hinfahrt und der kürzesten Rückfahrt mit dem ÖV ab {ORIGINS[0].name}
-          , nach Fahrplan und ohne Verspätungen:
+          Die Reisezeit ist die Summe der kürzesten Hinfahrt und der kürzesten Rückfahrt mit dem ÖV ab der gewählten
+          Haltestelle, ohne Wahl ab {ORIGINS[0].name}, nach Fahrplan und ohne Verspätungen:
         </p>
         <ul>
           <li>
@@ -48,6 +49,13 @@ export default function CalculationsPage() {
         <p>
           Eine Tour ohne passende Hin- oder Rückfahrt erscheint für diesen Tag nicht. Wie lange die Tour selbst dauert,
           schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
+        </p>
+        <p>
+          Gipfelfenster berechnet die Verbindungen jede Nacht ab {HUBS.length} grossen Bahnhöfen. Ab einer anderen
+          Haltestelle setzt es die Reise aus zwei Teilen zusammen: von der Haltestelle zu einem ihrer {HUBS_PER_STOP}{" "}
+          schnellsten dieser Bahnhöfe, dort umsteigen, und weiter zur Tour; auf der Rückfahrt umgekehrt. So kann die
+          Reisezeit länger ausfallen als die schnellste Verbindung, etwa mit einem Umweg über den Bahnhof, aber nie
+          kürzer. Die Links zum SBB-Fahrplan zeigen die tatsächlichen Verbindungen.
         </p>
       </section>
 

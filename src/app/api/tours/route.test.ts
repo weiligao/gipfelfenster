@@ -12,6 +12,7 @@ beforeEach(() => {
   vi.mocked(searchDay).mockReset();
   vi.mocked(searchDay).mockResolvedValue({
     results: RESULTS,
+    origin: { id: "8503000", name: "Zürich HB" },
     date: "2026-12-15",
     travelDates: null,
     withTravel: false,
@@ -22,18 +23,20 @@ beforeEach(() => {
 describe("GET /api/tours", () => {
   it("answers one page of the same search as the home page, not cached in shared caches", async () => {
     const response = await GET(
-      new NextRequest("https://example.test/api/tours?activity=snowshoeing&snowshoeGrade=WT2&type=traverse&page=2"),
+      new NextRequest(
+        "https://example.test/api/tours?activity=snowshoeing&snowshoeGrade=WT2&type=traverse&from=8509000&page=2",
+      ),
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual(RESULTS);
-    const [search, origin] = vi.mocked(searchDay).mock.calls[0] ?? [];
-    expect(search).toMatchObject({
+    // The station too, so more tours come from the same station as the page's.
+    expect(vi.mocked(searchDay).mock.calls[0]?.[0]).toMatchObject({
       activity: "snowshoeing",
       grades: [{ label: "WT2" }],
       routeTypes: ["traverse"],
+      from: "8509000",
       page: 2,
     });
-    expect(origin?.name).toBe("Zürich HB");
   });
 
   it("ignores parameters that don't parse, like the page does", async () => {

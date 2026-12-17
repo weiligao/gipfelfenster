@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { TourResults } from "@/lib/tours/summary";
 import { parseTourSearch, swissDate } from "@/lib/tour-search";
-import { ORIGINS } from "@/lib/travel/origins";
 import { searchDay } from "@/server/search";
 
 /**
@@ -12,6 +11,6 @@ import { searchDay } from "@/server/search";
 export async function GET(request: NextRequest): Promise<NextResponse<TourResults>> {
   const params = request.nextUrl.searchParams;
   const search = parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
-  const { results } = await searchDay(search, ORIGINS[0], swissDate(new Date()));
+  const { results } = await searchDay(search, swissDate(new Date()));
   return NextResponse.json(results, { headers: { "Cache-Control": "private, no-store" } });
 }

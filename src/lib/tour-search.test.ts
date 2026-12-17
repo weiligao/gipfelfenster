@@ -7,6 +7,7 @@ describe("parseTourSearch", () => {
   it("defaults to ski tours with no filters", () => {
     expect(parseTourSearch({})).toEqual({
       date: null,
+      from: null,
       activity: "skitouring",
       grades: [],
       routeTypes: [],
@@ -39,10 +40,12 @@ describe("parseTourSearch", () => {
         sort: "ascent",
         order: "desc",
         date: "2027-01-16",
+        from: "8509000",
         page: "3",
       }),
     ).toEqual({
       date: "2027-01-16",
+      from: "8509000",
       activity: "snowshoeing",
       grades: [
         { label: "WT1", ranks: [1] },
@@ -59,6 +62,13 @@ describe("parseTourSearch", () => {
       order: "desc",
       page: 3,
     });
+  });
+
+  it("reads a Swiss stop number as the station, and nothing else", () => {
+    expect(parseTourSearch({ from: " 8500218 " }).from).toBe("8500218");
+    for (const from of ["8503000", "1234567", "850021", "85002180", "ch:1:sloid:218", "Olten"]) {
+      expect(parseTourSearch({ from }).from).toBeNull();
+    }
   });
 
   it("reads the grades of the activity's scale only", () => {
@@ -123,13 +133,14 @@ describe("tourSearchQuery", () => {
       unknown: "show",
       reports: "recent",
       date: "2027-01-16",
+      from: "8509000",
       travelMax: "5",
       sort: "name",
       order: "desc",
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&activity=skitouring&skiGrade=WS&skiGrade=ZS&type=traverse&ascentMin=800&unknown=show" +
+      "?date=2027-01-16&from=8509000&activity=skitouring&skiGrade=WS&skiGrade=ZS&type=traverse&ascentMin=800&unknown=show" +
         "&reports=recent&travelMax=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);

@@ -1,7 +1,6 @@
 import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
-import { ORIGINS } from "@/lib/travel/origins";
 import { searchDay } from "@/server/search";
 import { BrandHeader } from "./components/BrandHeader";
 import { Filters } from "./components/Filters";
@@ -18,10 +17,8 @@ export default async function HomePage({
   const messages = getMessages("de");
   const search = parseTourSearch(await searchParams);
   const today = swissDate(new Date());
-  // The public site's origin; user-chosen home stations come later (docs/ROADMAP.md).
-  const origin = ORIGINS[0];
-  const day = await searchDay(search, origin, today);
-  const { results } = day;
+  const day = await searchDay(search, today);
+  const { results, origin } = day;
   return (
     <>
       <BrandHeader messages={messages} isHome />

@@ -41,6 +41,8 @@ type Span = { min: number; max: number };
 
 interface State {
   date: string;
+  /** The station travel starts from: no filter sets it yet, but every change keeps it. */
+  from: string | null;
   activity: TourActivity;
   grades: Record<TourActivity, string[]>;
   routeTypes: RouteType[];
@@ -56,6 +58,7 @@ interface State {
 function fromSearch(search: TourSearch, tomorrow: string): State {
   return {
     date: search.date ?? tomorrow,
+    from: search.from,
     activity: search.activity,
     grades: {
       skitouring: [],
@@ -77,6 +80,7 @@ function toSearch(state: State, tomorrow: string, sort: Pick<TourSearch, "sort" 
   const chosen = new Set(state.grades[state.activity]);
   return {
     date: state.date === tomorrow ? null : state.date,
+    from: state.from,
     activity: state.activity,
     grades: gradeGroups(GRADE_SCALE[state.activity]).filter((group) => chosen.has(group.label)),
     routeTypes: ROUTE_TYPES.filter((type) => state.routeTypes.includes(type)),

@@ -2,7 +2,8 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
-import { meta, travelRows } from "@/server/db/schema";
+import type { TravelStop } from "@/lib/travel/stop";
+import { meta, stops, travelRows } from "@/server/db/schema";
 
 /** What `meta.travel` holds: the version of `travel_rows` in use and what it covers. */
 export interface TravelMeta {
@@ -145,4 +146,13 @@ export function loadHubLegs(db: Db, version: number, hub: string, date: string) 
 /** The day's catchments (decode with `decodeCatchments`). */
 export async function loadCatchments(db: Db, version: number, date: string): Promise<string | null> {
   return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, ["catchments"] as const))?.catchments ?? null;
+}
+
+/** A stop by its Swiss stop number, from the stops of the last import; null if there is none. */
+export async function loadStop(db: Db, id: string): Promise<TravelStop | null> {
+  const rows = await db
+    .select({ id: stops.id, name: stops.name })
+    .from(stops)
+    .where(sql`${stops.id} = ${id}`);
+  return rows[0] ?? null;
 }

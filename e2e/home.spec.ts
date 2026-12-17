@@ -475,3 +475,11 @@ test("scrolls back to the top with the button in the corner", async ({ page }) =
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(button).toHaveCount(0);
 });
+
+test("keeps the station travel starts from when a filter changes, and remembers it", async ({ page }) => {
+  await page.goto("/?from=8509000");
+  await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
+  await expect(page).toHaveURL(/from=8509000.*travelMax=6/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/from=8509000/);
+});
