@@ -1,5 +1,6 @@
 import type { RouteType, TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
+import { ORIGINS } from "./travel/origins";
 
 /**
  * The tour search as the URL carries it, so a search can be bookmarked and shared and
@@ -9,6 +10,8 @@ import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 export interface TourSearch {
   /** The day, YYYY-MM-DD; null for tomorrow, the default (resolved with today's date). */
   date: string | null;
+  /** Swiss stop number of the station travel starts from; null for the default, `ORIGINS[0]`. */
+  from: string | null;
   activity: TourActivity;
   /** Main grades to show (any of them); empty for all. */
   grades: GradeGroup[];
@@ -112,6 +115,11 @@ function inside(text: string, bounds: RangeBounds): number | null {
 }
 
 /** A real calendar date, YYYY-MM-DD. */
+/** A Swiss stop number other than the default origin's. */
+function stop(text: string): string | null {
+  return /^85\d{5}$/.test(text) && text !== ORIGINS[0].id ? text : null;
+}
+
 function date(text: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     return null;
@@ -178,6 +186,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
   const page = Number(first(params, "page"));
   return {
     date: date(first(params, "date")),
+    from: stop(first(params, "from")),
     activity,
     grades: gradeGroups(GRADE_SCALE[activity]).filter((group) => chosen.has(group.label)),
     routeTypes: ROUTE_TYPES.filter((type) => types.has(type)),
@@ -199,6 +208,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   const params = new URLSearchParams();
   if (search.date !== null) {
     params.set("date", search.date);
+  }
+  if (search.from !== null) {
+    params.set("from", search.from);
   }
   params.set("activity", search.activity);
   for (const grade of search.grades) {

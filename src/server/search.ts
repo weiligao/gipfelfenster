@@ -7,6 +7,7 @@ import type { TourResults } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type Catchments, type HubDay } from "@/lib/travel/join";
+import { ORIGINS } from "@/lib/travel/origins";
 import type { Journey } from "@/lib/travel/profile";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { TravelStop } from "@/lib/travel/stop";
@@ -18,7 +19,14 @@ import { toursVersion, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import { createMemo } from "@/server/memo";
 import { decodeCatchments } from "@/server/travel/catchments";
-import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/store";
+import {
+  loadCatchments,
+  loadHubLegs,
+  loadStopNames,
+  loadTravelDay,
+  travelMeta,
+  type TravelMeta,
+} from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
@@ -128,14 +136,36 @@ function homeLegs(version: number, hub: string, date: string, home: string) {
   });
 }
 
-const HUB_IDS = new Set(HUBS.map((hub) => hub.id));
+const HUB_BY_ID = new Map(HUBS.map((hub) => [hub.id, hub]));
+
+/** Stop names change with the yearly timetable at most: read once a day. */
+const cachedStopNames = unstable_cache(async () => loadStopNames(appDb()), ["stop-names"], { revalidate: 86_400 });
+const namesInMemory = createMemo<Map<string, string>>();
+
+function stopNames(today: string) {
+  namesInMemory.retain((known) => known === today);
+  return namesInMemory.get(today, async () => new Map(await cachedStopNames()));
+}
+
+/** The station travel starts from: the default, a hub or another stop; a number of no stop counts as none. */
+async function origin(id: string | null, today: string): Promise<TravelStop> {
+  if (id === null) {
+    return ORIGINS[0];
+  }
+  const hub = HUB_BY_ID.get(id);
+  if (hub) {
+    return hub;
+  }
+  const name = (await stopNames(today)).get(id);
+  return name === undefined ? ORIGINS[0] : { id, name };
+}
 
 /**
  * The day from `origin`: a hub's own journeys; any other stop's joined from its hubs'
  * (`src/lib/travel/join.ts`), or null when it has none, e.g. outside Switzerland.
  */
 async function travelFrom(version: number, origin: string, date: string): Promise<TravelDay | null> {
-  if (HUB_IDS.has(origin)) {
+  if (HUB_BY_ID.has(origin)) {
     return travelDay(version, origin, date);
   }
   const hubs = (await catchments(version, date))?.get(origin) ?? [];
@@ -197,6 +227,8 @@ function recentReports(version: number) {
 
 export interface DaySearch {
   results: TourResults;
+  /** The station travel starts from (`search.from`, or the default). */
+  origin: TravelStop;
   /** The day searched, YYYY-MM-DD. */
   date: string;
   /** The dates travel times exist for, or null before the first nightly run. */
@@ -207,8 +239,8 @@ export interface DaySearch {
   withWeather: boolean;
 }
 
-export async function searchDay(search: TourSearch, origin: TravelStop, today: string): Promise<DaySearch> {
-  const current = await versions();
+export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
+  const [current, from] = await Promise.all([versions(), origin(search.from, today)]);
   const date = search.date ?? nextDay(today);
   const meta = current.travel;
   const covered = meta !== null && date >= meta.firstDate && date <= meta.lastDate;
@@ -220,7 +252,7 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
   const reports = current.reports;
   const [all, travel, weather, avalanche, measured, reported] = await Promise.all([
     tours(search.activity, current.tours),
-    covered ? travelFrom(meta.version, origin.id, date) : null,
+    covered ? travelFrom(meta.version, from.id, date) : null,
     withForecast
       ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[search.activity].weather))
       : null,
@@ -240,6 +272,7 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
       measured,
       reports && reported && { data: reported, asOf: reports.computedAt, today },
     ),
+    origin: from,
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
     withTravel: travel !== null,

@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
-import { meta, travelRows } from "@/server/db/schema";
+import { meta, stops, travelRows } from "@/server/db/schema";
 
 /** What `meta.travel` holds: the version of `travel_rows` in use and what it covers. */
 export interface TravelMeta {
@@ -145,4 +145,16 @@ export function loadHubLegs(db: Db, version: number, hub: string, date: string) 
 /** The day's catchments (decode with `decodeCatchments`). */
 export async function loadCatchments(db: Db, version: number, date: string): Promise<string | null> {
   return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, ["catchments"] as const))?.catchments ?? null;
+}
+
+/**
+ * Every Swiss stop's number and name, from the stops of the last import: about 25,000, under
+ * 1 MB, read whole so that a stop number in a URL never costs a query of its own.
+ */
+export async function loadStopNames(db: Db): Promise<[id: string, name: string][]> {
+  const rows = await db
+    .select({ id: stops.id, name: stops.name })
+    .from(stops)
+    .where(sql`${stops.id} LIKE '85%'`);
+  return rows.map((row) => [row.id, row.name]);
 }

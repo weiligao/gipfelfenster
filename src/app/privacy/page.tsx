@@ -50,9 +50,11 @@ export default function PrivacyPage() {
           <li>Cookies zur Verfolgung oder Identifizierung</li>
         </ul>
         <p>
-          Die Filter (Datum, Aktivität, Reisezeit, Schwierigkeit, Art, Aufstieg, Sortierung) werden als Teil der
-          Seitenadresse übertragen, und beim Laden weiterer Touren an unseren Server, damit die passenden Touren
-          angezeigt werden können. Gipfelfenster speichert sie nicht.
+          Die Filter (Datum, Starthaltestelle, Aktivität, Reisezeit, Schwierigkeit, Art, Aufstieg, Sortierung) werden
+          als Teil der Seitenadresse übertragen, und beim Laden weiterer Touren an unseren Server, damit die passenden
+          Touren angezeigt werden können. Gipfelfenster speichert sie nicht. Eine gewählte Starthaltestelle verrät
+          ungefähr, wo du wohnst: Der Server braucht sie nur, um die Reisezeiten ab ihr zu berechnen. Zwischenergebnisse
+          dazu bleiben im Arbeitsspeicher, ohne Bezug zu dir, bis die Reisezeiten der übernächsten Nacht gelten.
         </p>
         <p>
           Damit deine Filter beim nächsten Besuch wieder gelten, speichert dein Browser sie lokal (localStorage, Eintrag
