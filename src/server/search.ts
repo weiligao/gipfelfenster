@@ -5,6 +5,9 @@ import { filterTours, type Tour } from "@/lib/tours/filter";
 import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
 import type { TourResults } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
+import { HUBS } from "@/lib/travel/hubs";
+import { joinedDay, type Catchments, type HubDay } from "@/lib/travel/join";
+import type { Journey } from "@/lib/travel/profile";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
@@ -14,7 +17,8 @@ import type { WeatherDay } from "@/lib/weather/tour";
 import { toursVersion, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import { createMemo } from "@/server/memo";
-import { loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/store";
+import { decodeCatchments } from "@/server/travel/catchments";
+import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta, type TravelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
@@ -29,7 +33,8 @@ import { loadRecentReports, reportsMeta } from "@/server/reports/store";
  * 2. Next's data cache, shared by all instances and kept across deployments: read when an
  *    instance starts cold or a version changes. Billed per 8 KB read, so entries are compact;
  * 3. the database: read once per Camptocamp import and activity, once per nightly travel
- *    version, origin and date, once per weather version, date and window, once per avalanche
+ *    version, hub and date (and for home stops that aren't hubs, once per version and date for
+ *    the catchments and per home stop for its legs), once per weather version, date and window, once per avalanche
  *    version and day, and once per version of the measured snow and of the reports (Neon's free
  *    plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes.
@@ -84,15 +89,66 @@ const cachedTravelDay = unstable_cache(async (version: number, origin: string, d
   loadTravelDay(appDb(), version, origin, date),
 );
 const travelInMemory = createMemo<TravelDay | null>();
+const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
 
 function travelDay(version: number, origin: string, date: string) {
   // The live version and the one before it, which pages may still ask for for a few minutes.
   travelInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
   return travelInMemory.get(`${version}|${origin}|${date}`, async () => {
     const entries = await cachedTravelDay(version, origin, date);
-    const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
     return entries && { date, out: decode(entries.out), back: decode(entries.back) };
   });
+}
+
+const cachedCatchments = unstable_cache(async (version: number, date: string) =>
+  loadCatchments(appDb(), version, date),
+);
+const catchmentsInMemory = createMemo<Catchments | null>();
+
+function catchments(version: number, date: string) {
+  catchmentsInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
+  return catchmentsInMemory.get(`${version}|${date}`, async () => {
+    const data = await cachedCatchments(version, date);
+    return data === null ? null : decodeCatchments(Buffer.from(data, "base64"));
+  });
+}
+
+const cachedHubLegs = unstable_cache(async (version: number, hub: string, date: string) =>
+  loadHubLegs(appDb(), version, hub, date),
+);
+/** A home stop's legs to and from a hub: only these are kept, a hub's whole legs take ~1 MB decoded. */
+const legsInMemory = createMemo<Pick<HubDay, "toHub" | "fromHub"> | null>();
+
+function homeLegs(version: number, hub: string, date: string, home: string) {
+  legsInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
+  return legsInMemory.get(`${version}|${hub}|${date}|${home}`, async () => {
+    const rows = await cachedHubLegs(version, hub, date);
+    const legs = (base64: string): Journey[] => decode(base64).get(home) ?? [];
+    return rows && { toHub: legs(rows["to-hub"]), fromHub: legs(rows["from-hub"]) };
+  });
+}
+
+const HUB_IDS = new Set(HUBS.map((hub) => hub.id));
+
+/**
+ * The day from `origin`: a hub's own journeys; any other stop's joined from its hubs'
+ * (`src/lib/travel/join.ts`), or null when it has none, e.g. outside Switzerland.
+ */
+async function travelFrom(version: number, origin: string, date: string): Promise<TravelDay | null> {
+  if (HUB_IDS.has(origin)) {
+    return travelDay(version, origin, date);
+  }
+  const hubs = (await catchments(version, date))?.get(origin) ?? [];
+  const days = await Promise.all(
+    hubs.map(async (hub): Promise<HubDay | null> => {
+      const [day, legs] = await Promise.all([
+        travelDay(version, hub.id, date),
+        homeLegs(version, hub.id, date, origin),
+      ]);
+      return day && legs && { ...hub, out: day.out, back: day.back, ...legs };
+    }),
+  );
+  return hubs.length > 0 && days.every((day): day is HubDay => day !== null) ? joinedDay(origin, date, days) : null;
 }
 
 const cachedWeatherDay = unstable_cache(async (version: number, date: string, window: string) =>
@@ -164,7 +220,7 @@ export async function searchDay(search: TourSearch, origin: TravelStop, today: s
   const reports = current.reports;
   const [all, travel, weather, avalanche, measured, reported] = await Promise.all([
     tours(search.activity, current.tours),
-    covered ? travelDay(meta.version, origin.id, date) : null,
+    covered ? travelFrom(meta.version, origin.id, date) : null,
     withForecast
       ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[search.activity].weather))
       : null,
