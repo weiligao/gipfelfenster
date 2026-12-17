@@ -5,7 +5,7 @@
  * Each Swiss stop belongs to the catchment of the few hubs it reaches fastest; the run
  * stores its legs to and from those hubs, so a journey from any stop is home → hub → trailhead.
  */
-import { outboundProfile, returnProfile, type Profile, type Window } from "./profile";
+import { outboundProfile, returnProfile, type Journey, type Profile, type Window } from "./profile";
 import type { TravelStop } from "./stop";
 import type { Timetable } from "./timetable";
 
@@ -82,47 +82,23 @@ export interface HubLegs {
   fromHub: Profile;
 }
 
-const NEVER = 2 ** 30;
-
-/**
- * Per hub (in the order given), the stops whose `count` fastest hubs include it, ascending.
- * Fastest means the shortest journey to the hub arriving within `window`; ties go to the
- * hub listed first. Hubs themselves and stops that reach no hub belong to no catchment.
- */
-export function catchments(
-  tt: Timetable,
-  hubs: readonly number[],
-  stops: readonly number[],
-  window: Window,
-  count: number,
-): number[][] {
-  const minutes = hubs.map((hub) => {
-    const shortest = new Int32Array(tt.change.length).fill(NEVER);
-    for (const [stop, journeys] of returnProfile(tt, hub, window, stops)) {
-      for (const { departure, arrival } of journeys) {
-        shortest[stop] = Math.min(shortest[stop]!, arrival - departure);
-      }
-    }
-    return shortest;
-  });
-  const isHub = new Set(hubs);
-  const result: number[][] = hubs.map(() => []);
-  for (const stop of [...stops].sort((a, b) => a - b)) {
-    if (isHub.has(stop)) {
-      continue;
-    }
-    const ranked = hubs
-      .map((_, h) => h)
-      .filter((h) => minutes[h]![stop]! < NEVER)
-      .sort((a, b) => minutes[a]![stop]! - minutes[b]![stop]! || a - b);
-    for (const h of ranked.slice(0, count)) {
-      result[h]!.push(stop);
-    }
-  }
-  return result;
+/** One of a stop's fastest hubs so far: its position in the hub list, and the journeys to it. */
+interface Candidate {
+  hub: number;
+  minutes: number;
+  journeys: Journey[];
 }
 
-/** Each hub (its stop at `index`) with its legs to and from the stops of its catchment (see `catchments`). */
+/**
+ * Each hub (its stop at `index`) with its legs to and from the stops of its catchment: the
+ * stops whose `count` fastest hubs include it. Fastest means the shortest journey to the hub
+ * arriving within `windows.toHub`; ties go to the hub listed first. Hubs themselves and stops
+ * that reach no hub belong to no catchment.
+ *
+ * One scan per hub and direction: the hubs are scanned in turn, and each stop keeps only its
+ * `count` fastest so far with their journeys, so memory stays at the size of the legs kept
+ * instead of every hub's journeys to every stop.
+ */
 export function hubLegs<Hub extends { index: number }>(
   tt: Timetable,
   hubs: readonly Hub[],
@@ -130,10 +106,33 @@ export function hubLegs<Hub extends { index: number }>(
   windows: { toHub: Window; fromHub: Window },
   count: number,
 ): (Hub & HubLegs)[] {
-  const indices = hubs.map((hub) => hub.index);
-  return catchments(tt, indices, stops, windows.toHub, count).map((catchment, h) => ({
-    ...hubs[h]!,
-    toHub: returnProfile(tt, indices[h]!, windows.toHub, catchment),
-    fromHub: outboundProfile(tt, indices[h]!, windows.fromHub, catchment),
+  const isHub = new Set(hubs.map((hub) => hub.index));
+  const fastest = new Map<number, Candidate[]>();
+  hubs.forEach(({ index }, hub) => {
+    for (const [stop, journeys] of returnProfile(tt, index, windows.toHub, stops)) {
+      if (isHub.has(stop)) {
+        continue;
+      }
+      const minutes = Math.min(...journeys.map((journey) => journey.arrival - journey.departure));
+      const kept = fastest.get(stop) ?? [];
+      // After every hub as fast or faster: a hub listed earlier wins a tie.
+      const at = kept.filter((candidate) => candidate.minutes <= minutes).length;
+      if (at < count) {
+        kept.splice(at, 0, { hub, minutes, journeys });
+        kept.length = Math.min(kept.length, count);
+        fastest.set(stop, kept);
+      }
+    }
+  });
+  const toHub: Profile[] = hubs.map(() => new Map());
+  for (const [stop, kept] of [...fastest].sort(([a], [b]) => a - b)) {
+    for (const { hub, journeys } of kept) {
+      toHub[hub]!.set(stop, journeys);
+    }
+  }
+  return hubs.map((hub, h) => ({
+    ...hub,
+    toHub: toHub[h]!,
+    fromHub: outboundProfile(tt, hub.index, windows.fromHub, [...toHub[h]!.keys()]),
   }));
 }

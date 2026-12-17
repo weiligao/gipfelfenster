@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HUBS, catchments, hubLegs } from "./hubs";
+import { HUBS, hubLegs } from "./hubs";
 import { ORIGINS } from "./origins";
 import { buildTimetable, type Connection } from "./timetable";
 
@@ -35,23 +35,33 @@ const tt = buildTimetable({
   ],
 });
 
+/** Per hub, the stops of its catchment, ascending. */
+const catchments = (hubs: number[], stops: number[], count: number) =>
+  hubLegs(
+    tt,
+    hubs.map((index) => ({ index })),
+    stops,
+    { toHub: MORNING, fromHub: EVENING },
+    count,
+  ).map((legs) => [...legs.toHub.keys()]);
+
 describe("catchments", () => {
   it("gives each stop its fastest hubs", () => {
-    expect(catchments(tt, [H0, H1, H2], [A, B, C], MORNING, 2)).toEqual([[A], [A, B], [B]]);
+    expect(catchments([H0, H1, H2], [A, B, C], 2)).toEqual([[A], [A, B], [B]]);
   });
 
   it("gives a tie to the hub listed first", () => {
     // B reaches hub 1 and hub 2 in 30 minutes each.
-    expect(catchments(tt, [H0, H1, H2], [A, B, C], MORNING, 1)).toEqual([[A], [B], []]);
-    expect(catchments(tt, [H0, H2, H1], [A, B, C], MORNING, 1)).toEqual([[A], [B], []]);
+    expect(catchments([H0, H1, H2], [A, B, C], 1)).toEqual([[A], [B], []]);
+    expect(catchments([H0, H2, H1], [A, B, C], 1)).toEqual([[A], [B], []]);
   });
 
   it("keeps every hub a stop reaches when it reaches fewer than asked for", () => {
-    expect(catchments(tt, [H0, H1, H2], [A, B, C], MORNING, 5)).toEqual([[A], [A, B], [A, B]]);
+    expect(catchments([H0, H1, H2], [A, B, C], 5)).toEqual([[A], [A, B], [A, B]]);
   });
 
   it("leaves out the hubs themselves and stops that reach no hub in the window", () => {
-    const all = catchments(tt, [H0, H1, H2], [H0, H1, H2, A, B, C], MORNING, 3).flat();
+    const all = catchments([H0, H1, H2], [H0, H1, H2, A, B, C], 3).flat();
     expect(all).not.toContain(C);
     expect(all.filter((stop) => stop <= H2)).toEqual([]);
   });
