@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.10.0](https://github.com/weiligao/gipfelfenster/compare/v1.9.0...v1.10.0) (2026-12-17)
+
+
+### Features
+
+* choose the station travel starts from in the URL ([#80](https://github.com/weiligao/gipfelfenster/issues/80)) ([0b0ddac](https://github.com/weiligao/gipfelfenster/commit/0b0ddac652d8686bd9eecb94a96571b11c84a642))
+* compute travel times and legs for 60 hub stations ([#78](https://github.com/weiligao/gipfelfenster/issues/78)) ([3487d0f](https://github.com/weiligao/gipfelfenster/commit/3487d0fa45032987af40cd724a6ffc6b59ffd16c))
+* join travel times for home stops that aren't hubs ([#79](https://github.com/weiligao/gipfelfenster/issues/79)) ([dc40a8d](https://github.com/weiligao/gipfelfenster/commit/dc40a8db8570a582e0dcd2935e98a350cdaf52f2))
+* pick the station travel starts from ([#81](https://github.com/weiligao/gipfelfenster/issues/81)) ([e3f0b37](https://github.com/weiligao/gipfelfenster/commit/e3f0b37f5fe0a6f873b36c7adb2aed82ad50d424))
+* write travel rows in the compact format 2 ([#76](https://github.com/weiligao/gipfelfenster/issues/76)) ([dd03e41](https://github.com/weiligao/gipfelfenster/commit/dd03e41455ff5c6d0e3520953854feffe4097be2))
+
 ## [1.9.0](https://github.com/weiligao/gipfelfenster/compare/v1.8.0...v1.9.0) (2026-12-17)
 
 
