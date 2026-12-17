@@ -493,4 +493,7 @@ test("picks the station travel starts from by its name", async ({ page }) => {
   await field.fill("Andermatt");
   await expect(page).toHaveURL(/from=8501003/);
   await expect(field).toHaveValue("Andermatt");
+  // A whole name at once, as pasted, before its suggestions have arrived.
+  await field.fill("Oberalppass");
+  await expect(page).toHaveURL(/from=8501002/);
 });

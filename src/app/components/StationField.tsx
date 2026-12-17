@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import type { TravelStop } from "@/lib/travel/stop";
 import { MIN_QUERY } from "@/lib/travel/stop-search";
 
@@ -10,7 +10,8 @@ const TYPING_PAUSE_MS = 200;
 /**
  * The station travel starts from: a text field that suggests Swiss stops as you type, from
  * `/api/stops`, in a native list (`datalist`), so keyboards and screen readers handle it like
- * any input. Choosing a suggestion sets the station; anything else typed goes back to the
+ * any input. A name that is one of the suggestions sets the station, whether chosen from the
+ * list, typed or pasted before its suggestions arrived; anything else typed goes back to the
  * station's name when the field loses focus.
  */
 export function StationField({
@@ -29,6 +30,20 @@ export function StationField({
   const [suggestions, setSuggestions] = useState<TravelStop[]>([]);
   const query = text.trim();
 
+  /** Sets the station if `value` names one of `listed`; whether it did. */
+  const pickListed = (value: string, listed: readonly TravelStop[]) => {
+    const picked = listed.find((stop) => stop.name === value.trim());
+    if (picked) {
+      onPick(picked);
+    }
+    return picked !== undefined;
+  };
+  // The name may be complete before its suggestions arrive (pasted, or typed fast).
+  const suggest = useEffectEvent((stops: TravelStop[]) => {
+    setSuggestions(stops);
+    pickListed(text, stops);
+  });
+
   useEffect(() => {
     if (query.length < MIN_QUERY || query === station.name) {
       return undefined;
@@ -37,7 +52,7 @@ export function StationField({
     const timer = setTimeout(() => {
       fetch(`/api/stops?q=${encodeURIComponent(query)}`, { signal: controller.signal })
         .then((response) => (response.ok ? (response.json() as Promise<TravelStop[]>) : []))
-        .then(setSuggestions)
+        .then(suggest)
         // Aborted by the next key, or offline: the suggestions shown stay.
         .catch(() => undefined);
     }, TYPING_PAUSE_MS);
@@ -60,13 +75,10 @@ export function StationField({
         onFocus={(event) => event.target.select()}
         onChange={(event) => {
           setText(event.target.value);
-          const picked = suggestions.find((stop) => stop.name === event.target.value);
-          if (picked) {
-            onPick(picked);
-          }
+          pickListed(event.target.value, suggestions);
         }}
         onBlur={() => {
-          if (!suggestions.some((stop) => stop.name === text)) {
+          if (!pickListed(text, suggestions)) {
             setText(station.name);
           }
         }}
