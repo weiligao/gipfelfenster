@@ -4,7 +4,8 @@ import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { toursVersion, loadTours } from "@/server/tours/load";
-import { loadTravelDay, travelMeta } from "@/server/travel/store";
+import { encodeCatchments } from "@/server/travel/catchments";
+import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta } from "@/server/travel/store";
 import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
 import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
@@ -23,7 +24,12 @@ vi.mock("next/cache", () => ({
 }));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
 vi.mock("@/server/tours/load", () => ({ toursVersion: vi.fn(), loadTours: vi.fn() }));
-vi.mock("@/server/travel/store", () => ({ travelMeta: vi.fn(), loadTravelDay: vi.fn() }));
+vi.mock("@/server/travel/store", () => ({
+  travelMeta: vi.fn(),
+  loadTravelDay: vi.fn(),
+  loadCatchments: vi.fn(),
+  loadHubLegs: vi.fn(),
+}));
 vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
 vi.mock("@/server/avalanche/store", () => ({ avalancheMeta: vi.fn(), loadAvalancheDay: vi.fn() }));
 vi.mock("@/server/snow/store", () => ({ snowMeta: vi.fn(), loadMeasuredSnow: vi.fn() }));
@@ -147,6 +153,8 @@ beforeEach(() => {
   const encode = (departure: number, arrival: number) =>
     Buffer.from(encodeTravelRow(new Map([["8501001", [{ departure, arrival }]]]))).toString("base64");
   vi.mocked(loadTravelDay).mockResolvedValue({ out: encode(390, 540), back: encode(1020, 1170) });
+  vi.mocked(loadCatchments).mockReset();
+  vi.mocked(loadHubLegs).mockReset();
 });
 
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
@@ -173,6 +181,63 @@ describe("searchDay", () => {
     expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
     expect(day.results.tours[0]?.travel?.minutes).toBe(300);
     expect(day.results.total).toBe(1);
+  });
+
+  describe("from a home stop that isn't a hub", () => {
+    const HOME = { id: "8500999", name: "Daheim" };
+    const row = (stop: string, departure: number, arrival: number) =>
+      Buffer.from(encodeTravelRow(new Map([[stop, [{ departure, arrival }]]]))).toString("base64");
+
+    beforeEach(() => {
+      // Its hubs are Zürich HB (7 minutes to change) and Luzern (5 minutes).
+      const catchments = new Map([
+        [
+          HOME.id,
+          [
+            { id: "8503000", change: 7 },
+            { id: "8505000", change: 5 },
+          ],
+        ],
+      ]);
+      vi.mocked(loadCatchments).mockResolvedValue(Buffer.from(encodeCatchments(catchments)).toString("base64"));
+      vi.mocked(loadTravelDay).mockImplementation(async (_db, _version, hub) =>
+        hub === "8503000"
+          ? { out: row("8501001", 390, 540), back: row("8501001", 1020, 1170) }
+          : { out: row("8501001", 400, 520), back: row("8501001", 1030, 1150) },
+      );
+      vi.mocked(loadHubLegs).mockImplementation(async (_db, _version, hub) =>
+        hub === "8503000"
+          ? { "to-hub": row(HOME.id, 300, 380), "from-hub": row(HOME.id, 1180, 1260) }
+          : { "to-hub": row(HOME.id, 330, 395), "from-hub": row(HOME.id, 1160, 1230) },
+      );
+    });
+
+    it("joins its legs with its hubs' journeys and takes the faster hub", async () => {
+      const day = await searchDay(parseTourSearch({}), HOME, "2026-12-14");
+      expect(day.withTravel).toBe(true);
+      expect(loadCatchments).toHaveBeenCalledWith({}, 3, "2026-12-15");
+      expect(loadHubLegs).toHaveBeenCalledWith({}, 3, "8505000", "2026-12-15");
+      // Through Luzern: 05:30 to 08:40 there (a 5-minute change at 06:35), 17:10 to 20:30 back.
+      expect(day.results.tours[0]?.travel).toMatchObject({
+        out: { departure: 330, arrival: 520 },
+        back: { departure: 1030, arrival: 1230 },
+        minutes: 390,
+      });
+    });
+
+    it("keeps the catchments and its legs in memory", async () => {
+      await searchDay(parseTourSearch({}), HOME, "2026-12-14");
+      await searchDay(parseTourSearch({ ascentMax: "1500" }), HOME, "2026-12-14");
+      expect(loadCatchments).toHaveBeenCalledTimes(1);
+      expect(loadHubLegs).toHaveBeenCalledTimes(2);
+    });
+
+    it("has no travel from a stop without hubs", async () => {
+      const day = await searchDay(parseTourSearch({}), { id: "8099999", name: "Abroad" }, "2026-12-14");
+      expect(day.withTravel).toBe(false);
+      expect(loadTravelDay).not.toHaveBeenCalled();
+      expect(loadHubLegs).not.toHaveBeenCalled();
+    });
   });
 
   it("lists the tours without travel for a date the nightly run doesn't cover", async () => {

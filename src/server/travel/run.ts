@@ -1,14 +1,25 @@
 import "server-only";
 import { dayConnections, serviceDays } from "@/lib/travel/gtfs";
 import { HUBS_PER_STOP, hubLegs } from "@/lib/travel/hubs";
+import type { Catchments } from "@/lib/travel/join";
 import { outboundProfile, returnProfile, type Profile } from "@/lib/travel/profile";
 import type { TravelStop } from "@/lib/travel/stop";
 import { encodeTravelRow, type TravelRow } from "@/lib/travel/rows";
 import { buildTimetable } from "@/lib/travel/timetable";
+import { BACK_WINDOW, FROM_HUB_WINDOW, OUT_WINDOW, TO_HUB_WINDOW } from "@/lib/travel/windows";
 import type { WithDb } from "@/server/db/client";
 import { loadFeed } from "./feed";
+import { encodeCatchments } from "./catchments";
 import { dayInputHash, originInputHash } from "./inputs";
-import { inputHashes, saveTravelRows, trailheadStops, travelMeta, type ReusedDay, type TravelRowRecord } from "./store";
+import {
+  CATCHMENTS_ORIGIN,
+  inputHashes,
+  saveTravelRows,
+  trailheadStops,
+  travelMeta,
+  type ReusedDay,
+  type TravelRowRecord,
+} from "./store";
 
 /**
  * The nightly travel-time run (see docs/ARCHITECTURE.md, "Travel times"): for each origin
@@ -16,22 +27,12 @@ import { inputHashes, saveTravelRows, trailheadStops, travelMeta, type ReusedDay
  * between the origin and the stops of its catchment (`src/lib/travel/hubs.ts`).
  */
 
-/** Leaving home from 04:00 to 12:00; getting home from 10:00 to 01:00 the next night. */
-const OUT_WINDOW = { from: 4 * 60, to: 12 * 60 };
-const BACK_WINDOW = { from: 10 * 60, to: 25 * 60 };
-/**
- * Legs from a stop to a hub arrive in time for the hub's journeys out; legs home leave the
- * hub from 14:00 only, which saves a third of their storage: someone back at the hub earlier
- * is offered the first leg after 14:00, too late but never a connection that doesn't exist.
- */
-const TO_HUB_WINDOW = OUT_WINDOW;
-const FROM_HUB_WINDOW = { from: 14 * 60, to: BACK_WINDOW.to };
-
 /**
  * Raise when `profile.ts`, `timetable.ts`, `scan.ts` or `rows.ts` give other rows for the
- * same inputs: no stored day is reused then, and every day is computed again.
+ * same inputs, or a day gets other rows: no stored day is reused then, and every day is
+ * computed again. 3: each day also stores its catchments.
  */
-const TRAVEL_ALGORITHM = 2;
+const TRAVEL_ALGORITHM = 3;
 const SETTINGS = {
   algorithm: TRAVEL_ALGORITHM,
   out: OUT_WINDOW,
@@ -67,7 +68,7 @@ export interface TravelResult {
   /** Origin days computed, and reused from the live version because their inputs are unchanged. */
   computed: number;
   reused: number;
-  /** Bytes of the rows computed: journeys to and from trailheads, and legs between stops and hubs. */
+  /** Bytes of the rows computed: journeys to and from trailheads, and legs between stops and hubs (with the catchments). */
   bytes: { trailheads: number; legs: number };
 }
 
@@ -117,6 +118,9 @@ export async function runTravelTimes({
   const reused: ReusedDay[] = [];
   const reached: TravelResult["reached"] = [];
   const bytes = { trailheads: 0, legs: 0 };
+  let computed = 0;
+  /** Days reused whole: their catchments row is in `reused` too, but isn't an origin day. */
+  let reusedDays = 0;
   const add = (row: Omit<TravelRowRecord, "data">, profile: Profile, kind: keyof typeof bytes) => {
     const data = encodeTravelRow(toRow(profile, feed.stops));
     bytes[kind] += data.length;
@@ -135,6 +139,8 @@ export async function runTravelTimes({
     const dayHubs = hubs.map((hub) => ({ ...hub, inputHash: originInputHash(dayHash, hub.origin.id) }));
     // Every hub's legs depend on all hubs (the catchments): a day is reused or computed whole.
     if (dayHubs.every((hub) => liveHashes.get(`${hub.origin.id}|${serviceDate}`) === hub.inputHash)) {
+      reused.push({ origin: CATCHMENTS_ORIGIN, serviceDate });
+      reusedDays++;
       for (const { origin } of dayHubs) {
         reused.push({ origin: origin.id, serviceDate });
         if (day === 1) {
@@ -145,7 +151,13 @@ export async function runTravelTimes({
       continue;
     }
     const windows = { toHub: TO_HUB_WINDOW, fromHub: FROM_HUB_WINDOW };
+    const catchments: Catchments = new Map();
     for (const { origin, index, inputHash, toHub, fromHub } of hubLegs(tt, dayHubs, homes, windows, HUBS_PER_STOP)) {
+      const hub = { id: origin.id, change: tt.change[index] ?? 0 };
+      for (const stop of toHub.keys()) {
+        const id = feed.stops[stop] ?? "";
+        catchments.set(id, [...(catchments.get(id) ?? []), hub]);
+      }
       const out = outboundProfile(tt, index, OUT_WINDOW, trailheads);
       const back = returnProfile(tt, index, BACK_WINDOW, trailheads);
       add({ origin: origin.id, serviceDate, direction: "out", inputHash }, out, "trailheads");
@@ -155,7 +167,11 @@ export async function runTravelTimes({
       if (day === 1) {
         reached.push({ origin: origin.id, out: out.size, back: back.size });
       }
+      computed++;
     }
+    const data = encodeCatchments(catchments);
+    bytes.legs += data.length;
+    rows.push({ origin: CATCHMENTS_ORIGIN, serviceDate, direction: "catchments", data });
     // A small hub may reach no trailhead on some day; no hub reaching one means a wrong feed.
     if (day === 1 && trailheads.length > 0 && reached.every((r) => r.out === 0 || r.back === 0)) {
       throw new Error(`No trailhead is reachable from any origin on ${serviceDate}: wrong feed?`);
@@ -172,5 +188,5 @@ export async function runTravelTimes({
       reused,
     ),
   );
-  return { version, trailheads: trailheads.length, reached, computed: rows.length / 4, reused: reused.length, bytes };
+  return { version, trailheads: trailheads.length, reached, computed, reused: reused.length - reusedDays, bytes };
 }

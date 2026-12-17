@@ -16,12 +16,18 @@ export interface TravelMeta {
 export interface TravelRowRecord {
   origin: string;
   serviceDate: string;
-  /** To and from the trailheads; the legs between the stops of a hub's catchment and the hub. */
-  direction: "out" | "back" | "to-hub" | "from-hub";
+  /**
+   * To and from the trailheads; the legs between the stops of a hub's catchment and the hub;
+   * the day's catchments (`./catchments.ts`), under `CATCHMENTS_ORIGIN`.
+   */
+  direction: "out" | "back" | "to-hub" | "from-hub" | "catchments";
   data: Uint8Array;
   /** See `src/server/travel/inputs.ts`; without one, the row is never reused. */
   inputHash?: string;
 }
+
+/** The origin of the one row per day that lists every stop's hubs: it belongs to no origin. */
+export const CATCHMENTS_ORIGIN = "";
 
 /** Rows per insert: a few MB per statement at most (a leg row is ~50 kB, a trailhead row less). */
 const INSERT_BATCH = 50;
@@ -102,28 +108,41 @@ export async function saveTravelRows(
   });
 }
 
+type Direction = TravelRowRecord["direction"];
+
 /**
  * The stored rows of `origin` on `date` (YYYY-MM-DD) in `version`, base64-encoded so they
- * can be cached as JSON at their binary size (decode with `decodeTravelRow`); null when
- * that version has no rows for the date.
+ * can be cached as JSON at their binary size; null unless every one of `directions` exists.
  */
-export async function loadTravelDay(
+async function loadRows<D extends Direction>(
   db: Db,
   version: number,
   origin: string,
   date: string,
-): Promise<{ out: string; back: string } | null> {
+  directions: readonly D[],
+): Promise<Record<D, string> | null> {
   const rows = await db
     .select({ direction: travelRows.direction, data: travelRows.data })
     .from(travelRows)
     .where(
       sql`${travelRows.version} <= ${version} AND ${travelRows.lastVersion} >= ${version} AND ${travelRows.origin} = ${origin} AND ${travelRows.serviceDate} = ${date}`,
     );
-  const encoded = (direction: "out" | "back") => {
-    const row = rows.find((candidate) => candidate.direction === direction);
-    return row ? Buffer.from(row.data).toString("base64") : null;
-  };
-  const out = encoded("out");
-  const back = encoded("back");
-  return out && back ? { out, back } : null;
+  const found = new Map(rows.map((row) => [row.direction, Buffer.from(row.data).toString("base64")]));
+  const entries = directions.map((direction) => [direction, found.get(direction)] as const);
+  return entries.every(([, data]) => data !== undefined) ? (Object.fromEntries(entries) as Record<D, string>) : null;
+}
+
+/** An origin's journeys to and from the trailheads (decode with `decodeTravelRow`). */
+export function loadTravelDay(db: Db, version: number, origin: string, date: string) {
+  return loadRows(db, version, origin, date, ["out", "back"] as const);
+}
+
+/** A hub's legs to and from the stops of its catchment (decode with `decodeTravelRow`). */
+export function loadHubLegs(db: Db, version: number, hub: string, date: string) {
+  return loadRows(db, version, hub, date, ["to-hub", "from-hub"] as const);
+}
+
+/** The day's catchments (decode with `decodeCatchments`). */
+export async function loadCatchments(db: Db, version: number, date: string): Promise<string | null> {
+  return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, ["catchments"] as const))?.catchments ?? null;
 }

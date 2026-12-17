@@ -218,11 +218,14 @@ export const itineraryLegs = pgTable(
 export const travelRows = pgTable(
   "travel_rows",
   {
-    /** Swiss stop number of the origin. */
+    /** Swiss stop number of the origin; empty for the day's catchments. */
     origin: text("origin").notNull(),
     serviceDate: date("service_date").notNull(),
-    /** To and from the trailheads; "to-hub"/"from-hub": legs between a hub and the stops of its catchment. */
-    direction: text("direction", { enum: ["out", "back", "to-hub", "from-hub"] }).notNull(),
+    /**
+     * To and from the trailheads; "to-hub"/"from-hub": legs between a hub and the stops of
+     * its catchment; "catchments": every stop's hubs that day (`src/server/travel/catchments.ts`).
+     */
+    direction: text("direction", { enum: ["out", "back", "to-hub", "from-hub", "catchments"] }).notNull(),
     /** The first version the row belongs to. */
     version: integer("version").notNull(),
     /** The last version the row belongs to. */

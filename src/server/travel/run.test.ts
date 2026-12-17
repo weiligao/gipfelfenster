@@ -15,8 +15,9 @@ import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { loadFeed } from "./feed";
+import { decodeCatchments } from "./catchments";
 import { runTravelTimes } from "./run";
-import { loadTravelDay, travelMeta } from "./store";
+import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta } from "./store";
 
 // A tiny GTFS feed in the Swiss feed's shape, written to a temporary folder.
 const HEADERS = {
@@ -191,16 +192,19 @@ describe("runTravelTimes", () => {
       .orderBy(asc(schema.travelRows.serviceDate), asc(schema.travelRows.direction));
     expect(rows.map((r) => `${r.serviceDate} ${r.direction}`)).toEqual([
       "2027-01-16 back",
+      "2027-01-16 catchments",
       "2027-01-16 from-hub",
       "2027-01-16 out",
       "2027-01-16 to-hub",
       "2027-01-17 back",
+      "2027-01-17 catchments",
       "2027-01-17 from-hub",
       "2027-01-17 out",
       "2027-01-17 to-hub",
     ]);
-    const [backRow, fromHubRow, outRow, toHubRow] = rows;
-    expect(rows.map((r) => r.data[0])).toEqual([2, 2, 2, 2, 2, 2, 2, 2]); // the compact format
+    const [backRow, catchmentsRow, fromHubRow, outRow, toHubRow] = rows;
+    // The compact format.
+    expect(rows.filter((r) => r.direction !== "catchments").map((r) => r.data[0])).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
     const out = decodeTravelRow(outRow?.data ?? new Uint8Array());
     expect(out.get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
     expect(out.get("8501002")).toEqual([{ departure: 360, arrival: 510 }]);
@@ -217,9 +221,20 @@ describe("runTravelTimes", () => {
     expect(toHub.get("8501003")).toEqual([{ departure: 300, arrival: 420 }]);
     const fromHub = decodeTravelRow(fromHubRow?.data ?? new Uint8Array());
     expect(fromHub.get("8501003")).toEqual([{ departure: 1080, arrival: 1200 }]);
+    // Every stop with legs, under its hubs, with the 7 minutes to change at Zürich HB.
+    expect(catchmentsRow?.origin).toBe("");
+    expect(decodeCatchments(catchmentsRow?.data ?? new Uint8Array())).toEqual(
+      new Map([
+        ["8500009", [{ id: "8503000", change: 7 }]],
+        ["8501003", [{ id: "8503000", change: 7 }]],
+      ]),
+    );
     const size = (directions: string[]) =>
       rows.filter((r) => directions.includes(r.direction)).reduce((sum, r) => sum + r.data.length, 0);
-    expect(result.bytes).toEqual({ trailheads: size(["out", "back"]), legs: size(["to-hub", "from-hub"]) });
+    expect(result.bytes).toEqual({
+      trailheads: size(["out", "back"]),
+      legs: size(["to-hub", "from-hub", "catchments"]),
+    });
 
     expect(await travelMeta(db)).toEqual({
       version: 1,
@@ -237,6 +252,18 @@ describe("runTravelTimes", () => {
     expect(decode(day?.back).get("8501002")).toEqual([{ departure: 840, arrival: 1023 }]);
     expect(await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-02-01")).toBeNull();
     expect(await loadTravelDay(db, 999, "8503000", "2027-01-16")).toBeNull();
+  });
+
+  it("reads one date's legs of a hub and the catchments back", async () => {
+    const version = (await travelMeta(db))?.version ?? 0;
+    const legs = await loadHubLegs(db, version, "8503000", "2027-01-16");
+    const decode = (base64 = "") => Buffer.from(base64, "base64");
+    expect(decodeTravelRow(decode(legs?.["to-hub"])).get("8501003")).toEqual([{ departure: 300, arrival: 420 }]);
+    expect(decodeTravelRow(decode(legs?.["from-hub"])).get("8501003")).toEqual([{ departure: 1080, arrival: 1200 }]);
+    const catchments = decodeCatchments(decode((await loadCatchments(db, version, "2027-01-16")) ?? ""));
+    expect(catchments.get("8501003")).toEqual([{ id: "8503000", change: 7 }]);
+    expect(await loadHubLegs(db, version, "8501003", "2027-01-16")).toBeNull();
+    expect(await loadCatchments(db, version, "2027-02-01")).toBeNull();
   });
 
   /** Every row as "date direction first-last". */
@@ -275,10 +302,12 @@ describe("runTravelTimes", () => {
     // The version-1 rows now serve version 2 as well.
     expect(await stored()).toEqual([
       "2027-01-16 back 1-2",
+      "2027-01-16 catchments 1-2",
       "2027-01-16 from-hub 1-2",
       "2027-01-16 out 1-2",
       "2027-01-16 to-hub 1-2",
       "2027-01-17 back 1-2",
+      "2027-01-17 catchments 1-2",
       "2027-01-17 from-hub 1-2",
       "2027-01-17 out 1-2",
       "2027-01-17 to-hub 1-2",
@@ -303,8 +332,8 @@ describe("runTravelTimes", () => {
       firstDate: "2027-01-17",
     });
     expect(fourth).toMatchObject({ version: 4, computed: 1, reused: 1 });
-    // Only the out and back rows are listed: the legs follow the same versions.
-    expect((await stored()).filter((row) => !row.includes("hub"))).toEqual([
+    // Out and back first, then the legs and catchments, which follow the same versions.
+    expect((await stored()).filter((row) => / (out|back) /.test(row))).toEqual([
       "2027-01-16 back 3-3",
       "2027-01-16 out 3-3",
       "2027-01-17 back 3-4",
@@ -312,11 +341,14 @@ describe("runTravelTimes", () => {
       "2027-01-18 back 4-4",
       "2027-01-18 out 4-4",
     ]);
-    expect((await stored()).filter((row) => row.includes("hub"))).toEqual([
+    expect((await stored()).filter((row) => !/ (out|back) /.test(row))).toEqual([
+      "2027-01-16 catchments 3-3",
       "2027-01-16 from-hub 3-3",
       "2027-01-16 to-hub 3-3",
+      "2027-01-17 catchments 3-4",
       "2027-01-17 from-hub 3-4",
       "2027-01-17 to-hub 3-4",
+      "2027-01-18 catchments 4-4",
       "2027-01-18 from-hub 4-4",
       "2027-01-18 to-hub 4-4",
     ]);
