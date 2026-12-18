@@ -1,0 +1,59 @@
+{
+  "document_id": 1038906,
+  "version": 1,
+  "activities": ["via_ferrata"],
+  "durations": ["1"],
+  "elevation_max": 2554,
+  "elevation_min": 2357,
+  "height_diff_up": 239,
+  "height_diff_down": 231,
+  "route_length": null,
+  "orientations": null,
+  "route_types": ["loop_hut"],
+  "via_ferrata_rating": "K4",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [944540.0907674055, 5886330.741745497]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Via Ferrata Krokodil",
+      "title_prefix": ""
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 115573,
+        "version": 5,
+        "waypoint_type": "hut",
+        "elevation": 2370,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [944540.0907674055, 5886330.741745497]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Bergseehütte"
+          }
+        ]
+      },
+      {
+        "document_id": 117542,
+        "version": 2,
+        "waypoint_type": "access",
+        "elevation": 1782,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [946209.5491708308, 5885058.304177869]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Göschenenalpsee"
+          }
+        ]
+      }
+    ]
+  }
+}

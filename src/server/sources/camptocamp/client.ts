@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { parseOutingList } from "@/lib/sources/camptocamp/outing";
-import type { TourActivity } from "@/lib/tours/tour";
+import type { CamptocampActivity } from "@/lib/sources/camptocamp/route";
 
 /**
  * Camptocamp API v6 client for the Camptocamp import and the reports run (GitHub Actions only,
@@ -30,11 +30,11 @@ const listSchema = z.object({
 
 export interface CamptocampClient {
   /** Route ID → version of every Swiss route for the activity. */
-  listRoutes(activity: TourActivity): Promise<Map<number, number>>;
+  listRoutes(activity: CamptocampActivity): Promise<Map<number, number>>;
   /** The full route record in German (`cook=de`), or null when it no longer exists. */
   getRoute(id: number): Promise<unknown>;
   /** IDs of the Swiss outings for the activity from `from` to `to` (YYYY-MM-DD, both included). */
-  listOutings(activity: TourActivity, from: string, to: string): Promise<number[]>;
+  listOutings(activity: CamptocampActivity, from: string, to: string): Promise<number[]>;
   /** The outing record with its routes, or null when it no longer exists. */
   getOuting(id: number): Promise<unknown>;
 }

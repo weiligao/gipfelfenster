@@ -1,0 +1,61 @@
+{
+  "document_id": 1794291,
+  "version": 1,
+  "activities": ["snow_ice_mixed", "mountain_climbing"],
+  "durations": ["1"],
+  "elevation_max": 3057,
+  "elevation_min": 1932,
+  "height_diff_up": 1700,
+  "height_diff_down": null,
+  "route_length": 25000,
+  "orientations": ["SE"],
+  "route_types": ["loop", "traverse"],
+  "global_rating": "PD",
+  "rock_free_rating": "3a",
+  "ice_rating": null,
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [768161.70623, 5800219.527305]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée Tenneverge → Ruan depuis Emosson",
+      "title_prefix": "Mont Ruan / Grand Ruan"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 38582,
+        "version": 3,
+        "waypoint_type": "summit",
+        "elevation": 3040,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [768162.8178867621, 5800227.6858211765]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Mont Ruan / Grand Ruan"
+          }
+        ]
+      },
+      {
+        "document_id": 104336,
+        "version": 7,
+        "waypoint_type": "access",
+        "elevation": 1965,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [772253.4752149436, 5791336.2450724915]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "La Gueulaz (Barrage d'Emosson)"
+          }
+        ]
+      }
+    ]
+  }
+}

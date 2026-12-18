@@ -1,23 +1,59 @@
 import { z } from "zod";
 import { distanceKm, webMercatorToLonLat, type LonLat } from "../../geo";
-import { skiGrade, snowshoeGrade, type Grade } from "../../grades";
+import {
+  alpineGrade,
+  hikingGrade,
+  iceGrade,
+  rockGrade,
+  skiGrade,
+  snowshoeGrade,
+  viaFerrataGrade,
+  type Grade,
+} from "../../grades";
 import type { Sourced } from "../../sourced";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
 
 /**
  * Maps a Camptocamp route (`GET https://api.camptocamp.org/routes/<id>?cook=de`) to the
- * tours Gipfelfenster lists: one per winter activity of the route. Routes that can't be
- * used say why, so the import can report its coverage.
+ * tours Gipfelfenster lists: one per tour type of the route. Routes that can't be used say
+ * why, so the import can report its coverage.
  */
 
-const TOUR_ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
+/**
+ * Camptocamp's activities (`act`) that the import lists, and the tour type each becomes.
+ * Mountain climbing and snow, ice and mixed routes are both alpine tours, graded on the same
+ * scale. Left out: mountain biking, paragliding, slacklining.
+ */
+const CAMPTOCAMP_ACTIVITIES = {
+  skitouring: "skitouring",
+  snowshoeing: "snowshoeing",
+  hiking: "hiking",
+  via_ferrata: "via_ferrata",
+  mountain_climbing: "mountaineering",
+  snow_ice_mixed: "mountaineering",
+  rock_climbing: "rock_climbing",
+  ice_climbing: "ice_climbing",
+} as const satisfies Record<string, TourActivity>;
+
+export type CamptocampActivity = keyof typeof CAMPTOCAMP_ACTIVITIES;
+
+/** Camptocamp's activities whose tours are of one of these types. */
+export function camptocampActivitiesOf(types: readonly TourActivity[]): CamptocampActivity[] {
+  return (Object.keys(CAMPTOCAMP_ACTIVITIES) as CamptocampActivity[]).filter((activity) =>
+    types.includes(CAMPTOCAMP_ACTIVITIES[activity]),
+  );
+}
+
+function isCamptocampActivity(activity: string): activity is CamptocampActivity {
+  return Object.hasOwn(CAMPTOCAMP_ACTIVITIES, activity);
+}
 
 export type ExclusionReason =
   /** The record doesn't have the expected shape. */
   | "invalid"
-  /** Neither a ski nor a snowshoe tour. */
-  | "no-winter-activity"
+  /** None of the activities the import lists (e.g. only mountain biking). */
+  | "no-tour-activity"
   /** Camptocamp gives only durations of two days or more. */
   | "multi-day"
   /** No access waypoint with coordinates, so no start stop can be found (often a route from a hut). */
@@ -121,6 +157,11 @@ const routeSchema = z.object({
   route_types: z.array(z.string()).nullish(),
   labande_global_rating: z.string().nullish(),
   snowshoe_rating: z.string().nullish(),
+  hiking_rating: z.string().nullish(),
+  via_ferrata_rating: z.string().nullish(),
+  global_rating: z.string().nullish(),
+  rock_free_rating: z.string().nullish(),
+  ice_rating: z.string().nullish(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -139,9 +180,11 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
     return { ok: false, reason: "invalid" };
   }
 
-  const activities = TOUR_ACTIVITIES.filter((activity) => route.activities.includes(activity));
+  const activities = [
+    ...new Set(route.activities.filter(isCamptocampActivity).map((activity) => CAMPTOCAMP_ACTIVITIES[activity])),
+  ];
   if (activities.length === 0) {
-    return { ok: false, reason: "no-winter-activity" };
+    return { ok: false, reason: "no-tour-activity" };
   }
   if (route.durations && route.durations.length > 0 && !route.durations.includes("1")) {
     return { ok: false, reason: "multi-day" };
@@ -169,7 +212,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   });
 
   const tours = activities.map((activity): MappedTour => {
-    const grade = activity === "skitouring" ? skiGradeOf(route) : snowshoeGradeOf(route);
+    const grade = gradeOf(route, activity);
     return {
       routeId: route.document_id,
       activity,
@@ -184,7 +227,8 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       highestPointM: route.elevation_max ?? null,
       horizontalKm: horizontal && sourced(horizontal.value, horizontal.method),
       aspects: route.orientations ?? [],
-      // Both grades are converted to SAC scales, so they are "parsed".
+      // Read from Camptocamp's own field and, for ski, snowshoe and alpine tours, converted to
+      // an SAC scale: "parsed".
       grade: grade && sourced(grade, "parsed"),
     };
   });
@@ -279,10 +323,19 @@ function titleOf(locale: z.infer<typeof localeSchema>): string {
   return prefix ? `${prefix}: ${title}` : title;
 }
 
-function skiGradeOf(route: Route): Grade | null {
-  return route.labande_global_rating ? skiGrade(route.labande_global_rating) : null;
-}
+/** Each tour type's grade field on Camptocamp and how it's read. */
+const GRADES: Record<TourActivity, { field: keyof Route; read: (original: string) => Grade | null }> = {
+  skitouring: { field: "labande_global_rating", read: skiGrade },
+  snowshoeing: { field: "snowshoe_rating", read: snowshoeGrade },
+  hiking: { field: "hiking_rating", read: hikingGrade },
+  via_ferrata: { field: "via_ferrata_rating", read: viaFerrataGrade },
+  mountaineering: { field: "global_rating", read: alpineGrade },
+  rock_climbing: { field: "rock_free_rating", read: rockGrade },
+  ice_climbing: { field: "ice_rating", read: iceGrade },
+};
 
-function snowshoeGradeOf(route: Route): Grade | null {
-  return route.snowshoe_rating ? snowshoeGrade(route.snowshoe_rating) : null;
+function gradeOf(route: Route, activity: TourActivity): Grade | null {
+  const { field, read } = GRADES[activity];
+  const original = route[field];
+  return typeof original === "string" && original !== "" ? read(original) : null;
 }

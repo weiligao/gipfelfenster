@@ -1,4 +1,5 @@
 import "server-only";
+import { ACTIVITIES } from "@/lib/tour-search";
 import { dayConnections, serviceDays } from "@/lib/travel/gtfs";
 import { HUBS_PER_STOP, hubLegs } from "@/lib/travel/hubs";
 import type { Catchments } from "@/lib/travel/join";
@@ -100,7 +101,8 @@ export async function runTravelTimes({
   const { trailheadIds, liveHashes } = await withDb(async (db) => {
     const live = full ? null : await travelMeta(db);
     return {
-      trailheadIds: (await trailheadStops(db)).filter((id) => stopIndex.has(id)),
+      // Only the tour types the search offers; the others join with their filters.
+      trailheadIds: (await trailheadStops(db, ACTIVITIES)).filter((id) => stopIndex.has(id)),
       liveHashes: live ? await inputHashes(db, live.version) : new Map<string, string>(),
     };
   });
