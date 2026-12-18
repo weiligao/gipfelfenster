@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1](https://github.com/weiligao/gipfelfenster/compare/v1.10.0...v1.10.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* more space between the sections of a tour's details on phones ([#82](https://github.com/weiligao/gipfelfenster/issues/82)) ([d811131](https://github.com/weiligao/gipfelfenster/commit/d8111318b82c27c9dfdd4dad8f907012ebece542))
+* shorter note on journeys joined at a hub ([#83](https://github.com/weiligao/gipfelfenster/issues/83)) ([d15665b](https://github.com/weiligao/gipfelfenster/commit/d15665ba7a805b6e7ca57ebbc4f95aab37374f81))
+
 ## [1.10.0](https://github.com/weiligao/gipfelfenster/compare/v1.9.0...v1.10.0) (2026-12-17)
 
 
