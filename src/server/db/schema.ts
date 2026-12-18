@@ -1,8 +1,10 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
+import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports } from "@/lib/reports/recent";
 import type { MeasuredSnow } from "@/lib/snow/stations";
+import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import {
   boolean,
   customType,
@@ -116,7 +118,7 @@ export const legs = pgTable(
     source: text("source", { enum: ["camptocamp"] }).notNull(),
     externalId: text("external_id").notNull(),
     kind: text("kind", { enum: ["day-tour"] }).notNull(),
-    activity: text("activity", { enum: ["skitouring", "snowshoeing"] }).notNull(),
+    activity: text("activity", { enum: TOUR_ACTIVITIES }).notNull(),
     title: text("title").notNull(),
     lang: text("lang").notNull(),
     url: text("url").notNull(),
@@ -133,7 +135,7 @@ export const legs = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     /** Grade as shown (e.g. "WS+", "WT2"), the source's original, and a rank for filtering. */
-    gradeScale: text("grade_scale", { enum: ["sac-ski", "sac-snowshoe"] }),
+    gradeScale: text("grade_scale", { enum: GRADE_SCALES }),
     gradeLabel: text("grade_label"),
     gradeOriginal: text("grade_original"),
     gradeRank: smallint("grade_rank"),
@@ -183,7 +185,7 @@ export const legPoints = pgTable(
 /** What the UI calls a tour: one or more legs over one or more days. A day tour has one leg. */
 export const itineraries = pgTable("itineraries", {
   id: serial("id").primaryKey(),
-  activity: text("activity", { enum: ["skitouring", "snowshoeing"] }).notNull(),
+  activity: text("activity", { enum: TOUR_ACTIVITIES }).notNull(),
   days: smallint("days").notNull().default(1),
   createdAt,
   updatedAt,

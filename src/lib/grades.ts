@@ -7,9 +7,25 @@
  *   F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX.
  * - Snowshoe tours: Camptocamp's snowshoe scale R1 … R5 shown on the SAC snowshoe scale
  *   as WT1 … WT5 (R1 = WT1 and so on; WT6 doesn't occur).
+ * - Hikes: the SAC hiking scale T1 … T6, as Camptocamp gives it (`hiking_rating`).
+ * - Via ferratas: the K scale K1 … K6 (`via_ferrata_rating`).
+ * - Alpine tours: Camptocamp's overall grade (`global_rating`, F … ED7) on the SAC alpine
+ *   scale, with the same steps as the ski scale (F = L … ED = AS, ED4 and above = EX).
+ * - Rock climbing: the French scale (`rock_free_rating`, 2 … 9c+).
+ * - Ice climbing: the WI scale (`ice_rating`, 2 … 7+), shown as WI2 … WI7+.
  */
 
-export type GradeScale = "sac-ski" | "sac-snowshoe";
+export const GRADE_SCALES = [
+  "sac-ski",
+  "sac-snowshoe",
+  "sac-hiking",
+  "via-ferrata",
+  "sac-alpine",
+  "french-rock",
+  "wi-ice",
+] as const;
+
+export type GradeScale = (typeof GRADE_SCALES)[number];
 
 export interface Grade {
   scale: GradeScale;
@@ -37,8 +53,18 @@ const EXTREME_RANK = ALPINE_TO_SAC.length * RANKS_PER_STEP;
 
 /** The SAC ski grade for Camptocamp's `labande_global_rating`, or null if unknown. */
 export function skiGrade(original: string): Grade | null {
+  return frenchAlpine(original, "sac-ski");
+}
+
+/** The SAC alpine grade for Camptocamp's `global_rating`, or null if unknown. */
+export function alpineGrade(original: string): Grade | null {
+  return frenchAlpine(original, "sac-alpine");
+}
+
+/** A grade of the French alpine scale on one of the SAC scales with the same steps. */
+function frenchAlpine(original: string, scale: "sac-ski" | "sac-alpine"): Grade | null {
   if (/^ED[4-7]$/.test(original)) {
-    return { scale: "sac-ski", label: "EX", original, rank: EXTREME_RANK };
+    return { scale, label: "EX", original, rank: EXTREME_RANK };
   }
   const match = /^([A-Z]+)([+-]?)$/.exec(original);
   if (!match) {
@@ -52,7 +78,7 @@ export function skiGrade(original: string): Grade | null {
   }
   // "-" ranks below the plain step, "+" above it.
   const offset = { "-": 0, "+": 2 }[modifier] ?? 1;
-  return { scale: "sac-ski", label: `${sac[1]}${modifier}`, original, rank: index * RANKS_PER_STEP + offset };
+  return { scale, label: `${sac[1]}${modifier}`, original, rank: index * RANKS_PER_STEP + offset };
 }
 
 /** The SAC snowshoe grade for Camptocamp's `snowshoe_rating` (R1 … R5), or null if unknown. */
@@ -65,6 +91,54 @@ export function snowshoeGrade(original: string): Grade | null {
   return { scale: "sac-snowshoe", label: `WT${level}`, original, rank: level };
 }
 
+/** The SAC hiking grade (T1 … T6), or null if unknown. */
+export function hikingGrade(original: string): Grade | null {
+  return numbered(original, /^T([1-6])$/, "sac-hiking", "T");
+}
+
+/** The via ferrata grade (K1 … K6), or null if unknown. */
+export function viaFerrataGrade(original: string): Grade | null {
+  return numbered(original, /^K([1-6])$/, "via-ferrata", "K");
+}
+
+function numbered(original: string, pattern: RegExp, scale: GradeScale, prefix: string): Grade | null {
+  const match = pattern.exec(original);
+  if (!match) {
+    return null;
+  }
+  const level = Number(match[1]);
+  return { scale, label: `${prefix}${level}`, original, rank: level };
+}
+
+const ROCK_LETTERS = ["a", "b", "c"];
+/** Ranks per number of the French rock scale: a, a+, b, b+, c, c+. */
+const ROCK_RANKS_PER_NUMBER = ROCK_LETTERS.length * 2;
+const ROCK_NUMBERS = [2, 3, 4, 5, 6, 7, 8, 9];
+const ROCK_LOWEST = 2;
+
+/** The French rock grade (2, 3a … 9c+), or null if unknown. */
+export function rockGrade(original: string): Grade | null {
+  const match = /^([2-9])(?:([abc])(\+?))?$/.exec(original);
+  if (!match) {
+    return null;
+  }
+  const [, number = "", letter, plus] = match;
+  // A bare number (Camptocamp has "2") ranks with its "a".
+  const step = letter ? ROCK_LETTERS.indexOf(letter) * 2 + (plus ? 1 : 0) : 0;
+  const rank = (Number(number) - ROCK_LOWEST) * ROCK_RANKS_PER_NUMBER + step;
+  return { scale: "french-rock", label: original, original, rank };
+}
+
+/** The WI ice grade (2 … 7+), shown as WI2 … WI7+, or null if unknown. */
+export function iceGrade(original: string): Grade | null {
+  const match = /^([1-7])(\+?)$/.exec(original);
+  if (!match) {
+    return null;
+  }
+  const [, level = "", plus] = match;
+  return { scale: "wi-ice", label: `WI${original}`, original, rank: Number(level) * 2 + (plus ? 1 : 0) };
+}
+
 /** A main grade with its "-" and "+" steps, for the grade chips, e.g. WS = WS-, WS, WS+. */
 export interface GradeGroup {
   label: string;
@@ -73,8 +147,24 @@ export interface GradeGroup {
 
 /** The main grades of a scale, easiest first. */
 export function gradeGroups(scale: GradeScale): GradeGroup[] {
-  if (scale === "sac-snowshoe") {
-    return [1, 2, 3, 4, 5].map((level) => ({ label: `WT${level}`, ranks: [level] }));
+  switch (scale) {
+    case "sac-snowshoe":
+      return [1, 2, 3, 4, 5].map((level) => ({ label: `WT${level}`, ranks: [level] }));
+    case "sac-hiking":
+      return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `T${level}`, ranks: [level] }));
+    case "via-ferrata":
+      return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `K${level}`, ranks: [level] }));
+    case "french-rock":
+      // One group per number: 6 = 6a … 6c+.
+      return ROCK_NUMBERS.map((number, index) => ({
+        label: String(number),
+        ranks: Array.from({ length: ROCK_RANKS_PER_NUMBER }, (_, step) => index * ROCK_RANKS_PER_NUMBER + step),
+      }));
+    case "wi-ice":
+      return [2, 3, 4, 5, 6, 7].map((level) => ({ label: `WI${level}`, ranks: [level * 2, level * 2 + 1] }));
+    case "sac-ski":
+    case "sac-alpine":
+      break;
   }
   const steps = ALPINE_TO_SAC.map(([, sac], index) => ({
     label: sac,

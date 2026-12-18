@@ -1,7 +1,7 @@
 /**
  * One point's weather on one day, from its hourly forecast: per half of the activity's
- * window (morning, afternoon) the most severe weather, the precipitation, the strongest gust
- * and the lowest wind chill; and the snow depth and the fresh snow of the 48 hours before
+ * window (morning, afternoon) the most severe weather, the wettest hour's precipitation, the
+ * strongest gust and the lowest wind chill; and the snow depth and the fresh snow of the 48 hours before
  * the window starts. A day the forecast doesn't cover fully has no values.
  */
 import type { ActivityProfile } from "../activities";
@@ -17,7 +17,8 @@ export function windowKey(window: WeatherWindow): string {
 interface Half {
   /** WMO weather code, the most severe of the half (see `severity`). */
   code: number;
-  precipitationMm: number;
+  /** Precipitation in the wettest hour, mm. */
+  rainMmH: number;
   gustKmh: number;
   windChillC: number;
 }
@@ -80,7 +81,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
 
   for (const date of dates) {
     const half = (from: number, to: number): Half | null => {
-      const result: Half = { code: 0, precipitationMm: 0, gustKmh: 0, windChillC: Infinity };
+      const result: Half = { code: 0, rainMmH: 0, gustKmh: 0, windChillC: Infinity };
       for (let hour = from; hour < to; hour++) {
         const i = at(date, hour);
         const code = i === undefined ? null : (hours.weather_code[i] ?? null);
@@ -96,13 +97,13 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
         ) {
           result.code = code;
         }
-        result.precipitationMm += precipitation;
+        result.rainMmH = Math.max(result.rainMmH, precipitation);
         result.gustKmh = Math.max(result.gustKmh, gust);
         result.windChillC = Math.min(result.windChillC, chill);
       }
       return {
         code: result.code,
-        precipitationMm: round1(result.precipitationMm),
+        rainMmH: round1(result.rainMmH),
         gustKmh: Math.round(result.gustKmh),
         windChillC: Math.round(result.windChillC),
       };
@@ -136,7 +137,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
  */
 export function packPointDay(day: PointDay): (number | null)[] {
   return [
-    ...day.halves.flatMap((half) => [half.code, Math.round(half.precipitationMm * 10), half.gustKmh, half.windChillC]),
+    ...day.halves.flatMap((half) => [half.code, Math.round(half.rainMmH * 10), half.gustKmh, half.windChillC]),
     day.snowDepthCm,
     day.freshSnowCm,
   ];
@@ -145,7 +146,7 @@ export function packPointDay(day: PointDay): (number | null)[] {
 export function unpackPointDay(packed: readonly (number | null)[]): PointDay {
   const half = (i: number): Half => ({
     code: packed[i] ?? 0,
-    precipitationMm: (packed[i + 1] ?? 0) / 10,
+    rainMmH: (packed[i + 1] ?? 0) / 10,
     gustKmh: packed[i + 2] ?? 0,
     windChillC: packed[i + 3] ?? 0,
   });

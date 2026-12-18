@@ -93,8 +93,8 @@ function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: strin
 /** A calm winter day with 80 cm of snow: good weather and conditions. */
 const FINE: PointDay = {
   halves: [
-    { code: 1, precipitationMm: 0, gustKmh: 25, windChillC: -6 },
-    { code: 2, precipitationMm: 0, gustKmh: 30, windChillC: -8 },
+    { code: 1, rainMmH: 0, gustKmh: 25, windChillC: -6 },
+    { code: 2, rainMmH: 0, gustKmh: 30, windChillC: -8 },
   ],
   snowDepthCm: 80,
   freshSnowCm: 5,
@@ -115,7 +115,7 @@ function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: We
     for (const node of nodes) {
       let day = FINE;
       if (i === 2 && node.lon > 8.55) {
-        day = { ...FINE, halves: [FINE.halves[0], { code: 3, precipitationMm: 0, gustKmh: 78, windChillC: -22 }] };
+        day = { ...FINE, halves: [FINE.halves[0], { code: 3, rainMmH: 0, gustKmh: 78, windChillC: -22 }] };
       } else if (i === 2 && node.lon < 7.6 && node.lon > 7.4) {
         day = { ...FINE, snowDepthCm: 20 };
       }

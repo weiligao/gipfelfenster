@@ -10,8 +10,8 @@ const point = (name: string, snowDepthCm: number | null, danger: PointDanger | n
   forecastPage: null,
   day: {
     halves: [
-      { code: 0, precipitationMm: 0, gustKmh: 10, windChillC: 0 },
-      { code: 0, precipitationMm: 0, gustKmh: 10, windChillC: 0 },
+      { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0 },
+      { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0 },
     ],
     snowDepthCm,
     freshSnowCm: 0,
@@ -94,5 +94,56 @@ describe("rateConditions", () => {
       avalanche: null,
     });
     expect(result?.rating).toBe("good");
+  });
+});
+
+describe("rateConditions where snow is a hazard or not rated", () => {
+  const level = (value: 1 | 2 | 3 | 4 | 5): PointDanger => ({
+    regionId: "2224",
+    level: value,
+    subdivision: null,
+    inZone: true,
+    ratedLevel: value,
+  });
+
+  it.each([
+    ["hiking", 0, "good"],
+    ["hiking", 1, "fair"],
+    ["hiking", 19, "fair"],
+    ["hiking", 20, "poor"],
+    ["via_ferrata", 10, "poor"],
+    ["rock_climbing", 0, "good"],
+    ["rock_climbing", 1, "poor"],
+  ] as const)("rates %s with %i cm as %s", (activity, depth, rating) => {
+    expect(rateConditions([point("Gipfel", depth)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
+  });
+
+  it("goes by the deepest snow, deepest first", () => {
+    const result = rateConditions(
+      [point("Start", 0), point("Pass", 21), point("Gipfel", 25)],
+      ACTIVITY_PROFILES.hiking,
+    );
+    expect(result?.rating).toBe("poor");
+    expect(result?.reasons.map((reason) => [reason.point.name, reason.value])).toEqual([
+      ["Gipfel", 25],
+      ["Pass", 21],
+    ]);
+  });
+
+  it("is null when nothing is known", () => {
+    expect(rateConditions([point("Start", null)], ACTIVITY_PROFILES.hiking)).toBeNull();
+    expect(rateConditions([point("Start", 80)], ACTIVITY_PROFILES.mountaineering)).toBeNull();
+  });
+
+  it("rates alpine tours and icefalls by the avalanche danger only", () => {
+    for (const activity of ["mountaineering", "ice_climbing"] as const) {
+      const result = rateConditions([point("Start", 0, level(4)), point("Gipfel", null)], ACTIVITY_PROFILES[activity]);
+      expect(result?.rating).toBe("poor");
+      expect(result?.reasons.map((reason) => reason.cause)).toEqual(["avalanche"]);
+    }
+  });
+
+  it("ignores the avalanche danger where the activity has no avalanche limits", () => {
+    expect(rateConditions([point("Start", 0, level(4))], ACTIVITY_PROFILES.hiking)?.rating).toBe("good");
   });
 });

@@ -5,7 +5,7 @@ import { rateWeather } from "./rating";
 import type { WeatherPointDay } from "./day";
 
 const LIMITS = ACTIVITY_PROFILES.skitouring.weatherLimits;
-const CALM = { code: 1, precipitationMm: 0, gustKmh: 20, windChillC: -5 };
+const CALM = { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5 };
 
 function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<typeof CALM> = {}): WeatherPointDay {
   const day: PointDay = {
@@ -26,8 +26,8 @@ describe("rateWeather", () => {
 
   it.each([
     ["thunderstorm", { code: 95 }, "poor"],
-    ["precipitation", { precipitationMm: 2.1 }, "poor"],
-    ["precipitation", { precipitationMm: 0.5 }, "fair"],
+    ["precipitation", { rainMmH: 2.1 }, "poor"],
+    ["precipitation", { rainMmH: 0.5 }, "fair"],
     ["gust", { gustKmh: 71 }, "poor"],
     ["gust", { gustKmh: 55 }, "fair"],
     ["cold", { windChillC: -25 }, "poor"],
@@ -40,9 +40,7 @@ describe("rateWeather", () => {
   });
 
   it("stays good at the limits themselves", () => {
-    expect(rateWeather([point("Gipfel", { precipitationMm: 0.2, gustKmh: 50, windChillC: -14 })], LIMITS).rating).toBe(
-      "good",
-    );
+    expect(rateWeather([point("Gipfel", { rainMmH: 0.2, gustKmh: 50, windChillC: -14 })], LIMITS).rating).toBe("good");
   });
 
   it("takes the worst over points and halves, once per cause, worst value first", () => {
@@ -55,5 +53,34 @@ describe("rateWeather", () => {
       ["gust", "Gipfel", 68, 1],
       ["fog", "Gipfel", null, 1],
     ]);
+  });
+});
+
+describe("rateWeather with an activity's limits", () => {
+  it("leaves out a cause whose limit is null, and fog where it doesn't count", () => {
+    const rock = ACTIVITY_PROFILES.rock_climbing.weatherLimits;
+    expect(rateWeather([point("Wand", { windChillC: -16, code: 45 })], rock)).toEqual({ rating: "good", reasons: [] });
+    expect(rateWeather([point("Wand", { windChillC: -16, code: 45 })], LIMITS).reasons.map((r) => r.cause)).toEqual([
+      "cold",
+      "fog",
+    ]);
+  });
+
+  it("rates by each activity's own limits", () => {
+    const rain = [point("Gipfel", { rainMmH: 0.8 })];
+    expect(rateWeather(rain, LIMITS).rating).toBe("fair");
+    expect(rateWeather(rain, ACTIVITY_PROFILES.rock_climbing.weatherLimits).rating).toBe("poor");
+    expect(
+      rateWeather(
+        [point("Gipfel", { rainMmH: 0.4, windChillC: 5 }, { windChillC: 5 })],
+        ACTIVITY_PROFILES.hiking.weatherLimits,
+      ).rating,
+    ).toBe("good");
+  });
+
+  it("rates a thunderstorm poor for every activity", () => {
+    for (const profile of Object.values(ACTIVITY_PROFILES)) {
+      expect(rateWeather([point("Gipfel", {}, { code: 96 })], profile.weatherLimits).rating).toBe("poor");
+    }
   });
 });

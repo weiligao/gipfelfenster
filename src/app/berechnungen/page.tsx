@@ -65,16 +65,17 @@ export default function CalculationsPage() {
         <p>
           Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, je für den Vormittag
           und den Nachmittag, an jedem Start, Pass, Gipfel und jeder Hütte der Tour. Es zählt der schlechteste Wert.
-          Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut.
+          Beim Niederschlag zählt die nasseste Stunde: Ein Schauer zählt nach seiner Stärke, Nieselregen bleibt leicht,
+          auch wenn er lange dauert. Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut.
         </p>
         <ul>
           <li>
-            <strong>Schlecht:</strong> Gewitter, mehr als {number(limits.precipitationMm.poor)} mm Niederschlag in einem
-            Halbtag, Böen über {limits.gustKmh.poor} km/h oder Windchill {limits.windChillC.poor} °C und kälter.
+            <strong>Schlecht:</strong> Gewitter, mehr als {number(limits.rainMmH.poor)} mm Niederschlag in einer Stunde,
+            Böen über {limits.gustKmh.poor} km/h oder Windchill {limits.windChillC.poor} °C und kälter.
           </li>
           <li>
-            <strong>Mittel:</strong> Nebel, mehr als {number(limits.precipitationMm.fair)} mm Niederschlag, Böen über{" "}
-            {limits.gustKmh.fair} km/h oder Windchill {limits.windChillC.fair} °C und kälter.
+            <strong>Mittel:</strong> Nebel, mehr als {number(limits.rainMmH.fair)} mm Niederschlag in einer Stunde, Böen
+            über {limits.gustKmh.fair} km/h oder Windchill {limits.windChillC.fair} °C und kälter.
           </li>
           <li>
             <strong>Gut:</strong> sonst.
@@ -124,47 +125,43 @@ export default function CalculationsPage() {
           nicht bewertet: Die Messung hilft dir, die Prognose zu prüfen.
         </p>
 
-        {avalanche && (
-          <>
-            <h3>Lawinengefahr</h3>
-            <p>
-              Für heute und morgen zählt auch die Lawinengefahr aus dem Lawinenbulletin des SLF. Das SLF publiziert es
-              um 17 Uhr für den nächsten Tag, mit einer Prognose für den Tag danach, und aktualisiert es um 8 Uhr. Für
-              spätere Tage gibt es kein Bulletin, dann wird nur die Schneehöhe bewertet.
-            </p>
-            <ul>
-              <li>
-                <strong>Region:</strong> Jeder Start, Pass, Gipfel und jede Hütte in der Schweiz liegt in einer der 149
-                Warnregionen des SLF. Für Punkte im Ausland gibt das SLF keine Stufe; dort zählt nur die Schneehöhe.
-              </li>
-              <li>
-                <strong>Kernzone:</strong> Das Bulletin nennt für jedes Lawinenproblem die Höhenlagen und Expositionen,
-                in denen es gilt. Liegt der Punkt in dieser Höhe und hat die Tour eine dieser Expositionen (laut
-                Camptocamp), zählt die Stufe des Bulletins, z.&nbsp;B. «3−».
-              </li>
-              <li>
-                <strong>Ausserhalb der Kernzone:</strong> Dort sagt das SLF nur, dass die Gefahr kleiner ist, nicht um
-                wie viel. Gipfelfenster zeigt dann «&lt;&nbsp;3» und bewertet mit einer Stufe weniger. Eine Stufe wird
-                nie geschätzt.
-              </li>
-              <li>
-                <strong>Prognose für den Tag danach:</strong> Sie nennt nur trockene und nasse Lawinen, ohne Höhenlagen
-                und Expositionen. Dann zählt ihre Stufe an jedem Punkt der Region.
-              </li>
-              <li>
-                <strong>Vormittag und Nachmittag:</strong> Nennt das Bulletin im Frühling zwei Stufen, zählt die höhere.
-              </li>
-              <li>
-                <strong>Grenzwerte:</strong> gut bis Stufe {avalanche.fairFrom - 1}, mittel bei Stufe{" "}
-                {avalanche.fairFrom}, schlecht ab Stufe {avalanche.poorFrom}. Es zählt der Punkt mit der höchsten Stufe.
-              </li>
-            </ul>
-            <p>
-              Gut heisst nicht sicher: Auch bei Stufe 2 passieren viele Lawinenunfälle. Die Bewertung kennt die
-              Steilheit der Hänge nicht und ersetzt keine Beurteilung mit dem ganzen Bulletin, der Karte und vor Ort.
-            </p>
-          </>
-        )}
+        <h3>Lawinengefahr</h3>
+        <p>
+          Für heute und morgen zählt auch die Lawinengefahr aus dem Lawinenbulletin des SLF. Das SLF publiziert es um 17
+          Uhr für den nächsten Tag, mit einer Prognose für den Tag danach, und aktualisiert es um 8 Uhr. Für spätere
+          Tage gibt es kein Bulletin, dann wird nur die Schneehöhe bewertet.
+        </p>
+        <ul>
+          <li>
+            <strong>Region:</strong> Jeder Start, Pass, Gipfel und jede Hütte in der Schweiz liegt in einer der 149
+            Warnregionen des SLF. Für Punkte im Ausland gibt das SLF keine Stufe; dort zählt nur die Schneehöhe.
+          </li>
+          <li>
+            <strong>Kernzone:</strong> Das Bulletin nennt für jedes Lawinenproblem die Höhenlagen und Expositionen, in
+            denen es gilt. Liegt der Punkt in dieser Höhe und hat die Tour eine dieser Expositionen (laut Camptocamp),
+            zählt die Stufe des Bulletins, z.&nbsp;B. «3−».
+          </li>
+          <li>
+            <strong>Ausserhalb der Kernzone:</strong> Dort sagt das SLF nur, dass die Gefahr kleiner ist, nicht um wie
+            viel. Gipfelfenster zeigt dann «&lt;&nbsp;3» und bewertet mit einer Stufe weniger. Eine Stufe wird nie
+            geschätzt.
+          </li>
+          <li>
+            <strong>Prognose für den Tag danach:</strong> Sie nennt nur trockene und nasse Lawinen, ohne Höhenlagen und
+            Expositionen. Dann zählt ihre Stufe an jedem Punkt der Region.
+          </li>
+          <li>
+            <strong>Vormittag und Nachmittag:</strong> Nennt das Bulletin im Frühling zwei Stufen, zählt die höhere.
+          </li>
+          <li>
+            <strong>Grenzwerte:</strong> gut bis Stufe {avalanche.fairFrom - 1}, mittel bei Stufe {avalanche.fairFrom},
+            schlecht ab Stufe {avalanche.poorFrom}. Es zählt der Punkt mit der höchsten Stufe.
+          </li>
+        </ul>
+        <p>
+          Gut heisst nicht sicher: Auch bei Stufe 2 passieren viele Lawinenunfälle. Die Bewertung kennt die Steilheit
+          der Hänge nicht und ersetzt keine Beurteilung mit dem ganzen Bulletin, der Karte und vor Ort.
+        </p>
 
         <h3>Tourenberichte</h3>
         <p>

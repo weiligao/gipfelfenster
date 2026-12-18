@@ -92,15 +92,17 @@ export async function runWeather({
     }
   }
 
-  const dates = [...days.keys()].sort();
+  // Only the days every activity's window covers: an earlier window reaches further into the
+  // forecast's last day, and a search shouldn't count on a day another activity lacks.
+  const dates = [...days.keys()].filter((date) => days.get(date)?.size === windows.size).sort();
   const [firstDate] = dates;
   const lastDate = dates.at(-1);
   if (!firstDate || !lastDate) {
     throw new Error("The forecast covers no day from today on");
   }
-  const records: WeatherDayRecord[] = [...days].flatMap(([day, byWindow]) =>
-    [...byWindow].map(([window, data]) => ({ day, window, data })),
-  );
+  const records: WeatherDayRecord[] = [...days]
+    .filter(([day]) => day <= lastDate)
+    .flatMap(([day, byWindow]) => [...byWindow].map(([window, data]) => ({ day, window, data })));
   const version = await withDb((db) => saveWeatherDays(db, records, { firstDate, lastDate }, now()));
   return { version, nodes: nodes.length, places: places.length, requests: batches.length, firstDate, lastDate };
 }

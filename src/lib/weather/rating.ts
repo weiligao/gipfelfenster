@@ -1,16 +1,22 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
-import type { WeatherLimits } from "../activities";
+import type { Limit, WeatherLimits } from "../activities";
 import type { WeatherPointDay } from "./day";
 
 export type WeatherCause = "thunderstorm" | "precipitation" | "gust" | "cold" | "fog";
 
-const above = (value: number, limit: { fair: number; poor: number }): Rating | null => {
+const above = (value: number, limit: Limit | null): Rating | null => {
+  if (!limit) {
+    return null;
+  }
   if (value > limit.poor) {
     return "poor";
   }
   return value > limit.fair ? "fair" : null;
 };
-const below = (value: number, limit: { fair: number; poor: number }): Rating | null => {
+const below = (value: number, limit: Limit | null): Rating | null => {
+  if (!limit) {
+    return null;
+  }
   if (value <= limit.poor) {
     return "poor";
   }
@@ -19,7 +25,8 @@ const below = (value: number, limit: { fair: number; poor: number }): Rating | n
 
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
- * Thunderstorm is poor, fog fair; precipitation, gusts and wind chill by the limits.
+ * Thunderstorm is poor, fog fair where it counts; precipitation, gusts and wind chill by the
+ * limits, where the activity has them.
  * Cloud alone doesn't count: a gray but dry day is fine.
  */
 export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherLimits): Rated<WeatherCause> {
@@ -34,10 +41,10 @@ export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherL
         }
       };
       add("thunderstorm", values.code >= 95 ? "poor" : null, null);
-      add("precipitation", above(values.precipitationMm, limits.precipitationMm), values.precipitationMm);
+      add("precipitation", above(values.rainMmH, limits.rainMmH), values.rainMmH);
       add("gust", above(values.gustKmh, limits.gustKmh), values.gustKmh);
       add("cold", below(values.windChillC, limits.windChillC), values.windChillC);
-      add("fog", values.code === 45 || values.code === 48 ? "fair" : null, null);
+      add("fog", limits.fog && (values.code === 45 || values.code === 48) ? "fair" : null, null);
     });
   }
   return sortReasons(rated(reasons));
