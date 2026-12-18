@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { byNewest, daysBefore, REPORT_DAYS, type RecentReports, type StoredReport } from "@/lib/reports/recent";
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
+import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/route";
 import { swissDate } from "@/lib/tour-search";
 import type { TourActivity } from "@/lib/tours/tour";
 import type { WithDb } from "@/server/db/client";
@@ -50,7 +51,7 @@ export async function runReports({
   });
 
   const ids = new Set<number>();
-  for (const activity of ACTIVITIES) {
+  for (const activity of camptocampActivitiesOf(ACTIVITIES)) {
     const listed = await camptocamp.listOutings(activity, from, today);
     log(`${activity}: ${listed.length} outings from ${from} to ${today}`);
     listed.forEach((id) => ids.add(id));

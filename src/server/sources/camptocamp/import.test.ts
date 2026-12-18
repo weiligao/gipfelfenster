@@ -109,6 +109,16 @@ describe("runCamptocampImport", () => {
       forecastPages: { waypoints: 7, ownPages: 1, checked: 2, found: 2 },
     });
     expect(log).toHaveBeenCalledWith("Route 777: GET /routes/777?cook=de: 503 after 3 attempts");
+    expect(vi.mocked(client.listRoutes).mock.calls.map(([activity]) => activity)).toEqual([
+      "skitouring",
+      "snowshoeing",
+      "hiking",
+      "via_ferrata",
+      "mountain_climbing",
+      "snow_ice_mixed",
+      "rock_climbing",
+      "ice_climbing",
+    ]);
 
     const stored = await queryRows<{ payload: string }>(db, sql`SELECT payload::text AS payload FROM source_records`);
     expect(stored).toHaveLength(2);

@@ -1,5 +1,6 @@
 import "server-only";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITIES } from "@/lib/tour-search";
 import { packPointDay, pointDays, windowKey } from "@/lib/weather/day";
 import { weatherPlaces, type WeatherPlace } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
@@ -43,7 +44,9 @@ export async function runWeather({
   now = () => new Date(),
   log = () => {},
 }: WeatherOptions): Promise<WeatherResult> {
-  const nodes = await withDb(weatherNodes);
+  // Only the tour types the search offers, to stay within Open-Meteo's free tier; the others
+  // follow by season (docs/ROADMAP.md, "Summer and climbing tours").
+  const nodes = await withDb((db) => weatherNodes(db, ACTIVITIES));
   const places = weatherPlaces(nodes);
   log(`${nodes.length} weather points, ${places.length} places to ask`);
   if (places.length > maxPlaces) {

@@ -70,7 +70,17 @@ describe("routeOutcome and coverage", () => {
   it("writes a Markdown summary", () => {
     expect(coverageMarkdown(coverageOf(outcomes))).toBe(
       [
-        "**1 of 3 routes usable** (33 %): 1 ski tours, 1 snowshoe tours.",
+        "**1 of 3 routes usable** (33 %).",
+        "",
+        "| Tour type | Tours |",
+        "|---|---|",
+        "| Ski tours | 1 |",
+        "| Snowshoe tours | 1 |",
+        "| Hikes | 0 |",
+        "| Via ferratas | 0 |",
+        "| Alpine tours | 0 |",
+        "| Rock climbs | 0 |",
+        "| Ice climbs | 0 |",
         "",
         "| Excluded | Routes |",
         "|---|---|",

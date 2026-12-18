@@ -1,5 +1,6 @@
 import "server-only";
-import { mapRoute } from "@/lib/sources/camptocamp/route";
+import { camptocampActivitiesOf, mapRoute } from "@/lib/sources/camptocamp/route";
+import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
 import { parseStops } from "@/lib/sources/gtfs/stops";
 import { parseForecastPoints } from "@/lib/sources/meteoswiss/points";
@@ -69,7 +70,7 @@ export async function runCamptocampImport({
   log(`Stops: ${stops.length}`);
 
   const listed = new Map<number, number>();
-  for (const activity of ["skitouring", "snowshoeing"] as const) {
+  for (const activity of camptocampActivitiesOf(TOUR_ACTIVITIES)) {
     for (const [id, version] of await client.listRoutes(activity)) {
       listed.set(id, Math.max(version, listed.get(id) ?? 0));
     }

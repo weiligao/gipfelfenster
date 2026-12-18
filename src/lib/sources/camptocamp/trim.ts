@@ -20,6 +20,11 @@ const ROUTE_FIELDS = [
   "route_types",
   "labande_global_rating",
   "snowshoe_rating",
+  "hiking_rating",
+  "via_ferrata_rating",
+  "global_rating",
+  "rock_free_rating",
+  "ice_rating",
   "calculated_duration",
 ] as const;
 

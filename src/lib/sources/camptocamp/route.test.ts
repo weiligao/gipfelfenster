@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapRoute, type MappedTour, type RouteMapping } from "./route";
+import { camptocampActivitiesOf, mapRoute, type MappedTour, type RouteMapping } from "./route";
 import bothActivities from "./fixtures/route-1190193.json";
 import snowshoeWithLength from "./fixtures/route-1288231.json";
 import snowshoeTraverse from "./fixtures/route-1489451.json";
@@ -9,6 +9,11 @@ import noAccessPoint from "./fixtures/route-1717732.json";
 import skiWithoutGrade from "./fixtures/route-1968037.json";
 import skiTour from "./fixtures/route-48889.json";
 import multiDay from "./fixtures/route-801403.json";
+import viaFerrata from "./fixtures/route-1038906.json";
+import alpineTour from "./fixtures/route-1794291.json";
+import iceClimb from "./fixtures/route-1871044.json";
+import rockClimb from "./fixtures/route-1946758.json";
+import hike from "./fixtures/route-1944951.json";
 
 // Fixtures: Camptocamp routes (CC BY-SA 3.0) fetched in December 2026, trimmed to the
 // fields the import reads. They contain no outings, images or author data.
@@ -21,6 +26,13 @@ function tours(mapping: RouteMapping): MappedTour[] {
   }
   return mapping.tours;
 }
+
+describe("camptocampActivitiesOf", () => {
+  it("lists Camptocamp's activities for tour types", () => {
+    expect(camptocampActivitiesOf(["skitouring", "snowshoeing"])).toEqual(["skitouring", "snowshoeing"]);
+    expect(camptocampActivitiesOf(["mountaineering"])).toEqual(["mountain_climbing", "snow_ice_mixed"]);
+  });
+});
 
 describe("mapRoute", () => {
   it("maps a ski tour with its access point, SAC grade, and distance", () => {
@@ -61,7 +73,7 @@ describe("mapRoute", () => {
     });
   });
 
-  it("makes one tour per winter activity of the route", () => {
+  it("makes one tour per tour type of the route", () => {
     const [ski, snowshoe, ...rest] = tours(mapRoute(bothActivities, AS_OF));
     expect(rest).toEqual([]);
     // The title is trimmed: Camptocamp has " par Uf der Flue, Blatti".
@@ -112,10 +124,42 @@ describe("mapRoute", () => {
     expect(mapRoute(route, AS_OF)).toEqual({ ok: false, reason });
   });
 
-  it("excludes a route without ski or snowshoe activity", () => {
-    expect(mapRoute({ ...skiTour, activities: ["hiking"] }, AS_OF)).toEqual({
+  it.each([
+    ["hiking", hike, { scale: "sac-hiking", label: "T5", original: "T5" }],
+    ["via_ferrata", viaFerrata, { scale: "via-ferrata", label: "K4", original: "K4" }],
+    ["mountaineering", alpineTour, { scale: "sac-alpine", label: "WS", original: "PD" }],
+    ["rock_climbing", rockClimb, { scale: "french-rock", label: "6c+", original: "6c+" }],
+    ["ice_climbing", iceClimb, { scale: "wi-ice", label: "WI4+", original: "4+" }],
+  ])("maps a %s route with its own grade", (activity, route, grade) => {
+    const [tour, ...rest] = tours(mapRoute(route, AS_OF));
+    expect(rest).toEqual([]);
+    expect(tour?.activity).toBe(activity);
+    expect(tour?.grade).toMatchObject({ value: grade, method: "parsed" });
+  });
+
+  it("makes one alpine tour of a mountain climbing route that is also a snow and ice route", () => {
+    expect(alpineTour.activities).toEqual(["snow_ice_mixed", "mountain_climbing"]);
+    expect(tours(mapRoute(alpineTour, AS_OF)).map((tour) => tour.activity)).toEqual(["mountaineering"]);
+  });
+
+  it("reads each tour's grade from its own field", () => {
+    const route = { ...skiTour, activities: ["skitouring", "hiking"], hiking_rating: "T2" };
+    const [ski, hiking] = tours(mapRoute(route, AS_OF));
+    expect(ski?.grade?.value.scale).toBe("sac-ski");
+    expect(hiking?.grade?.value).toMatchObject({ scale: "sac-hiking", label: "T2" });
+  });
+
+  it("lists a tour without a grade when its field is empty or unknown", () => {
+    const [empty] = tours(mapRoute({ ...hike, hiking_rating: "" }, AS_OF));
+    expect(empty?.grade).toBeNull();
+    const [unknown] = tours(mapRoute({ ...hike, hiking_rating: "T9" }, AS_OF));
+    expect(unknown?.grade).toBeNull();
+  });
+
+  it("excludes a route with none of the imported activities", () => {
+    expect(mapRoute({ ...skiTour, activities: ["mountain_biking", "paragliding"] }, AS_OF)).toEqual({
       ok: false,
-      reason: "no-winter-activity",
+      reason: "no-tour-activity",
     });
   });
 

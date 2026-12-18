@@ -64,6 +64,17 @@ describe("trimRoute", () => {
     });
   });
 
+  it("keeps every tour type's grade", () => {
+    const grades = {
+      hiking_rating: "T3",
+      via_ferrata_rating: "K2",
+      global_rating: "AD",
+      rock_free_rating: "5c",
+      ice_rating: "4+",
+    };
+    expect(trimRoute({ ...raw, ...grades })).toMatchObject(grades);
+  });
+
   it("maps to the same tours as the full record", () => {
     const asOf = "2026-12-13T00:00:00Z";
     expect(mapRoute(trimRoute(raw), asOf)).toEqual(mapRoute({ ...raw, locales: [raw.locales[0]] }, asOf));

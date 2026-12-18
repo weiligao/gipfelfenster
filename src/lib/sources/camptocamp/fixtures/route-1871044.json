@@ -1,0 +1,59 @@
+{
+  "document_id": 1871044,
+  "version": 2,
+  "activities": ["ice_climbing"],
+  "durations": ["1"],
+  "elevation_max": 1700,
+  "elevation_min": 1200,
+  "height_diff_up": 500,
+  "height_diff_down": 500,
+  "orientations": ["NW"],
+  "route_types": [],
+  "global_rating": "D",
+  "ice_rating": "4+",
+  "calculated_duration": 0.13888888888888887,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [861172.520973, 5859768.927092]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Namenlos - Kleine Schlucht",
+      "title_prefix": "Kandersteg - Oeschinensee"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 128314,
+        "version": 6,
+        "waypoint_type": "access",
+        "elevation": 1174,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [854252.6366476691, 5860165.49074251]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Kandersteg"
+          }
+        ]
+      },
+      {
+        "document_id": 258975,
+        "version": 5,
+        "waypoint_type": "waterfall",
+        "elevation": 1600,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [861359.130778, 5860041.796978]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Kandersteg - Oeschinensee"
+          }
+        ]
+      }
+    ]
+  }
+}

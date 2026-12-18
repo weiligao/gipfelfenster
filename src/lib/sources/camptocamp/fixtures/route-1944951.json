@@ -1,0 +1,59 @@
+{
+  "document_id": 1944951,
+  "version": 2,
+  "activities": ["hiking"],
+  "durations": ["1"],
+  "elevation_max": 1898,
+  "elevation_min": 1111,
+  "height_diff_up": 787,
+  "height_diff_down": 787,
+  "route_length": null,
+  "orientations": ["SE", "E"],
+  "route_types": ["return_same_way"],
+  "hiking_rating": "T5",
+  "calculated_duration": 0.1748888888888889,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [777461.547025, 5854899.135066]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Versant E",
+      "title_prefix": "Corbé"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 120622,
+        "version": 2,
+        "waypoint_type": "access",
+        "elevation": 1111,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [778996.4307307643, 5853708.521703959]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Les Cases"
+          }
+        ]
+      },
+      {
+        "document_id": 260292,
+        "version": 3,
+        "waypoint_type": "summit",
+        "elevation": 1898,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [776895.4979810233, 5855468.058872042]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Corbé"
+          }
+        ]
+      }
+    ]
+  }
+}

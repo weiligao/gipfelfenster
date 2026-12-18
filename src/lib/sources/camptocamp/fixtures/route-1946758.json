@@ -1,0 +1,44 @@
+{
+  "document_id": 1946758,
+  "version": 6,
+  "activities": ["rock_climbing"],
+  "durations": ["1"],
+  "elevation_max": 2200,
+  "elevation_min": 1841,
+  "height_diff_up": 400,
+  "height_diff_down": null,
+  "orientations": ["W", "NW", "SW"],
+  "route_types": ["return_same_way"],
+  "global_rating": "TD+",
+  "rock_free_rating": "6c+",
+  "calculated_duration": 0.19722222222222222,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [817415.347352, 5780722.451994]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Vol au-dessus d'un nid de blaireaux ",
+      "title_prefix": "Mauvoisin"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 112521,
+        "version": 3,
+        "waypoint_type": "access",
+        "elevation": 1841,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [817415.347351812, 5780722.451994265]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Mauvoisin"
+          }
+        ]
+      }
+    ]
+  }
+}

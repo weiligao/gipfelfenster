@@ -1,5 +1,5 @@
 import type { RouteMapping, MappedTour, ExclusionReason } from "./route";
-import type { TourActivity } from "../../tours/tour";
+import { TOUR_ACTIVITIES, type TourActivity } from "../../tours/tour";
 
 /**
  * The last step from a mapped route to a day tour: its access points need a stop nearby,
@@ -88,11 +88,21 @@ export function routeOutcome(mapping: RouteMapping, stopOf: (waypointId: number)
 
 const REASONS: Record<DayTourReason, string> = {
   invalid: "Record doesn't have the expected shape",
-  "no-winter-activity": "Neither a ski nor a snowshoe tour",
+  "no-tour-activity": "None of the imported activities (e.g. only mountain biking)",
   "multi-day": "Two days or more",
   "no-access-point": "No access point (often starts at a hut)",
   "no-end-point": "Traverse with a single access point (ends at a hut or unknown)",
   "no-stop-nearby": `No stop within ${MAX_STOP_DISTANCE_M / 1000} km of the access point (a traverse: of both ends)`,
+};
+
+const ACTIVITY_NAMES: Record<TourActivity, string> = {
+  skitouring: "Ski tours",
+  snowshoeing: "Snowshoe tours",
+  hiking: "Hikes",
+  via_ferrata: "Via ferratas",
+  mountaineering: "Alpine tours",
+  rock_climbing: "Rock climbs",
+  ice_climbing: "Ice climbs",
 };
 
 /** The coverage report as Markdown, for the GitHub Actions job summary. */
@@ -102,7 +112,11 @@ export function coverageMarkdown(coverage: Coverage): string {
     .filter((reason) => coverage.excluded[reason])
     .map((reason) => `| ${REASONS[reason]} | ${coverage.excluded[reason]} |`);
   return [
-    `**${coverage.usable} of ${coverage.routes} routes usable** (${percent} %): ${coverage.tours.skitouring ?? 0} ski tours, ${coverage.tours.snowshoeing ?? 0} snowshoe tours.`,
+    `**${coverage.usable} of ${coverage.routes} routes usable** (${percent} %).`,
+    "",
+    "| Tour type | Tours |",
+    "|---|---|",
+    ...TOUR_ACTIVITIES.map((activity) => `| ${ACTIVITY_NAMES[activity]} | ${coverage.tours[activity] ?? 0} |`),
     "",
     "| Excluded | Routes |",
     "|---|---|",

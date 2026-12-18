@@ -10,6 +10,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
+import hike from "@/lib/sources/camptocamp/fixtures/route-1944951.json";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { Db } from "@/server/db/query";
@@ -120,17 +121,36 @@ beforeAll(async () => {
   const pglite = drizzle(client, { schema });
   await migrate(pglite, { migrationsFolder: "drizzle" });
   db = pglite;
-  // The tours: the Oberalppass–Andermatt traverse, with its two stops.
+  // The tours: the Oberalppass–Andermatt traverse, with its two stops, and a hike from
+  // Gütsch, which isn't a trailhead yet: the search doesn't offer hikes.
   const now = new Date("2027-01-10T03:00:00Z");
   await replaceStops(
     db,
     [
       { id: "8501002", name: "Oberalppass", lon: 8.6701, lat: 46.6621 },
       { id: "8501003", name: "Andermatt", lon: 8.5934, lat: 46.6385 },
+      { id: "8501004", name: "Gütsch", lon: 8.61, lat: 46.65 },
     ],
     now,
   );
-  await writeDayTours(db, [mapRoute(route157754, now.toISOString())], now);
+  const [access] = hike.associations.waypoints.filter((waypoint) => waypoint.waypoint_type === "access");
+  const hikeFromGuetsch = {
+    ...hike,
+    associations: {
+      waypoints: [
+        {
+          ...access,
+          document_id: 900001,
+          geometry: { geom: JSON.stringify({ type: "Point", coordinates: [958460.816, 5885131.116] }) },
+        },
+      ],
+    },
+  };
+  await writeDayTours(
+    db,
+    [route157754, hikeFromGuetsch].map((raw) => mapRoute(raw, now.toISOString())),
+    now,
+  );
 }, 60_000);
 
 afterAll(async () => {
