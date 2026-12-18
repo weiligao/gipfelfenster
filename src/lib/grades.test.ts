@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { gradeGroups, skiGrade, snowshoeGrade } from "./grades";
+import {
+  alpineGrade,
+  gradeGroups,
+  hikingGrade,
+  iceGrade,
+  rockGrade,
+  skiGrade,
+  snowshoeGrade,
+  viaFerrataGrade,
+  type Grade,
+} from "./grades";
 
 describe("skiGrade", () => {
   it.each([
@@ -65,5 +75,86 @@ describe("gradeGroups", () => {
         return { label: grade?.label, ranks: [grade?.rank] };
       }),
     );
+  });
+});
+
+describe("the summer and climbing scales", () => {
+  it.each([
+    [hikingGrade, "T3", "sac-hiking", "T3"],
+    [viaFerrataGrade, "K4", "via-ferrata", "K4"],
+    [alpineGrade, "PD+", "sac-alpine", "WS+"],
+    [alpineGrade, "ED4", "sac-alpine", "EX"],
+    [rockGrade, "6a+", "french-rock", "6a+"],
+    [rockGrade, "2", "french-rock", "2"],
+    [iceGrade, "4+", "wi-ice", "WI4+"],
+  ] as const)("reads %#: %s on %s as %s", (parse, original, scale, label) => {
+    expect(parse(original)).toMatchObject({ scale, label, original });
+  });
+
+  it.each([
+    [hikingGrade, ["T0", "T7", "t3", "WT2"]],
+    [viaFerrataGrade, ["K0", "K7", "C"]],
+    [alpineGrade, ["", "WS", "PD++"]],
+    [rockGrade, ["1", "10a", "6d", "6a++", "6A"]],
+    [iceGrade, ["8", "WI4", "4-"]],
+  ] as const)("returns null for what isn't on the scale (%#)", (parse, originals) => {
+    for (const original of originals) {
+      expect(parse(original)).toBeNull();
+    }
+  });
+
+  const ordered = (parse: (original: string) => Grade | null, originals: string[]) => {
+    const ranks = originals.map((original) => parse(original)?.rank);
+    expect(ranks.every((rank) => rank !== undefined)).toBe(true);
+    expect(ranks).toEqual([...ranks].sort((a = 0, b = 0) => a - b));
+    expect(new Set(ranks).size).toBe(ranks.length);
+  };
+
+  it("orders each scale from easy to hard", () => {
+    ordered(hikingGrade, ["T1", "T2", "T3", "T4", "T5", "T6"]);
+    ordered(viaFerrataGrade, ["K1", "K2", "K3", "K4", "K5", "K6"]);
+    ordered(alpineGrade, ["F", "F+", "PD-", "PD", "AD+", "D", "TD-", "ED", "ED4"]);
+    ordered(rockGrade, ["2", "3b", "4c", "5a", "5a+", "5b", "5c+", "6a", "6c+", "7a", "8b+", "9c+"]);
+    ordered(iceGrade, ["2", "3", "3+", "4", "4+", "5", "6+", "7", "7+"]);
+  });
+
+  it("grades alpine tours like ski tours, on their own scale", () => {
+    for (const original of ["F", "PD-", "AD+", "TD", "ED-", "ED6"]) {
+      const { scale, ...alpine } = alpineGrade(original) ?? {};
+      const { scale: skiScale, ...ski } = skiGrade(original) ?? {};
+      expect([scale, skiScale]).toEqual(["sac-alpine", "sac-ski"]);
+      expect(alpine).toEqual(ski);
+    }
+  });
+
+  it.each([
+    ["sac-hiking", hikingGrade, ["T1", "T2", "T3", "T4", "T5", "T6"], ["T1", "T2", "T3", "T4", "T5", "T6"]],
+    ["via-ferrata", viaFerrataGrade, ["K1", "K3", "K6"], ["K1", "K2", "K3", "K4", "K5", "K6"]],
+    [
+      "sac-alpine",
+      alpineGrade,
+      ["F-", "PD", "AD+", "D-", "TD+", "ED", "ED7"],
+      ["L", "WS", "ZS", "S", "SS", "AS", "EX"],
+    ],
+    [
+      "french-rock",
+      rockGrade,
+      ["2", "3a", "4c+", "5b", "6a", "6c+", "7b", "8a+", "9c+"],
+      ["2", "3", "4", "5", "6", "7", "8", "9"],
+    ],
+    ["wi-ice", iceGrade, ["2", "3+", "4", "5+", "6", "7+"], ["WI2", "WI3", "WI4", "WI5", "WI6", "WI7"]],
+  ] as const)("groups %s so every grade falls in exactly one group", (scale, parse, originals, labels) => {
+    const groups = gradeGroups(scale);
+    expect(groups.map((group) => group.label)).toEqual(labels);
+    const ranks = groups.flatMap((group) => group.ranks);
+    expect(new Set(ranks).size).toBe(ranks.length);
+    for (const original of originals) {
+      expect(ranks).toContain(parse(original)?.rank);
+    }
+  });
+
+  it("puts a rock grade in the group of its number", () => {
+    const six = gradeGroups("french-rock").find((group) => group.label === "6");
+    expect(six?.ranks).toEqual(["6a", "6a+", "6b", "6b+", "6c", "6c+"].map((original) => rockGrade(original)?.rank));
   });
 });

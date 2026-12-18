@@ -9,8 +9,8 @@ const SKI = ACTIVITY_PROFILES.skitouring;
 
 const day = (snowDepthCm: number): PointDay => ({
   halves: [
-    { code: 0, precipitationMm: 0, gustKmh: 20, windChillC: -5 },
-    { code: 3, precipitationMm: 0, gustKmh: 30, windChillC: -8 },
+    { code: 0, rainMmH: 0, gustKmh: 20, windChillC: -5 },
+    { code: 3, rainMmH: 0, gustKmh: 30, windChillC: -8 },
   ],
   snowDepthCm,
   freshSnowCm: 0,

@@ -347,7 +347,7 @@ describe("searchDay", () => {
     ]);
     expect(weather?.value.points[0]?.day.halves[1]).toEqual({
       code: 3,
-      precipitationMm: 0,
+      rainMmH: 0,
       gustKmh: 35,
       windChillC: -12,
     });

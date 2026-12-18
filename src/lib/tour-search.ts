@@ -72,11 +72,20 @@ export const TRAVEL_BOUNDS: RangeBounds = { min: 1, max: 8, step: 0.5 };
 /** Tours shown at first and added by each "Mehr anzeigen". */
 export const PAGE_SIZE = 20;
 
+/**
+ * The activities the search offers. The others in `TOUR_ACTIVITIES` join once their tours
+ * are imported (docs/ROADMAP.md, "Summer and climbing tours").
+ */
 export const ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
 export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
   skitouring: "sac-ski",
   snowshoeing: "sac-snowshoe",
+  hiking: "sac-hiking",
+  via_ferrata: "via-ferrata",
+  mountaineering: "sac-alpine",
+  rock_climbing: "french-rock",
+  ice_climbing: "wi-ice",
 };
 
 /**
@@ -87,6 +96,11 @@ export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
 export const GRADE_PARAM: Record<TourActivity, string> = {
   skitouring: "skiGrade",
   snowshoeing: "snowshoeGrade",
+  hiking: "hikingGrade",
+  via_ferrata: "viaFerrataGrade",
+  mountaineering: "alpineGrade",
+  rock_climbing: "rockGrade",
+  ice_climbing: "iceGrade",
 };
 
 export const RANGE_PARAMS = {

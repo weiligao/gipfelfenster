@@ -46,7 +46,7 @@ describe("pointDays", () => {
     expect(days.get("2026-12-14")?.freshSnowCm).toEqual(expect.any(Number));
   });
 
-  it("sums precipitation, keeps the strongest gust and the lowest wind chill per half", () => {
+  it("keeps the wettest hour, the strongest gust and the lowest wind chill per half", () => {
     const hours = hoursOf(["2027-01-10"], {});
     hours.precipitation[9] = 0.4;
     hours.precipitation[10] = 0.25;
@@ -57,10 +57,18 @@ describe("pointDays", () => {
     hours.wind_gusts_10m[7] = 100;
     const day = pointDays(hours, WINDOW).get("2027-01-10");
     expect(day?.halves).toEqual([
-      { code: 1, precipitationMm: 0.7, gustKmh: 20, windChillC: -5 },
-      { code: 1, precipitationMm: 0, gustKmh: 65, windChillC: -18 },
+      { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5 },
+      { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18 },
     ]);
     expect(day?.snowDepthCm).toBe(50);
+  });
+
+  it("rates steady drizzle by its hourly amount, however long it lasts", () => {
+    const hours = hoursOf(["2027-01-10"], {});
+    for (let hour = 12; hour < 16; hour++) {
+      hours.precipitation[hour] = 0.3;
+    }
+    expect(pointDays(hours, WINDOW).get("2027-01-10")?.halves[1].rainMmH).toBe(0.3);
   });
 
   it("picks the most severe weather of a half", () => {

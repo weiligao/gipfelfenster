@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { RouteType, TourActivity } from "@/lib/tours/tour";
+import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
 import { fill, type Messages } from "@/lib/i18n";
@@ -63,11 +63,12 @@ function fromSearch(search: TourSearch, tomorrow: string): State {
     date: search.date ?? tomorrow,
     from: search.from,
     activity: search.activity,
-    grades: {
-      skitouring: [],
-      snowshoeing: [],
-      [search.activity]: search.grades.map((grade) => grade.label),
-    },
+    grades: Object.fromEntries(
+      TOUR_ACTIVITIES.map((activity) => [
+        activity,
+        activity === search.activity ? search.grades.map((grade) => grade.label) : [],
+      ]),
+    ) as Record<TourActivity, string[]>,
     routeTypes: search.routeTypes,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },

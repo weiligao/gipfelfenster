@@ -3,7 +3,21 @@
  * maps a source's records to these; everything under `tours/` works on them only.
  */
 
-export type TourActivity = "skitouring" | "snowshoeing";
+/**
+ * Every activity a tour can have. The first two follow Camptocamp's names; "mountaineering"
+ * covers its `mountain_climbing` and `snow_ice_mixed` (alpine tours, graded alike).
+ */
+export const TOUR_ACTIVITIES = [
+  "skitouring",
+  "snowshoeing",
+  "hiking",
+  "via_ferrata",
+  "mountaineering",
+  "rock_climbing",
+  "ice_climbing",
+] as const;
+
+export type TourActivity = (typeof TOUR_ACTIVITIES)[number];
 
 /**
  * round-trip: back to the start (out and back, or a loop), so the end stop is the start stop.

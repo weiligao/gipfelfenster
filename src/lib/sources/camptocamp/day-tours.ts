@@ -47,7 +47,8 @@ export interface Coverage {
   routes: number;
   /** Routes with at least one day tour. */
   usable: number;
-  tours: Record<TourActivity, number>;
+  /** Tours per activity; an activity without tours is left out. */
+  tours: Partial<Record<TourActivity, number>>;
   excluded: Partial<Record<DayTourReason, number>>;
 }
 
@@ -57,14 +58,14 @@ export function coverageOf(outcomes: readonly RouteOutcome[]): Coverage {
   const coverage: Coverage = {
     routes: outcomes.length,
     usable: 0,
-    tours: { skitouring: 0, snowshoeing: 0 },
+    tours: {},
     excluded: {},
   };
   for (const outcome of outcomes) {
     if (outcome.ok) {
       coverage.usable++;
       for (const tour of outcome.tours) {
-        coverage.tours[tour.activity]++;
+        coverage.tours[tour.activity] = (coverage.tours[tour.activity] ?? 0) + 1;
       }
     } else {
       coverage.excluded[outcome.reason] = (coverage.excluded[outcome.reason] ?? 0) + 1;
@@ -101,7 +102,7 @@ export function coverageMarkdown(coverage: Coverage): string {
     .filter((reason) => coverage.excluded[reason])
     .map((reason) => `| ${REASONS[reason]} | ${coverage.excluded[reason]} |`);
   return [
-    `**${coverage.usable} of ${coverage.routes} routes usable** (${percent} %): ${coverage.tours.skitouring} ski tours, ${coverage.tours.snowshoeing} snowshoe tours.`,
+    `**${coverage.usable} of ${coverage.routes} routes usable** (${percent} %): ${coverage.tours.skitouring ?? 0} ski tours, ${coverage.tours.snowshoeing ?? 0} snowshoe tours.`,
     "",
     "| Excluded | Routes |",
     "|---|---|",

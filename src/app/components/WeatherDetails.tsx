@@ -340,7 +340,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
               {point.day.halves.map((values, half) => (
                 <Fragment key={half}>
                   <SkyCell code={values.code} messages={messages} wide className={groupStart} />
-                  <td className={wideCell}>{number(values.precipitationMm, messages)}</td>
+                  <td className={wideCell}>{number(values.rainMmH, messages)}</td>
                   <td className={wideCell}>{number(values.gustKmh, messages)}</td>
                   <td className={wideCell}>{number(values.windChillC, messages)}</td>
                 </Fragment>
@@ -387,7 +387,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                     {label?.label}
                   </th>
                   <SkyCell code={values.code} messages={messages} />
-                  <td className={cell}>{number(values.precipitationMm, messages)}</td>
+                  <td className={cell}>{number(values.rainMmH, messages)}</td>
                   <td className={cell}>{number(values.gustKmh, messages)}</td>
                   <td className={cell}>{number(values.windChillC, messages)}</td>
                   {half === 0 && (
