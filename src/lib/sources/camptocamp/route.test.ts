@@ -184,6 +184,16 @@ describe("mapRoute", () => {
     expect(tour?.accessPoints.map((point) => point.name)).toEqual([""]);
   });
 
+  it("keeps an ice climb's waterfall and a rock climb's crag as weather points", () => {
+    const [ice] = tours(mapRoute(iceClimb, AS_OF));
+    expect(ice?.points.map((point) => [point.kind, point.waypointId])).toEqual([["waterfall", 258975]]);
+
+    const [access] = rockClimb.associations.waypoints;
+    const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor", elevation: 1900 };
+    const [rock] = tours(mapRoute({ ...rockClimb, associations: { waypoints: [access, crag] } }, AS_OF));
+    expect(rock?.points.map((point) => [point.kind, point.waypointId, point.elevationM])).toEqual([["crag", 1, 1900]]);
+  });
+
   it("ignores access points without coordinates", () => {
     // Without Oberalppass, the traverse has only one usable end left.
     const OBERALPPASS = 108245;

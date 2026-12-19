@@ -1,5 +1,5 @@
 /**
- * Weather run, by .github/workflows/weather.yml (twice a day and on demand):
+ * Weather run, by .github/workflows/weather.yml (once a day and on demand):
  *
  *   npm run weather
  *
@@ -31,10 +31,10 @@ const log = (line: string) => process.stdout.write(`${line}\n`);
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
 
 /**
- * Places a run may ask for: two scheduled runs stay under Open-Meteo's 10,000 points a day,
- * with room for a run by hand, and one run under its 5,000 an hour.
+ * Places a run may ask for: the scheduled run and one by hand stay under Open-Meteo's 10,000
+ * points a day, and one run under its 5,000 an hour.
  */
-const MAX_PLACES = 4500;
+const MAX_PLACES = 4800;
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(url: string) {

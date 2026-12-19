@@ -78,7 +78,7 @@ export const nodes = pgTable(
   "nodes",
   {
     id: serial("id").primaryKey(),
-    kind: text("kind", { enum: ["access-point", "hut", "summit", "pass", "car-park"] }).notNull(),
+    kind: text("kind", { enum: ["access-point", "hut", "summit", "pass", "crag", "waterfall", "car-park"] }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),
     position: position.notNull(),

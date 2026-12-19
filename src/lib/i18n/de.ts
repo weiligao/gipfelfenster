@@ -181,7 +181,14 @@ export const de = {
     },
     at: "{what} ({point})",
     point: "{kind} {name}, {elevation}",
-    pointKinds: { "access-point": "Start", summit: "Gipfel", pass: "Pass", hut: "Hütte" },
+    pointKinds: {
+      "access-point": "Start",
+      summit: "Gipfel",
+      pass: "Pass",
+      hut: "Hütte",
+      crag: "Klettergebiet",
+      waterfall: "Wasserfall",
+    },
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
     forecastLink: "Prognose {place}",
     forecastSource: "Prognose MeteoSwiss vom {time}",

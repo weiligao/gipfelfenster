@@ -49,7 +49,7 @@ export interface Tour {
   /** Its summits, passes and huts, where the weather is checked too; highest first. */
   points: {
     id: number;
-    kind: "summit" | "pass" | "hut";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
     name: string;
     elevationM: number | null;
     /** Only the waypoint's own: a village's forecast would be for the valley. */

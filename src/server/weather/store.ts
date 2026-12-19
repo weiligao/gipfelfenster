@@ -1,6 +1,5 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
 import type { WeatherNode } from "@/lib/weather/points";
 import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
@@ -21,23 +20,14 @@ export interface WeatherDayRecord {
   data: Record<string, (number | null)[]>;
 }
 
-/** Every access point, summit, pass and hut a tour of one of these types uses. */
-export async function weatherNodes(
-  db: Db,
-  activities: readonly TourActivity[] = TOUR_ACTIVITIES,
-): Promise<WeatherNode[]> {
-  const types = sql.join(
-    activities.map((activity) => sql`${activity}`),
-    sql`, `,
-  );
+/** Every access point, summit, pass, hut, crag and waterfall a tour uses, of every tour type. */
+export async function weatherNodes(db: Db): Promise<WeatherNode[]> {
   return queryRows<WeatherNode>(
     db,
     sql`SELECT n.id, ST_X(n.position) AS lon, ST_Y(n.position) AS lat, n.elevation_m AS "elevationM"
         FROM nodes n
-        WHERE EXISTS (SELECT 1 FROM leg_access_points lap JOIN legs l ON l.id = lap.leg_id
-                      WHERE lap.node_id = n.id AND l.activity IN (${types}))
-           OR EXISTS (SELECT 1 FROM leg_points lp JOIN legs l ON l.id = lp.leg_id
-                      WHERE lp.node_id = n.id AND l.activity IN (${types}))
+        WHERE EXISTS (SELECT 1 FROM leg_access_points lap WHERE lap.node_id = n.id)
+           OR EXISTS (SELECT 1 FROM leg_points lp WHERE lp.node_id = n.id)
         ORDER BY n.id`,
   );
 }

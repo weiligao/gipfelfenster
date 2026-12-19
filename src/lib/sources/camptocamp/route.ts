@@ -75,11 +75,11 @@ interface AccessPoint {
 }
 
 /**
- * A summit, pass or hut linked to the route: where the weather is checked besides the access
- * points. Every linked one is kept; nothing checks that it lies on the route.
+ * A summit, pass, hut, crag or waterfall linked to the route: where the weather is checked
+ * besides the access points. Every linked one is kept; nothing checks that it lies on the route.
  */
 export interface RoutePoint extends AccessPoint {
-  kind: "summit" | "pass" | "hut";
+  kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
 }
 
 export interface MappedTour {
@@ -93,7 +93,9 @@ export interface MappedTour {
   /** Round trip: where it can start and end. Traverse: its ends (at least two). */
   accessPoints: AccessPoint[];
   /**
-   * Its summits, passes and huts, all those Camptocamp links to it. Huts count like summits:
+   * Its summits, passes, huts, crags and waterfalls, all those Camptocamp links to it. A crag,
+   * or for an ice climb its frozen waterfall, is where the climbing is, often well above the
+   * access point. Huts count like summits:
    * in a sample of 80 routes, every hut on a route with a track lay on it (4–21 m), though a
    * hut only near the route would count too. Other waypoint types are left out. Camptocamp
    * gives no order.
@@ -314,7 +316,10 @@ function accessPointsOf(route: Route): AccessPoint[] {
 }
 
 function pointsOf(route: Route): RoutePoint[] {
-  return waypointsOf(route, ["summit", "pass", "hut"]);
+  return waypointsOf(route, ["summit", "pass", "hut", "climbing_outdoor", "waterfall"]).map((point) => ({
+    ...point,
+    kind: point.kind === "climbing_outdoor" ? "crag" : point.kind,
+  }));
 }
 
 function titleOf(locale: z.infer<typeof localeSchema>): string {
