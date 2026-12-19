@@ -9,12 +9,13 @@ const SKI = ACTIVITY_PROFILES.skitouring;
 
 const day = (snowDepthCm: number): PointDay => ({
   halves: [
-    { code: 0, rainMmH: 0, gustKmh: 20, windChillC: -5 },
-    { code: 3, rainMmH: 0, gustKmh: 30, windChillC: -8 },
+    { code: 0, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: -5 },
+    { code: 3, rainMmH: 0, rainMeanMmH: 0, gustKmh: 30, windChillC: -8 },
   ],
   snowDepthCm,
   freshSnowCm: 0,
   rainBeforeMm: 0,
+  rainEarlierMm: 0,
 });
 
 const TOUR = {
@@ -173,6 +174,30 @@ describe("tourWeather", () => {
     const result = tourWeather({ ...TOUR, aspects: ["S"] }, WEATHER, SKI, AVALANCHE);
     expect(result?.points[1]?.danger).toMatchObject({ level: 3, inZone: false, ratedLevel: 2 });
     expect(result?.conditions?.rating).toBe("good");
+  });
+
+  it("matches the core zone over the elevations between the tour's lowest and highest point", () => {
+    // A zone between 2,000 and 2,600 m: neither the start (1,450 m) nor the summit (2,900 m) lies in
+    // it, but the way between them crosses it.
+    const band: AvalancheDay = {
+      ...AVALANCHE,
+      regions: {
+        "2224": {
+          name: "Südliche Urseren",
+          level: 3,
+          subdivision: null,
+          problems: [{ level: 3, lowerM: 2000, upperM: 2600, aspects: [] }],
+        },
+      },
+      nodeRegions: { "2": "2224", "3": "2224" },
+    };
+    const result = tourWeather(TOUR, WEATHER, SKI, band);
+    expect(result?.points.map((point) => point.danger?.inZone)).toEqual([true, true]);
+    expect(result?.conditions?.rating).toBe("fair");
+    expect(result?.conditions?.reasons.map((reason) => [reason.cause, reason.value])).toEqual([
+      ["avalanche", 3],
+      ["avalanche", 3],
+    ]);
   });
 
   it("leaves the danger out for activities it doesn't apply to", () => {

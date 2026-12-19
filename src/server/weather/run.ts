@@ -1,9 +1,17 @@
 import "server-only";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { packPointDay, pointDays, windowKey, type PointHours } from "@/lib/weather/day";
+import {
+  packPointDay,
+  pointDays,
+  unpackPointDay,
+  windowKey,
+  withEarlierRain,
+  type PointDay,
+  type PointHours,
+} from "@/lib/weather/day";
 import { weatherPlaces, type ForecastPoint } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
-import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "./store";
+import { loadWeatherDay, saveWeatherDays, weatherMeta, weatherNodes, type WeatherDayRecord } from "./store";
 
 /**
  * The weather run (see docs/ARCHITECTURE.md, "Weather"), four times a day: the forecast at every
@@ -45,6 +53,16 @@ export async function runWeather({
   );
   /** date → window → node id → the day in its stored form. */
   const days = new Map<string, Map<string, Record<string, (number | null)[]>>>();
+  // Today as the run before stored it: the forecast no longer reaches the rain before today's
+  // window, the run before still did (see `withEarlierRain`).
+  const live = await withDb(weatherMeta);
+  const before = new Map<string, Record<string, (number | null)[]>>();
+  for (const key of windows.keys()) {
+    const data = live ? await withDb((db) => loadWeatherDay(db, live.version, today, key)) : null;
+    if (data) {
+      before.set(key, data);
+    }
+  }
   const forecasts = await forecast(places.map((place) => place.point));
   if (forecasts.length !== places.length) {
     throw new Error(`The forecast has ${forecasts.length} places for ${places.length}`);
@@ -55,7 +73,14 @@ export async function runWeather({
       return;
     }
     for (const [key, window] of windows) {
-      for (const [date, day] of pointDays(hours, window)) {
+      const stored = before.get(key);
+      const previousId = stored && place.nodeIds.find((id) => stored[id] !== undefined);
+      const previous = stored && previousId !== undefined ? unpackPointDay(stored[previousId] ?? []) : null;
+      let dayBefore: PointDay | null = null;
+      // pointDays gives the dates in order, one after the other.
+      for (const [date, computed] of pointDays(hours, window)) {
+        const day: PointDay | null = computed && withEarlierRain(computed, date === today ? previous : null, dayBefore);
+        dayBefore = day;
         if (day === null || date < today) {
           continue;
         }

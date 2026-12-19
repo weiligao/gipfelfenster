@@ -23,7 +23,7 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * morning and the afternoon, snow and avalanche danger for the day) with when the forecast and
  * the bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
  * village nearby, to its region's avalanche bulletin, and to the station whose snow depth is
- * shown as measured.
+ * shown as measured; below it, what the conditions rate but couldn't for the tour.
  */
 
 /** The page that explains travel time and ratings. */
@@ -419,6 +419,9 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
             ? fill(text.avalanche.source, { time: formatAsOf(avalanche.asOf, messages.intlLocale) })
             : text.avalanche.noBulletin}
         </p>
+        {weather.value.conditions?.unrated.map((cause) => (
+          <p key={cause}>{text.unrated[cause]}</p>
+        ))}
       </div>
     </div>
   );

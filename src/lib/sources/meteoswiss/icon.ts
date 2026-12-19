@@ -43,7 +43,11 @@ export function parseIconLine(line: string): IconHours {
 
 /** Temperature drop per meter of height, the standard atmosphere's (as Open-Meteo corrects it). */
 const LAPSE_C_PER_M = 0.0065;
-/** cm of snow per mm of water: fresh snow about a tenth as dense as water, settled less. */
+/**
+ * cm of snow per mm of water: fresh snow is a tenth to a fifteenth as dense as water, settled snow
+ * denser; this lies between. It only gives the fresh snow shown and how heavy a snowfall's icon
+ * is; the snow depth rated is the model's own.
+ */
 const SNOW_CM_PER_MM = 0.7;
 /**
  * From this lightning potential index a thunderstorm is likely. Not yet calibrated: verification
@@ -126,6 +130,7 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
     time: raw.time.map(swissTime),
     apparent_temperature: [],
     precipitation: [],
+    rain: [],
     snowfall: [],
     wind_gusts_10m: [],
     snow_depth: [],
@@ -154,6 +159,8 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
     const cloud = raw.CLCT[i] ?? null;
     hours.apparent_temperature.push(chill);
     hours.precipitation.push(precipitation === null ? null : round1(precipitation));
+    // Rounding in the files can make the snowfall a little more than all precipitation.
+    hours.rain.push(precipitation === null || snowfall === null ? null : round1(Math.max(0, precipitation - snowfall)));
     hours.snowfall.push(snowfall === null ? null : round1(snowfall * SNOW_CM_PER_MM));
     hours.wind_gusts_10m.push(gust === null ? null : round1(gust * 3.6));
     hours.snow_depth.push(raw.H_SNOW[i] ?? null);

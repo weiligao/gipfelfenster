@@ -84,8 +84,9 @@ export const de = {
     weather: "Wetter",
     conditions: "Verhältnisse",
     minRatings: { any: "beliebig", fair: "Mittel", good: "Gut" },
-    weatherNote: "Mindestens so gut. Bewertet Gewitter, Niederschlag, Böen, Kälte und Nebel.",
-    conditionsNote: "Mindestens so gut. Bewertet Schneehöhe und Lawinengefahr.",
+    weatherNote:
+      "Mindestens so gut. Bewertet Gewitter, Niederschlag (nasseste Stunde und Mittel), Böen, Kälte und Nebel.",
+    conditionsNote: "Mindestens so gut. Bewertet Schneehöhe, Lawinengefahr (Stufe des SLF) und nassen Untergrund.",
     moreInfo: "Mehr dazu",
     chip: "{label}: {value}",
     apply: "Anwenden",
@@ -160,16 +161,23 @@ export const de = {
       snow: "Schneefall",
       thunderstorm: "Gewitter",
     },
+    unrated: {
+      wetGround: "Nasser Untergrund nicht bewertet: Für die Tage davor fehlt der Niederschlag.",
+      wetGroundEarlier:
+        "Nasser Untergrund nur nach den letzten 24 Stunden bewertet: Für den Tag davor fehlt der Niederschlag.",
+    },
     causes: {
       thunderstorm: "Gewitter",
       precipitation: "Niederschlag {value} mm/h",
+      steadyPrecipitation: "Niederschlag im Mittel {value} mm/h",
       gust: "Böen {value} km/h",
       cold: "Windchill {value} °C",
       fog: "Nebel",
       snow: "Schnee {value} cm",
       avalanche: "Lawinengefahr {value}",
       avalancheOutside: "Lawinengefahr unter {value}, ausserhalb der Kernzone",
-      wetRock: "Niederschlag der letzten 24 Stunden {value} mm",
+      wetGround: "Regen der letzten 48 Stunden {value} mm (der Tag davor zählt halb)",
+      wetGroundDay: "Regen der letzten 24 Stunden {value} mm",
     },
     columns: {
       sky: "Wetter",
