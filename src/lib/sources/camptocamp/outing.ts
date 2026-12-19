@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { CONDITION_RATINGS, type StoredReport } from "../../reports/recent";
-import type { TourActivity } from "../../tours/tour";
+import { tourActivitiesOf } from "./route";
 
 /**
  * Camptocamp outings (`GET https://api.camptocamp.org/outings?…` and `/outings/<id>`): the
  * reports of people who did a route. Outings are CC BY-NC-ND, so only stated values are kept,
  * to show and link; never the author, the text or the pictures.
  */
-
-const TOUR_ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
 const listSchema = z.object({
   total: z.number(),
@@ -34,14 +32,14 @@ function outingUrl(id: number): string {
   return `https://www.camptocamp.org/outings/${id}`;
 }
 
-/** An outing as a report, or null when it doesn't have the expected shape or no winter activity. */
+/** An outing as a report, or null when it doesn't have the expected shape or no imported activity. */
 export function parseOuting(body: unknown): StoredReport | null {
   const parsed = outingSchema.safeParse(body);
   if (!parsed.success) {
     return null;
   }
   const outing = parsed.data;
-  const activities = TOUR_ACTIVITIES.filter((activity) => outing.activities.includes(activity));
+  const activities = tourActivitiesOf(outing.activities);
   if (activities.length === 0) {
     return null;
   }

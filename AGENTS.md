@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents (Claude Code and others) working on Gipfelfenster: a Next.js app that suggests mountain tours (winter first: ski and snowshoe tours) that fit a given day. It combines tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, and links every displayed value to its source.
+Guidance for coding agents (Claude Code and others) working on Gipfelfenster: a Next.js app that suggests mountain tours (ski and snowshoe tours, hikes, via ferratas, alpine tours, rock and ice climbs) that fit a given day. It combines tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, and links every displayed value to its source.
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, the sources and their licenses, and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 

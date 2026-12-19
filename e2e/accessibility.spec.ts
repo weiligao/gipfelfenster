@@ -2,7 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
-const PAGES = ["/", "/?activity=snowshoeing&snowshoeGrade=WT2&hoursMax=6", "/privacy", "/legal", "/berechnungen"];
+const PAGES = [
+  "/",
+  "/?activity=snowshoeing&snowshoeGrade=WT2&hoursMax=6",
+  "/?activity=via_ferrata",
+  "/privacy",
+  "/legal",
+  "/berechnungen",
+];
 
 for (const path of PAGES) {
   test.describe(path, () => {

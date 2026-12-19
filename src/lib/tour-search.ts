@@ -1,4 +1,4 @@
-import type { RouteType, TourActivity } from "./tours/tour";
+import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { ORIGINS } from "./travel/origins";
 
@@ -72,11 +72,8 @@ export const TRAVEL_BOUNDS: RangeBounds = { min: 1, max: 8, step: 0.5 };
 /** Tours shown at first and added by each "Mehr anzeigen". */
 export const PAGE_SIZE = 20;
 
-/**
- * The activities the search offers. The others in `TOUR_ACTIVITIES` join once their tours
- * are imported (docs/ROADMAP.md, "Summer and climbing tours").
- */
-export const ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
+/** The activities the search offers: every imported one. */
+export const ACTIVITIES: readonly TourActivity[] = TOUR_ACTIVITIES;
 
 export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
   skitouring: "sac-ski",

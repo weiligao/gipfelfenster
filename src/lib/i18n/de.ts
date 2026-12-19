@@ -8,7 +8,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski- und Schneeschuhtouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Ski- und Schneeschuhtouren, Wanderungen, Klettersteigtouren, Hochtouren und Kletterrouten in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",
@@ -62,7 +62,7 @@ export const de = {
       skitouring: "Skitour",
       snowshoeing: "Schneeschuhtour",
       hiking: "Wanderung",
-      via_ferrata: "Klettersteig",
+      via_ferrata: "Klettersteigtour",
       mountaineering: "Hochtour",
       rock_climbing: "Klettern",
       ice_climbing: "Eisklettern",

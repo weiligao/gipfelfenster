@@ -121,8 +121,7 @@ beforeAll(async () => {
   const pglite = drizzle(client, { schema });
   await migrate(pglite, { migrationsFolder: "drizzle" });
   db = pglite;
-  // The tours: the Oberalppass–Andermatt traverse, with its two stops, and a hike from
-  // Gütsch, which isn't a trailhead yet: the search doesn't offer hikes.
+  // The tours: the Oberalppass–Andermatt traverse, with its two stops, and a hike from Gütsch.
   const now = new Date("2027-01-10T03:00:00Z");
   await replaceStops(
     db,
@@ -199,7 +198,7 @@ describe("runTravelTimes", () => {
     const result = await runTravelTimes(options("2027-01-16T02:30:00Z"));
     expect(result).toEqual({
       version: 1,
-      trailheads: 2,
+      trailheads: 3,
       reached: [{ origin: "8503000", out: 2, back: 2 }],
       computed: 2,
       reused: 0,

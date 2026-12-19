@@ -89,7 +89,7 @@ describe("parseTourSearch", () => {
   });
 
   it.each([
-    ["activity", "hiking"],
+    ["activity", "paragliding"],
     ["ascentMin", "-5"],
     ["ascentMax", "99999"],
     ["ascentMax", "1250"],

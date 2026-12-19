@@ -69,12 +69,15 @@ describe("runReports", () => {
     expect(result).toMatchObject({ listed: 3, fetched: 3, tours: 1 });
     expect(camptocamp.listOutings).toHaveBeenCalledWith("skitouring", "2026-12-02", "2026-12-16");
     expect(camptocamp.listOutings).toHaveBeenCalledWith("snowshoeing", "2026-12-02", "2026-12-16");
+    expect(camptocamp.listOutings).toHaveBeenCalledWith("mountain_climbing", "2026-12-02", "2026-12-16");
+    expect(camptocamp.listOutings).toHaveBeenCalledTimes(8);
 
     expect(await reportsMeta(db)).toEqual({ version: result.version, computedAt: T1.toISOString() });
     const data = await loadRecentReports(db, result.version);
-    // Newest first; the snowshoe tour of the same route gets none, and the hike is left out.
+    // Newest first. The snowshoe tour of the same route gets none, and so does the hike: the
+    // route has no hiking tour.
     expect(data?.tours).toEqual({ [tourId("skitouring")]: [1864292, 1725686] });
-    expect(Object.keys(data?.reports ?? {})).toEqual(["1725686", "1864292"]);
+    expect(Object.keys(data?.reports ?? {})).toEqual(["3", "1725686", "1864292"]);
     expect(data?.reports[1864292]).toMatchObject({ date: "2026-12-14", rating: "good", snowFromM: 1530 });
   });
 
