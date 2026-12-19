@@ -1,5 +1,5 @@
 /**
- * Weather run, by .github/workflows/weather.yml (twice a day and on demand):
+ * Weather run, by .github/workflows/weather.yml (four times a day and on demand):
  *
  *   npm run weather
  *
