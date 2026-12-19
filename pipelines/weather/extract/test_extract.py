@@ -49,7 +49,17 @@ class PlanHoursTest(unittest.TestCase):
 
     def test_never_uses_a_runs_first_step_or_an_hour_before_it(self):
         runs = [Run("ch2", self.t0)]
-        self.assertEqual(plan_hours(runs, self.t0, self.t0 + timedelta(hours=5)), [])
+        hours = plan_hours(runs, self.t0 - timedelta(hours=2), self.t0 + timedelta(hours=5))
+        self.assertEqual([(hour, source.step) for hour, source in hours][0], (self.t0 + timedelta(hours=1), 1))
+        self.assertEqual(len(hours), 5)
+
+    def test_starts_at_the_first_hour_a_run_covers(self):
+        # A late run: midnight (23:00 UTC) is only in runs too old to read.
+        midnight = self.t0 - timedelta(hours=1)
+        runs = [Run("ch1", self.t0), Run("ch2", self.t0)]
+        hours = plan_hours(runs, midnight, self.t0 + timedelta(hours=10))
+        self.assertEqual(hours[0][0], self.t0 + timedelta(hours=1))
+        self.assertEqual(len(hours), 10)
 
 
 class HourlyAmountTest(unittest.TestCase):
