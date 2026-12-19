@@ -9,8 +9,8 @@ import type { Aspect, AvalancheProblem, DangerLevel, RegionBulletin, Subdivision
 
 /**
  * A piece of terrain the tour crosses: an elevation range and the aspects of its slopes (empty
- * when unknown). For now one per waypoint, with the route's aspects; with a route line, its steep
- * stretches.
+ * when unknown). For now one per tour, from its lowest to its highest point, with the route's
+ * aspects; with a route line, its steep stretches.
  */
 export interface Terrain {
   fromM: number;

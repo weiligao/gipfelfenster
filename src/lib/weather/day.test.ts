@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
-import { packPointDay, pointDays, severity, unpackPointDay, type PointHours } from "./day";
+import {
+  packPointDay,
+  pointDays,
+  severity,
+  unpackPointDay,
+  withEarlierRain,
+  type PointDay,
+  type PointHours,
+} from "./day";
 import fixture from "./fixtures/forecast-2-points.json";
 
 const WINDOW = ACTIVITY_PROFILES.skitouring.weather;
 // Saved from Open-Meteo on 14 December 2026: Six Madun (2,928 m) and Gruebe (1,650 m), 12 to
 // 19 December, hourly values of MeteoSwiss's models in the shape the weather run aggregates.
-const summit = (fixture[0] as unknown as { hourly: PointHours }).hourly;
+// Open-Meteo's saved hours have no rain of their own: all precipitation counts as rain.
+const saved = (fixture[0] as unknown as { hourly: Omit<PointHours, "rain"> }).hourly;
+const summit: PointHours = { ...saved, rain: saved.precipitation };
 
 /** A day of constant hourly values, starting at midnight. */
 function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, number | null>>): PointHours {
@@ -18,6 +28,7 @@ function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, numbe
     time,
     apparent_temperature: fill("apparent_temperature", -5),
     precipitation: fill("precipitation", 0),
+    rain: fill("rain", 0),
     snowfall: fill("snowfall", 0),
     wind_gusts_10m: fill("wind_gusts_10m", 20),
     snow_depth: fill("snow_depth", 0.5),
@@ -57,18 +68,25 @@ describe("pointDays", () => {
     hours.wind_gusts_10m[7] = 100;
     const day = pointDays(hours, WINDOW).get("2027-01-10");
     expect(day?.halves).toEqual([
-      { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5 },
-      { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18 },
+      // 0.4 + 0.25 mm over the four hours of the morning.
+      { code: 1, rainMmH: 0.4, rainMeanMmH: 0.16, gustKmh: 20, windChillC: -5 },
+      { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 65, windChillC: -18 },
     ]);
     expect(day?.snowDepthCm).toBe(50);
   });
 
-  it("rates steady drizzle by its hourly amount, however long it lasts", () => {
+  it("averages the precipitation over each half, whatever its length", () => {
     const hours = hoursOf(["2027-01-10"], {});
-    for (let hour = 12; hour < 16; hour++) {
+    for (let hour = 4; hour < 16; hour++) {
       hours.precipitation[hour] = 0.3;
     }
-    expect(pointDays(hours, WINDOW).get("2027-01-10")?.halves[1].rainMmH).toBe(0.3);
+    hours.precipitation[13] = 1.5;
+    // An alpine tour's morning has eight hours, its afternoon four: the same drizzle, the same average.
+    const alpine = pointDays(hours, ACTIVITY_PROFILES.mountaineering.weather).get("2027-01-10");
+    expect(alpine?.halves.map((half) => [half.rainMmH, half.rainMeanMmH])).toEqual([
+      [0.3, 0.3],
+      [1.5, 0.6],
+    ]);
   });
 
   it("picks the most severe weather of a half", () => {
@@ -90,13 +108,16 @@ describe("pointDays", () => {
     expect(days.get("2027-01-08")?.freshSnowCm).toBeNull();
   });
 
-  it("adds the precipitation of the 24 hours before the window, for wet rock", () => {
-    const hours = hoursOf(["2027-01-09", "2027-01-10"], { precipitation: 0.25 });
-    // 2027-01-10 08:00 is hour 32. Rain in the window itself doesn't count, only the 24 hours before.
-    hours.precipitation[32] = 9;
+  it("adds the rain of the 24 hours before the window, and of the 24 before those", () => {
+    const hours = hoursOf(["2027-01-08", "2027-01-09", "2027-01-10"], { rain: 0.25, precipitation: 0.5 });
+    // 2027-01-10 08:00 is hour 56. Rain in the window itself doesn't count, only the 24 hours before.
+    hours.rain[56] = 9;
+    // Hours 8 to 31 are the 24 before those: 1 mm more in one of them.
+    hours.rain[20] = 1.25;
     const days = pointDays(hours, WINDOW);
-    expect(days.get("2027-01-10")?.rainBeforeMm).toBe(6);
-    expect(days.get("2027-01-09")?.rainBeforeMm).toBeNull();
+    expect(days.get("2027-01-10")).toMatchObject({ rainBeforeMm: 6, rainEarlierMm: 7 });
+    expect(days.get("2027-01-09")).toMatchObject({ rainBeforeMm: 7, rainEarlierMm: null });
+    expect(days.get("2027-01-08")?.rainBeforeMm).toBeNull();
   });
 
   it("has no day with a missing hour in the window", () => {
@@ -121,12 +142,56 @@ describe("packPointDay", () => {
     expect(unpackPointDay(packPointDay(day))).toEqual(day);
   });
 
-  it("reads rows stored before the rain of the day before as unknown", () => {
+  it("reads what rows stored before a value lack as unknown", () => {
     const day = pointDays(summit, WINDOW).get("2026-12-15");
     if (!day) {
       throw new Error("expected a day");
     }
     const packed = packPointDay(day);
-    expect(unpackPointDay(packed.slice(0, 10))).toEqual({ ...day, rainBeforeMm: null });
+    const withoutMean = day.halves.map((half) => ({ ...half, rainMeanMmH: null }));
+    expect(unpackPointDay(packed.slice(0, 11))).toEqual({ ...day, halves: withoutMean, rainEarlierMm: null });
+    expect(unpackPointDay(packed.slice(0, 10))).toEqual({
+      ...day,
+      halves: withoutMean,
+      rainBeforeMm: null,
+      rainEarlierMm: null,
+    });
+  });
+});
+
+describe("withEarlierRain", () => {
+  const day = (values: Partial<PointDay>): PointDay => ({
+    halves: [
+      { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: -5 },
+      { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: -5 },
+    ],
+    snowDepthCm: 50,
+    freshSnowCm: null,
+    rainBeforeMm: null,
+    rainEarlierMm: null,
+    ...values,
+  });
+
+  it("keeps what the run computed", () => {
+    const computed = day({ freshSnowCm: 3, rainBeforeMm: 2, rainEarlierMm: 4 });
+    expect(withEarlierRain(computed, day({ freshSnowCm: 9, rainBeforeMm: 9, rainEarlierMm: 9 }), null)).toEqual(
+      computed,
+    );
+  });
+
+  it("takes today's values from the run before, where the forecast no longer reaches", () => {
+    const previous = day({ freshSnowCm: 3, rainBeforeMm: 2, rainEarlierMm: 4, snowDepthCm: 10 });
+    expect(withEarlierRain(day({}), previous, null)).toEqual(
+      day({ freshSnowCm: 3, rainBeforeMm: 2, rainEarlierMm: 4 }),
+    );
+  });
+
+  it("takes the earlier rain from the day before's rain before", () => {
+    const today = day({ rainBeforeMm: 5 });
+    expect(withEarlierRain(day({ rainBeforeMm: 1 }), null, today).rainEarlierMm).toBe(5);
+  });
+
+  it("leaves unknown what nothing tells", () => {
+    expect(withEarlierRain(day({}), null, null)).toEqual(day({}));
   });
 });

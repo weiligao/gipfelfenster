@@ -35,7 +35,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Ratings for summer tours
 
-- **Value:** what the first release of the summer and climbing tours leaves out: heat; the overnight refreeze on high tours (the summit's temperature below 0 °C between 00 and 06); a cold spell for ice climbing (the last 3 days below freezing); thunderstorm risk (`CAPE_ML`), and calibrating the lightning potential index on summer days. The limits of the new types are a first set, to be tuned with the first summer's ratings.
+- **Value:** what the first release of the summer and climbing tours leaves out: heat; the overnight refreeze on high tours (the summit's temperature below 0 °C between 00 and 06); a cold spell for ice climbing (the last 3 days below freezing); thunderstorm risk (`CAPE_ML`), and calibrating the lightning potential index on summer days. The limits of the new types are a first set, to be tuned with the first summer's ratings. Also: the lightning potential as the highest over a few kilometers around the point, or from the ensemble (a deterministic run often places a thunderstorm cell a few kilometers off); stricter wet-ground limits for higher grades (T4+, PD+); relative humidity for greasy rock.
 - **Sources:** MeteoSwiss's model files, already read; they have `T_2M`, `HZEROCL` (freezing level) and `CAPE_ML`, each about 70 MB a run.
 
 ### Hiking and mountain biking with merged sources
@@ -48,7 +48,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Slopes along the route
 
-- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of Camptocamp's aspects: they become the terrain pieces that `src/lib/avalanche/danger.ts` matches (see ARCHITECTURE.md, "Avalanche danger").
+- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of the span from its lowest to its highest point and Camptocamp's aspects (which count gentle ground in the zone's elevations too): they become the terrain pieces that `src/lib/avalanche/danger.ts` matches (see ARCHITECTURE.md, "Avalanche danger").
 - **Sources:** Camptocamp route lines (`geom_detail`, CC BY-SA, already kept in `source_records`); swisstopo swissALTI3D.
 - **Route lines, measured December 15, 2026:** in Camptocamp's Swiss list (`has_geom_detail`), 914 of 4,736 one-day ski routes (19 %) and 116 of 538 snowshoe routes (22 %) have a line, routes of quality "great" far more often (78 %) than "medium" (14 %). Among the imported tours (December 16, 2026), 688 of 3,827 ski tours (18.0 %) and 102 of 501 snowshoe tours (20.4 %) have one, so about 4 in 5 tours would show "slope unknown".
 - **Elevation model:** swissALTI3D's 2 m cloud-optimized GeoTIFFs, 1 km tiles of about 1 MB, found through the STAC API (`https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=…`; the newest year per tile counts). A sample of 25 lines: median 9 km and 8 tiles. About 10,000 tiles (5–10 GB) for all lines, streamed once on a runner and not kept; then only lines that changed in the weekly import.

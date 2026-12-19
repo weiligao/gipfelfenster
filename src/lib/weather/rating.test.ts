@@ -5,7 +5,7 @@ import { rateWeather } from "./rating";
 import type { WeatherPointDay } from "./day";
 
 const LIMITS = ACTIVITY_PROFILES.skitouring.weatherLimits;
-const CALM = { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5 };
+const CALM: PointDay["halves"][0] = { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: 5 };
 
 function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<typeof CALM> = {}): WeatherPointDay {
   const day: PointDay = {
@@ -16,6 +16,7 @@ function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<t
     snowDepthCm: 50,
     freshSnowCm: 0,
     rainBeforeMm: 0,
+    rainEarlierMm: 0,
   };
   return { kind: "summit", name, elevationM: 2900, forecastPage: null, day };
 }
@@ -29,6 +30,8 @@ describe("rateWeather", () => {
     ["thunderstorm", { code: 95 }, "poor"],
     ["precipitation", { rainMmH: 2.1 }, "poor"],
     ["precipitation", { rainMmH: 0.5 }, "fair"],
+    ["steadyPrecipitation", { rainMeanMmH: 0.6 }, "poor"],
+    ["steadyPrecipitation", { rainMeanMmH: 0.2 }, "fair"],
     ["gust", { gustKmh: 71 }, "poor"],
     ["gust", { gustKmh: 55 }, "fair"],
     ["cold", { windChillC: -25 }, "poor"],
@@ -41,7 +44,9 @@ describe("rateWeather", () => {
   });
 
   it("stays good at the limits themselves", () => {
-    expect(rateWeather([point("Gipfel", { rainMmH: 0.2, gustKmh: 50, windChillC: -14 })], LIMITS).rating).toBe("good");
+    expect(
+      rateWeather([point("Gipfel", { rainMmH: 0.2, rainMeanMmH: 0, gustKmh: 50, windChillC: -14 })], LIMITS).rating,
+    ).toBe("good");
   });
 
   it("takes the worst over points and halves, once per cause, worst value first", () => {
@@ -60,11 +65,10 @@ describe("rateWeather", () => {
 describe("rateWeather with an activity's limits", () => {
   it("leaves out a cause whose limit is null, and fog where it doesn't count", () => {
     const rock = ACTIVITY_PROFILES.rock_climbing.weatherLimits;
-    expect(rateWeather([point("Wand", { windChillC: -16, code: 45 })], rock)).toEqual({ rating: "good", reasons: [] });
-    expect(rateWeather([point("Wand", { windChillC: -16, code: 45 })], LIMITS).reasons.map((r) => r.cause)).toEqual([
-      "cold",
-      "fog",
-    ]);
+    // Rock climbing has no limit for the average: its wettest hour already counts any rain.
+    const drizzle = point("Wand", { rainMmH: 0.1, rainMeanMmH: 0.2, code: 45 });
+    expect(rateWeather([drizzle], rock)).toEqual({ rating: "good", reasons: [] });
+    expect(rateWeather([drizzle], LIMITS).reasons.map((r) => r.cause)).toEqual(["steadyPrecipitation", "fog"]);
   });
 
   it("rates by each activity's own limits", () => {
@@ -77,6 +81,27 @@ describe("rateWeather with an activity's limits", () => {
         ACTIVITY_PROFILES.hiking.weatherLimits,
       ).rating,
     ).toBe("good");
+  });
+
+  it("rates a long drizzle by its average, and a single shower by its wettest hour", () => {
+    const hiking = ACTIVITY_PROFILES.hiking.weatherLimits;
+    // 0.4 mm every hour: no hour is wet enough, the average is.
+    const drizzle = rateWeather([point("Gipfel", { rainMmH: 0.4, rainMeanMmH: 0.4 })], hiking);
+    expect(drizzle).toMatchObject({ rating: "fair", reasons: [{ cause: "steadyPrecipitation", value: 0.4 }] });
+    // One hour of 2.1 mm in a dry morning of four hours.
+    const shower = rateWeather([point("Gipfel", { rainMmH: 2.1, rainMeanMmH: 0.53 })], hiking);
+    expect(shower).toMatchObject({ rating: "poor", reasons: [{ cause: "precipitation", value: 2.1 }] });
+  });
+
+  it("rates rock climbing in the cold", () => {
+    const rock = ACTIVITY_PROFILES.rock_climbing.weatherLimits;
+    expect(rateWeather([point("Wand", { windChillC: 4 })], rock).rating).toBe("good");
+    expect(rateWeather([point("Wand", { windChillC: 3 })], rock).rating).toBe("fair");
+    expect(rateWeather([point("Wand", { windChillC: -3 })], rock).rating).toBe("poor");
+  });
+
+  it("leaves out the average of a row stored before it", () => {
+    expect(rateWeather([point("Gipfel", { rainMeanMmH: null })], LIMITS).rating).toBe("good");
   });
 
   it("rates a thunderstorm poor for every activity", () => {

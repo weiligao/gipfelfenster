@@ -1,8 +1,9 @@
 /**
  * One point's weather on one day, from its hourly forecast: per half of the activity's
- * window (morning, afternoon) the most severe weather, the wettest hour's precipitation, the
- * strongest gust and the lowest wind chill; and the snow depth and the fresh snow of the 24 hours before
- * the window starts. A day the forecast doesn't cover fully has no values.
+ * window (morning, afternoon) the most severe weather, the wettest hour's precipitation and the
+ * average per hour, the strongest gust and the lowest wind chill; the snow depth, the fresh snow
+ * of the 24 hours before the window starts, and the rain of those 24 hours and of the 24 before
+ * them. A day the forecast doesn't cover fully has no values.
  */
 import type { ActivityProfile } from "../activities";
 
@@ -13,6 +14,8 @@ export interface PointHours {
   apparent_temperature: (number | null)[];
   /** In the hour before, mm. */
   precipitation: (number | null)[];
+  /** Of it, what fell as rain (not snow), mm. */
+  rain: (number | null)[];
   /** In the hour before, cm. */
   snowfall: (number | null)[];
   /** The strongest gust of the hour before, km/h. */
@@ -35,6 +38,8 @@ interface Half {
   code: number;
   /** Precipitation in the wettest hour, mm. */
   rainMmH: number;
+  /** Precipitation per hour on average, mm; null in rows stored before it. */
+  rainMeanMmH: number | null;
   gustKmh: number;
   windChillC: number;
 }
@@ -45,8 +50,10 @@ export interface PointDay {
   snowDepthCm: number | null;
   /** Snowfall in the 24 hours before the window starts. */
   freshSnowCm: number | null;
-  /** Precipitation in the 24 hours before the window starts, mm: whether rock is still wet. */
+  /** Rain (not snow) in the 24 hours before the window starts, mm: whether the ground is still wet. */
   rainBeforeMm: number | null;
+  /** Rain in the 24 hours before those, mm. */
+  rainEarlierMm: number | null;
 }
 
 /**
@@ -89,21 +96,23 @@ export function severity(code: number): number {
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
+const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /**
- * The fresh snow is the snowfall of this many hours, and wet rock the precipitation. MeteoSwiss keeps its forecast files for
- * 24 hours, so a run in the evening still reaches back from midnight on, and with it the 24
- * hours before tomorrow's earliest window (04:00); 48 hours would need a history of our own.
+ * The fresh snow is the snowfall of this many hours, and the rain before. MeteoSwiss keeps its
+ * forecast files for 24 hours, so a run reaches back to midnight, and with it the 24 hours
+ * before tomorrow's earliest window (04:00). What it doesn't reach the weather run takes from
+ * the run before (src/server/weather/run.ts).
  */
 const BEFORE_HOURS = 24;
 
-/** The sum of the 24 hours before `start`, or null if the forecast doesn't reach back that far. */
-function sumBefore(series: readonly (number | null)[], start: number): number | null {
-  if (start < BEFORE_HOURS) {
+/** The sum of the 24 hours before `end`, or null if the forecast doesn't reach back that far. */
+function sumBefore(series: readonly (number | null)[], end: number): number | null {
+  if (end < BEFORE_HOURS) {
     return null;
   }
   let sum = 0;
-  for (let i = start - BEFORE_HOURS; i < start; i++) {
+  for (let i = end - BEFORE_HOURS; i < end; i++) {
     const value = series[i] ?? null;
     if (value === null) {
       return null;
@@ -122,7 +131,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
 
   for (const date of dates) {
     const half = (from: number, to: number): Half | null => {
-      const result: Half = { code: 0, rainMmH: 0, gustKmh: 0, windChillC: Infinity };
+      const result = { code: 0, rainMmH: 0, rainSum: 0, gustKmh: 0, windChillC: Infinity };
       for (let hour = from; hour < to; hour++) {
         const i = at(date, hour);
         const code = i === undefined ? null : (hours.weather_code[i] ?? null);
@@ -139,12 +148,14 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
           result.code = code;
         }
         result.rainMmH = Math.max(result.rainMmH, precipitation);
+        result.rainSum += precipitation;
         result.gustKmh = Math.max(result.gustKmh, gust);
         result.windChillC = Math.min(result.windChillC, chill);
       }
       return {
         code: result.code,
         rainMmH: round1(result.rainMmH),
+        rainMeanMmH: round2(result.rainSum / (to - from)),
         gustKmh: Math.round(result.gustKmh),
         windChillC: Math.round(result.windChillC),
       };
@@ -158,44 +169,68 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
     const start = at(date, window.from);
     const depth = start === undefined ? null : (hours.snow_depth[start] ?? null);
     const fresh = start === undefined ? null : sumBefore(hours.snowfall, start);
-    const rain = start === undefined ? null : sumBefore(hours.precipitation, start);
+    const rain = start === undefined ? null : sumBefore(hours.rain, start);
+    const earlier = start === undefined ? null : sumBefore(hours.rain, start - BEFORE_HOURS);
     days.set(date, {
       halves: [morning, afternoon],
       snowDepthCm: depth === null ? null : Math.round(depth * 100),
       freshSnowCm: fresh === null ? null : Math.round(fresh),
       rainBeforeMm: rain === null ? null : round1(rain),
+      rainEarlierMm: earlier === null ? null : round1(earlier),
     });
   }
   return days;
 }
 
+const scaled = (value: number | null, factor: number) => (value === null ? null : Math.round(value * factor));
+const unscaled = (value: number | null | undefined, factor: number) =>
+  value === null || value === undefined ? null : value / factor;
+
 /**
- * The stored form of a point's day: eleven numbers, [code, precipitation × 10, gust, wind
- * chill] for each half, then snow depth, fresh snow and the precipitation before × 10 (null
- * where unknown). About 45 bytes as JSON. Rows stored before the eleventh number have none:
- * read as unknown.
+ * The stored form of a point's day: fourteen numbers, [code, precipitation × 10, gust, wind
+ * chill] for each half, then snow depth, fresh snow, the rain before × 10, each half's average
+ * precipitation × 100 and the rain earlier × 10 (null where unknown). About 60 bytes as JSON.
+ * Rows stored before the later numbers have none: read as unknown.
  */
 export function packPointDay(day: PointDay): (number | null)[] {
   return [
     ...day.halves.flatMap((half) => [half.code, Math.round(half.rainMmH * 10), half.gustKmh, half.windChillC]),
     day.snowDepthCm,
     day.freshSnowCm,
-    day.rainBeforeMm === null ? null : Math.round(day.rainBeforeMm * 10),
+    scaled(day.rainBeforeMm, 10),
+    ...day.halves.map((half) => scaled(half.rainMeanMmH, 100)),
+    scaled(day.rainEarlierMm, 10),
   ];
 }
 
 export function unpackPointDay(packed: readonly (number | null)[]): PointDay {
-  const half = (i: number): Half => ({
+  const half = (i: number, mean: number): Half => ({
     code: packed[i] ?? 0,
     rainMmH: (packed[i + 1] ?? 0) / 10,
+    rainMeanMmH: unscaled(packed[mean], 100),
     gustKmh: packed[i + 2] ?? 0,
     windChillC: packed[i + 3] ?? 0,
   });
-  const rainBefore = packed[10] ?? null;
   return {
-    halves: [half(0), half(4)],
+    halves: [half(0, 11), half(4, 12)],
     snowDepthCm: packed[8] ?? null,
     freshSnowCm: packed[9] ?? null,
-    rainBeforeMm: rainBefore === null ? null : rainBefore / 10,
+    rainBeforeMm: unscaled(packed[10], 10),
+    rainEarlierMm: unscaled(packed[13], 10),
+  };
+}
+
+/**
+ * A day with what the forecast no longer reaches back to: from `previous`, the same day as the
+ * run before stored it, and from `dayBefore`, the day before as this run has it, whose 24 hours
+ * of rain before end where this day's earlier 24 start (same window). So each day gets its
+ * values while it is tomorrow, and keeps them, run after run, when it is today.
+ */
+export function withEarlierRain(day: PointDay, previous: PointDay | null, dayBefore: PointDay | null): PointDay {
+  return {
+    ...day,
+    freshSnowCm: day.freshSnowCm ?? previous?.freshSnowCm ?? null,
+    rainBeforeMm: day.rainBeforeMm ?? previous?.rainBeforeMm ?? null,
+    rainEarlierMm: day.rainEarlierMm ?? dayBefore?.rainBeforeMm ?? previous?.rainEarlierMm ?? null,
   };
 }

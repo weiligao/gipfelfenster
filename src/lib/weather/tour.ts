@@ -6,7 +6,7 @@
 import type { ActivityProfile } from "../activities";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import { dangerAt } from "../avalanche/danger";
-import { rateConditions, type ConditionsCause, type ConditionsPoint } from "../conditions/rating";
+import { rateConditions, type ConditionsPoint, type RatedConditions } from "../conditions/rating";
 import type { Rated } from "../ratings";
 import { provider, type MeasuredSnow, type StationSnow } from "../snow/stations";
 import type { Sourced } from "../sourced";
@@ -41,7 +41,7 @@ export interface TourWeather {
   /** The weather during the tour, rated by the activity's limits. */
   weather: Rated<WeatherCause>;
   /** The snow on the ground and the avalanche danger; null when no point has a snow depth. */
-  conditions: Rated<ConditionsCause> | null;
+  conditions: RatedConditions | null;
   /** The bulletins of the warning regions the points lie in; null without one for the day. */
   avalanche: Sourced<RegionReport[]> | null;
 }
@@ -87,13 +87,21 @@ function report(id: string, avalanche: AvalancheDay): RegionReport | null {
 export function tourWeather(
   tour: WeatherPlaces,
   weather: WeatherDay,
-  profile: Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche" | "wetRock">,
+  profile: Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche" | "wetGround">,
   avalanche: AvalancheDay | null,
   snow: MeasuredSnow | null = null,
 ): TourWeather | null {
   const places = [...tour.accessPoints.map((point) => ({ ...point, kind: "access-point" as const })), ...tour.points];
   // Only for activities the danger applies to.
   const bulletin = profile.avalanche ? avalanche : null;
+  // The way from the lowest to the highest point crosses every elevation between them, so the
+  // danger is matched over that span. Without any elevation it could be anywhere in the bands.
+  const elevations = places.flatMap((place) => (place.elevationM === null ? [] : [place.elevationM]));
+  const terrain = {
+    fromM: elevations.length > 0 ? Math.min(...elevations) : -Infinity,
+    toM: elevations.length > 0 ? Math.max(...elevations) : Infinity,
+    aspects: tour.aspects,
+  };
   const points = places.flatMap(({ id, kind, name, elevationM, forecastPage }): TourPoint[] => {
     const day = weather.points.get(id);
     if (!day) {
@@ -101,8 +109,6 @@ export function tourWeather(
     }
     const regionId = bulletin?.nodeRegions[id];
     const region = regionId === undefined ? undefined : bulletin?.regions[regionId];
-    // Without an elevation the waypoint could be anywhere in the bulletin's bands.
-    const terrain = { fromM: elevationM ?? -Infinity, toM: elevationM ?? Infinity, aspects: tour.aspects };
     const danger = regionId !== undefined && region ? dangerAt(regionId, region, [terrain]) : null;
     return [{ kind, name, elevationM, forecastPage, day, danger, measured: measuredAt(id, snow) }];
   });

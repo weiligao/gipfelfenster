@@ -99,6 +99,15 @@ describe("pointHours", () => {
     expect(hours.snow_depth).toEqual([0.42]);
     expect(hours.weather_code).toEqual([73]);
     expect(hours.apparent_temperature).toEqual([null]);
+    // All of it fell as snow.
+    expect(hours.rain).toEqual([0]);
+  });
+
+  it("counts as rain what didn't fall as snow, never less than none", () => {
+    expect(pointHours(hourAt({ precipitationMm: 3, snowfallMm: 1 }), 1000).rain).toEqual([2]);
+    // Rounding in the files can make the snowfall a little more than all precipitation.
+    expect(pointHours(hourAt({ precipitationMm: 1, snowfallMm: 1.05 }), 1000).rain).toEqual([0]);
+    expect(pointHours(hourAt({ precipitationMm: null }), 1000).rain).toEqual([null]);
   });
 });
 

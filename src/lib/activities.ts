@@ -13,6 +13,11 @@ export interface Limit {
 export interface WeatherLimits {
   /** Precipitation in the wettest hour of a half of the window, mm. */
   rainMmH: Limit | null;
+  /**
+   * Precipitation per hour on average over a half of the window, mm: a long drizzle that no
+   * single hour shows. An average, so the limit fits a half of any length.
+   */
+  rainMeanMmH: Limit | null;
   gustKmh: Limit | null;
   /** Wind chill at or below, °C. */
   windChillC: Limit | null;
@@ -29,11 +34,12 @@ export type SnowLimits =
   { kind: "need"; goodFromCm: number; fairFromCm: number } | { kind: "hazard"; fairFromCm: number; poorFromCm: number };
 
 /**
- * Rock still wet from the precipitation of the 24 hours before the window: fair from
- * `fairFromMm` at any point, poor from `poorFromMm`. How fast it dries (sun, wind, aspect)
- * isn't known, so these are cautious.
+ * Rock, trails and roots still wet from the rain before the window: the rain of the 24 hours
+ * before, plus half the rain of the 24 hours before those, fair from `fairFromMm` at any point,
+ * poor from `poorFromMm`. How fast the ground dries (sun, wind, aspect) isn't known, so these
+ * are cautious.
  */
-export interface WetRockLimits {
+export interface WetGroundLimits {
   fairFromMm: number;
   poorFromMm: number;
 }
@@ -72,8 +78,8 @@ export interface ActivityProfile {
   snow: SnowLimits | null;
   /** When the avalanche danger makes the conditions fair or poor; null where it doesn't apply. */
   avalanche: AvalancheLimits | null;
-  /** When earlier rain makes the conditions fair or poor; null where wet rock doesn't matter. */
-  wetRock: WetRockLimits | null;
+  /** When earlier rain makes the conditions fair or poor; null where wet ground doesn't matter. */
+  wetGround: WetGroundLimits | null;
 }
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
@@ -86,12 +92,13 @@ const WINTER_DAY_TOUR = {
   weather: DAY_WINDOW,
   weatherLimits: {
     rainMmH: { fair: 0.2, poor: 1 },
+    rainMeanMmH: { fair: 0.1, poor: 0.5 },
     gustKmh: { fair: 50, poor: 70 },
     windChillC: { fair: -15, poor: -25 },
     fog: true,
   },
   avalanche: AVALANCHE,
-  wetRock: null,
+  wetGround: null,
 } satisfies Omit<ActivityProfile, "snow">;
 
 /**
@@ -106,13 +113,15 @@ export const ACTIVITY_PROFILES = {
     weather: DAY_WINDOW,
     weatherLimits: {
       rainMmH: { fair: 0.5, poor: 2 },
+      rainMeanMmH: { fair: 0.3, poor: 1 },
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -5, poor: -12 },
       fog: true,
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 20 },
     avalanche: null,
-    wetRock: null,
+    // Wet grass, roots and slabs are slippery.
+    wetGround: { fairFromMm: 10, poorFromMm: 25 },
   },
   via_ferrata: {
     travel: DAY_TRAVEL,
@@ -120,6 +129,7 @@ export const ACTIVITY_PROFILES = {
     // Wet rock and cables are slippery, and exposed sections catch the wind.
     weatherLimits: {
       rainMmH: { fair: 0.2, poor: 1 },
+      rainMeanMmH: { fair: 0.1, poor: 0.5 },
       gustKmh: { fair: 40, poor: 60 },
       windChillC: { fair: -5, poor: -12 },
       fog: true,
@@ -127,7 +137,7 @@ export const ACTIVITY_PROFILES = {
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
     avalanche: null,
     // Wet rock and cables stay slippery after rain.
-    wetRock: { fairFromMm: 2, poorFromMm: 10 },
+    wetGround: { fairFromMm: 2, poorFromMm: 10 },
   },
   mountaineering: {
     travel: DAY_TRAVEL,
@@ -135,6 +145,7 @@ export const ACTIVITY_PROFILES = {
     weather: { from: 4, split: 12, to: 16 },
     weatherLimits: {
       rainMmH: { fair: 0.2, poor: 1 },
+      rainMeanMmH: { fair: 0.1, poor: 0.5 },
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -15, poor: -25 },
       fog: true,
@@ -142,27 +153,32 @@ export const ACTIVITY_PROFILES = {
     // Glaciers and snow fields always have snow; its depth says nothing here.
     snow: null,
     avalanche: AVALANCHE,
-    wetRock: null,
+    // Wet rock on ridges, and ice where it freezes overnight.
+    wetGround: { fairFromMm: 5, poorFromMm: 15 },
   },
   rock_climbing: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
       rainMmH: { fair: 0.1, poor: 0.5 },
+      // The wettest hour already counts any rain.
+      rainMeanMmH: null,
       gustKmh: { fair: 40, poor: 60 },
-      windChillC: null,
+      // Cold fingers on cold rock; the wind chill in the shade, a few degrees below the air's.
+      windChillC: { fair: 3, poor: -3 },
       fog: false,
     },
-    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 1 },
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 5 },
     avalanche: null,
-    // Climbing needs dry rock; cracks and slabs stay wet for a day after real rain.
-    wetRock: { fairFromMm: 1, poorFromMm: 5 },
+    // Climbing needs dry rock; cracks and slabs stay wet for a day or more after real rain.
+    wetGround: { fairFromMm: 1, poorFromMm: 5 },
   },
   ice_climbing: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
       rainMmH: { fair: 0.5, poor: 2 },
+      rainMeanMmH: { fair: 0.3, poor: 1 },
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -20, poor: -30 },
       fog: false,
@@ -170,7 +186,7 @@ export const ACTIVITY_PROFILES = {
     // Icefalls need cold, not snow; many lie in avalanche gullies.
     snow: null,
     avalanche: AVALANCHE,
-    wetRock: null,
+    wetGround: null,
   },
   mountain_biking: {
     travel: DAY_TRAVEL,
@@ -178,12 +194,14 @@ export const ACTIVITY_PROFILES = {
     // Rain makes roots and rock slippery, and speed makes wind chill bite sooner than on foot.
     weatherLimits: {
       rainMmH: { fair: 0.5, poor: 2 },
+      rainMeanMmH: { fair: 0.3, poor: 1 },
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: 0, poor: -8 },
       fog: true,
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
     avalanche: null,
-    wetRock: null,
+    // Mud and slick roots, and riding soaked trails damages them.
+    wetGround: { fairFromMm: 5, poorFromMm: 15 },
   },
 } satisfies Record<TourActivity, ActivityProfile>;

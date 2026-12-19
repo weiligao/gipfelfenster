@@ -8,7 +8,8 @@ import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import hike from "@/lib/sources/camptocamp/fixtures/route-1944951.json";
-import { unpackPointDay, type PointHours } from "@/lib/weather/day";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { pointDays, unpackPointDay, type PointHours } from "@/lib/weather/day";
 import fixture from "@/lib/weather/fixtures/forecast-2-points.json";
 import type { ForecastPoint } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
@@ -23,8 +24,26 @@ let db: Db;
 const withDb: WithDb = (step) => step(db);
 
 const T1 = new Date("2026-12-14T05:00:00Z");
-// Saved on 14 December 2026; every place gets the summit's forecast.
-const hours = (fixture[0] as unknown as { hourly: PointHours }).hourly;
+// Saved on 14 December 2026; every place gets the summit's forecast. Open-Meteo's saved hours
+// have no rain of their own: all precipitation counts as rain.
+const saved = (fixture[0] as unknown as { hourly: Omit<PointHours, "rain"> }).hourly;
+const hours: PointHours = { ...saved, rain: saved.precipitation };
+
+/** The hours from `time` on, as a run sees them once the files before have expired. */
+function from(time: string): PointHours {
+  const start = hours.time.indexOf(time);
+  const cut = <T>(series: T[]) => series.slice(start);
+  return {
+    time: cut(hours.time),
+    apparent_temperature: cut(hours.apparent_temperature),
+    precipitation: cut(hours.precipitation),
+    rain: cut(hours.rain),
+    snowfall: cut(hours.snowfall),
+    wind_gusts_10m: cut(hours.wind_gusts_10m),
+    snow_depth: cut(hours.snow_depth),
+    weather_code: cut(hours.weather_code),
+  };
+}
 
 function fakeForecast() {
   const asked: ForecastPoint[][] = [];
@@ -95,11 +114,34 @@ describe("runWeather", () => {
     expect(await loadWeatherDay(db, 1, "2026-12-15", "8-12-16")).toBeNull();
   });
 
+  it("takes the rain before today from the run before, and the earlier rain from the day before", async () => {
+    const { forecast } = fakeForecast();
+    await runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 });
+    const live = (await weatherMeta(db))?.version ?? 0;
+    const stored = async (version: number, day: string) =>
+      unpackPointDay(Object.values((await loadWeatherDay(db, version, day, "8-12-16")) ?? {})[0] ?? []);
+    const before = await stored(live, "2026-12-14");
+    expect(before.rainBeforeMm).toEqual(expect.any(Number));
+
+    // The next run reaches back to midnight only: the 24 hours before 08:00 aren't in it.
+    const late = from("2026-12-14T00:00");
+    expect(pointDays(late, ACTIVITY_PROFILES.skitouring.weather).get("2026-12-14")?.rainBeforeMm).toBeNull();
+    await runWeather({
+      withDb,
+      forecast: (points) => Promise.resolve(points.map(() => late)),
+      today: "2026-12-14",
+      now: () => T1,
+    });
+    const today = await stored(live + 1, "2026-12-14");
+    expect(today).toMatchObject({ rainBeforeMm: before.rainBeforeMm, freshSnowCm: before.freshSnowCm });
+    expect((await stored(live + 1, "2026-12-15")).rainEarlierMm).toBe(today.rainBeforeMm);
+  });
+
   it("stores nothing when the forecast doesn't answer every place", async () => {
     const forecast = vi.fn(() => Promise.resolve([hours]));
     await expect(runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 })).rejects.toThrow(
       "The forecast has 1 places for 9",
     );
-    expect((await weatherMeta(db))?.version).toBe(3);
+    expect((await weatherMeta(db))?.version).toBe(5);
   });
 });
