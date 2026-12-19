@@ -6,7 +6,7 @@ import type { WithDb } from "@/server/db/client";
 import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "./store";
 
 /**
- * The weather run (see docs/ARCHITECTURE.md, "Weather"), twice a day: the forecast at every
+ * The weather run (see docs/ARCHITECTURE.md, "Weather"), four times a day: the forecast at every
  * place a tour of any type starts, ends or passes a summit, pass, hut, crag or waterfall,
  * aggregated per day over each activity's window, stored under a new version.
  */

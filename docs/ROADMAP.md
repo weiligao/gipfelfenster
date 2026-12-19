@@ -24,7 +24,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 - **Ski and snowshoe tours that fit the day:** Camptocamp routes with a stop near the start and end, SAC grades, filters for grade, route type and ascent ([v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0)).
 - **Travel by public transport:** travel times from Zürich HB computed every night for 14 days; the shortest journey there (arriving by 12:00) and back (leaving between 14:00 and shortly after sunset); a date filter and a travel-time limit.
-- **Weather and snow:** the MeteoSwiss forecast at every access point, summit and pass (twice a day); the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
+- **Weather and snow:** the MeteoSwiss forecast at every access point, summit and pass (four times a day); the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
 - **Avalanche danger:** SLF's bulletin twice a day for today and tomorrow; the danger at each waypoint's elevation and the tour's aspects joins the conditions rating; each waypoint links its region's bulletin.
 - **Measured snow:** twice a day the latest snow depth of SLF's and MeteoSwiss's stations; each waypoint shows that of the nearest station within 15 km and 300 m of elevation next to the forecast, linked to the station.
 - **Recent reports:** twice a day the Swiss outings on Camptocamp; each tour shows up to three of the last 14 days (date, the reporter's rating, snow line), each linked, or says there is none; a filter shows only tours with one.
