@@ -12,7 +12,7 @@ Gipfelfenster is a public repo and a public site. It keeps personal data to a mi
 - **Collected:** does it read anything about the visitor (IP, headers, location, search input)?
 - **Stored:** does anything new go into Postgres, Redis, cookies or `localStorage`? For how long? Keyed by what?
 - **Logged:** does it log request data or search parameters? Don't log IPs or search input.
-- **Sent:** does it call a new external service (Camptocamp, Open-Meteo, OJP, SLF, MeteoSwiss, swisstopo…), and what does the request contain?
+- **Sent:** does it call a new external service (Camptocamp, OJP, SLF, MeteoSwiss, swisstopo…), and what does the request contain?
 - **Published:** does it commit third-party content (fixtures from Camptocamp, SLF…)?
 
 If every answer is "no", say so and stop.
