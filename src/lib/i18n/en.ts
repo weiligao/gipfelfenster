@@ -169,6 +169,7 @@ export const en: Messages = {
       snow: "Snow {value} cm",
       avalanche: "Avalanche danger {value}",
       avalancheOutside: "Avalanche danger below {value}, outside the core zone",
+      wetRock: "Precipitation in the last 24 hours {value} mm",
     },
     columns: {
       sky: "Weather",

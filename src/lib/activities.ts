@@ -28,6 +28,16 @@ export interface WeatherLimits {
 export type SnowLimits =
   { kind: "need"; goodFromCm: number; fairFromCm: number } | { kind: "hazard"; fairFromCm: number; poorFromCm: number };
 
+/**
+ * Rock still wet from the precipitation of the 24 hours before the window: fair from
+ * `fairFromMm` at any point, poor from `poorFromMm`. How fast it dries (sun, wind, aspect)
+ * isn't known, so these are cautious.
+ */
+export interface WetRockLimits {
+  fairFromMm: number;
+  poorFromMm: number;
+}
+
 /** From which danger level (at the tour's elevation and aspect) the conditions are fair or poor. */
 export interface AvalancheLimits {
   fairFrom: number;
@@ -62,6 +72,8 @@ export interface ActivityProfile {
   snow: SnowLimits | null;
   /** When the avalanche danger makes the conditions fair or poor; null where it doesn't apply. */
   avalanche: AvalancheLimits | null;
+  /** When earlier rain makes the conditions fair or poor; null where wet rock doesn't matter. */
+  wetRock: WetRockLimits | null;
 }
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
@@ -79,6 +91,7 @@ const WINTER_DAY_TOUR = {
     fog: true,
   },
   avalanche: AVALANCHE,
+  wetRock: null,
 } satisfies Omit<ActivityProfile, "snow">;
 
 /**
@@ -99,6 +112,7 @@ export const ACTIVITY_PROFILES = {
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 20 },
     avalanche: null,
+    wetRock: null,
   },
   via_ferrata: {
     travel: DAY_TRAVEL,
@@ -112,6 +126,8 @@ export const ACTIVITY_PROFILES = {
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
     avalanche: null,
+    // Wet rock and cables stay slippery after rain.
+    wetRock: { fairFromMm: 2, poorFromMm: 10 },
   },
   mountaineering: {
     travel: DAY_TRAVEL,
@@ -126,6 +142,7 @@ export const ACTIVITY_PROFILES = {
     // Glaciers and snow fields always have snow; its depth says nothing here.
     snow: null,
     avalanche: AVALANCHE,
+    wetRock: null,
   },
   rock_climbing: {
     travel: DAY_TRAVEL,
@@ -138,6 +155,8 @@ export const ACTIVITY_PROFILES = {
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 1 },
     avalanche: null,
+    // Climbing needs dry rock; cracks and slabs stay wet for a day after real rain.
+    wetRock: { fairFromMm: 1, poorFromMm: 5 },
   },
   ice_climbing: {
     travel: DAY_TRAVEL,
@@ -151,5 +170,6 @@ export const ACTIVITY_PROFILES = {
     // Icefalls need cold, not snow; many lie in avalanche gullies.
     snow: null,
     avalanche: AVALANCHE,
+    wetRock: null,
   },
 } satisfies Record<TourActivity, ActivityProfile>;

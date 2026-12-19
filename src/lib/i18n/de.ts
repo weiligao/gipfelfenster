@@ -168,6 +168,7 @@ export const de = {
       snow: "Schnee {value} cm",
       avalanche: "Lawinengefahr {value}",
       avalancheOutside: "Lawinengefahr unter {value}, ausserhalb der Kernzone",
+      wetRock: "Niederschlag der letzten 24 Stunden {value} mm",
     },
     columns: {
       sky: "Wetter",

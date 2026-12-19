@@ -90,6 +90,15 @@ describe("pointDays", () => {
     expect(days.get("2027-01-08")?.freshSnowCm).toBeNull();
   });
 
+  it("adds the precipitation of the 24 hours before the window, for wet rock", () => {
+    const hours = hoursOf(["2027-01-09", "2027-01-10"], { precipitation: 0.25 });
+    // 2027-01-10 08:00 is hour 32. Rain in the window itself doesn't count, only the 24 hours before.
+    hours.precipitation[32] = 9;
+    const days = pointDays(hours, WINDOW);
+    expect(days.get("2027-01-10")?.rainBeforeMm).toBe(6);
+    expect(days.get("2027-01-09")?.rainBeforeMm).toBeNull();
+  });
+
   it("has no day with a missing hour in the window", () => {
     const hours = hoursOf(["2027-01-10"], {});
     hours.wind_gusts_10m[11] = null;
@@ -110,5 +119,14 @@ describe("packPointDay", () => {
       throw new Error("expected a day");
     }
     expect(unpackPointDay(packPointDay(day))).toEqual(day);
+  });
+
+  it("reads rows stored before the rain of the day before as unknown", () => {
+    const day = pointDays(summit, WINDOW).get("2026-12-15");
+    if (!day) {
+      throw new Error("expected a day");
+    }
+    const packed = packPointDay(day);
+    expect(unpackPointDay(packed.slice(0, 10))).toEqual({ ...day, rainBeforeMm: null });
   });
 });

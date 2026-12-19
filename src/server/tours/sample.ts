@@ -98,6 +98,7 @@ const FINE: PointDay = {
   ],
   snowDepthCm: 80,
   freshSnowCm: 5,
+  rainBeforeMm: 0,
 };
 
 /**
