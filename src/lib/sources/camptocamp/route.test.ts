@@ -14,6 +14,7 @@ import alpineTour from "./fixtures/route-1794291.json";
 import iceClimb from "./fixtures/route-1871044.json";
 import rockClimb from "./fixtures/route-1946758.json";
 import hike from "./fixtures/route-1944951.json";
+import mountainBike from "./fixtures/route-1920674.json";
 
 // Fixtures: Camptocamp routes (CC BY-SA 3.0) fetched in December 2026, trimmed to the
 // fields the import reads. They contain no outings, images or author data.
@@ -149,6 +150,12 @@ describe("mapRoute", () => {
     expect(hiking?.grade?.value).toMatchObject({ scale: "sac-hiking", label: "T2" });
   });
 
+  it("maps a mountain bike tour with its downhill grade", () => {
+    const [tour] = tours(mapRoute(mountainBike, AS_OF));
+    expect(tour?.activity).toBe("mountain_biking");
+    expect(tour?.grade?.value).toEqual({ scale: "mtb-descent", label: "V4", original: "V4", rank: 4 });
+  });
+
   it("lists a tour without a grade when its field is empty or unknown", () => {
     const [empty] = tours(mapRoute({ ...hike, hiking_rating: "" }, AS_OF));
     expect(empty?.grade).toBeNull();
@@ -157,7 +164,7 @@ describe("mapRoute", () => {
   });
 
   it("excludes a route with none of the imported activities", () => {
-    expect(mapRoute({ ...skiTour, activities: ["mountain_biking", "paragliding"] }, AS_OF)).toEqual({
+    expect(mapRoute({ ...skiTour, activities: ["paragliding", "slacklining"] }, AS_OF)).toEqual({
       ok: false,
       reason: "no-tour-activity",
     });

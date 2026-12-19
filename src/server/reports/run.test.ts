@@ -70,7 +70,7 @@ describe("runReports", () => {
     expect(camptocamp.listOutings).toHaveBeenCalledWith("skitouring", "2026-12-02", "2026-12-16");
     expect(camptocamp.listOutings).toHaveBeenCalledWith("snowshoeing", "2026-12-02", "2026-12-16");
     expect(camptocamp.listOutings).toHaveBeenCalledWith("mountain_climbing", "2026-12-02", "2026-12-16");
-    expect(camptocamp.listOutings).toHaveBeenCalledTimes(8);
+    expect(camptocamp.listOutings).toHaveBeenCalledTimes(9);
 
     expect(await reportsMeta(db)).toEqual({ version: result.version, computedAt: T1.toISOString() });
     const data = await loadRecentReports(db, result.version);

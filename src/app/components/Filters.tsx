@@ -123,7 +123,13 @@ const GRADE_ROW_CLASS: Record<TourActivity, string> = {
   mountaineering: "hidden group-has-[#activity-mountaineering:checked]:block",
   rock_climbing: "hidden group-has-[#activity-rock-climbing:checked]:block",
   ice_climbing: "hidden group-has-[#activity-ice-climbing:checked]:block",
+  mountain_biking: "hidden group-has-[#activity-mountain-biking:checked]:block",
 };
+
+/** A grade chip's text: the mountain bike groups are named in the UI language, other grades as they are. */
+function gradeGroupName(label: string, names: Record<string, string>): string {
+  return Object.hasOwn(names, label) ? (names[label] ?? label) : label;
+}
 
 const select = "rounded-md border border-rock-200 bg-surface px-2 py-1 text-sm text-rock-800 hover:border-rock-300";
 
@@ -502,7 +508,7 @@ export function Filters({
                       }
                       className="sr-only"
                     />
-                    {group.label}
+                    {gradeGroupName(group.label, text.gradeGroups)}
                   </label>
                 ))}
               </FilterRow>

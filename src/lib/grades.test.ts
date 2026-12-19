@@ -4,6 +4,7 @@ import {
   gradeGroups,
   hikingGrade,
   iceGrade,
+  mtbGrade,
   rockGrade,
   skiGrade,
   snowshoeGrade,
@@ -156,5 +157,21 @@ describe("the summer and climbing scales", () => {
   it("puts a rock grade in the group of its number", () => {
     const six = gradeGroups("french-rock").find((group) => group.label === "6");
     expect(six?.ranks).toEqual(["6a", "6a+", "6b", "6b+", "6c", "6c+"].map((original) => rockGrade(original)?.rank));
+  });
+});
+
+describe("mtbGrade", () => {
+  it("keeps Camptocamp's downhill grade as given", () => {
+    expect(mtbGrade("V3")).toEqual({ scale: "mtb-descent", label: "V3", original: "V3", rank: 3 });
+  });
+
+  it.each(["", "V0", "V6", "M2", "S2"])("returns null for %j", (original) => {
+    expect(mtbGrade(original)).toBeNull();
+  });
+
+  it("groups V1-V2 as easy, V3 as medium and V4-V5 as difficult", () => {
+    const groupOf = (original: string) =>
+      gradeGroups("mtb-descent").find((group) => group.ranks.includes(mtbGrade(original)?.rank ?? -1))?.label;
+    expect(["V1", "V2", "V3", "V4", "V5"].map(groupOf)).toEqual(["easy", "easy", "medium", "difficult", "difficult"]);
   });
 });

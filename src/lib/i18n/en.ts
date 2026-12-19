@@ -9,7 +9,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski and snowshoe tours, hikes, via ferratas, alpine tours and climbs in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Ski and snowshoe tours, hikes, via ferratas, alpine tours, climbs and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
@@ -67,8 +67,11 @@ export const en: Messages = {
       mountaineering: "Alpine tour",
       rock_climbing: "Rock climbing",
       ice_climbing: "Ice climbing",
+      mountain_biking: "Mountain bike tour",
     },
     grade: "Grade",
+    // Mountain bike tours: the three groups of the grade filter (src/lib/grades.ts).
+    gradeGroups: { easy: "Easy", medium: "Medium", difficult: "Difficult" },
     routeType: "Type",
     ascent: "Ascent",
     rangeFrom: "{label} from",

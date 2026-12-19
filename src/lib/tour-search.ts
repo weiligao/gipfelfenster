@@ -83,6 +83,7 @@ export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
   mountaineering: "sac-alpine",
   rock_climbing: "french-rock",
   ice_climbing: "wi-ice",
+  mountain_biking: "mtb-descent",
 };
 
 /**
@@ -98,6 +99,7 @@ export const GRADE_PARAM: Record<TourActivity, string> = {
   mountaineering: "alpineGrade",
   rock_climbing: "rockGrade",
   ice_climbing: "iceGrade",
+  mountain_biking: "mtbGrade",
 };
 
 export const RANGE_PARAMS = {

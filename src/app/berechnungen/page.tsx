@@ -40,6 +40,7 @@ const AFTER_BEI: Record<TourActivity, string> = {
   mountaineering: "Hochtouren",
   rock_climbing: "Kletterrouten",
   ice_climbing: "Eisfällen",
+  mountain_biking: "Mountainbike-Touren",
 };
 
 const where = (test: (profile: ActivityProfile) => boolean) =>
@@ -114,6 +115,29 @@ export default function CalculationsPage() {
           Für die Rückfahrt gilt dasselbe in umgekehrter Richtung. Die Reisezeit kann deshalb länger sein als mit der
           schnellsten Verbindung, etwa wegen eines Umwegs über den Bahnhof, aber nie kürzer. Die Links zum SBB-Fahrplan
           zeigen die tatsächlichen Verbindungen.
+        </p>
+      </section>
+
+      <section>
+        <h2>Schwierigkeit</h2>
+        <p>
+          Die Schwierigkeit stammt von Camptocamp. Bei Mountainbike-Touren bewertet Camptocamp die Abfahrt von V1 bis
+          V5; der Filter fasst sie in drei Stufen zusammen, so wie Bike-Karten die Singletrail-Skala zusammenfassen:
+        </p>
+        <ul>
+          <li>
+            <strong>Leicht:</strong> V1 und V2, etwa S0 bis S1.
+          </li>
+          <li>
+            <strong>Mittel:</strong> V3, etwa S2.
+          </li>
+          <li>
+            <strong>Schwer:</strong> V4 und V5, etwa S3 bis S5.
+          </li>
+        </ul>
+        <p>
+          Eine offizielle Umrechnung gibt es nicht: Gipfelfenster liest die Beschreibungen beider Skalen nebeneinander.
+          Camptocamp bewertet zudem die ganze Route, eine kurze schwierigere Stelle kann darin vorkommen.
         </p>
       </section>
 

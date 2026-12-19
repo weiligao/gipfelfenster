@@ -81,6 +81,7 @@ describe("routeOutcome and coverage", () => {
         "| Alpine tours | 0 |",
         "| Rock climbs | 0 |",
         "| Ice climbs | 0 |",
+        "| Mountain bike tours | 0 |",
         "",
         "| Excluded | Routes |",
         "|---|---|",

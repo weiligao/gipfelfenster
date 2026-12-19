@@ -4,6 +4,7 @@ import {
   alpineGrade,
   hikingGrade,
   iceGrade,
+  mtbGrade,
   rockGrade,
   skiGrade,
   snowshoeGrade,
@@ -23,7 +24,7 @@ import type { RouteType, TourActivity } from "../../tours/tour";
 /**
  * Camptocamp's activities (`act`) that the import lists, and the tour type each becomes.
  * Mountain climbing and snow, ice and mixed routes are both alpine tours, graded on the same
- * scale. Left out: mountain biking, paragliding, slacklining.
+ * scale. Left out: paragliding, slacklining.
  */
 const CAMPTOCAMP_ACTIVITIES = {
   skitouring: "skitouring",
@@ -34,6 +35,7 @@ const CAMPTOCAMP_ACTIVITIES = {
   snow_ice_mixed: "mountaineering",
   rock_climbing: "rock_climbing",
   ice_climbing: "ice_climbing",
+  mountain_biking: "mountain_biking",
 } as const satisfies Record<string, TourActivity>;
 
 export type CamptocampActivity = keyof typeof CAMPTOCAMP_ACTIVITIES;
@@ -169,6 +171,7 @@ const routeSchema = z.object({
   global_rating: z.string().nullish(),
   rock_free_rating: z.string().nullish(),
   ice_rating: z.string().nullish(),
+  mtb_down_rating: z.string().nullish(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -340,6 +343,7 @@ const GRADES: Record<TourActivity, { field: keyof Route; read: (original: string
   mountaineering: { field: "global_rating", read: alpineGrade },
   rock_climbing: { field: "rock_free_rating", read: rockGrade },
   ice_climbing: { field: "ice_rating", read: iceGrade },
+  mountain_biking: { field: "mtb_down_rating", read: mtbGrade },
 };
 
 function gradeOf(route: Route, activity: TourActivity): Grade | null {

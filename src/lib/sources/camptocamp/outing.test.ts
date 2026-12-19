@@ -42,7 +42,7 @@ describe("parseOuting", () => {
   });
 
   it("is null for an outing without an imported activity", () => {
-    expect(parseOuting({ ...outing1864292, activities: ["mountain_biking", "paragliding"] })).toBeNull();
+    expect(parseOuting({ ...outing1864292, activities: ["paragliding", "slacklining"] })).toBeNull();
   });
 
   it("is null for a record of another shape", () => {
