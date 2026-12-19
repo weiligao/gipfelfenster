@@ -21,6 +21,8 @@ export const metadata = pageMetadata({
 
 const SKI = ACTIVITY_PROFILES.skitouring;
 const SNOWSHOE = ACTIVITY_PROFILES.snowshoeing;
+const VIA_FERRATA = ACTIVITY_PROFILES.via_ferrata;
+const ROCK = ACTIVITY_PROFILES.rock_climbing;
 const number = (value: number) => formatNumber(value, "de-CH");
 const hour = (value: number) => `${String(value).padStart(2, "0")}:00`;
 
@@ -114,6 +116,26 @@ export default function CalculationsPage() {
           Der Neuschnee der letzten 24 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
           Lawinengefahr grösser.
         </p>
+
+        <h3>Nasser Fels</h3>
+        <p>
+          Bei Klettersteigen und Klettertouren zählt, wie viel es in den 24 Stunden vor {hour(weather.from)} Uhr
+          geregnet oder geschneit hat, laut der Prognose von MeteoSchweiz, an jedem Start, Pass, Gipfel, jeder Hütte und
+          jedem Klettergebiet der Tour. Es zählt die Stelle mit dem meisten Niederschlag. Der Wert ist berechnet: Wie
+          schnell der Fels trocknet, hängt von Sonne, Wind und Exposition ab, und das weiss Gipfelfenster nicht. Die
+          Grenzwerte sind deshalb vorsichtig.
+        </p>
+        <ul>
+          <li>
+            <strong>Klettersteig:</strong> mittel ab {number(VIA_FERRATA.wetRock.fairFromMm)} mm, schlecht ab{" "}
+            {number(VIA_FERRATA.wetRock.poorFromMm)} mm.
+          </li>
+          <li>
+            <strong>Klettertour:</strong> mittel ab {number(ROCK.wetRock.fairFromMm)} mm, schlecht ab{" "}
+            {number(ROCK.wetRock.poorFromMm)} mm.
+          </li>
+        </ul>
+        <p>Für heute fehlt der Wert: Die Prognose reicht nur bis Mitternacht zurück.</p>
 
         <h3>Gemessene Schneehöhe</h3>
         <p>

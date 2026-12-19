@@ -45,6 +45,8 @@ export interface PointDay {
   snowDepthCm: number | null;
   /** Snowfall in the 24 hours before the window starts. */
   freshSnowCm: number | null;
+  /** Precipitation in the 24 hours before the window starts, mm: whether rock is still wet. */
+  rainBeforeMm: number | null;
 }
 
 /**
@@ -89,11 +91,27 @@ export function severity(code: number): number {
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 /**
- * The fresh snow is the snowfall of this many hours. MeteoSwiss keeps its forecast files for
+ * The fresh snow is the snowfall of this many hours, and wet rock the precipitation. MeteoSwiss keeps its forecast files for
  * 24 hours, so a run in the evening still reaches back from midnight on, and with it the 24
  * hours before tomorrow's earliest window (04:00); 48 hours would need a history of our own.
  */
-const FRESH_SNOW_HOURS = 24;
+const BEFORE_HOURS = 24;
+
+/** The sum of the 24 hours before `start`, or null if the forecast doesn't reach back that far. */
+function sumBefore(series: readonly (number | null)[], start: number): number | null {
+  if (start < BEFORE_HOURS) {
+    return null;
+  }
+  let sum = 0;
+  for (let i = start - BEFORE_HOURS; i < start; i++) {
+    const value = series[i] ?? null;
+    if (value === null) {
+      return null;
+    }
+    sum += value;
+  }
+  return sum;
+}
 
 /** The point's days, by date (YYYY-MM-DD), each with the window's values or null. */
 export function pointDays(hours: PointHours, window: WeatherWindow): Map<string, PointDay | null> {
@@ -139,30 +157,30 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
     }
     const start = at(date, window.from);
     const depth = start === undefined ? null : (hours.snow_depth[start] ?? null);
-    // The 24 hours before the window starts, if the forecast reaches back that far.
-    let fresh: number | null = start !== undefined && start >= FRESH_SNOW_HOURS ? 0 : null;
-    for (let i = (start ?? 0) - FRESH_SNOW_HOURS; fresh !== null && i < (start ?? 0); i++) {
-      const snowfall = hours.snowfall[i] ?? null;
-      fresh = snowfall === null ? null : fresh + snowfall;
-    }
+    const fresh = start === undefined ? null : sumBefore(hours.snowfall, start);
+    const rain = start === undefined ? null : sumBefore(hours.precipitation, start);
     days.set(date, {
       halves: [morning, afternoon],
       snowDepthCm: depth === null ? null : Math.round(depth * 100),
       freshSnowCm: fresh === null ? null : Math.round(fresh),
+      rainBeforeMm: rain === null ? null : round1(rain),
     });
   }
   return days;
 }
 
 /**
- * The stored form of a point's day: ten numbers, [code, precipitation × 10, gust, wind chill]
- * for each half, then snow depth and fresh snow (null where unknown). About 40 bytes as JSON.
+ * The stored form of a point's day: eleven numbers, [code, precipitation × 10, gust, wind
+ * chill] for each half, then snow depth, fresh snow and the precipitation before × 10 (null
+ * where unknown). About 45 bytes as JSON. Rows stored before the eleventh number have none:
+ * read as unknown.
  */
 export function packPointDay(day: PointDay): (number | null)[] {
   return [
     ...day.halves.flatMap((half) => [half.code, Math.round(half.rainMmH * 10), half.gustKmh, half.windChillC]),
     day.snowDepthCm,
     day.freshSnowCm,
+    day.rainBeforeMm === null ? null : Math.round(day.rainBeforeMm * 10),
   ];
 }
 
@@ -173,5 +191,11 @@ export function unpackPointDay(packed: readonly (number | null)[]): PointDay {
     gustKmh: packed[i + 2] ?? 0,
     windChillC: packed[i + 3] ?? 0,
   });
-  return { halves: [half(0), half(4)], snowDepthCm: packed[8] ?? null, freshSnowCm: packed[9] ?? null };
+  const rainBefore = packed[10] ?? null;
+  return {
+    halves: [half(0), half(4)],
+    snowDepthCm: packed[8] ?? null,
+    freshSnowCm: packed[9] ?? null,
+    rainBeforeMm: rainBefore === null ? null : rainBefore / 10,
+  };
 }
