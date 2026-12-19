@@ -219,7 +219,7 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 
 - **Ski tours:** Camptocamp's overall grade (`labande_global_rating`, French alpine scale) on the SAC ski scale, which has the same steps: F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX, with "-" and "+" kept.
 - **Snowshoe tours:** Camptocamp's R1–R5 as WT1–WT5 (WT6 doesn't occur).
-- **Mountain bike tours:** Camptocamp's downhill grade (`mtb_down_rating`, V1–V5) as given. The filter groups it in three chips, as trail maps group the singletrail scale: easy = V1–V2 (about S0–S1), medium = V3 (S2), difficult = V4–V5 (S3–S5). No official conversion exists; it comes from reading Camptocamp's descriptions (help article 922056) next to the STS's. The chips' URL values are English (`mtbGrade=medium`), their text comes from the UI dictionary. Mountainbikeland's technique levels (easy, medium, difficult) fit the same three chips.
+- **Mountain bike tours:** Camptocamp's downhill grade (`mtb_down_rating`, V1–V5) converted to the singletrail scale (STS): V1–V4 = S0–S3, V5 = S4–S5, which both the S4 and the S5 chip match. No official conversion exists; it comes from reading Camptocamp's descriptions (help article 922056) next to the STS's. The tour keeps the original grade. Mountainbikeland's technique levels (easy, medium, difficult) don't map to single STS grades; that's for its import to decide.
 - **Without a grade:** still listed; the grade filter decides whether it is shown.
 
 ### No durations

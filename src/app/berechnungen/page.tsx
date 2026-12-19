@@ -122,17 +122,14 @@ export default function CalculationsPage() {
         <h2>Schwierigkeit</h2>
         <p>
           Die Schwierigkeit stammt von Camptocamp. Bei Mountainbiketouren bewertet Camptocamp die Abfahrt von V1 bis V5;
-          der Filter fasst sie in drei Stufen zusammen, so wie Bike-Karten die Singletrail-Skala zusammenfassen:
+          Gipfelfenster rechnet sie in die Singletrail-Skala um:
         </p>
         <ul>
           <li>
-            <strong>Leicht:</strong> V1 und V2, etwa S0 bis S1.
+            <strong>V1 bis V4:</strong> S0 bis S3, je eine Stufe tiefer.
           </li>
           <li>
-            <strong>Mittel:</strong> V3, etwa S2.
-          </li>
-          <li>
-            <strong>Schwer:</strong> V4 und V5, etwa S3 bis S5.
+            <strong>V5:</strong> S4 bis S5; eine solche Tour erscheint unter S4 und unter S5.
           </li>
         </ul>
         <p>

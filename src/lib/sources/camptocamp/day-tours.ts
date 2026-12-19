@@ -99,10 +99,10 @@ const ACTIVITY_NAMES: Record<TourActivity, string> = {
   skitouring: "Ski tours",
   snowshoeing: "Snowshoe tours",
   hiking: "Hikes",
-  via_ferrata: "Via ferratas",
-  mountaineering: "Alpine tours",
-  rock_climbing: "Rock climbs",
-  ice_climbing: "Ice climbs",
+  via_ferrata: "Via ferrata tours",
+  mountaineering: "High alpine tours",
+  rock_climbing: "Climbing",
+  ice_climbing: "Ice climbing",
   mountain_biking: "Mountain bike tours",
 };
 

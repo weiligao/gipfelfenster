@@ -24,7 +24,7 @@ describe("GET /api/tours", () => {
   it("answers one page of the same search as the home page, not cached in shared caches", async () => {
     const response = await GET(
       new NextRequest(
-        "https://example.test/api/tours?activity=snowshoeing&snowshoeGrade=WT2&type=traverse&from=8509000&page=2",
+        "https://example.test/api/tours?activity=snowshoe-tour&grade=WT2&type=traverse&from=8509000&page=2",
       ),
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");

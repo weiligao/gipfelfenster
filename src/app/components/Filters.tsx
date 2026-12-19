@@ -11,12 +11,14 @@ import type { TravelStop } from "@/lib/travel/stop";
 import {
   ACTIVITIES,
   ASCENT_BOUNDS,
+  ACTIVITY_SLUG,
   GRADE_PARAM,
   GRADE_SCALE,
   MIN_RATINGS,
   nextDay,
   parseTourSearch,
   RANGE_PARAMS,
+  TRAVEL_PARAM,
   ROUTE_TYPES,
   tourSearchQuery,
   TRAVEL_BOUNDS,
@@ -112,24 +114,20 @@ const chip =
   "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600";
 /**
  * The grade chips of the chosen activity only, also without JavaScript: the checked activity
- * radio shows its row. Written out in full so Tailwind finds the classes. The radios' ids use
- * hyphens: Tailwind reads an underscore in a selector as a space.
+ * radio shows its row. Written out in full so Tailwind finds the classes; the radios' ids use
+ * the URL's names (`activity-ski-tour`), which have no underscore Tailwind would read as a
+ * space.
  */
 const GRADE_ROW_CLASS: Record<TourActivity, string> = {
-  skitouring: "hidden group-has-[#activity-skitouring:checked]:block",
-  snowshoeing: "hidden group-has-[#activity-snowshoeing:checked]:block",
-  hiking: "hidden group-has-[#activity-hiking:checked]:block",
-  via_ferrata: "hidden group-has-[#activity-via-ferrata:checked]:block",
-  mountaineering: "hidden group-has-[#activity-mountaineering:checked]:block",
-  rock_climbing: "hidden group-has-[#activity-rock-climbing:checked]:block",
+  skitouring: "hidden group-has-[#activity-ski-tour:checked]:block",
+  snowshoeing: "hidden group-has-[#activity-snowshoe-tour:checked]:block",
+  hiking: "hidden group-has-[#activity-hike:checked]:block",
+  via_ferrata: "hidden group-has-[#activity-via-ferrata-tour:checked]:block",
+  mountaineering: "hidden group-has-[#activity-high-alpine-tour:checked]:block",
+  rock_climbing: "hidden group-has-[#activity-climbing:checked]:block",
   ice_climbing: "hidden group-has-[#activity-ice-climbing:checked]:block",
-  mountain_biking: "hidden group-has-[#activity-mountain-biking:checked]:block",
+  mountain_biking: "hidden group-has-[#activity-mountain-bike-tour:checked]:block",
 };
-
-/** A grade chip's text: the mountain bike groups are named in the UI language, other grades as they are. */
-function gradeGroupName(label: string, names: Record<string, string>): string {
-  return Object.hasOwn(names, label) ? (names[label] ?? label) : label;
-}
 
 const select = "rounded-md border border-rock-200 bg-surface px-2 py-1 text-sm text-rock-800 hover:border-rock-300";
 
@@ -454,8 +452,8 @@ export function Filters({
                 <input
                   type="radio"
                   name="activity"
-                  id={`activity-${activity.replaceAll("_", "-")}`}
-                  value={activity}
+                  id={`activity-${ACTIVITY_SLUG[activity]}`}
+                  value={ACTIVITY_SLUG[activity]}
                   checked={state.activity === activity}
                   onChange={() => update({ activity })}
                   className="sr-only"
@@ -473,7 +471,7 @@ export function Filters({
               <span className="text-sm text-rock-800 tabular-nums">{travel(state.travelHours)}</span>
               <input
                 type="range"
-                name="travelMax"
+                name={TRAVEL_PARAM}
                 aria-label={text.travelLimit}
                 aria-valuetext={travel(state.travelHours)}
                 min={TRAVEL_BOUNDS.min}
@@ -493,7 +491,7 @@ export function Filters({
                   <label key={group.label} className={chip}>
                     <input
                       type="checkbox"
-                      name={GRADE_PARAM[activity]}
+                      name={GRADE_PARAM}
                       value={group.label}
                       checked={state.grades[activity].includes(group.label)}
                       onChange={(event) =>
@@ -508,7 +506,7 @@ export function Filters({
                       }
                       className="sr-only"
                     />
-                    {gradeGroupName(group.label, text.gradeGroups)}
+                    {group.label}
                   </label>
                 ))}
               </FilterRow>
@@ -636,7 +634,7 @@ export function Filters({
               type="button"
               onClick={() =>
                 setState({
-                  ...fromSearch(parseTourSearch({ activity: state.activity }), tomorrow),
+                  ...fromSearch(parseTourSearch({ activity: ACTIVITY_SLUG[state.activity] }), tomorrow),
                   date: state.date,
                   from: state.from,
                 })

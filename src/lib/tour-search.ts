@@ -87,24 +87,35 @@ export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
 };
 
 /**
- * One parameter per scale, repeated for each chosen grade (`skiGrade=WS&skiGrade=ZS`).
- * Without JavaScript the form holds the chips of both activities and CSS shows the
- * ones for the chosen activity.
+ * Each activity's name in the URL (`activity=ski-tour`). The URL is kebab case: parameter
+ * names and values alike. The code and the database keep the activity keys, which come from
+ * Camptocamp's own names.
  */
-export const GRADE_PARAM: Record<TourActivity, string> = {
-  skitouring: "skiGrade",
-  snowshoeing: "snowshoeGrade",
-  hiking: "hikingGrade",
-  via_ferrata: "viaFerrataGrade",
-  mountaineering: "alpineGrade",
-  rock_climbing: "rockGrade",
-  ice_climbing: "iceGrade",
-  mountain_biking: "mtbGrade",
+export const ACTIVITY_SLUG: Record<TourActivity, string> = {
+  skitouring: "ski-tour",
+  snowshoeing: "snowshoe-tour",
+  hiking: "hike",
+  via_ferrata: "via-ferrata-tour",
+  mountaineering: "high-alpine-tour",
+  rock_climbing: "climbing",
+  ice_climbing: "ice-climbing",
+  mountain_biking: "mountain-bike-tour",
 };
 
+/**
+ * One parameter for every activity, repeated for each chosen grade (`grade=WS&grade=ZS`), read
+ * on the chosen activity's scale. Without JavaScript the form holds the chips of every activity
+ * (CSS shows the chosen one's) and submits checked chips of hidden rows too: values of other
+ * scales are ignored, but L … EX carries over between ski and high alpine tours.
+ */
+export const GRADE_PARAM = "grade";
+
 export const RANGE_PARAMS = {
-  ascentM: { min: "ascentMin", max: "ascentMax" },
+  ascentM: { min: "ascent-min", max: "ascent-max" },
 } as const;
+
+/** The travel-time limit's parameter. */
+export const TRAVEL_PARAM = "travel-max";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -192,8 +203,9 @@ function minRating(value: string): MinRating {
 }
 
 export function parseTourSearch(params: SearchParams): TourSearch {
-  const activity = ACTIVITIES.find((candidate) => candidate === first(params, "activity")) ?? "skitouring";
-  const chosen = new Set(all(params, GRADE_PARAM[activity]));
+  const slug = first(params, "activity");
+  const activity = ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? "skitouring";
+  const chosen = new Set(all(params, GRADE_PARAM));
   const types = new Set(all(params, "type"));
   const sort = SORTS.find((candidate) => candidate === first(params, "sort"));
   const page = Number(first(params, "page"));
@@ -206,7 +218,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     ascentM: range(params, RANGE_PARAMS.ascentM, ASCENT_BOUNDS),
     hideUnknown: first(params, "unknown") !== "show",
     withReports: first(params, "reports") === "recent",
-    travelHours: upTo(first(params, "travelMax"), TRAVEL_BOUNDS),
+    travelHours: upTo(first(params, TRAVEL_PARAM), TRAVEL_BOUNDS),
     minWeather: minRating(first(params, "weather")),
     minConditions: minRating(first(params, "conditions")),
     sort: sort ?? "travel",
@@ -225,9 +237,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (search.from !== null) {
     params.set("from", search.from);
   }
-  params.set("activity", search.activity);
+  params.set("activity", ACTIVITY_SLUG[search.activity]);
   for (const grade of search.grades) {
-    params.append(GRADE_PARAM[search.activity], grade.label);
+    params.append(GRADE_PARAM, grade.label);
   }
   for (const type of search.routeTypes) {
     params.append("type", type);
@@ -246,7 +258,7 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
     params.set("reports", "recent");
   }
   if (search.travelHours !== null) {
-    params.set("travelMax", String(search.travelHours));
+    params.set(TRAVEL_PARAM, String(search.travelHours));
   }
   if (search.minWeather !== "good") {
     params.set("weather", search.minWeather);
