@@ -49,6 +49,11 @@ function isCamptocampActivity(activity: string): activity is CamptocampActivity 
   return Object.hasOwn(CAMPTOCAMP_ACTIVITIES, activity);
 }
 
+/** The tour types of Camptocamp's activities, each once; activities it doesn't import are left out. */
+export function tourActivitiesOf(activities: readonly string[]): TourActivity[] {
+  return [...new Set(activities.filter(isCamptocampActivity).map((activity) => CAMPTOCAMP_ACTIVITIES[activity]))];
+}
+
 export type ExclusionReason =
   /** The record doesn't have the expected shape. */
   | "invalid"
@@ -182,9 +187,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
     return { ok: false, reason: "invalid" };
   }
 
-  const activities = [
-    ...new Set(route.activities.filter(isCamptocampActivity).map((activity) => CAMPTOCAMP_ACTIVITIES[activity])),
-  ];
+  const activities = [...tourActivitiesOf(route.activities)];
   if (activities.length === 0) {
     return { ok: false, reason: "no-tour-activity" };
   }

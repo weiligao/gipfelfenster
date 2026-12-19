@@ -426,6 +426,22 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await count(page, 1, 2);
 });
 
+test("shows the grade chips of each tour type, with and without JavaScript", async ({ page, browser }) => {
+  await page.goto("/");
+  // An activity with an underscore: Tailwind would read it as a space in the selector.
+  await page.getByText("Klettern", { exact: true }).click();
+  await expect(page).toHaveURL(/activity=rock_climbing/);
+  await expect(page.locator("#filter-grade-rock_climbing")).toBeVisible();
+  await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
+
+  const noScript = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await noScript.newPage();
+  await plain.goto("/?activity=ice_climbing");
+  await expect(plain.locator("#filter-grade-ice_climbing")).toBeVisible();
+  await expect(plain.locator("#filter-grade-skitouring")).toBeHidden();
+  await noScript.close();
+});
+
 test("says when no tour fits", async ({ page }) => {
   await page.goto("/?activity=skitouring&ascentMax=100");
   await expect(page.getByText("Keine Tour passt zu diesen Filtern.")).toBeVisible();

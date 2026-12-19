@@ -4,21 +4,19 @@ import { byNewest, daysBefore, REPORT_DAYS, type RecentReports, type StoredRepor
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
 import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/route";
 import { swissDate } from "@/lib/tour-search";
-import type { TourActivity } from "@/lib/tours/tour";
+import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { WithDb } from "@/server/db/client";
 import { legs } from "@/server/db/schema";
 import type { CamptocampClient } from "@/server/sources/camptocamp/client";
 import { loadRecentReports, reportsMeta, saveRecentReports } from "./store";
 
 /**
- * The reports run (see docs/ARCHITECTURE.md, "Recent reports"), twice a day: the Swiss ski and
- * snowshoe outings on Camptocamp of the last `REPORT_DAYS` days, matched to the tours by route
+ * The reports run (see docs/ARCHITECTURE.md, "Recent reports"), twice a day: the Swiss outings
+ * on Camptocamp of the last `REPORT_DAYS` days, of every imported activity, matched to the tours by route
  * and activity, stored under a new version. An outing is fetched once, the first time it is
  * listed; later edits to it aren't read. One that is no longer listed (too old, or deleted) is
  * dropped.
  */
-
-const ACTIVITIES: readonly TourActivity[] = ["skitouring", "snowshoeing"];
 
 export interface ReportsOptions {
   withDb: WithDb;
@@ -51,7 +49,7 @@ export async function runReports({
   });
 
   const ids = new Set<number>();
-  for (const activity of camptocampActivitiesOf(ACTIVITIES)) {
+  for (const activity of camptocampActivitiesOf(TOUR_ACTIVITIES)) {
     const listed = await camptocamp.listOutings(activity, from, today);
     log(`${activity}: ${listed.length} outings from ${from} to ${today}`);
     listed.forEach((id) => ids.add(id));
@@ -68,7 +66,7 @@ export async function runReports({
     fetched++;
     const report = parseOuting(await camptocamp.getOuting(id));
     if (report === null) {
-      log(`outing ${id}: not a ski or snowshoe outing of the expected shape, left out`);
+      log(`outing ${id}: not an outing of the expected shape or an imported activity, left out`);
       continue;
     }
     reports[id] = report;

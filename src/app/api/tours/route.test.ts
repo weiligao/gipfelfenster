@@ -40,7 +40,7 @@ describe("GET /api/tours", () => {
   });
 
   it("ignores parameters that don't parse, like the page does", async () => {
-    await GET(new NextRequest("https://example.test/api/tours?page=-3&activity=hiking"));
+    await GET(new NextRequest("https://example.test/api/tours?page=-3&activity=paragliding"));
     expect(vi.mocked(searchDay).mock.calls[0]?.[0]).toMatchObject({ activity: "skitouring", page: 1 });
   });
 });

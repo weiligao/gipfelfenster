@@ -1,6 +1,6 @@
 import { ContentPage } from "@/app/components/ContentPage";
 import { pageMetadata } from "@/app/seo";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, type ActivityProfile, type WeatherLimits } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
@@ -8,6 +8,7 @@ import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
+import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
 
 // An explanation in German only, like the privacy and legal pages: written here, not in the
 // UI dictionary. Every number comes from the activity profiles, so page and code agree.
@@ -20,15 +21,69 @@ export const metadata = pageMetadata({
 });
 
 const SKI = ACTIVITY_PROFILES.skitouring;
-const SNOWSHOE = ACTIVITY_PROFILES.snowshoeing;
+const ALPINE = ACTIVITY_PROFILES.mountaineering;
 const VIA_FERRATA = ACTIVITY_PROFILES.via_ferrata;
 const ROCK = ACTIVITY_PROFILES.rock_climbing;
 const number = (value: number) => formatNumber(value, "de-CH");
 const hour = (value: number) => `${String(value).padStart(2, "0")}:00`;
 
+/** "a, b und c" */
+const listed = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} und ${items.at(-1) ?? ""}`;
+
+/** After "bei": the tour types in the dative plural. */
+const AFTER_BEI: Record<TourActivity, string> = {
+  skitouring: "Skitouren",
+  snowshoeing: "Schneeschuhtouren",
+  hiking: "Wanderungen",
+  via_ferrata: "Klettersteigen",
+  mountaineering: "Hochtouren",
+  rock_climbing: "Kletterrouten",
+  ice_climbing: "Eisfällen",
+};
+
+const where = (test: (profile: ActivityProfile) => boolean) =>
+  listed(TOUR_ACTIVITIES.filter((activity) => test(ACTIVITY_PROFILES[activity])).map((a) => AFTER_BEI[a]));
+
+/** The tour types with the same weather rules, in the order of `TOUR_ACTIVITIES`. */
+function weatherGroups(): TourActivity[][] {
+  const groups = new Map<string, TourActivity[]>();
+  for (const activity of TOUR_ACTIVITIES) {
+    const { weather, weatherLimits } = ACTIVITY_PROFILES[activity];
+    const key = JSON.stringify({ weather, weatherLimits });
+    groups.set(key, [...(groups.get(key) ?? []), activity]);
+  }
+  return [...groups.values()];
+}
+
+/** What makes the weather fair or poor, e.g. "Nebel, mehr als 0,2 mm …, Böen über 50 km/h". */
+function weatherCauses(limits: WeatherLimits, level: "fair" | "poor"): string {
+  const fog = limits.fog ? "Nebel" : null;
+  const causes = [
+    level === "poor" ? "Gewitter" : fog,
+    limits.rainMmH && `mehr als ${number(limits.rainMmH[level])} mm Niederschlag in einer Stunde`,
+    limits.gustKmh && `Böen über ${number(limits.gustKmh[level])} km/h`,
+    limits.windChillC && `Windchill ${number(limits.windChillC[level])} °C und kälter`,
+  ].filter((cause) => cause !== null);
+  return `${causes.slice(0, -1).join(", ")} oder ${causes.at(-1) ?? ""}`;
+}
+
+function snowRule({ snow }: ActivityProfile): string {
+  if (snow === null) {
+    return "nicht bewertet.";
+  }
+  if (snow.kind === "need") {
+    return `gut ab ${snow.goodFromCm} cm, mittel ab ${snow.fairFromCm} cm, darunter schlecht.`;
+  }
+  return snow.fairFromCm === snow.poorFromCm
+    ? `schlecht ab ${snow.poorFromCm} cm, darunter gut.`
+    : `mittel ab ${snow.fairFromCm} cm, schlecht ab ${snow.poorFromCm} cm, darunter gut.`;
+}
+
 export default function CalculationsPage() {
   const messages = getMessages("de");
-  const { travel, weather, weatherLimits: limits, avalanche } = SKI;
+  const { travel, weather, avalanche } = SKI;
+  const names = messages.filters.activities;
   return (
     <ContentPage messages={messages} title="So rechnet Gipfelfenster" updated="Stand: Dezember 2026">
       <section>
@@ -65,23 +120,27 @@ export default function CalculationsPage() {
       <section>
         <h2>Wetter</h2>
         <p>
-          Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, je für den Vormittag
-          und den Nachmittag, an jedem Start, Pass, Gipfel und jeder Hütte der Tour. Es zählt der schlechteste Wert.
-          Beim Niederschlag zählt die nasseste Stunde: Ein Schauer zählt nach seiner Stärke, Nieselregen bleibt leicht,
-          auch wenn er lange dauert. Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut.
+          Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, bei Hochtouren ab{" "}
+          {hour(ALPINE.weather.from)} Uhr, weil sie in der Nacht beginnen. Bewertet wird je der Vormittag und der
+          Nachmittag, an jedem Start, Pass, Gipfel, jeder Hütte, jedem Klettergebiet und Wasserfall der Tour. Es zählt
+          der schlechteste Wert. Beim Niederschlag zählt die nasseste Stunde: Ein Schauer zählt nach seiner Stärke,
+          Nieselregen bleibt leicht, auch wenn er lange dauert. Bewölkung allein zählt nicht: Ein grauer, trockener Tag
+          ist gut.
+        </p>
+        <p>
+          Die Grenzwerte hängen von der Art der Tour ab. Schlecht ist das Wetter bei den Werten unter «schlecht», mittel
+          bei denen unter «mittel», sonst gut:
         </p>
         <ul>
-          <li>
-            <strong>Schlecht:</strong> Gewitter, mehr als {number(limits.rainMmH.poor)} mm Niederschlag in einer Stunde,
-            Böen über {limits.gustKmh.poor} km/h oder Windchill {limits.windChillC.poor} °C und kälter.
-          </li>
-          <li>
-            <strong>Mittel:</strong> Nebel, mehr als {number(limits.rainMmH.fair)} mm Niederschlag in einer Stunde, Böen
-            über {limits.gustKmh.fair} km/h oder Windchill {limits.windChillC.fair} °C und kälter.
-          </li>
-          <li>
-            <strong>Gut:</strong> sonst.
-          </li>
+          {weatherGroups().map((group) => {
+            const limits = ACTIVITY_PROFILES[group[0] ?? "skitouring"].weatherLimits;
+            return (
+              <li key={group.join()}>
+                <strong>{group.map((activity) => names[activity]).join(", ")}:</strong> schlecht bei{" "}
+                {weatherCauses(limits, "poor")}; mittel bei {weatherCauses(limits, "fair")}.
+              </li>
+            );
+          })}
         </ul>
         <p>
           Die Prognose stammt aus den Wettermodellen ICON-CH1 und ICON-CH2 von MeteoSchweiz, für jeden Punkt aus dem
@@ -93,24 +152,25 @@ export default function CalculationsPage() {
       <section>
         <h2>Verhältnisse</h2>
         <p>
-          Die Verhältnisse bewerten die Schneehöhe und, wo es ein Lawinenbulletin gibt, die Lawinengefahr. Es zählt die
-          schlechtere der beiden Bewertungen.
+          Die Verhältnisse bewerten die Schneehöhe, bei {where((profile) => profile.wetRock !== null)} nassen Fels und
+          bei {where((profile) => profile.avalanche !== null)} die Lawinengefahr, wo es ein Lawinenbulletin gibt. Es
+          zählt die schlechteste Bewertung.
         </p>
 
         <h3>Schneehöhe</h3>
         <p>
-          Bewertet wird die Schneehöhe laut Prognose am Morgen ({hour(weather.from)} Uhr) an jedem Start, Pass, Gipfel
-          und jeder Hütte der Tour. Es zählt die dünnste Stelle, ob am Start oder auf einem abgeblasenen Gipfel.
+          Bewertet wird die Schneehöhe laut Prognose am Morgen ({hour(weather.from)} Uhr) an jedem Punkt der Tour. Bei{" "}
+          {where((profile) => profile.snow?.kind === "need")} braucht es Schnee: Es zählt die dünnste Stelle, ob am
+          Start oder auf einem abgeblasenen Gipfel. Bei {where((profile) => profile.snow?.kind === "hazard")} ist Schnee
+          ein Hindernis: Es zählt die tiefste Stelle. Bei {where((profile) => profile.snow === null)} wird sie nicht
+          bewertet: Gletscher und Firnfelder haben immer Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
         </p>
         <ul>
-          <li>
-            <strong>Skitour:</strong> gut ab {SKI.snow.goodFromCm} cm, mittel ab {SKI.snow.fairFromCm} cm, darunter
-            schlecht.
-          </li>
-          <li>
-            <strong>Schneeschuhtour:</strong> gut ab {SNOWSHOE.snow.goodFromCm} cm, mittel ab {SNOWSHOE.snow.fairFromCm}{" "}
-            cm, darunter schlecht.
-          </li>
+          {TOUR_ACTIVITIES.filter((activity) => ACTIVITY_PROFILES[activity].snow !== null).map((activity) => (
+            <li key={activity}>
+              <strong>{names[activity]}:</strong> {snowRule(ACTIVITY_PROFILES[activity])}
+            </li>
+          ))}
         </ul>
         <p>
           Der Neuschnee der letzten 24 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
@@ -119,7 +179,7 @@ export default function CalculationsPage() {
 
         <h3>Nasser Fels</h3>
         <p>
-          Bei Klettersteigen und Klettertouren zählt, wie viel es in den 24 Stunden vor {hour(weather.from)} Uhr
+          Bei Klettersteigen und Kletterrouten zählt, wie viel es in den 24 Stunden vor {hour(weather.from)} Uhr
           geregnet oder geschneit hat, laut der Prognose von MeteoSchweiz, an jedem Start, Pass, Gipfel, jeder Hütte und
           jedem Klettergebiet der Tour. Es zählt die Stelle mit dem meisten Niederschlag. Der Wert ist berechnet: Wie
           schnell der Fels trocknet, hängt von Sonne, Wind und Exposition ab, und das weiss Gipfelfenster nicht. Die
@@ -127,11 +187,11 @@ export default function CalculationsPage() {
         </p>
         <ul>
           <li>
-            <strong>Klettersteig:</strong> mittel ab {number(VIA_FERRATA.wetRock.fairFromMm)} mm, schlecht ab{" "}
+            <strong>{names.via_ferrata}:</strong> mittel ab {number(VIA_FERRATA.wetRock.fairFromMm)} mm, schlecht ab{" "}
             {number(VIA_FERRATA.wetRock.poorFromMm)} mm.
           </li>
           <li>
-            <strong>Klettertour:</strong> mittel ab {number(ROCK.wetRock.fairFromMm)} mm, schlecht ab{" "}
+            <strong>{names.rock_climbing}:</strong> mittel ab {number(ROCK.wetRock.fairFromMm)} mm, schlecht ab{" "}
             {number(ROCK.wetRock.poorFromMm)} mm.
           </li>
         </ul>
@@ -154,14 +214,14 @@ export default function CalculationsPage() {
 
         <h3>Lawinengefahr</h3>
         <p>
-          Für heute und morgen zählt auch die Lawinengefahr aus dem Lawinenbulletin des SLF. Das SLF publiziert es um 17
-          Uhr für den nächsten Tag, mit einer Prognose für den Tag danach, und aktualisiert es um 8 Uhr. Für spätere
-          Tage gibt es kein Bulletin, dann wird nur die Schneehöhe bewertet.
+          Für heute und morgen zählt bei {where((profile) => profile.avalanche !== null)} auch die Lawinengefahr aus dem
+          Lawinenbulletin des SLF. Das SLF publiziert es um 17 Uhr für den nächsten Tag, mit einer Prognose für den Tag
+          danach, und aktualisiert es um 8 Uhr. Für spätere Tage gibt es kein Bulletin, dann zählt sie nicht.
         </p>
         <ul>
           <li>
-            <strong>Region:</strong> Jeder Start, Pass, Gipfel und jede Hütte in der Schweiz liegt in einer der 149
-            Warnregionen des SLF. Für Punkte im Ausland gibt das SLF keine Stufe; dort zählt nur die Schneehöhe.
+            <strong>Region:</strong> Jeder Punkt der Tour in der Schweiz liegt in einer der 149 Warnregionen des SLF.
+            Für Punkte im Ausland gibt das SLF keine Stufe; dort zählt sie nicht.
           </li>
           <li>
             <strong>Kernzone:</strong> Das Bulletin nennt für jedes Lawinenproblem die Höhenlagen und Expositionen, in

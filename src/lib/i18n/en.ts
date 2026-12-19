@@ -9,7 +9,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski and snowshoe tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Ski and snowshoe tours, hikes, via ferratas, alpine tours and climbs in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",

@@ -35,8 +35,14 @@ describe("parseOuting", () => {
     expect(report).toMatchObject({ rating: null, snowFromM: null });
   });
 
-  it("is null for an outing without a winter activity", () => {
-    expect(parseOuting({ ...outing1864292, activities: ["hiking"] })).toBeNull();
+  it("names each tour type of the outing once", () => {
+    expect(parseOuting({ ...outing1864292, activities: ["hiking"] })?.activities).toEqual(["hiking"]);
+    const alpine = parseOuting({ ...outing1864292, activities: ["mountain_climbing", "snow_ice_mixed"] });
+    expect(alpine?.activities).toEqual(["mountaineering"]);
+  });
+
+  it("is null for an outing without an imported activity", () => {
+    expect(parseOuting({ ...outing1864292, activities: ["mountain_biking", "paragliding"] })).toBeNull();
   });
 
   it("is null for a record of another shape", () => {

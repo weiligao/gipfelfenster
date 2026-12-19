@@ -8,7 +8,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski- und Schneeschuhtouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Ski- und Schneeschuhtouren, Wanderungen, Klettersteige, Hochtouren und Kletterrouten in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",

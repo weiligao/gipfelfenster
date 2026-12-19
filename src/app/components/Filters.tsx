@@ -110,6 +110,21 @@ function parseQuery(query: string): TourSearch {
 
 const chip =
   "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600";
+/**
+ * The grade chips of the chosen activity only, also without JavaScript: the checked activity
+ * radio shows its row. Written out in full so Tailwind finds the classes. The radios' ids use
+ * hyphens: Tailwind reads an underscore in a selector as a space.
+ */
+const GRADE_ROW_CLASS: Record<TourActivity, string> = {
+  skitouring: "hidden group-has-[#activity-skitouring:checked]:block",
+  snowshoeing: "hidden group-has-[#activity-snowshoeing:checked]:block",
+  hiking: "hidden group-has-[#activity-hiking:checked]:block",
+  via_ferrata: "hidden group-has-[#activity-via-ferrata:checked]:block",
+  mountaineering: "hidden group-has-[#activity-mountaineering:checked]:block",
+  rock_climbing: "hidden group-has-[#activity-rock-climbing:checked]:block",
+  ice_climbing: "hidden group-has-[#activity-ice-climbing:checked]:block",
+};
+
 const select = "rounded-md border border-rock-200 bg-surface px-2 py-1 text-sm text-rock-800 hover:border-rock-300";
 
 function Chevron({ className = "" }: { className?: string }) {
@@ -433,7 +448,7 @@ export function Filters({
                 <input
                   type="radio"
                   name="activity"
-                  id={`activity-${activity}`}
+                  id={`activity-${activity.replaceAll("_", "-")}`}
                   value={activity}
                   checked={state.activity === activity}
                   onChange={() => update({ activity })}
@@ -466,14 +481,7 @@ export function Filters({
           </FilterRow>
 
           {ACTIVITIES.map((activity) => (
-            <div
-              key={activity}
-              className={
-                activity === "snowshoeing"
-                  ? "hidden group-has-[#activity-snowshoeing:checked]:block"
-                  : "group-has-[#activity-snowshoeing:checked]:hidden"
-              }
-            >
+            <div key={activity} className={GRADE_ROW_CLASS[activity]}>
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
                 {gradeGroups(GRADE_SCALE[activity]).map((group) => (
                   <label key={group.label} className={chip}>

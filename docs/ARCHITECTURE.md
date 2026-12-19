@@ -152,7 +152,7 @@ The page shows the measurement as the station reports it, next to the forecast, 
 
 At 05:00 and 17:00 UTC, for the reports of the evening before and of the day, and on demand (`.github/workflows/reports.yml`, code in `pipelines/reports`, `src/server/reports/`, `src/lib/reports/` and `src/lib/sources/camptocamp/outing.ts`). It shares the Camptocamp import's concurrency group, so the two never ask Camptocamp at the same time.
 
-1. **List:** Camptocamp's Swiss ski and snowshoe outings of the 14 days before today (`/outings?a=14067&act=<activity>&date=<from>,<to>`). The list carries no routes.
+1. **List:** Camptocamp's Swiss outings of every imported activity of the 14 days before today (`/outings?a=14067&act=<activity>&date=<from>,<to>`). The list carries no routes.
 2. **Fetch:** each outing not seen before (`/outings/<id>`), one request a second; about 80 on the first run, a few a day after that. An outing's later edits aren't read; one no longer listed (too old, or deleted) is dropped.
 3. **Keep:** only stated values: the day (its last), the reporter's rating of the conditions (`condition_rating`), where the snow started on the way up (`elevation_up_snow`), its routes and activities. Never the author, the text or the pictures.
 4. **Match:** to the tours of the same route and activity, newest first.
