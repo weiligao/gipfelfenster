@@ -420,7 +420,7 @@ test("hides tours with missing values unless asked", async ({ page }) => {
 test("filters snowshoe tours by grade chips", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Schneeschuhtour", { exact: true }).click();
-  await expect(page.getByText("WS", { exact: true })).toBeHidden();
+  await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoeing&snowshoeGrade=WT1/);
   await count(page, 1, 2);
