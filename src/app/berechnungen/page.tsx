@@ -40,7 +40,7 @@ const AFTER_BEI: Record<TourActivity, string> = {
   mountaineering: "Hochtouren",
   rock_climbing: "Kletterrouten",
   ice_climbing: "Eisfällen",
-  mountain_biking: "Mountainbike-Touren",
+  mountain_biking: "Mountainbiketouren",
 };
 
 const where = (test: (profile: ActivityProfile) => boolean) =>
@@ -121,8 +121,8 @@ export default function CalculationsPage() {
       <section>
         <h2>Schwierigkeit</h2>
         <p>
-          Die Schwierigkeit stammt von Camptocamp. Bei Mountainbike-Touren bewertet Camptocamp die Abfahrt von V1 bis
-          V5; der Filter fasst sie in drei Stufen zusammen, so wie Bike-Karten die Singletrail-Skala zusammenfassen:
+          Die Schwierigkeit stammt von Camptocamp. Bei Mountainbiketouren bewertet Camptocamp die Abfahrt von V1 bis V5;
+          der Filter fasst sie in drei Stufen zusammen, so wie Bike-Karten die Singletrail-Skala zusammenfassen:
         </p>
         <ul>
           <li>

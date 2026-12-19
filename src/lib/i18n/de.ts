@@ -8,7 +8,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski- und Schneeschuhtouren, Wanderungen, Klettersteigtouren, Hochtouren, Kletterrouten und Mountainbike-Touren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Ski- und Schneeschuhtouren, Wanderungen, Klettersteigtouren, Hochtouren, Kletterrouten und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",
@@ -66,7 +66,7 @@ export const de = {
       mountaineering: "Hochtour",
       rock_climbing: "Klettern",
       ice_climbing: "Eisklettern",
-      mountain_biking: "Mountainbike-Tour",
+      mountain_biking: "Mountainbiketour",
     },
     grade: "Schwierigkeit",
     // Mountain bike tours: the three groups of the grade filter (src/lib/grades.ts).
