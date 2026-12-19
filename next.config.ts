@@ -37,6 +37,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Don't generate AGENTS.md in the repo root on `next dev`.
   agentRules: false,
+  experimental: {
+    // Don't add upgrade instructions to AGENTS.md on `next dev`: Dependabot proposes upgrades.
+    agentUpgrade: false,
+  },
   // Shown in the footer next to the release notes link.
   env: {
     NEXT_PUBLIC_APP_VERSION: `v${version}`,
