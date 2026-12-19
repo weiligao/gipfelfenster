@@ -43,7 +43,7 @@ export interface ForecastPage {
 
 /** A point of a tour (access point, summit, pass or hut) with its forecast that day. */
 export interface WeatherPointDay {
-  kind: "access-point" | "summit" | "pass" | "hut";
+  kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
   name: string;
   elevationM: number | null;
   forecastPage: ForecastPage | null;

@@ -1,6 +1,5 @@
 import "server-only";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { ACTIVITIES } from "@/lib/tour-search";
 import { packPointDay, pointDays, windowKey } from "@/lib/weather/day";
 import { weatherPlaces, type WeatherPlace } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
@@ -8,9 +7,9 @@ import { BATCH, type OpenMeteoClient } from "@/server/sources/open-meteo/client"
 import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "./store";
 
 /**
- * The weather run (see docs/ARCHITECTURE.md, "Weather"), twice a day: the forecast at every
- * place a tour starts, ends or passes a summit, pass or hut, aggregated per day over each activity's
- * window, stored under a new version.
+ * The weather run (see docs/ARCHITECTURE.md, "Weather"), once a day: the forecast at every
+ * place a tour of any type starts, ends or passes a summit, pass, hut, crag or waterfall, aggregated per day
+ * over each activity's window, stored under a new version.
  */
 
 export interface WeatherOptions {
@@ -20,7 +19,7 @@ export interface WeatherOptions {
   today: string;
   /**
    * Stop before fetching if a run would ask for more places than this: Open-Meteo's free tier
-   * allows 10,000 points a day and the run is scheduled twice.
+   * allows 10,000 points a day and 5,000 an hour.
    */
   maxPlaces: number;
   now?: () => Date;
@@ -44,9 +43,7 @@ export async function runWeather({
   now = () => new Date(),
   log = () => {},
 }: WeatherOptions): Promise<WeatherResult> {
-  // Only the tour types the search offers, to stay within Open-Meteo's free tier; the others
-  // follow by season (docs/ROADMAP.md, "Summer and climbing tours").
-  const nodes = await withDb((db) => weatherNodes(db, ACTIVITIES));
+  const nodes = await withDb(weatherNodes);
   const places = weatherPlaces(nodes);
   log(`${nodes.length} weather points, ${places.length} places to ask`);
   if (places.length > maxPlaces) {

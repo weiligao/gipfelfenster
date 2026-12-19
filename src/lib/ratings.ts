@@ -12,7 +12,11 @@ export interface RatingReason<Cause extends string> {
   rating: Rating;
   /** The value behind the cause (mm, km/h, °C, cm); null for a cause without one (thunderstorm, fog). */
   value: number | null;
-  point: { kind: "access-point" | "summit" | "pass" | "hut"; name: string; elevationM: number | null };
+  point: {
+    kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
+    name: string;
+    elevationM: number | null;
+  };
   /** The half of the window (0 morning, 1 afternoon); null for values of the whole day. */
   half: 0 | 1 | null;
 }

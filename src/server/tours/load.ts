@@ -38,7 +38,7 @@ interface Row {
   }[];
   points: {
     id: number;
-    kind: "summit" | "pass" | "hut";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
     name: string;
     elevation_m: number | null;
     forecast_place: string | null;

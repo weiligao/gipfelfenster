@@ -17,7 +17,7 @@ import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { OpenMeteoClient } from "@/server/sources/open-meteo/client";
 import { runWeather } from "./run";
-import { loadWeatherDay, weatherMeta, weatherNodes } from "./store";
+import { loadWeatherDay, weatherMeta } from "./store";
 
 let client: PGlite;
 let db: Db;
@@ -69,12 +69,12 @@ describe("runWeather", () => {
   it("asks once per place and stores each day from today on per node and window", async () => {
     const { openMeteo, asked } = fakeOpenMeteo();
     const result = await runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 100, now: () => T1 });
-    // 48889: Gruebe and its summit. 157754: two access points and two summits. Not the hike's
-    // access point and summit: the search doesn't offer hikes yet.
+    // 48889: Gruebe and its summit. 157754: two access points and two summits. The hike's
+    // access point and summit too: every tour type gets weather.
     expect(result).toEqual({
       version: 1,
-      nodes: 7,
-      places: 7,
+      nodes: 9,
+      places: 9,
       requests: 1,
       firstDate: "2026-12-14",
       // The saved forecast ends at 13:00 on the 19th.
@@ -84,16 +84,10 @@ describe("runWeather", () => {
     expect(await weatherMeta(db)).toMatchObject({ version: 1, firstDate: "2026-12-14", lastDate: "2026-12-18" });
 
     const day = await loadWeatherDay(db, 1, "2026-12-15", "8-12-16");
-    expect(Object.keys(day ?? {})).toHaveLength(7);
+    expect(Object.keys(day ?? {})).toHaveLength(9);
     const values = Object.values(day ?? {})[0];
     expect(unpackPointDay(values ?? []).halves).toHaveLength(2);
     expect(await loadWeatherDay(db, 1, "2026-12-13", "8-12-16")).toBeNull();
-  });
-
-  it("finds the points of every tour type, or of the types asked for", async () => {
-    expect(await weatherNodes(db)).toHaveLength(9);
-    expect(await weatherNodes(db, ["hiking"])).toHaveLength(2);
-    expect(await weatherNodes(db, ["skitouring", "snowshoeing"])).toHaveLength(7);
   });
 
   it("keeps the previous version for pages still reading it and removes older ones", async () => {
@@ -109,7 +103,7 @@ describe("runWeather", () => {
     const { openMeteo } = fakeOpenMeteo();
     await expect(
       runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 5, now: () => T1 }),
-    ).rejects.toThrow("7 places is more than the 5");
+    ).rejects.toThrow("9 places is more than the 5");
     expect(openMeteo.forecast).not.toHaveBeenCalled();
   });
 });

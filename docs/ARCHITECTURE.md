@@ -15,7 +15,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
-| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather, avalanche bulletin, measured snow and recent reports (twice a day) |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather (daily), avalanche bulletin, measured snow and recent reports (twice a day) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
 ## Code layers
@@ -87,7 +87,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 flowchart LR
   G[GitHub Actions] -->|weekly| CI[Camptocamp import: routes, GTFS stops]
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
-  G -->|twice a day| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
+  G -->|daily| W[Weather: MeteoSwiss forecast via Open-Meteo, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
   G -->|twice a day| R[Recent reports: Camptocamp outings, last 14 days]
@@ -110,16 +110,16 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
 1. **Stops:** the stations in the Swiss GTFS `stops.txt` replace `stops`. A stop's ID is its DiDok number, the same number the travel times use.
 2. **Routes:** page through Camptocamp's lists of Swiss routes for every activity the import knows (`CAMPTOCAMP_ACTIVITIES` in `src/lib/sources/camptocamp/route.ts`: ski, snowshoe, hiking, via ferrata, mountain climbing, snow and ice, rock and ice climbing), which carry each document's `version`. Fetch the full record only for routes that are new or have a higher version than in `source_records`; mark routes that left the list as withdrawn. A failed run is caught up by the next one. Editing a waypoint doesn't change its route's version (checked in December 2026 against Camptocamp's edit histories: routes kept their version through later edits of their access points, summits and huts), so the first scheduled run of each month (and a manual run with `full`) fetches every route again. Such edits are rare: in samples of 40 Swiss waypoints, no access point was edited in three years and one summit was moved in a year, so a month's delay matters little. Camptocamp's change feed isn't used (worldwide, all document types, includes user names). Requests go one per second; retries are described in `src/server/sources/camptocamp/client.ts`.
 3. **Trim:** before a record is stored, its outings, images and every author or user field are dropped (personal data; outings may only be linked).
-4. **Map** (`src/lib/sources/camptocamp/route.ts`): one tour per tour type of the route, with its grade from that type's own field (mountain climbing and snow and ice routes both become alpine tours, graded on the SAC alpine scale); access points get their nearest stop within 2 km (PostGIS); the summits, passes and huts Camptocamp links to the route become weather points, without checking that they lie on it (in a sample of 80 routes, every hut on a route with a track lay on it, 4–21 m away). The job summary reports "X of N routes usable", the tours per type and the exclusions by reason. `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
-5. **Forecast pages:** each waypoint that is one of MeteoSwiss's local forecast points (the nearest within 300 m and 150 m of elevation, `src/lib/sources/meteoswiss/points.ts`) gets that point's page. Other access points get the page of the nearest locality in swisstopo's directory (`src/lib/sources/swisstopo-localities/`); other summits, passes and huts get none, since a village's forecast is for the valley. MeteoSwiss names a few places its own way (`src/lib/sources/meteoswiss/forecast-page.ts`), so each page is checked with one HEAD request before it is linked, and again when its place changes or after 180 days (`src/server/sources/meteoswiss/forecast-pages.ts`).
+4. **Map** (`src/lib/sources/camptocamp/route.ts`): one tour per tour type of the route, with its grade from that type's own field (mountain climbing and snow and ice routes both become alpine tours, graded on the SAC alpine scale); access points get their nearest stop within 2 km (PostGIS); the summits, passes, huts, crags and waterfalls Camptocamp links to the route become weather points (a crag, or for an ice climb its frozen waterfall, is where the climbing is, often well above the access point), without checking that they lie on it (in a sample of 80 routes, every hut on a route with a track lay on it, 4–21 m away). The job summary reports "X of N routes usable", the tours per type and the exclusions by reason. `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
+5. **Forecast pages:** each waypoint that is one of MeteoSwiss's local forecast points (the nearest within 300 m and 150 m of elevation, `src/lib/sources/meteoswiss/points.ts`) gets that point's page. Other access points get the page of the nearest locality in swisstopo's directory (`src/lib/sources/swisstopo-localities/`); other summits, passes, huts, crags and waterfalls get none, since a village's forecast is for the valley. MeteoSwiss names a few places its own way (`src/lib/sources/meteoswiss/forecast-page.ts`), so each page is checked with one HEAD request before it is linked, and again when its place changes or after 180 days (`src/server/sources/meteoswiss/forecast-pages.ts`).
 
 ### Weather
 
-Twice a day, after new MeteoSwiss model runs, and on demand (`.github/workflows/weather.yml`, code in `pipelines/weather`, `src/server/weather/`, `src/lib/weather/` and `src/server/sources/open-meteo/`):
+Once a day at 17:30 Swiss time, when people plan the next day's tour, and on demand (`.github/workflows/weather.yml`, code in `pipelines/weather`, `src/server/weather/`, `src/lib/weather/` and `src/server/sources/open-meteo/`):
 
-1. **Points:** every access point, summit, pass and hut of a leg of a type the search offers (`ACTIVITIES` in `src/lib/tour-search.ts`; the other types follow by season, see docs/ROADMAP.md), snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`). A run stops before calling Open-Meteo when there are more than 4,500 points, under half of the free daily limit.
+1. **Points:** every access point, summit, pass, hut, crag and waterfall of a leg of any tour type, snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`). In December 2026 that was about 4,300 points without crags and waterfalls. A run stops before calling Open-Meteo when there are more than 4,800 points: the scheduled run and one by hand stay under the free 10,000 a day, and one run under the 5,000 an hour. Once a day rather than twice is what makes room for every tour type; seasons wouldn't, because in May winter and summer tours both need weather.
 2. **Fetch:** the hourly forecast at each point's elevation, and the 2 days before for fresh snow, 50 points per request. GitHub's runners share IP addresses and Open-Meteo counts per address, so the client paces itself by the limit Open-Meteo reports and retries refusals and unanswered requests (`src/server/sources/open-meteo/client.ts`).
-3. **Per point and day** (`src/lib/weather/day.ts`), over each activity's window (ski and snowshoe 08–16, halves 08–12 and 12–16, Swiss time): for each half the most severe weather code, the precipitation, the strongest gust and the lowest wind chill; the snow depth at the window's start and the snowfall in the 48 hours before it. A day with a missing hour in the window has no value.
+3. **Per point and day** (`src/lib/weather/day.ts`), over each activity's window (08–16, alpine tours 04–16, halves split at 12:00, Swiss time): for each half the most severe weather code, the precipitation of its wettest hour, the strongest gust and the lowest wind chill; the snow depth at the window's start and the snowfall in the 48 hours before it. A day with a missing hour in the window has no value.
 4. **Store:** one row per date and window in `weather_days`, with the values of every point, under a new version named in `meta.weather`.
 
 The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`), so the pipeline doesn't depend on how tours are filtered or rated.
@@ -195,7 +195,7 @@ One profile scan per direction covers one origin and every trailhead, for every 
 
 ## Ratings
 
-Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits, passes and huts over the activity's window. The thresholds are in `src/lib/activities.ts` and explained on the calculations page (`src/app/berechnungen/page.tsx`). The app doesn't estimate when you are where (see "No durations").
+Two ratings per tour and day, each good / fair / poor, from the forecast at the tour's access points, summits, passes, huts, crags and waterfalls over the activity's window. The thresholds are in `src/lib/activities.ts` and explained on the calculations page (`src/app/berechnungen/page.tsx`). The app doesn't estimate when you are where (see "No durations").
 
 - **Weather** (`src/lib/weather/rating.ts`): the worst over points and both halves. Thunderstorm is poor, fog fair; the wettest hour's precipitation (mm/h), gusts and wind chill by limits. Cloud alone doesn't count. An activity leaves out a cause whose limit is null, and fog where it doesn't count (rock and ice climbing). The window is 08–16, split at 12; alpine tours, which start at night, from 04.
 - **Conditions** (`src/lib/conditions/rating.ts`): the snow depth over the points. Ski and snowshoe tours need snow, so the thinnest decides; for hikes, via ferratas and rock climbing it's a hazard, so the deepest decides; alpine tours and ice climbing don't rate it. On days with an avalanche bulletin (today and tomorrow), also the highest danger over the points (see "Avalanche danger"): good up to level 2, fair at 3, poor from 4. Fresh snow over 48 hours, the measured snow depth (see "Measured snow") and the reports (see "Recent reports") are shown, not rated.
@@ -228,10 +228,10 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 
 ### Data model
 
-- `nodes`: access point, hut, summit, pass, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes and huts with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
+- `nodes`: access point, hut, summit, pass, crag, waterfall, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags and waterfalls with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
 - `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. Route lines stay in `source_records`.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
-- `leg_points`: the summits, passes and huts of a leg; with its access points, they are where the weather and snow are checked.
+- `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.
@@ -256,9 +256,9 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 
 | Data | Source | Contacted by, when | Access | License / credit |
 |---|---|---|---|---|
-| Routes, grades, access points, summits, passes, huts | [Camptocamp](https://www.camptocamp.org) API v6 | Camptocamp import, weekly | Free, no key | Routes and waypoints CC BY-SA 3.0 |
+| Routes, grades, access points, summits, passes, huts, crags, waterfalls | [Camptocamp](https://www.camptocamp.org) API v6 | Camptocamp import, weekly | Free, no key | Routes and waypoints CC BY-SA 3.0 |
 | Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Camptocamp import (stops), weekly; travel times, nightly | Free, no key (dataset permalink) | Credit opentransportdata.swiss |
-| Weather and snow depth | [Open-Meteo](https://open-meteo.com) with MeteoSwiss ICON-CH1/CH2 | Weather pipeline, twice a day | Free for non-commercial use, 10,000 points a day | CC BY 4.0, credit MeteoSwiss and Open-Meteo |
+| Weather and snow depth | [Open-Meteo](https://open-meteo.com) with MeteoSwiss ICON-CH1/CH2 | Weather pipeline, once a day | Free for non-commercial use, 10,000 points a day | CC BY 4.0, credit MeteoSwiss and Open-Meteo |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |

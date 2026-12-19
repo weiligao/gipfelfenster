@@ -27,7 +27,8 @@ export interface PackedTours {
  * One tour: id, title, the Camptocamp link's end (`<route id>/<language>`), route type (0 round
  * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, when it
  * was read from Camptocamp (Unix seconds), its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
- * its stops, and per summit, pass or hut its node and kind (0 summit, 1 pass, 2 hut).
+ * its stops, and per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
+ * 4 waterfall).
  */
 type PackedTour = [
   id: number,
@@ -41,7 +42,7 @@ type PackedTour = [
   fetchedAt: number,
   aspects: number,
   accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
-  points: [nodeId: number, kind: 0 | 1 | 2][],
+  points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4][],
 ];
 
 /**
@@ -49,10 +50,10 @@ type PackedTour = [
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 6;
+export const PACK_FORMAT = 7;
 
-const KINDS = ["summit", "pass", "hut"] as const;
-const KIND_CODES = { summit: 0, pass: 1, hut: 2 } as const;
+const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
+const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
 
 const LINK = "https://www.camptocamp.org/routes/";
 
