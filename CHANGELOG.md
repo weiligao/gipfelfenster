@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.11.0](https://github.com/weiligao/gipfelfenster/compare/v1.10.1...v1.11.0) (2026-12-19)
+
+
+### Features
+
+* import every Camptocamp tour type ([#88](https://github.com/weiligao/gipfelfenster/issues/88)) ([5fdebd4](https://github.com/weiligao/gipfelfenster/commit/5fdebd4eeb10305c50933a6a04e3c8c463552ee5))
+* profiles and grade scales for summer and climbing tours ([#86](https://github.com/weiligao/gipfelfenster/issues/86)) ([8c09234](https://github.com/weiligao/gipfelfenster/commit/8c092344d3bf6bc7bab626bdbe9d606de111aba1))
+* weather for every tour type once a day, with crags and waterfalls ([#89](https://github.com/weiligao/gipfelfenster/issues/89)) ([82f3d12](https://github.com/weiligao/gipfelfenster/commit/82f3d127c2f51030915e84751c56e5806721cb41))
+
+
+### Bug Fixes
+
+* keep punctuation on the line of external links ([#90](https://github.com/weiligao/gipfelfenster/issues/90)) ([22a068f](https://github.com/weiligao/gipfelfenster/commit/22a068fbc4dc00858fcd07587d1f195f61b377d6))
+
 ## [1.10.1](https://github.com/weiligao/gipfelfenster/compare/v1.10.0...v1.10.1) (2026-12-18)
 
 
