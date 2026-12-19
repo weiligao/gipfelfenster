@@ -34,7 +34,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 
 - **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
-- **Weather and snow depth:** MeteoSwiss models ICON-CH1 and ICON-CH2 via [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- **Weather and snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0
 - **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
 

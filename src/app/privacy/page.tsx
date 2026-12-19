@@ -110,13 +110,13 @@ export default function PrivacyPage() {
         <p>
           Die Touren stammen von <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>, die
           Haltestellen von <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink>,
-          die Wetterprognose von MeteoSchweiz über Open-Meteo, das Lawinenbulletin vom SLF und die gemessene Schneehöhe
-          von Messstationen des SLF und von MeteoSchweiz. Gipfelfenster lädt diese Daten regelmässig auf eigenen
-          Servern; dein Browser verbindet sich dafür nicht mit diesen Diensten, und sie erhalten nichts über dich. Erst
-          wenn du einem Link folgst, etwa zu Camptocamp, zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder
-          zu einer Messstation, gelten deren Datenschutzbestimmungen. Von Camptocamp übernimmt Gipfelfenster Angaben zu
-          den Routen und aus den Tourenberichten der letzten Tage nur Datum, Bewertung der Verhältnisse und
-          Schneegrenze; keine Namen oder Konten von Autorinnen und Autoren, keine Texte und keine Bilder.
+          die Wetterprognose von MeteoSchweiz, das Lawinenbulletin vom SLF und die gemessene Schneehöhe von
+          Messstationen des SLF und von MeteoSchweiz. Gipfelfenster lädt diese Daten regelmässig auf eigenen Servern;
+          dein Browser verbindet sich dafür nicht mit diesen Diensten, und sie erhalten nichts über dich. Erst wenn du
+          einem Link folgst, etwa zu Camptocamp, zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu
+          einer Messstation, gelten deren Datenschutzbestimmungen. Von Camptocamp übernimmt Gipfelfenster Angaben zu den
+          Routen und aus den Tourenberichten der letzten Tage nur Datum, Bewertung der Verhältnisse und Schneegrenze;
+          keine Namen oder Konten von Autorinnen und Autoren, keine Texte und keine Bilder.
         </p>
       </section>
 

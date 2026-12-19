@@ -41,8 +41,8 @@ export default function LegalPage() {
         <h2>Keine Verbindung zu Datenquellen</h2>
         <p>
           Gipfelfenster ist ein unabhängiges Projekt. Es ist <strong>nicht</strong> mit Camptocamp,
-          opentransportdata.swiss, MeteoSchweiz, Open-Meteo, dem SLF, swisstopo oder anderen verwendeten Datenquellen
-          verbunden, von diesen unterstützt oder offiziell anerkannt.
+          opentransportdata.swiss, MeteoSchweiz, dem SLF, swisstopo oder anderen verwendeten Datenquellen verbunden, von
+          diesen unterstützt oder offiziell anerkannt.
         </p>
       </section>
 
@@ -64,8 +64,8 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>:
             </strong>{" "}
-            Wetterprognose (Modelle ICON-CH1 und ICON-CH2, über Open-Meteo), gemessene Schneehöhe und die
-            Lokalprognose-Punkte für Gipfel, Pässe und Hütten; Open Government Data, Lizenz{" "}
+            Wetterprognose (Modelle ICON-CH1 und ICON-CH2), gemessene Schneehöhe und die Lokalprognose-Punkte für
+            Gipfel, Pässe und Hütten; Open Government Data, Lizenz{" "}
             <ExternalLink href="https://opendatadocs.meteoswiss.ch/general/terms-of-use">CC BY 4.0</ExternalLink>.
           </li>
           <li>
@@ -73,13 +73,6 @@ export default function LegalPage() {
               WSL-Institut für Schnee- und Lawinenforschung <ExternalLink href="https://www.slf.ch">SLF</ExternalLink>:
             </strong>{" "}
             Lawinenbulletin und gemessene Schneehöhe, Lizenz{" "}
-            <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
-          </li>
-          <li>
-            <strong>
-              <ExternalLink href="https://open-meteo.com">Open-Meteo</ExternalLink>:
-            </strong>{" "}
-            Schnittstelle zur Wetterprognose von MeteoSchweiz, Lizenz{" "}
             <ExternalLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</ExternalLink>.
           </li>
           <li>

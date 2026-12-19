@@ -43,3 +43,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Python (pipelines/weather/extract)
+__pycache__/
+.venv/

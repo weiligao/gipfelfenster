@@ -1,0 +1,279 @@
+"""
+Reads MeteoSwiss's ICON-CH1 and ICON-CH2 forecast (open data, GRIB2) at the weather places.
+
+    python extract.py places.json forecast.ndjson
+
+Run by .github/workflows/weather.yml between the two npm steps of the weather run (see
+docs/ARCHITECTURE.md, "Weather"). `places.json` is a list of {"lat", "lon", "elevationM"};
+`forecast.ndjson` has one line per place, in the same order, with each hour's raw values at
+the place's grid cell. Everything derived from them (units, elevation, wind chill, weather
+code) happens in TypeScript (src/lib/sources/meteoswiss/icon.ts), where it is tested.
+
+Each hour comes from the latest run that covers it: ICON-CH1 (about 1 km, 33 hours) where it
+reaches, then ICON-CH2 (about 2 km, 5 days). Hours from midnight today on, Swiss time, so
+the fresh snow of the 24 hours before tomorrow's earliest window is known; MeteoSwiss keeps
+files for 24 hours only. Only the control run is read, not the ensemble.
+"""
+
+import concurrent.futures
+import json
+import sys
+import time
+import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import eccodes
+import numpy as np
+from scipy.spatial import cKDTree
+
+STAC = "https://data.geo.admin.ch/api/stac/v1"
+COLLECTION = "ch.meteoschweiz.ogd-forecasting-icon-{}"
+MODELS = ("ch1", "ch2")
+LAST_STEP = {"ch1": 33, "ch2": 120}
+INSTANT = ("T_2M", "TD_2M", "U_10M", "V_10M", "VMAX_10M", "H_SNOW", "LPI", "VIS", "CLCT")
+# Accumulated since the run started: an hour's amount is the difference to the hour before.
+ACCUMULATED = ("TOT_PREC", "SNOW_GSP")
+# Among this many nearest cells, the one closest to the place's elevation: in the mountains,
+# neighboring cells can differ by hundreds of meters, and with them gusts and temperature.
+NEIGHBORS = 4
+# Longitude degrees are shorter than latitude degrees; at Switzerland's latitude by this.
+LON_SCALE = float(np.cos(np.radians(46.8)))
+SWISS = ZoneInfo("Europe/Zurich")
+
+
+@dataclass(frozen=True)
+class Run:
+    model: str
+    ref: datetime
+
+
+@dataclass(frozen=True)
+class Source:
+    """Where an hour comes from: a run and its step (hours after the run's start)."""
+
+    run: Run
+    step: int
+
+
+def nearest_cells(lon, lat, height, places, neighbors=NEIGHBORS):
+    """Each place's grid cell: of the nearest cells, the one closest to its elevation."""
+    tree = cKDTree(np.column_stack([np.asarray(lon) * LON_SCALE, np.asarray(lat)]))
+    _, near = tree.query([[p["lon"] * LON_SCALE, p["lat"]] for p in places], k=neighbors)
+    near = np.atleast_2d(near)
+    cells = []
+    for place, candidates in zip(places, near):
+        if place["elevationM"] is None:
+            cells.append(int(candidates[0]))
+        else:
+            gaps = np.abs(np.asarray(height)[candidates] - place["elevationM"])
+            cells.append(int(candidates[int(np.argmin(gaps))]))
+    return cells
+
+
+def plan_hours(runs, start, end):
+    """
+    For each hour from `start` to `end` (UTC, whole hours), the run it comes from: the latest
+    ICON-CH1 run that covers it, else the latest ICON-CH2 run. Stops at the first hour no run
+    covers, so the hours are always consecutive.
+    """
+    hours = []
+    hour = start
+    while hour <= end:
+        source = None
+        for model in MODELS:
+            covering = [r for r in runs if r.model == model and 1 <= _step(r, hour) <= LAST_STEP[model]]
+            if covering:
+                run = max(covering, key=lambda r: r.ref)
+                source = Source(run, _step(run, hour))
+                break
+        if source is None:
+            break
+        hours.append((hour, source))
+        hour += timedelta(hours=1)
+    return hours
+
+
+def _step(run, hour):
+    return int((hour - run.ref).total_seconds() // 3600)
+
+
+def hourly_amount(total, before):
+    """An accumulated field's amount in one hour; a missing value stays missing."""
+    if total is None or before is None:
+        return None
+    return max(0.0, total - before)
+
+
+def _post(body):
+    request = urllib.request.Request(
+        f"{STAC}/search", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)
+
+
+def _search(body):
+    items, page = [], _post(body)
+    while True:
+        items += page["features"]
+        following = next((link for link in page.get("links", []) if link["rel"] == "next"), None)
+        if following is None:
+            return items
+        page = _post({**body, **following.get("body", {})})
+
+
+def _files(run, variable):
+    """step → download URL of one run's control file for a variable."""
+    items = _search(
+        {
+            "collections": [COLLECTION.format(run.model)],
+            "forecast:reference_datetime": run.ref.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "forecast:variable": variable,
+            "forecast:perturbed": False,
+            "limit": 100,
+        }
+    )
+    files = {}
+    for item in items:
+        horizon = item["properties"]["forecast:horizon"]  # "P1DT09H00M00S"
+        days, rest = horizon[1:].split("D")
+        step = int(days) * 24 + int(rest[1:].split("H")[0])
+        files[step] = next(iter(item["assets"].values()))["href"]
+    return files
+
+
+def _runs(model, since):
+    """The runs that started after `since`, newest first."""
+    items = _search(
+        {
+            "collections": [COLLECTION.format(model)],
+            "forecast:variable": "CLCT",
+            "forecast:perturbed": False,
+            "forecast:horizon": "P0DT01H00M00S",
+            "limit": 100,
+        }
+    )
+    refs = {datetime.fromisoformat(i["properties"]["forecast:reference_datetime"].replace("Z", "+00:00")) for i in items}
+    return sorted((Run(model, ref) for ref in refs if ref >= since), key=lambda r: r.ref, reverse=True)
+
+
+def _complete(run):
+    """The run's files per variable, or None while MeteoSwiss is still publishing it."""
+    files = {variable: _files(run, variable) for variable in INSTANT + ACCUMULATED}
+    if all(set(range(1, LAST_STEP[run.model] + 1)) <= set(steps) for steps in files.values()):
+        return files
+    return None
+
+
+def _download(url, tries=3):
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as response:
+                return response.read()
+        except OSError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
+def _values(message, cells):
+    handle = eccodes.codes_new_from_message(message)
+    try:
+        values = eccodes.codes_get_values(handle)
+        missing = eccodes.codes_get(handle, "missingValue")
+    finally:
+        eccodes.codes_release(handle)
+    return [None if v == missing else float(v) for v in values[cells]]
+
+
+def _grid(model):
+    """The cells' longitude, latitude and terrain height, from the model's constants file."""
+    with urllib.request.urlopen(f"{STAC}/collections/{COLLECTION.format(model)}", timeout=60) as response:
+        assets = json.load(response)["assets"]
+    url = next(a["href"] for name, a in assets.items() if name.startswith("horizontal_constants"))
+    data = _download(url)
+    fields, offset = {}, 0
+    while offset < len(data):
+        handle = eccodes.codes_new_from_message(data[offset:])
+        try:
+            fields.setdefault(eccodes.codes_get(handle, "shortName"), eccodes.codes_get_values(handle))
+            offset += eccodes.codes_get(handle, "totalLength")
+        finally:
+            eccodes.codes_release(handle)
+    return fields["tlon"], fields["tlat"], fields["h"]
+
+
+def main(places_path, out_path, now=None):
+    places = json.load(open(places_path))
+    now = now or datetime.now(timezone.utc)
+    start = datetime.combine(now.astimezone(SWISS).date(), datetime.min.time(), SWISS).astimezone(timezone.utc)
+
+    # The newest complete ICON-CH2 run, and the complete ICON-CH1 runs since shortly before
+    # `start` (each starts 3 hours after the one before). Runs older than about 22 hours are
+    # left out: MeteoSwiss removes their first files 24 hours after publishing them.
+    runs, files = [], {}
+    for run in _runs("ch2", now - timedelta(hours=24)):
+        if (found := _complete(run)) is not None:
+            runs.append(run)
+            files[run] = found
+            break
+    for run in _runs("ch1", max(start - timedelta(hours=3), now - timedelta(hours=22))):
+        if (found := _complete(run)) is not None:
+            runs.append(run)
+            files[run] = found
+    if not any(r.model == "ch2" for r in runs):
+        raise SystemExit("No complete ICON-CH2 run is published")
+    newest = max(r.ref for r in runs if r.model == "ch2")
+    hours = plan_hours(runs, start, newest + timedelta(hours=LAST_STEP["ch2"]))
+    if not hours or hours[0][0] != start:
+        raise SystemExit(f"No run covers {start.isoformat()}")
+
+    cells = {}
+    heights = {}
+    for model in {r.model for r in runs}:
+        lon, lat, height = _grid(model)
+        cells[model] = nearest_cells(lon, lat, height, places)
+        heights[model] = [round(float(height[c])) for c in cells[model]]
+
+    # Every file needed: each hour's, and the hour before for accumulated fields.
+    wanted = set()
+    for _, source in hours:
+        for variable in INSTANT + ACCUMULATED:
+            wanted.add((source.run, variable, source.step))
+        for variable in ACCUMULATED:
+            if source.step > 1:
+                wanted.add((source.run, variable, source.step - 1))
+
+    def fetch(key):
+        run, variable, step = key
+        return key, _values(_download(files[run][variable][step]), cells[run.model])
+
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        values = dict(pool.map(fetch, sorted(wanted, key=lambda k: (k[0].model, k[0].ref, k[1], k[2]))))
+
+    with open(out_path, "w") as out:
+        for i in range(len(places)):
+            line = {"time": [], "model": [], "heightM": {m: heights[m][i] for m in heights}}
+            for variable in INSTANT:
+                line[variable] = []
+            line["precipitationMm"], line["snowfallMm"] = [], []
+            for hour, source in hours:
+                run, step = source.run, source.step
+                line["time"].append(hour.strftime("%Y-%m-%dT%H:00Z"))
+                line["model"].append(run.model)
+                for variable in INSTANT:
+                    line[variable].append(values[(run, variable, step)][i])
+                for variable, name in (("TOT_PREC", "precipitationMm"), ("SNOW_GSP", "snowfallMm")):
+                    before = values[(run, variable, step - 1)][i] if step > 1 else 0.0
+                    line[name].append(hourly_amount(values[(run, variable, step)][i], before))
+            out.write(json.dumps(line, separators=(",", ":")) + "\n")
+
+    used = sorted({(s.run.model, s.run.ref.strftime("%d.%m. %H UTC")) for _, s in hours})
+    print(f"{len(places)} places, {len(hours)} hours from {hours[0][0]:%d.%m. %H:00} UTC; {len(wanted)} files; runs {used}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

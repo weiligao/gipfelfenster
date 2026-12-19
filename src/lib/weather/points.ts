@@ -3,7 +3,13 @@
  * snapped to about 1 km and 50 m of elevation, so places close together are asked once.
  * The models' grid is 1–2 km, so snapping changes nothing they can tell apart.
  */
-import type { ForecastPoint } from "../sources/open-meteo/forecast";
+
+/** Where to read the forecast: a place and its elevation in meters, or null when unknown. */
+export interface ForecastPoint {
+  lat: number;
+  lon: number;
+  elevationM: number | null;
+}
 
 export interface WeatherNode {
   id: number;

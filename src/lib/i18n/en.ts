@@ -177,7 +177,7 @@ export const en: Messages = {
       chill: "Wind chill in °C",
       snowDepth: "Forecast snow depth in cm",
       measuredSnow: "Measured snow depth in cm",
-      freshSnow: "Fresh snow in the last 48 hours in cm",
+      freshSnow: "Fresh snow in the last 24 hours in cm",
       avalanche: "Avalanche danger (level)",
     },
     at: "{what} ({point})",

@@ -9,11 +9,11 @@ export const TOUR_SOURCES = {
   },
 } as const;
 
-/** The forecast's source: MeteoSwiss's models, through Open-Meteo. */
+/** The forecast's source: MeteoSwiss's models ICON-CH1 and ICON-CH2, from its open data. */
 export const WEATHER_SOURCE = {
-  name: "MeteoSwiss (ICON-CH) via Open-Meteo",
-  url: "https://open-meteo.com/en/docs/meteoswiss-api",
-  license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+  name: "MeteoSwiss (ICON-CH1/CH2)",
+  url: "https://opendatadocs.meteoswiss.ch/e-forecast-data/e2-e3-numerical-weather-forecasting-model",
+  license: { name: "CC BY 4.0", url: "https://opendatadocs.meteoswiss.ch/general/terms-of-use" },
 } as const;
 
 /** The avalanche bulletin's source: SLF, the WSL Institute for Snow and Avalanche Research. */
