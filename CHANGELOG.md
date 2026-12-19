@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.12.0](https://github.com/weiligao/gipfelfenster/compare/v1.11.0...v1.12.0) (2026-12-19)
+
+
+### Features
+
+* fetch the weather four times a day ([#98](https://github.com/weiligao/gipfelfenster/issues/98)) ([d74e32d](https://github.com/weiligao/gipfelfenster/commit/d74e32d614833ab9421b8bce9382ba81588e78fe))
+* kebab-case URLs and singletrail grades for mountain bike tours ([#100](https://github.com/weiligao/gipfelfenster/issues/100)) ([ef63a12](https://github.com/weiligao/gipfelfenster/commit/ef63a124729f5fa895e68ef29a546e4586f326b3))
+* mountain bike tours from Camptocamp ([#96](https://github.com/weiligao/gipfelfenster/issues/96)) ([e1c166e](https://github.com/weiligao/gipfelfenster/commit/e1c166e30192d497f926f79eabfa07051b84dbd3))
+* offer every tour type in the search ([#95](https://github.com/weiligao/gipfelfenster/issues/95)) ([2d4d9a0](https://github.com/weiligao/gipfelfenster/commit/2d4d9a0a03818714f05eb6f09bc36792237e4e70))
+* rate wet rock for via ferratas and rock climbing ([#94](https://github.com/weiligao/gipfelfenster/issues/94)) ([6c611bd](https://github.com/weiligao/gipfelfenster/commit/6c611bdb8c7da28824db3377d1ca32ac8c6a7e75))
+* recalibrate the weather and conditions ratings ([#102](https://github.com/weiligao/gipfelfenster/issues/102)) ([38a960f](https://github.com/weiligao/gipfelfenster/commit/38a960f0267a3220236da16f4f0559f5bcd10887))
+* weather from MeteoSwiss's model files instead of Open-Meteo ([#91](https://github.com/weiligao/gipfelfenster/issues/91)) ([6f6c311](https://github.com/weiligao/gipfelfenster/commit/6f6c31131d3c7b09cb19ffd150e12be3ba487b51))
+
+
+### Bug Fixes
+
+* start the weather at the first hour a model run covers ([#97](https://github.com/weiligao/gipfelfenster/issues/97)) ([dc9fbca](https://github.com/weiligao/gipfelfenster/commit/dc9fbcab809e26be0c6697ea358472ec8754e8e9))
+* write Mountainbiketour without a hyphen ([#99](https://github.com/weiligao/gipfelfenster/issues/99)) ([42644e2](https://github.com/weiligao/gipfelfenster/commit/42644e20d831e27cd3b9cf3225e5a95b931c2a20))
+
 ## [1.11.0](https://github.com/weiligao/gipfelfenster/compare/v1.10.1...v1.11.0) (2026-12-19)
 
 
