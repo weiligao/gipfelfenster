@@ -36,7 +36,7 @@ const AFTER_BEI: Record<TourActivity, string> = {
   skitouring: "Skitouren",
   snowshoeing: "Schneeschuhtouren",
   hiking: "Wanderungen",
-  via_ferrata: "Klettersteigen",
+  via_ferrata: "Klettersteigtouren",
   mountaineering: "Hochtouren",
   rock_climbing: "Kletterrouten",
   ice_climbing: "Eisfällen",
@@ -179,7 +179,7 @@ export default function CalculationsPage() {
 
         <h3>Nasser Fels</h3>
         <p>
-          Bei Klettersteigen und Kletterrouten zählt, wie viel es in den 24 Stunden vor {hour(weather.from)} Uhr
+          Bei Klettersteigtouren und Kletterrouten zählt, wie viel es in den 24 Stunden vor {hour(weather.from)} Uhr
           geregnet oder geschneit hat, laut der Prognose von MeteoSchweiz, an jedem Start, Pass, Gipfel, jeder Hütte und
           jedem Klettergebiet der Tour. Es zählt die Stelle mit dem meisten Niederschlag. Der Wert ist berechnet: Wie
           schnell der Fels trocknet, hängt von Sonne, Wind und Exposition ab, und das weiss Gipfelfenster nicht. Die
