@@ -13,6 +13,10 @@
  *   scale, with the same steps as the ski scale (F = L … ED = AS, ED4 and above = EX).
  * - Rock climbing: the French scale (`rock_free_rating`, 2 … 9c+).
  * - Ice climbing: the WI scale (`ice_rating`, 2 … 7+), shown as WI2 … WI7+.
+ * - Mountain bike tours: Camptocamp's descent grade (`mtb_down_rating`, V1 … V5), shown as
+ *   given. The filter groups it in three, as trail maps group the singletrail scale (STS):
+ *   easy = V1–V2 (about S0–S1), medium = V3 (S2), difficult = V4–V5 (S3–S5). There is no
+ *   official conversion; this reads Camptocamp's descriptions next to the STS's.
  */
 
 export const GRADE_SCALES = [
@@ -23,6 +27,7 @@ export const GRADE_SCALES = [
   "sac-alpine",
   "french-rock",
   "wi-ice",
+  "mtb-descent",
 ] as const;
 
 export type GradeScale = (typeof GRADE_SCALES)[number];
@@ -139,6 +144,14 @@ export function iceGrade(original: string): Grade | null {
   return { scale: "wi-ice", label: `WI${original}`, original, rank: Number(level) * 2 + (plus ? 1 : 0) };
 }
 
+/** Camptocamp's mountain bike descent grade (V1 … V5), or null if unknown. */
+export function mtbGrade(original: string): Grade | null {
+  return numbered(original, /^V([1-5])$/, "mtb-descent", "V");
+}
+
+/** The three mountain bike groups; their labels are URL values, shown through the UI text. */
+const MTB_GROUPS = ["easy", "medium", "difficult"] as const;
+
 /** A main grade with its "-" and "+" steps, for the grade chips, e.g. WS = WS-, WS, WS+. */
 export interface GradeGroup {
   label: string;
@@ -162,6 +175,10 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
       }));
     case "wi-ice":
       return [2, 3, 4, 5, 6, 7].map((level) => ({ label: `WI${level}`, ranks: [level * 2, level * 2 + 1] }));
+    case "mtb-descent": {
+      const ranks = { easy: [1, 2], medium: [3], difficult: [4, 5] };
+      return MTB_GROUPS.map((label) => ({ label, ranks: ranks[label] }));
+    }
     case "sac-ski":
     case "sac-alpine":
       break;

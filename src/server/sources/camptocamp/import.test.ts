@@ -118,6 +118,7 @@ describe("runCamptocampImport", () => {
       "snow_ice_mixed",
       "rock_climbing",
       "ice_climbing",
+      "mountain_biking",
     ]);
 
     const stored = await queryRows<{ payload: string }>(db, sql`SELECT payload::text AS payload FROM source_records`);

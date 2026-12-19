@@ -75,6 +75,14 @@ describe("parseTourSearch", () => {
     expect(parseTourSearch({ skiGrade: ["ZS", "WT3", "WS"] }).grades.map((grade) => grade.label)).toEqual(["WS", "ZS"]);
   });
 
+  it("reads the mountain bike groups, which cover several downhill grades", () => {
+    const search = parseTourSearch({ activity: "mountain_biking", mtbGrade: ["difficult", "V3", "easy"] });
+    expect(search.grades).toEqual([
+      { label: "easy", ranks: [1, 2] },
+      { label: "difficult", ranks: [4, 5] },
+    ]);
+  });
+
   it("leaves a range end open at the slider's end", () => {
     expect(parseTourSearch({ ascentMin: "0", ascentMax: "2500" }).ascentM).toEqual(OPEN);
   });

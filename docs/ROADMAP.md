@@ -29,7 +29,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Measured snow:** twice a day the latest snow depth of SLF's and MeteoSwiss's stations; each waypoint shows that of the nearest station within 15 km and 300 m of elevation next to the forecast, linked to the station.
 - **Recent reports:** twice a day the Swiss outings on Camptocamp; each tour shows up to three of the last 14 days (date, the reporter's rating, snow line), each linked, or says there is none; a filter shows only tours with one.
 - **Your own home station:** travel from any Swiss stop, picked in the filters with suggestions as you type and kept in the URL; 60 hubs computed every night, other stops joined through their 3 fastest hubs, the hub named on the journey ([v1.10.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.10.0)).
-- **Summer and climbing tours:** every Camptocamp tour type (hiking, via ferrata, high tours, rock and ice climbing), each with its own grade scale, weather limits and hours, and conditions (snow as a need or a hazard, wet rock, avalanche danger where it applies); crags and waterfalls as weather points; the weather from MeteoSwiss's own model files instead of Open-Meteo, without a limit on places.
+- **Summer and climbing tours:** every Camptocamp tour type (hiking, via ferrata, high tours, rock and ice climbing, mountain biking), each with its own grade scale, weather limits and hours, and conditions (snow as a need or a hazard, wet rock, avalanche danger where it applies); crags and waterfalls as weather points; the weather from MeteoSwiss's own model files instead of Open-Meteo, without a limit on places.
 
 ## Open, in this order
 
@@ -38,10 +38,10 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Value:** what the first release of the summer and climbing tours leaves out: heat; the overnight refreeze on high tours (the summit's temperature below 0 °C between 00 and 06); a cold spell for ice climbing (the last 3 days below freezing); thunderstorm risk (`CAPE_ML`), and calibrating the lightning potential index on summer days. The limits of the new types are a first set, to be tuned with the first summer's ratings.
 - **Sources:** MeteoSwiss's model files, already read; they have `T_2M`, `HZEROCL` (freezing level) and `CAPE_ML`, each about 70 MB a run.
 
-### Hiking with merged sources
+### Hiking and mountain biking with merged sources
 
-- **Value:** more hikes than Camptocamp has, from Switzerland's signposted routes, merged with Camptocamp's tours without duplicates.
-- **Sources:** ASTRA's "Wanderland Schweiz" (the signposted national, regional and local hiking routes, with a layer of closures; open with attribution, `ch.astra.wanderland`); swissTLM3D hiking trails (path class Wanderweg, Bergwanderweg, Alpinwanderweg; a map layer and a check of the grade, not tours); OSM (`sac_scale`, `via_ferrata` with `via_ferrata_scale`).
+- **Value:** more hikes and mountain bike tours than Camptocamp has (82 Swiss mountain bike routes, about 35 usable), from Switzerland's signposted routes, merged with Camptocamp's tours without duplicates.
+- **Sources:** ASTRA's "Wanderland Schweiz" (the signposted national, regional and local hiking routes, with a layer of closures; open with attribution, `ch.astra.wanderland`); ASTRA's "Mountainbikeland Schweiz" (`ch.astra.mountainbikeland`, a GeoPackage of 100 MB, February 2026: 307 routes, 290 of them local, the national and regional ones in 503 stages; per route and stage technique and fitness as easy / medium / difficult, length, ascent and descent; path segments flagged as singletrail or not and paved or unpaved; open with attribution); swissTLM3D hiking trails (path class Wanderweg, Bergwanderweg, Alpinwanderweg; a map layer and a check of the grade, not tours); OSM (`sac_scale`, `via_ferrata` with `via_ferrata_scale`).
 - **Code and schema:** each source in its own `sources/<source>/` folder and `import-<source>` workflow; stable own IDs, `leg_links` and activity profiles (see ARCHITECTURE.md, "Decisions for what comes next").
 - **Merging at leg level:** summits and huts first, then routes. A candidate is the same leg when its line overlaps the other's within a 50 m buffer by at least about 70 % and the end points lie within 200 m. Merged legs keep every source; otherwise they stay separate. IDs stay stable, manual decisions persist, and when sources disagree both values are shown. The thresholds are tuned on a hand-checked sample.
 - **Search at this size:** measure the cached size per activity after merging. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
@@ -83,8 +83,9 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 | Measured new snow | SLF manual stations (measurement API), MeteoSwiss manual stations (`hns000d0`) | Free, no key | CC BY 4.0, credit SLF / MeteoSwiss | More snow data |
 | Snow cover (optional) | Copernicus Sentinel-2 | Free | Credit Copernicus | More snow data |
 | Disruptions | opentransportdata.swiss SIRI-SX | API key | Credit opentransportdata.swiss | Disruptions |
-| Hiking routes and closures | ASTRA Wanderland Schweiz (`ch.astra.wanderland`) | Free open government data | Credit ASTRA | Hiking with merged sources |
-| Hiking trails | swisstopo swissTLM3D hiking network; OSM | Free | Credit swisstopo; ODbL | Hiking with merged sources, map |
+| Hiking routes and closures | ASTRA Wanderland Schweiz (`ch.astra.wanderland`) | Free open government data | Credit ASTRA | Hiking and mountain biking with merged sources |
+| Mountain bike routes | ASTRA Mountainbikeland Schweiz (`ch.astra.mountainbikeland`) | Free open government data | Credit ASTRA, cantons | Hiking and mountain biking with merged sources |
+| Hiking trails | swisstopo swissTLM3D hiking network; OSM | Free | Credit swisstopo; ODbL | Hiking and mountain biking with merged sources, map |
 | Base map, overlays | swisstopo (geo.admin.ch) WMTS, slope > 30° | Free open government data | Credit swisstopo | Map |
 | Roads, parking | OSM (self-hosted routing or openrouteservice) | Free | ODbL | Car travel |
 

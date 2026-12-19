@@ -172,4 +172,18 @@ export const ACTIVITY_PROFILES = {
     avalanche: AVALANCHE,
     wetRock: null,
   },
+  mountain_biking: {
+    travel: DAY_TRAVEL,
+    weather: DAY_WINDOW,
+    // Rain makes roots and rock slippery, and speed makes wind chill bite sooner than on foot.
+    weatherLimits: {
+      rainMmH: { fair: 0.5, poor: 2 },
+      gustKmh: { fair: 50, poor: 70 },
+      windChillC: { fair: 0, poor: -8 },
+      fog: true,
+    },
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
+    avalanche: null,
+    wetRock: null,
+  },
 } satisfies Record<TourActivity, ActivityProfile>;

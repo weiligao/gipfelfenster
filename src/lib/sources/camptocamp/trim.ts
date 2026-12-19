@@ -25,6 +25,7 @@ const ROUTE_FIELDS = [
   "global_rating",
   "rock_free_rating",
   "ice_rating",
+  "mtb_down_rating",
   "calculated_duration",
 ] as const;
 

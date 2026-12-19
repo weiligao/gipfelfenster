@@ -1,0 +1,59 @@
+{
+  "document_id": 1920674,
+  "version": 1,
+  "activities": ["mountain_biking"],
+  "durations": ["1"],
+  "elevation_max": 2630,
+  "elevation_min": 1840,
+  "height_diff_up": 1050,
+  "height_diff_down": 1050,
+  "route_length": 30000,
+  "orientations": [],
+  "route_types": ["loop_hut"],
+  "mtb_down_rating": "V4",
+  "calculated_duration": 0.2604166666666667,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [817415.347352, 5780722.451994]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Tour du Lac de Mauvoisin",
+      "title_prefix": "Mauvoisin"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 112521,
+        "version": 3,
+        "waypoint_type": "access",
+        "elevation": 1841,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [817415.347351812, 5780722.451994265]}"
+        },
+        "locales": [
+          {
+            "lang": "it",
+            "title": "Mauvoisin"
+          }
+        ]
+      },
+      {
+        "document_id": 112725,
+        "version": 9,
+        "waypoint_type": "hut",
+        "elevation": 2462,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [821641.4805002864, 5770614.3665640075]}"
+        },
+        "locales": [
+          {
+            "lang": "it",
+            "title": "Cabane de Chanrion CAS"
+          }
+        ]
+      }
+    ]
+  }
+}

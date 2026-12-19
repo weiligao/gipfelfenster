@@ -15,6 +15,7 @@ export const TOUR_ACTIVITIES = [
   "mountaineering",
   "rock_climbing",
   "ice_climbing",
+  "mountain_biking",
 ] as const;
 
 export type TourActivity = (typeof TOUR_ACTIVITIES)[number];

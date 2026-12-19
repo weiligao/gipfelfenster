@@ -103,6 +103,7 @@ const ACTIVITY_NAMES: Record<TourActivity, string> = {
   mountaineering: "Alpine tours",
   rock_climbing: "Rock climbs",
   ice_climbing: "Ice climbs",
+  mountain_biking: "Mountain bike tours",
 };
 
 /** The coverage report as Markdown, for the GitHub Actions job summary. */
