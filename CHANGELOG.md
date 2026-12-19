@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/weiligao/gipfelfenster/compare/v1.11.0...v1.12.0) (2026-12-19)
+
+
+### Features
+
+* weather from MeteoSwiss's model files instead of Open-Meteo ([#91](https://github.com/weiligao/gipfelfenster/issues/91)) ([6f6c311](https://github.com/weiligao/gipfelfenster/commit/6f6c31131d3c7b09cb19ffd150e12be3ba487b51))
+
 ## [1.11.0](https://github.com/weiligao/gipfelfenster/compare/v1.10.1...v1.11.0) (2026-12-19)
 
 
