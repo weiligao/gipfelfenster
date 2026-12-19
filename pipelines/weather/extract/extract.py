@@ -75,8 +75,9 @@ def nearest_cells(lon, lat, height, places, neighbors=NEIGHBORS):
 def plan_hours(runs, start, end):
     """
     For each hour from `start` to `end` (UTC, whole hours), the run it comes from: the latest
-    ICON-CH1 run that covers it, else the latest ICON-CH2 run. Stops at the first hour no run
-    covers, so the hours are always consecutive.
+    ICON-CH1 run that covers it, else the latest ICON-CH2 run. Hours before the first one a
+    run covers are left out; after it, stops at the first hour no run covers, so the hours are
+    always consecutive.
     """
     hours = []
     hour = start
@@ -88,9 +89,10 @@ def plan_hours(runs, start, end):
                 run = max(covering, key=lambda r: r.ref)
                 source = Source(run, _step(run, hour))
                 break
-        if source is None:
+        if source is None and hours:
             break
-        hours.append((hour, source))
+        if source is not None:
+            hours.append((hour, source))
         hour += timedelta(hours=1)
     return hours
 
@@ -227,9 +229,12 @@ def main(places_path, out_path, now=None):
     if not any(r.model == "ch2" for r in runs):
         raise SystemExit("No complete ICON-CH2 run is published")
     newest = max(r.ref for r in runs if r.model == "ch2")
+    # A run GitHub starts hours late (it delays scheduled runs) finds midnight only in runs
+    # that are too old; the forecast then starts a few hours later, still before today's window.
     hours = plan_hours(runs, start, newest + timedelta(hours=LAST_STEP["ch2"]))
-    if not hours or hours[0][0] != start:
-        raise SystemExit(f"No run covers {start.isoformat()}")
+    if not hours:
+        raise SystemExit("No run covers any hour from midnight on")
+    print(f"Hours from {hours[0][0].isoformat()} to {hours[-1][0].isoformat()}", file=sys.stderr)
 
     cells = {}
     heights = {}
