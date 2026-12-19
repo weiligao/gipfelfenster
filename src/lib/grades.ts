@@ -144,13 +144,19 @@ export function iceGrade(original: string): Grade | null {
   return { scale: "wi-ice", label: `WI${original}`, original, rank: Number(level) * 2 + (plus ? 1 : 0) };
 }
 
-/** Camptocamp's mountain bike descent grade (V1 … V5), or null if unknown. */
+/**
+ * Camptocamp's mountain bike descent grade (V1 … V5) on the singletrail scale (S0 … S5), or null
+ * if unknown. No official conversion exists; from Camptocamp's descriptions, V1–V4 match S0–S3
+ * one step apart, and V5 ("trials riders only, otherwise carry") spans S4 and S5.
+ */
 export function mtbGrade(original: string): Grade | null {
-  return numbered(original, /^V([1-5])$/, "mtb-descent", "V");
+  const match = /^V([1-5])$/.exec(original);
+  if (!match) {
+    return null;
+  }
+  const rank = Number(match[1]);
+  return { scale: "mtb-descent", label: rank === 5 ? "S4–S5" : `S${rank - 1}`, original, rank };
 }
-
-/** The three mountain bike groups; their labels are URL values, shown through the UI text. */
-const MTB_GROUPS = ["easy", "medium", "difficult"] as const;
 
 /** A main grade with its "-" and "+" steps, for the grade chips, e.g. WS = WS-, WS, WS+. */
 export interface GradeGroup {
@@ -162,7 +168,8 @@ export interface GradeGroup {
 export function gradeGroups(scale: GradeScale): GradeGroup[] {
   switch (scale) {
     case "sac-snowshoe":
-      return [1, 2, 3, 4, 5].map((level) => ({ label: `WT${level}`, ranks: [level] }));
+      // WT6 too, though Camptocamp's grades stop at R5 (WT5).
+      return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `WT${level}`, ranks: [level] }));
     case "sac-hiking":
       return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `T${level}`, ranks: [level] }));
     case "via-ferrata":
@@ -175,10 +182,9 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
       }));
     case "wi-ice":
       return [2, 3, 4, 5, 6, 7].map((level) => ({ label: `WI${level}`, ranks: [level * 2, level * 2 + 1] }));
-    case "mtb-descent": {
-      const ranks = { easy: [1, 2], medium: [3], difficult: [4, 5] };
-      return MTB_GROUPS.map((label) => ({ label, ranks: ranks[label] }));
-    }
+    case "mtb-descent":
+      // S0 … S3 are V1 … V4; V5 counts as S4 and as S5.
+      return [0, 1, 2, 3, 4, 5].map((level) => ({ label: `S${level}`, ranks: [Math.min(level + 1, 5)] }));
     case "sac-ski":
     case "sac-alpine":
       break;

@@ -153,7 +153,7 @@ describe("mapRoute", () => {
   it("maps a mountain bike tour with its downhill grade", () => {
     const [tour] = tours(mapRoute(mountainBike, AS_OF));
     expect(tour?.activity).toBe("mountain_biking");
-    expect(tour?.grade?.value).toEqual({ scale: "mtb-descent", label: "V4", original: "V4", rank: 4 });
+    expect(tour?.grade?.value).toEqual({ scale: "mtb-descent", label: "S3", original: "V4", rank: 4 });
   });
 
   it("lists a tour without a grade when its field is empty or unknown", () => {

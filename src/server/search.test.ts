@@ -304,7 +304,7 @@ describe("searchDay", () => {
 
   it("answers a repeated search from memory, without loading again", async () => {
     await searchDay(parseTourSearch({}), "2026-12-14");
-    const again = await searchDay(parseTourSearch({ ascentMax: "1500" }), "2026-12-14");
+    const again = await searchDay(parseTourSearch({ "ascent-max": "1500" }), "2026-12-14");
     expect(again.results.total).toBe(1);
     expect(loadTours).toHaveBeenCalledTimes(1);
     expect(loadTravelDay).toHaveBeenCalledTimes(1);

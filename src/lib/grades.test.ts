@@ -69,8 +69,10 @@ describe("gradeGroups", () => {
     }
   });
 
-  it("lists WT1 to WT5 for snowshoe tours", () => {
-    expect(gradeGroups("sac-snowshoe")).toEqual(
+  it("lists WT1 to WT6 for snowshoe tours, WT1 to WT5 matching Camptocamp's R1 to R5", () => {
+    const groups = gradeGroups("sac-snowshoe");
+    expect(groups.map((group) => group.label)).toEqual(["WT1", "WT2", "WT3", "WT4", "WT5", "WT6"]);
+    expect(groups.slice(0, 5)).toEqual(
       ["R1", "R2", "R3", "R4", "R5"].map((original) => {
         const grade = snowshoeGrade(original);
         return { label: grade?.label, ranks: [grade?.rank] };
@@ -161,17 +163,26 @@ describe("the summer and climbing scales", () => {
 });
 
 describe("mtbGrade", () => {
-  it("keeps Camptocamp's downhill grade as given", () => {
-    expect(mtbGrade("V3")).toEqual({ scale: "mtb-descent", label: "V3", original: "V3", rank: 3 });
+  it("reads Camptocamp's downhill grade on the singletrail scale, keeping the original", () => {
+    expect(["V1", "V2", "V3", "V4", "V5"].map((original) => mtbGrade(original)?.label)).toEqual([
+      "S0",
+      "S1",
+      "S2",
+      "S3",
+      "S4–S5",
+    ]);
+    expect(mtbGrade("V3")).toEqual({ scale: "mtb-descent", label: "S2", original: "V3", rank: 3 });
   });
 
   it.each(["", "V0", "V6", "M2", "S2"])("returns null for %j", (original) => {
     expect(mtbGrade(original)).toBeNull();
   });
 
-  it("groups V1-V2 as easy, V3 as medium and V4-V5 as difficult", () => {
-    const groupOf = (original: string) =>
-      gradeGroups("mtb-descent").find((group) => group.ranks.includes(mtbGrade(original)?.rank ?? -1))?.label;
-    expect(["V1", "V2", "V3", "V4", "V5"].map(groupOf)).toEqual(["easy", "easy", "medium", "difficult", "difficult"]);
+  it("has a chip for S0 to S5, with V5 in both S4 and S5", () => {
+    const chipsOf = (original: string) =>
+      gradeGroups("mtb-descent")
+        .filter((group) => group.ranks.includes(mtbGrade(original)?.rank ?? -1))
+        .map((group) => group.label);
+    expect(["V1", "V2", "V3", "V4", "V5"].map(chipsOf)).toEqual([["S0"], ["S1"], ["S2"], ["S3"], ["S4", "S5"]]);
   });
 });

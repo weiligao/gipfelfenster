@@ -26,15 +26,14 @@ describe("parseTourSearch", () => {
   it("reads every field", () => {
     expect(
       parseTourSearch({
-        activity: "snowshoeing",
-        skiGrade: "WS",
-        snowshoeGrade: ["WT1", "WT3"],
-        ascentMin: "500",
-        ascentMax: "1200",
+        activity: "snowshoe-tour",
+        grade: ["WS", "WT1", "WT3"],
+        "ascent-min": "500",
+        "ascent-max": "1200",
         type: ["traverse", "round-trip"],
         unknown: "show",
         reports: "recent",
-        travelMax: "4.5",
+        "travel-max": "4.5",
         weather: "any",
         conditions: "fair",
         sort: "ascent",
@@ -72,36 +71,43 @@ describe("parseTourSearch", () => {
   });
 
   it("reads the grades of the activity's scale only", () => {
-    expect(parseTourSearch({ skiGrade: ["ZS", "WT3", "WS"] }).grades.map((grade) => grade.label)).toEqual(["WS", "ZS"]);
+    expect(parseTourSearch({ grade: ["ZS", "WT3", "WS"] }).grades.map((grade) => grade.label)).toEqual(["WS", "ZS"]);
   });
 
-  it("reads the mountain bike groups, which cover several downhill grades", () => {
-    const search = parseTourSearch({ activity: "mountain_biking", mtbGrade: ["difficult", "V3", "easy"] });
+  it("reads the singletrail chips of mountain bike tours, S4 and S5 both meaning V5", () => {
+    const search = parseTourSearch({ activity: "mountain-bike-tour", grade: ["S5", "V3", "S1"] });
     expect(search.grades).toEqual([
-      { label: "easy", ranks: [1, 2] },
-      { label: "difficult", ranks: [4, 5] },
+      { label: "S1", ranks: [2] },
+      { label: "S5", ranks: [5] },
     ]);
   });
 
+  it("carries L … EX between ski and high alpine tours, and ignores other scales' values", () => {
+    expect(parseTourSearch({ activity: "high-alpine-tour", grade: ["ZS", "WT2"] }).grades.map((g) => g.label)).toEqual([
+      "ZS",
+    ]);
+    expect(parseTourSearch({ activity: "hike", grade: ["WT2"] }).grades).toEqual([]);
+  });
+
   it("leaves a range end open at the slider's end", () => {
-    expect(parseTourSearch({ ascentMin: "0", ascentMax: "2500" }).ascentM).toEqual(OPEN);
+    expect(parseTourSearch({ "ascent-min": "0", "ascent-max": "2500" }).ascentM).toEqual(OPEN);
   });
 
   it("accepts the travel limit from its low end", () => {
-    expect(parseTourSearch({ travelMax: "1" }).travelHours).toBe(1);
-    expect(parseTourSearch({ travelMax: "7.5" }).travelHours).toBe(7.5);
+    expect(parseTourSearch({ "travel-max": "1" }).travelHours).toBe(1);
+    expect(parseTourSearch({ "travel-max": "7.5" }).travelHours).toBe(7.5);
   });
 
   it("swaps a range given the wrong way round", () => {
-    expect(parseTourSearch({ ascentMin: "1200", ascentMax: "500" }).ascentM).toEqual({ min: 500, max: 1200 });
+    expect(parseTourSearch({ "ascent-min": "1200", "ascent-max": "500" }).ascentM).toEqual({ min: 500, max: 1200 });
   });
 
   it.each([
     ["activity", "paragliding"],
-    ["ascentMin", "-5"],
-    ["ascentMax", "99999"],
-    ["ascentMax", "1250"],
-    ["ascentMax", "abc"],
+    ["ascent-min", "-5"],
+    ["ascent-max", "99999"],
+    ["ascent-max", "1250"],
+    ["ascent-max", "abc"],
     ["type", "loop"],
     ["unknown", "hide"],
     ["reports", "all"],
@@ -110,15 +116,19 @@ describe("parseTourSearch", () => {
     ["page", "1e300"],
     ["date", "2027-02-30"],
     ["date", "16.01.2027"],
-    ["travelMax", "0.5"],
-    ["travelMax", "8"],
-    ["travelMax", "2.25"],
+    ["travel-max", "0.5"],
+    ["travel-max", "8"],
+    ["travel-max", "2.25"],
     ["sort", "duration"],
     ["order", "up"],
     ["weather", "poor"],
     ["conditions", "great"],
     // Filters the app no longer has: old links and remembered filters still load.
     ["hoursMax", "6"],
+    ["snowshoeing-scale", "WT1"],
+    ["activity", "rock_climbing"],
+    ["skiGrade", "WS"],
+    ["travelMax", "4"],
     ["buffer", "0"],
     ["leave", "07:30"],
     ["home", "21:00"],
@@ -134,22 +144,22 @@ describe("parseTourSearch", () => {
 describe("tourSearchQuery", () => {
   it("round-trips a search", () => {
     const search = parseTourSearch({
-      activity: "skitouring",
-      skiGrade: ["WS", "ZS"],
+      activity: "ski-tour",
+      grade: ["WS", "ZS"],
       type: "traverse",
-      ascentMin: "800",
+      "ascent-min": "800",
       unknown: "show",
       reports: "recent",
       date: "2027-01-16",
       from: "8509000",
-      travelMax: "5",
+      "travel-max": "5",
       sort: "name",
       order: "desc",
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&from=8509000&activity=skitouring&skiGrade=WS&skiGrade=ZS&type=traverse&ascentMin=800&unknown=show" +
-        "&reports=recent&travelMax=5&sort=name&order=desc&page=2",
+      "?date=2027-01-16&from=8509000&activity=ski-tour&grade=WS&grade=ZS&type=traverse&ascent-min=800&unknown=show" +
+        "&reports=recent&travel-max=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));
@@ -157,7 +167,7 @@ describe("tourSearchQuery", () => {
   });
 
   it("leaves out defaults", () => {
-    expect(tourSearchQuery(parseTourSearch({}))).toBe("?activity=skitouring");
+    expect(tourSearchQuery(parseTourSearch({}))).toBe("?activity=ski-tour");
   });
 });
 

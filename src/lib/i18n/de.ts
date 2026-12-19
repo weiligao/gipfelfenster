@@ -61,7 +61,7 @@ export const de = {
     activities: {
       skitouring: "Skitour",
       snowshoeing: "Schneeschuhtour",
-      hiking: "Wanderung",
+      hiking: "Wandern",
       via_ferrata: "Klettersteigtour",
       mountaineering: "Hochtour",
       rock_climbing: "Klettern",
@@ -69,8 +69,6 @@ export const de = {
       mountain_biking: "Mountainbiketour",
     },
     grade: "Schwierigkeit",
-    // Mountain bike tours: the three groups of the grade filter (src/lib/grades.ts).
-    gradeGroups: { easy: "Leicht", medium: "Mittel", difficult: "Schwer" },
     routeType: "Art",
     ascent: "Aufstieg",
     rangeFrom: "{label} von",

@@ -119,7 +119,7 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
 test("limits the travel time there and back", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
-  await expect(page).toHaveURL(/travelMax=6/);
+  await expect(page).toHaveURL(/travel-max=6/);
   await count(page, 3);
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Uf der Flue"));
 });
@@ -262,7 +262,7 @@ test("says when a tour has no recent report", async ({ page }) => {
 
 test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {
   // Tomorrow is the default date and 8 h the default travel limit: the same search as "/".
-  const url = `/?date=${inDays(1)}&activity=skitouring&travelMax=8`;
+  const url = `/?date=${inDays(1)}&activity=ski-tour&travel-max=8`;
   await page.goto(url);
   const open = page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ });
   await open.click();
@@ -334,7 +334,7 @@ test("explains a filter on click, with a link to the calculations", async ({ pag
 });
 
 test("collapses the filters with the Filter button", async ({ page }) => {
-  await page.goto("/?travelMax=6");
+  await page.goto("/?travel-max=6");
   const toggle = page.getByRole("button", { name: /^Filter/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await toggle.click();
@@ -348,27 +348,27 @@ test("collapses the filters with the Filter button", async ({ page }) => {
 test("remembers the filters but not the date", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
-  await expect(page).toHaveURL(/travelMax=6/);
+  await expect(page).toHaveURL(/travel-max=6/);
   await page.getByRole("combobox", { name: "Datum" }).selectOption({ index: 3 });
   await expect(page).toHaveURL(/date=/);
   await page.goto("/");
-  await expect(page).toHaveURL(/travelMax=6/);
+  await expect(page).toHaveURL(/travel-max=6/);
   await expect(page).not.toHaveURL(/date=/);
 });
 
 test("ignores filters the app no longer has", async ({ page }) => {
-  await page.goto("/?activity=skitouring&hoursMax=6&buffer=0&leave=07%3A00&home=21%3A00");
+  await page.goto("/?activity=ski-tour&hoursMax=6&buffer=0&leave=07%3A00&home=21%3A00");
   await count(page, 4);
 });
 
 test("shows what is set in Erweiterte Filter as removable chips", async ({ page }) => {
-  await page.goto("/?activity=skitouring&ascentMax=1100&type=traverse");
+  await page.goto("/?activity=ski-tour&ascent-max=1100&type=traverse");
   // Open because something is set; screen readers hear the count.
   await expect(page.getByText(/Erweiterte Filter.*2 gesetzt/)).toBeVisible();
   await count(page, 1);
   await page.getByRole("button", { name: "Überschreitung entfernen" }).click();
   await expect(page).not.toHaveURL(/type=/);
-  await expect(page).toHaveURL(/ascentMax=1100/);
+  await expect(page).toHaveURL(/ascent-max=1100/);
 });
 
 test("filters by route type", async ({ page }) => {
@@ -383,7 +383,7 @@ test("filters by ascent with the slider", async ({ page }) => {
   await page.goto("/");
   await advanced(page);
   await page.getByRole("slider", { name: "Aufstieg bis" }).fill("1100");
-  await expect(page).toHaveURL(/ascentMax=1100/);
+  await expect(page).toHaveURL(/ascent-max=1100/);
   await count(page, 3);
   await expect(page.getByRole("button", { name: /Aufstieg bis 1.100 m entfernen/ })).toBeVisible();
 });
@@ -406,7 +406,7 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
 });
 
 test("hides tours with missing values unless asked", async ({ page }) => {
-  await page.goto("/?skiGrade=L&skiGrade=WS&skiGrade=ZS&skiGrade=S&skiGrade=SS&skiGrade=AS&skiGrade=EX");
+  await page.goto("/?grade=L&grade=WS&grade=ZS&grade=S&grade=SS&grade=AS&grade=EX");
   await count(page, 3);
   await advanced(page);
   const unknown = page.getByRole("switch", { name: "Touren ohne Angabe anzeigen" });
@@ -422,7 +422,7 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await page.getByText("Schneeschuhtour", { exact: true }).click();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
-  await expect(page).toHaveURL(/activity=snowshoeing&snowshoeGrade=WT1/);
+  await expect(page).toHaveURL(/activity=snowshoe-tour&grade=WT1/);
   await count(page, 1, 2);
 });
 
@@ -430,20 +430,20 @@ test("shows the grade chips of each tour type, with and without JavaScript", asy
   await page.goto("/");
   // An activity with an underscore: Tailwind would read it as a space in the selector.
   await page.getByText("Klettern", { exact: true }).click();
-  await expect(page).toHaveURL(/activity=rock_climbing/);
+  await expect(page).toHaveURL(/activity=climbing/);
   await expect(page.locator("#filter-grade-rock_climbing")).toBeVisible();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
 
   const noScript = await browser.newContext({ javaScriptEnabled: false });
   const plain = await noScript.newPage();
-  await plain.goto("/?activity=ice_climbing");
+  await plain.goto("/?activity=ice-climbing");
   await expect(plain.locator("#filter-grade-ice_climbing")).toBeVisible();
   await expect(plain.locator("#filter-grade-skitouring")).toBeHidden();
   await noScript.close();
 });
 
 test("says when no tour fits", async ({ page }) => {
-  await page.goto("/?activity=skitouring&ascentMax=100");
+  await page.goto("/?activity=ski-tour&ascent-max=100");
   await expect(page.getByText("Keine Tour passt zu diesen Filtern.")).toBeVisible();
 });
 
@@ -473,7 +473,7 @@ test.describe("without JavaScript", () => {
     await page.getByText("Schneeschuhtour", { exact: true }).click();
     await page.getByText("WT2", { exact: true }).click();
     await page.getByRole("button", { name: "Anwenden" }).click();
-    await expect(page).toHaveURL(/snowshoeGrade=WT2/);
+    await expect(page).toHaveURL(/grade=WT2/);
     await count(page, 1, 2);
   });
 });
@@ -495,7 +495,7 @@ test("scrolls back to the top with the button in the corner", async ({ page }) =
 test("keeps the station travel starts from when a filter changes, and remembers it", async ({ page }) => {
   await page.goto("/?from=8509000");
   await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
-  await expect(page).toHaveURL(/from=8509000.*travelMax=6/);
+  await expect(page).toHaveURL(/from=8509000.*travel-max=6/);
   await page.goto("/");
   await expect(page).toHaveURL(/from=8509000/);
 });
