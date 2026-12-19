@@ -176,7 +176,7 @@ export const de = {
       chill: "Windchill in °C",
       snowDepth: "Schneehöhe laut Prognose in cm",
       measuredSnow: "Gemessene Schneehöhe in cm",
-      freshSnow: "Neuschnee der letzten 48 Stunden in cm",
+      freshSnow: "Neuschnee der letzten 24 Stunden in cm",
       avalanche: "Lawinengefahr (Stufe)",
     },
     at: "{what} ({point})",

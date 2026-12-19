@@ -8,14 +8,13 @@ import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import hike from "@/lib/sources/camptocamp/fixtures/route-1944951.json";
-import fixture from "@/lib/sources/open-meteo/fixtures/forecast-2-points.json";
-import { parseForecast, type ForecastPoint, type PointHours } from "@/lib/sources/open-meteo/forecast";
-import { unpackPointDay } from "@/lib/weather/day";
+import { unpackPointDay, type PointHours } from "@/lib/weather/day";
+import fixture from "@/lib/weather/fixtures/forecast-2-points.json";
+import type { ForecastPoint } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
-import type { OpenMeteoClient } from "@/server/sources/open-meteo/client";
 import { runWeather } from "./run";
 import { loadWeatherDay, weatherMeta } from "./store";
 
@@ -25,17 +24,15 @@ const withDb: WithDb = (step) => step(db);
 
 const T1 = new Date("2026-12-14T05:00:00Z");
 // Saved on 14 December 2026; every place gets the summit's forecast.
-const [hours] = parseForecast(fixture, 2) as [PointHours, PointHours];
+const hours = (fixture[0] as unknown as { hourly: PointHours }).hourly;
 
-function fakeOpenMeteo() {
+function fakeForecast() {
   const asked: ForecastPoint[][] = [];
-  const openMeteo: OpenMeteoClient = {
-    forecast: vi.fn((points: readonly ForecastPoint[]) => {
-      asked.push([...points]);
-      return Promise.resolve(points.map(() => hours));
-    }),
-  };
-  return { openMeteo, asked };
+  const forecast = vi.fn((points: readonly ForecastPoint[]) => {
+    asked.push([...points]);
+    return Promise.resolve(points.map(() => hours));
+  });
+  return { forecast, asked };
 }
 
 beforeAll(async () => {
@@ -67,15 +64,14 @@ afterAll(async () => {
 
 describe("runWeather", () => {
   it("asks once per place and stores each day from today on per node and window", async () => {
-    const { openMeteo, asked } = fakeOpenMeteo();
-    const result = await runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 100, now: () => T1 });
+    const { forecast, asked } = fakeForecast();
+    const result = await runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 });
     // 48889: Gruebe and its summit. 157754: two access points and two summits. The hike's
     // access point and summit too: every tour type gets weather.
     expect(result).toEqual({
       version: 1,
       nodes: 9,
       places: 9,
-      requests: 1,
       firstDate: "2026-12-14",
       // The saved forecast ends at 13:00 on the 19th.
       lastDate: "2026-12-18",
@@ -91,19 +87,19 @@ describe("runWeather", () => {
   });
 
   it("keeps the previous version for pages still reading it and removes older ones", async () => {
-    const { openMeteo } = fakeOpenMeteo();
-    await runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 100, now: () => T1 });
-    await runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 100, now: () => T1 });
+    const { forecast } = fakeForecast();
+    await runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 });
+    await runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 });
     expect((await weatherMeta(db))?.version).toBe(3);
     expect(await loadWeatherDay(db, 2, "2026-12-15", "8-12-16")).not.toBeNull();
     expect(await loadWeatherDay(db, 1, "2026-12-15", "8-12-16")).toBeNull();
   });
 
-  it("asks for nothing when a run would go over its budget", async () => {
-    const { openMeteo } = fakeOpenMeteo();
-    await expect(
-      runWeather({ withDb, client: openMeteo, today: "2026-12-14", maxPlaces: 5, now: () => T1 }),
-    ).rejects.toThrow("9 places is more than the 5");
-    expect(openMeteo.forecast).not.toHaveBeenCalled();
+  it("stores nothing when the forecast doesn't answer every place", async () => {
+    const forecast = vi.fn(() => Promise.resolve([hours]));
+    await expect(runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 })).rejects.toThrow(
+      "The forecast has 1 places for 9",
+    );
+    expect((await weatherMeta(db))?.version).toBe(3);
   });
 });

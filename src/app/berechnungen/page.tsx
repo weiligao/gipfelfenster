@@ -81,6 +81,11 @@ export default function CalculationsPage() {
             <strong>Gut:</strong> sonst.
           </li>
         </ul>
+        <p>
+          Die Prognose stammt aus den Wettermodellen ICON-CH1 und ICON-CH2 von MeteoSchweiz, für jeden Punkt aus dem
+          nächstgelegenen Modellfeld ähnlicher Höhe, die Temperatur auf seine Höhe umgerechnet. Gewitter erkennt
+          Gipfelfenster am Blitzpotenzial des Modells, Nebel an einer Sichtweite unter 1 km ohne Niederschlag.
+        </p>
       </section>
 
       <section>
@@ -106,7 +111,7 @@ export default function CalculationsPage() {
           </li>
         </ul>
         <p>
-          Der Neuschnee der letzten 48 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
+          Der Neuschnee der letzten 24 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
           Lawinengefahr grösser.
         </p>
 

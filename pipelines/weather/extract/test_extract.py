@@ -1,0 +1,69 @@
+"""Tests of the extractor's choices, without network: python -m unittest discover pipelines/weather/extract"""
+
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from extract import Run, hourly_amount, nearest_cells, plan_hours
+
+UTC = timezone.utc
+
+
+class NearestCellsTest(unittest.TestCase):
+    # Four cells around (8.0, 46.0); the one at the place itself lies lowest.
+    lon = [8.0, 8.001, 7.999, 8.0, 9.0]
+    lat = [46.0, 46.0, 46.0, 46.001, 47.0]
+    height = [1200, 2100, 1500, 1900, 2000]
+
+    def test_takes_the_nearest_cell_closest_to_the_elevation(self):
+        places = [{"lon": 8.0, "lat": 46.0, "elevationM": 2000}]
+        self.assertEqual(nearest_cells(self.lon, self.lat, self.height, places), [1])
+
+    def test_takes_the_nearest_cell_without_an_elevation(self):
+        places = [{"lon": 8.0, "lat": 46.0, "elevationM": None}]
+        self.assertEqual(nearest_cells(self.lon, self.lat, self.height, places), [0])
+
+    def test_never_takes_a_cell_beyond_the_nearest_few(self):
+        # The far cell has the right elevation but isn't among the 4 nearest.
+        places = [{"lon": 8.0, "lat": 46.0, "elevationM": 2000}]
+        self.assertNotEqual(nearest_cells(self.lon, self.lat, self.height, places, neighbors=4), [4])
+
+
+class PlanHoursTest(unittest.TestCase):
+    t0 = datetime(2026, 12, 19, 0, tzinfo=UTC)
+
+    def test_takes_the_latest_ch1_run_then_ch2(self):
+        runs = [Run("ch1", self.t0), Run("ch1", self.t0 + timedelta(hours=3)), Run("ch2", self.t0)]
+        hours = plan_hours(runs, self.t0 + timedelta(hours=1), self.t0 + timedelta(hours=120))
+        self.assertEqual(len(hours), 120)
+        first, fourth, last_ch1, after = hours[0][1], hours[3][1], hours[35][1], hours[36][1]
+        self.assertEqual((first.run.model, first.run.ref.hour, first.step), ("ch1", 0, 1))
+        # From the fourth hour on, the newer run covers it.
+        self.assertEqual((fourth.run.ref.hour, fourth.step), (3, 1))
+        self.assertEqual((last_ch1.run.model, last_ch1.step), ("ch1", 33))
+        self.assertEqual((after.run.model, after.step), ("ch2", 37))
+
+    def test_stops_at_the_first_hour_no_run_covers(self):
+        runs = [Run("ch1", self.t0)]
+        hours = plan_hours(runs, self.t0 + timedelta(hours=1), self.t0 + timedelta(hours=50))
+        self.assertEqual(len(hours), 33)
+
+    def test_never_uses_a_runs_first_step_or_an_hour_before_it(self):
+        runs = [Run("ch2", self.t0)]
+        self.assertEqual(plan_hours(runs, self.t0, self.t0 + timedelta(hours=5)), [])
+
+
+class HourlyAmountTest(unittest.TestCase):
+    def test_is_the_difference_to_the_hour_before(self):
+        self.assertAlmostEqual(hourly_amount(3.5, 1.25), 2.25)
+
+    def test_never_goes_below_zero(self):
+        # GRIB packing can make a total a hair smaller than the one before.
+        self.assertEqual(hourly_amount(1.0, 1.0001), 0.0)
+
+    def test_stays_missing_when_a_value_is_missing(self):
+        self.assertIsNone(hourly_amount(None, 1.0))
+        self.assertIsNone(hourly_amount(1.0, None))
+
+
+if __name__ == "__main__":
+    unittest.main()

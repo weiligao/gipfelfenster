@@ -54,6 +54,19 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Setup Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: pipelines/weather/extract/.python-version
+          cache: pip
+          cache-dependency-path: pipelines/weather/extract/requirements.txt
+
+      - name: Weather extractor tests
+        # The Python step of the weather run (pipelines/weather/extract); no network.
+        run: |
+          pip install --require-hashes -r pipelines/weather/extract/requirements.txt
+          python -m unittest discover -s pipelines/weather/extract
+
       - name: Camptocamp import starts
         # Loads the import's entry point the way the weekly job does and stops at its usage
         # message, before any request: catches module-format errors that type checks miss.

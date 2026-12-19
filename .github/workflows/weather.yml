@@ -1,12 +1,12 @@
 name: Weather
 
-# Fetches MeteoSwiss's forecast (ICON-CH1/CH2 via Open-Meteo) for every access point, summit,
-# pass, hut, crag and waterfall of every tour, and stores it per day in the production database under a new
-# version (see docs/ARCHITECTURE.md, "Weather"). Once a day, in time for planning the next day's
-# tour, so the scheduled run and one by hand stay within Open-Meteo's free tier.
+# Reads MeteoSwiss's forecast (ICON-CH1/CH2, open data) at every access point, summit, pass,
+# hut, crag and waterfall of every tour, and stores it per day in the production database under
+# a new version (see docs/ARCHITECTURE.md, "Weather"). Twice a day, after new model runs: the
+# ICON-CH2 runs of 00 and 12 UTC are published about two hours later.
 on:
   schedule:
-    - cron: "30 16 * * *" # 17:30 in Swiss winter time, an hour later in summer
+    - cron: "30 4,16 * * *" # 05:30 and 17:30 in Swiss winter time, an hour later in summer
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,8 @@ jobs:
   weather:
     name: Fetch the weather (Production)
     runs-on: ubuntu-latest
-    # About 4,800 places in batches of 50, one batch every 6 seconds: about 10 minutes.
+    # About 2 GB of model files, read in about 5 minutes on a laptop; the job's time limit
+    # leaves room for a slow day at MeteoSwiss.
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -35,7 +36,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Fetch and store
+      - name: Setup Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: pipelines/weather/extract/.python-version
+          cache: pip
+          cache-dependency-path: pipelines/weather/extract/requirements.txt
+
+      - name: Install the extractor's packages
+        run: pip install --require-hashes -r pipelines/weather/extract/requirements.txt
+
+      - name: Read and store
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHON: python
         run: npm run weather

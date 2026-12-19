@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
-import fixture from "../sources/open-meteo/fixtures/forecast-2-points.json";
-import { parseForecast, type PointHours } from "../sources/open-meteo/forecast";
-import { packPointDay, pointDays, severity, unpackPointDay } from "./day";
+import { packPointDay, pointDays, severity, unpackPointDay, type PointHours } from "./day";
+import fixture from "./fixtures/forecast-2-points.json";
 
 const WINDOW = ACTIVITY_PROFILES.skitouring.weather;
-// Saved on 14 December 2026: Six Madun (2,928 m) and Gruebe (1,650 m), 12 to 19 December.
-const [summit] = parseForecast(fixture, 2) as [PointHours, PointHours];
+// Saved from Open-Meteo on 14 December 2026: Six Madun (2,928 m) and Gruebe (1,650 m), 12 to
+// 19 December, hourly values of MeteoSwiss's models in the shape the weather run aggregates.
+const summit = (fixture[0] as unknown as { hourly: PointHours }).hourly;
 
 /** A day of constant hourly values, starting at midnight. */
 function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, number | null>>): PointHours {
@@ -41,7 +41,7 @@ describe("pointDays", () => {
     // The forecast ends at 13:00 on the 19th: no afternoon, so no day.
     expect(days.get("2026-12-19")).toBeNull();
     expect(days.get("2026-12-18")).not.toBeNull();
-    // Fresh snow needs the 48 hours before 08:00: not there for the first day.
+    // Fresh snow needs the 24 hours before 08:00: not there for the first day.
     expect(days.get("2026-12-12")?.freshSnowCm).toBeNull();
     expect(days.get("2026-12-14")?.freshSnowCm).toEqual(expect.any(Number));
   });
@@ -80,10 +80,14 @@ describe("pointDays", () => {
     expect(day?.halves.map((half) => half.code)).toEqual([71, 95]);
   });
 
-  it("adds the snowfall of the 48 hours before the window", () => {
+  it("adds the snowfall of the 24 hours before the window", () => {
     const hours = hoursOf(["2027-01-08", "2027-01-09", "2027-01-10"], { snowfall: 0.5 });
-    // 2027-01-10 08:00 is hour 56; the 48 hours before are hours 8 to 55.
-    expect(pointDays(hours, WINDOW).get("2027-01-10")?.freshSnowCm).toBe(24);
+    // 2027-01-10 08:00 is hour 56; the 24 hours before are hours 32 to 55.
+    const days = pointDays(hours, WINDOW);
+    expect(days.get("2027-01-10")?.freshSnowCm).toBe(12);
+    expect(days.get("2027-01-09")?.freshSnowCm).toBe(12);
+    // 08:00 on the first day has only 8 hours before it.
+    expect(days.get("2027-01-08")?.freshSnowCm).toBeNull();
   });
 
   it("has no day with a missing hour in the window", () => {

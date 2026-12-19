@@ -1,11 +1,27 @@
 /**
  * One point's weather on one day, from its hourly forecast: per half of the activity's
  * window (morning, afternoon) the most severe weather, the wettest hour's precipitation, the
- * strongest gust and the lowest wind chill; and the snow depth and the fresh snow of the 48 hours before
+ * strongest gust and the lowest wind chill; and the snow depth and the fresh snow of the 24 hours before
  * the window starts. A day the forecast doesn't cover fully has no values.
  */
 import type { ActivityProfile } from "../activities";
-import type { PointHours } from "../sources/open-meteo/forecast";
+
+/** One place's hourly forecast, consecutive hours; `time` is "YYYY-MM-DDTHH:00" Swiss time. */
+export interface PointHours {
+  time: string[];
+  /** Wind chill, °C. */
+  apparent_temperature: (number | null)[];
+  /** In the hour before, mm. */
+  precipitation: (number | null)[];
+  /** In the hour before, cm. */
+  snowfall: (number | null)[];
+  /** The strongest gust of the hour before, km/h. */
+  wind_gusts_10m: (number | null)[];
+  /** Meters. */
+  snow_depth: (number | null)[];
+  /** WMO weather code (see `severity`). */
+  weather_code: (number | null)[];
+}
 
 export type WeatherWindow = ActivityProfile["weather"];
 
@@ -27,7 +43,7 @@ export interface PointDay {
   halves: [Half, Half];
   /** At the start of the window; null where the model has none. */
   snowDepthCm: number | null;
-  /** Snowfall in the 48 hours before the window starts. */
+  /** Snowfall in the 24 hours before the window starts. */
   freshSnowCm: number | null;
 }
 
@@ -71,6 +87,13 @@ export function severity(code: number): number {
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * The fresh snow is the snowfall of this many hours. MeteoSwiss keeps its forecast files for
+ * 24 hours, so a run in the evening still reaches back from midnight on, and with it the 24
+ * hours before tomorrow's earliest window (04:00); 48 hours would need a history of our own.
+ */
+const FRESH_SNOW_HOURS = 24;
 
 /** The point's days, by date (YYYY-MM-DD), each with the window's values or null. */
 export function pointDays(hours: PointHours, window: WeatherWindow): Map<string, PointDay | null> {
@@ -116,9 +139,9 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
     }
     const start = at(date, window.from);
     const depth = start === undefined ? null : (hours.snow_depth[start] ?? null);
-    // The 48 hours before the window starts, if the forecast reaches back that far.
-    let fresh: number | null = start !== undefined && start >= 48 ? 0 : null;
-    for (let i = (start ?? 0) - 48; fresh !== null && i < (start ?? 0); i++) {
+    // The 24 hours before the window starts, if the forecast reaches back that far.
+    let fresh: number | null = start !== undefined && start >= FRESH_SNOW_HOURS ? 0 : null;
+    for (let i = (start ?? 0) - FRESH_SNOW_HOURS; fresh !== null && i < (start ?? 0); i++) {
       const snowfall = hours.snowfall[i] ?? null;
       fresh = snowfall === null ? null : fresh + snowfall;
     }

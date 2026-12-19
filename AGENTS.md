@@ -46,7 +46,7 @@ Keep code simple: handle what can happen in production, and write code and tests
 
 ## Rules
 
-- **No requests to third-party APIs from tests or builds** (Camptocamp, opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo). Mock `fetch` in tests and use saved, anonymized fixtures.
+- **No requests to third-party APIs from tests or builds** (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo). Mock `fetch` in tests and use saved, anonymized fixtures.
 - **Public routes that call third-party APIs** are cache-first and rate-limited.
 - **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, license, method stated/parsed/calculated). Calculated values are labeled as such. On the page, a source that the Impressum credits needn't be named next to each value; where a table mixes sources (MeteoSwiss forecast, SLF bulletin), one as-of line per source names it.
 - **The app never says a tour is safe.** It measures, the user sets the limits (avalanche danger, weather, snow), and the page shows a disclaimer.
