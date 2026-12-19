@@ -87,7 +87,7 @@ function report(id: string, avalanche: AvalancheDay): RegionReport | null {
 export function tourWeather(
   tour: WeatherPlaces,
   weather: WeatherDay,
-  profile: Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche">,
+  profile: Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche" | "wetRock">,
   avalanche: AvalancheDay | null,
   snow: MeasuredSnow | null = null,
 ): TourWeather | null {

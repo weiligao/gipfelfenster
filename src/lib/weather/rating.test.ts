@@ -15,6 +15,7 @@ function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<t
     ],
     snowDepthCm: 50,
     freshSnowCm: 0,
+    rainBeforeMm: 0,
   };
   return { kind: "summit", name, elevationM: 2900, forecastPage: null, day };
 }

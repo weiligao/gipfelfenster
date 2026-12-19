@@ -3,7 +3,12 @@ import { ACTIVITY_PROFILES } from "../activities";
 import type { PointDanger } from "../avalanche/danger";
 import { rateConditions, type ConditionsPoint } from "./rating";
 
-const point = (name: string, snowDepthCm: number | null, danger: PointDanger | null = null): ConditionsPoint => ({
+const point = (
+  name: string,
+  snowDepthCm: number | null,
+  danger: PointDanger | null = null,
+  rainBeforeMm: number | null = 0,
+): ConditionsPoint => ({
   kind: "access-point",
   name,
   elevationM: 1500,
@@ -15,6 +20,7 @@ const point = (name: string, snowDepthCm: number | null, danger: PointDanger | n
     ],
     snowDepthCm,
     freshSnowCm: 0,
+    rainBeforeMm,
   },
   danger,
 });
@@ -141,6 +147,31 @@ describe("rateConditions where snow is a hazard or not rated", () => {
       expect(result?.rating).toBe("poor");
       expect(result?.reasons.map((reason) => reason.cause)).toEqual(["avalanche"]);
     }
+  });
+
+  it.each([
+    ["via_ferrata", 1.9, "good"],
+    ["via_ferrata", 2, "fair"],
+    ["via_ferrata", 10, "poor"],
+    ["rock_climbing", 0.9, "good"],
+    ["rock_climbing", 1, "fair"],
+    ["rock_climbing", 5, "poor"],
+  ] as const)("rates %s with %s mm of rain the day before as %s", (activity, rain, rating) => {
+    expect(rateConditions([point("Start", 0, null, rain)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
+  });
+
+  it("names the wettest point for wet rock, after the avalanche danger", () => {
+    const result = rateConditions(
+      [point("Start", 0, null, 3), point("Klettergebiet", 0, null, 6), point("Gipfel", 30, null, null)],
+      ACTIVITY_PROFILES.rock_climbing,
+    );
+    expect(result?.rating).toBe("poor");
+    expect(result?.reasons[0]).toMatchObject({ cause: "wetRock", value: 6, point: { name: "Klettergebiet" } });
+  });
+
+  it("ignores the rain before where the activity has no wet-rock limits", () => {
+    expect(rateConditions([point("Start", 0, null, 30)], ACTIVITY_PROFILES.hiking)?.rating).toBe("good");
+    expect(rateConditions([point("Start", 80, null, 30)], ACTIVITY_PROFILES.skitouring)?.rating).toBe("good");
   });
 
   it("ignores the avalanche danger where the activity has no avalanche limits", () => {
