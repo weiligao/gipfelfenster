@@ -57,7 +57,7 @@ jobs:
 
             Check these project rules in particular:
             - Nothing may send requests to third-party APIs (Camptocamp,
-              opentransportdata.swiss, Open-Meteo, MeteoSwiss, SLF, swisstopo) from
+              opentransportdata.swiss, MeteoSwiss, SLF, swisstopo) from
               tests or builds. Public routes that call them are cache-first and rate
               limited.
             - Every displayed value is a `Sourced<T>` with a source link; calculated
