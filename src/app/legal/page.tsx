@@ -115,9 +115,9 @@ export default function LegalPage() {
       <section>
         <h2>Haftungsausschluss</h2>
         <p>
-          Gipfelfenster wird &quot;wie besehen&quot; ohne jegliche Gewährleistung bereitgestellt. Der Autor übernimmt
-          keine Haftung für Verluste, Schäden oder Unannehmlichkeiten, die aus der Nutzung dieser Anwendung oder dem
-          Vertrauen auf die darin angezeigten Informationen entstehen. Bergtouren sind mit Risiken verbunden.
+          Gipfelfenster wird «wie besehen» ohne jegliche Gewährleistung bereitgestellt. Der Autor übernimmt keine
+          Haftung für Verluste, Schäden oder Unannehmlichkeiten, die aus der Nutzung dieser Anwendung oder dem Vertrauen
+          auf die darin angezeigten Informationen entstehen. Bergtouren sind mit Risiken verbunden.
         </p>
       </section>
 

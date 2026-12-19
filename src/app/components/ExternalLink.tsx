@@ -58,7 +58,14 @@ export function ExternalLink({
     >
       {children}
       {label === undefined && <span className="sr-only"> {hint === undefined ? newTab : `${hint} ${newTab}`}</span>}
-      <ExternalIcon />
+      {/* Word joiners on both sides, in a span that doesn't wrap: browsers may break a
+          line after an inline SVG, which left the icon or the punctuation after the link
+          (a period after the link) on a line of its own. */}
+      <span className="leading-none whitespace-nowrap">
+        {"\u2060"}
+        <ExternalIcon />
+        {"\u2060"}
+      </span>
     </a>
   );
 }
