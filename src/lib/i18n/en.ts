@@ -175,7 +175,6 @@ export const en: Messages = {
       fog: "Fog",
       snow: "Snow {value} cm",
       avalanche: "Avalanche danger {value}",
-      avalancheOutside: "Avalanche danger below {value}, outside the core zone",
       wetGround: "Rain in the last 48 hours {value} mm (the day before counts half)",
       wetGroundDay: "Rain in the last 24 hours {value} mm",
     },
@@ -207,8 +206,7 @@ export const en: Messages = {
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */
       subdivisions: { minus: "−", neutral: "=", plus: "+" },
       /** The level in a table cell, read out. */
-      inZone: "{word} ({level})",
-      outside: "Below {word} ({level}), outside the core zone",
+      level: "{word} ({level})",
       link: "Avalanche bulletin {region} (PDF)",
       source: "SLF avalanche bulletin of {time}",
       noBulletin:

@@ -4,8 +4,8 @@ import type { WeatherPointDay } from "./day";
 
 export type WeatherCause = "thunderstorm" | "precipitation" | "steadyPrecipitation" | "gust" | "cold" | "fog";
 
-const above = (value: number | null, limit: Limit | null): Rating | null => {
-  if (!limit || value === null) {
+const above = (value: number, limit: Limit | null): Rating | null => {
+  if (!limit) {
     return null;
   }
   if (value > limit.poor) {
@@ -25,8 +25,9 @@ const below = (value: number, limit: Limit | null): Rating | null => {
 
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
- * Thunderstorm is poor, fog fair where it counts; precipitation (in the wettest hour and on
- * average), gusts and wind chill by the limits, where the activity has them.
+ * Thunderstorm is poor, fog fair where it counts; any precipitation is fair, the wettest hour
+ * and the average per hour decide when it is poor; gusts and wind chill by the limits, where
+ * the activity has them.
  * Cloud alone doesn't count: a gray but dry day is fine.
  */
 export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherLimits): Rated<WeatherCause> {
@@ -42,7 +43,9 @@ export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherL
       };
       add("thunderstorm", values.code >= 95 ? "poor" : null, null);
       add("precipitation", above(values.rainMmH, limits.rainMmH), values.rainMmH);
-      add("steadyPrecipitation", above(values.rainMeanMmH, limits.rainMeanMmH), values.rainMeanMmH);
+      const steady =
+        limits.rainMeanPoorMmH !== null && values.rainMeanMmH !== null && values.rainMeanMmH > limits.rainMeanPoorMmH;
+      add("steadyPrecipitation", steady ? "poor" : null, values.rainMeanMmH);
       add("gust", above(values.gustKmh, limits.gustKmh), values.gustKmh);
       add("cold", below(values.windChillC, limits.windChillC), values.windChillC);
       add("fog", limits.fog && (values.code === 45 || values.code === 48) ? "fair" : null, null);

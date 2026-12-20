@@ -175,7 +175,6 @@ export const de = {
       fog: "Nebel",
       snow: "Schnee {value} cm",
       avalanche: "Lawinengefahr {value}",
-      avalancheOutside: "Lawinengefahr unter {value}, ausserhalb der Kernzone",
       wetGround: "Regen der letzten 48 Stunden {value} mm (der Tag davor zählt halb)",
       wetGroundDay: "Regen der letzten 24 Stunden {value} mm",
     },
@@ -209,8 +208,7 @@ export const de = {
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */
       subdivisions: { minus: "−", neutral: "=", plus: "+" },
       /** The level in a table cell, read out. */
-      inZone: "{word} ({level})",
-      outside: "Unter {word} ({level}), ausserhalb der Kernzone",
+      level: "{word} ({level})",
       link: "Lawinenbulletin {region} (PDF)",
       source: "Lawinenbulletin SLF vom {time}",
       noBulletin:

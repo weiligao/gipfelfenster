@@ -30,8 +30,8 @@ describe("rateWeather", () => {
     ["thunderstorm", { code: 95 }, "poor"],
     ["precipitation", { rainMmH: 2.1 }, "poor"],
     ["precipitation", { rainMmH: 0.5 }, "fair"],
+    ["precipitation", { rainMmH: 0.1 }, "fair"],
     ["steadyPrecipitation", { rainMeanMmH: 0.6 }, "poor"],
-    ["steadyPrecipitation", { rainMeanMmH: 0.2 }, "fair"],
     ["gust", { gustKmh: 71 }, "poor"],
     ["gust", { gustKmh: 55 }, "fair"],
     ["cold", { windChillC: -25 }, "poor"],
@@ -43,9 +43,9 @@ describe("rateWeather", () => {
     expect(result.reasons.map((reason) => reason.cause)).toEqual([cause]);
   });
 
-  it("stays good at the limits themselves", () => {
+  it("stays good at the limits themselves, and without any precipitation", () => {
     expect(
-      rateWeather([point("Gipfel", { rainMmH: 0.2, rainMeanMmH: 0, gustKmh: 50, windChillC: -14 })], LIMITS).rating,
+      rateWeather([point("Gipfel", { rainMmH: 0, rainMeanMmH: 0, gustKmh: 50, windChillC: -14 })], LIMITS).rating,
     ).toBe("good");
   });
 
@@ -66,9 +66,12 @@ describe("rateWeather with an activity's limits", () => {
   it("leaves out a cause whose limit is null, and fog where it doesn't count", () => {
     const rock = ACTIVITY_PROFILES.rock_climbing.weatherLimits;
     // Rock climbing has no limit for the average: its wettest hour already counts any rain.
-    const drizzle = point("Wand", { rainMmH: 0.1, rainMeanMmH: 0.2, code: 45 });
-    expect(rateWeather([drizzle], rock)).toEqual({ rating: "good", reasons: [] });
-    expect(rateWeather([drizzle], LIMITS).reasons.map((r) => r.cause)).toEqual(["steadyPrecipitation", "fog"]);
+    const drizzle = point("Wand", { rainMmH: 0.4, rainMeanMmH: 0.6, code: 45 });
+    expect(rateWeather([drizzle], rock)).toEqual({
+      rating: "fair",
+      reasons: [expect.objectContaining({ cause: "precipitation" })],
+    });
+    expect(rateWeather([drizzle], LIMITS).reasons.map((r) => r.cause)).toEqual(["steadyPrecipitation"]);
   });
 
   it("rates by each activity's own limits", () => {
@@ -76,18 +79,26 @@ describe("rateWeather with an activity's limits", () => {
     expect(rateWeather(rain, LIMITS).rating).toBe("fair");
     expect(rateWeather(rain, ACTIVITY_PROFILES.rock_climbing.weatherLimits).rating).toBe("poor");
     expect(
-      rateWeather(
-        [point("Gipfel", { rainMmH: 0.4, windChillC: 5 }, { windChillC: 5 })],
-        ACTIVITY_PROFILES.hiking.weatherLimits,
-      ).rating,
+      rateWeather([point("Gipfel", { windChillC: 5 }, { windChillC: 5 })], ACTIVITY_PROFILES.hiking.weatherLimits)
+        .rating,
     ).toBe("good");
   });
 
-  it("rates a long drizzle by its average, and a single shower by its wettest hour", () => {
+  it("rates any precipitation fair for every activity", () => {
+    for (const profile of Object.values(ACTIVITY_PROFILES)) {
+      const result = rateWeather([point("Gipfel", { rainMmH: 0.1, rainMeanMmH: 0.03 })], profile.weatherLimits);
+      expect(result).toMatchObject({ rating: "fair", reasons: [{ cause: "precipitation", value: 0.1 }] });
+    }
+  });
+
+  it("rates a long drizzle poor by its average, and a single shower by its wettest hour", () => {
     const hiking = ACTIVITY_PROFILES.hiking.weatherLimits;
-    // 0.4 mm every hour: no hour is wet enough, the average is.
-    const drizzle = rateWeather([point("Gipfel", { rainMmH: 0.4, rainMeanMmH: 0.4 })], hiking);
-    expect(drizzle).toMatchObject({ rating: "fair", reasons: [{ cause: "steadyPrecipitation", value: 0.4 }] });
+    // 1.1 mm every hour: no hour is wet enough to be poor, the average is.
+    const drizzle = rateWeather([point("Gipfel", { rainMmH: 1.1, rainMeanMmH: 1.1 })], hiking);
+    expect(drizzle).toMatchObject({ rating: "poor", reasons: [{ cause: "steadyPrecipitation", value: 1.1 }] });
+    // 0.4 mm every hour: fair, by the wettest hour.
+    const light = rateWeather([point("Gipfel", { rainMmH: 0.4, rainMeanMmH: 0.4 })], hiking);
+    expect(light).toMatchObject({ rating: "fair", reasons: [{ cause: "precipitation", value: 0.4 }] });
     // One hour of 2.1 mm in a dry morning of four hours.
     const shower = rateWeather([point("Gipfel", { rainMmH: 2.1, rainMeanMmH: 0.53 })], hiking);
     expect(shower).toMatchObject({ rating: "poor", reasons: [{ cause: "precipitation", value: 2.1 }] });

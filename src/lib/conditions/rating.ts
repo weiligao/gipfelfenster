@@ -1,15 +1,14 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
 import type { AvalancheLimits, SnowLimits, WetGroundLimits } from "../activities";
-import type { PointDanger } from "../avalanche/danger";
+import type { PointDanger } from "../avalanche/bulletin";
 import type { WeatherPointDay } from "../weather/day";
 
 /**
- * snow: the snow depth. avalanche: the danger level in the bulletin's core zone;
- * avalancheOutside: the region's level where the tour lies outside that zone, rated one lower.
+ * snow: the snow depth. avalanche: the region's danger level in the bulletin.
  * wetGround: the rain of the 24 hours before plus half of the 24 before those, mm;
  * wetGroundDay: the rain of the 24 hours before alone, where the earlier 24 aren't known.
  */
-export type ConditionsCause = "snow" | "avalanche" | "avalancheOutside" | "wetGround" | "wetGroundDay";
+export type ConditionsCause = "snow" | "avalanche" | "wetGround" | "wetGroundDay";
 
 /**
  * What the activity rates but the forecast doesn't tell for the tour: wetGround, no rain before
@@ -89,8 +88,8 @@ export function rateConditions(
         danger
           ? [
               {
-                cause: danger.inZone ? "avalanche" : "avalancheOutside",
-                rating: byLimits(danger.ratedLevel, avalancheLimits.fairFrom, avalancheLimits.poorFrom),
+                cause: "avalanche",
+                rating: byLimits(danger.level, avalancheLimits.fairFrom, avalancheLimits.poorFrom),
                 value: danger.level,
                 point: { kind, name, elevationM },
                 half: null,

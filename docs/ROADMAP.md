@@ -14,7 +14,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
 | Duration | None: the app doesn't estimate how long a tour takes; the user judges whether the last journey home works |
 | Ratings | Weather and conditions are rated good / fair / poor as hints with their reasons; the user filters on them. The app never says "safe" |
-| Avalanches | For ski and snowshoe tours, high tours and ice climbing: the danger at the route's elevation and aspect joins the conditions rating |
+| Avalanches | For ski and snowshoe tours, high tours and ice climbing: the level of the regions the tour lies in joins the conditions rating, never lowered |
 | Conditions | Measured snow and Camptocamp outings are shown, never rated; outings are shown and linked only (CC BY-NC-ND) |
 | Access | Production is public; public routes that call a third party are cache-first and rate-limited |
 | Language | German UI, i18n ready for English |
@@ -25,7 +25,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Ski and snowshoe tours that fit the day:** Camptocamp routes with a stop near the start and end, SAC grades, filters for grade, route type and ascent ([v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0)).
 - **Travel by public transport:** travel times from Zürich HB computed every night for 14 days; the shortest journey there (arriving by 12:00) and back (leaving between 14:00 and shortly after sunset); a date filter and a travel-time limit.
 - **Weather and snow:** the MeteoSwiss forecast at every access point, summit and pass (four times a day); the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
-- **Avalanche danger:** SLF's bulletin twice a day for today and tomorrow; the danger at each waypoint's elevation and the tour's aspects joins the conditions rating; each waypoint links its region's bulletin.
+- **Avalanche danger:** SLF's bulletin twice a day for today and tomorrow; the level of each waypoint's region joins the conditions rating, never lowered; each waypoint links its region's bulletin.
 - **Measured snow:** twice a day the latest snow depth of SLF's and MeteoSwiss's stations; each waypoint shows that of the nearest station within 15 km and 300 m of elevation next to the forecast, linked to the station.
 - **Recent reports:** twice a day the Swiss outings on Camptocamp; each tour shows up to three of the last 14 days (date, the reporter's rating, snow line), each linked, or says there is none; a filter shows only tours with one.
 - **Your own home station:** travel from any Swiss stop, picked in the filters with suggestions as you type and kept in the URL; 60 hubs computed every night, other stops joined through their 3 fastest hubs, the hub named on the journey ([v1.10.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.10.0)).
@@ -48,7 +48,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Slopes along the route
 
-- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". The slopes' own elevations and aspects then decide whether the route lies in the bulletin's core zone, instead of the span from its lowest to its highest point and Camptocamp's aspects (which count gentle ground in the zone's elevations too): they become the terrain pieces that `src/lib/avalanche/danger.ts` matches (see ARCHITECTURE.md, "Avalanche danger").
+- **Value:** where the route has a line, its steepest slopes with their elevation and aspect, and SLF's graphical reduction method shown as information, never a verdict; without a line, "slope unknown". With the slopes' own elevations and aspects the page can show which of the bulletin's core zones the steep stretches cross, as information too: the rating keeps the region's level (see ARCHITECTURE.md, "Avalanche danger"). Without a line nothing is inferred between the waypoints; the calculations page points to White Risk and Skitourenguru for judging the slopes.
 - **Sources:** Camptocamp route lines (`geom_detail`, CC BY-SA, already kept in `source_records`); swisstopo swissALTI3D.
 - **Route lines, measured December 15, 2026:** in Camptocamp's Swiss list (`has_geom_detail`), 914 of 4,736 one-day ski routes (19 %) and 116 of 538 snowshoe routes (22 %) have a line, routes of quality "great" far more often (78 %) than "medium" (14 %). Among the imported tours (December 16, 2026), 688 of 3,827 ski tours (18.0 %) and 102 of 501 snowshoe tours (20.4 %) have one, so about 4 in 5 tours would show "slope unknown".
 - **Elevation model:** swissALTI3D's 2 m cloud-optimized GeoTIFFs, 1 km tiles of about 1 MB, found through the STAC API (`https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=…`; the newest year per tile counts). A sample of 25 lines: median 9 km and 8 tiles. About 10,000 tiles (5–10 GB) for all lines, streamed once on a runner and not kept; then only lines that changed in the weekly import.

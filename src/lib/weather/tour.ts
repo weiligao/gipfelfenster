@@ -4,8 +4,7 @@
  * station nearby (shown only, never rated), and its two ratings, weather and conditions.
  */
 import type { ActivityProfile } from "../activities";
-import type { AvalancheDay } from "../avalanche/bulletin";
-import { dangerAt } from "../avalanche/danger";
+import type { AvalancheDay, PointDanger } from "../avalanche/bulletin";
 import { rateConditions, type ConditionsPoint, type RatedConditions } from "../conditions/rating";
 import type { Rated } from "../ratings";
 import { provider, type MeasuredSnow, type StationSnow } from "../snow/stations";
@@ -47,8 +46,6 @@ export interface TourWeather {
 }
 
 interface WeatherPlaces {
-  /** The aspects of the route's slopes; empty when unknown. */
-  aspects: readonly string[];
   accessPoints: readonly { id: number; name: string; elevationM: number | null; forecastPage: ForecastPage | null }[];
   points: readonly {
     id: number;
@@ -94,14 +91,6 @@ export function tourWeather(
   const places = [...tour.accessPoints.map((point) => ({ ...point, kind: "access-point" as const })), ...tour.points];
   // Only for activities the danger applies to.
   const bulletin = profile.avalanche ? avalanche : null;
-  // The way from the lowest to the highest point crosses every elevation between them, so the
-  // danger is matched over that span. Without any elevation it could be anywhere in the bands.
-  const elevations = places.flatMap((place) => (place.elevationM === null ? [] : [place.elevationM]));
-  const terrain = {
-    fromM: elevations.length > 0 ? Math.min(...elevations) : -Infinity,
-    toM: elevations.length > 0 ? Math.max(...elevations) : Infinity,
-    aspects: tour.aspects,
-  };
   const points = places.flatMap(({ id, kind, name, elevationM, forecastPage }): TourPoint[] => {
     const day = weather.points.get(id);
     if (!day) {
@@ -109,7 +98,8 @@ export function tourWeather(
     }
     const regionId = bulletin?.nodeRegions[id];
     const region = regionId === undefined ? undefined : bulletin?.regions[regionId];
-    const danger = regionId !== undefined && region ? dangerAt(regionId, region, [terrain]) : null;
+    const danger: PointDanger | null =
+      regionId !== undefined && region ? { regionId, level: region.level, subdivision: region.subdivision } : null;
     return [{ kind, name, elevationM, forecastPage, day, danger, measured: measuredAt(id, snow) }];
   });
   if (points.length === 0) {
