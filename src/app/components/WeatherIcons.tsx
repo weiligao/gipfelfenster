@@ -151,7 +151,8 @@ export type ValueKind =
   | "measuredSnow"
   | "freshSnow"
   | "rainBefore"
-  | "avalanche";
+  | "avalanche"
+  | "iceDays";
 
 /** A drop hanging from (x, y), `r` the radius of its round bottom. */
 const drop = (x: number, y: number, r: number) =>
@@ -190,6 +191,8 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
   ],
   // A slope with snow breaking off.
   avalanche: ["M3 20h18V5Z", "M9 9.5l2.5-1", "M12.5 7l2-1.5", "M8 13l1.5-.5"],
+  // A thermometer filled low, beside a calendar: the frosty days before.
+  iceDays: [...thermometer(13), "M13 6h8v12h-8Z", "M13 9.5h8", "M15.5 4v3", "M18.5 4v3"],
 };
 
 /** What a column of values measures, for its header; `label` names it with its unit. */

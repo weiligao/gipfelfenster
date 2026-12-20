@@ -16,6 +16,7 @@ const day = (snowDepthCm: number): PointDay => ({
   freshSnowCm: 0,
   rainBeforeMm: 0,
   rainEarlierMm: 0,
+  iceDays: null,
 });
 
 const TOUR = {

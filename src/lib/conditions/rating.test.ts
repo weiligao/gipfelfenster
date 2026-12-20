@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
 import type { PointDanger } from "../avalanche/bulletin";
+import type { IceDays } from "../weather/day";
 import { rateConditions, type ConditionsPoint } from "./rating";
 
 /** "Start" is the access point, every other name a summit. */
@@ -24,8 +25,60 @@ const point = (
     freshSnowCm: 0,
     rainBeforeMm,
     rainEarlierMm,
+    iceDays: null,
   },
   danger,
+});
+
+/** A point with its ice days in a row. */
+const icePoint = (kind: ConditionsPoint["kind"], iceDays: IceDays | null): ConditionsPoint => {
+  const base = point("Punkt", null);
+  return { ...base, kind, day: { ...base.day, iceDays } };
+};
+
+describe("rateConditions: cold spell", () => {
+  const ICE = ACTIVITY_PROFILES.ice_climbing;
+  const danger: PointDanger = { regionId: "2224", level: 2, subdivision: null };
+
+  it.each([
+    [7, "good"],
+    [5, "good"],
+    [4, "fair"],
+    [2, "fair"],
+    [1, "poor"],
+    [0, "poor"],
+  ] as const)("rates a waterfall with %i ice days in a row as %s", (count, rating) => {
+    // A thaw down at the access point doesn't count: only the waterfall does.
+    const points = [
+      icePoint("access-point", { count: 0, complete: true }),
+      icePoint("waterfall", { count, complete: true }),
+    ];
+    const result = rateConditions(points, ICE);
+    expect(result?.rating).toBe(rating);
+    if (rating !== "good") {
+      expect(result?.reasons[0]).toMatchObject({ cause: "iceDays", value: count });
+    }
+  });
+
+  it("rates a count that reaches days not known only once it is long enough", () => {
+    const long = rateConditions([icePoint("waterfall", { count: 5, complete: false })], ICE);
+    expect(long).toMatchObject({ rating: "good", unrated: [] });
+    const short = [{ ...icePoint("waterfall", { count: 3, complete: false }), danger }];
+    expect(rateConditions(short, ICE)).toMatchObject({ rating: "good", unrated: ["coldSpell"] });
+  });
+
+  it("rates a crag like a waterfall, but not a summit above the ice", () => {
+    const points = [icePoint("summit", { count: 7, complete: true }), icePoint("crag", { count: 1, complete: true })];
+    expect(rateConditions(points, ICE)).toMatchObject({
+      rating: "poor",
+      reasons: [{ cause: "iceDays", value: 1, point: { kind: "crag" } }],
+    });
+  });
+
+  it("says so when the tour has no waterfall or crag", () => {
+    const points = [{ ...icePoint("summit", { count: 7, complete: true }), danger }];
+    expect(rateConditions(points, ICE)?.unrated).toEqual(["coldSpellNoClimbPoint"]);
+  });
 });
 
 describe("rateConditions", () => {

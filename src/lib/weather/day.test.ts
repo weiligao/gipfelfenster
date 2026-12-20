@@ -5,7 +5,7 @@ import {
   pointDays,
   severity,
   unpackPointDay,
-  withEarlierRain,
+  withEarlierDays,
   type PointDay,
   type PointHours,
 } from "./day";
@@ -142,6 +142,19 @@ describe("pointDays", () => {
     expect(days.get("2027-01-08")?.rainBeforeMm).toBeNull();
   });
 
+  it("tells whether the 24 hours before the window stayed below freezing", () => {
+    const hours = hoursOf(["2027-01-08", "2027-01-09", "2027-01-10"], { temperature: -5 });
+    // 2027-01-10 08:00 is hour 56: the 24 hours before are 32 to 55. One hour at 0 °C thaws.
+    hours.temperature[40] = 0;
+    // In the window itself: doesn't count.
+    hours.temperature[56] = 9;
+    const days = pointDays(hours, WINDOW);
+    expect(days.get("2027-01-10")?.iceDays).toEqual({ count: 0, complete: true });
+    // The days before 2027-01-09 aren't counted yet: at least one.
+    expect(days.get("2027-01-09")?.iceDays).toEqual({ count: 1, complete: false });
+    expect(days.get("2027-01-08")?.iceDays).toBeNull();
+  });
+
   it("has no day with a missing hour in the window", () => {
     const hours = hoursOf(["2027-01-10"], {});
     hours.wind_gusts_10m[11] = null;
@@ -171,10 +184,16 @@ describe("packPointDay", () => {
     }
     const packed = packPointDay(day);
     const withoutHeat = day.halves.map((half) => ({ ...half, maxTempC: null, maxLpi: null }));
-    expect(unpackPointDay(packed.slice(0, 14))).toEqual({ ...day, halves: withoutHeat });
-    expect(unpackPointDay(packed.slice(0, 11))).toEqual({ ...day, halves: withoutHeat, rainEarlierMm: null });
+    const withoutTemperatures = { ...day, iceDays: null };
+    expect(unpackPointDay(packed.slice(0, 18))).toEqual(withoutTemperatures);
+    expect(unpackPointDay(packed.slice(0, 14))).toEqual({ ...withoutTemperatures, halves: withoutHeat });
+    expect(unpackPointDay(packed.slice(0, 11))).toEqual({
+      ...withoutTemperatures,
+      halves: withoutHeat,
+      rainEarlierMm: null,
+    });
     expect(unpackPointDay(packed.slice(0, 10))).toEqual({
-      ...day,
+      ...withoutTemperatures,
       halves: withoutHeat,
       rainBeforeMm: null,
       rainEarlierMm: null,
@@ -193,11 +212,12 @@ describe("packPointDay", () => {
       freshSnowCm: 3,
       rainBeforeMm: 1.2,
       rainEarlierMm: 0.7,
+      iceDays: null,
     });
   });
 });
 
-describe("withEarlierRain", () => {
+describe("withEarlierDays", () => {
   const day = (values: Partial<PointDay>): PointDay => ({
     halves: [
       { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2, maxLpi: 0 },
@@ -207,29 +227,68 @@ describe("withEarlierRain", () => {
     freshSnowCm: null,
     rainBeforeMm: null,
     rainEarlierMm: null,
+    iceDays: null,
     ...values,
   });
 
   it("keeps what the run computed", () => {
     const computed = day({ freshSnowCm: 3, rainBeforeMm: 2, rainEarlierMm: 4 });
-    expect(withEarlierRain(computed, day({ freshSnowCm: 9, rainBeforeMm: 9, rainEarlierMm: 9 }), null)).toEqual(
+    expect(withEarlierDays(computed, day({ freshSnowCm: 9, rainBeforeMm: 9, rainEarlierMm: 9 }), null)).toEqual(
       computed,
     );
   });
 
   it("takes today's values from the run before, where the forecast no longer reaches", () => {
     const previous = day({ freshSnowCm: 3, rainBeforeMm: 2, rainEarlierMm: 4, snowDepthCm: 10 });
-    expect(withEarlierRain(day({}), previous, null)).toEqual(
+    expect(withEarlierDays(day({}), previous, null)).toEqual(
       day({ freshSnowCm: 3, rainBeforeMm: 2, rainEarlierMm: 4 }),
     );
   });
 
   it("takes the earlier rain from the day before's rain before", () => {
     const today = day({ rainBeforeMm: 5 });
-    expect(withEarlierRain(day({ rainBeforeMm: 1 }), null, today).rainEarlierMm).toBe(5);
+    expect(withEarlierDays(day({ rainBeforeMm: 1 }), null, today).rainEarlierMm).toBe(5);
+  });
+
+  it("takes today's ice days from the run before", () => {
+    const previous = day({ iceDays: { count: 4, complete: true } });
+    expect(withEarlierDays(day({}), previous, null).iceDays).toEqual({ count: 4, complete: true });
+  });
+
+  it.each([
+    [
+      { count: 3, complete: true },
+      { count: 4, complete: true },
+    ],
+    [
+      { count: 3, complete: false },
+      { count: 4, complete: false },
+    ],
+    // Counted up to 7: a week of frost is known even where the days before aren't.
+    [
+      { count: 6, complete: false },
+      { count: 7, complete: true },
+    ],
+    [
+      { count: 7, complete: true },
+      { count: 7, complete: true },
+    ],
+  ])("counts an ice day on from the day before's %o", (before, after) => {
+    const frozen = day({ iceDays: { count: 1, complete: false } });
+    expect(withEarlierDays(frozen, null, day({ iceDays: before })).iceDays).toEqual(after);
+  });
+
+  it("starts again at a thaw, and keeps an ice day open without the day before", () => {
+    const thaw = day({ iceDays: { count: 0, complete: true } });
+    expect(withEarlierDays(thaw, null, day({ iceDays: { count: 5, complete: true } })).iceDays).toEqual({
+      count: 0,
+      complete: true,
+    });
+    const frozen = day({ iceDays: { count: 1, complete: false } });
+    expect(withEarlierDays(frozen, null, null).iceDays).toEqual({ count: 1, complete: false });
   });
 
   it("leaves unknown what nothing tells", () => {
-    expect(withEarlierRain(day({}), null, null)).toEqual(day({}));
+    expect(withEarlierDays(day({}), null, null)).toEqual(day({}));
   });
 });

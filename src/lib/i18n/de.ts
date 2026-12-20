@@ -166,6 +166,9 @@ export const de = {
       wetGround: "Nasser Untergrund nicht bewertet: Für die Tage davor fehlt der Niederschlag.",
       wetGroundEarlier:
         "Nasser Untergrund nur nach den letzten 24 Stunden bewertet: Für den Tag davor fehlt der Niederschlag.",
+      coldSpell: "Kälteperiode nicht bewertet: Für die Tage davor fehlt die Temperatur am Eisfall.",
+      coldSpellNoClimbPoint:
+        "Kälteperiode nicht bewertet: Die Tour hat keinen Wasserfall und kein Klettergebiet als Wegpunkt.",
     },
     causes: {
       thunderstorm: "Gewitter",
@@ -179,6 +182,7 @@ export const de = {
       avalanche: "Lawinengefahr {value}",
       wetGround: "Regen der letzten 48 Stunden {value} mm (der Tag davor zählt halb)",
       wetGroundDay: "Regen der letzten 24 Stunden {value} mm",
+      iceDays: "{value} Eistage in Folge",
     },
     columns: {
       sky: "Wetter",
@@ -193,6 +197,7 @@ export const de = {
       measuredSnow: "Gemessene Schneehöhe in cm",
       freshSnow: "Neuschnee der letzten 24 Stunden in cm",
       avalanche: "Lawinengefahr (Stufe)",
+      iceDays: "Eistage in Folge vor der Tour: 24 Stunden ganz unter 0 °C, höchstens 7 gezählt",
     },
     at: "{what} ({point})",
     point: "{kind} {name}, {elevation}",

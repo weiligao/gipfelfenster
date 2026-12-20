@@ -1,5 +1,5 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
-import type { AvalancheLimits, SnowLimits, WetGroundLimits } from "../activities";
+import type { AvalancheLimits, ColdSpellLimits, SnowLimits, WetGroundLimits } from "../activities";
 import type { PointDanger } from "../avalanche/bulletin";
 import type { WeatherPointDay } from "../weather/day";
 
@@ -7,19 +7,32 @@ import type { WeatherPointDay } from "../weather/day";
  * snow: the snow depth. avalanche: the region's danger level in the bulletin.
  * wetGround: the rain of the 24 hours before plus half of the 24 before those, mm;
  * wetGroundDay: the rain of the 24 hours before alone, where the earlier 24 aren't known.
+ * iceDays: the ice days in a row before the tour where the climbing is (`isClimbPoint`).
  */
-export type ConditionsCause = "snow" | "avalanche" | "wetGround" | "wetGroundDay";
+export type ConditionsCause = "snow" | "avalanche" | "wetGround" | "wetGroundDay" | "iceDays";
 
 /**
  * What the activity rates but the forecast doesn't tell for the tour: wetGround, no rain before
- * at any point; wetGroundEarlier, only the last 24 hours of it at some point.
+ * at any point; wetGroundEarlier, only the last 24 hours of it at some point; coldSpell, the ice
+ * days before aren't counted far enough back where the climbing is; coldSpellNoClimbPoint, the
+ * tour has no waterfall or crag among its waypoints.
  */
-type UnratedCause = "wetGround" | "wetGroundEarlier";
+type UnratedCause = "wetGround" | "wetGroundEarlier" | "coldSpell" | "coldSpellNoClimbPoint";
 
 export type RatedConditions = Rated<ConditionsCause> & { unrated: UnratedCause[] };
 
 /** A point of the tour with its forecast and, where a bulletin covers it, the avalanche danger. */
 export type ConditionsPoint = WeatherPointDay & { danger: PointDanger | null };
+
+/**
+ * Where the climbing is, so where an icefall's temperature counts: a waterfall, or a crag
+ * (Camptocamp's `climbing_outdoor`), which on ice routes lies within the climb's elevations. A
+ * summit is often hundreds of meters above the ice and colder, an access point below it and
+ * warmer.
+ */
+export function isClimbPoint(point: Pick<ConditionsPoint, "kind">): boolean {
+  return point.kind === "waterfall" || point.kind === "crag";
+}
 
 function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
   if (value >= poorFrom) {
@@ -59,12 +72,17 @@ export function wetness(day: ConditionsPoint["day"]): { cause: ConditionsCause; 
  * The conditions on the ground: the worst snow over the tour's points decides (the thinnest
  * where the tour needs snow, on a wind-blown summit as in the valley; the deepest where it's a
  * hazard), and so do the highest avalanche danger and the most rain before the tour (wet
- * ground). Null when nothing can be rated: where the tour needs snow, when no point has a snow
- * depth.
+ * ground). The cold spell is rated where the climbing is: at the tour's waterfalls and crags. Null when
+ * nothing can be rated: where the tour needs snow, when no point has a snow depth.
  */
 export function rateConditions(
   points: readonly ConditionsPoint[],
-  limits: { snow: SnowLimits | null; avalanche: AvalancheLimits | null; wetGround: WetGroundLimits | null },
+  limits: {
+    snow: SnowLimits | null;
+    avalanche: AvalancheLimits | null;
+    wetGround: WetGroundLimits | null;
+    coldSpell: ColdSpellLimits | null;
+  },
 ): RatedConditions | null {
   const snowLimits = limits.snow;
   const known = points.filter((point) => point.day.snowDepthCm !== null);
@@ -116,25 +134,54 @@ export function rateConditions(
             ];
       })
     : [];
-  if (avalanche.length === 0 && snow.length === 0 && wetGround.length === 0) {
+  const coldLimits = limits.coldSpell;
+  const climbPoints = points.filter(isClimbPoint);
+  const coldSpell: RatingReason<ConditionsCause>[] = coldLimits
+    ? climbPoints.flatMap(({ kind, name, elevationM, day }) => {
+        const ice = day.iceDays;
+        // Too short a count isn't known to be short while the days before it aren't counted.
+        if (ice === null || (!ice.complete && ice.count < coldLimits.goodFromDays)) {
+          return [];
+        }
+        let rating: Rating = "poor";
+        if (ice.count >= coldLimits.goodFromDays) {
+          rating = "good";
+        } else if (ice.count >= coldLimits.fairFromDays) {
+          rating = "fair";
+        }
+        return [{ cause: "iceDays", rating, value: ice.count, point: { kind, name, elevationM }, half: null }];
+      })
+    : [];
+  const all = [...avalanche, ...wetGround, ...snow, ...coldSpell];
+  if (all.length === 0) {
     return null;
   }
   const unrated: UnratedCause[] = [];
   if (wetLimits && wetGround.length === 0) {
     unrated.push("wetGround");
-  } else if (wetGround.some((reason) => reason.cause === "wetGroundDay")) {
+  } else if (wetGround.some((wet) => wet.cause === "wetGroundDay")) {
     unrated.push("wetGroundEarlier");
   }
-  const result = rated([...avalanche, ...wetGround, ...snow]);
-  // The highest danger first, then the most rain, then the worst snow: the thinnest or, as a
-  // hazard, the deepest.
+  if (coldLimits && climbPoints.length === 0) {
+    unrated.push("coldSpellNoClimbPoint");
+  } else if (coldLimits && coldSpell.length === 0) {
+    unrated.push("coldSpell");
+  }
+  const result = rated(all);
+  // The highest danger first, then the fewest ice days, then the most rain, then the worst
+  // snow: the thinnest or, as a hazard, the deepest.
   const snowOrder = snowLimits?.kind === "hazard" ? -1 : 1;
   const order = (reason: RatingReason<ConditionsCause>) => {
     if (reason.cause === "snow") {
       return snowOrder * (reason.value ?? 0);
     }
-    const wet = reason.cause === "wetGround" || reason.cause === "wetGroundDay";
-    return (wet ? -50_000 : -100_000) - (reason.value ?? 0);
+    if (reason.cause === "avalanche") {
+      return -100_000 - (reason.value ?? 0);
+    }
+    if (reason.cause === "iceDays") {
+      return -75_000 + (reason.value ?? 0);
+    }
+    return -50_000 - (reason.value ?? 0);
   };
   return { ...result, reasons: result.reasons.sort((a, b) => order(a) - order(b)), unrated };
 }

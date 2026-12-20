@@ -100,6 +100,7 @@ const FINE: PointDay = {
   freshSnowCm: 5,
   rainBeforeMm: 0,
   rainEarlierMm: 0,
+  iceDays: { count: 7, complete: true },
 };
 
 /**

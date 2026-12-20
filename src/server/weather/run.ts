@@ -5,7 +5,7 @@ import {
   pointDays,
   unpackPointDay,
   windowKey,
-  withEarlierRain,
+  withEarlierDays,
   type PointDay,
   type PointHours,
 } from "@/lib/weather/day";
@@ -54,7 +54,7 @@ export async function runWeather({
   /** date → window → node id → the day in its stored form. */
   const days = new Map<string, Map<string, Record<string, (number | null)[]>>>();
   // Today as the run before stored it: the forecast no longer reaches the rain before today's
-  // window, the run before still did (see `withEarlierRain`).
+  // window, the run before still did (see `withEarlierDays`).
   const live = await withDb(weatherMeta);
   const before = new Map<string, Record<string, (number | null)[]>>();
   for (const key of windows.keys()) {
@@ -79,7 +79,7 @@ export async function runWeather({
       let dayBefore: PointDay | null = null;
       // pointDays gives the dates in order, one after the other.
       for (const [date, computed] of pointDays(hours, window)) {
-        const day: PointDay | null = computed && withEarlierRain(computed, date === today ? previous : null, dayBefore);
+        const day: PointDay | null = computed && withEarlierDays(computed, date === today ? previous : null, dayBefore);
         dayBefore = day;
         if (day === null || date < today) {
           continue;

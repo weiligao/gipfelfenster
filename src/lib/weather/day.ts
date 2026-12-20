@@ -4,7 +4,8 @@
  * strongest gust, the lowest wind chill, the warmest hour and the highest lightning potential;
  * the snow depth, the fresh snow
  * of the 24 hours before the window starts, and the rain of those 24 hours and of the 24 before
- * them. A day the forecast doesn't cover fully has no values.
+ * them; and how many 24 hours in a row before the window stayed below freezing (ice days). A
+ * day the forecast doesn't cover fully has no values.
  */
 import type { ActivityProfile } from "../activities";
 
@@ -73,6 +74,22 @@ export interface PointDay {
   rainBeforeMm: number | null;
   /** Rain in the 24 hours before those, mm. */
   rainEarlierMm: number | null;
+  /** The ice days in a row before the window (see `IceDays`). */
+  iceDays: IceDays | null;
+}
+
+/** Ice days are counted up to this many: a week of frost builds an icefall. */
+export const MAX_ICE_DAYS = 7;
+
+/**
+ * How many of the 24 hours before the window, counted back 24 hours at a time, stayed below
+ * 0 °C in every hour (an "Eistag" as MeteoSwiss counts it, here from the window's start), up
+ * to `MAX_ICE_DAYS`. `complete` is false where the count stops at a day not known: then there
+ * were at least `count`.
+ */
+export interface IceDays {
+  count: number;
+  complete: boolean;
 }
 
 /**
@@ -129,20 +146,37 @@ const lpiStep = (value: number) => (value > 0 ? Math.max(0.1, Math.floor(value *
  */
 const BEFORE_HOURS = 24;
 
-/** The sum of the 24 hours before `end`, or null if the forecast doesn't reach back that far. */
-function sumBefore(series: readonly (number | null)[], end: number): number | null {
-  if (end < BEFORE_HOURS) {
+/** The hours from `from` to `end`, or null if the forecast doesn't reach back that far or lacks one. */
+function hoursBetween(series: readonly (number | null)[], from: number, end: number): number[] | null {
+  if (from < 0) {
     return null;
   }
-  let sum = 0;
-  for (let i = end - BEFORE_HOURS; i < end; i++) {
+  const values: number[] = [];
+  for (let i = from; i < end; i++) {
     const value = series[i] ?? null;
     if (value === null) {
       return null;
     }
-    sum += value;
+    values.push(value);
   }
-  return sum;
+  return values;
+}
+
+/** The sum of the 24 hours before `end`, or null if unknown. */
+function sumBefore(series: readonly (number | null)[], end: number): number | null {
+  return hoursBetween(series, end - BEFORE_HOURS, end)?.reduce((sum, value) => sum + value, 0) ?? null;
+}
+
+/**
+ * The 24 hours before `end` on their own: no ice day, or one whose days before aren't counted
+ * yet (`withEarlierDays` chains them); null if unknown.
+ */
+function iceDayBefore(temperature: readonly (number | null)[], end: number): IceDays | null {
+  const values = hoursBetween(temperature, end - BEFORE_HOURS, end);
+  if (values === null) {
+    return null;
+  }
+  return Math.max(...values) < 0 ? { count: 1, complete: false } : { count: 0, complete: true };
 }
 
 /** The point's days, by date (YYYY-MM-DD), each with the window's values or null. */
@@ -206,6 +240,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
       freshSnowCm: fresh === null ? null : Math.round(fresh),
       rainBeforeMm: rain === null ? null : round1(rain),
       rainEarlierMm: earlier === null ? null : round1(earlier),
+      iceDays: start === undefined ? null : iceDayBefore(hours.temperature, start),
     });
   }
   return days;
@@ -216,11 +251,11 @@ const unscaled = (value: number | null | undefined, factor: number) =>
   value === null || value === undefined ? null : value / factor;
 
 /**
- * The stored form of a point's day: eighteen numbers, [code, precipitation × 10, gust, wind
+ * The stored form of a point's day: twenty numbers, [code, precipitation × 10, gust, wind
  * chill] for each half, then snow depth, fresh snow, the rain before × 10, two unused slots
  * (once each half's average precipitation, always null now), the rain earlier × 10, each
- * half's warmest hour and each half's highest lightning potential × 10 (null where unknown).
- * About 70 bytes as JSON. Rows stored before the later numbers have none: read as unknown.
+ * half's warmest hour, each half's highest lightning potential × 10, and the ice days in a row
+ * with 1 where that count is complete, 0 where not (null where unknown). About 75 bytes as JSON. Rows stored before the later numbers have none: read as unknown.
  */
 export function packPointDay(day: PointDay): (number | null)[] {
   return [
@@ -233,6 +268,8 @@ export function packPointDay(day: PointDay): (number | null)[] {
     scaled(day.rainEarlierMm, 10),
     ...day.halves.map((half) => half.maxTempC),
     ...day.halves.map((half) => scaled(half.maxLpi, 10)),
+    day.iceDays?.count ?? null,
+    day.iceDays === null ? null : Number(day.iceDays.complete),
   ];
 }
 
@@ -251,20 +288,35 @@ export function unpackPointDay(packed: readonly (number | null)[]): PointDay {
     freshSnowCm: packed[9] ?? null,
     rainBeforeMm: unscaled(packed[10], 10),
     rainEarlierMm: unscaled(packed[13], 10),
+    iceDays: typeof packed[18] === "number" ? { count: packed[18], complete: packed[19] === 1 } : null,
   };
 }
 
 /**
  * A day with what the forecast no longer reaches back to: from `previous`, the same day as the
  * run before stored it, and from `dayBefore`, the day before as this run has it, whose 24 hours
- * of rain before end where this day's earlier 24 start (same window). So each day gets its
- * values while it is tomorrow, and keeps them, run after run, when it is today.
+ * before end where this day's earlier 24 start (same window). So each day gets its values while
+ * it is tomorrow, and keeps them, run after run, when it is today.
  */
-export function withEarlierRain(day: PointDay, previous: PointDay | null, dayBefore: PointDay | null): PointDay {
+export function withEarlierDays(day: PointDay, previous: PointDay | null, dayBefore: PointDay | null): PointDay {
   return {
     ...day,
     freshSnowCm: day.freshSnowCm ?? previous?.freshSnowCm ?? null,
     rainBeforeMm: day.rainBeforeMm ?? previous?.rainBeforeMm ?? null,
     rainEarlierMm: day.rainEarlierMm ?? dayBefore?.rainBeforeMm ?? previous?.rainEarlierMm ?? null,
+    iceDays: iceDaysAfter(day.iceDays, previous, dayBefore),
   };
+}
+
+/** A day's ice days, counted on from the day before's; today's from the run before. */
+function iceDaysAfter(own: IceDays | null, previous: PointDay | null, dayBefore: PointDay | null): IceDays | null {
+  if (own === null) {
+    return previous?.iceDays ?? null;
+  }
+  const before = dayBefore?.iceDays ?? null;
+  if (own.count === 0 || before === null) {
+    return own;
+  }
+  const count = Math.min(MAX_ICE_DAYS, before.count + 1);
+  return { count, complete: before.complete || count === MAX_ICE_DAYS };
 }
