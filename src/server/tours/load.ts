@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
+import type { TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/filter";
 import { queryRows, type Db } from "@/server/db/query";
@@ -16,7 +17,8 @@ interface Row {
   id: number;
   activity: TourActivity;
   title: string;
-  url: string;
+  /** At least one: legs without a link aren't loaded. */
+  sources: { source: TourSource; url: string; fetched_at: string }[];
   route_type: RouteType;
   grade_label: string | null;
   grade_original: string | null;
@@ -25,7 +27,6 @@ interface Row {
   descent_m: number | null;
   highest_point_m: number | null;
   aspects: string[];
-  fetched_at: string | Date;
   access_points: {
     id: number;
     name: string;
@@ -56,7 +57,11 @@ function toTour(row: Row): Tour {
     id: row.id,
     activity: row.activity,
     title: row.title,
-    url: row.url,
+    sources: row.sources.map((link) => ({
+      source: link.source,
+      url: link.url,
+      fetchedAt: iso(link.fetched_at),
+    })) as Tour["sources"],
     routeType: row.route_type,
     grade:
       row.grade_label === null || row.grade_original === null || row.grade_rank === null
@@ -67,7 +72,6 @@ function toTour(row: Row): Tour {
     highestPointM: row.highest_point_m,
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
-    fetchedAt: iso(row.fetched_at),
     accessPoints: row.access_points.map((point) => ({
       id: point.id,
       name: point.name,
@@ -90,8 +94,8 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, l.url, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
-      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, r.fetched_at,
+    SELECT l.id, l.activity, l.title, links.sources, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
+      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,
@@ -112,8 +116,14 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         WHERE lp.leg_id = l.id
       ), '[]'::json) AS points
     FROM legs l
-    JOIN source_records r ON r.source = l.source AND r.kind = 'route' AND r.external_id = l.external_id
-    WHERE l.activity = ${activity}
+    CROSS JOIN LATERAL (
+      SELECT json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at)
+        ORDER BY ll.source, ll.external_id) AS sources
+      FROM leg_links ll
+      JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id
+      WHERE ll.leg_id = l.id
+    ) AS links
+    WHERE l.activity = ${activity} AND links.sources IS NOT NULL
     ORDER BY l.id`,
   );
   return rows.map(toTour);

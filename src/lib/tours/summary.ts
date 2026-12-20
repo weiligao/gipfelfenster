@@ -9,7 +9,7 @@ export interface TourSummary {
   id: number;
   activity: TourActivity;
   title: string;
-  /** The route on Camptocamp. */
+  /** The tour at its primary source. */
   url: string;
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;

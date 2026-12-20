@@ -212,7 +212,8 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
   });
   const rows = await queryRows<{ id: number }>(
     db,
-    sql`SELECT id FROM legs WHERE external_id = '1190193' AND activity = 'skitouring'`,
+    sql`SELECT l.id FROM legs l JOIN leg_links ll ON ll.leg_id = l.id
+        WHERE ll.source = 'camptocamp' AND ll.external_id = '1190193' AND l.activity = 'skitouring'`,
   );
   return {
     reports: Object.fromEntries(reports.map((report) => [report.id, report])),

@@ -10,7 +10,7 @@ import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
-import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE, type TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
 import type { TourResults, TourSummary } from "./summary";
 
@@ -19,12 +19,22 @@ import type { TourResults, TourSummary } from "./summary";
  * caches) every tour of an activity once, so a search costs no database read.
  */
 
+export interface TourSourceLink {
+  source: TourSource;
+  url: string;
+  fetchedAt: string;
+}
+
 /** One day tour as the server loads it: plain values, so it can be cached as JSON. */
 export interface Tour {
   id: number;
   activity: TourActivity;
   title: string;
-  url: string;
+  /**
+   * Where it comes from, the primary source first: its values are the ones shown. Each with
+   * the tour's page there and when the record was read (ISO).
+   */
+  sources: [TourSourceLink, ...TourSourceLink[]];
   routeType: RouteType;
   grade: { label: string; original: string; rank: number } | null;
   ascentM: number | null;
@@ -32,8 +42,6 @@ export interface Tour {
   highestPointM: number | null;
   /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
   aspects: string[];
-  /** When the route was read from Camptocamp (ISO). */
-  fetchedAt: string;
   /**
    * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, its
    * local forecast page: its own, or its locality's.
@@ -92,35 +100,40 @@ export interface ReportsToday {
 }
 
 function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["reports"] {
-  return (
-    reports && {
-      value: recentReports(reports.data, tour.id, reports.today),
-      source: { name: REPORT_SOURCE.name, url: tour.url },
-      license: REPORT_SOURCE.license,
-      asOf: reports.asOf,
-      method: "stated",
-    }
-  );
+  if (!reports) {
+    return null;
+  }
+  // Reports are Camptocamp outings, linked from the tour's Camptocamp page: its first source
+  // while Camptocamp is the only one. A second source must look the Camptocamp link up here.
+  const [camptocamp] = tour.sources;
+  return {
+    value: recentReports(reports.data, tour.id, reports.today),
+    source: { name: REPORT_SOURCE.name, url: camptocamp.url },
+    license: REPORT_SOURCE.license,
+    asOf: reports.asOf,
+    method: "stated",
+  };
 }
 
 function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"> {
-  const camptocamp = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
+  const [primary] = tour.sources;
+  const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
-    source: { name: TOUR_SOURCES.camptocamp.name, url: tour.url },
-    license: TOUR_SOURCES.camptocamp.license,
-    asOf: tour.fetchedAt,
+    source: { name: TOUR_SOURCES[primary.source].name, url: primary.url },
+    license: TOUR_SOURCES[primary.source].license,
+    asOf: primary.fetchedAt,
     method,
   });
-  const stated = (value: number | null) => (value === null ? null : camptocamp(value, "stated"));
+  const stated = (value: number | null) => (value === null ? null : sourced(value, "stated"));
   return {
     id: tour.id,
     activity: tour.activity,
     title: tour.title,
-    url: tour.url,
+    url: primary.url,
     routeType: tour.routeType,
     grade:
       tour.grade &&
-      camptocamp({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
+      sourced({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
     ascentM: stated(tour.ascentM),
     descentM: stated(tour.descentM),
     highestPointM: stated(tour.highestPointM),

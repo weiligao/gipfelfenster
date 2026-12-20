@@ -9,6 +9,8 @@ export const TOUR_SOURCES = {
   },
 } as const;
 
+export type TourSource = keyof typeof TOUR_SOURCES;
+
 /** The forecast's source: MeteoSwiss's models ICON-CH1 and ICON-CH2, from its open data. */
 export const WEATHER_SOURCE = {
   name: "MeteoSwiss (ICON-CH1/CH2)",

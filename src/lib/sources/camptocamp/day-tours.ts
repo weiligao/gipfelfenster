@@ -1,46 +1,13 @@
-import type { RouteMapping, MappedTour, ExclusionReason } from "./route";
+import type { RouteMapping, ExclusionReason } from "./route";
+import { MAX_STOP_DISTANCE_M, withStops, type DayLeg, type NearestStop } from "../../tours/imported";
 import { TOUR_ACTIVITIES, type TourActivity } from "../../tours/tour";
 
 /**
- * The last step from a mapped route to a day tour: its access points need a stop nearby,
- * and the coverage report counts what made it.
+ * The last step from a mapped route to its day tours: the stop rule (`withStops`), and the
+ * coverage report that counts what made it.
  */
-
-/** How far an access point may be from its stop, in a straight line. */
-export const MAX_STOP_DISTANCE_M = 2000;
-
-export interface NearestStop {
-  stopId: string;
-  distanceM: number;
-}
-
-type MappedAccessPoint = MappedTour["accessPoints"][number];
-
-export interface DayTour extends MappedTour {
-  /** Only the access points with a stop within `MAX_STOP_DISTANCE_M`. */
-  accessPoints: (MappedAccessPoint & { stop: NearestStop })[];
-}
 
 type DayTourReason = ExclusionReason | "no-stop-nearby";
-
-/**
- * Keeps the access points that have a stop. A round trip needs one of them, a traverse two
- * (both ends), or the tour can't be reached and left by public transport.
- */
-export function withStops(
-  tour: MappedTour,
-  stopOf: (waypointId: number) => NearestStop | null,
-): { ok: true; tour: DayTour } | { ok: false; reason: "no-stop-nearby" } {
-  const accessPoints = tour.accessPoints.flatMap((accessPoint) => {
-    const stop = stopOf(accessPoint.waypointId);
-    return stop ? [{ ...accessPoint, stop }] : [];
-  });
-  const needed = tour.routeType === "traverse" ? 2 : 1;
-  if (accessPoints.length < needed) {
-    return { ok: false, reason: "no-stop-nearby" };
-  }
-  return { ok: true, tour: { ...tour, accessPoints } };
-}
 
 export interface Coverage {
   /** Routes looked at (stored and not withdrawn). */
@@ -52,7 +19,7 @@ export interface Coverage {
   excluded: Partial<Record<DayTourReason, number>>;
 }
 
-export type RouteOutcome = { ok: true; tours: DayTour[] } | { ok: false; reason: DayTourReason };
+export type RouteOutcome = { ok: true; tours: DayLeg[] } | { ok: false; reason: DayTourReason };
 
 export function coverageOf(outcomes: readonly RouteOutcome[]): Coverage {
   const coverage: Coverage = {
@@ -75,13 +42,13 @@ export function coverageOf(outcomes: readonly RouteOutcome[]): Coverage {
 }
 
 /** A mapped route after the stop rule: excluded if none of its tours keeps enough stops. */
-export function routeOutcome(mapping: RouteMapping, stopOf: (waypointId: number) => NearestStop | null): RouteOutcome {
+export function routeOutcome(mapping: RouteMapping, stopOf: (externalId: string) => NearestStop | null): RouteOutcome {
   if (!mapping.ok) {
     return mapping;
   }
   const tours = mapping.tours.flatMap((tour) => {
     const result = withStops(tour, stopOf);
-    return result.ok ? [result.tour] : [];
+    return result.ok ? [result.leg] : [];
   });
   return tours.length > 0 ? { ok: true, tours } : { ok: false, reason: "no-stop-nearby" };
 }

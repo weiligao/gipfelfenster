@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { camptocampActivitiesOf, mapRoute, type MappedTour, type RouteMapping } from "./route";
+import type { ImportedLeg } from "../../tours/imported";
+import { camptocampActivitiesOf, mapRoute, type RouteMapping } from "./route";
 import bothActivities from "./fixtures/route-1190193.json";
 import snowshoeWithLength from "./fixtures/route-1288231.json";
 import snowshoeTraverse from "./fixtures/route-1489451.json";
@@ -21,7 +22,7 @@ import mountainBike from "./fixtures/route-1920674.json";
 
 const AS_OF = "2026-12-13T03:00:00.000Z";
 
-function tours(mapping: RouteMapping): MappedTour[] {
+function tours(mapping: RouteMapping): ImportedLeg[] {
   if (!mapping.ok) {
     throw new Error(`expected tours, got exclusion "${mapping.reason}"`);
   }
@@ -40,7 +41,8 @@ describe("mapRoute", () => {
     const [tour, ...rest] = tours(mapRoute(skiTour, AS_OF));
     expect(rest).toEqual([]);
     expect(tour).toMatchObject({
-      routeId: 48889,
+      source: "camptocamp",
+      record: { kind: "route", externalId: "48889" },
       activity: "skitouring",
       title: "Landvogtehore / Klein Gsür: Von Färmel durch das Rügge Tälti",
       lang: "de",
@@ -53,7 +55,7 @@ describe("mapRoute", () => {
     });
     expect(tour?.accessPoints).toEqual([
       {
-        waypointId: 133654,
+        externalId: "133654",
         name: "Gruebe (Färmeltal)",
         elevationM: 1650,
         position: { lon: expect.closeTo(7.4854, 3), lat: expect.closeTo(46.516, 3) },
@@ -193,12 +195,14 @@ describe("mapRoute", () => {
 
   it("keeps an ice climb's waterfall and a rock climb's crag as weather points", () => {
     const [ice] = tours(mapRoute(iceClimb, AS_OF));
-    expect(ice?.points.map((point) => [point.kind, point.waypointId])).toEqual([["waterfall", 258975]]);
+    expect(ice?.points.map((point) => [point.kind, point.externalId])).toEqual([["waterfall", "258975"]]);
 
     const [access] = rockClimb.associations.waypoints;
     const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor", elevation: 1900 };
     const [rock] = tours(mapRoute({ ...rockClimb, associations: { waypoints: [access, crag] } }, AS_OF));
-    expect(rock?.points.map((point) => [point.kind, point.waypointId, point.elevationM])).toEqual([["crag", 1, 1900]]);
+    expect(rock?.points.map((point) => [point.kind, point.externalId, point.elevationM])).toEqual([
+      ["crag", "1", 1900],
+    ]);
   });
 
   it("ignores access points without coordinates", () => {

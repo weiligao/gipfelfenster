@@ -1,11 +1,12 @@
 import { ASPECTS } from "../avalanche/bulletin";
+import { TOUR_SOURCES, type TourSource } from "./sources";
 import type { TourActivity } from "./tour";
-import type { Tour } from "./filter";
+import type { Tour, TourSourceLink } from "./filter";
 
 /**
  * The cached form of one activity's tours. Next's data cache bills reads per 8 KB and keeps
  * at most 2 MB per entry, so the cached form drops what repeats or can be derived: stop and
- * place names sit in one table each, the Camptocamp link keeps only its route and language,
+ * place names sit in one table each, a link keeps only its end after the source's prefix,
  * and timestamps are whole seconds. About 150 bytes per tour as JSON.
  */
 export interface PackedTours {
@@ -24,22 +25,21 @@ export interface PackedTours {
 }
 
 /**
- * One tour: id, title, the Camptocamp link's end (`<route id>/<language>`), route type (0 round
- * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, when it
- * was read from Camptocamp (Unix seconds), its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
+ * One tour: id, title, its sources [index in `SOURCES`, the link's end after `LINKS` (for
+ * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
+ * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
  * its stops, and per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
  * 4 waterfall).
  */
 type PackedTour = [
   id: number,
   title: string,
-  link: string,
+  sources: [source: number, link: string, fetchedAt: number][],
   routeType: 0 | 1,
   grade: [label: string, original: string, rank: number] | null,
   ascentM: number | null,
   descentM: number | null,
   highestPointM: number | null,
-  fetchedAt: number,
   aspects: number,
   accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
   points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4][],
@@ -50,12 +50,15 @@ type PackedTour = [
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 7;
+export const PACK_FORMAT = 8;
 
 const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
 const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
 
-const LINK = "https://www.camptocamp.org/routes/";
+/** The sources by their packed index: append only, or raise PACK_FORMAT. */
+const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
+/** What every link of a source starts with (they are built by its mapping, e.g. mapRoute in src/lib/sources/camptocamp/route.ts). */
+const LINKS: Record<TourSource, string> = { camptocamp: "https://www.camptocamp.org/routes/" };
 
 const ASPECT_BITS: readonly string[] = ASPECTS;
 const packAspects = (aspects: readonly string[]) =>
@@ -69,7 +72,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
   const stops: PackedTours["stops"] = {};
   const nodes: PackedTours["nodes"] = {};
   const packed = tours.map((tour): PackedTour => {
-    const accessPoints = tour.accessPoints.map((point): PackedTour[10][number] => {
+    const accessPoints = tour.accessPoints.map((point): PackedTour[9][number] => {
       nodes[point.id] = [
         point.name,
         point.elevationM,
@@ -86,7 +89,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
         }),
       ];
     });
-    const points = tour.points.map((point): PackedTour[11][number] => {
+    const points = tour.points.map((point): PackedTour[10][number] => {
       // A node that is also an access point keeps its forecast page.
       if (!(point.id in nodes)) {
         nodes[point.id] = [point.name, point.elevationM, point.forecastPage?.place ?? null, null];
@@ -96,14 +99,16 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
     return [
       tour.id,
       tour.title,
-      // Every link is built by mapRoute (src/lib/sources/camptocamp/route.ts) and starts with LINK.
-      tour.url.slice(LINK.length),
+      tour.sources.map((link) => [
+        SOURCES.indexOf(link.source),
+        link.url.slice(LINKS[link.source].length),
+        seconds(link.fetchedAt),
+      ]),
       tour.routeType === "traverse" ? 1 : 0,
       tour.grade && [tour.grade.label, tour.grade.original, tour.grade.rank],
       tour.ascentM,
       tour.descentM,
       tour.highestPointM,
-      seconds(tour.fetchedAt),
       packAspects(tour.aspects),
       accessPoints,
       points,
@@ -112,33 +117,25 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
   return { activity, stops, nodes, tours: packed };
 }
 
+function unpackSource([index, link, fetchedAt]: PackedTour[2][number]): TourSourceLink {
+  // Written by packTours from SOURCES, with the same PACK_FORMAT.
+  const source = SOURCES[index] as TourSource;
+  return { source, url: LINKS[source] + link, fetchedAt: iso(fetchedAt) };
+}
+
 export function unpackTours(packed: PackedTours): Tour[] {
   const node = (id: number) => packed.nodes[id] ?? ["", null, null, null];
   return packed.tours.map(
-    ([
-      id,
-      title,
-      link,
-      routeType,
-      grade,
-      ascentM,
-      descentM,
-      highestPointM,
-      fetchedAt,
-      aspects,
-      accessPoints,
-      points,
-    ]) => ({
+    ([id, title, sources, routeType, grade, ascentM, descentM, highestPointM, aspects, accessPoints, points]) => ({
       id,
       activity: packed.activity,
       title,
-      url: LINK + link,
+      sources: sources.map(unpackSource) as Tour["sources"],
       routeType: routeType === 1 ? "traverse" : "round-trip",
       grade: grade && { label: grade[0], original: grade[1], rank: grade[2] },
       ascentM,
       descentM,
       highestPointM,
-      fetchedAt: iso(fetchedAt),
       aspects: unpackAspects(aspects),
       accessPoints: accessPoints.map(([nodeId, lon, lat, stops]) => {
         const [name, elevationM, place, locality] = node(nodeId);

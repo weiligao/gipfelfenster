@@ -55,6 +55,16 @@ async function legRows() {
     .orderBy(asc(schema.legs.externalId), asc(schema.legs.activity));
 }
 
+/** Each leg's links to source records, with its activity. */
+async function linkRows() {
+  return queryRows<{ route: string; activity: string; url: string }>(
+    db,
+    sql`
+    SELECT ll.external_id AS route, l.activity, ll.url FROM leg_links ll JOIN legs l ON l.id = ll.leg_id
+    WHERE ll.source = 'camptocamp' AND ll.kind = 'route' ORDER BY ll.external_id, l.activity`,
+  );
+}
+
 describe("Camptocamp store", () => {
   it("replaces the stops", async () => {
     await replaceStops(db, [...STOPS, { id: "8509999", name: "Gone", lon: 8, lat: 47 }], T1);
@@ -81,6 +91,13 @@ describe("Camptocamp store", () => {
       { route: "1190193", activity: "snowshoeing" },
       { route: "157754", activity: "skitouring" },
       { route: "48889", activity: "skitouring" },
+    ]);
+    // Each leg links its route's record.
+    expect(await linkRows()).toEqual([
+      { route: "1190193", activity: "skitouring", url: "https://www.camptocamp.org/routes/1190193/fr" },
+      { route: "1190193", activity: "snowshoeing", url: "https://www.camptocamp.org/routes/1190193/fr" },
+      { route: "157754", activity: "skitouring", url: "https://www.camptocamp.org/routes/157754/fr" },
+      { route: "48889", activity: "skitouring", url: "https://www.camptocamp.org/routes/48889/de" },
     ]);
 
     const [gruebe] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "133654"));
@@ -140,6 +157,8 @@ describe("Camptocamp store", () => {
     const after = await legRows();
     expect(after.map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
     expect(after.map((row) => row.id)).toEqual(before.filter((row) => row.route !== "157754").map((row) => row.id));
+    // Rewritten once per leg kept; the removed leg's link went with it.
+    expect((await linkRows()).map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
     const counts = await queryRows<{ itineraries: number; access_points: number }>(
       db,
       sql`
