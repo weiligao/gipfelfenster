@@ -10,6 +10,7 @@ import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
 import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
+import { THUNDERSTORM_LPI } from "@/lib/weather/day";
 
 // An explanation in German only, like the privacy and legal pages: written here, not in the
 // UI dictionary. Every number comes from the activity profiles, so page and code agree.
@@ -90,7 +91,9 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
     { criterion: "Zeitfenster", both: `${hour(weather.from)} bis ${hour(weather.to)} Uhr` },
     {
       criterion: "Gewitter",
-      ...(limits.thunderstorm ? { fair: null, poor: "Blitze laut Modell" } : { both: NOT_RATED }),
+      ...(limits.thunderstorm
+        ? { fair: "Blitzpotenzial über 0 J/kg", poor: `Blitzpotenzial ab ${number(THUNDERSTORM_LPI)} J/kg` }
+        : { both: NOT_RATED }),
     },
     { criterion: "Niederschlag, nasseste Stunde", ...precipitation(limits.rainMmH) },
     { criterion: "Böen", ...more(limits.gustKmh, "km/h") },
@@ -248,13 +251,15 @@ export default function CalculationsPage() {
           er kurz ist.
         </p>
         <p>
-          Gewitter machen das Wetter bei {where((profile) => profile.weatherLimits.thunderstorm)} schlecht. Bei{" "}
-          {where((profile) => !profile.weatherLimits.thunderstorm)} zählen sie nicht: Im Winter sind sie selten, und ihr
-          Niederschlag zählt ohnehin. Bei {where((profile) => profile.weatherLimits.heatC !== null)} zählt auch die
-          Wärme, an der wärmsten Stunde: Ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)} °C wird es
-          anstrengend, ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein Hitzschlag. Bei
-          Hochtouren zählt sie nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee in der Nacht
-          gefriert.
+          Gewitter zählen bei {where((profile) => profile.weatherLimits.thunderstorm)}. Gipfelfenster erkennt sie am
+          Blitzpotenzial des Modells (in J/kg), das die Tabelle der Wegpunkte zeigt: Liegt es über 0, ist ein Gewitter
+          möglich, und das Wetter ist höchstens mittel; ab {number(THUNDERSTORM_LPI)} J/kg ist es wahrscheinlich, und
+          das Wetter ist schlecht. Bei {where((profile) => !profile.weatherLimits.thunderstorm)} zählen sie nicht: Im
+          Winter sind sie selten, und ihr Niederschlag zählt ohnehin. Bei{" "}
+          {where((profile) => profile.weatherLimits.heatC !== null)} zählt auch die Wärme, an der wärmsten Stunde: Ab{" "}
+          {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)} °C wird es anstrengend, ab{" "}
+          {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein Hitzschlag. Bei Hochtouren zählt sie
+          nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee in der Nacht gefriert.
         </p>
         <p>
           Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut. Die Grenzwerte hängen von der Art der Tour
@@ -268,8 +273,16 @@ export default function CalculationsPage() {
         </p>
         <p>
           Die Prognose stammt aus den Wettermodellen ICON-CH1 und ICON-CH2 von MeteoSchweiz, für jeden Punkt aus dem
-          nächstgelegenen Modellfeld ähnlicher Höhe, die Temperatur auf seine Höhe umgerechnet. Gewitter erkennt
-          Gipfelfenster am Blitzpotenzial des Modells, Nebel an einer Sichtweite unter 1 km ohne Niederschlag.
+          nächstgelegenen Modellfeld ähnlicher Höhe, die Temperatur auf seine Höhe umgerechnet. Nebel erkennt
+          Gipfelfenster an einer Sichtweite unter 1 km ohne Niederschlag.
+        </p>
+        <p>
+          Der Windchill ist der Windchill-Index, den auch MeteoSchweiz und der kanadische Wetterdienst verwenden: wie
+          kalt sich die Luft bei Wind auf der Haut anfühlt, aus der Temperatur und dem Wind in 10 m Höhe. Bei Windstille
+          ist er so kalt wie die Luft. Nach dem kanadischen Wetterdienst drohen ab −10 °C Erfrierungen, wenn du lange
+          draussen bist, ab −28 °C kann ungeschützte Haut in 10 bis 30 Minuten erfrieren. Bei den Böen gilt: Ab etwa 40
+          km/h bringen sie dich aus dem Gleichgewicht, ab etwa 60 km/h wird es in exponiertem Gelände gefährlich; am
+          Drahtseil, im Fels und am Eis schon früher.
         </p>
       </section>
 

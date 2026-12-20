@@ -1,19 +1,29 @@
 /**
  * One point's weather on one day, from its hourly forecast: per half of the activity's
  * window (morning, afternoon) the most severe weather, the wettest hour's precipitation, the
- * strongest gust, the lowest wind chill and the warmest hour; the snow depth, the fresh snow
+ * strongest gust, the lowest wind chill, the warmest hour and the highest lightning potential;
+ * the snow depth, the fresh snow
  * of the 24 hours before the window starts, and the rain of those 24 hours and of the 24 before
  * them. A day the forecast doesn't cover fully has no values.
  */
 import type { ActivityProfile } from "../activities";
+
+/**
+ * From this lightning potential index (J/kg) a thunderstorm is likely; above 0 it is possible
+ * (at 0 the model sees no charge separation). Not yet calibrated: verification studies of COSMO
+ * used 0 to 50 J/kg, one of them 1; check against summer days.
+ */
+export const THUNDERSTORM_LPI = 1;
 
 /** One place's hourly forecast, consecutive hours; `time` is "YYYY-MM-DDTHH:00" Swiss time. */
 export interface PointHours {
   time: string[];
   /** Air temperature at the point's elevation, °C. */
   temperature: (number | null)[];
-  /** Wind chill, °C. */
-  apparent_temperature: (number | null)[];
+  /** Wind chill (the wind chill index), °C. */
+  wind_chill: (number | null)[];
+  /** Lightning potential index, J/kg; null in forecasts without it. */
+  lightning_potential: (number | null)[];
   /** In the hour before, mm. */
   precipitation: (number | null)[];
   /** Of it, what fell as rain (not snow), mm. */
@@ -44,6 +54,8 @@ interface Half {
   windChillC: number;
   /** The warmest hour, °C; null in rows stored before it. */
   maxTempC: number | null;
+  /** The highest lightning potential index, J/kg; null in rows stored before it. */
+  maxLpi: number | null;
 }
 
 export interface PointDay {
@@ -133,12 +145,15 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
   for (const date of dates) {
     const half = (from: number, to: number): Half | null => {
       const result = { code: 0, rainMmH: 0, gustKmh: 0, windChillC: Infinity, maxTempC: -Infinity };
+      // Unknown if any hour lacks it: the weather code still tells a likely thunderstorm.
+      let maxLpi: number | null = 0;
       for (let hour = from; hour < to; hour++) {
         const i = at(date, hour);
         const code = i === undefined ? null : (hours.weather_code[i] ?? null);
         const precipitation = i === undefined ? null : (hours.precipitation[i] ?? null);
         const gust = i === undefined ? null : (hours.wind_gusts_10m[i] ?? null);
-        const chill = i === undefined ? null : (hours.apparent_temperature[i] ?? null);
+        const chill = i === undefined ? null : (hours.wind_chill[i] ?? null);
+        const lpi = i === undefined ? null : (hours.lightning_potential[i] ?? null);
         const temperature = i === undefined ? null : (hours.temperature[i] ?? null);
         if (code === null || precipitation === null || gust === null || chill === null || temperature === null) {
           return null;
@@ -153,6 +168,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
         result.gustKmh = Math.max(result.gustKmh, gust);
         result.windChillC = Math.min(result.windChillC, chill);
         result.maxTempC = Math.max(result.maxTempC, temperature);
+        maxLpi = lpi === null || maxLpi === null ? null : Math.max(maxLpi, lpi);
       }
       return {
         code: result.code,
@@ -160,6 +176,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
         gustKmh: Math.round(result.gustKmh),
         windChillC: Math.round(result.windChillC),
         maxTempC: Math.round(result.maxTempC),
+        maxLpi: maxLpi === null ? null : round1(maxLpi),
       };
     };
     const morning = half(window.from, window.split);
@@ -189,11 +206,11 @@ const unscaled = (value: number | null | undefined, factor: number) =>
   value === null || value === undefined ? null : value / factor;
 
 /**
- * The stored form of a point's day: sixteen numbers, [code, precipitation × 10, gust, wind
+ * The stored form of a point's day: eighteen numbers, [code, precipitation × 10, gust, wind
  * chill] for each half, then snow depth, fresh snow, the rain before × 10, two unused slots
- * (once each half's average precipitation, always null now), the rain earlier × 10 and each
- * half's warmest hour (null where unknown). About 60 bytes as JSON. Rows stored before the
- * later numbers have none: read as unknown.
+ * (once each half's average precipitation, always null now), the rain earlier × 10, each
+ * half's warmest hour and each half's highest lightning potential × 10 (null where unknown).
+ * About 70 bytes as JSON. Rows stored before the later numbers have none: read as unknown.
  */
 export function packPointDay(day: PointDay): (number | null)[] {
   return [
@@ -205,19 +222,21 @@ export function packPointDay(day: PointDay): (number | null)[] {
     null,
     scaled(day.rainEarlierMm, 10),
     ...day.halves.map((half) => half.maxTempC),
+    ...day.halves.map((half) => scaled(half.maxLpi, 10)),
   ];
 }
 
 export function unpackPointDay(packed: readonly (number | null)[]): PointDay {
-  const half = (i: number, warmest: number): Half => ({
+  const half = (i: number, warmest: number, lightning: number): Half => ({
     code: packed[i] ?? 0,
     rainMmH: (packed[i + 1] ?? 0) / 10,
     gustKmh: packed[i + 2] ?? 0,
     windChillC: packed[i + 3] ?? 0,
     maxTempC: packed[warmest] ?? null,
+    maxLpi: unscaled(packed[lightning], 10),
   });
   return {
-    halves: [half(0, 14), half(4, 15)],
+    halves: [half(0, 14, 16), half(4, 15, 17)],
     snowDepthCm: packed[8] ?? null,
     freshSnowCm: packed[9] ?? null,
     rainBeforeMm: unscaled(packed[10], 10),

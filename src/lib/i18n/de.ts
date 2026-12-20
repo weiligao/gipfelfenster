@@ -169,6 +169,7 @@ export const de = {
     },
     causes: {
       thunderstorm: "Gewitter",
+      thunderstormRisk: "Gewitter möglich (Blitzpotenzial {value} J/kg)",
       precipitation: "Niederschlag {value} mm/h",
       gust: "Böen {value} km/h",
       cold: "Windchill {value} °C",
@@ -185,6 +186,7 @@ export const de = {
       gust: "Böen in km/h",
       chill: "Windchill in °C",
       temperature: "Wärmste Stunde in °C",
+      lightning: "Blitzpotenzial in J/kg: über 0 Gewitter möglich, ab 1 wahrscheinlich",
       snowDepth: "Schneehöhe laut Prognose in cm",
       rainBefore: "Regen der letzten 48 Stunden in mm (der Tag davor zählt halb)",
       measuredSnow: "Gemessene Schneehöhe in cm",

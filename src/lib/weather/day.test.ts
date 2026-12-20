@@ -15,9 +15,19 @@ const WINDOW = ACTIVITY_PROFILES.skitouring.weather;
 // Saved from Open-Meteo on 14 December 2026: Six Madun (2,928 m) and Gruebe (1,650 m), 12 to
 // 19 December, hourly values of MeteoSwiss's models in the shape the weather run aggregates.
 // Open-Meteo's saved hours have no rain of their own: all precipitation counts as rain.
-type SavedHours = Omit<PointHours, "rain" | "temperature"> & { temperature_2m: (number | null)[] };
-const { temperature_2m, ...saved } = (fixture[0] as unknown as { hourly: SavedHours }).hourly;
-const summit: PointHours = { ...saved, temperature: temperature_2m, rain: saved.precipitation };
+// Its apparent temperature stands in for the wind chill; it has no lightning potential.
+type SavedHours = Omit<PointHours, "rain" | "temperature" | "wind_chill" | "lightning_potential"> & {
+  temperature_2m: (number | null)[];
+  apparent_temperature: (number | null)[];
+};
+const { temperature_2m, apparent_temperature, ...saved } = (fixture[0] as unknown as { hourly: SavedHours }).hourly;
+const savedSeries = {
+  temperature: temperature_2m,
+  wind_chill: apparent_temperature,
+  lightning_potential: apparent_temperature.map(() => null),
+  rain: saved.precipitation,
+};
+const summit: PointHours = { ...saved, ...savedSeries };
 
 /** A day of constant hourly values, starting at midnight. */
 function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, number | null>>): PointHours {
@@ -28,7 +38,8 @@ function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, numbe
   return {
     time,
     temperature: fill("temperature", -2),
-    apparent_temperature: fill("apparent_temperature", -5),
+    wind_chill: fill("wind_chill", -5),
+    lightning_potential: fill("lightning_potential", 0),
     precipitation: fill("precipitation", 0),
     rain: fill("rain", 0),
     snowfall: fill("snowfall", 0),
@@ -64,7 +75,7 @@ describe("pointDays", () => {
     hours.precipitation[9] = 0.4;
     hours.precipitation[10] = 0.25;
     hours.wind_gusts_10m[14] = 64.6;
-    hours.apparent_temperature[15] = -18.4;
+    hours.wind_chill[15] = -18.4;
     hours.temperature[11] = 3.6;
     hours.temperature[13] = 0.4;
     // Outside the window: doesn't count.
@@ -73,10 +84,21 @@ describe("pointDays", () => {
     hours.temperature[16] = 12;
     const day = pointDays(hours, WINDOW).get("2027-01-10");
     expect(day?.halves).toEqual([
-      { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5, maxTempC: 4 },
-      { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18, maxTempC: 0 },
+      { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5, maxTempC: 4, maxLpi: 0 },
+      { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18, maxTempC: 0, maxLpi: 0 },
     ]);
     expect(day?.snowDepthCm).toBe(50);
+  });
+
+  it("keeps the highest lightning potential per half, unknown where an hour lacks it", () => {
+    const hours = hoursOf(["2027-07-10"], {});
+    hours.lightning_potential[13] = 0.34;
+    hours.lightning_potential[14] = 2.5;
+    hours.lightning_potential[9] = null;
+    const day = pointDays(hours, WINDOW).get("2027-07-10");
+    expect(day?.halves.map((half) => half.maxLpi)).toEqual([null, 2.5]);
+    // The stored form keeps it.
+    expect(day && unpackPointDay(packPointDay(day))).toEqual(day);
   });
 
   it("picks the most severe weather of a half", () => {
@@ -138,7 +160,7 @@ describe("packPointDay", () => {
       throw new Error("expected a day");
     }
     const packed = packPointDay(day);
-    const withoutHeat = day.halves.map((half) => ({ ...half, maxTempC: null }));
+    const withoutHeat = day.halves.map((half) => ({ ...half, maxTempC: null, maxLpi: null }));
     expect(unpackPointDay(packed.slice(0, 14))).toEqual({ ...day, halves: withoutHeat });
     expect(unpackPointDay(packed.slice(0, 11))).toEqual({ ...day, halves: withoutHeat, rainEarlierMm: null });
     expect(unpackPointDay(packed.slice(0, 10))).toEqual({
@@ -154,8 +176,8 @@ describe("packPointDay", () => {
     const old = [1, 4, 20, -5, 1, 0, 65, -18, 50, 3, 12, 16, 0, 7];
     expect(unpackPointDay(old)).toEqual({
       halves: [
-        { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5, maxTempC: null },
-        { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18, maxTempC: null },
+        { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5, maxTempC: null, maxLpi: null },
+        { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18, maxTempC: null, maxLpi: null },
       ],
       snowDepthCm: 50,
       freshSnowCm: 3,
@@ -168,8 +190,8 @@ describe("packPointDay", () => {
 describe("withEarlierRain", () => {
   const day = (values: Partial<PointDay>): PointDay => ({
     halves: [
-      { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2 },
-      { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2 },
+      { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2, maxLpi: 0 },
+      { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2, maxLpi: 0 },
     ],
     snowDepthCm: 50,
     freshSnowCm: null,

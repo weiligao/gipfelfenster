@@ -4,7 +4,7 @@
  * its grid cell. Turns them into the hourly values the weather run aggregates.
  */
 import { z } from "zod";
-import type { PointHours } from "../../weather/day";
+import { THUNDERSTORM_LPI, type PointHours } from "../../weather/day";
 
 const values = z.array(z.number().nullable());
 const lineSchema = z.object({
@@ -49,11 +49,6 @@ const LAPSE_C_PER_M = 0.0065;
  * is; the snow depth rated is the model's own.
  */
 const SNOW_CM_PER_MM = 0.7;
-/**
- * From this lightning potential index a thunderstorm is likely. Not yet calibrated: verification
- * studies of COSMO used 0 to 50 J/kg, one of them 1; check against summer days.
- */
-const THUNDERSTORM_LPI = 1;
 const FOG_VISIBILITY_M = 1000;
 /** Less than this is no precipitation. */
 const WET_MM = 0.1;
@@ -73,16 +68,17 @@ export function swissTime(utc: string): string {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:00`;
 }
 
-/** Water vapor pressure at saturation, hPa (Magnus formula). */
-const saturation = (celsius: number) => 6.112 * Math.exp((17.62 * celsius) / (243.12 + celsius));
-
 /**
- * The apparent temperature in the shade (Steadman), from temperature, relative humidity and
- * wind at 10 m: what the app shows and rates as wind chill.
+ * The wind chill index (JAG/TI, as MeteoSwiss and Environment Canada use it), from the
+ * temperature and the wind at 10 m: how cold the wind makes bare skin feel. Below 5 km/h
+ * Environment Canada's formula for light wind; never warmer than the air.
  */
-export function apparentTemperature(celsius: number, humidityPercent: number, windMs: number): number {
-  const vapor = (humidityPercent / 100) * 6.105 * Math.exp((17.27 * celsius) / (237.7 + celsius));
-  return celsius + 0.33 * vapor - 0.7 * windMs - 4;
+export function windChill(celsius: number, windKmh: number): number {
+  if (windKmh < 5) {
+    return celsius + ((-1.59 + 0.1345 * celsius) / 5) * windKmh;
+  }
+  const v = windKmh ** 0.16;
+  return Math.min(celsius, 13.12 + 0.6215 * celsius - 11.37 * v + 0.3965 * celsius * v);
 }
 
 /**
@@ -129,7 +125,8 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
   const hours: PointHours = {
     time: raw.time.map(swissTime),
     temperature: [],
-    apparent_temperature: [],
+    wind_chill: [],
+    lightning_potential: [],
     precipitation: [],
     rain: [],
     snowfall: [],
@@ -140,7 +137,6 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
   raw.time.forEach((_, i) => {
     const model = raw.model[i] ?? "ch2";
     const t = raw.T_2M[i] ?? null;
-    const td = raw.TD_2M[i] ?? null;
     const u = raw.U_10M[i] ?? null;
     const v = raw.V_10M[i] ?? null;
     const height = raw.heightM[model];
@@ -151,9 +147,8 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
       const celsius =
         elevationM === null || height === undefined ? cellC : cellC - LAPSE_C_PER_M * (elevationM - height);
       temperature = round1(celsius);
-      if (td !== null && u !== null && v !== null) {
-        const humidity = Math.min(100, (100 * saturation(td - 273.15)) / saturation(cellC));
-        chill = round1(apparentTemperature(celsius, humidity, Math.hypot(u, v)));
+      if (u !== null && v !== null) {
+        chill = round1(windChill(celsius, Math.hypot(u, v) * 3.6));
       }
     }
     const precipitation = raw.precipitationMm[i] ?? null;
@@ -163,7 +158,8 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
     const visibility = raw.VIS[i] ?? null;
     const cloud = raw.CLCT[i] ?? null;
     hours.temperature.push(temperature);
-    hours.apparent_temperature.push(chill);
+    hours.wind_chill.push(chill);
+    hours.lightning_potential.push(lpi === null ? null : round1(lpi));
     hours.precipitation.push(precipitation === null ? null : round1(precipitation));
     // Rounding in the files can make the snowfall a little more than all precipitation.
     hours.rain.push(precipitation === null || snowfall === null ? null : round1(Math.max(0, precipitation - snowfall)));

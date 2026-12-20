@@ -142,6 +142,7 @@ export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: strin
 }
 
 export type ValueKind =
+  | "lightning"
   | "precipitation"
   | "gust"
   | "chill"
@@ -152,22 +153,28 @@ export type ValueKind =
   | "rainBefore"
   | "avalanche";
 
+/** A drop hanging from (x, y), `r` the radius of its round bottom. */
+const drop = (x: number, y: number, r: number) =>
+  `M${x} ${y}c${0.57 * r} ${0.75 * r} ${r} ${1.29 * r} ${r} ${1.75 * r}a${r} ${r} 0 0 1-${2 * r} 0c0-${0.46 * r} ${0.43 * r}-${r} ${r}-${1.75 * r}Z`;
+/** A thermometer on the left, its tube filled up to `level` (y). */
+const thermometer = (level: number) => ["M6 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z", `M8 ${level}v${17 - level}`];
+
 /** A small cloud in the upper left, beside a snow stake. */
 const SNOW_CLOUD = "M5.5 12h6a3 3 0 0 0 .4-6A4.2 4.2 0 0 0 3.9 6.3 2.9 2.9 0 0 0 5.5 12Z";
 
 const VALUE_PATHS: Record<ValueKind, string[]> = {
-  precipitation: ["M12 3c3.5 4.5 6 7.7 6 10.5a6 6 0 0 1-12 0C6 10.7 8.5 7.5 12 3Z"],
+  // A lightning bolt.
+  lightning: ["M13 2 4 14h7l-1 8 9-12h-7l1-8Z"],
+  // Three drops.
+  precipitation: [drop(6.5, 2.5, 3), drop(17.5, 2.5, 3), drop(12, 12, 3.2)],
   gust: ["M3 9h11a3 3 0 1 0-3-3", "M3 15h15a3 3 0 1 1-3 3", "M3 12h7"],
-  chill: ["M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z", "M12 9v8"],
-  // A full thermometer beside a small sun.
+  // A thermometer filled low, beside a snowflake.
+  chill: [...thermometer(13), "M18 3v8", "M14.5 5l7 4", "M14.5 9l7-4"],
+  // A thermometer filled high, beside rising heat.
   temperature: [
-    "M6 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z",
-    "M8 6v11",
-    "M15.5 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
-    "M18 2v1",
-    "M18 11v1",
-    "M13 7h1",
-    "M22 7h1",
+    ...thermometer(6),
+    "M15 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
+    "M19.5 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
   ],
   // The same snow stake as the measured depth, moved aside for a cloud: the forecast's.
   snowDepth: ["M3 20h18", "M3 16h18", "M17 3v17", "M17 6h3", "M17 10h2", "M17 14h3", SNOW_CLOUD],

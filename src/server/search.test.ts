@@ -351,8 +351,9 @@ describe("searchDay", () => {
       rainMmH: 0,
       gustKmh: 35,
       windChillC: -12,
-      // A row stored before the warmest hour: unknown.
+      // A row stored before the warmest hour and the lightning potential: unknown.
       maxTempC: null,
+      maxLpi: null,
     });
     expect([weather?.value.weather.rating, weather?.value.conditions?.rating]).toEqual(["good", "good"]);
   });

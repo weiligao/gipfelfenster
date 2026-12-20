@@ -5,7 +5,7 @@ import { rateWeather } from "./rating";
 import type { WeatherPointDay } from "./day";
 
 const LIMITS = ACTIVITY_PROFILES.skitouring.weatherLimits;
-const CALM: PointDay["halves"][0] = { code: 1, rainMmH: 0, gustKmh: 20, windChillC: 5, maxTempC: 10 };
+const CALM: PointDay["halves"][0] = { code: 1, rainMmH: 0, gustKmh: 20, windChillC: 5, maxTempC: 10, maxLpi: 0 };
 
 function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<typeof CALM> = {}): WeatherPointDay {
   const day: PointDay = {
@@ -42,17 +42,17 @@ describe("rateWeather", () => {
   });
 
   it("stays good at the limits themselves, and without any precipitation", () => {
-    expect(rateWeather([point("Gipfel", { rainMmH: 0, gustKmh: 50, windChillC: -14 })], LIMITS).rating).toBe("good");
+    expect(rateWeather([point("Gipfel", { rainMmH: 0, gustKmh: 40, windChillC: -14 })], LIMITS).rating).toBe("good");
   });
 
   it("takes the worst over points and halves, once per cause, worst value first", () => {
     const result = rateWeather(
-      [point("Start", { gustKmh: 60 }), point("Gipfel", { gustKmh: 65 }, { gustKmh: 68, code: 45 })],
+      [point("Start", { gustKmh: 45 }), point("Gipfel", { gustKmh: 50 }, { gustKmh: 55, code: 45 })],
       LIMITS,
     );
     expect(result.rating).toBe("fair");
     expect(result.reasons.map((reason) => [reason.cause, reason.point.name, reason.value, reason.half])).toEqual([
-      ["gust", "Gipfel", 68, 1],
+      ["gust", "Gipfel", 55, 1],
       ["fog", "Gipfel", null, 1],
     ]);
   });
@@ -109,16 +109,51 @@ describe("rateWeather with an activity's limits", () => {
     }
   });
 
+  it("rates a possible thunderstorm fair and a likely one poor, by the lightning potential", () => {
+    const hiking = limitsOf("hiking");
+    expect(rateWeather([point("Gipfel", { maxLpi: 0 })], hiking).rating).toBe("good");
+    expect(rateWeather([point("Gipfel", {}, { maxLpi: 0.2 })], hiking)).toEqual({
+      rating: "fair",
+      reasons: [expect.objectContaining({ cause: "thunderstormRisk", value: 0.2, half: 1 })],
+    });
+    expect(rateWeather([point("Gipfel", { maxLpi: 1 })], hiking)).toMatchObject({
+      rating: "poor",
+      reasons: [{ cause: "thunderstorm", value: 1 }],
+    });
+    // A row stored before the lightning potential: the weather code still tells a likely one.
+    expect(rateWeather([point("Gipfel", { maxLpi: null, code: 95 })], hiking).rating).toBe("poor");
+    expect(rateWeather([point("Gipfel", { maxLpi: null })], hiking).rating).toBe("good");
+    // Not on winter tours.
+    expect(rateWeather([point("Gipfel", { maxLpi: 0.5 })], LIMITS).rating).toBe("good");
+  });
+
+  it("rates gusts stricter on cables, rock and ice", () => {
+    for (const activity of ["via_ferrata", "rock_climbing", "ice_climbing", "mountaineering"] as const) {
+      expect(rateWeather([point("Gipfel", { gustKmh: 35 })], limitsOf(activity)).rating).toBe("fair");
+      expect(rateWeather([point("Gipfel", { gustKmh: 51 })], limitsOf(activity)).rating).toBe("poor");
+    }
+    for (const activity of ["skitouring", "snowshoeing", "hiking", "mountain_biking"] as const) {
+      expect(rateWeather([point("Gipfel", { gustKmh: 35 })], limitsOf(activity)).rating).toBe("good");
+      expect(rateWeather([point("Gipfel", { gustKmh: 51 })], limitsOf(activity)).rating).toBe("fair");
+    }
+  });
+
+  it("rates the wind chill poor before bare skin freezes within half an hour (from −28)", () => {
+    expect(rateWeather([point("Gipfel", { windChillC: -25 })], LIMITS).rating).toBe("poor");
+    expect(rateWeather([point("Gipfel", { windChillC: -15 })], limitsOf("hiking")).rating).toBe("poor");
+    expect(rateWeather([point("Gipfel", { windChillC: -28 })], limitsOf("ice_climbing")).rating).toBe("poor");
+  });
+
   it("rates heat on summer tours below the high mountains", () => {
     const hiking = limitsOf("hiking");
-    expect(rateWeather([point("Start", { maxTempC: 28 })], hiking).rating).toBe("good");
-    expect(rateWeather([point("Start", {}, { maxTempC: 29 })], hiking)).toMatchObject({
+    expect(rateWeather([point("Start", { maxTempC: 28, maxLpi: 0 })], hiking).rating).toBe("good");
+    expect(rateWeather([point("Start", {}, { maxTempC: 29, maxLpi: 0 })], hiking)).toMatchObject({
       rating: "fair",
       reasons: [{ cause: "heat", value: 29, half: 1 }],
     });
-    expect(rateWeather([point("Start", { maxTempC: 33 })], hiking).rating).toBe("poor");
+    expect(rateWeather([point("Start", { maxTempC: 33, maxLpi: 0 })], hiking).rating).toBe("poor");
     for (const activity of ["skitouring", "snowshoeing", "ice_climbing", "mountaineering"] as const) {
-      expect(rateWeather([point("Start", { maxTempC: 33 })], limitsOf(activity)).rating).toBe("good");
+      expect(rateWeather([point("Start", { maxTempC: 33, maxLpi: 0 })], limitsOf(activity)).rating).toBe("good");
     }
   });
 
