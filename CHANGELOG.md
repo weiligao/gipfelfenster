@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/weiligao/gipfelfenster/compare/v1.14.0...v1.15.0) (2026-12-20)
+
+
+### Features
+
+* stricter wind and wind chill limits, thunderstorm risk, clearer icons ([#108](https://github.com/weiligao/gipfelfenster/issues/108)) ([999c844](https://github.com/weiligao/gipfelfenster/commit/999c844215b2812469a6a43226e3ca1224da5593))
+
 ## [1.14.0](https://github.com/weiligao/gipfelfenster/compare/v1.13.0...v1.14.0) (2026-12-20)
 
 
