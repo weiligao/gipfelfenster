@@ -10,6 +10,13 @@ on:
 
 permissions: {}
 
+# Joins the PR's CI run group (ci.yml) and cancels a run still in progress: a PR merged while
+# its CI runs would otherwise get its branch back from the preview jobs after this deleted it,
+# and leftover branches use up Neon's branch limit.
+concurrency:
+  group: ci-${{ github.head_ref }}
+  cancel-in-progress: true
+
 jobs:
   delete-branch:
     name: Delete the PR's Neon branch
