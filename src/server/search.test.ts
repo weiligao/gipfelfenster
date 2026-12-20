@@ -349,10 +349,10 @@ describe("searchDay", () => {
     expect(weather?.value.points[0]?.day.halves[1]).toEqual({
       code: 3,
       rainMmH: 0,
-      // A row stored before the average: unknown.
-      rainMeanMmH: null,
       gustKmh: 35,
       windChillC: -12,
+      // A row stored before the warmest hour: unknown.
+      maxTempC: null,
     });
     expect([weather?.value.weather.rating, weather?.value.conditions?.rating]).toEqual(["good", "good"]);
   });

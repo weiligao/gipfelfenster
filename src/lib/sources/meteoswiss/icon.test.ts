@@ -79,6 +79,8 @@ describe("weatherCode", () => {
 describe("pointHours", () => {
   it("corrects the temperature from the cell's height to the place's", () => {
     const raw = hourAt({});
+    expect(pointHours(raw, 2000).temperature).toEqual([-6.5]);
+    expect(pointHours(raw, null).temperature).toEqual([0]);
     // 1,000 m above the cell: 6.5 °C colder.
     expect(pointHours(raw, 2000).apparent_temperature[0]).toBeCloseTo(apparentTemperature(-6.5, 100, 0), 1);
     // Without an elevation, the cell's own.
@@ -98,7 +100,9 @@ describe("pointHours", () => {
     expect(hours.precipitation).toEqual([2]);
     expect(hours.snow_depth).toEqual([0.42]);
     expect(hours.weather_code).toEqual([73]);
+    // Without the wind no wind chill, but the temperature.
     expect(hours.apparent_temperature).toEqual([null]);
+    expect(hours.temperature).toEqual([0]);
     // All of it fell as snow.
     expect(hours.rain).toEqual([0]);
   });

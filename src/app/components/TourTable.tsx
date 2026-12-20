@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -297,7 +298,7 @@ function Row({
           </dl>
           {weather && (
             <Section heading={text.sections.waypoints}>
-              <WaypointTable weather={weather} messages={messages} />
+              <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
             </Section>
           )}
           {withTravel && (

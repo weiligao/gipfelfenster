@@ -141,7 +141,16 @@ export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: strin
   return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
 }
 
-export type ValueKind = "precipitation" | "gust" | "chill" | "snowDepth" | "measuredSnow" | "freshSnow" | "avalanche";
+export type ValueKind =
+  | "precipitation"
+  | "gust"
+  | "chill"
+  | "temperature"
+  | "snowDepth"
+  | "measuredSnow"
+  | "freshSnow"
+  | "rainBefore"
+  | "avalanche";
 
 /** A small cloud in the upper left, beside a snow stake. */
 const SNOW_CLOUD = "M5.5 12h6a3 3 0 0 0 .4-6A4.2 4.2 0 0 0 3.9 6.3 2.9 2.9 0 0 0 5.5 12Z";
@@ -150,11 +159,28 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
   precipitation: ["M12 3c3.5 4.5 6 7.7 6 10.5a6 6 0 0 1-12 0C6 10.7 8.5 7.5 12 3Z"],
   gust: ["M3 9h11a3 3 0 1 0-3-3", "M3 15h15a3 3 0 1 1-3 3", "M3 12h7"],
   chill: ["M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z", "M12 9v8"],
+  // A full thermometer beside a small sun.
+  temperature: [
+    "M6 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z",
+    "M8 6v11",
+    "M15.5 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+    "M18 2v1",
+    "M18 11v1",
+    "M13 7h1",
+    "M22 7h1",
+  ],
   // The same snow stake as the measured depth, moved aside for a cloud: the forecast's.
   snowDepth: ["M3 20h18", "M3 16h18", "M17 3v17", "M17 6h3", "M17 10h2", "M17 14h3", SNOW_CLOUD],
   // A snow stake with its marks, standing in the snow.
   measuredSnow: ["M3 20h18", "M3 16h18", "M12 3v17", "M12 6h3", "M12 10h2", "M12 14h3"],
   freshSnow: ["M12 3v18", "M4.2 7.5l15.6 9", "M4.2 16.5l15.6-9"],
+  // A drop that has fallen onto the ground: the rain of the days before.
+  rainBefore: [
+    "M12 3c2.6 3.4 4.5 5.8 4.5 7.9a4.5 4.5 0 0 1-9 0C7.5 8.8 9.4 6.4 12 3Z",
+    "M3 20h18",
+    "M7 17h3",
+    "M14 17h3",
+  ],
   // A slope with snow breaking off.
   avalanche: ["M3 20h18V5Z", "M9 9.5l2.5-1", "M12.5 7l2-1.5", "M8 13l1.5-.5"],
 };

@@ -85,8 +85,9 @@ export const de = {
     conditions: "Verhältnisse",
     minRatings: { any: "beliebig", fair: "Mittel", good: "Gut" },
     weatherNote:
-      "Mindestens so gut. Bewertet Gewitter, Niederschlag (nasseste Stunde und Mittel), Böen, Kälte und Nebel.",
-    conditionsNote: "Mindestens so gut. Bewertet Schneehöhe, Lawinengefahr (Stufe des SLF) und nassen Untergrund.",
+      "Mindestens so gut. Bewertet je nach Tourenart Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel, wie in der Tabelle einer Tour.",
+    conditionsNote:
+      "Mindestens so gut. Bewertet je nach Tourenart Schneehöhe, Lawinengefahr (Stufe des SLF) und nassen Untergrund, wie in der Tabelle einer Tour.",
     moreInfo: "Mehr dazu",
     chip: "{label}: {value}",
     apply: "Anwenden",
@@ -169,9 +170,9 @@ export const de = {
     causes: {
       thunderstorm: "Gewitter",
       precipitation: "Niederschlag {value} mm/h",
-      steadyPrecipitation: "Niederschlag im Mittel {value} mm/h",
       gust: "Böen {value} km/h",
       cold: "Windchill {value} °C",
+      heat: "Wärme {value} °C",
       fog: "Nebel",
       snow: "Schnee {value} cm",
       avalanche: "Lawinengefahr {value}",
@@ -183,7 +184,9 @@ export const de = {
       precipitation: "Niederschlag in mm pro Stunde (nasseste Stunde)",
       gust: "Böen in km/h",
       chill: "Windchill in °C",
+      temperature: "Wärmste Stunde in °C",
       snowDepth: "Schneehöhe laut Prognose in cm",
+      rainBefore: "Regen der letzten 48 Stunden in mm (der Tag davor zählt halb)",
       measuredSnow: "Gemessene Schneehöhe in cm",
       freshSnow: "Neuschnee der letzten 24 Stunden in cm",
       avalanche: "Lawinengefahr (Stufe)",

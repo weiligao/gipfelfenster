@@ -86,8 +86,9 @@ export const en: Messages = {
     conditions: "Conditions",
     minRatings: { any: "any", fair: "Fair", good: "Good" },
     weatherNote:
-      "At least this good. Rates thunderstorm, precipitation (wettest hour and average), gusts, cold and fog.",
-    conditionsNote: "At least this good. Rates the snow depth, the avalanche danger (SLF's level) and wet ground.",
+      "At least this good. Rates thunderstorm, precipitation, gusts, cold, heat and fog, as the tour type needs and its table shows.",
+    conditionsNote:
+      "At least this good. Rates the snow depth, the avalanche danger (SLF's level) and wet ground, as the tour type needs and its table shows.",
     moreInfo: "More",
     chip: "{label}: {value}",
     apply: "Apply",
@@ -169,9 +170,9 @@ export const en: Messages = {
     causes: {
       thunderstorm: "Thunderstorm",
       precipitation: "Precipitation {value} mm/h",
-      steadyPrecipitation: "Precipitation on average {value} mm/h",
       gust: "Gusts {value} km/h",
       cold: "Wind chill {value} °C",
+      heat: "Heat {value} °C",
       fog: "Fog",
       snow: "Snow {value} cm",
       avalanche: "Avalanche danger {value}",
@@ -183,7 +184,9 @@ export const en: Messages = {
       precipitation: "Precipitation in mm per hour (wettest hour)",
       gust: "Gusts in km/h",
       chill: "Wind chill in °C",
+      temperature: "Warmest hour in °C",
       snowDepth: "Forecast snow depth in cm",
+      rainBefore: "Rain in the last 48 hours in mm (the day before counts half)",
       measuredSnow: "Measured snow depth in cm",
       freshSnow: "Fresh snow in the last 24 hours in cm",
       avalanche: "Avalanche danger (level)",

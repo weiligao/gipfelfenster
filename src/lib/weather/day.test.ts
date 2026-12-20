@@ -15,8 +15,9 @@ const WINDOW = ACTIVITY_PROFILES.skitouring.weather;
 // Saved from Open-Meteo on 14 December 2026: Six Madun (2,928 m) and Gruebe (1,650 m), 12 to
 // 19 December, hourly values of MeteoSwiss's models in the shape the weather run aggregates.
 // Open-Meteo's saved hours have no rain of their own: all precipitation counts as rain.
-const saved = (fixture[0] as unknown as { hourly: Omit<PointHours, "rain"> }).hourly;
-const summit: PointHours = { ...saved, rain: saved.precipitation };
+type SavedHours = Omit<PointHours, "rain" | "temperature"> & { temperature_2m: (number | null)[] };
+const { temperature_2m, ...saved } = (fixture[0] as unknown as { hourly: SavedHours }).hourly;
+const summit: PointHours = { ...saved, temperature: temperature_2m, rain: saved.precipitation };
 
 /** A day of constant hourly values, starting at midnight. */
 function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, number | null>>): PointHours {
@@ -26,6 +27,7 @@ function hoursOf(dates: string[], values: Partial<Record<keyof PointHours, numbe
   const fill = (key: keyof PointHours, fallback: number) => time.map(() => values[key] ?? fallback);
   return {
     time,
+    temperature: fill("temperature", -2),
     apparent_temperature: fill("apparent_temperature", -5),
     precipitation: fill("precipitation", 0),
     rain: fill("rain", 0),
@@ -57,36 +59,24 @@ describe("pointDays", () => {
     expect(days.get("2026-12-14")?.freshSnowCm).toEqual(expect.any(Number));
   });
 
-  it("keeps the wettest hour, the strongest gust and the lowest wind chill per half", () => {
+  it("keeps the wettest hour, the strongest gust, the lowest wind chill and the warmest hour per half", () => {
     const hours = hoursOf(["2027-01-10"], {});
     hours.precipitation[9] = 0.4;
     hours.precipitation[10] = 0.25;
     hours.wind_gusts_10m[14] = 64.6;
     hours.apparent_temperature[15] = -18.4;
+    hours.temperature[11] = 3.6;
+    hours.temperature[13] = 0.4;
     // Outside the window: doesn't count.
     hours.precipitation[16] = 5;
     hours.wind_gusts_10m[7] = 100;
+    hours.temperature[16] = 12;
     const day = pointDays(hours, WINDOW).get("2027-01-10");
     expect(day?.halves).toEqual([
-      // 0.4 + 0.25 mm over the four hours of the morning.
-      { code: 1, rainMmH: 0.4, rainMeanMmH: 0.16, gustKmh: 20, windChillC: -5 },
-      { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 65, windChillC: -18 },
+      { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5, maxTempC: 4 },
+      { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18, maxTempC: 0 },
     ]);
     expect(day?.snowDepthCm).toBe(50);
-  });
-
-  it("averages the precipitation over each half, whatever its length", () => {
-    const hours = hoursOf(["2027-01-10"], {});
-    for (let hour = 4; hour < 16; hour++) {
-      hours.precipitation[hour] = 0.3;
-    }
-    hours.precipitation[13] = 1.5;
-    // An alpine tour's morning has eight hours, its afternoon four: the same drizzle, the same average.
-    const alpine = pointDays(hours, ACTIVITY_PROFILES.mountaineering.weather).get("2027-01-10");
-    expect(alpine?.halves.map((half) => [half.rainMmH, half.rainMeanMmH])).toEqual([
-      [0.3, 0.3],
-      [1.5, 0.6],
-    ]);
   });
 
   it("picks the most severe weather of a half", () => {
@@ -148,13 +138,29 @@ describe("packPointDay", () => {
       throw new Error("expected a day");
     }
     const packed = packPointDay(day);
-    const withoutMean = day.halves.map((half) => ({ ...half, rainMeanMmH: null }));
-    expect(unpackPointDay(packed.slice(0, 11))).toEqual({ ...day, halves: withoutMean, rainEarlierMm: null });
+    const withoutHeat = day.halves.map((half) => ({ ...half, maxTempC: null }));
+    expect(unpackPointDay(packed.slice(0, 14))).toEqual({ ...day, halves: withoutHeat });
+    expect(unpackPointDay(packed.slice(0, 11))).toEqual({ ...day, halves: withoutHeat, rainEarlierMm: null });
     expect(unpackPointDay(packed.slice(0, 10))).toEqual({
       ...day,
-      halves: withoutMean,
+      halves: withoutHeat,
       rainBeforeMm: null,
       rainEarlierMm: null,
+    });
+  });
+
+  it("reads a row stored with the averages, which are no longer used", () => {
+    // Stored before the averages were dropped: 0.16 and 0 mm/h at 11 and 12, no warmest hours.
+    const old = [1, 4, 20, -5, 1, 0, 65, -18, 50, 3, 12, 16, 0, 7];
+    expect(unpackPointDay(old)).toEqual({
+      halves: [
+        { code: 1, rainMmH: 0.4, gustKmh: 20, windChillC: -5, maxTempC: null },
+        { code: 1, rainMmH: 0, gustKmh: 65, windChillC: -18, maxTempC: null },
+      ],
+      snowDepthCm: 50,
+      freshSnowCm: 3,
+      rainBeforeMm: 1.2,
+      rainEarlierMm: 0.7,
     });
   });
 });
@@ -162,8 +168,8 @@ describe("packPointDay", () => {
 describe("withEarlierRain", () => {
   const day = (values: Partial<PointDay>): PointDay => ({
     halves: [
-      { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: -5 },
-      { code: 1, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: -5 },
+      { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2 },
+      { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2 },
     ],
     snowDepthCm: 50,
     freshSnowCm: null,

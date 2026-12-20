@@ -1,7 +1,7 @@
 /**
  * One point's weather on one day, from its hourly forecast: per half of the activity's
- * window (morning, afternoon) the most severe weather, the wettest hour's precipitation and the
- * average per hour, the strongest gust and the lowest wind chill; the snow depth, the fresh snow
+ * window (morning, afternoon) the most severe weather, the wettest hour's precipitation, the
+ * strongest gust, the lowest wind chill and the warmest hour; the snow depth, the fresh snow
  * of the 24 hours before the window starts, and the rain of those 24 hours and of the 24 before
  * them. A day the forecast doesn't cover fully has no values.
  */
@@ -10,6 +10,8 @@ import type { ActivityProfile } from "../activities";
 /** One place's hourly forecast, consecutive hours; `time` is "YYYY-MM-DDTHH:00" Swiss time. */
 export interface PointHours {
   time: string[];
+  /** Air temperature at the point's elevation, °C. */
+  temperature: (number | null)[];
   /** Wind chill, °C. */
   apparent_temperature: (number | null)[];
   /** In the hour before, mm. */
@@ -38,10 +40,10 @@ interface Half {
   code: number;
   /** Precipitation in the wettest hour, mm. */
   rainMmH: number;
-  /** Precipitation per hour on average, mm; null in rows stored before it. */
-  rainMeanMmH: number | null;
   gustKmh: number;
   windChillC: number;
+  /** The warmest hour, °C; null in rows stored before it. */
+  maxTempC: number | null;
 }
 
 export interface PointDay {
@@ -96,7 +98,6 @@ export function severity(code: number): number {
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
-const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * The fresh snow is the snowfall of this many hours, and the rain before. MeteoSwiss keeps its
@@ -131,14 +132,15 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
 
   for (const date of dates) {
     const half = (from: number, to: number): Half | null => {
-      const result = { code: 0, rainMmH: 0, rainSum: 0, gustKmh: 0, windChillC: Infinity };
+      const result = { code: 0, rainMmH: 0, gustKmh: 0, windChillC: Infinity, maxTempC: -Infinity };
       for (let hour = from; hour < to; hour++) {
         const i = at(date, hour);
         const code = i === undefined ? null : (hours.weather_code[i] ?? null);
         const precipitation = i === undefined ? null : (hours.precipitation[i] ?? null);
         const gust = i === undefined ? null : (hours.wind_gusts_10m[i] ?? null);
         const chill = i === undefined ? null : (hours.apparent_temperature[i] ?? null);
-        if (code === null || precipitation === null || gust === null || chill === null) {
+        const temperature = i === undefined ? null : (hours.temperature[i] ?? null);
+        if (code === null || precipitation === null || gust === null || chill === null || temperature === null) {
           return null;
         }
         if (
@@ -148,16 +150,16 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
           result.code = code;
         }
         result.rainMmH = Math.max(result.rainMmH, precipitation);
-        result.rainSum += precipitation;
         result.gustKmh = Math.max(result.gustKmh, gust);
         result.windChillC = Math.min(result.windChillC, chill);
+        result.maxTempC = Math.max(result.maxTempC, temperature);
       }
       return {
         code: result.code,
         rainMmH: round1(result.rainMmH),
-        rainMeanMmH: round2(result.rainSum / (to - from)),
         gustKmh: Math.round(result.gustKmh),
         windChillC: Math.round(result.windChillC),
+        maxTempC: Math.round(result.maxTempC),
       };
     };
     const morning = half(window.from, window.split);
@@ -187,10 +189,11 @@ const unscaled = (value: number | null | undefined, factor: number) =>
   value === null || value === undefined ? null : value / factor;
 
 /**
- * The stored form of a point's day: fourteen numbers, [code, precipitation × 10, gust, wind
- * chill] for each half, then snow depth, fresh snow, the rain before × 10, each half's average
- * precipitation × 100 and the rain earlier × 10 (null where unknown). About 60 bytes as JSON.
- * Rows stored before the later numbers have none: read as unknown.
+ * The stored form of a point's day: sixteen numbers, [code, precipitation × 10, gust, wind
+ * chill] for each half, then snow depth, fresh snow, the rain before × 10, two unused slots
+ * (once each half's average precipitation, always null now), the rain earlier × 10 and each
+ * half's warmest hour (null where unknown). About 60 bytes as JSON. Rows stored before the
+ * later numbers have none: read as unknown.
  */
 export function packPointDay(day: PointDay): (number | null)[] {
   return [
@@ -198,21 +201,23 @@ export function packPointDay(day: PointDay): (number | null)[] {
     day.snowDepthCm,
     day.freshSnowCm,
     scaled(day.rainBeforeMm, 10),
-    ...day.halves.map((half) => scaled(half.rainMeanMmH, 100)),
+    null,
+    null,
     scaled(day.rainEarlierMm, 10),
+    ...day.halves.map((half) => half.maxTempC),
   ];
 }
 
 export function unpackPointDay(packed: readonly (number | null)[]): PointDay {
-  const half = (i: number, mean: number): Half => ({
+  const half = (i: number, warmest: number): Half => ({
     code: packed[i] ?? 0,
     rainMmH: (packed[i + 1] ?? 0) / 10,
-    rainMeanMmH: unscaled(packed[mean], 100),
     gustKmh: packed[i + 2] ?? 0,
     windChillC: packed[i + 3] ?? 0,
+    maxTempC: packed[warmest] ?? null,
   });
   return {
-    halves: [half(0, 11), half(4, 12)],
+    halves: [half(0, 14), half(4, 15)],
     snowDepthCm: packed[8] ?? null,
     freshSnowCm: packed[9] ?? null,
     rainBeforeMm: unscaled(packed[10], 10),

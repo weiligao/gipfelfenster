@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
+import type { ActivityProfile } from "@/lib/activities";
 import type { PointDanger } from "@/lib/avalanche/bulletin";
-import type { ConditionsCause, ConditionsPoint } from "@/lib/conditions/rating";
+import { wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
@@ -12,7 +13,7 @@ import { slfStationUrl } from "@/lib/sources/slf/measurements";
 import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
-import type { WeatherPointDay } from "@/lib/weather/day";
+import type { PointDay, WeatherPointDay } from "@/lib/weather/day";
 import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
@@ -20,10 +21,12 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
 /**
  * What a tour's weather and conditions ratings rest on, in the tour's details: a line per
  * rating with its reasons, and one table of the values at each waypoint (weather for the
- * morning and the afternoon, snow and avalanche danger for the day) with when the forecast and
- * the bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
+ * morning and the afternoon, the conditions for the day) with when the forecast and the
+ * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
  * village nearby, to its region's avalanche bulletin, and to the station whose snow depth is
- * shown as measured; below it, what the conditions rate but couldn't for the tour.
+ * shown as measured; below it, what the conditions rate but couldn't for the tour. The table
+ * has a column for each value the tour type's rating uses, and on ski and snowshoe tours the
+ * measured and fresh snow next to the forecast depth.
  */
 
 /** The page that explains travel time and ratings. */
@@ -116,12 +119,70 @@ function number(value: number | null, messages: Messages): ReactNode {
 const cell = "w-8 px-0.5 py-1 text-center align-middle";
 /** The wide table's values, a little wider apart than on phones. */
 const wideCell = "w-10 px-1 py-1 text-center align-middle";
-/** The first snow column: a line marks where the weather ends. */
+/** The first day column: a line marks where the weather ends. */
 const snowStart = "border-l border-rock-200";
 /** Where a group of columns starts in the wide table. */
 const groupStart = "border-l border-rock-200 pl-2";
 
 type Column = { key: string; icon: ValueKind | "sky"; label: string };
+type Half = PointDay["halves"][number];
+type HalfColumn = Column & { value: (half: Half) => number | null };
+type DayColumn = Column & { value: (point: TourPoint) => ReactNode };
+
+/**
+ * The table's columns for a tour type: those of the values its rating uses, and where the tour
+ * needs snow, the measured and fresh snow that help judge the forecast depth.
+ */
+function columnsOf(profile: ActivityProfile, messages: Messages) {
+  const labels = messages.tour.columns;
+  const limits = profile.weatherLimits;
+  const needsSnow = profile.snow?.kind === "need";
+  const show = <T,>(when: boolean, column: T): T[] => (when ? [column] : []);
+  const halfColumns: HalfColumn[] = [
+    { key: "precipitation", icon: "precipitation", label: labels.precipitation, value: (half) => half.rainMmH },
+    { key: "gust", icon: "gust", label: labels.gust, value: (half) => half.gustKmh },
+    { key: "chill", icon: "chill", label: labels.chill, value: (half) => half.windChillC },
+    ...show<HalfColumn>(limits.heatC !== null, {
+      key: "temperature",
+      icon: "temperature",
+      label: labels.temperature,
+      value: (half) => half.maxTempC,
+    }),
+  ];
+  const dayColumns: DayColumn[] = [
+    ...show<DayColumn>(needsSnow, {
+      key: "measuredSnow",
+      icon: "measuredSnow",
+      label: labels.measuredSnow,
+      value: (point) => number(point.measured?.value.depthCm ?? null, messages),
+    }),
+    ...show<DayColumn>(profile.snow !== null, {
+      key: "snowDepth",
+      icon: "snowDepth",
+      label: labels.snowDepth,
+      value: (point) => number(point.day.snowDepthCm, messages),
+    }),
+    ...show<DayColumn>(needsSnow, {
+      key: "freshSnow",
+      icon: "freshSnow",
+      label: labels.freshSnow,
+      value: (point) => number(point.day.freshSnowCm, messages),
+    }),
+    ...show<DayColumn>(profile.wetGround !== null, {
+      key: "rainBefore",
+      icon: "rainBefore",
+      label: labels.rainBefore,
+      value: (point) => number(wetness(point.day)?.value ?? null, messages),
+    }),
+    ...show<DayColumn>(profile.avalanche !== null, {
+      key: "avalanche",
+      icon: "avalanche",
+      label: labels.avalanche,
+      value: (point) => <DangerValue danger={point.danger} messages={messages} />,
+    }),
+  ];
+  return { halfColumns, dayColumns };
+}
 
 function ColumnHeading({
   column,
@@ -267,26 +328,24 @@ function DangerValue({ danger, messages }: { danger: PointDanger | null; message
 }
 
 /**
- * The values at each waypoint: weather for the morning and the afternoon, snow for the day,
- * and when the forecast was made. From sm up one row per waypoint, with a group of columns
- * each for the morning, the afternoon and the snow; below sm, where that is too wide, a row
- * with the waypoint's name, then a row each for the morning and the afternoon. Only one of the
- * two tables is displayed.
+ * The values at each waypoint: weather for the morning and the afternoon, the conditions for
+ * the day, and when the forecast was made; the columns are the tour type's (`columnsOf`). From
+ * sm up one row per waypoint, with a group of columns each for the morning, the afternoon and
+ * the day; below sm, where that is too wide, a row with the waypoint's name, then a row each
+ * for the morning and the afternoon. Only one of the two tables is displayed.
  */
-export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeather>; messages: Messages }) {
+export function WaypointTable({
+  weather,
+  profile,
+  messages,
+}: {
+  weather: Sourced<TourWeather>;
+  profile: ActivityProfile;
+  messages: Messages;
+}) {
   const text = messages.tour;
-  const weatherColumns: Column[] = [
-    { key: "sky", icon: "sky", label: text.columns.sky },
-    { key: "precipitation", icon: "precipitation", label: text.columns.precipitation },
-    { key: "gust", icon: "gust", label: text.columns.gust },
-    { key: "chill", icon: "chill", label: text.columns.chill },
-  ];
-  const snowColumns: Column[] = [
-    { key: "measuredSnow", icon: "measuredSnow", label: text.columns.measuredSnow },
-    { key: "snowDepth", icon: "snowDepth", label: text.columns.snowDepth },
-    { key: "freshSnow", icon: "freshSnow", label: text.columns.freshSnow },
-    { key: "avalanche", icon: "avalanche", label: text.columns.avalanche },
-  ];
+  const { halfColumns, dayColumns } = columnsOf(profile, messages);
+  const weatherColumns: Column[] = [{ key: "sky", icon: "sky", label: text.columns.sky }, ...halfColumns];
   const halves = [
     { label: text.halves.morning, group: text.weatherHalves.morning },
     { label: text.halves.afternoon, group: text.weatherHalves.afternoon },
@@ -296,7 +355,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
   const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
   const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
   const key = (point: WeatherPointDay) => `${point.kind}-${point.name}-${point.elevationM}`;
-  const measured = (point: TourPoint) => number(point.measured?.value.depthCm ?? null, messages);
+  const groups = [...halves.map((half) => half.group), ...(dayColumns.length > 0 ? [text.conditions] : [])];
   return (
     <div className="space-y-3 sm:w-fit sm:max-w-full">
       {/* sm and up: one row per waypoint. */}
@@ -304,11 +363,11 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
         <thead>
           <tr className="text-rock-500">
             <td />
-            {[...halves.map((half) => half.group), text.conditions].map((heading, index) => (
+            {groups.map((heading, index) => (
               <th
                 key={heading}
                 scope="colgroup"
-                colSpan={index < 2 ? weatherColumns.length : snowColumns.length}
+                colSpan={index < 2 ? weatherColumns.length : dayColumns.length}
                 className={`${groupStart} pb-3 text-center font-medium`}
               >
                 {heading}
@@ -326,7 +385,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                 />
               )),
             )}
-            {snowColumns.map((column, index) => (
+            {dayColumns.map((column, index) => (
               <ColumnHeading key={column.key} column={column} wide className={index === 0 ? groupStart : ""} />
             ))}
           </tr>
@@ -340,17 +399,18 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
               {point.day.halves.map((values, half) => (
                 <Fragment key={half}>
                   <SkyCell code={values.code} messages={messages} wide className={groupStart} />
-                  <td className={wideCell}>{number(values.rainMmH, messages)}</td>
-                  <td className={wideCell}>{number(values.gustKmh, messages)}</td>
-                  <td className={wideCell}>{number(values.windChillC, messages)}</td>
+                  {halfColumns.map((column) => (
+                    <td key={column.key} className={wideCell}>
+                      {number(column.value(values), messages)}
+                    </td>
+                  ))}
                 </Fragment>
               ))}
-              <td className={`${wideCell} ${groupStart}`}>{measured(point)}</td>
-              <td className={wideCell}>{number(point.day.snowDepthCm, messages)}</td>
-              <td className={wideCell}>{number(point.day.freshSnowCm, messages)}</td>
-              <td className={wideCell}>
-                <DangerValue danger={point.danger} messages={messages} />
-              </td>
+              {dayColumns.map((column, index) => (
+                <td key={column.key} className={`${wideCell} ${index === 0 ? groupStart : ""}`}>
+                  {column.value(point)}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -363,7 +423,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
             {weatherColumns.map((column) => (
               <ColumnHeading key={column.key} column={column} />
             ))}
-            {snowColumns.map((column, index) => (
+            {dayColumns.map((column, index) => (
               <ColumnHeading key={column.key} column={column} className={index === 0 ? snowStart : ""} />
             ))}
           </tr>
@@ -373,7 +433,7 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
             <tr>
               <th
                 scope="rowgroup"
-                colSpan={1 + weatherColumns.length + snowColumns.length}
+                colSpan={1 + weatherColumns.length + dayColumns.length}
                 className="pt-1.5 pb-0.5 text-left align-top font-normal text-rock-800"
               >
                 <WaypointName point={point} region={regionOf(point)} messages={messages} />
@@ -387,25 +447,17 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
                     {label?.label}
                   </th>
                   <SkyCell code={values.code} messages={messages} />
-                  <td className={cell}>{number(values.rainMmH, messages)}</td>
-                  <td className={cell}>{number(values.gustKmh, messages)}</td>
-                  <td className={cell}>{number(values.windChillC, messages)}</td>
-                  {half === 0 && (
-                    <>
-                      <td rowSpan={2} className={`${cell} ${snowStart}`}>
-                        {measured(point)}
+                  {halfColumns.map((column) => (
+                    <td key={column.key} className={cell}>
+                      {number(column.value(values), messages)}
+                    </td>
+                  ))}
+                  {half === 0 &&
+                    dayColumns.map((column, index) => (
+                      <td key={column.key} rowSpan={2} className={`${cell} ${index === 0 ? snowStart : ""}`}>
+                        {column.value(point)}
                       </td>
-                      <td rowSpan={2} className={cell}>
-                        {number(point.day.snowDepthCm, messages)}
-                      </td>
-                      <td rowSpan={2} className={cell}>
-                        {number(point.day.freshSnowCm, messages)}
-                      </td>
-                      <td rowSpan={2} className={cell}>
-                        <DangerValue danger={point.danger} messages={messages} />
-                      </td>
-                    </>
-                  )}
+                    ))}
                 </tr>
               );
             })}
@@ -414,11 +466,13 @@ export function WaypointTable({ weather, messages }: { weather: Sourced<TourWeat
       </table>
       <div className="text-rock-500 sm:text-right">
         <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
-        <p>
-          {avalanche
-            ? fill(text.avalanche.source, { time: formatAsOf(avalanche.asOf, messages.intlLocale) })
-            : text.avalanche.noBulletin}
-        </p>
+        {profile.avalanche && (
+          <p>
+            {avalanche
+              ? fill(text.avalanche.source, { time: formatAsOf(avalanche.asOf, messages.intlLocale) })
+              : text.avalanche.noBulletin}
+          </p>
+        )}
         {weather.value.conditions?.unrated.map((cause) => (
           <p key={cause}>{text.unrated[cause]}</p>
         ))}
