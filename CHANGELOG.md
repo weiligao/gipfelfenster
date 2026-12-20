@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/weiligao/gipfelfenster/compare/v1.12.0...v1.13.0) (2026-12-20)
+
+
+### Features
+
+* source-neutral leg import with leg links ([#103](https://github.com/weiligao/gipfelfenster/issues/103)) ([d61aea4](https://github.com/weiligao/gipfelfenster/commit/d61aea47e58962d3e3367ec79564e7b857ac6b52))
+
 ## [1.12.0](https://github.com/weiligao/gipfelfenster/compare/v1.11.0...v1.12.0) (2026-12-19)
 
 
