@@ -1,6 +1,6 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
 import type { Limit, WeatherLimits } from "../activities";
-import { THUNDERSTORM_LPI, type WeatherPointDay } from "./day";
+import type { WeatherPointDay } from "./day";
 
 export type WeatherCause = "thunderstorm" | "thunderstormRisk" | "precipitation" | "gust" | "cold" | "heat" | "fog";
 
@@ -43,8 +43,9 @@ export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherL
         }
       };
       if (limits.thunderstorm) {
+        // Likely by the weather code (from THUNDERSTORM_LPI in some hour), possible by any potential.
         const lpi = values.maxLpi;
-        if (values.code >= 95 || (lpi !== null && lpi >= THUNDERSTORM_LPI)) {
+        if (values.code >= 95) {
           add("thunderstorm", "poor", lpi);
         } else if (lpi !== null && lpi > 0) {
           add("thunderstormRisk", "fair", lpi);

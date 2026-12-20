@@ -109,17 +109,21 @@ describe("rateWeather with an activity's limits", () => {
     }
   });
 
-  it("rates a possible thunderstorm fair and a likely one poor, by the lightning potential", () => {
+  it("rates a possible thunderstorm fair by the lightning potential, a likely one poor by the weather code", () => {
     const hiking = limitsOf("hiking");
     expect(rateWeather([point("Gipfel", { maxLpi: 0 })], hiking).rating).toBe("good");
     expect(rateWeather([point("Gipfel", {}, { maxLpi: 0.2 })], hiking)).toEqual({
       rating: "fair",
       reasons: [expect.objectContaining({ cause: "thunderstormRisk", value: 0.2, half: 1 })],
     });
-    expect(rateWeather([point("Gipfel", { maxLpi: 1 })], hiking)).toMatchObject({
+    expect(rateWeather([point("Gipfel", { maxLpi: 1.2, code: 95 })], hiking)).toMatchObject({
       rating: "poor",
-      reasons: [{ cause: "thunderstorm", value: 1 }],
+      reasons: [{ cause: "thunderstorm", value: 1.2 }],
     });
+    // The weather code alone says likely: a potential without it is possible, whatever its rounding.
+    expect(rateWeather([point("Gipfel", { maxLpi: 1 })], hiking).reasons.map((r) => r.cause)).toEqual([
+      "thunderstormRisk",
+    ]);
     // A row stored before the lightning potential: the weather code still tells a likely one.
     expect(rateWeather([point("Gipfel", { maxLpi: null, code: 95 })], hiking).rating).toBe("poor");
     expect(rateWeather([point("Gipfel", { maxLpi: null })], hiking).rating).toBe("good");

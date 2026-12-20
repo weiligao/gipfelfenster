@@ -159,7 +159,8 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
     const cloud = raw.CLCT[i] ?? null;
     hours.temperature.push(temperature);
     hours.wind_chill.push(chill);
-    hours.lightning_potential.push(lpi === null ? null : round1(lpi));
+    // Unrounded: the day keeps any potential, however small (see `pointDays`).
+    hours.lightning_potential.push(lpi);
     hours.precipitation.push(precipitation === null ? null : round1(precipitation));
     // Rounding in the files can make the snowfall a little more than all precipitation.
     hours.rain.push(precipitation === null || snowfall === null ? null : round1(Math.max(0, precipitation - snowfall)));

@@ -110,6 +110,11 @@ export function severity(code: number): number {
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
+/**
+ * A lightning potential in 0.1 J/kg steps, rounded down so that it doesn't reach the likely
+ * thunderstorm's 1 J/kg before the weather code does, and at least 0.1 where there is any.
+ */
+const lpiStep = (value: number) => (value > 0 ? Math.max(0.1, Math.floor(value * 10) / 10) : 0);
 
 /**
  * The fresh snow is the snowfall of this many hours, and the rain before. MeteoSwiss keeps its
@@ -176,7 +181,7 @@ export function pointDays(hours: PointHours, window: WeatherWindow): Map<string,
         gustKmh: Math.round(result.gustKmh),
         windChillC: Math.round(result.windChillC),
         maxTempC: Math.round(result.maxTempC),
-        maxLpi: maxLpi === null ? null : round1(maxLpi),
+        maxLpi: maxLpi === null ? null : lpiStep(maxLpi),
       };
     };
     const morning = half(window.from, window.split);

@@ -101,6 +101,16 @@ describe("pointDays", () => {
     expect(day && unpackPointDay(packPointDay(day))).toEqual(day);
   });
 
+  it("rounds the lightning potential down, but keeps any at all", () => {
+    const hours = hoursOf(["2027-07-10"], {});
+    // Just below a likely thunderstorm: not shown as 1.
+    hours.lightning_potential[9] = 0.96;
+    // Tiny, but a risk.
+    hours.lightning_potential[13] = 0.04;
+    const day = pointDays(hours, WINDOW).get("2027-07-10");
+    expect(day?.halves.map((half) => half.maxLpi)).toEqual([0.9, 0.1]);
+  });
+
   it("picks the most severe weather of a half", () => {
     const hours = hoursOf(["2027-01-10"], { weather_code: 3 });
     hours.weather_code[8] = 45; // fog
