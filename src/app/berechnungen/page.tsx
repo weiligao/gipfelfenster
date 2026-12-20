@@ -10,7 +10,7 @@ import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
 import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
-import { THUNDERSTORM_LPI } from "@/lib/weather/day";
+import { LIGHTNING_RADIUS_KM, THUNDERSTORM_LPI } from "@/lib/weather/day";
 
 // An explanation in German only, like the privacy and legal pages: written here, not in the
 // UI dictionary. Every number comes from the activity profiles, so page and code agree.
@@ -252,14 +252,16 @@ export default function CalculationsPage() {
         </p>
         <p>
           Gewitter zählen bei {where((profile) => profile.weatherLimits.thunderstorm)}. Gipfelfenster erkennt sie am
-          Blitzpotenzial des Modells (in J/kg), das die Tabelle der Wegpunkte zeigt: Liegt es über 0, ist ein Gewitter
-          möglich, und das Wetter ist höchstens mittel; ab {number(THUNDERSTORM_LPI)} J/kg ist es wahrscheinlich, und
-          das Wetter ist schlecht. Bei {where((profile) => !profile.weatherLimits.thunderstorm)} zählen sie nicht: Im
-          Winter sind sie selten, und ihr Niederschlag zählt ohnehin. Bei{" "}
-          {where((profile) => profile.weatherLimits.heatC !== null)} zählt auch die Wärme, an der wärmsten Stunde: Ab{" "}
-          {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)} °C wird es anstrengend, ab{" "}
-          {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein Hitzschlag. Bei Hochtouren zählt sie
-          nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee in der Nacht gefriert.
+          Blitzpotenzial des Modells (in J/kg), das die Tabelle der Wegpunkte zeigt: das höchste im Umkreis von{" "}
+          {LIGHTNING_RADIUS_KM} km um den Punkt, denn das Modell setzt eine Gewitterzelle oft ein paar Kilometer
+          daneben, und ein Gewitter in der Nähe ist schon gefährlich. Liegt es über 0, ist ein Gewitter möglich, und das
+          Wetter ist höchstens mittel; ab {number(THUNDERSTORM_LPI)} J/kg ist es wahrscheinlich, und das Wetter ist
+          schlecht. Bei {where((profile) => !profile.weatherLimits.thunderstorm)} zählen sie nicht: Im Winter sind sie
+          selten, und ihr Niederschlag zählt ohnehin. Bei {where((profile) => profile.weatherLimits.heatC !== null)}{" "}
+          zählt auch die Wärme, an der wärmsten Stunde: Ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)}{" "}
+          °C wird es anstrengend, ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein
+          Hitzschlag. Bei Hochtouren zählt sie nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee
+          in der Nacht gefriert.
         </p>
         <p>
           Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut. Die Grenzwerte hängen von der Art der Tour
@@ -419,10 +421,6 @@ export default function CalculationsPage() {
           </li>
           <li>
             <strong>Wärme an Eisfällen:</strong> ob es in den Tagen davor kalt genug war, damit das Eis hält.
-          </li>
-          <li>
-            <strong>Gewitter in der Nähe:</strong> Das Modell kann eine Gewitterzelle ein paar Kilometer neben dem Punkt
-            erwarten; sie zählt nicht.
           </li>
         </ul>
       </section>
