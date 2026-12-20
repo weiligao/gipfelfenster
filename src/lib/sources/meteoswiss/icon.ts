@@ -128,6 +128,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 export function pointHours(raw: IconHours, elevationM: number | null): PointHours {
   const hours: PointHours = {
     time: raw.time.map(swissTime),
+    temperature: [],
     apparent_temperature: [],
     precipitation: [],
     rain: [],
@@ -143,13 +144,17 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
     const u = raw.U_10M[i] ?? null;
     const v = raw.V_10M[i] ?? null;
     const height = raw.heightM[model];
+    let temperature: number | null = null;
     let chill: number | null = null;
-    if (t !== null && td !== null && u !== null && v !== null) {
+    if (t !== null) {
       const cellC = t - 273.15;
-      const humidity = Math.min(100, (100 * saturation(td - 273.15)) / saturation(cellC));
       const celsius =
         elevationM === null || height === undefined ? cellC : cellC - LAPSE_C_PER_M * (elevationM - height);
-      chill = round1(apparentTemperature(celsius, humidity, Math.hypot(u, v)));
+      temperature = round1(celsius);
+      if (td !== null && u !== null && v !== null) {
+        const humidity = Math.min(100, (100 * saturation(td - 273.15)) / saturation(cellC));
+        chill = round1(apparentTemperature(celsius, humidity, Math.hypot(u, v)));
+      }
     }
     const precipitation = raw.precipitationMm[i] ?? null;
     const snowfall = raw.snowfallMm[i] ?? null;
@@ -157,6 +162,7 @@ export function pointHours(raw: IconHours, elevationM: number | null): PointHour
     const lpi = raw.LPI[i] ?? null;
     const visibility = raw.VIS[i] ?? null;
     const cloud = raw.CLCT[i] ?? null;
+    hours.temperature.push(temperature);
     hours.apparent_temperature.push(chill);
     hours.precipitation.push(precipitation === null ? null : round1(precipitation));
     // Rounding in the files can make the snowfall a little more than all precipitation.

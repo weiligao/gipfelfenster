@@ -9,8 +9,8 @@ const SKI = ACTIVITY_PROFILES.skitouring;
 
 const day = (snowDepthCm: number): PointDay => ({
   halves: [
-    { code: 0, rainMmH: 0, rainMeanMmH: 0, gustKmh: 20, windChillC: -5 },
-    { code: 3, rainMmH: 0, rainMeanMmH: 0, gustKmh: 30, windChillC: -8 },
+    { code: 0, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: 0 },
+    { code: 3, rainMmH: 0, gustKmh: 30, windChillC: -8, maxTempC: 0 },
   ],
   snowDepthCm,
   freshSnowCm: 0,
@@ -102,6 +102,11 @@ describe("tourWeather", () => {
     ]);
     // 5 cm measured, but the forecast's 30 cm is what is rated.
     expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
+    // Only tours that need snow show it.
+    for (const activity of ["hiking", "ice_climbing", "mountaineering"] as const) {
+      const other = tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow);
+      expect(other?.points.map((point) => point.measured)).toEqual([null, null]);
+    }
   });
 
   it("is null when none of the tour's points has a forecast", () => {

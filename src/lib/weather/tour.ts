@@ -100,7 +100,9 @@ export function tourWeather(
     const region = regionId === undefined ? undefined : bulletin?.regions[regionId];
     const danger: PointDanger | null =
       regionId !== undefined && region ? { regionId, level: region.level, subdivision: region.subdivision } : null;
-    return [{ kind, name, elevationM, forecastPage, day, danger, measured: measuredAt(id, snow) }];
+    // The measured snow is shown next to the forecast where the tour needs snow, nowhere else.
+    const measured = profile.snow?.kind === "need" ? measuredAt(id, snow) : null;
+    return [{ kind, name, elevationM, forecastPage, day, danger, measured }];
   });
   if (points.length === 0) {
     return null;

@@ -17,8 +17,8 @@ const point = (
   forecastPage: null,
   day: {
     halves: [
-      { code: 0, rainMmH: 0, rainMeanMmH: 0, gustKmh: 10, windChillC: 0 },
-      { code: 0, rainMmH: 0, rainMeanMmH: 0, gustKmh: 10, windChillC: 0 },
+      { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0 },
+      { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0 },
     ],
     snowDepthCm,
     freshSnowCm: 0,

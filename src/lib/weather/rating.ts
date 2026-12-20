@@ -2,7 +2,7 @@ import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
 import type { Limit, WeatherLimits } from "../activities";
 import type { WeatherPointDay } from "./day";
 
-export type WeatherCause = "thunderstorm" | "precipitation" | "steadyPrecipitation" | "gust" | "cold" | "fog";
+export type WeatherCause = "thunderstorm" | "precipitation" | "gust" | "cold" | "heat" | "fog";
 
 const above = (value: number, limit: Limit | null): Rating | null => {
   if (!limit) {
@@ -25,8 +25,8 @@ const below = (value: number, limit: Limit | null): Rating | null => {
 
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
- * Thunderstorm is poor, fog fair where it counts; any precipitation is fair, the wettest hour
- * and the average per hour decide when it is poor; gusts and wind chill by the limits, where
+ * Thunderstorm is poor, fog fair where they count; any precipitation is fair, the wettest hour
+ * decides when it is poor; gusts, wind chill and heat (the warmest hour) by the limits, where
  * the activity has them.
  * Cloud alone doesn't count: a gray but dry day is fine.
  */
@@ -41,13 +41,13 @@ export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherL
           reasons.push({ cause, rating, value, point, half });
         }
       };
-      add("thunderstorm", values.code >= 95 ? "poor" : null, null);
+      add("thunderstorm", limits.thunderstorm && values.code >= 95 ? "poor" : null, null);
       add("precipitation", above(values.rainMmH, limits.rainMmH), values.rainMmH);
-      const steady =
-        limits.rainMeanPoorMmH !== null && values.rainMeanMmH !== null && values.rainMeanMmH > limits.rainMeanPoorMmH;
-      add("steadyPrecipitation", steady ? "poor" : null, values.rainMeanMmH);
       add("gust", above(values.gustKmh, limits.gustKmh), values.gustKmh);
       add("cold", below(values.windChillC, limits.windChillC), values.windChillC);
+      if (values.maxTempC !== null) {
+        add("heat", above(values.maxTempC, limits.heatC), values.maxTempC);
+      }
       add("fog", limits.fog && (values.code === 45 || values.code === 48) ? "fair" : null, null);
     });
   }

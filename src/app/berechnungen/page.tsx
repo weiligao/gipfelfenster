@@ -57,6 +57,18 @@ const more = (limit: Limit | null, unit: string): Cells =>
     ? { fair: `mehr als ${number(limit.fair)} ${unit}`, poor: `mehr als ${number(limit.poor)} ${unit}` }
     : { both: NOT_RATED };
 
+const ANY_PRECIPITATION = "jeder Niederschlag (ab 0,1 mm/h)";
+
+/** Any precipitation is fair, or poor where the poor limit is 0. */
+function precipitation(limit: Limit | null): Cells {
+  if (!limit) {
+    return { both: NOT_RATED };
+  }
+  return limit.poor === 0
+    ? { fair: null, poor: ANY_PRECIPITATION }
+    : { fair: ANY_PRECIPITATION, poor: `mehr als ${number(limit.poor)} mm/h` };
+}
+
 /** Every limit of an activity, in the order the page explains them. */
 function limitRows(profile: ActivityProfile): LimitRow[] {
   const { weather, weatherLimits: limits, snow, wetGround, avalanche } = profile;
@@ -76,19 +88,11 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
   }
   return [
     { criterion: "Zeitfenster", both: `${hour(weather.from)} bis ${hour(weather.to)} Uhr` },
-    { criterion: "Gewitter", fair: null, poor: "Blitze laut Modell" },
     {
-      criterion: "Niederschlag, nasseste Stunde",
-      ...(limits.rainMmH
-        ? { fair: "jeder Niederschlag (ab 0,1 mm/h)", poor: `mehr als ${number(limits.rainMmH.poor)} mm/h` }
-        : { both: NOT_RATED }),
+      criterion: "Gewitter",
+      ...(limits.thunderstorm ? { fair: null, poor: "Blitze laut Modell" } : { both: NOT_RATED }),
     },
-    {
-      criterion: "Niederschlag im Mittel",
-      ...(limits.rainMeanPoorMmH === null
-        ? { both: NOT_RATED }
-        : { fair: null, poor: `mehr als ${number(limits.rainMeanPoorMmH)} mm/h` }),
-    },
+    { criterion: "Niederschlag, nasseste Stunde", ...precipitation(limits.rainMmH) },
     { criterion: "Böen", ...more(limits.gustKmh, "km/h") },
     {
       criterion: "Windchill",
@@ -99,6 +103,7 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
           }
         : { both: NOT_RATED }),
     },
+    { criterion: "Wärme, wärmste Stunde", ...more(limits.heatC, "°C") },
     { criterion: "Nebel", ...(limits.fog ? { fair: "Sicht unter 1 km", poor: null } : { both: NOT_RATED }) },
     snowRow,
     {
@@ -237,21 +242,29 @@ export default function CalculationsPage() {
         </p>
         <p>
           Jeder Niederschlag, auch Schnee, macht das Wetter höchstens mittel: ab 0,1 mm in einer Stunde, so genau
-          rechnet das Modell. Ob er es schlecht macht, entscheiden zwei Werte:
+          rechnet das Modell. Bei {where((profile) => profile.weatherLimits.rainMmH?.poor === 0)} macht er es schlecht:
+          Nasser Fels, nasses Eis und nasse Drahtseile sind rutschig, und Schnee verdeckt Griffe und Spalten. Sonst
+          entscheidet die nasseste Stunde, ab wann er es schlecht macht: Ein Schauer zählt nach seiner Stärke, auch wenn
+          er kurz ist.
         </p>
-        <ul>
-          <li>
-            <strong>Nasseste Stunde:</strong> Ein Schauer zählt nach seiner Stärke, auch wenn er kurz ist.
-          </li>
-          <li>
-            <strong>Mittel:</strong> der Niederschlag des ganzen Vormittags oder Nachmittags, geteilt durch seine
-            Stunden. So zählt auch Nieselregen, der lange dauert. Weil es ein Mittel pro Stunde ist, gilt derselbe
-            Grenzwert für einen langen Vormittag ab {hour(ALPINE.weather.from)} Uhr wie für einen kurzen Nachmittag.
-          </li>
-        </ul>
+        <p>
+          Gewitter machen das Wetter bei {where((profile) => profile.weatherLimits.thunderstorm)} schlecht. Bei{" "}
+          {where((profile) => !profile.weatherLimits.thunderstorm)} zählen sie nicht: Im Winter sind sie selten, und ihr
+          Niederschlag zählt ohnehin. Bei {where((profile) => profile.weatherLimits.heatC !== null)} zählt auch die
+          Wärme, an der wärmsten Stunde: Ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)} °C wird es
+          anstrengend, ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein Hitzschlag. Bei
+          Hochtouren zählt sie nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee in der Nacht
+          gefriert.
+        </p>
         <p>
           Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut. Die Grenzwerte hängen von der Art der Tour
           ab; sie stehen in den <a href="#grenzwerte">Grenzwerten je Tourenart</a>.
+        </p>
+        <p>
+          Die Tabelle der Wegpunkte zeigt bei jeder Tour das Wettersymbol und die Werte, die für ihre Art bewertet
+          werden. Bei {where((profile) => profile.snow?.kind === "need")} zeigt sie dazu neben der Schneehöhe laut
+          Prognose die gemessene Schneehöhe und den Neuschnee, damit du die Prognose prüfen kannst; bewertet werden die
+          beiden nicht.
         </p>
         <p>
           Die Prognose stammt aus den Wettermodellen ICON-CH1 und ICON-CH2 von MeteoSchweiz, für jeden Punkt aus dem
@@ -279,8 +292,8 @@ export default function CalculationsPage() {
           Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
         </p>
         <p>
-          Der Neuschnee der letzten 24 Stunden wird angezeigt, aber nicht bewertet: Er macht die Abfahrt schön und die
-          Lawinengefahr grösser.
+          Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle den Neuschnee der letzten 24
+          Stunden, bewertet ihn aber nicht: Er macht die Abfahrt schön und die Lawinengefahr grösser.
         </p>
 
         <h3>Nasser Untergrund</h3>
@@ -303,11 +316,12 @@ export default function CalculationsPage() {
 
         <h3>Gemessene Schneehöhe</h3>
         <p>
-          Neben der Prognose zeigt die Tabelle die zuletzt gemessene Schneehöhe einer Messstation des SLF oder von
-          MeteoSchweiz, so wie die Station sie meldet. Jeder Wegpunkt bekommt die nächste Station, die höchstens{" "}
-          {MAX_KM} km entfernt liegt und höchstens {MAX_ELEVATION_M} m höher oder tiefer; dabei zählen {METERS_PER_KM}{" "}
-          Höhenmeter wie 1 km Distanz. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem
-          Wegpunkt steht, welche Station gemessen hat, mit einem Link zu ihren Messwerten; dort steht auch, wann.
+          Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle neben der Prognose die zuletzt
+          gemessene Schneehöhe einer Messstation des SLF oder von MeteoSchweiz, so wie die Station sie meldet. Jeder
+          Wegpunkt bekommt die nächste Station, die höchstens {MAX_KM} km entfernt liegt und höchstens {MAX_ELEVATION_M}{" "}
+          m höher oder tiefer; dabei zählen {METERS_PER_KM} Höhenmeter wie 1 km Distanz. Messungen, die älter als{" "}
+          {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem Wegpunkt steht, welche Station gemessen hat, mit einem Link
+          zu ihren Messwerten; dort steht auch, wann.
         </p>
         <p>
           Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
@@ -391,7 +405,7 @@ export default function CalculationsPage() {
             <strong>Wiedergefrieren:</strong> ob der Schnee auf Hochtouren in der Nacht gefriert.
           </li>
           <li>
-            <strong>Wärme:</strong> Hitze im Sommer und Wärme an Eisfällen.
+            <strong>Wärme an Eisfällen:</strong> ob es in den Tagen davor kalt genug war, damit das Eis hält.
           </li>
           <li>
             <strong>Gewitter in der Nähe:</strong> Das Modell kann eine Gewitterzelle ein paar Kilometer neben dem Punkt

@@ -8,23 +8,22 @@ export interface Limit {
 
 /**
  * From which value on a cause makes the weather "fair" or "poor" (activity profile); null
- * where the cause doesn't matter for the activity. A thunderstorm is always poor, and any
- * precipitation makes the weather fair at best (`rainMmH.fair` is 0 for every activity).
+ * where the cause doesn't matter for the activity. Any precipitation makes the weather fair at
+ * best (`rainMmH.fair` is 0 for every activity); on rock, ice, via ferratas and alpine tours it
+ * is poor (`rainMmH.poor` 0, as values come in 0.1 mm steps).
  */
 export interface WeatherLimits {
-  /** Precipitation in the wettest hour of a half of the window, mm. */
+  /** Whether a thunderstorm makes the weather poor: in summer, not on winter tours. */
+  thunderstorm: boolean;
+  /** Precipitation (rain or snow) in the wettest hour of a half of the window, mm. */
   rainMmH: Limit | null;
-  /**
-   * From which average precipitation per hour over a half of the window the weather is poor,
-   * mm: a long drizzle that no single hour shows. An average, so the limit fits a half of any
-   * length. Fair needs no limit of its own: any precipitation already makes it fair.
-   */
-  rainMeanPoorMmH: number | null;
   gustKmh: Limit | null;
   /** Wind chill at or below, °C. */
   windChillC: Limit | null;
   /** Whether fog makes the weather fair: it matters where you find your way, not at a crag. */
   fog: boolean;
+  /** The warmest hour above, °C: heat on summer tours below the high mountains. */
+  heatC: Limit | null;
 }
 
 /**
@@ -88,16 +87,22 @@ const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 
 const DAY_WINDOW = { from: 8, split: 12, to: 16 };
 // Levels 1-2 good, 3 fair, 4-5 poor (docs/ROADMAP.md).
 const AVALANCHE = { fairFrom: 3, poorFrom: 4 };
+// Any precipitation in an hour (0.1 mm or more) is poor.
+const ANY_PRECIPITATION_POOR = { fair: 0, poor: 0 };
+// The warmest hour: tiring from 28 °C, a risk of heat exhaustion from 32 °C.
+const SUMMER_HEAT = { fair: 28, poor: 32 };
 
 const WINTER_DAY_TOUR = {
   travel: DAY_TRAVEL,
   weather: DAY_WINDOW,
   weatherLimits: {
+    // Thunderstorms are rare in winter, and its precipitation is mostly snow.
+    thunderstorm: false,
     rainMmH: { fair: 0, poor: 1 },
-    rainMeanPoorMmH: 0.5,
     gustKmh: { fair: 50, poor: 70 },
     windChillC: { fair: -15, poor: -25 },
     fog: true,
+    heatC: null,
   },
   avalanche: AVALANCHE,
   wetGround: null,
@@ -114,11 +119,12 @@ export const ACTIVITY_PROFILES = {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
+      thunderstorm: true,
       rainMmH: { fair: 0, poor: 2 },
-      rainMeanPoorMmH: 1,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -5, poor: -12 },
       fog: true,
+      heatC: SUMMER_HEAT,
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 20 },
     avalanche: null,
@@ -130,11 +136,12 @@ export const ACTIVITY_PROFILES = {
     weather: DAY_WINDOW,
     // Wet rock and cables are slippery, and exposed sections catch the wind.
     weatherLimits: {
-      rainMmH: { fair: 0, poor: 1 },
-      rainMeanPoorMmH: 0.5,
+      thunderstorm: true,
+      rainMmH: ANY_PRECIPITATION_POOR,
       gustKmh: { fair: 40, poor: 60 },
       windChillC: { fair: -5, poor: -12 },
       fog: true,
+      heatC: SUMMER_HEAT,
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
     avalanche: null,
@@ -146,11 +153,14 @@ export const ACTIVITY_PROFILES = {
     // Alpine tours start at night, and should be down before the afternoon's thunderstorms.
     weather: { from: 4, split: 12, to: 16 },
     weatherLimits: {
-      rainMmH: { fair: 0, poor: 1 },
-      rainMeanPoorMmH: 0.5,
+      thunderstorm: true,
+      // Rain or snow wets rock and hides crevasses.
+      rainMmH: ANY_PRECIPITATION_POOR,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -15, poor: -25 },
       fog: true,
+      // Heat in the valley says little up high; the missing overnight refreeze matters there.
+      heatC: null,
     },
     // Glaciers and snow fields always have snow; its depth says nothing here.
     snow: null,
@@ -162,13 +172,13 @@ export const ACTIVITY_PROFILES = {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      rainMmH: { fair: 0, poor: 0.5 },
-      // The wettest hour already counts any rain.
-      rainMeanPoorMmH: null,
+      thunderstorm: true,
+      rainMmH: ANY_PRECIPITATION_POOR,
       gustKmh: { fair: 40, poor: 60 },
       // Cold fingers on cold rock; the wind chill in the shade, a few degrees below the air's.
       windChillC: { fair: 3, poor: -3 },
       fog: false,
+      heatC: SUMMER_HEAT,
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 5 },
     avalanche: null,
@@ -179,11 +189,14 @@ export const ACTIVITY_PROFILES = {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      rainMmH: { fair: 0, poor: 2 },
-      rainMeanPoorMmH: 1,
+      // A winter activity: thunderstorms are rare, and the cold is what counts.
+      thunderstorm: false,
+      // Rain rots the ice, and snow brings spindrift down the gully.
+      rainMmH: ANY_PRECIPITATION_POOR,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -20, poor: -30 },
       fog: false,
+      heatC: null,
     },
     // Icefalls need cold, not snow; many lie in avalanche gullies.
     snow: null,
@@ -195,11 +208,12 @@ export const ACTIVITY_PROFILES = {
     weather: DAY_WINDOW,
     // Rain makes roots and rock slippery, and speed makes wind chill bite sooner than on foot.
     weatherLimits: {
+      thunderstorm: true,
       rainMmH: { fair: 0, poor: 2 },
-      rainMeanPoorMmH: 1,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: 0, poor: -8 },
       fog: true,
+      heatC: SUMMER_HEAT,
     },
     snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
     avalanche: null,

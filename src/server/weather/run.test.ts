@@ -26,8 +26,9 @@ const withDb: WithDb = (step) => step(db);
 const T1 = new Date("2026-12-14T05:00:00Z");
 // Saved on 14 December 2026; every place gets the summit's forecast. Open-Meteo's saved hours
 // have no rain of their own: all precipitation counts as rain.
-const saved = (fixture[0] as unknown as { hourly: Omit<PointHours, "rain"> }).hourly;
-const hours: PointHours = { ...saved, rain: saved.precipitation };
+type SavedHours = Omit<PointHours, "rain" | "temperature"> & { temperature_2m: (number | null)[] };
+const { temperature_2m, ...saved } = (fixture[0] as unknown as { hourly: SavedHours }).hourly;
+const hours: PointHours = { ...saved, temperature: temperature_2m, rain: saved.precipitation };
 
 /** The hours from `time` on, as a run sees them once the files before have expired. */
 function from(time: string): PointHours {
@@ -35,6 +36,7 @@ function from(time: string): PointHours {
   const cut = <T>(series: T[]) => series.slice(start);
   return {
     time: cut(hours.time),
+    temperature: cut(hours.temperature),
     apparent_temperature: cut(hours.apparent_temperature),
     precipitation: cut(hours.precipitation),
     rain: cut(hours.rain),

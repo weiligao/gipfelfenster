@@ -198,6 +198,10 @@ test("rates weather and conditions, and shows only good days by default", async 
   const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
   const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();
   expect(measuredBox && forecastBox && measuredBox.x < forecastBox.x).toBe(true);
+  // Only what a ski tour's rating uses, and the snow that helps judge the forecast: no heat, no rain before.
+  await expect(table.getByRole("columnheader", { name: "Neuschnee der letzten 24 Stunden in cm" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Wärmste Stunde in °C" })).toHaveCount(0);
+  await expect(table.getByRole("columnheader", { name: /^Regen der letzten 48 Stunden/ })).toHaveCount(0);
   if (isMobile) {
     // Phones: a row each for the morning and the afternoon.
     await expect(table.getByRole("rowheader", { name: "Vormittag" }).first()).toBeAttached();
