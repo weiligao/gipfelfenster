@@ -10,23 +10,39 @@ on:
 
 permissions: {}
 
-# Joins the PR's CI run group (ci.yml) and cancels a run still in progress: a PR merged while
-# its CI runs would otherwise get its branch back from the preview jobs after this deleted it,
-# and leftover branches use up Neon's branch limit.
-concurrency:
-  group: ci-${{ github.head_ref }}
-  cancel-in-progress: true
-
 jobs:
   delete-branch:
     name: Delete the PR's Neon branch
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     environment: Preview
+    permissions:
+      actions: read
     concurrency:
       group: preview-database-${{ github.event.number }}
       cancel-in-progress: false
     steps:
+      # A PR merged while its CI runs would get its branch back: the run's preview jobs create
+      # it when it's missing. So delete only once no CI run of the PR's branch is left, and
+      # fail rather than delete early, as a leftover branch uses up Neon's branch limit.
+      - name: Wait for the PR's CI runs to finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          for _ in $(seq 1 60); do
+            running=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f branch="$HEAD_BRANCH" -f event=pull_request -f per_page=20 \
+              --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            if [ "$running" = 0 ]; then
+              exit 0
+            fi
+            echo "Waiting for $running CI run(s) on $HEAD_BRANCH."
+            sleep 30
+          done
+          echo "::error::CI on $HEAD_BRANCH still runs after 30 minutes; the branch is left for now."
+          exit 1
+
       - name: Delete the branch
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
