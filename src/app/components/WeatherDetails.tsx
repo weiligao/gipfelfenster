@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import type { PointDanger } from "@/lib/avalanche/danger";
+import type { PointDanger } from "@/lib/avalanche/bulletin";
 import type { ConditionsCause, ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -246,8 +246,8 @@ function levelText(level: number, subdivision: PointDanger["subdivision"], messa
 }
 
 /**
- * A waypoint's avalanche danger: the level in the core zone ("3−"), or "< 3" outside it, with
- * the level's name read out. The details are in SLF's bulletin, linked under each waypoint.
+ * A waypoint's avalanche danger: its region's level ("3−"), with the level's name read out. The
+ * core zones and details are in SLF's bulletin, linked under each waypoint.
  */
 function DangerValue({ danger, messages }: { danger: PointDanger | null; messages: Messages }) {
   if (danger === null) {
@@ -255,11 +255,11 @@ function DangerValue({ danger, messages }: { danger: PointDanger | null; message
   }
   const text = messages.tour.avalanche;
   const level = levelText(danger.level, danger.subdivision, messages);
-  const label = fill(danger.inZone ? text.inZone : text.outside, { word: text.levels[danger.level], level });
+  const label = fill(text.level, { word: text.levels[danger.level], level });
   return (
     <>
       <span aria-hidden="true" className="whitespace-nowrap">
-        {danger.inZone ? level : `<\u00a0${danger.level}`}
+        {level}
       </span>
       <span className="sr-only">{label}</span>
     </>

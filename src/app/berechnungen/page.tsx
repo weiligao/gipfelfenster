@@ -1,4 +1,5 @@
 import { ContentPage } from "@/app/components/ContentPage";
+import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
@@ -76,8 +77,18 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
   return [
     { criterion: "Zeitfenster", both: `${hour(weather.from)} bis ${hour(weather.to)} Uhr` },
     { criterion: "Gewitter", fair: null, poor: "Blitze laut Modell" },
-    { criterion: "Niederschlag, nasseste Stunde", ...more(limits.rainMmH, "mm/h") },
-    { criterion: "Niederschlag im Mittel", ...more(limits.rainMeanMmH, "mm/h") },
+    {
+      criterion: "Niederschlag, nasseste Stunde",
+      ...(limits.rainMmH
+        ? { fair: "jeder Niederschlag (ab 0,1 mm/h)", poor: `mehr als ${number(limits.rainMmH.poor)} mm/h` }
+        : { both: NOT_RATED }),
+    },
+    {
+      criterion: "Niederschlag im Mittel",
+      ...(limits.rainMeanPoorMmH === null
+        ? { both: NOT_RATED }
+        : { fair: null, poor: `mehr als ${number(limits.rainMeanPoorMmH)} mm/h` }),
+    },
     { criterion: "Böen", ...more(limits.gustKmh, "km/h") },
     {
       criterion: "Windchill",
@@ -222,7 +233,11 @@ export default function CalculationsPage() {
           Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, bei Hochtouren ab{" "}
           {hour(ALPINE.weather.from)} Uhr, weil sie in der Nacht beginnen. Bewertet wird je der Vormittag und der
           Nachmittag, an jedem Start, Pass, Gipfel, jeder Hütte, jedem Klettergebiet und Wasserfall der Tour. Es zählt
-          der schlechteste Wert. Beim Niederschlag zählen zwei Werte:
+          der schlechteste Wert.
+        </p>
+        <p>
+          Jeder Niederschlag, auch Schnee, macht das Wetter höchstens mittel: ab 0,1 mm in einer Stunde, so genau
+          rechnet das Modell. Ob er es schlecht macht, entscheiden zwei Werte:
         </p>
         <ul>
           <li>
@@ -313,42 +328,31 @@ export default function CalculationsPage() {
             Für Punkte im Ausland gibt das SLF keine Stufe; dort zählt sie nicht.
           </li>
           <li>
-            <strong>Kernzone:</strong> Das Bulletin nennt für jedes Lawinenproblem die Höhenlagen und Expositionen, in
-            denen es gilt, z.&nbsp;B. «oberhalb von 2200 m, Nord bis Ost». Eine Tour geht von ihrem tiefsten zu ihrem
-            höchsten Punkt und kommt dabei durch alle Höhen dazwischen. Liegt ein Teil davon in der Kernzone und hat die
-            Tour eine ihrer Expositionen (laut Camptocamp), zählt die Stufe des Bulletins, z.&nbsp;B. «3−».
+            <strong>Stufe der Region:</strong> Es zählt die Stufe, die das SLF für die ganze Region angibt, an jedem
+            Punkt der Tour, nie tiefer.
           </li>
           <li>
-            <strong>Beispiel:</strong> Die Tour geht von 1500 auf 2800 m, das Bulletin nennt Stufe 3 oberhalb von 2200
-            m. Die Tour kommt über 2200 m, also zählt Stufe 3, am Start wie am Gipfel. Ginge sie nur auf 2100 m, läge
-            sie ganz ausserhalb.
-          </li>
-          <li>
-            <strong>Ausserhalb der Kernzone:</strong> Dort sagt das SLF nur, dass die Gefahr kleiner ist, nicht um wie
-            viel. Gipfelfenster zeigt dann «&lt;&nbsp;3» und bewertet mit einer Stufe weniger. Eine Stufe wird nie
-            geschätzt.
-          </li>
-          <li>
-            <strong>Steilheit:</strong> Gipfelfenster weiss nicht, ob die Tour die Höhen der Kernzone in steilen Hängen
-            durchquert oder auf einem flachen Weg. Es zählt deshalb immer die Stufe des Bulletins, sobald die Höhe
-            passt.
+            <strong>Kernzone:</strong> Das Bulletin nennt, in welchen Höhenlagen und Expositionen die Gefahr am grössten
+            ist. Gipfelfenster prüft nicht, ob die Tour dort durchgeht: Die meisten Touren haben keinen genauen
+            Routenverlauf. Die Kernzonen stehen im Bulletin, das jeder Wegpunkt verlinkt.
           </li>
           <li>
             <strong>Prognose für den Tag danach:</strong> Sie nennt nur trockene und nasse Lawinen, ohne Höhenlagen und
-            Expositionen. Dann zählt ihre Stufe an jedem Punkt der Region.
+            Expositionen. Es zählt ihre Stufe.
           </li>
           <li>
             <strong>Vormittag und Nachmittag:</strong> Nennt das Bulletin im Frühling zwei Stufen, zählt die höhere.
           </li>
           <li>
             <strong>Grenzwerte:</strong> gut bis Stufe {avalanche.fairFrom - 1}, mittel bei Stufe {avalanche.fairFrom},
-            schlecht ab Stufe {avalanche.poorFrom}. Es zählt der Punkt mit der höchsten Stufe. Gezeigt wird immer die
-            Stufe des SLF.
+            schlecht ab Stufe {avalanche.poorFrom}. Liegt die Tour in mehreren Regionen, zählt die höchste Stufe.
           </li>
         </ul>
         <p>
           Gut heisst nicht sicher: Auch bei Stufe 2 passieren viele Lawinenunfälle. Die Bewertung kennt die Steilheit
-          der Hänge nicht und ersetzt keine Beurteilung mit dem ganzen Bulletin, der Karte und vor Ort.
+          der Hänge nicht und ersetzt keine Beurteilung mit dem ganzen Bulletin, der Karte und vor Ort. Die Hänge
+          entlang deiner Route kannst du mit <ExternalLink href="https://www.whiterisk.ch">White Risk</ExternalLink> des
+          SLF und <ExternalLink href="https://www.skitourenguru.ch">Skitourenguru</ExternalLink> beurteilen.
         </p>
 
         <h3>Tourenberichte</h3>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
-import type { PointDanger } from "../avalanche/danger";
+import type { PointDanger } from "../avalanche/bulletin";
 import { rateConditions, type ConditionsPoint } from "./rating";
 
 /** "Start" is the access point, every other name a summit. */
@@ -69,13 +69,7 @@ describe("rateConditions", () => {
     expect(rateConditions([point("Start", null)], snow)).toBeNull();
   });
 
-  const danger = (level: 1 | 2 | 3 | 4 | 5, inZone = true): PointDanger => ({
-    regionId: "2224",
-    level,
-    subdivision: null,
-    inZone,
-    ratedLevel: inZone ? level : (Math.max(1, level - 1) as 1 | 2 | 3 | 4),
-  });
+  const danger = (level: 1 | 2 | 3 | 4 | 5): PointDanger => ({ regionId: "2224", level, subdivision: null });
 
   it.each([
     [1, "good"],
@@ -83,16 +77,8 @@ describe("rateConditions", () => {
     [3, "fair"],
     [4, "poor"],
     [5, "poor"],
-  ] as const)("rates avalanche danger %i in the core zone as %s", (level, rating) => {
+  ] as const)("rates the region's avalanche danger %i as %s", (level, rating) => {
     expect(rateConditions([point("Gipfel", 80, danger(level))], ACTIVITY_PROFILES.skitouring)?.rating).toBe(rating);
-  });
-
-  it("rates the region's level one lower outside the core zone", () => {
-    const result = rateConditions([point("Gipfel", 80, danger(3, false))], ACTIVITY_PROFILES.skitouring);
-    expect(result?.rating).toBe("good");
-    const high = rateConditions([point("Gipfel", 80, danger(4, false))], ACTIVITY_PROFILES.skitouring);
-    expect(high?.rating).toBe("fair");
-    expect(high?.reasons[0]).toMatchObject({ cause: "avalancheOutside", value: 4 });
   });
 
   it("puts the highest danger before thin snow at the same rating", () => {
@@ -117,13 +103,7 @@ describe("rateConditions", () => {
 });
 
 describe("rateConditions where snow is a hazard or not rated", () => {
-  const level = (value: 1 | 2 | 3 | 4 | 5): PointDanger => ({
-    regionId: "2224",
-    level: value,
-    subdivision: null,
-    inZone: true,
-    ratedLevel: value,
-  });
+  const level = (value: 1 | 2 | 3 | 4 | 5): PointDanger => ({ regionId: "2224", level: value, subdivision: null });
 
   it.each([
     ["hiking", 0, "good"],

@@ -8,16 +8,18 @@ export interface Limit {
 
 /**
  * From which value on a cause makes the weather "fair" or "poor" (activity profile); null
- * where the cause doesn't matter for the activity. A thunderstorm is always poor.
+ * where the cause doesn't matter for the activity. A thunderstorm is always poor, and any
+ * precipitation makes the weather fair at best (`rainMmH.fair` is 0 for every activity).
  */
 export interface WeatherLimits {
   /** Precipitation in the wettest hour of a half of the window, mm. */
   rainMmH: Limit | null;
   /**
-   * Precipitation per hour on average over a half of the window, mm: a long drizzle that no
-   * single hour shows. An average, so the limit fits a half of any length.
+   * From which average precipitation per hour over a half of the window the weather is poor,
+   * mm: a long drizzle that no single hour shows. An average, so the limit fits a half of any
+   * length. Fair needs no limit of its own: any precipitation already makes it fair.
    */
-  rainMeanMmH: Limit | null;
+  rainMeanPoorMmH: number | null;
   gustKmh: Limit | null;
   /** Wind chill at or below, °C. */
   windChillC: Limit | null;
@@ -91,8 +93,8 @@ const WINTER_DAY_TOUR = {
   travel: DAY_TRAVEL,
   weather: DAY_WINDOW,
   weatherLimits: {
-    rainMmH: { fair: 0.2, poor: 1 },
-    rainMeanMmH: { fair: 0.1, poor: 0.5 },
+    rainMmH: { fair: 0, poor: 1 },
+    rainMeanPoorMmH: 0.5,
     gustKmh: { fair: 50, poor: 70 },
     windChillC: { fair: -15, poor: -25 },
     fog: true,
@@ -112,8 +114,8 @@ export const ACTIVITY_PROFILES = {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      rainMmH: { fair: 0.5, poor: 2 },
-      rainMeanMmH: { fair: 0.3, poor: 1 },
+      rainMmH: { fair: 0, poor: 2 },
+      rainMeanPoorMmH: 1,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -5, poor: -12 },
       fog: true,
@@ -128,8 +130,8 @@ export const ACTIVITY_PROFILES = {
     weather: DAY_WINDOW,
     // Wet rock and cables are slippery, and exposed sections catch the wind.
     weatherLimits: {
-      rainMmH: { fair: 0.2, poor: 1 },
-      rainMeanMmH: { fair: 0.1, poor: 0.5 },
+      rainMmH: { fair: 0, poor: 1 },
+      rainMeanPoorMmH: 0.5,
       gustKmh: { fair: 40, poor: 60 },
       windChillC: { fair: -5, poor: -12 },
       fog: true,
@@ -144,8 +146,8 @@ export const ACTIVITY_PROFILES = {
     // Alpine tours start at night, and should be down before the afternoon's thunderstorms.
     weather: { from: 4, split: 12, to: 16 },
     weatherLimits: {
-      rainMmH: { fair: 0.2, poor: 1 },
-      rainMeanMmH: { fair: 0.1, poor: 0.5 },
+      rainMmH: { fair: 0, poor: 1 },
+      rainMeanPoorMmH: 0.5,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -15, poor: -25 },
       fog: true,
@@ -160,9 +162,9 @@ export const ACTIVITY_PROFILES = {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      rainMmH: { fair: 0.1, poor: 0.5 },
+      rainMmH: { fair: 0, poor: 0.5 },
       // The wettest hour already counts any rain.
-      rainMeanMmH: null,
+      rainMeanPoorMmH: null,
       gustKmh: { fair: 40, poor: 60 },
       // Cold fingers on cold rock; the wind chill in the shade, a few degrees below the air's.
       windChillC: { fair: 3, poor: -3 },
@@ -177,8 +179,8 @@ export const ACTIVITY_PROFILES = {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      rainMmH: { fair: 0.5, poor: 2 },
-      rainMeanMmH: { fair: 0.3, poor: 1 },
+      rainMmH: { fair: 0, poor: 2 },
+      rainMeanPoorMmH: 1,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: -20, poor: -30 },
       fog: false,
@@ -193,8 +195,8 @@ export const ACTIVITY_PROFILES = {
     weather: DAY_WINDOW,
     // Rain makes roots and rock slippery, and speed makes wind chill bite sooner than on foot.
     weatherLimits: {
-      rainMmH: { fair: 0.5, poor: 2 },
-      rainMeanMmH: { fair: 0.3, poor: 1 },
+      rainMmH: { fair: 0, poor: 2 },
+      rainMeanPoorMmH: 1,
       gustKmh: { fair: 50, poor: 70 },
       windChillC: { fair: 0, poor: -8 },
       fog: true,

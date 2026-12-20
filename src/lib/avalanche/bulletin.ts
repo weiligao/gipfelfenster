@@ -8,10 +8,10 @@
 export type DangerLevel = 1 | 2 | 3 | 4 | 5;
 
 /** SLF's finer step within a level: "3-" is minus, "3+" plus. */
-export type Subdivision = "minus" | "neutral" | "plus";
+type Subdivision = "minus" | "neutral" | "plus";
 
 export const ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
-export type Aspect = (typeof ASPECTS)[number];
+type Aspect = (typeof ASPECTS)[number];
 
 /**
  * An avalanche problem: where it lies (elevations and aspects) is the core zone, where the
@@ -31,6 +31,19 @@ export interface RegionBulletin {
   level: DangerLevel;
   subdivision: Subdivision | null;
   problems: AvalancheProblem[];
+}
+
+/**
+ * The danger at a point of a tour: its region's level, never lowered. The bulletin says in
+ * which elevations and aspects the danger is greatest (the problems' core zones), but without
+ * a route line it isn't known which of them a tour crosses, so the region's level counts at
+ * every point.
+ */
+export interface PointDanger {
+  /** The warning region's id, for its bulletin and link. */
+  regionId: string;
+  level: DangerLevel;
+  subdivision: Subdivision | null;
 }
 
 /** One day's bulletin, as stored per day under a version (`avalanche_days`). */

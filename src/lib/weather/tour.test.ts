@@ -132,9 +132,9 @@ describe("tourWeather", () => {
 
   it("adds the danger at each point, rates it, and names each region it lies in", () => {
     const result = tourWeather(TOUR, WEATHER, SKI, AVALANCHE);
-    expect(result?.points.map((point) => [point.name, point.danger?.level, point.danger?.inZone])).toEqual([
-      ["Dorf", 2, true],
-      ["Gipfel", 3, true],
+    expect(result?.points.map((point) => [point.name, point.danger?.level, point.danger?.subdivision])).toEqual([
+      ["Dorf", 2, null],
+      ["Gipfel", 3, "minus"],
     ]);
     expect(result?.conditions).toMatchObject({ rating: "fair", reasons: [{ cause: "avalanche", value: 3 }] });
     expect(result?.avalanche).toMatchObject({ source: { name: "SLF" }, asOf: "2026-12-14T16:00:00Z" });
@@ -170,34 +170,28 @@ describe("tourWeather", () => {
     expect(tourWeather(TOUR, WEATHER, SKI, stored)).toEqual(tourWeather(TOUR, WEATHER, SKI, AVALANCHE));
   });
 
-  it("rates a south-facing tour outside the core zone one level lower", () => {
-    const result = tourWeather({ ...TOUR, aspects: ["S"] }, WEATHER, SKI, AVALANCHE);
-    expect(result?.points[1]?.danger).toMatchObject({ level: 3, inZone: false, ratedLevel: 2 });
-    expect(result?.conditions?.rating).toBe("good");
-  });
-
-  it("matches the core zone over the elevations between the tour's lowest and highest point", () => {
-    // A zone between 2,000 and 2,600 m: neither the start (1,450 m) nor the summit (2,900 m) lies in
-    // it, but the way between them crosses it.
-    const band: AvalancheDay = {
+  it("rates the region's level where the tour lies outside every core zone, never lower", () => {
+    // The only problem is above 2,200 m on north slopes; the tour faces south, and in the region
+    // with a lower problem the region's level still counts.
+    const south = { ...TOUR, aspects: ["S"] };
+    const lower: AvalancheDay = {
       ...AVALANCHE,
       regions: {
         "2224": {
           name: "Südliche Urseren",
           level: 3,
           subdivision: null,
-          problems: [{ level: 3, lowerM: 2000, upperM: 2600, aspects: [] }],
+          problems: [{ level: 2, lowerM: null, upperM: 2400, aspects: ["S"] }],
         },
       },
       nodeRegions: { "2": "2224", "3": "2224" },
     };
-    const result = tourWeather(TOUR, WEATHER, SKI, band);
-    expect(result?.points.map((point) => point.danger?.inZone)).toEqual([true, true]);
-    expect(result?.conditions?.rating).toBe("fair");
-    expect(result?.conditions?.reasons.map((reason) => [reason.cause, reason.value])).toEqual([
-      ["avalanche", 3],
-      ["avalanche", 3],
-    ]);
+    for (const bulletin of [AVALANCHE, lower]) {
+      const result = tourWeather(south, WEATHER, SKI, bulletin);
+      expect(result?.points.at(-1)?.danger?.level).toBe(3);
+      expect(result?.conditions?.rating).toBe("fair");
+      expect(result?.conditions?.reasons[0]).toMatchObject({ cause: "avalanche", value: 3 });
+    }
   });
 
   it("leaves the danger out for activities it doesn't apply to", () => {
