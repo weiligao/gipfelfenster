@@ -123,7 +123,7 @@ function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: We
           halves: [FINE.halves[0], { code: 3, rainMmH: 0, gustKmh: 78, windChillC: -22, maxTempC: -9, maxLpi: 0 }],
         };
       } else if (i === 2 && node.lon < 7.6 && node.lon > 7.4) {
-        day = { ...FINE, snowDepthCm: 20 };
+        day = { ...FINE, snowDepthCm: 30 };
       }
       data[String(node.id)] = packPointDay(day);
     }
