@@ -3,7 +3,9 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from extract import Run, hourly_amount, nearest_cells, plan_hours
+import numpy as np
+
+from extract import Run, area_max, cells_within, hourly_amount, nearest_cells, plan_hours
 
 UTC = timezone.utc
 
@@ -26,6 +28,29 @@ class NearestCellsTest(unittest.TestCase):
         # The far cell has the right elevation but isn't among the 4 nearest.
         places = [{"lon": 8.0, "lat": 46.0, "elevationM": 2000}]
         self.assertNotEqual(nearest_cells(self.lon, self.lat, self.height, places, neighbors=4), [4])
+
+
+class CellsWithinTest(unittest.TestCase):
+    # At 46° N: 0.03° of latitude is 3.3 km, 0.06° is 6.7 km; 0.05° of longitude is 3.9 km.
+    lon = [8.0, 8.0, 8.0, 8.05, 8.2]
+    lat = [46.0, 46.03, 46.06, 46.0, 46.0]
+
+    def test_takes_the_cells_within_5_km(self):
+        places = [{"lon": 8.0, "lat": 46.0, "elevationM": 2000}]
+        self.assertEqual([list(c) for c in cells_within(self.lon, self.lat, places)], [[0, 1, 3]])
+
+    def test_takes_at_least_the_nearest_cell(self):
+        places = [{"lon": 8.2, "lat": 46.3, "elevationM": None}]
+        self.assertEqual([list(c) for c in cells_within(self.lon, self.lat, places, radius_km=1)], [[2]])
+
+
+class AreaMaxTest(unittest.TestCase):
+    def test_is_the_highest_known_value_of_each_place(self):
+        values = np.array([0.0, 2.5, 9999.0, 0.3])
+        self.assertEqual(area_max(values, [np.array([0, 1, 2]), np.array([0, 3])], 9999.0), [2.5, 0.3])
+
+    def test_is_missing_when_every_cell_is(self):
+        self.assertEqual(area_max(np.array([9999.0, 9999.0]), [np.array([0, 1])], 9999.0), [None])
 
 
 class PlanHoursTest(unittest.TestCase):

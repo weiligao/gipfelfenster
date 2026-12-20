@@ -23,7 +23,7 @@ const lineSchema = z.object({
   VMAX_10M: values,
   /** Snow depth, meters. */
   H_SNOW: values,
-  /** Lightning potential index, J/kg. */
+  /** Lightning potential index, J/kg: the highest within 5 km of the place (see the extractor). */
   LPI: values,
   /** Visibility, meters. */
   VIS: values,

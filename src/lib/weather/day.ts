@@ -15,6 +15,11 @@ import type { ActivityProfile } from "../activities";
  * used 0 to 50 J/kg, one of them 1; check against summer days.
  */
 export const THUNDERSTORM_LPI = 1;
+/**
+ * The lightning potential is the highest within this distance of the point, as the extractor
+ * reads it (`LIGHTNING_RADIUS_KM` in pipelines/weather/extract/extract.py, kept the same).
+ */
+export const LIGHTNING_RADIUS_KM = 5;
 
 /** One place's hourly forecast, consecutive hours; `time` is "YYYY-MM-DDTHH:00" Swiss time. */
 export interface PointHours {
@@ -23,7 +28,7 @@ export interface PointHours {
   temperature: (number | null)[];
   /** Wind chill (the wind chill index), °C. */
   wind_chill: (number | null)[];
-  /** Lightning potential index, J/kg; null in forecasts without it. */
+  /** Lightning potential index, the highest within LIGHTNING_RADIUS_KM, J/kg; null in forecasts without it. */
   lightning_potential: (number | null)[];
   /** In the hour before, mm. */
   precipitation: (number | null)[];
