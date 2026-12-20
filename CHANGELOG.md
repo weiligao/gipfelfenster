@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.0](https://github.com/weiligao/gipfelfenster/compare/v1.13.0...v1.14.0) (2026-12-20)
+
+
+### Features
+
+* rate and show per tour type only what matters, heat for summer tours ([#107](https://github.com/weiligao/gipfelfenster/issues/107)) ([48b174f](https://github.com/weiligao/gipfelfenster/commit/48b174fa787f5051828554aed4e211a1fd5d9e91))
+* rate the bulletin's avalanche level as stated, any precipitation as fair ([#105](https://github.com/weiligao/gipfelfenster/issues/105)) ([8756cdb](https://github.com/weiligao/gipfelfenster/commit/8756cdb7c70423553f1fd8a90b632f52de6e3e81))
+
 ## [1.13.0](https://github.com/weiligao/gipfelfenster/compare/v1.12.0...v1.13.0) (2026-12-20)
 
 
