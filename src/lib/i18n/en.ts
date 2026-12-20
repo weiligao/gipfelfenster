@@ -186,7 +186,8 @@ export const en: Messages = {
       gust: "Gusts in km/h",
       chill: "Wind chill in °C",
       temperature: "Warmest hour in °C",
-      lightning: "Lightning potential in J/kg: above 0 a thunderstorm is possible, from 1 likely",
+      lightning:
+        "Lightning potential in J/kg, the highest within 5 km: above 0 a thunderstorm is possible, from 1 likely",
       snowDepth: "Forecast snow depth in cm",
       rainBefore: "Rain in the last 48 hours in mm (the day before counts half)",
       measuredSnow: "Measured snow depth in cm",

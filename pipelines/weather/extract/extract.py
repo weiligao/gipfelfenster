@@ -6,7 +6,7 @@ Reads MeteoSwiss's ICON-CH1 and ICON-CH2 forecast (open data, GRIB2) at the weat
 Run by .github/workflows/weather.yml between the two npm steps of the weather run (see
 docs/ARCHITECTURE.md, "Weather"). `places.json` is a list of {"lat", "lon", "elevationM"};
 `forecast.ndjson` has one line per place, in the same order, with each hour's raw values at
-the place's grid cell. Everything derived from them (units, elevation, wind chill, weather
+the place's grid cell; the lightning potential (LPI) is the highest of the cells within 5 km. Everything derived from them (units, elevation, wind chill, weather
 code) happens in TypeScript (src/lib/sources/meteoswiss/icon.ts), where it is tested.
 
 Each hour comes from the latest run that covers it: ICON-CH1 (about 1 km, 33 hours) where it
@@ -38,6 +38,12 @@ ACCUMULATED = ("TOT_PREC", "SNOW_GSP")
 # Among this many nearest cells, the one closest to the place's elevation: in the mountains,
 # neighboring cells can differ by hundreds of meters, and with them gusts and temperature.
 NEIGHBORS = 4
+# The lightning potential is the highest within this distance: a deterministic run often places
+# a thunderstorm cell a few kilometers off, and one a few kilometers away is a danger already.
+LIGHTNING_RADIUS_KM = 5
+KM_PER_DEGREE = 111.2
+# Fields read as the highest within LIGHTNING_RADIUS_KM, not at the place's cell.
+AREA_MAX = ("LPI",)
 # Longitude degrees are shorter than latitude degrees; at Switzerland's latitude by this.
 LON_SCALE = float(np.cos(np.radians(46.8)))
 SWISS = ZoneInfo("Europe/Zurich")
@@ -70,6 +76,24 @@ def nearest_cells(lon, lat, height, places, neighbors=NEIGHBORS):
             gaps = np.abs(np.asarray(height)[candidates] - place["elevationM"])
             cells.append(int(candidates[int(np.argmin(gaps))]))
     return cells
+
+
+def cells_within(lon, lat, places, radius_km=LIGHTNING_RADIUS_KM):
+    """Each place's grid cells within `radius_km`: at least the nearest one."""
+    tree = cKDTree(np.column_stack([np.asarray(lon) * LON_SCALE, np.asarray(lat)]))
+    points = [[p["lon"] * LON_SCALE, p["lat"]] for p in places]
+    _, nearest = tree.query(points, k=1)
+    within = tree.query_ball_point(points, r=radius_km / KM_PER_DEGREE)
+    return [np.array(sorted(set(cells) | {int(n)})) for cells, n in zip(within, np.atleast_1d(nearest))]
+
+
+def area_max(values, areas, missing):
+    """Per place the highest value of its cells; None if all of them are missing."""
+    result = []
+    for cells in areas:
+        known = values[cells][values[cells] != missing]
+        result.append(float(known.max()) if known.size else None)
+    return result
 
 
 def plan_hours(runs, start, end):
@@ -181,13 +205,16 @@ def _download(url, tries=3):
     raise AssertionError("unreachable")
 
 
-def _values(message, cells):
+def _values(message, cells, areas=None):
+    """The values at `cells`, or with `areas` the highest of each place's cells."""
     handle = eccodes.codes_new_from_message(message)
     try:
         values = eccodes.codes_get_values(handle)
         missing = eccodes.codes_get(handle, "missingValue")
     finally:
         eccodes.codes_release(handle)
+    if areas is not None:
+        return area_max(values, areas, missing)
     return [None if v == missing else float(v) for v in values[cells]]
 
 
@@ -237,10 +264,12 @@ def main(places_path, out_path, now=None):
     print(f"Hours from {hours[0][0].isoformat()} to {hours[-1][0].isoformat()}", file=sys.stderr)
 
     cells = {}
+    areas = {}
     heights = {}
     for model in {r.model for r in runs}:
         lon, lat, height = _grid(model)
         cells[model] = nearest_cells(lon, lat, height, places)
+        areas[model] = cells_within(lon, lat, places)
         heights[model] = [round(float(height[c])) for c in cells[model]]
 
     # Every file needed: each hour's, and the hour before for accumulated fields.
@@ -254,7 +283,8 @@ def main(places_path, out_path, now=None):
 
     def fetch(key):
         run, variable, step = key
-        return key, _values(_download(files[run][variable][step]), cells[run.model])
+        area = areas[run.model] if variable in AREA_MAX else None
+        return key, _values(_download(files[run][variable][step]), cells[run.model], area)
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         values = dict(pool.map(fetch, sorted(wanted, key=lambda k: (k[0].model, k[0].ref, k[1], k[2]))))
