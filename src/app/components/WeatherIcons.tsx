@@ -151,7 +151,9 @@ export type ValueKind =
   | "measuredSnow"
   | "freshSnow"
   | "rainBefore"
-  | "avalanche";
+  | "avalanche"
+  | "nightMin"
+  | "warmest72";
 
 /** A drop hanging from (x, y), `r` the radius of its round bottom. */
 const drop = (x: number, y: number, r: number) =>
@@ -190,6 +192,10 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
   ],
   // A slope with snow breaking off.
   avalanche: ["M3 20h18V5Z", "M9 9.5l2.5-1", "M12.5 7l2-1.5", "M8 13l1.5-.5"],
+  // A thermometer filled low, beside a crescent moon: the night's coldest hour.
+  nightMin: [...thermometer(13), "M18.5 3.5a4.5 4.5 0 1 0 3 7.5 3.6 3.6 0 0 1-3-7.5Z"],
+  // A thermometer half filled, beside a calendar: the warmest of the days before.
+  warmest72: [...thermometer(9), "M13 6h8v12h-8Z", "M13 9.5h8", "M15.5 4v3", "M18.5 4v3"],
 };
 
 /** What a column of values measures, for its header; `label` names it with its unit. */

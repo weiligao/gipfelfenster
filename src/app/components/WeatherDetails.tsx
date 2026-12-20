@@ -13,7 +13,7 @@ import { slfStationUrl } from "@/lib/sources/slf/measurements";
 import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
-import type { PointDay, WeatherPointDay } from "@/lib/weather/day";
+import { warmest72, type PointDay, type WeatherPointDay } from "@/lib/weather/day";
 import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
@@ -179,6 +179,18 @@ function columnsOf(profile: ActivityProfile, messages: Messages) {
       icon: "rainBefore",
       label: labels.rainBefore,
       value: (point) => number(wetness(point.day)?.value ?? null, messages),
+    }),
+    ...show<DayColumn>(profile.refreeze !== null, {
+      key: "nightMin",
+      icon: "nightMin",
+      label: labels.nightMin,
+      value: (point) => number(point.day.nightMinC, messages),
+    }),
+    ...show<DayColumn>(profile.coldSpell !== null, {
+      key: "warmest72",
+      icon: "warmest72",
+      label: labels.warmest72,
+      value: (point) => number(point.kind === "access-point" ? null : warmest72(point.day), messages),
     }),
     ...show<DayColumn>(profile.avalanche !== null, {
       key: "avalanche",

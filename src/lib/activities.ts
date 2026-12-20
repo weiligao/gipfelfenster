@@ -55,6 +55,16 @@ export interface WetGroundLimits {
   poorFromMm: number;
 }
 
+/**
+ * A temperature that makes the conditions fair from `fairFromC` (°C, rounded to 1 °C) and poor
+ * from `poorFromC`: for the refreeze, the coldest hour of the night at the tour's highest point;
+ * for the cold spell, the warmest hour of the 72 hours before, at the icefall.
+ */
+export interface TemperatureLimits {
+  fairFromC: number;
+  poorFromC: number;
+}
+
 /** From which danger level (at the tour's elevation and aspect) the conditions are fair or poor. */
 export interface AvalancheLimits {
   fairFrom: number;
@@ -91,6 +101,16 @@ export interface ActivityProfile {
   avalanche: AvalancheLimits | null;
   /** When earlier rain makes the conditions fair or poor; null where wet ground doesn't matter. */
   wetGround: WetGroundLimits | null;
+  /**
+   * When a night too warm for snow and ice to refreeze makes the conditions fair or poor (soft
+   * snow bridges, rockfall); null where it doesn't matter.
+   */
+  refreeze: TemperatureLimits | null;
+  /**
+   * When warmth in the 72 hours before makes the conditions fair or poor: an icefall needs a cold
+   * spell to form and hold; null where it doesn't matter.
+   */
+  coldSpell: TemperatureLimits | null;
 }
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
@@ -101,6 +121,9 @@ const AVALANCHE = { fairFrom: 3, poorFrom: 4 };
 const ANY_PRECIPITATION_POOR = { fair: 0, poor: 0 };
 // The warmest hour: tiring from 28 °C, a risk of heat exhaustion from 32 °C.
 const SUMMER_HEAT = { fair: 28, poor: 32 };
+// Ice melts from 0 °C; from +3 °C in the air there is no doubt (the snow's surface, cooling at
+// night, can be a little colder than the air above it).
+const ABOVE_FREEZING = { fairFromC: 0, poorFromC: 3 };
 
 const WINTER_DAY_TOUR = {
   travel: DAY_TRAVEL,
@@ -116,6 +139,8 @@ const WINTER_DAY_TOUR = {
   },
   avalanche: AVALANCHE,
   wetGround: null,
+  refreeze: null,
+  coldSpell: null,
 } satisfies Omit<ActivityProfile, "snow">;
 
 /**
@@ -140,6 +165,8 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Wet grass, roots and slabs are slippery.
     wetGround: { fairFromMm: 10, poorFromMm: 25 },
+    refreeze: null,
+    coldSpell: null,
   },
   via_ferrata: {
     travel: DAY_TRAVEL,
@@ -157,6 +184,8 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Wet rock and cables stay slippery after rain.
     wetGround: { fairFromMm: 2, poorFromMm: 10 },
+    refreeze: null,
+    coldSpell: null,
   },
   mountaineering: {
     travel: DAY_TRAVEL,
@@ -177,6 +206,9 @@ export const ACTIVITY_PROFILES = {
     avalanche: AVALANCHE,
     // Wet rock on ridges, and ice where it freezes overnight.
     wetGround: { fairFromMm: 5, poorFromMm: 15 },
+    // Snow bridges hold and loose rock stays frozen only after a night below freezing.
+    refreeze: ABOVE_FREEZING,
+    coldSpell: null,
   },
   rock_climbing: {
     travel: DAY_TRAVEL,
@@ -194,6 +226,8 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Climbing needs dry rock; cracks and slabs stay wet for a day or more after real rain.
     wetGround: { fairFromMm: 1, poorFromMm: 5 },
+    refreeze: null,
+    coldSpell: null,
   },
   ice_climbing: {
     travel: DAY_TRAVEL,
@@ -212,6 +246,9 @@ export const ACTIVITY_PROFILES = {
     snow: null,
     avalanche: AVALANCHE,
     wetGround: null,
+    refreeze: null,
+    // Ice forms and holds only after days below freezing; warmth rots it and brings it down.
+    coldSpell: ABOVE_FREEZING,
   },
   mountain_biking: {
     travel: DAY_TRAVEL,
@@ -229,5 +266,7 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Mud and slick roots, and riding soaked trails damages them.
     wetGround: { fairFromMm: 5, poorFromMm: 15 },
+    refreeze: null,
+    coldSpell: null,
   },
 } satisfies Record<TourActivity, ActivityProfile>;

@@ -17,6 +17,10 @@ function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<t
     freshSnowCm: 0,
     rainBeforeMm: 0,
     rainEarlierMm: 0,
+    nightMinC: null,
+    warmestBeforeC: null,
+    warmestEarlierC: null,
+    warmestEarliestC: null,
   };
   return { kind: "summit", name, elevationM: 2900, forecastPage: null, day };
 }

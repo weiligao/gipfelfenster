@@ -24,8 +24,73 @@ const point = (
     freshSnowCm: 0,
     rainBeforeMm,
     rainEarlierMm,
+    nightMinC: null,
+    warmestBeforeC: null,
+    warmestEarlierC: null,
+    warmestEarliestC: null,
   },
   danger,
+});
+
+/** A point with the night's coldest hour and the warmest of the 72 hours before. */
+const temperatures = (
+  kind: ConditionsPoint["kind"],
+  elevationM: number,
+  nightMinC: number | null,
+  warmest: number | null,
+): ConditionsPoint => {
+  const base = point("Punkt", null);
+  return {
+    ...base,
+    kind,
+    elevationM,
+    day: { ...base.day, nightMinC, warmestBeforeC: warmest, warmestEarlierC: warmest, warmestEarliestC: warmest },
+  };
+};
+
+describe("rateConditions: refreeze and cold spell", () => {
+  const HIGH = ACTIVITY_PROFILES.mountaineering;
+  const ICE = ACTIVITY_PROFILES.ice_climbing;
+
+  it.each([
+    [-1, "good"],
+    [0, "fair"],
+    [2, "fair"],
+    [3, "poor"],
+  ] as const)("rates a night at %i °C at the highest point as %s", (nightMinC, rating) => {
+    // A warm night down at the hut doesn't count.
+    const points = [temperatures("hut", 2500, 8, null), temperatures("summit", 3600, nightMinC, null)];
+    const result = rateConditions(points, HIGH);
+    expect(result?.rating).toBe(rating);
+    if (rating !== "good") {
+      expect(result?.reasons[0]).toMatchObject({ cause: "noRefreeze", value: nightMinC, point: { elevationM: 3600 } });
+    }
+  });
+
+  it("says so when the highest point has no night", () => {
+    const points = [temperatures("hut", 2500, -5, null), temperatures("summit", 3600, null, null)];
+    expect(rateConditions(points, HIGH)?.unrated).toContain("refreeze");
+  });
+
+  it.each([
+    [-1, "good"],
+    [0, "fair"],
+    [3, "poor"],
+  ] as const)("rates an icefall whose 72 hours before reached %i °C as %s", (warmest, rating) => {
+    // The access point in the valley is warmer than the ice: it doesn't count.
+    const points = [temperatures("access-point", 900, null, 10), temperatures("waterfall", 1600, null, warmest)];
+    const result = rateConditions(points, ICE);
+    expect(result?.rating).toBe(rating);
+    if (rating !== "good") {
+      expect(result?.reasons[0]).toMatchObject({ cause: "warmSpell", value: warmest });
+    }
+  });
+
+  it("says so when the 72 hours before aren't known", () => {
+    const danger: PointDanger = { regionId: "2224", level: 2, subdivision: null };
+    const points = [{ ...temperatures("waterfall", 1600, null, null), danger }];
+    expect(rateConditions(points, ICE)?.unrated).toEqual(["coldSpell"]);
+  });
 });
 
 describe("rateConditions", () => {

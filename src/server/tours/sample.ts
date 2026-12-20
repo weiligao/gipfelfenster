@@ -100,6 +100,10 @@ const FINE: PointDay = {
   freshSnowCm: 5,
   rainBeforeMm: 0,
   rainEarlierMm: 0,
+  nightMinC: -8,
+  warmestBeforeC: -1,
+  warmestEarlierC: -2,
+  warmestEarliestC: -3,
 };
 
 /**

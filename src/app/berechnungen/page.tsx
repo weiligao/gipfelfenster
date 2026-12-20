@@ -1,7 +1,7 @@
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
-import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activities";
+import { ACTIVITY_PROFILES, type ActivityProfile, type Limit, type TemperatureLimits } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
@@ -72,7 +72,13 @@ function precipitation(limit: Limit | null): Cells {
 
 /** Every limit of an activity, in the order the page explains them. */
 function limitRows(profile: ActivityProfile): LimitRow[] {
-  const { weather, weatherLimits: limits, snow, wetGround, avalanche } = profile;
+  const { weather, weatherLimits: limits, snow, wetGround, avalanche, refreeze, coldSpell } = profile;
+  const temperatureRow = (criterion: string, temperature: TemperatureLimits | null): LimitRow => ({
+    criterion,
+    ...(temperature
+      ? { fair: `ab ${number(temperature.fairFromC)} °C`, poor: `ab ${number(temperature.poorFromC)} °C` }
+      : { both: NOT_RATED }),
+  });
   let snowRow: LimitRow = { criterion: "Schneehöhe", both: NOT_RATED };
   if (snow?.kind === "need") {
     snowRow = {
@@ -115,6 +121,8 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
         ? { fair: `ab ${number(wetGround.fairFromMm)} mm`, poor: `ab ${number(wetGround.poorFromMm)} mm` }
         : { both: NOT_RATED }),
     },
+    temperatureRow("Wiedergefrieren, kälteste Stunde der Nacht", refreeze),
+    temperatureRow("Kälteperiode, wärmste Stunde der 72 Stunden davor", coldSpell),
     {
       criterion: "Lawinengefahr",
       ...(avalanche
@@ -290,8 +298,10 @@ export default function CalculationsPage() {
         <h2>Verhältnisse</h2>
         <p>
           Die Verhältnisse bewerten die Schneehöhe, bei {where((profile) => profile.wetGround !== null)} nassen
-          Untergrund und bei {where((profile) => profile.avalanche !== null)} die Lawinengefahr, wo es ein
-          Lawinenbulletin gibt. Es zählt die schlechteste Bewertung.
+          Untergrund, bei {where((profile) => profile.refreeze !== null)} das Wiedergefrieren in der Nacht, bei{" "}
+          {where((profile) => profile.coldSpell !== null)} die Kälte der Tage davor und bei{" "}
+          {where((profile) => profile.avalanche !== null)} die Lawinengefahr, wo es ein Lawinenbulletin gibt. Es zählt
+          die schlechteste Bewertung.
         </p>
 
         <h3>Schneehöhe</h3>
@@ -325,6 +335,25 @@ export default function CalculationsPage() {
           MeteoSchweiz behält seine Prognosen nur 24 Stunden. Gipfelfenster übernimmt deshalb den Regen der Tage davor
           aus seiner eigenen, früheren Berechnung. Fehlt er trotzdem, etwa für einen neuen Wegpunkt, steht unter der
           Tabelle der Wegpunkte, dass der nasse Untergrund nicht oder nur nach den letzten 24 Stunden bewertet ist.
+        </p>
+
+        <h3>Wiedergefrieren</h3>
+        <p>
+          Bei {where((profile) => profile.refreeze !== null)} zählt die kälteste Stunde der Nacht, von Mitternacht bis
+          zum Start um {hour(ACTIVITY_PROFILES.mountaineering.weather.from)} Uhr, am höchsten Punkt der Tour, laut der
+          Prognose von MeteoSchweiz. Nur wenn es in der Nacht gefriert, tragen Schneebrücken und bleiben lose Steine
+          gefroren. Ab 0 °C sind die Verhältnisse höchstens mittel. Die Oberfläche des Schnees kühlt in klaren Nächten
+          etwas stärker ab als die Luft darüber; ab +3 °C gefriert sie trotzdem nicht mehr.
+        </p>
+
+        <h3>Kälteperiode</h3>
+        <p>
+          Bei {where((profile) => profile.coldSpell !== null)} zählt die wärmste Stunde der 72 Stunden vor{" "}
+          {hour(ACTIVITY_PROFILES.ice_climbing.weather.from)} Uhr, an jedem Wasserfall der Tour, nicht am Start im Tal.
+          Eis bildet sich und hält erst nach Tagen unter null; Wärme macht es morsch und bringt es zum Absturz. Ab 0 °C
+          sind die Verhältnisse höchstens mittel, ab +3 °C schlecht. Wie bei nassem Untergrund übernimmt Gipfelfenster
+          die Tage davor aus seiner eigenen, früheren Berechnung; fehlen sie, steht unter der Tabelle der Wegpunkte,
+          dass die Kälteperiode nicht bewertet ist.
         </p>
 
         <h3>Gemessene Schneehöhe</h3>
@@ -415,10 +444,7 @@ export default function CalculationsPage() {
             <strong>Steilheit:</strong> wie steil die Hänge entlang der Route sind.
           </li>
           <li>
-            <strong>Wiedergefrieren:</strong> ob der Schnee auf Hochtouren in der Nacht gefriert.
-          </li>
-          <li>
-            <strong>Wärme an Eisfällen:</strong> ob es in den Tagen davor kalt genug war, damit das Eis hält.
+            <strong>Wärme während der Tour an Eisfällen:</strong> bewertet ist nur die Kälte der Tage davor.
           </li>
           <li>
             <strong>Gewitter in der Nähe:</strong> Das Modell kann eine Gewitterzelle ein paar Kilometer neben dem Punkt
