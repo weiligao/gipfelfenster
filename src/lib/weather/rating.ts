@@ -48,7 +48,7 @@ export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherL
         if (values.code >= 95) {
           add("thunderstorm", "poor", lpi);
         } else if (lpi !== null && lpi > 0) {
-          add("thunderstormRisk", "fair", lpi);
+          add("thunderstormRisk", limits.thunderstorm, lpi);
         }
       }
       add("precipitation", above(values.rainMmH, limits.rainMmH), values.rainMmH);

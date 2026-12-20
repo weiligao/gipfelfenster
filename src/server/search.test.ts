@@ -69,7 +69,7 @@ const WEATHER_META = {
   lastDate: "2026-12-18",
 };
 // Clear morning, overcast afternoon, 60 cm of snow, 12 cm fresh: good weather and conditions.
-const PACKED = [0, 0, 30, -8, 3, 0, 35, -12, 60, 12];
+const PACKED = [0, 0, 20, -6, 3, 0, 25, -8, 60, 12];
 
 const META = { version: 3, computedAt: "2026-12-14T02:00:00.000Z", firstDate: "2026-12-14", lastDate: "2026-12-27" };
 
@@ -349,8 +349,8 @@ describe("searchDay", () => {
     expect(weather?.value.points[0]?.day.halves[1]).toEqual({
       code: 3,
       rainMmH: 0,
-      gustKmh: 35,
-      windChillC: -12,
+      gustKmh: 25,
+      windChillC: -8,
       // A row stored before the warmest hour and the lightning potential: unknown.
       maxTempC: null,
       maxLpi: null,
@@ -359,7 +359,7 @@ describe("searchDay", () => {
   });
 
   it("hides tours below the minimum weather, by default Gut", async () => {
-    vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": [95, 30, 80, -20, 3, 0, 35, -12, 60, 12] });
+    vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": [95, 30, 80, -20, 3, 0, 25, -8, 60, 12] });
     expect((await searchDay(parseTourSearch({}), "2026-12-14")).results.total).toBe(0);
     const any = await searchDay(parseTourSearch({ weather: "any" }), "2026-12-14");
     expect(any.results.tours[0]?.weather?.value.weather.rating).toBe("poor");
@@ -377,7 +377,7 @@ describe("searchDay", () => {
     expect(loadAvalancheDay).toHaveBeenCalledWith({}, 2, "2026-12-15");
     const weather = day.results.tours[0]?.weather?.value;
     expect(weather?.points.map((point) => point.danger?.level)).toEqual([3, 3]);
-    expect(weather?.conditions?.rating).toBe("fair");
+    expect(weather?.conditions?.rating).toBe("poor");
     expect(weather?.avalanche).toMatchObject({ asOf: "2026-12-14T16:00:00Z", value: [{ id: "2224" }] });
   });
 

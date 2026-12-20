@@ -63,7 +63,7 @@ describe("tourWeather", () => {
         },
       ],
       weather: { rating: "good", reasons: [] },
-      // 30 cm at the start is fair for ski tours (from 40 cm good).
+      // 30 cm at the start is fair for ski tours (from 50 cm good).
       conditions: { rating: "fair", reasons: [{ cause: "snow", value: 30, point: { name: "Dorf" } }] },
       avalanche: null,
     });
@@ -142,7 +142,7 @@ describe("tourWeather", () => {
       ["Dorf", 2, null],
       ["Gipfel", 3, "minus"],
     ]);
-    expect(result?.conditions).toMatchObject({ rating: "fair", reasons: [{ cause: "avalanche", value: 3 }] });
+    expect(result?.conditions).toMatchObject({ rating: "poor", reasons: [{ cause: "avalanche", value: 3 }] });
     expect(result?.avalanche).toMatchObject({ source: { name: "SLF" }, asOf: "2026-12-14T16:00:00Z" });
     expect(result?.avalanche?.value).toEqual([
       { id: "2223", name: "Nördliche Urseren" },
@@ -195,7 +195,7 @@ describe("tourWeather", () => {
     for (const bulletin of [AVALANCHE, lower]) {
       const result = tourWeather(south, WEATHER, SKI, bulletin);
       expect(result?.points.at(-1)?.danger?.level).toBe(3);
-      expect(result?.conditions?.rating).toBe("fair");
+      expect(result?.conditions?.rating).toBe("poor");
       expect(result?.conditions?.reasons[0]).toMatchObject({ cause: "avalanche", value: 3 });
     }
   });
