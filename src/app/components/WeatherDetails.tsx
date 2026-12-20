@@ -4,7 +4,7 @@ import type { PointDanger } from "@/lib/avalanche/bulletin";
 import { isClimbPoint, wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { Rated, RatingReason } from "@/lib/ratings";
+import type { Rated, Rating, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import { stationPageUrl } from "@/lib/sources/meteoswiss/stations";
@@ -138,6 +138,78 @@ type Column = { key: string; icon: ValueKind | "sky"; label: string };
 type Half = PointDay["halves"][number];
 type HalfColumn = Column & { value: (half: Half) => number | null };
 type DayColumn = Column & { value: (point: TourPoint) => ReactNode };
+
+/** The columns that show a cause's value; a likely thunderstorm and fog show in the sky too. */
+const CAUSE_COLUMNS: Record<Cause, readonly string[]> = {
+  thunderstorm: ["sky", "lightning"],
+  thunderstormRisk: ["lightning"],
+  precipitation: ["precipitation"],
+  gust: ["gust"],
+  cold: ["chill"],
+  heat: ["temperature"],
+  fog: ["sky"],
+  snow: ["snowDepth"],
+  wetGround: ["rainBefore"],
+  wetGroundDay: ["rainBefore"],
+  avalanche: ["avalanche"],
+  iceDays: ["iceDays"],
+};
+
+type Mark = { rating: Exclude<Rating, "good">; title: string };
+const pointKey = (point: Point) => `${point.kind}-${point.name}-${point.elevationM}`;
+const cellKey = (point: Point, half: 0 | 1 | null, column: string) => `${pointKey(point)}|${half}|${column}`;
+
+/** Each cell whose value is fair or poor by its limit: the worst rating there, and why. */
+function marksOf(weather: TourWeather, messages: Messages): Map<string, Mark> {
+  const marks = new Map<string, Mark>();
+  const flagged: RatingReason<Cause>[] = [...weather.weather.flagged, ...(weather.conditions?.flagged ?? [])];
+  for (const reason of flagged) {
+    if (reason.rating === "good") {
+      continue;
+    }
+    for (const column of CAUSE_COLUMNS[reason.cause]) {
+      const key = cellKey(reason.point, reason.half, column);
+      const known = marks.get(key);
+      if (!known || (known.rating === "fair" && reason.rating === "poor")) {
+        marks.set(key, { rating: reason.rating, title: reasonText(reason, messages) });
+      }
+    }
+  }
+  return marks;
+}
+
+/** A marked cell: tinted and bold, so it doesn't rest on color alone. */
+const MARK_STYLE: Record<Mark["rating"], string> = {
+  fair: "bg-fair/15 font-semibold text-rock-900",
+  poor: "bg-poor/15 font-semibold text-rock-900",
+};
+
+/** A value cell, marked when its value is fair or poor: tint, weight, the rating read out, and why as its title. */
+function ValueCell({
+  mark,
+  messages,
+  className,
+  rowSpan,
+  children,
+}: {
+  mark: Mark | undefined;
+  messages: Messages;
+  className: string;
+  rowSpan?: number;
+  children: ReactNode;
+}) {
+  return (
+    <td
+      rowSpan={rowSpan}
+      title={mark?.title}
+      data-rating={mark?.rating}
+      className={`${className} ${mark ? MARK_STYLE[mark.rating] : ""}`}
+    >
+      {children}
+      {mark && <span className="sr-only"> ({messages.tour.ratings[mark.rating]})</span>}
+    </td>
+  );
+}
 
 /**
  * The table's columns for a tour type: those of the values its rating uses, and where the tour
@@ -301,11 +373,13 @@ function WaypointName({
 
 function SkyCell({
   code,
+  mark,
   messages,
   wide = false,
   className = "",
 }: {
   code: number;
+  mark: Mark | undefined;
   messages: Messages;
   wide?: boolean;
   className?: string;
@@ -313,13 +387,17 @@ function SkyCell({
   const pointSky = sky(code);
   const label = messages.tour.sky[pointSky];
   return (
-    <td className={`${wide ? wideCell : cell} ${className}`} title={label}>
+    <ValueCell
+      mark={mark && { ...mark, title: `${label}: ${mark.title}` }}
+      messages={messages}
+      className={`${wide ? wideCell : cell} ${className}`}
+    >
       {/* A block flex box: an inline one sits on the text baseline, a little above the numbers' middle. */}
-      <span className="flex items-center justify-center">
+      <span className="flex items-center justify-center" title={mark ? undefined : label}>
         <SkyIcon sky={pointSky} />
       </span>
       <span className="sr-only">{label}</span>
-    </td>
+    </ValueCell>
   );
 }
 
@@ -376,7 +454,9 @@ export function WaypointTable({
   const avalanche = weather.value.avalanche;
   const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
   const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
-  const key = (point: WeatherPointDay) => `${point.kind}-${point.name}-${point.elevationM}`;
+  const key = pointKey;
+  const marks = marksOf(weather.value, messages);
+  const markAt = (point: Point, half: 0 | 1 | null, column: string) => marks.get(cellKey(point, half, column));
   const groups = [...halves.map((half) => half.group), ...(dayColumns.length > 0 ? [text.conditions] : [])];
   return (
     <div className="space-y-3 sm:w-fit sm:max-w-full">
@@ -418,20 +498,39 @@ export function WaypointTable({
               <th scope="row" className="min-w-56 py-1.5 pr-4 text-left align-middle font-normal text-rock-800">
                 <WaypointName point={point} region={regionOf(point)} messages={messages} />
               </th>
-              {point.day.halves.map((values, half) => (
-                <Fragment key={half}>
-                  <SkyCell code={values.code} messages={messages} wide className={groupStart} />
-                  {halfColumns.map((column) => (
-                    <td key={column.key} className={wideCell}>
-                      {number(column.value(values), messages)}
-                    </td>
-                  ))}
-                </Fragment>
-              ))}
+              {point.day.halves.map((values, index) => {
+                const half = index === 0 ? 0 : 1;
+                return (
+                  <Fragment key={half}>
+                    <SkyCell
+                      code={values.code}
+                      mark={markAt(point, half, "sky")}
+                      messages={messages}
+                      wide
+                      className={groupStart}
+                    />
+                    {halfColumns.map((column) => (
+                      <ValueCell
+                        key={column.key}
+                        mark={markAt(point, half, column.key)}
+                        messages={messages}
+                        className={wideCell}
+                      >
+                        {number(column.value(values), messages)}
+                      </ValueCell>
+                    ))}
+                  </Fragment>
+                );
+              })}
               {dayColumns.map((column, index) => (
-                <td key={column.key} className={`${wideCell} ${index === 0 ? groupStart : ""}`}>
+                <ValueCell
+                  key={column.key}
+                  mark={markAt(point, null, column.key)}
+                  messages={messages}
+                  className={`${wideCell} ${index === 0 ? groupStart : ""}`}
+                >
                   {column.value(point)}
-                </td>
+                </ValueCell>
               ))}
             </tr>
           ))}
@@ -461,24 +560,36 @@ export function WaypointTable({
                 <WaypointName point={point} region={regionOf(point)} messages={messages} />
               </th>
             </tr>
-            {point.day.halves.map((values, half) => {
+            {point.day.halves.map((values, index) => {
+              const half = index === 0 ? 0 : 1;
               const label = halves[half];
               return (
                 <tr key={label?.label} className="text-rock-700">
                   <th scope="row" className="py-1 pr-1 pl-4 align-middle font-normal whitespace-nowrap">
                     {label?.label}
                   </th>
-                  <SkyCell code={values.code} messages={messages} />
+                  <SkyCell code={values.code} mark={markAt(point, half, "sky")} messages={messages} />
                   {halfColumns.map((column) => (
-                    <td key={column.key} className={cell}>
+                    <ValueCell
+                      key={column.key}
+                      mark={markAt(point, half, column.key)}
+                      messages={messages}
+                      className={cell}
+                    >
                       {number(column.value(values), messages)}
-                    </td>
+                    </ValueCell>
                   ))}
                   {half === 0 &&
-                    dayColumns.map((column, index) => (
-                      <td key={column.key} rowSpan={2} className={`${cell} ${index === 0 ? snowStart : ""}`}>
+                    dayColumns.map((column, columnIndex) => (
+                      <ValueCell
+                        key={column.key}
+                        mark={markAt(point, null, column.key)}
+                        messages={messages}
+                        rowSpan={2}
+                        className={`${cell} ${columnIndex === 0 ? snowStart : ""}`}
+                      >
                         {column.value(point)}
-                      </td>
+                      </ValueCell>
                     ))}
                 </tr>
               );
