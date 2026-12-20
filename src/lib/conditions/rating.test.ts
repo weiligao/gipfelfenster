@@ -42,10 +42,9 @@ describe("rateConditions: cold spell", () => {
 
   it.each([
     [7, "good"],
-    [5, "good"],
+    [6, "fair"],
     [4, "fair"],
-    [2, "fair"],
-    [1, "poor"],
+    [3, "poor"],
     [0, "poor"],
   ] as const)("rates a waterfall with %i ice days in a row as %s", (count, rating) => {
     // A thaw down at the access point doesn't count: only the waterfall does.
@@ -61,9 +60,9 @@ describe("rateConditions: cold spell", () => {
   });
 
   it("rates a count that reaches days not known only once it is long enough", () => {
-    const long = rateConditions([icePoint("waterfall", { count: 5, complete: false })], ICE);
+    const long = rateConditions([icePoint("waterfall", { count: 7, complete: false })], ICE);
     expect(long).toMatchObject({ rating: "good", unrated: [] });
-    const short = [{ ...icePoint("waterfall", { count: 3, complete: false }), danger }];
+    const short = [{ ...icePoint("waterfall", { count: 5, complete: false }), danger }];
     expect(rateConditions(short, ICE)).toMatchObject({ rating: "good", unrated: ["coldSpell"] });
   });
 
@@ -83,13 +82,14 @@ describe("rateConditions: cold spell", () => {
 
 describe("rateConditions", () => {
   it.each([
-    ["skitouring", 40, "good"],
-    ["skitouring", 39, "fair"],
-    ["skitouring", 15, "fair"],
-    ["skitouring", 14, "poor"],
-    ["snowshoeing", 25, "good"],
-    ["snowshoeing", 24, "fair"],
-    ["snowshoeing", 9, "poor"],
+    ["skitouring", 50, "good"],
+    ["skitouring", 49, "fair"],
+    ["skitouring", 25, "fair"],
+    ["skitouring", 24, "poor"],
+    ["snowshoeing", 30, "good"],
+    ["snowshoeing", 29, "fair"],
+    ["snowshoeing", 15, "fair"],
+    ["snowshoeing", 14, "poor"],
   ] as const)("rates %s with %i cm as %s", (activity, depth, rating) => {
     expect(rateConditions([point("Gipfel", depth)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
   });
@@ -97,22 +97,22 @@ describe("rateConditions", () => {
   it("rates thin snow at the access point fair at worst, where the tour needs snow", () => {
     const green = rateConditions([point("Start", 0), point("Gipfel", 120)], ACTIVITY_PROFILES.skitouring);
     expect(green).toMatchObject({ rating: "fair", reasons: [{ cause: "snow", value: 0, point: { name: "Start" } }] });
-    const thin = rateConditions([point("Start", 0), point("Gipfel", 10)], ACTIVITY_PROFILES.skitouring);
+    const thin = rateConditions([point("Start", 0), point("Gipfel", 20)], ACTIVITY_PROFILES.skitouring);
     expect(thin?.rating).toBe("poor");
     expect(thin?.reasons.map((reason) => reason.point.name)).toEqual(["Gipfel"]);
     // Where snow is a hazard, the access point counts in full.
-    expect(rateConditions([point("Start", 25)], ACTIVITY_PROFILES.hiking)?.rating).toBe("poor");
+    expect(rateConditions([point("Start", 10)], ACTIVITY_PROFILES.hiking)?.rating).toBe("poor");
   });
 
   it("goes by the thinnest snow over the points, thinnest first", () => {
     const result = rateConditions(
-      [point("Start", 80), point("Gipfel", 12), point("Pass", 10)],
+      [point("Start", 80), point("Gipfel", 22), point("Pass", 20)],
       ACTIVITY_PROFILES.skitouring,
     );
     expect(result?.rating).toBe("poor");
     expect(result?.reasons.map((reason) => [reason.point.name, reason.value])).toEqual([
-      ["Pass", 10],
-      ["Gipfel", 12],
+      ["Pass", 20],
+      ["Gipfel", 22],
     ]);
   });
 
@@ -127,7 +127,7 @@ describe("rateConditions", () => {
   it.each([
     [1, "good"],
     [2, "good"],
-    [3, "fair"],
+    [3, "poor"],
     [4, "poor"],
     [5, "poor"],
   ] as const)("rates the region's avalanche danger %i as %s", (level, rating) => {
@@ -136,13 +136,13 @@ describe("rateConditions", () => {
 
   it("puts the highest danger before thin snow at the same rating", () => {
     const result = rateConditions(
-      [point("Start", 20, danger(2)), point("Gipfel", 80, danger(3))],
+      [point("Start", 80, danger(2)), point("Gipfel", 20, danger(3))],
       ACTIVITY_PROFILES.skitouring,
     );
-    expect(result?.rating).toBe("fair");
+    expect(result?.rating).toBe("poor");
     expect(result?.reasons.map((reason) => [reason.cause, reason.point.name])).toEqual([
       ["avalanche", "Gipfel"],
-      ["snow", "Start"],
+      ["snow", "Gipfel"],
     ]);
   });
 
@@ -161,25 +161,27 @@ describe("rateConditions where snow is a hazard or not rated", () => {
   it.each([
     ["hiking", 0, "good"],
     ["hiking", 1, "fair"],
-    ["hiking", 19, "fair"],
-    ["hiking", 20, "poor"],
-    ["via_ferrata", 10, "poor"],
+    ["hiking", 9, "fair"],
+    ["hiking", 10, "poor"],
+    ["via_ferrata", 4, "fair"],
+    ["via_ferrata", 5, "poor"],
     ["rock_climbing", 0, "good"],
-    ["rock_climbing", 1, "fair"],
-    ["rock_climbing", 5, "poor"],
+    ["rock_climbing", 1, "poor"],
+    ["mountain_biking", 4, "fair"],
+    ["mountain_biking", 5, "poor"],
   ] as const)("rates %s with %i cm as %s", (activity, depth, rating) => {
     expect(rateConditions([point("Gipfel", depth)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
   });
 
   it("goes by the deepest snow, deepest first", () => {
     const result = rateConditions(
-      [point("Start", 0), point("Pass", 21), point("Gipfel", 25)],
+      [point("Start", 0), point("Pass", 11), point("Gipfel", 25)],
       ACTIVITY_PROFILES.hiking,
     );
     expect(result?.rating).toBe("poor");
     expect(result?.reasons.map((reason) => [reason.point.name, reason.value])).toEqual([
       ["Gipfel", 25],
-      ["Pass", 21],
+      ["Pass", 11],
     ]);
   });
 
@@ -197,27 +199,30 @@ describe("rateConditions where snow is a hazard or not rated", () => {
   });
 
   it.each([
-    ["via_ferrata", 1.9, "good"],
-    ["via_ferrata", 2, "fair"],
-    ["via_ferrata", 10, "poor"],
+    ["via_ferrata", 0.9, "good"],
+    ["via_ferrata", 1, "fair"],
+    ["via_ferrata", 5, "poor"],
     ["rock_climbing", 0.9, "good"],
     ["rock_climbing", 1, "fair"],
-    ["rock_climbing", 5, "poor"],
-    ["hiking", 9.9, "good"],
-    ["hiking", 10, "fair"],
-    ["hiking", 25, "poor"],
-    ["mountaineering", 5, "fair"],
-    ["mountaineering", 15, "poor"],
-    ["mountain_biking", 4.9, "good"],
-    ["mountain_biking", 15, "poor"],
+    ["rock_climbing", 2.9, "fair"],
+    ["rock_climbing", 3, "poor"],
+    ["hiking", 4.9, "good"],
+    ["hiking", 5, "fair"],
+    ["hiking", 15, "poor"],
+    ["mountaineering", 1.9, "good"],
+    ["mountaineering", 2, "fair"],
+    ["mountaineering", 10, "poor"],
+    ["mountain_biking", 2.9, "good"],
+    ["mountain_biking", 3, "fair"],
+    ["mountain_biking", 10, "poor"],
   ] as const)("rates %s with %s mm of rain the day before as %s", (activity, rain, rating) => {
     expect(rateConditions([point("Start", 0, null, rain)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
   });
 
   it("counts the rain of the 24 hours before those half", () => {
-    // 0.5 mm last night, 9 mm the day before: 0.5 + 4.5 = 5 mm, poor on rock.
-    const result = rateConditions([point("Start", 0, null, 0.5, 9)], ACTIVITY_PROFILES.rock_climbing);
-    expect(result).toMatchObject({ rating: "poor", reasons: [{ cause: "wetGround", value: 5 }], unrated: [] });
+    // 0.5 mm last night, 5 mm the day before: 0.5 + 2.5 = 3 mm, poor on rock.
+    const result = rateConditions([point("Start", 0, null, 0.5, 5)], ACTIVITY_PROFILES.rock_climbing);
+    expect(result).toMatchObject({ rating: "poor", reasons: [{ cause: "wetGround", value: 3 }], unrated: [] });
   });
 
   it("names the wettest point for wet ground, after the avalanche danger", () => {

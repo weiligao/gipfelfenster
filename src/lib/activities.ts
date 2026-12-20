@@ -14,15 +14,15 @@ export interface Limit {
  */
 export interface WeatherLimits {
   /**
-   * Whether thunderstorms count: a likely one makes the weather poor, a possible one (any
-   * lightning potential) fair. In summer, not on winter tours.
+   * How a possible thunderstorm (any lightning potential) rates the weather; a likely one is
+   * always poor. Null where thunderstorms don't count: on winter tours.
    */
-  thunderstorm: boolean;
+  thunderstorm: "fair" | "poor" | null;
   /** Precipitation (rain or snow) in the wettest hour of a half of the window, mm. */
   rainMmH: Limit | null;
   /**
-   * The strongest gust above, km/h. Walking guides: balance suffers from 40 km/h, walking is
-   * dangerous on exposed ground from 60; on cables, rock and ice, sooner.
+   * The strongest gust above, km/h. Walking guides: from 30 km/h you feel it on ridges, from 40
+   * balance suffers, from 50 walking is hard; on cables, rock and ice, sooner.
    */
   gustKmh: Limit | null;
   /**
@@ -65,7 +65,7 @@ export interface ColdSpellLimits {
   fairFromDays: number;
 }
 
-/** From which danger level (at the tour's elevation and aspect) the conditions are fair or poor. */
+/** From which danger level the conditions are fair or poor; equal where no level is fair. */
 export interface AvalancheLimits {
   fairFrom: number;
   poorFrom: number;
@@ -107,22 +107,29 @@ export interface ActivityProfile {
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
 const DAY_WINDOW = { from: 8, split: 12, to: 16 };
-// Levels 1-2 good, 3 fair, 4-5 poor (docs/ROADMAP.md).
-const AVALANCHE = { fairFrom: 3, poorFrom: 4 };
+// Levels 1-2 good, 3-5 poor: at 3 (considerable) most fatal accidents happen, and staying safe
+// depends on the slopes, which the app doesn't see.
+const AVALANCHE = { fairFrom: 3, poorFrom: 3 };
 // Any precipitation in an hour (0.1 mm or more) is poor.
 const ANY_PRECIPITATION_POOR = { fair: 0, poor: 0 };
-// The warmest hour: tiring from 28 °C, a risk of heat exhaustion from 32 °C.
-const SUMMER_HEAT = { fair: 28, poor: 32 };
+// The warmest hour: tiring from 26 °C; from 30 °C (MeteoSwiss's hot day) a risk of heat
+// exhaustion on a long climb.
+const SUMMER_HEAT = { fair: 26, poor: 30 };
+// Gusts on foot and on skis, and where hands and balance are needed (cables, rock, ridges, ice).
+const WALKING_GUSTS = { fair: 30, poor: 50 };
+const EXPOSED_GUSTS = { fair: 25, poor: 40 };
 
 const WINTER_DAY_TOUR = {
   travel: DAY_TRAVEL,
   weather: DAY_WINDOW,
   weatherLimits: {
     // Thunderstorms are rare in winter, and its precipitation is mostly snow.
-    thunderstorm: false,
-    rainMmH: { fair: 0, poor: 1 },
-    gustKmh: { fair: 40, poor: 60 },
-    windChillC: { fair: -15, poor: -25 },
+    thunderstorm: null,
+    // Steady snowfall cuts the view and hides the track.
+    rainMmH: { fair: 0, poor: 0.5 },
+    gustKmh: WALKING_GUSTS,
+    // Breaks get unpleasant from −10; from −20 frostbite comes close.
+    windChillC: { fair: -10, poor: -20 },
     fog: true,
     heatC: null,
   },
@@ -133,41 +140,47 @@ const WINTER_DAY_TOUR = {
 
 /** The profile of every activity. */
 export const ACTIVITY_PROFILES = {
-  skitouring: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 40, fairFromCm: 15 } },
-  snowshoeing: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 25, fairFromCm: 10 } },
+  // Below 50 cm stones show on wind-blown spots; below 25 the descent is a scramble.
+  skitouring: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 50, fairFromCm: 25 } },
+  snowshoeing: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 30, fairFromCm: 15 } },
   hiking: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      thunderstorm: true,
-      rainMmH: { fair: 0, poor: 2 },
-      gustKmh: { fair: 40, poor: 60 },
+      // You can turn back before a thunderstorm.
+      thunderstorm: "fair",
+      // From 1 mm/h you're soaked within the hour.
+      rainMmH: { fair: 0, poor: 1 },
+      gustKmh: WALKING_GUSTS,
       windChillC: { fair: -5, poor: -15 },
       fog: true,
       heatC: SUMMER_HEAT,
     },
-    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 20 },
+    // From 10 cm the trail is hidden and steep grass gets treacherous.
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
     avalanche: null,
     // Wet grass, roots and slabs are slippery.
-    wetGround: { fairFromMm: 10, poorFromMm: 25 },
+    wetGround: { fairFromMm: 5, poorFromMm: 15 },
     coldSpell: null,
   },
   via_ferrata: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
-    // Wet rock and cables are slippery, and exposed sections catch the wind.
+    // Wet rock and cables are slippery, exposed sections catch the wind, and you can't get
+    // off a cable quickly before a thunderstorm.
     weatherLimits: {
-      thunderstorm: true,
+      thunderstorm: "poor",
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 30, poor: 50 },
+      gustKmh: EXPOSED_GUSTS,
       windChillC: { fair: -5, poor: -15 },
       fog: true,
       heatC: SUMMER_HEAT,
     },
-    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
+    // Snow buries and ices cables and rungs.
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 5 },
     avalanche: null,
     // Wet rock and cables stay slippery after rain.
-    wetGround: { fairFromMm: 2, poorFromMm: 10 },
+    wetGround: { fairFromMm: 1, poorFromMm: 5 },
     coldSpell: null,
   },
   mountaineering: {
@@ -175,11 +188,12 @@ export const ACTIVITY_PROFILES = {
     // Alpine tours start at night, and should be down before the afternoon's thunderstorms.
     weather: { from: 4, split: 12, to: 16 },
     weatherLimits: {
-      thunderstorm: true,
+      // A ridge is no place to wait out a thunderstorm.
+      thunderstorm: "poor",
       // Rain or snow wets rock and hides crevasses.
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 30, poor: 50 },
-      windChillC: { fair: -15, poor: -25 },
+      gustKmh: EXPOSED_GUSTS,
+      windChillC: { fair: -10, poor: -20 },
       fog: true,
       // Heat in the valley says little up high.
       heatC: null,
@@ -188,25 +202,26 @@ export const ACTIVITY_PROFILES = {
     snow: null,
     avalanche: AVALANCHE,
     // Wet rock on ridges, and ice where it freezes overnight.
-    wetGround: { fairFromMm: 5, poorFromMm: 15 },
+    wetGround: { fairFromMm: 2, poorFromMm: 10 },
     coldSpell: null,
   },
   rock_climbing: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     weatherLimits: {
-      thunderstorm: true,
+      thunderstorm: "poor",
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 30, poor: 50 },
-      // Cold fingers on cold rock; the wind chill in the shade, a few degrees below the air's.
-      windChillC: { fair: 3, poor: -3 },
+      gustKmh: EXPOSED_GUSTS,
+      // Fingers go numb on cold rock; the wind chill in the shade, a few degrees below the air's.
+      windChillC: { fair: 5, poor: 0 },
       fog: false,
       heatC: SUMMER_HEAT,
     },
-    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 5 },
+    // Any snow on the rock is poor.
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 1 },
     avalanche: null,
     // Climbing needs dry rock; cracks and slabs stay wet for a day or more after real rain.
-    wetGround: { fairFromMm: 1, poorFromMm: 5 },
+    wetGround: { fairFromMm: 1, poorFromMm: 3 },
     coldSpell: null,
   },
   ice_climbing: {
@@ -214,11 +229,12 @@ export const ACTIVITY_PROFILES = {
     weather: DAY_WINDOW,
     weatherLimits: {
       // A winter activity: thunderstorms are rare, and the cold is what counts.
-      thunderstorm: false,
+      thunderstorm: null,
       // Rain rots the ice, and snow brings spindrift down the gully.
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 30, poor: 50 },
-      windChillC: { fair: -20, poor: -28 },
+      gustKmh: EXPOSED_GUSTS,
+      // Belaying means standing still for long.
+      windChillC: { fair: -15, poor: -25 },
       fog: false,
       heatC: null,
     },
@@ -227,25 +243,25 @@ export const ACTIVITY_PROFILES = {
     avalanche: AVALANCHE,
     wetGround: null,
     // Ice forms in about a week of frost and holds while it lasts; a thaw rots it and brings
-    // it down. Five days in a row good, two to four fair (thin or recovering ice), less poor.
-    coldSpell: { goodFromDays: 5, fairFromDays: 2 },
+    // it down. A full week in a row good, four to six fair (thin or recovering ice), less poor.
+    coldSpell: { goodFromDays: 7, fairFromDays: 4 },
   },
   mountain_biking: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
     // Rain makes roots and rock slippery, and speed makes wind chill bite sooner than on foot.
     weatherLimits: {
-      thunderstorm: true,
-      rainMmH: { fair: 0, poor: 2 },
-      gustKmh: { fair: 40, poor: 60 },
+      thunderstorm: "fair",
+      rainMmH: { fair: 0, poor: 1 },
+      gustKmh: WALKING_GUSTS,
       windChillC: { fair: 0, poor: -10 },
       fog: true,
       heatC: SUMMER_HEAT,
     },
-    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 10 },
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 5 },
     avalanche: null,
     // Mud and slick roots, and riding soaked trails damages them.
-    wetGround: { fairFromMm: 5, poorFromMm: 15 },
+    wetGround: { fairFromMm: 3, poorFromMm: 10 },
     coldSpell: null,
   },
 } satisfies Record<TourActivity, ActivityProfile>;

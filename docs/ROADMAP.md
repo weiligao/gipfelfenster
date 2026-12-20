@@ -14,7 +14,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 | Start and end | Only Camptocamp routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
 | Duration | None: the app doesn't estimate how long a tour takes; the user judges whether the last journey home works |
 | Ratings | Weather and conditions are rated good / fair / poor as hints with their reasons; the user filters on them. The app never says "safe" |
-| Avalanches | For ski and snowshoe tours, high tours and ice climbing: the level of the regions the tour lies in joins the conditions rating, never lowered |
+| Avalanches | For ski and snowshoe tours, high tours and ice climbing: the level of the regions the tour lies in joins the conditions rating, never lowered; from level 3 it is poor |
 | Conditions | Measured snow and Camptocamp outings are shown, never rated; outings are shown and linked only (CC BY-NC-ND) |
 | Access | Production is public; public routes that call a third party are cache-first and rate-limited |
 | Language | German UI, i18n ready for English |

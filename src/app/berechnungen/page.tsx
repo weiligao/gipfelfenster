@@ -1,7 +1,13 @@
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
-import { ACTIVITY_PROFILES, type ActivityProfile, type ColdSpellLimits, type Limit } from "@/lib/activities";
+import {
+  ACTIVITY_PROFILES,
+  type ActivityProfile,
+  type ColdSpellLimits,
+  type Limit,
+  type WeatherLimits,
+} from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
@@ -70,6 +76,17 @@ function precipitation(limit: Limit | null): Cells {
     : { fair: ANY_PRECIPITATION, poor: `mehr als ${number(limit.poor)} mm/h` };
 }
 
+/** A possible thunderstorm (any lightning potential) rates fair or poor; a likely one is always poor. */
+function thunderstormRow(possible: WeatherLimits["thunderstorm"]): Cells {
+  if (possible === null) {
+    return { both: NOT_RATED };
+  }
+  if (possible === "poor") {
+    return { fair: null, poor: "Blitzpotenzial über 0 J/kg" };
+  }
+  return { fair: "Blitzpotenzial über 0 J/kg", poor: `Blitzpotenzial ab ${number(THUNDERSTORM_LPI)} J/kg` };
+}
+
 /** Every limit of an activity, in the order the page explains them. */
 function limitRows(profile: ActivityProfile): LimitRow[] {
   const { weather, weatherLimits: limits, snow, wetGround, avalanche, coldSpell } = profile;
@@ -97,9 +114,7 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
     { criterion: "Zeitfenster", both: `${hour(weather.from)} bis ${hour(weather.to)} Uhr` },
     {
       criterion: "Gewitter",
-      ...(limits.thunderstorm
-        ? { fair: "Blitzpotenzial über 0 J/kg", poor: `Blitzpotenzial ab ${number(THUNDERSTORM_LPI)} J/kg` }
-        : { both: NOT_RATED }),
+      ...thunderstormRow(limits.thunderstorm),
     },
     { criterion: "Niederschlag, nasseste Stunde", ...precipitation(limits.rainMmH) },
     { criterion: "Böen", ...more(limits.gustKmh, "km/h") },
@@ -125,7 +140,10 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
     {
       criterion: "Lawinengefahr",
       ...(avalanche
-        ? { fair: `Stufe ${avalanche.fairFrom}`, poor: `ab Stufe ${avalanche.poorFrom}` }
+        ? {
+            fair: avalanche.fairFrom === avalanche.poorFrom ? null : `Stufe ${avalanche.fairFrom}`,
+            poor: `ab Stufe ${avalanche.poorFrom}`,
+          }
         : { both: NOT_RATED }),
     },
   ];
@@ -258,17 +276,20 @@ export default function CalculationsPage() {
           er kurz ist.
         </p>
         <p>
-          Gewitter zählen bei {where((profile) => profile.weatherLimits.thunderstorm)}. Gipfelfenster erkennt sie am
-          Blitzpotenzial des Modells (in J/kg), das die Tabelle der Wegpunkte zeigt: das höchste im Umkreis von{" "}
+          Gewitter zählen bei {where((profile) => profile.weatherLimits.thunderstorm !== null)}. Gipfelfenster erkennt
+          sie am Blitzpotenzial des Modells (in J/kg), das die Tabelle der Wegpunkte zeigt: das höchste im Umkreis von{" "}
           {LIGHTNING_RADIUS_KM} km um den Punkt, denn das Modell setzt eine Gewitterzelle oft ein paar Kilometer
-          daneben, und ein Gewitter in der Nähe ist schon gefährlich. Liegt es über 0, ist ein Gewitter möglich, und das
-          Wetter ist höchstens mittel; ab {number(THUNDERSTORM_LPI)} J/kg ist es wahrscheinlich, und das Wetter ist
-          schlecht. Bei {where((profile) => !profile.weatherLimits.thunderstorm)} zählen sie nicht: Im Winter sind sie
-          selten, und ihr Niederschlag zählt ohnehin. Bei {where((profile) => profile.weatherLimits.heatC !== null)}{" "}
-          zählt auch die Wärme, an der wärmsten Stunde: Ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)}{" "}
-          °C wird es anstrengend, ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein
-          Hitzschlag. Bei Hochtouren zählt sie nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee
-          in der Nacht gefriert.
+          daneben, und ein Gewitter in der Nähe ist schon gefährlich. Liegt es über 0, ist ein Gewitter möglich: Bei{" "}
+          {where((profile) => profile.weatherLimits.thunderstorm === "fair")} ist das Wetter dann höchstens mittel, denn
+          du kannst rechtzeitig umkehren; bei {where((profile) => profile.weatherLimits.thunderstorm === "poor")} ist es
+          schlecht, denn von einem Drahtseil, einer Wand oder einem Grat kommst du nicht schnell weg. Ab{" "}
+          {number(THUNDERSTORM_LPI)} J/kg ist ein Gewitter wahrscheinlich, und das Wetter ist überall schlecht. Bei{" "}
+          {where((profile) => profile.weatherLimits.thunderstorm === null)} zählen sie nicht: Im Winter sind sie selten,
+          und ihr Niederschlag zählt ohnehin. Bei {where((profile) => profile.weatherLimits.heatC !== null)} zählt auch
+          die Wärme, an der wärmsten Stunde: Ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.fair)} °C wird es
+          anstrengend, ab {number(ACTIVITY_PROFILES.hiking.weatherLimits.heatC.poor)} °C droht ein Hitzschlag. Bei
+          Hochtouren zählt sie nicht: Dort oben ist es selten so warm, und wichtig wäre, ob der Schnee in der Nacht
+          gefriert.
         </p>
         <p>
           Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut. Die Grenzwerte hängen von der Art der Tour
@@ -289,9 +310,9 @@ export default function CalculationsPage() {
           Der Windchill ist der Windchill-Index, den auch MeteoSchweiz und der kanadische Wetterdienst verwenden: wie
           kalt sich die Luft bei Wind auf der Haut anfühlt, aus der Temperatur und dem Wind in 10 m Höhe. Bei Windstille
           ist er so kalt wie die Luft. Nach dem kanadischen Wetterdienst drohen ab −10 °C Erfrierungen, wenn du lange
-          draussen bist, ab −28 °C kann ungeschützte Haut in 10 bis 30 Minuten erfrieren. Bei den Böen gilt: Ab etwa 40
-          km/h bringen sie dich aus dem Gleichgewicht, ab etwa 60 km/h wird es in exponiertem Gelände gefährlich; am
-          Drahtseil, im Fels und am Eis schon früher.
+          draussen bist, ab −28 °C kann ungeschützte Haut in 10 bis 30 Minuten erfrieren. Bei den Böen gilt: Ab etwa 30
+          km/h spürst du sie auf Graten, ab etwa 40 km/h bringen sie dich aus dem Gleichgewicht, ab etwa 50 km/h wird
+          das Gehen schwer; am Drahtseil, im Fels und am Eis schon früher.
         </p>
       </section>
 
@@ -406,8 +427,10 @@ export default function CalculationsPage() {
             <strong>Vormittag und Nachmittag:</strong> Nennt das Bulletin im Frühling zwei Stufen, zählt die höhere.
           </li>
           <li>
-            <strong>Grenzwerte:</strong> gut bis Stufe {avalanche.fairFrom - 1}, mittel bei Stufe {avalanche.fairFrom},
-            schlecht ab Stufe {avalanche.poorFrom}. Liegt die Tour in mehreren Regionen, zählt die höchste Stufe.
+            <strong>Grenzwerte:</strong> gut bis Stufe {avalanche.fairFrom - 1}, schlecht ab Stufe {avalanche.poorFrom}:
+            Bei Stufe 3 (erheblich) passieren die meisten tödlichen Lawinenunfälle, und ob du sicher unterwegs bist,
+            hängt dann von der Wahl der Hänge ab, die Gipfelfenster nicht kennt. Liegt die Tour in mehreren Regionen,
+            zählt die höchste Stufe.
           </li>
         </ul>
         <p>
