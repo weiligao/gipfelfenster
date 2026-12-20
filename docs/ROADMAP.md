@@ -18,7 +18,6 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 | Conditions | Measured snow and Camptocamp outings are shown, never rated; outings are shown and linked only (CC BY-NC-ND) |
 | Access | Production is public; public routes that call a third party are cache-first and rate-limited |
 | Language | German UI, i18n ready for English |
-| Multi-day tours | Last |
 
 ## Done
 
@@ -32,11 +31,6 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Summer and climbing tours:** every Camptocamp tour type (hiking, via ferrata, high tours, rock and ice climbing, mountain biking), each with its own grade scale, weather limits and hours, and conditions (snow as a need or a hazard, wet rock, avalanche danger where it applies); crags and waterfalls as weather points; the weather from MeteoSwiss's own model files instead of Open-Meteo, without a limit on places.
 
 ## Open, in this order
-
-### Ratings for summer tours
-
-- **Value:** what the first release of the summer and climbing tours leaves out: thunderstorm risk (`CAPE_ML`), and calibrating the lightning potential index on summer days. The limits of the new types are a first set, to be tuned with the first summer's ratings. Also: the lightning potential from the ensemble, as a probability.
-- **Sources:** MeteoSwiss's model files, already read; they have `T_2M`, `HZEROCL` (freezing level) and `CAPE_ML`, each about 70 MB a run.
 
 ### Hiking and mountain biking with merged sources
 
@@ -55,13 +49,8 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Later, in this order
 
-1. **Better joins:** where joined journeys come out much too long (rural stops, about 1.5 % of tour days more than 30 minutes, weighted by departures), more hubs or the busiest stops as origins of their own.
-2. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
-3. **English UI:** the pages in English, chosen by the visitor. The UI text is ready (`src/lib/i18n/en.ts` has the shape of `de.ts`); still German only are the content pages (privacy, legal, calculations), the region names in the bulletin links, and the bulletin PDF itself, as the avalanche run fetches only `/caaml/de/geojson`. SLF publishes the same bulletin in English: fetch `/caaml/en/geojson` too for the region names, and link the English PDF. No new source. French and Italian later, the same way: SLF's PDFs and MeteoSwiss's pages exist in both, so the links follow the UI language; what they need is their own dictionaries next to `de.ts` and `en.ts`, and SLF's region names in that language.
-4. **Multi-day tours, last:** from Camptocamp's multi-day routes, split into days.
-   - **Camptocamp's multi-day routes, measured December 20, 2026:** of the Swiss routes listed for ski tours, hiking, mountain climbing and high tours, 709 give only durations of two days or more (ski 314, high tours 205, mountain climbing 126, hiking 64); the import leaves them out and keeps their records. Each is one route document, never split into days: its waypoints are an unordered list, and its line (24 of a random 60 have one) runs through the hut unbroken. Of the 60, 52 take two days and 39 have exactly one hut, mostly "to the hut, then the summit and back", so splitting at the hut gives their two legs.
-   - **Route links:** 18 of the 60 link other routes (`associations.routes`, which `src/lib/sources/camptocamp/trim.ts` doesn't keep yet). The links mean "related", not "stages": a raid such as «Col du Pillon → Lenk» links its day stages (Pillon → Geltenhütte, Geltenhütte → Wildhornhütte, Wildhornhütte → Pörsenried), but also variants, and summits link the longer tours they are part of. They give candidate legs, without order or day; the order would come from chaining legs at a shared hut node, as the merging of sources matches nodes.
-   - **For the data model:** a multi-day route stays one source record; its legs are derived (split at its huts, or chained from linked one-day routes) and marked as calculated. Legs then need a start and an end node (a hut is no access point), the tour's ID becomes the itinerary's, and travel, weather and the avalanche danger follow the days: day *n*'s points on the date plus *n* − 1, the way back from the last day's stop.
+1. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
+2. **English UI:** the pages in English, chosen by the visitor. The UI text is ready (`src/lib/i18n/en.ts` has the shape of `de.ts`); still German only are the content pages (privacy, legal, calculations), the region names in the bulletin links, and the bulletin PDF itself, as the avalanche run fetches only `/caaml/de/geojson`. SLF publishes the same bulletin in English: fetch `/caaml/en/geojson` too for the region names, and link the English PDF. No new source. French and Italian later, the same way: SLF's PDFs and MeteoSwiss's pages exist in both, so the links follow the UI language; what they need is their own dictionaries next to `de.ts` and `en.ts`, and SLF's region names in that language.
 
 Not planned: filling missing winter route lines from OSM paths (ski routes don't follow summer trails).
 

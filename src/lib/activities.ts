@@ -133,7 +133,7 @@ const WINTER_DAY_TOUR = {
 
 /**
  * The profile of every activity. The limits of the summer and climbing tours are a first
- * set, to be tuned (docs/ROADMAP.md, "Ratings for summer tours").
+ * set, to be tuned with the first summer's ratings.
  */
 export const ACTIVITY_PROFILES = {
   skitouring: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 40, fairFromCm: 15 } },
