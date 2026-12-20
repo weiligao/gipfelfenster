@@ -13,12 +13,22 @@ export interface Limit {
  * is poor (`rainMmH.poor` 0, as values come in 0.1 mm steps).
  */
 export interface WeatherLimits {
-  /** Whether a thunderstorm makes the weather poor: in summer, not on winter tours. */
+  /**
+   * Whether thunderstorms count: a likely one makes the weather poor, a possible one (any
+   * lightning potential) fair. In summer, not on winter tours.
+   */
   thunderstorm: boolean;
   /** Precipitation (rain or snow) in the wettest hour of a half of the window, mm. */
   rainMmH: Limit | null;
+  /**
+   * The strongest gust above, km/h. Walking guides: balance suffers from 40 km/h, walking is
+   * dangerous on exposed ground from 60; on cables, rock and ice, sooner.
+   */
   gustKmh: Limit | null;
-  /** Wind chill at or below, °C. */
+  /**
+   * Wind chill (the wind chill index) at or below, °C. Environment Canada: from −10 a risk of
+   * frostbite on long exposure, from −28 bare skin can freeze in 10 to 30 minutes.
+   */
   windChillC: Limit | null;
   /** Whether fog makes the weather fair: it matters where you find your way, not at a crag. */
   fog: boolean;
@@ -99,7 +109,7 @@ const WINTER_DAY_TOUR = {
     // Thunderstorms are rare in winter, and its precipitation is mostly snow.
     thunderstorm: false,
     rainMmH: { fair: 0, poor: 1 },
-    gustKmh: { fair: 50, poor: 70 },
+    gustKmh: { fair: 40, poor: 60 },
     windChillC: { fair: -15, poor: -25 },
     fog: true,
     heatC: null,
@@ -121,8 +131,8 @@ export const ACTIVITY_PROFILES = {
     weatherLimits: {
       thunderstorm: true,
       rainMmH: { fair: 0, poor: 2 },
-      gustKmh: { fair: 50, poor: 70 },
-      windChillC: { fair: -5, poor: -12 },
+      gustKmh: { fair: 40, poor: 60 },
+      windChillC: { fair: -5, poor: -15 },
       fog: true,
       heatC: SUMMER_HEAT,
     },
@@ -138,8 +148,8 @@ export const ACTIVITY_PROFILES = {
     weatherLimits: {
       thunderstorm: true,
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 40, poor: 60 },
-      windChillC: { fair: -5, poor: -12 },
+      gustKmh: { fair: 30, poor: 50 },
+      windChillC: { fair: -5, poor: -15 },
       fog: true,
       heatC: SUMMER_HEAT,
     },
@@ -156,7 +166,7 @@ export const ACTIVITY_PROFILES = {
       thunderstorm: true,
       // Rain or snow wets rock and hides crevasses.
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 50, poor: 70 },
+      gustKmh: { fair: 30, poor: 50 },
       windChillC: { fair: -15, poor: -25 },
       fog: true,
       // Heat in the valley says little up high; the missing overnight refreeze matters there.
@@ -174,7 +184,7 @@ export const ACTIVITY_PROFILES = {
     weatherLimits: {
       thunderstorm: true,
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 40, poor: 60 },
+      gustKmh: { fair: 30, poor: 50 },
       // Cold fingers on cold rock; the wind chill in the shade, a few degrees below the air's.
       windChillC: { fair: 3, poor: -3 },
       fog: false,
@@ -193,8 +203,8 @@ export const ACTIVITY_PROFILES = {
       thunderstorm: false,
       // Rain rots the ice, and snow brings spindrift down the gully.
       rainMmH: ANY_PRECIPITATION_POOR,
-      gustKmh: { fair: 50, poor: 70 },
-      windChillC: { fair: -20, poor: -30 },
+      gustKmh: { fair: 30, poor: 50 },
+      windChillC: { fair: -20, poor: -28 },
       fog: false,
       heatC: null,
     },
@@ -210,8 +220,8 @@ export const ACTIVITY_PROFILES = {
     weatherLimits: {
       thunderstorm: true,
       rainMmH: { fair: 0, poor: 2 },
-      gustKmh: { fair: 50, poor: 70 },
-      windChillC: { fair: 0, poor: -8 },
+      gustKmh: { fair: 40, poor: 60 },
+      windChillC: { fair: 0, poor: -10 },
       fog: true,
       heatC: SUMMER_HEAT,
     },

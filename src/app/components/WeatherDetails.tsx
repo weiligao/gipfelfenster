@@ -139,6 +139,12 @@ function columnsOf(profile: ActivityProfile, messages: Messages) {
   const needsSnow = profile.snow?.kind === "need";
   const show = <T,>(when: boolean, column: T): T[] => (when ? [column] : []);
   const halfColumns: HalfColumn[] = [
+    ...show<HalfColumn>(limits.thunderstorm, {
+      key: "lightning",
+      icon: "lightning",
+      label: labels.lightning,
+      value: (half) => half.maxLpi,
+    }),
     { key: "precipitation", icon: "precipitation", label: labels.precipitation, value: (half) => half.rainMmH },
     { key: "gust", icon: "gust", label: labels.gust, value: (half) => half.gustKmh },
     { key: "chill", icon: "chill", label: labels.chill, value: (half) => half.windChillC },

@@ -26,9 +26,19 @@ const withDb: WithDb = (step) => step(db);
 const T1 = new Date("2026-12-14T05:00:00Z");
 // Saved on 14 December 2026; every place gets the summit's forecast. Open-Meteo's saved hours
 // have no rain of their own: all precipitation counts as rain.
-type SavedHours = Omit<PointHours, "rain" | "temperature"> & { temperature_2m: (number | null)[] };
-const { temperature_2m, ...saved } = (fixture[0] as unknown as { hourly: SavedHours }).hourly;
-const hours: PointHours = { ...saved, temperature: temperature_2m, rain: saved.precipitation };
+// Its apparent temperature stands in for the wind chill; it has no lightning potential.
+type SavedHours = Omit<PointHours, "rain" | "temperature" | "wind_chill" | "lightning_potential"> & {
+  temperature_2m: (number | null)[];
+  apparent_temperature: (number | null)[];
+};
+const { temperature_2m, apparent_temperature, ...saved } = (fixture[0] as unknown as { hourly: SavedHours }).hourly;
+const savedSeries = {
+  temperature: temperature_2m,
+  wind_chill: apparent_temperature,
+  lightning_potential: apparent_temperature.map(() => null),
+  rain: saved.precipitation,
+};
+const hours: PointHours = { ...saved, ...savedSeries };
 
 /** The hours from `time` on, as a run sees them once the files before have expired. */
 function from(time: string): PointHours {
@@ -37,7 +47,8 @@ function from(time: string): PointHours {
   return {
     time: cut(hours.time),
     temperature: cut(hours.temperature),
-    apparent_temperature: cut(hours.apparent_temperature),
+    wind_chill: cut(hours.wind_chill),
+    lightning_potential: cut(hours.lightning_potential),
     precipitation: cut(hours.precipitation),
     rain: cut(hours.rain),
     snowfall: cut(hours.snowfall),

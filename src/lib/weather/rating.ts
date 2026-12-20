@@ -2,7 +2,7 @@ import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
 import type { Limit, WeatherLimits } from "../activities";
 import type { WeatherPointDay } from "./day";
 
-export type WeatherCause = "thunderstorm" | "precipitation" | "gust" | "cold" | "heat" | "fog";
+export type WeatherCause = "thunderstorm" | "thunderstormRisk" | "precipitation" | "gust" | "cold" | "heat" | "fog";
 
 const above = (value: number, limit: Limit | null): Rating | null => {
   if (!limit) {
@@ -25,7 +25,8 @@ const below = (value: number, limit: Limit | null): Rating | null => {
 
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
- * Thunderstorm is poor, fog fair where they count; any precipitation is fair, the wettest hour
+ * A likely thunderstorm is poor and a possible one (any lightning potential) fair, where they
+ * count; fog is fair where it counts; any precipitation is fair, the wettest hour
  * decides when it is poor; gusts, wind chill and heat (the warmest hour) by the limits, where
  * the activity has them.
  * Cloud alone doesn't count: a gray but dry day is fine.
@@ -41,7 +42,15 @@ export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherL
           reasons.push({ cause, rating, value, point, half });
         }
       };
-      add("thunderstorm", limits.thunderstorm && values.code >= 95 ? "poor" : null, null);
+      if (limits.thunderstorm) {
+        // Likely by the weather code (from THUNDERSTORM_LPI in some hour), possible by any potential.
+        const lpi = values.maxLpi;
+        if (values.code >= 95) {
+          add("thunderstorm", "poor", lpi);
+        } else if (lpi !== null && lpi > 0) {
+          add("thunderstormRisk", "fair", lpi);
+        }
+      }
       add("precipitation", above(values.rainMmH, limits.rainMmH), values.rainMmH);
       add("gust", above(values.gustKmh, limits.gustKmh), values.gustKmh);
       add("cold", below(values.windChillC, limits.windChillC), values.windChillC);
