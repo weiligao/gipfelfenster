@@ -25,8 +25,8 @@ const below = (value: number, limit: Limit | null): Rating | null => {
 
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
- * A likely thunderstorm is poor and a possible one (any lightning potential) fair, where they
- * count; fog is fair where it counts; any precipitation is fair, the wettest hour
+ * A likely thunderstorm is poor and a possible one (any lightning potential) fair or poor by the
+ * activity's limit, where they count; fog is fair where it counts; any precipitation is fair, the wettest hour
  * decides when it is poor; gusts, wind chill and heat (the warmest hour) by the limits, where
  * the activity has them.
  * Cloud alone doesn't count: a gray but dry day is fine.

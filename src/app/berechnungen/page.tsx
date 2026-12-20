@@ -76,7 +76,6 @@ function precipitation(limit: Limit | null): Cells {
     : { fair: ANY_PRECIPITATION, poor: `mehr als ${number(limit.poor)} mm/h` };
 }
 
-/** Every limit of an activity, in the order the page explains them. */
 /** A possible thunderstorm (any lightning potential) rates fair or poor; a likely one is always poor. */
 function thunderstormRow(possible: WeatherLimits["thunderstorm"]): Cells {
   if (possible === null) {
@@ -88,6 +87,7 @@ function thunderstormRow(possible: WeatherLimits["thunderstorm"]): Cells {
   return { fair: "Blitzpotenzial über 0 J/kg", poor: `Blitzpotenzial ab ${number(THUNDERSTORM_LPI)} J/kg` };
 }
 
+/** Every limit of an activity, in the order the page explains them. */
 function limitRows(profile: ActivityProfile): LimitRow[] {
   const { weather, weatherLimits: limits, snow, wetGround, avalanche, coldSpell } = profile;
   const coldSpellRow = (cold: ColdSpellLimits | null): LimitRow => ({
