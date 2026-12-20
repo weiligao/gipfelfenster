@@ -245,7 +245,7 @@ describe("rateConditions where snow is a hazard or not rated", () => {
 
   it("says when wet ground can't be rated, instead of leaving it out unseen", () => {
     const result = rateConditions([point("Start", 0, null, null, null)], ACTIVITY_PROFILES.rock_climbing);
-    expect(result).toEqual({ rating: "good", reasons: [], unrated: ["wetGround"] });
+    expect(result).toEqual({ rating: "good", reasons: [], flagged: [], unrated: ["wetGround"] });
     // Where the activity doesn't rate wet ground, nothing is missing.
     expect(rateConditions([point("Start", 80, null, null)], ACTIVITY_PROFILES.skitouring)?.unrated).toEqual([]);
   });

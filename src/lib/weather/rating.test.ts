@@ -24,7 +24,7 @@ function point(name: string, morning: Partial<typeof CALM>, afternoon: Partial<t
 
 describe("rateWeather", () => {
   it("is good on a calm day, even an overcast one", () => {
-    expect(rateWeather([point("Gipfel", { code: 3 })], LIMITS)).toEqual({ rating: "good", reasons: [] });
+    expect(rateWeather([point("Gipfel", { code: 3 })], LIMITS)).toEqual({ rating: "good", reasons: [], flagged: [] });
   });
 
   it.each([
@@ -113,6 +113,7 @@ describe("rateWeather with an activity's limits", () => {
       expect(rateWeather([point("Gipfel", {}, { code: 96 })], limitsOf(activity))).toEqual({
         rating: "good",
         reasons: [],
+        flagged: [],
       });
     }
   });
@@ -123,6 +124,7 @@ describe("rateWeather with an activity's limits", () => {
     expect(rateWeather([point("Gipfel", {}, { maxLpi: 0.2 })], hiking)).toEqual({
       rating: "fair",
       reasons: [expect.objectContaining({ cause: "thunderstormRisk", value: 0.2, half: 1 })],
+      flagged: [expect.objectContaining({ cause: "thunderstormRisk", value: 0.2, half: 1 })],
     });
     expect(rateWeather([point("Gipfel", { maxLpi: 1.2, code: 95 })], hiking)).toMatchObject({
       rating: "poor",
@@ -190,5 +192,21 @@ describe("rateWeather with an activity's limits", () => {
 
   it("leaves out the heat of a row stored before it", () => {
     expect(rateWeather([point("Start", { maxTempC: null })], limitsOf("hiking")).rating).toBe("good");
+  });
+});
+
+describe("rateWeather: flagged values", () => {
+  it("keeps every fair and poor value, at every point and half, below the rating's level too", () => {
+    const result = rateWeather(
+      [point("Start", { gustKmh: 45 }), point("Gipfel", { gustKmh: 65 }, { rainMmH: 0.2 })],
+      LIMITS,
+    );
+    expect(result.rating).toBe("poor");
+    expect(result.reasons.map((reason) => reason.cause)).toEqual(["gust"]);
+    expect(result.flagged.map((reason) => [reason.cause, reason.rating, reason.point.name, reason.half])).toEqual([
+      ["gust", "poor", "Gipfel", 0],
+      ["gust", "fair", "Start", 0],
+      ["precipitation", "fair", "Gipfel", 1],
+    ]);
   });
 });

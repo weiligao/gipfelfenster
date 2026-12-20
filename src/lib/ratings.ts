@@ -25,10 +25,22 @@ export interface Rated<Cause extends string> {
   rating: Rating;
   /** The causes at the rating's level, worst value first; empty when good. */
   reasons: RatingReason<Cause>[];
+  /**
+   * Every value that is fair or poor by its limit, at every point and half, worst first: the
+   * values the waypoint table marks, below the rating's level too.
+   */
+  flagged: RatingReason<Cause>[];
 }
 
-/** The worst level among `reasons`, with the reasons at that level. */
+/** The worst level among `reasons`, with the reasons at that level, and every reason not good. */
 export function rated<Cause extends string>(reasons: RatingReason<Cause>[]): Rated<Cause> {
   const rating = RATINGS[Math.max(0, ...reasons.map((reason) => ratingRank(reason.rating)))] ?? "good";
-  return { rating, reasons: rating === "good" ? [] : reasons.filter((reason) => reason.rating === rating) };
+  const flagged = reasons
+    .filter((reason) => reason.rating !== "good")
+    .sort((a, b) => ratingRank(b.rating) - ratingRank(a.rating));
+  return {
+    rating,
+    reasons: rating === "good" ? [] : reasons.filter((reason) => reason.rating === rating),
+    flagged,
+  };
 }

@@ -194,6 +194,10 @@ test("rates weather and conditions, and shows only good days by default", async 
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
+  // The stormy gust is marked poor, read out and explained on hover.
+  const poorGust = table.getByRole("cell", { name: "78 (Schlecht)" }).first();
+  await expect(poorGust).toBeVisible();
+  await expect(poorGust).toHaveAttribute("title", /^Böen 78 km\/h/);
   // The measured snow depth first, the forecast one next to it.
   const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
   const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();
