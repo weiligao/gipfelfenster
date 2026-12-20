@@ -7,22 +7,32 @@ import type { WeatherPointDay } from "../weather/day";
  * snow: the snow depth. avalanche: the region's danger level in the bulletin.
  * wetGround: the rain of the 24 hours before plus half of the 24 before those, mm;
  * wetGroundDay: the rain of the 24 hours before alone, where the earlier 24 aren't known.
- * iceDays: the ice days in a row before the tour at a waterfall.
+ * iceDays: the ice days in a row before the tour where the climbing is (`isClimbPoint`).
  */
 export type ConditionsCause = "snow" | "avalanche" | "wetGround" | "wetGroundDay" | "iceDays";
 
 /**
  * What the activity rates but the forecast doesn't tell for the tour: wetGround, no rain before
  * at any point; wetGroundEarlier, only the last 24 hours of it at some point; coldSpell, the ice
- * days before aren't counted far enough back at any waterfall; coldSpellNoWaterfall, the tour
- * has no waterfall among its waypoints.
+ * days before aren't counted far enough back where the climbing is; coldSpellNoClimbPoint, the
+ * tour has no waterfall or crag among its waypoints.
  */
-type UnratedCause = "wetGround" | "wetGroundEarlier" | "coldSpell" | "coldSpellNoWaterfall";
+type UnratedCause = "wetGround" | "wetGroundEarlier" | "coldSpell" | "coldSpellNoClimbPoint";
 
 export type RatedConditions = Rated<ConditionsCause> & { unrated: UnratedCause[] };
 
 /** A point of the tour with its forecast and, where a bulletin covers it, the avalanche danger. */
 export type ConditionsPoint = WeatherPointDay & { danger: PointDanger | null };
+
+/**
+ * Where the climbing is, so where an icefall's temperature counts: a waterfall, or a crag
+ * (Camptocamp's `climbing_outdoor`), which on ice routes lies within the climb's elevations. A
+ * summit is often hundreds of meters above the ice and colder, an access point below it and
+ * warmer.
+ */
+export function isClimbPoint(point: Pick<ConditionsPoint, "kind">): boolean {
+  return point.kind === "waterfall" || point.kind === "crag";
+}
 
 function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
   if (value >= poorFrom) {
@@ -62,7 +72,7 @@ export function wetness(day: ConditionsPoint["day"]): { cause: ConditionsCause; 
  * The conditions on the ground: the worst snow over the tour's points decides (the thinnest
  * where the tour needs snow, on a wind-blown summit as in the valley; the deepest where it's a
  * hazard), and so do the highest avalanche danger and the most rain before the tour (wet
- * ground). The cold spell is rated at the tour's waterfalls, where the ice is. Null when
+ * ground). The cold spell is rated where the climbing is: at the tour's waterfalls and crags. Null when
  * nothing can be rated: where the tour needs snow, when no point has a snow depth.
  */
 export function rateConditions(
@@ -125,9 +135,9 @@ export function rateConditions(
       })
     : [];
   const coldLimits = limits.coldSpell;
-  const waterfalls = points.filter((point) => point.kind === "waterfall");
+  const climbPoints = points.filter(isClimbPoint);
   const coldSpell: RatingReason<ConditionsCause>[] = coldLimits
-    ? waterfalls.flatMap(({ kind, name, elevationM, day }) => {
+    ? climbPoints.flatMap(({ kind, name, elevationM, day }) => {
         const ice = day.iceDays;
         // Too short a count isn't known to be short while the days before it aren't counted.
         if (ice === null || (!ice.complete && ice.count < coldLimits.goodFromDays)) {
@@ -152,8 +162,8 @@ export function rateConditions(
   } else if (wetGround.some((wet) => wet.cause === "wetGroundDay")) {
     unrated.push("wetGroundEarlier");
   }
-  if (coldLimits && waterfalls.length === 0) {
-    unrated.push("coldSpellNoWaterfall");
+  if (coldLimits && climbPoints.length === 0) {
+    unrated.push("coldSpellNoClimbPoint");
   } else if (coldLimits && coldSpell.length === 0) {
     unrated.push("coldSpell");
   }

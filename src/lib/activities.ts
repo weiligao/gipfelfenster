@@ -56,7 +56,7 @@ export interface WetGroundLimits {
 }
 
 /**
- * An icefall needs a cold spell: the ice days in a row before the tour at its waterfall (24
+ * An icefall needs a cold spell: the ice days in a row before the tour at its waterfall or crag (24
  * hours that stayed below 0 °C, see `IceDays` in src/lib/weather/day.ts), good from
  * `goodFromDays`, fair from `fairFromDays`, poor below.
  */

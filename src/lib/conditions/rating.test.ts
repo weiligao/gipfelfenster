@@ -67,9 +67,17 @@ describe("rateConditions: cold spell", () => {
     expect(rateConditions(short, ICE)).toMatchObject({ rating: "good", unrated: ["coldSpell"] });
   });
 
-  it("says so when the tour has no waterfall", () => {
+  it("rates a crag like a waterfall, but not a summit above the ice", () => {
+    const points = [icePoint("summit", { count: 7, complete: true }), icePoint("crag", { count: 1, complete: true })];
+    expect(rateConditions(points, ICE)).toMatchObject({
+      rating: "poor",
+      reasons: [{ cause: "iceDays", value: 1, point: { kind: "crag" } }],
+    });
+  });
+
+  it("says so when the tour has no waterfall or crag", () => {
     const points = [{ ...icePoint("summit", { count: 7, complete: true }), danger }];
-    expect(rateConditions(points, ICE)?.unrated).toEqual(["coldSpellNoWaterfall"]);
+    expect(rateConditions(points, ICE)?.unrated).toEqual(["coldSpellNoClimbPoint"]);
   });
 });
 

@@ -166,8 +166,8 @@ export const en: Messages = {
     unrated: {
       wetGround: "Wet ground not rated: there is no precipitation for the days before.",
       wetGroundEarlier: "Wet ground rated by the last 24 hours only: there is no precipitation for the day before.",
-      coldSpell: "Cold spell not rated: there is no temperature at the waterfall for the days before.",
-      coldSpellNoWaterfall: "Cold spell not rated: the tour has no waterfall among its waypoints.",
+      coldSpell: "Cold spell not rated: there is no temperature at the ice for the days before.",
+      coldSpellNoClimbPoint: "Cold spell not rated: the tour has no waterfall or crag among its waypoints.",
     },
     causes: {
       thunderstorm: "Thunderstorm",

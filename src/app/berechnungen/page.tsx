@@ -339,18 +339,19 @@ export default function CalculationsPage() {
         <p>
           Ein Eisfall braucht Kälte: Eis bildet sich in etwa einer Woche Frost und hält, solange er anhält; Tauwetter
           macht es morsch und bringt es zum Absturz. Bei {where((profile) => profile.coldSpell !== null)} zählt deshalb,
-          wie viele Eistage in Folge vor der Tour liegen, an jedem Wasserfall der Tour, laut der Prognose von
-          MeteoSchweiz für seine Höhe. Ein Eistag sind hier 24 Stunden, in denen die Temperatur jede Stunde unter 0 °C
-          blieb, gezählt ab {hour(ACTIVITY_PROFILES.ice_climbing.weather.from)} Uhr am Tag der Tour zurück, höchstens{" "}
-          {MAX_ICE_DAYS}. Ab {ACTIVITY_PROFILES.ice_climbing.coldSpell.goodFromDays} Eistagen sind die Verhältnisse gut,
-          ab {ACTIVITY_PROFILES.ice_climbing.coldSpell.fairFromDays} mittel, sonst schlecht: Gab es gestern Tauwetter,
-          sind sie schlecht.
+          wie viele Eistage in Folge vor der Tour liegen, an jedem Wasserfall und Klettergebiet der Tour, laut der
+          Prognose von MeteoSchweiz für seine Höhe. Ein Eistag sind hier 24 Stunden, in denen die Temperatur jede Stunde
+          unter 0 °C blieb, gezählt ab {hour(ACTIVITY_PROFILES.ice_climbing.weather.from)} Uhr am Tag der Tour zurück,
+          höchstens {MAX_ICE_DAYS}. Ab {ACTIVITY_PROFILES.ice_climbing.coldSpell.goodFromDays} Eistagen sind die
+          Verhältnisse gut, ab {ACTIVITY_PROFILES.ice_climbing.coldSpell.fairFromDays} mittel, sonst schlecht: Gab es
+          gestern Tauwetter, sind sie schlecht.
         </p>
         <p>
-          Nur Wasserfälle zählen, nicht Start, Gipfel oder Pass: Dort ist das Eis. Hat eine Tour keinen Wasserfall als
-          Wegpunkt, etwa eine Eisrinne zu einem Gipfel, wird die Kälteperiode nicht bewertet. Wie beim nassen Untergrund
-          übernimmt Gipfelfenster die Tage davor aus seiner eigenen, früheren Berechnung. Reicht sie noch nicht weit
-          genug zurück, zeigt die Tabelle «≥» vor der Zahl, und unter{" "}
+          Nur Wasserfälle und Klettergebiete zählen: Dort wird geklettert, dort ist das Eis. Ein Gipfel liegt oft
+          Hunderte Meter über dem Eis und ist kälter, der Start liegt darunter und ist wärmer. Hat eine Tour weder
+          Wasserfall noch Klettergebiet als Wegpunkt, etwa eine Eisrinne zu einem Gipfel, wird die Kälteperiode nicht
+          bewertet. Wie beim nassen Untergrund übernimmt Gipfelfenster die Tage davor aus seiner eigenen, früheren
+          Berechnung. Reicht sie noch nicht weit genug zurück, zeigt die Tabelle «≥» vor der Zahl, und unter{" "}
           {ACTIVITY_PROFILES.ice_climbing.coldSpell.goodFromDays} Tagen steht unter der Tabelle, dass die Kälteperiode
           nicht bewertet ist.
         </p>

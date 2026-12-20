@@ -166,8 +166,9 @@ export const de = {
       wetGround: "Nasser Untergrund nicht bewertet: Für die Tage davor fehlt der Niederschlag.",
       wetGroundEarlier:
         "Nasser Untergrund nur nach den letzten 24 Stunden bewertet: Für den Tag davor fehlt der Niederschlag.",
-      coldSpell: "Kälteperiode nicht bewertet: Für die Tage davor fehlt die Temperatur am Wasserfall.",
-      coldSpellNoWaterfall: "Kälteperiode nicht bewertet: Die Tour hat keinen Wasserfall als Wegpunkt.",
+      coldSpell: "Kälteperiode nicht bewertet: Für die Tage davor fehlt die Temperatur am Eisfall.",
+      coldSpellNoClimbPoint:
+        "Kälteperiode nicht bewertet: Die Tour hat keinen Wasserfall und kein Klettergebiet als Wegpunkt.",
     },
     causes: {
       thunderstorm: "Gewitter",

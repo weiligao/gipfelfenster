@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { ActivityProfile } from "@/lib/activities";
 import type { PointDanger } from "@/lib/avalanche/bulletin";
-import { wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
+import { isClimbPoint, wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
@@ -104,9 +104,9 @@ export function RatingValue({
   );
 }
 
-/** At a waterfall, its ice days in a row: "≥ 3" where the count reaches days not known, or the cap. */
+/** Where the climbing is, its ice days in a row: "≥ 3" where the count reaches days not known, or the cap. */
 function iceDaysValue(point: ConditionsPoint, messages: Messages): ReactNode {
-  const ice = point.kind === "waterfall" ? point.day.iceDays : null;
+  const ice = isClimbPoint(point) ? point.day.iceDays : null;
   if (ice === null) {
     return number(null, messages);
   }
