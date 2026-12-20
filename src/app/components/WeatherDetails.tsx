@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { ActivityProfile } from "@/lib/activities";
 import type { PointDanger } from "@/lib/avalanche/bulletin";
-import { wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
+import { isClimbPoint, wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Rated, RatingReason } from "@/lib/ratings";
@@ -13,7 +13,7 @@ import { slfStationUrl } from "@/lib/sources/slf/measurements";
 import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
-import type { PointDay, WeatherPointDay } from "@/lib/weather/day";
+import { MAX_ICE_DAYS, type PointDay, type WeatherPointDay } from "@/lib/weather/day";
 import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
@@ -104,6 +104,16 @@ export function RatingValue({
   );
 }
 
+/** Where the climbing is, its ice days in a row: "≥ 3" where the count reaches days not known, or the cap. */
+function iceDaysValue(point: ConditionsPoint, messages: Messages): ReactNode {
+  const ice = isClimbPoint(point) ? point.day.iceDays : null;
+  if (ice === null) {
+    return number(null, messages);
+  }
+  const atLeast = !ice.complete || ice.count === MAX_ICE_DAYS;
+  return `${atLeast ? "≥ " : ""}${formatNumber(ice.count, messages.intlLocale)}`;
+}
+
 function number(value: number | null, messages: Messages): ReactNode {
   if (value === null) {
     return (
@@ -179,6 +189,12 @@ function columnsOf(profile: ActivityProfile, messages: Messages) {
       icon: "rainBefore",
       label: labels.rainBefore,
       value: (point) => number(wetness(point.day)?.value ?? null, messages),
+    }),
+    ...show<DayColumn>(profile.coldSpell !== null, {
+      key: "iceDays",
+      icon: "iceDays",
+      label: labels.iceDays,
+      value: (point) => iceDaysValue(point, messages),
     }),
     ...show<DayColumn>(profile.avalanche !== null, {
       key: "avalanche",

@@ -55,6 +55,16 @@ export interface WetGroundLimits {
   poorFromMm: number;
 }
 
+/**
+ * An icefall needs a cold spell: the ice days in a row before the tour at its waterfall or crag (24
+ * hours that stayed below 0 °C, see `IceDays` in src/lib/weather/day.ts), good from
+ * `goodFromDays`, fair from `fairFromDays`, poor below.
+ */
+export interface ColdSpellLimits {
+  goodFromDays: number;
+  fairFromDays: number;
+}
+
 /** From which danger level (at the tour's elevation and aspect) the conditions are fair or poor. */
 export interface AvalancheLimits {
   fairFrom: number;
@@ -91,6 +101,8 @@ export interface ActivityProfile {
   avalanche: AvalancheLimits | null;
   /** When earlier rain makes the conditions fair or poor; null where wet ground doesn't matter. */
   wetGround: WetGroundLimits | null;
+  /** How long a cold spell an icefall needs; null where it doesn't matter. */
+  coldSpell: ColdSpellLimits | null;
 }
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
@@ -116,6 +128,7 @@ const WINTER_DAY_TOUR = {
   },
   avalanche: AVALANCHE,
   wetGround: null,
+  coldSpell: null,
 } satisfies Omit<ActivityProfile, "snow">;
 
 /**
@@ -140,6 +153,7 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Wet grass, roots and slabs are slippery.
     wetGround: { fairFromMm: 10, poorFromMm: 25 },
+    coldSpell: null,
   },
   via_ferrata: {
     travel: DAY_TRAVEL,
@@ -157,6 +171,7 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Wet rock and cables stay slippery after rain.
     wetGround: { fairFromMm: 2, poorFromMm: 10 },
+    coldSpell: null,
   },
   mountaineering: {
     travel: DAY_TRAVEL,
@@ -169,7 +184,7 @@ export const ACTIVITY_PROFILES = {
       gustKmh: { fair: 30, poor: 50 },
       windChillC: { fair: -15, poor: -25 },
       fog: true,
-      // Heat in the valley says little up high; the missing overnight refreeze matters there.
+      // Heat in the valley says little up high.
       heatC: null,
     },
     // Glaciers and snow fields always have snow; its depth says nothing here.
@@ -177,6 +192,7 @@ export const ACTIVITY_PROFILES = {
     avalanche: AVALANCHE,
     // Wet rock on ridges, and ice where it freezes overnight.
     wetGround: { fairFromMm: 5, poorFromMm: 15 },
+    coldSpell: null,
   },
   rock_climbing: {
     travel: DAY_TRAVEL,
@@ -194,6 +210,7 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Climbing needs dry rock; cracks and slabs stay wet for a day or more after real rain.
     wetGround: { fairFromMm: 1, poorFromMm: 5 },
+    coldSpell: null,
   },
   ice_climbing: {
     travel: DAY_TRAVEL,
@@ -212,6 +229,9 @@ export const ACTIVITY_PROFILES = {
     snow: null,
     avalanche: AVALANCHE,
     wetGround: null,
+    // Ice forms in about a week of frost and holds while it lasts; a thaw rots it and brings
+    // it down. Five days in a row good, two to four fair (thin or recovering ice), less poor.
+    coldSpell: { goodFromDays: 5, fairFromDays: 2 },
   },
   mountain_biking: {
     travel: DAY_TRAVEL,
@@ -229,5 +249,6 @@ export const ACTIVITY_PROFILES = {
     avalanche: null,
     // Mud and slick roots, and riding soaked trails damages them.
     wetGround: { fairFromMm: 5, poorFromMm: 15 },
+    coldSpell: null,
   },
 } satisfies Record<TourActivity, ActivityProfile>;

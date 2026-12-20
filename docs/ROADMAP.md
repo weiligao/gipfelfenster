@@ -35,7 +35,7 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Ratings for summer tours
 
-- **Value:** what the first release of the summer and climbing tours leaves out: the overnight refreeze on high tours (the summit's temperature below 0 °C between 00 and 06); a cold spell for ice climbing (the last 3 days below freezing); thunderstorm risk (`CAPE_ML`), and calibrating the lightning potential index on summer days. The limits of the new types are a first set, to be tuned with the first summer's ratings. Also: the lightning potential from the ensemble, as a probability; stricter wet-ground limits for higher grades (T4+, PD+); relative humidity for greasy rock.
+- **Value:** what the first release of the summer and climbing tours leaves out: thunderstorm risk (`CAPE_ML`), and calibrating the lightning potential index on summer days. The limits of the new types are a first set, to be tuned with the first summer's ratings. Also: the lightning potential from the ensemble, as a probability; stricter wet-ground limits for higher grades (T4+, PD+); relative humidity for greasy rock.
 - **Sources:** MeteoSwiss's model files, already read; they have `T_2M`, `HZEROCL` (freezing level) and `CAPE_ML`, each about 70 MB a run.
 
 ### Hiking and mountain biking with merged sources
