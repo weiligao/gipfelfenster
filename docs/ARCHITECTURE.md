@@ -29,8 +29,8 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
 
-- **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, and writes `source_records` and legs like Camptocamp does.
-- **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
+- **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, stores its records in `source_records`, maps them to `ImportedLeg` (`src/lib/tours/imported.ts`) and writes them with `src/server/tours/store.ts`, like Camptocamp does.
+- **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), the legs an import hands over and the stop rule (`src/lib/tours/imported.ts`), writing them (`src/server/tours/store.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
 - **`travel/`:** travel times, from the GTFS timetable.
 
 ## Request flow
@@ -233,6 +233,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 
 - `nodes`: access point, hut, summit, pass, crag, waterfall, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags and waterfalls with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
 - `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source. Route lines stay in `source_records`.
+- `leg_links`: the source records a leg comes from (source, kind and ID in `source_records`), each with the leg's page there. One per leg so far; a second source's record that is the same leg will link to it, so the leg keeps its ID. `loadTours` reads a tour's sources and their fetch times from here.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
@@ -243,7 +244,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `snow_measurements`: version → JSON with the latest snow depth of each station a weather point uses, and each weather point's station. `meta.snow` names the version in use and when it was fetched.
 - `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only) and each tour's outings. `meta.reports` names the version in use and when it was fetched.
 
-Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from `source` and the as-of time from the record's fetch time.
+Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from the leg's first link in `leg_links` and the as-of time from its record's fetch time.
 
 ### Migrations
 
@@ -334,6 +335,6 @@ The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*
 Recorded now, so that the work in the roadmap doesn't need a refactor:
 
 - **Conditions are computed ahead, like travel times and the weather:** a GitHub Action computes weather, avalanche and snow values a few times a day and stores them per day. The page reads them from memory and the data cache and never calls MeteoSwiss or SLF per search. Live calls that come later (SIRI-SX disruptions) stay cache-first and rate-limited.
-- **Own IDs, legs from several sources** (with the second route source): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. A `leg_links` table records which source records a leg came from; for each field an order of precedence says which source wins, and where sources disagree both values are shown.
+- **Own IDs, legs from several sources** (with the second route source): tours and legs keep stable IDs of their own, independent of any source, for links, the map and the MCP endpoint. `leg_links` records which source records a leg came from (in place since December 2026, one link per leg); `legs.source` and `legs.external_id` go in a later migration. For each field an order of precedence will say which source wins, and where sources disagree both values are shown.
 - **Activity profiles** (`src/lib/activities.ts`): one profile per activity holds what differs between activities: travel bounds, weather window and limits, snow as a need or a hazard, and whether avalanche danger applies. Code asks the profile instead of checking for an activity. Every activity in `TOUR_ACTIVITIES` (`src/lib/tours/tour.ts`) has one, with its grade scale in `src/lib/grades.ts` (SAC ski, snowshoe, hiking and alpine scales, the K scale for via ferratas, the French rock scale, WI for ice); the search offers those in `ACTIVITIES` (`src/lib/tour-search.ts`), the ones with imported tours.
 - **License and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licenses (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.

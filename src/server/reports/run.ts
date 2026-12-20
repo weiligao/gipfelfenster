@@ -6,7 +6,7 @@ import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/route";
 import { swissDate } from "@/lib/tour-search";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { WithDb } from "@/server/db/client";
-import { legs } from "@/server/db/schema";
+import { legLinks, legs } from "@/server/db/schema";
 import type { CamptocampClient } from "@/server/sources/camptocamp/client";
 import { loadRecentReports, reportsMeta, saveRecentReports } from "./store";
 
@@ -78,9 +78,16 @@ export async function runReports({
       ? []
       : await withDb((db) =>
           db
-            .select({ id: legs.id, routeId: legs.externalId, activity: legs.activity })
-            .from(legs)
-            .where(and(eq(legs.source, "camptocamp"), inArray(legs.externalId, routeIds))),
+            .select({ id: legs.id, routeId: legLinks.externalId, activity: legs.activity })
+            .from(legLinks)
+            .innerJoin(legs, eq(legs.id, legLinks.legId))
+            .where(
+              and(
+                eq(legLinks.source, "camptocamp"),
+                eq(legLinks.kind, "route"),
+                inArray(legLinks.externalId, routeIds),
+              ),
+            ),
         );
   const tours: Record<number, number[]> = {};
   for (const tour of tourRows) {

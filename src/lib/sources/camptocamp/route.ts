@@ -12,6 +12,7 @@ import {
   type Grade,
 } from "../../grades";
 import type { Sourced } from "../../sourced";
+import type { HorizontalKm, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
 
@@ -68,63 +69,19 @@ export type ExclusionReason =
   /** A one-way tour with a single access point: the other end is a hut or unknown. */
   | "no-end-point";
 
-/** Horizontal distance up to the top and down to the end, in kilometers. */
-interface HorizontalKm {
-  ascent: number;
-  descent: number;
-}
-
-interface AccessPoint {
-  waypointId: number;
-  name: string;
-  elevationM: number | null;
-  position: LonLat;
-}
-
 /**
- * A summit, pass, hut, crag or waterfall linked to the route: where the weather is checked
- * besides the access points. Every linked one is kept; nothing checks that it lies on the route.
+ * One tour per tour type of the route (`ImportedLeg`). Its access points are the route's;
+ * its points are the summits, passes, huts, crags and waterfalls Camptocamp links to it. A crag,
+ * or for an ice climb its frozen waterfall, is where the climbing is, often well above the
+ * access point. Huts count like summits: in a sample of 80 routes, every hut on a route with a
+ * track lay on it (4–21 m), though a hut only near the route would count too. Other waypoint
+ * types are left out. Camptocamp gives no order. Ascent is null when Camptocamp doesn't give it,
+ * descent when it gives neither descent nor ascent. The horizontal distances come from
+ * Camptocamp's route length, split evenly between ascent and descent ("parsed"), or else the
+ * straight line from the access point to the top and back ("calculated", a lower bound). The
+ * title is "Summit: route", in the language Camptocamp chose for `cook=de`.
  */
-export interface RoutePoint extends AccessPoint {
-  kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
-}
-
-export interface MappedTour {
-  routeId: number;
-  activity: TourActivity;
-  /** "Summit: route", in the language Camptocamp chose for `cook=de`. */
-  title: string;
-  lang: string;
-  url: string;
-  routeType: RouteType;
-  /** Round trip: where it can start and end. Traverse: its ends (at least two). */
-  accessPoints: AccessPoint[];
-  /**
-   * Its summits, passes, huts, crags and waterfalls, all those Camptocamp links to it. A crag,
-   * or for an ice climb its frozen waterfall, is where the climbing is, often well above the
-   * access point. Huts count like summits:
-   * in a sample of 80 routes, every hut on a route with a track lay on it (4–21 m), though a
-   * hut only near the route would count too. Other waypoint types are left out. Camptocamp
-   * gives no order.
-   */
-  points: RoutePoint[];
-  /** Null when Camptocamp doesn't give it. */
-  ascentM: number | null;
-  /** Null when Camptocamp gives neither descent nor ascent. */
-  descentM: number | null;
-  highestPointM: number | null;
-  /**
-   * From Camptocamp's route length, split evenly between ascent and descent ("parsed"),
-   * or else the straight line from the access point to the top and back ("calculated",
-   * a lower bound). Null when neither is known.
-   */
-  horizontalKm: Sourced<HorizontalKm> | null;
-  /** Aspects of the route, e.g. ["N", "NW"]. */
-  aspects: string[];
-  grade: Sourced<Grade> | null;
-}
-
-export type RouteMapping = { ok: true; tours: MappedTour[] } | { ok: false; reason: ExclusionReason };
+export type RouteMapping = { ok: true; tours: ImportedLeg[] } | { ok: false; reason: ExclusionReason };
 
 /** A GeoJSON point as Camptocamp sends it: a JSON string in EPSG:3857. */
 const pointSchema = z
@@ -219,10 +176,11 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
     method,
   });
 
-  const tours = activities.map((activity): MappedTour => {
+  const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);
     return {
-      routeId: route.document_id,
+      source: "camptocamp",
+      record: { kind: "route", externalId: String(route.document_id) },
       activity,
       title: titleOf(locale),
       lang: locale.lang,
@@ -246,7 +204,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
 function horizontalKmOf(
   route: Route,
   routeType: RouteType,
-  accessPoints: AccessPoint[],
+  accessPoints: ImportedPlace[],
 ): { value: HorizontalKm; method: "parsed" | "calculated" } | null {
   if (route.route_length && route.route_length > 0) {
     const half = route.route_length / 2000;
@@ -298,7 +256,7 @@ function routeTypeOf(route: Route): RouteType {
 
 type Waypoint = Route["associations"]["waypoints"][number];
 
-function waypointsOf<T extends string>(route: Route, types: readonly T[]): (AccessPoint & { kind: T })[] {
+function waypointsOf<T extends string>(route: Route, types: readonly T[]): (ImportedPlace & { kind: T })[] {
   return route.associations.waypoints.flatMap((waypoint: Waypoint) => {
     const geom = waypoint.geometry?.geom;
     const kind = types.find((type) => type === waypoint.waypoint_type);
@@ -308,7 +266,7 @@ function waypointsOf<T extends string>(route: Route, types: readonly T[]): (Acce
     return [
       {
         kind,
-        waypointId: waypoint.document_id,
+        externalId: String(waypoint.document_id),
         name: waypoint.locales[0]?.title.trim() ?? "",
         elevationM: waypoint.elevation ?? null,
         position: webMercatorToLonLat(geom.coordinates),
@@ -317,11 +275,11 @@ function waypointsOf<T extends string>(route: Route, types: readonly T[]): (Acce
   });
 }
 
-function accessPointsOf(route: Route): AccessPoint[] {
+function accessPointsOf(route: Route): ImportedPlace[] {
   return waypointsOf(route, ["access"]).map(({ kind: _, ...point }) => point);
 }
 
-function pointsOf(route: Route): RoutePoint[] {
+function pointsOf(route: Route): ImportedPoint[] {
   return waypointsOf(route, ["summit", "pass", "hut", "climbing_outdoor", "waterfall"]).map((point) => ({
     ...point,
     kind: point.kind === "climbing_outdoor" ? "crag" : point.kind,

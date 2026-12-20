@@ -108,8 +108,8 @@ export const nodes = pgTable(
 /**
  * A route segment for one activity. Now only whole day tours from Camptocamp
  * (`kind` = "day-tour"); approaches and summit routes for hut tours come later.
- * Values follow `MappedTour` in src/lib/sources/camptocamp/route.ts; the source, license
- * and as-of time of each value come from `source` and the record's `fetched_at`.
+ * Values follow `ImportedLeg` in src/lib/tours/imported.ts; the source records it comes from
+ * are in `leg_links`, and the as-of time of each value is the record's `fetched_at`.
  */
 export const legs = pgTable(
   "legs",
@@ -147,6 +147,29 @@ export const legs = pgTable(
   (t) => [
     unique("legs_source_external_id_activity_key").on(t.source, t.externalId, t.activity),
     index("legs_activity_grade_rank_idx").on(t.activity, t.gradeRank),
+  ],
+);
+
+/**
+ * The source records a leg comes from, each with the leg's page there. One per leg now; when
+ * a second source's leg is found to be the same, it links to the existing leg, whose ID stays.
+ * `legs.source` and `legs.external_id` are kept until a later migration drops them.
+ */
+export const legLinks = pgTable(
+  "leg_links",
+  {
+    legId: integer("leg_id")
+      .notNull()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    /** The record in `source_records`: its kind and ID. */
+    kind: text("kind").notNull(),
+    externalId: text("external_id").notNull(),
+    url: text("url").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.legId, t.source, t.kind, t.externalId] }),
+    index("leg_links_record_idx").on(t.source, t.kind, t.externalId),
   ],
 );
 

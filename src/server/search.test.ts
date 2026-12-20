@@ -40,14 +40,15 @@ const TOUR: Tour = {
   id: 1,
   activity: "skitouring",
   title: "Testtour",
-  url: "https://www.camptocamp.org/routes/1/de",
+  sources: [
+    { source: "camptocamp", url: "https://www.camptocamp.org/routes/1/de", fetchedAt: "2026-12-14T03:00:00.000Z" },
+  ],
   routeType: "round-trip",
   grade: null,
   ascentM: 1000,
   descentM: 1000,
   highestPointM: 2500,
   aspects: ["N"],
-  fetchedAt: "2026-12-14T03:00:00.000Z",
   accessPoints: [
     {
       id: 10,
@@ -402,7 +403,7 @@ describe("searchDay", () => {
     expect(loadRecentReports).toHaveBeenCalledWith({}, 2);
     const reports = day.results.tours[0]?.reports;
     expect(reports).toMatchObject({
-      source: { name: "Camptocamp", url: TOUR.url },
+      source: { name: "Camptocamp", url: TOUR.sources[0].url },
       license: { name: "CC BY-NC-ND 3.0" },
       asOf: "2026-12-14T05:00:00.000Z",
       method: "stated",
