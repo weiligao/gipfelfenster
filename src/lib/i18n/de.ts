@@ -186,7 +186,8 @@ export const de = {
       gust: "Böen in km/h",
       chill: "Windchill in °C",
       temperature: "Wärmste Stunde in °C",
-      lightning: "Blitzpotenzial in J/kg: über 0 Gewitter möglich, ab 1 wahrscheinlich",
+      lightning:
+        "Blitzpotenzial in J/kg, das höchste im Umkreis von 5 km: über 0 Gewitter möglich, ab 1 wahrscheinlich",
       snowDepth: "Schneehöhe laut Prognose in cm",
       rainBefore: "Regen der letzten 48 Stunden in mm (der Tag davor zählt halb)",
       measuredSnow: "Gemessene Schneehöhe in cm",
