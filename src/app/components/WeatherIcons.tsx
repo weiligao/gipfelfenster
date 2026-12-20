@@ -160,8 +160,38 @@ const drop = (x: number, y: number, r: number) =>
 /** A thermometer on the left, its tube filled up to `level` (y). */
 const thermometer = (level: number) => ["M6 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z", `M8 ${level}v${17 - level}`];
 
+/**
+ * A snowflake around (`x`, `y`): three strokes of radius `r` through the center, with a V near
+ * each tip where `r` leaves room for one.
+ */
+const flake = (x: number, y: number, r: number) => {
+  const at = (distance: number, degrees: number) => {
+    const radians = (degrees * Math.PI) / 180;
+    return `${round(x + distance * Math.sin(radians))} ${round(y - distance * Math.cos(radians))}`;
+  };
+  const paths = [0, 60, 120].map((angle) => `M${at(r, angle)}L${at(r, angle + 180)}`);
+  if (r < 7) {
+    return paths;
+  }
+  const branch = r * 0.62;
+  const length = r * 0.34;
+  for (let angle = 0; angle < 360; angle += 60) {
+    const base = at(branch, angle);
+    const [bx, by] = base.split(" ").map(Number) as [number, number];
+    const end = (side: number) => {
+      const radians = ((angle + side * 45) * Math.PI) / 180;
+      return `${round(bx + length * Math.sin(radians))} ${round(by - length * Math.cos(radians))}`;
+    };
+    paths.push(`M${end(-1)}L${base}L${end(1)}`);
+  }
+  return paths;
+};
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** A snow stake on the right with its marks, standing in the snow. */
+const SNOW_STAKE = ["M3 20h18", "M3 16h18", "M17 3v17", "M17 6h3", "M17 10h2", "M17 14h3"];
 /** A small cloud in the upper left, beside a snow stake. */
-const SNOW_CLOUD = "M5.5 12h6a3 3 0 0 0 .4-6A4.2 4.2 0 0 0 3.9 6.3 2.9 2.9 0 0 0 5.5 12Z";
+const SNOW_CLOUD = "M5.5 9.5h6a3 3 0 0 0 .4-6A4.2 4.2 0 0 0 3.9 3.8 2.9 2.9 0 0 0 5.5 9.5Z";
 
 const VALUE_PATHS: Record<ValueKind, string[]> = {
   // A lightning bolt.
@@ -177,18 +207,14 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
     "M15 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
     "M19.5 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
   ],
-  // The same snow stake as the measured depth, moved aside for a cloud: the forecast's.
-  snowDepth: ["M3 20h18", "M3 16h18", "M17 3v17", "M17 6h3", "M17 10h2", "M17 14h3", SNOW_CLOUD],
-  // A snow stake with its marks, standing in the snow.
-  measuredSnow: ["M3 20h18", "M3 16h18", "M12 3v17", "M12 6h3", "M12 10h2", "M12 14h3"],
-  freshSnow: ["M12 3v18", "M4.2 7.5l15.6 9", "M4.2 16.5l15.6-9"],
-  // A drop that has fallen onto the ground: the rain of the days before.
-  rainBefore: [
-    "M12 3c2.6 3.4 4.5 5.8 4.5 7.9a4.5 4.5 0 0 1-9 0C7.5 8.8 9.4 6.4 12 3Z",
-    "M3 20h18",
-    "M7 17h3",
-    "M14 17h3",
-  ],
+  // The snow stake of the measured depth, with a cloud and a falling flake: the forecast's.
+  snowDepth: [...SNOW_STAKE, SNOW_CLOUD, ...flake(8, 13.2, 2.4)],
+  // A snow stake with its marks, standing in the snow, beside a snowflake.
+  measuredSnow: [...SNOW_STAKE, ...flake(8, 8, 4.5)],
+  // A snowflake.
+  freshSnow: flake(12, 12, 9.5),
+  // Three drops fallen onto the ground: the rain of the days before.
+  rainBefore: [drop(6.5, 2.5, 2.4), drop(17.5, 2.5, 2.4), drop(12, 10, 2.4), "M3 20h18"],
   // A slope with snow breaking off.
   avalanche: ["M3 20h18V5Z", "M9 9.5l2.5-1", "M12.5 7l2-1.5", "M8 13l1.5-.5"],
   // A thermometer filled low, beside a calendar: the frosty days before.
