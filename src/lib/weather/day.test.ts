@@ -5,7 +5,6 @@ import {
   pointDays,
   severity,
   unpackPointDay,
-  warmest72,
   withEarlierDays,
   type PointDay,
   type PointHours,
@@ -143,26 +142,17 @@ describe("pointDays", () => {
     expect(days.get("2027-01-08")?.rainBeforeMm).toBeNull();
   });
 
-  it("keeps the coldest hour from midnight to the window's start", () => {
-    const hours = hoursOf(["2027-07-10"], { temperature: 4 });
-    hours.temperature[2] = -1;
-    // At the window's start (04:00 for alpine tours): no longer the night.
-    hours.temperature[4] = -6;
-    expect(pointDays(hours, ACTIVITY_PROFILES.mountaineering.weather).get("2027-07-10")?.nightMinC).toBe(-1);
-  });
-
-  it("keeps the warmest hour of each of the three 24 hours before the window", () => {
-    const hours = hoursOf(["2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"], { temperature: -5 });
-    // 2027-01-10 08:00 is hour 80: the 24 hours before are 56 to 79, then 32 to 55, then 8 to 31.
-    hours.temperature[79] = -1.4;
-    hours.temperature[40] = 2.6;
-    hours.temperature[8] = 0.2;
-    // In the window itself, and before the 72 hours: neither counts.
-    hours.temperature[80] = 9;
-    hours.temperature[7] = 9;
+  it("tells whether the 24 hours before the window stayed below freezing", () => {
+    const hours = hoursOf(["2027-01-08", "2027-01-09", "2027-01-10"], { temperature: -5 });
+    // 2027-01-10 08:00 is hour 56: the 24 hours before are 32 to 55. One hour at 0 °C thaws.
+    hours.temperature[40] = 0;
+    // In the window itself: doesn't count.
+    hours.temperature[56] = 9;
     const days = pointDays(hours, WINDOW);
-    expect(days.get("2027-01-10")).toMatchObject({ warmestBeforeC: -1, warmestEarlierC: 3, warmestEarliestC: 0 });
-    expect(days.get("2027-01-09")).toMatchObject({ warmestBeforeC: 3, warmestEarlierC: 0, warmestEarliestC: null });
+    expect(days.get("2027-01-10")?.iceDays).toEqual({ count: 0, complete: true });
+    // The days before 2027-01-09 aren't counted yet: at least one.
+    expect(days.get("2027-01-09")?.iceDays).toEqual({ count: 1, complete: false });
+    expect(days.get("2027-01-08")?.iceDays).toBeNull();
   });
 
   it("has no day with a missing hour in the window", () => {
@@ -194,13 +184,7 @@ describe("packPointDay", () => {
     }
     const packed = packPointDay(day);
     const withoutHeat = day.halves.map((half) => ({ ...half, maxTempC: null, maxLpi: null }));
-    const withoutTemperatures = {
-      ...day,
-      nightMinC: null,
-      warmestBeforeC: null,
-      warmestEarlierC: null,
-      warmestEarliestC: null,
-    };
+    const withoutTemperatures = { ...day, iceDays: null };
     expect(unpackPointDay(packed.slice(0, 18))).toEqual(withoutTemperatures);
     expect(unpackPointDay(packed.slice(0, 14))).toEqual({ ...withoutTemperatures, halves: withoutHeat });
     expect(unpackPointDay(packed.slice(0, 11))).toEqual({
@@ -228,10 +212,7 @@ describe("packPointDay", () => {
       freshSnowCm: 3,
       rainBeforeMm: 1.2,
       rainEarlierMm: 0.7,
-      nightMinC: null,
-      warmestBeforeC: null,
-      warmestEarlierC: null,
-      warmestEarliestC: null,
+      iceDays: null,
     });
   });
 });
@@ -246,10 +227,7 @@ describe("withEarlierDays", () => {
     freshSnowCm: null,
     rainBeforeMm: null,
     rainEarlierMm: null,
-    nightMinC: null,
-    warmestBeforeC: null,
-    warmestEarlierC: null,
-    warmestEarliestC: null,
+    iceDays: null,
     ...values,
   });
 
@@ -272,52 +250,45 @@ describe("withEarlierDays", () => {
     expect(withEarlierDays(day({ rainBeforeMm: 1 }), null, today).rainEarlierMm).toBe(5);
   });
 
-  it("takes the night and the warmest hours before today from the run before", () => {
-    const previous = day({ nightMinC: -3, warmestBeforeC: 1, warmestEarlierC: 2, warmestEarliestC: 3 });
-    expect(withEarlierDays(day({}), previous, null)).toMatchObject({
-      nightMinC: -3,
-      warmestBeforeC: 1,
-      warmestEarlierC: 2,
-      warmestEarliestC: 3,
-    });
+  it("takes today's ice days from the run before", () => {
+    const previous = day({ iceDays: { count: 4, complete: true } });
+    expect(withEarlierDays(day({}), previous, null).iceDays).toEqual({ count: 4, complete: true });
   });
 
-  it("shifts the day before's warmest hours one day back", () => {
-    const today = day({ warmestBeforeC: -4, warmestEarlierC: -6 });
-    expect(withEarlierDays(day({ warmestBeforeC: -2 }), null, today)).toMatchObject({
-      warmestBeforeC: -2,
-      warmestEarlierC: -4,
-      warmestEarliestC: -6,
+  it.each([
+    [
+      { count: 3, complete: true },
+      { count: 4, complete: true },
+    ],
+    [
+      { count: 3, complete: false },
+      { count: 4, complete: false },
+    ],
+    // Counted up to 7: a week of frost is known even where the days before aren't.
+    [
+      { count: 6, complete: false },
+      { count: 7, complete: true },
+    ],
+    [
+      { count: 7, complete: true },
+      { count: 7, complete: true },
+    ],
+  ])("counts an ice day on from the day before's %o", (before, after) => {
+    const frozen = day({ iceDays: { count: 1, complete: false } });
+    expect(withEarlierDays(frozen, null, day({ iceDays: before })).iceDays).toEqual(after);
+  });
+
+  it("starts again at a thaw, and keeps an ice day open without the day before", () => {
+    const thaw = day({ iceDays: { count: 0, complete: true } });
+    expect(withEarlierDays(thaw, null, day({ iceDays: { count: 5, complete: true } })).iceDays).toEqual({
+      count: 0,
+      complete: true,
     });
+    const frozen = day({ iceDays: { count: 1, complete: false } });
+    expect(withEarlierDays(frozen, null, null).iceDays).toEqual({ count: 1, complete: false });
   });
 
   it("leaves unknown what nothing tells", () => {
     expect(withEarlierDays(day({}), null, null)).toEqual(day({}));
-  });
-});
-
-describe("warmest72", () => {
-  const halves = [
-    { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2, maxLpi: 0 },
-    { code: 1, rainMmH: 0, gustKmh: 20, windChillC: -5, maxTempC: -2, maxLpi: 0 },
-  ] satisfies PointDay["halves"];
-  const day = (warmestBeforeC: number | null, warmestEarlierC: number | null, warmestEarliestC: number | null) => ({
-    halves,
-    snowDepthCm: null,
-    freshSnowCm: null,
-    rainBeforeMm: null,
-    rainEarlierMm: null,
-    nightMinC: null,
-    warmestBeforeC,
-    warmestEarlierC,
-    warmestEarliestC,
-  });
-
-  it("is the warmest of the three days", () => {
-    expect(warmest72(day(-4, 1, -2))).toBe(1);
-  });
-
-  it("is unknown when one of them is", () => {
-    expect(warmest72(day(-4, null, -2))).toBeNull();
   });
 });

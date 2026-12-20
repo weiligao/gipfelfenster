@@ -1,7 +1,7 @@
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
-import { ACTIVITY_PROFILES, type ActivityProfile, type Limit, type TemperatureLimits } from "@/lib/activities";
+import { ACTIVITY_PROFILES, type ActivityProfile, type ColdSpellLimits, type Limit } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
@@ -10,7 +10,7 @@ import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
 import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
-import { THUNDERSTORM_LPI } from "@/lib/weather/day";
+import { MAX_ICE_DAYS, THUNDERSTORM_LPI } from "@/lib/weather/day";
 
 // An explanation in German only, like the privacy and legal pages: written here, not in the
 // UI dictionary. Every number comes from the activity profiles, so page and code agree.
@@ -72,11 +72,11 @@ function precipitation(limit: Limit | null): Cells {
 
 /** Every limit of an activity, in the order the page explains them. */
 function limitRows(profile: ActivityProfile): LimitRow[] {
-  const { weather, weatherLimits: limits, snow, wetGround, avalanche, refreeze, coldSpell } = profile;
-  const temperatureRow = (criterion: string, temperature: TemperatureLimits | null): LimitRow => ({
-    criterion,
-    ...(temperature
-      ? { fair: `ab ${number(temperature.fairFromC)} °C`, poor: `ab ${number(temperature.poorFromC)} °C` }
+  const { weather, weatherLimits: limits, snow, wetGround, avalanche, coldSpell } = profile;
+  const coldSpellRow = (cold: ColdSpellLimits | null): LimitRow => ({
+    criterion: "Kälteperiode, Eistage in Folge",
+    ...(cold
+      ? { fair: `${cold.fairFromDays} bis ${cold.goodFromDays - 1}`, poor: `weniger als ${cold.fairFromDays}` }
       : { both: NOT_RATED }),
   });
   let snowRow: LimitRow = { criterion: "Schneehöhe", both: NOT_RATED };
@@ -121,8 +121,7 @@ function limitRows(profile: ActivityProfile): LimitRow[] {
         ? { fair: `ab ${number(wetGround.fairFromMm)} mm`, poor: `ab ${number(wetGround.poorFromMm)} mm` }
         : { both: NOT_RATED }),
     },
-    temperatureRow("Wiedergefrieren, kälteste Stunde der Nacht", refreeze),
-    temperatureRow("Kälteperiode, wärmste Stunde der 72 Stunden davor", coldSpell),
+    coldSpellRow(coldSpell),
     {
       criterion: "Lawinengefahr",
       ...(avalanche
@@ -298,8 +297,7 @@ export default function CalculationsPage() {
         <h2>Verhältnisse</h2>
         <p>
           Die Verhältnisse bewerten die Schneehöhe, bei {where((profile) => profile.wetGround !== null)} nassen
-          Untergrund, bei {where((profile) => profile.refreeze !== null)} das Wiedergefrieren in der Nacht, bei{" "}
-          {where((profile) => profile.coldSpell !== null)} die Kälte der Tage davor und bei{" "}
+          Untergrund, bei {where((profile) => profile.coldSpell !== null)} die Kälte der Tage davor und bei{" "}
           {where((profile) => profile.avalanche !== null)} die Lawinengefahr, wo es ein Lawinenbulletin gibt. Es zählt
           die schlechteste Bewertung.
         </p>
@@ -337,23 +335,28 @@ export default function CalculationsPage() {
           Tabelle der Wegpunkte, dass der nasse Untergrund nicht oder nur nach den letzten 24 Stunden bewertet ist.
         </p>
 
-        <h3>Wiedergefrieren</h3>
-        <p>
-          Bei {where((profile) => profile.refreeze !== null)} zählt die kälteste Stunde der Nacht, von Mitternacht bis
-          zum Start um {hour(ACTIVITY_PROFILES.mountaineering.weather.from)} Uhr, am höchsten Punkt der Tour, laut der
-          Prognose von MeteoSchweiz. Nur wenn es in der Nacht gefriert, tragen Schneebrücken und bleiben lose Steine
-          gefroren. Ab 0 °C sind die Verhältnisse höchstens mittel. Die Oberfläche des Schnees kühlt in klaren Nächten
-          etwas stärker ab als die Luft darüber; ab +3 °C gefriert sie trotzdem nicht mehr.
-        </p>
-
         <h3>Kälteperiode</h3>
         <p>
-          Bei {where((profile) => profile.coldSpell !== null)} zählt die wärmste Stunde der 72 Stunden vor{" "}
-          {hour(ACTIVITY_PROFILES.ice_climbing.weather.from)} Uhr, an jedem Wasserfall der Tour, nicht am Start im Tal.
-          Eis bildet sich und hält erst nach Tagen unter null; Wärme macht es morsch und bringt es zum Absturz. Ab 0 °C
-          sind die Verhältnisse höchstens mittel, ab +3 °C schlecht. Wie bei nassem Untergrund übernimmt Gipfelfenster
-          die Tage davor aus seiner eigenen, früheren Berechnung; fehlen sie, steht unter der Tabelle der Wegpunkte,
-          dass die Kälteperiode nicht bewertet ist.
+          Ein Eisfall braucht Kälte: Eis bildet sich in etwa einer Woche Frost und hält, solange er anhält; Tauwetter
+          macht es morsch und bringt es zum Absturz. Bei {where((profile) => profile.coldSpell !== null)} zählt deshalb,
+          wie viele Eistage in Folge vor der Tour liegen, an jedem Wasserfall der Tour, laut der Prognose von
+          MeteoSchweiz für seine Höhe. Ein Eistag sind hier 24 Stunden, in denen die Temperatur jede Stunde unter 0 °C
+          blieb, gezählt ab {hour(ACTIVITY_PROFILES.ice_climbing.weather.from)} Uhr am Tag der Tour zurück, höchstens{" "}
+          {MAX_ICE_DAYS}. Ab {ACTIVITY_PROFILES.ice_climbing.coldSpell.goodFromDays} Eistagen sind die Verhältnisse gut,
+          ab {ACTIVITY_PROFILES.ice_climbing.coldSpell.fairFromDays} mittel, sonst schlecht: Gab es gestern Tauwetter,
+          sind sie schlecht.
+        </p>
+        <p>
+          Nur Wasserfälle zählen, nicht Start, Gipfel oder Pass: Dort ist das Eis. Hat eine Tour keinen Wasserfall als
+          Wegpunkt, etwa eine Eisrinne zu einem Gipfel, wird die Kälteperiode nicht bewertet. Wie beim nassen Untergrund
+          übernimmt Gipfelfenster die Tage davor aus seiner eigenen, früheren Berechnung. Reicht sie noch nicht weit
+          genug zurück, zeigt die Tabelle «≥» vor der Zahl, und unter{" "}
+          {ACTIVITY_PROFILES.ice_climbing.coldSpell.goodFromDays} Tagen steht unter der Tabelle, dass die Kälteperiode
+          nicht bewertet ist.
+        </p>
+        <p>
+          Der Wert ist berechnet und grob: Ob ein Eisfall in der Sonne oder im Schatten liegt, wie viel Wasser er führt
+          und wie kalt es in seiner Schlucht ist, weiss Gipfelfenster nicht.
         </p>
 
         <h3>Gemessene Schneehöhe</h3>
@@ -442,6 +445,10 @@ export default function CalculationsPage() {
         <ul>
           <li>
             <strong>Steilheit:</strong> wie steil die Hänge entlang der Route sind.
+          </li>
+          <li>
+            <strong>Wiedergefrieren:</strong> ob Schnee und Gletscher auf Hochtouren in der Nacht gefrieren. Es zählt
+            die Temperatur auf dem Gletscher, und Camptocamp kennt Gletscher nicht als Wegpunkte.
           </li>
           <li>
             <strong>Wärme während der Tour an Eisfällen:</strong> bewertet ist nur die Kälte der Tage davor.

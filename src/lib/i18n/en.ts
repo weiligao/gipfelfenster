@@ -166,8 +166,8 @@ export const en: Messages = {
     unrated: {
       wetGround: "Wet ground not rated: there is no precipitation for the days before.",
       wetGroundEarlier: "Wet ground rated by the last 24 hours only: there is no precipitation for the day before.",
-      refreeze: "Refreeze not rated: there is no night temperature at the highest point.",
-      coldSpell: "Cold spell not rated: there is no temperature for the three days before.",
+      coldSpell: "Cold spell not rated: there is no temperature at the waterfall for the days before.",
+      coldSpellNoWaterfall: "Cold spell not rated: the tour has no waterfall among its waypoints.",
     },
     causes: {
       thunderstorm: "Thunderstorm",
@@ -181,8 +181,7 @@ export const en: Messages = {
       avalanche: "Avalanche danger {value}",
       wetGround: "Rain in the last 48 hours {value} mm (the day before counts half)",
       wetGroundDay: "Rain in the last 24 hours {value} mm",
-      noRefreeze: "Night hardly below freezing, coldest hour {value} °C",
-      warmSpell: "Warmest hour of the last 72 hours {value} °C",
+      iceDays: "{value} ice days in a row",
     },
     columns: {
       sky: "Weather",
@@ -196,8 +195,7 @@ export const en: Messages = {
       measuredSnow: "Measured snow depth in cm",
       freshSnow: "Fresh snow in the last 24 hours in cm",
       avalanche: "Avalanche danger (level)",
-      nightMin: "Coldest hour of the night in °C (midnight to the start)",
-      warmest72: "Warmest hour of the last 72 hours in °C",
+      iceDays: "Ice days in a row before the tour: 24 hours entirely below 0 °C, counted up to 7",
     },
     at: "{what} ({point})",
     point: "{kind} {name}, {elevation}",

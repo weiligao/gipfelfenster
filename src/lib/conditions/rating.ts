@@ -1,24 +1,23 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
-import type { AvalancheLimits, SnowLimits, TemperatureLimits, WetGroundLimits } from "../activities";
+import type { AvalancheLimits, ColdSpellLimits, SnowLimits, WetGroundLimits } from "../activities";
 import type { PointDanger } from "../avalanche/bulletin";
-import { warmest72, type WeatherPointDay } from "../weather/day";
+import type { WeatherPointDay } from "../weather/day";
 
 /**
  * snow: the snow depth. avalanche: the region's danger level in the bulletin.
  * wetGround: the rain of the 24 hours before plus half of the 24 before those, mm;
  * wetGroundDay: the rain of the 24 hours before alone, where the earlier 24 aren't known.
- * noRefreeze: the night's coldest hour at the tour's highest point, °C. warmSpell: the warmest
- * hour of the 72 hours before, °C.
+ * iceDays: the ice days in a row before the tour at a waterfall.
  */
-export type ConditionsCause = "snow" | "avalanche" | "wetGround" | "wetGroundDay" | "noRefreeze" | "warmSpell";
+export type ConditionsCause = "snow" | "avalanche" | "wetGround" | "wetGroundDay" | "iceDays";
 
 /**
  * What the activity rates but the forecast doesn't tell for the tour: wetGround, no rain before
- * at any point; wetGroundEarlier, only the last 24 hours of it at some point; refreeze, no
- * night's temperature at the highest point; coldSpell, not all of the 72 hours before at any
- * point.
+ * at any point; wetGroundEarlier, only the last 24 hours of it at some point; coldSpell, the ice
+ * days before aren't counted far enough back at any waterfall; coldSpellNoWaterfall, the tour
+ * has no waterfall among its waypoints.
  */
-type UnratedCause = "wetGround" | "wetGroundEarlier" | "refreeze" | "coldSpell";
+type UnratedCause = "wetGround" | "wetGroundEarlier" | "coldSpell" | "coldSpellNoWaterfall";
 
 export type RatedConditions = Rated<ConditionsCause> & { unrated: UnratedCause[] };
 
@@ -63,8 +62,7 @@ export function wetness(day: ConditionsPoint["day"]): { cause: ConditionsCause; 
  * The conditions on the ground: the worst snow over the tour's points decides (the thinnest
  * where the tour needs snow, on a wind-blown summit as in the valley; the deepest where it's a
  * hazard), and so do the highest avalanche danger and the most rain before the tour (wet
- * ground). The refreeze is rated at the tour's highest point, where snow bridges and loose rock
- * are; the cold spell at every point but the access point, which lies below the ice. Null when
+ * ground). The cold spell is rated at the tour's waterfalls, where the ice is. Null when
  * nothing can be rated: where the tour needs snow, when no point has a snow depth.
  */
 export function rateConditions(
@@ -73,8 +71,7 @@ export function rateConditions(
     snow: SnowLimits | null;
     avalanche: AvalancheLimits | null;
     wetGround: WetGroundLimits | null;
-    refreeze: TemperatureLimits | null;
-    coldSpell: TemperatureLimits | null;
+    coldSpell: ColdSpellLimits | null;
   },
 ): RatedConditions | null {
   const snowLimits = limits.snow;
@@ -127,36 +124,25 @@ export function rateConditions(
             ];
       })
     : [];
-  const reason = (
-    cause: ConditionsCause,
-    value: number,
-    temperatureLimits: TemperatureLimits,
-    { kind, name, elevationM }: ConditionsPoint,
-  ): RatingReason<ConditionsCause> => ({
-    cause,
-    rating: byLimits(value, temperatureLimits.fairFromC, temperatureLimits.poorFromC),
-    value,
-    point: { kind, name, elevationM },
-    half: null,
-  });
-  const refreezeLimits = limits.refreeze;
-  const highest = points
-    .filter((point) => point.elevationM !== null)
-    .reduce<ConditionsPoint | null>(
-      (top, point) => (top === null || (point.elevationM ?? 0) > (top.elevationM ?? 0) ? point : top),
-      null,
-    );
-  const night = highest?.day.nightMinC ?? null;
-  const refreeze =
-    refreezeLimits && highest && night !== null ? [reason("noRefreeze", night, refreezeLimits, highest)] : [];
   const coldLimits = limits.coldSpell;
+  const waterfalls = points.filter((point) => point.kind === "waterfall");
   const coldSpell: RatingReason<ConditionsCause>[] = coldLimits
-    ? points.flatMap((point) => {
-        const warmest = point.kind === "access-point" ? null : warmest72(point.day);
-        return warmest === null ? [] : [reason("warmSpell", warmest, coldLimits, point)];
+    ? waterfalls.flatMap(({ kind, name, elevationM, day }) => {
+        const ice = day.iceDays;
+        // Too short a count isn't known to be short while the days before it aren't counted.
+        if (ice === null || (!ice.complete && ice.count < coldLimits.goodFromDays)) {
+          return [];
+        }
+        let rating: Rating = "poor";
+        if (ice.count >= coldLimits.goodFromDays) {
+          rating = "good";
+        } else if (ice.count >= coldLimits.fairFromDays) {
+          rating = "fair";
+        }
+        return [{ cause: "iceDays", rating, value: ice.count, point: { kind, name, elevationM }, half: null }];
       })
     : [];
-  const all = [...avalanche, ...wetGround, ...snow, ...refreeze, ...coldSpell];
+  const all = [...avalanche, ...wetGround, ...snow, ...coldSpell];
   if (all.length === 0) {
     return null;
   }
@@ -166,15 +152,14 @@ export function rateConditions(
   } else if (wetGround.some((wet) => wet.cause === "wetGroundDay")) {
     unrated.push("wetGroundEarlier");
   }
-  if (refreezeLimits && refreeze.length === 0) {
-    unrated.push("refreeze");
-  }
-  if (coldLimits && coldSpell.length === 0) {
+  if (coldLimits && waterfalls.length === 0) {
+    unrated.push("coldSpellNoWaterfall");
+  } else if (coldLimits && coldSpell.length === 0) {
     unrated.push("coldSpell");
   }
   const result = rated(all);
-  // The highest danger first, then the warmest, then the most rain, then the worst snow: the
-  // thinnest or, as a hazard, the deepest.
+  // The highest danger first, then the fewest ice days, then the most rain, then the worst
+  // snow: the thinnest or, as a hazard, the deepest.
   const snowOrder = snowLimits?.kind === "hazard" ? -1 : 1;
   const order = (reason: RatingReason<ConditionsCause>) => {
     if (reason.cause === "snow") {
@@ -183,8 +168,8 @@ export function rateConditions(
     if (reason.cause === "avalanche") {
       return -100_000 - (reason.value ?? 0);
     }
-    if (reason.cause === "noRefreeze" || reason.cause === "warmSpell") {
-      return -75_000 - (reason.value ?? 0);
+    if (reason.cause === "iceDays") {
+      return -75_000 + (reason.value ?? 0);
     }
     return -50_000 - (reason.value ?? 0);
   };

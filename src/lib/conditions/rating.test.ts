@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
 import type { PointDanger } from "../avalanche/bulletin";
+import type { IceDays } from "../weather/day";
 import { rateConditions, type ConditionsPoint } from "./rating";
 
 /** "Start" is the access point, every other name a summit. */
@@ -24,72 +25,51 @@ const point = (
     freshSnowCm: 0,
     rainBeforeMm,
     rainEarlierMm,
-    nightMinC: null,
-    warmestBeforeC: null,
-    warmestEarlierC: null,
-    warmestEarliestC: null,
+    iceDays: null,
   },
   danger,
 });
 
-/** A point with the night's coldest hour and the warmest of the 72 hours before. */
-const temperatures = (
-  kind: ConditionsPoint["kind"],
-  elevationM: number,
-  nightMinC: number | null,
-  warmest: number | null,
-): ConditionsPoint => {
+/** A point with its ice days in a row. */
+const icePoint = (kind: ConditionsPoint["kind"], iceDays: IceDays | null): ConditionsPoint => {
   const base = point("Punkt", null);
-  return {
-    ...base,
-    kind,
-    elevationM,
-    day: { ...base.day, nightMinC, warmestBeforeC: warmest, warmestEarlierC: warmest, warmestEarliestC: warmest },
-  };
+  return { ...base, kind, day: { ...base.day, iceDays } };
 };
 
-describe("rateConditions: refreeze and cold spell", () => {
-  const HIGH = ACTIVITY_PROFILES.mountaineering;
+describe("rateConditions: cold spell", () => {
   const ICE = ACTIVITY_PROFILES.ice_climbing;
+  const danger: PointDanger = { regionId: "2224", level: 2, subdivision: null };
 
   it.each([
-    [-1, "good"],
-    [0, "fair"],
+    [7, "good"],
+    [5, "good"],
+    [4, "fair"],
     [2, "fair"],
-    [3, "poor"],
-  ] as const)("rates a night at %i °C at the highest point as %s", (nightMinC, rating) => {
-    // A warm night down at the hut doesn't count.
-    const points = [temperatures("hut", 2500, 8, null), temperatures("summit", 3600, nightMinC, null)];
-    const result = rateConditions(points, HIGH);
-    expect(result?.rating).toBe(rating);
-    if (rating !== "good") {
-      expect(result?.reasons[0]).toMatchObject({ cause: "noRefreeze", value: nightMinC, point: { elevationM: 3600 } });
-    }
-  });
-
-  it("says so when the highest point has no night", () => {
-    const points = [temperatures("hut", 2500, -5, null), temperatures("summit", 3600, null, null)];
-    expect(rateConditions(points, HIGH)?.unrated).toContain("refreeze");
-  });
-
-  it.each([
-    [-1, "good"],
-    [0, "fair"],
-    [3, "poor"],
-  ] as const)("rates an icefall whose 72 hours before reached %i °C as %s", (warmest, rating) => {
-    // The access point in the valley is warmer than the ice: it doesn't count.
-    const points = [temperatures("access-point", 900, null, 10), temperatures("waterfall", 1600, null, warmest)];
+    [1, "poor"],
+    [0, "poor"],
+  ] as const)("rates a waterfall with %i ice days in a row as %s", (count, rating) => {
+    // A thaw down at the access point doesn't count: only the waterfall does.
+    const points = [
+      icePoint("access-point", { count: 0, complete: true }),
+      icePoint("waterfall", { count, complete: true }),
+    ];
     const result = rateConditions(points, ICE);
     expect(result?.rating).toBe(rating);
     if (rating !== "good") {
-      expect(result?.reasons[0]).toMatchObject({ cause: "warmSpell", value: warmest });
+      expect(result?.reasons[0]).toMatchObject({ cause: "iceDays", value: count });
     }
   });
 
-  it("says so when the 72 hours before aren't known", () => {
-    const danger: PointDanger = { regionId: "2224", level: 2, subdivision: null };
-    const points = [{ ...temperatures("waterfall", 1600, null, null), danger }];
-    expect(rateConditions(points, ICE)?.unrated).toEqual(["coldSpell"]);
+  it("rates a count that reaches days not known only once it is long enough", () => {
+    const long = rateConditions([icePoint("waterfall", { count: 5, complete: false })], ICE);
+    expect(long).toMatchObject({ rating: "good", unrated: [] });
+    const short = [{ ...icePoint("waterfall", { count: 3, complete: false }), danger }];
+    expect(rateConditions(short, ICE)).toMatchObject({ rating: "good", unrated: ["coldSpell"] });
+  });
+
+  it("says so when the tour has no waterfall", () => {
+    const points = [{ ...icePoint("summit", { count: 7, complete: true }), danger }];
+    expect(rateConditions(points, ICE)?.unrated).toEqual(["coldSpellNoWaterfall"]);
   });
 });
 

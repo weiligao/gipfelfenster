@@ -148,10 +148,9 @@ describe("runWeather", () => {
     const today = await stored(live + 1, "2026-12-14");
     expect(today).toMatchObject({ rainBeforeMm: before.rainBeforeMm, freshSnowCm: before.freshSnowCm });
     expect((await stored(live + 1, "2026-12-15")).rainEarlierMm).toBe(today.rainBeforeMm);
-    // The same for the warmest hours: today's from the run before, tomorrow's one day back.
-    expect(today.warmestBeforeC).toBe(before.warmestBeforeC);
-    expect(today.warmestBeforeC).toEqual(expect.any(Number));
-    expect((await stored(live + 1, "2026-12-15")).warmestEarlierC).toBe(today.warmestBeforeC);
+    // The same for the ice days: today's from the run before, tomorrow's counted on from today's.
+    expect(today.iceDays).toEqual(before.iceDays);
+    expect(today.iceDays).not.toBeNull();
   });
 
   it("stores nothing when the forecast doesn't answer every place", async () => {
