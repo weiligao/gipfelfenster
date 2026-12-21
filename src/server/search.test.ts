@@ -3,13 +3,14 @@ import type { Tour } from "@/lib/tours/filter";
 import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
-import { toursVersion, loadTours } from "@/server/tours/load";
+import { loadTours } from "@/server/tours/load";
 import { encodeCatchments } from "@/server/travel/catchments";
-import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, travelMeta } from "@/server/travel/store";
-import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
-import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
-import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
-import { loadRecentReports, reportsMeta } from "@/server/reports/store";
+import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay } from "@/server/travel/store";
+import { loadWeatherDay } from "@/server/weather/store";
+import { loadAvalancheDay } from "@/server/avalanche/store";
+import { loadMeasuredSnow } from "@/server/snow/store";
+import { loadRecentReports } from "@/server/reports/store";
+import { liveVersions, type Versions } from "@/server/versions";
 import type { findStations as FindStationsFn, searchDay as SearchDayFn } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -23,18 +24,18 @@ vi.mock("next/cache", () => ({
   },
 }));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
-vi.mock("@/server/tours/load", () => ({ toursVersion: vi.fn(), loadTours: vi.fn() }));
+vi.mock("@/server/tours/load", () => ({ loadTours: vi.fn() }));
+vi.mock("@/server/versions", () => ({ liveVersions: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({
-  travelMeta: vi.fn(),
   loadTravelDay: vi.fn(),
   loadCatchments: vi.fn(),
   loadHubLegs: vi.fn(),
   loadStopNames: vi.fn(),
 }));
-vi.mock("@/server/weather/store", () => ({ weatherMeta: vi.fn(), loadWeatherDay: vi.fn() }));
-vi.mock("@/server/avalanche/store", () => ({ avalancheMeta: vi.fn(), loadAvalancheDay: vi.fn() }));
-vi.mock("@/server/snow/store", () => ({ snowMeta: vi.fn(), loadMeasuredSnow: vi.fn() }));
-vi.mock("@/server/reports/store", () => ({ reportsMeta: vi.fn(), loadRecentReports: vi.fn() }));
+vi.mock("@/server/weather/store", () => ({ loadWeatherDay: vi.fn() }));
+vi.mock("@/server/avalanche/store", () => ({ loadAvalancheDay: vi.fn() }));
+vi.mock("@/server/snow/store", () => ({ loadMeasuredSnow: vi.fn() }));
+vi.mock("@/server/reports/store", () => ({ loadRecentReports: vi.fn() }));
 
 const TOUR: Tour = {
   id: 1,
@@ -128,27 +129,32 @@ const REPORTS = {
   tours: { "1": [5, 6] },
 };
 
+let versions: Versions;
+/** A job saves a new version: the next read of `meta` returns it. */
+function setVersions(next: Partial<Versions>) {
+  versions = { ...versions, ...next };
+}
+
 beforeEach(() => {
-  vi.mocked(reportsMeta).mockReset();
-  vi.mocked(reportsMeta).mockResolvedValue(null);
   vi.mocked(loadRecentReports).mockReset();
   vi.mocked(loadRecentReports).mockResolvedValue(REPORTS);
-  vi.mocked(snowMeta).mockReset();
-  vi.mocked(snowMeta).mockResolvedValue(null);
   vi.mocked(loadMeasuredSnow).mockReset();
   vi.mocked(loadMeasuredSnow).mockResolvedValue(SNOW);
-  vi.mocked(toursVersion).mockResolvedValue("2026-12-14T03:00:00.000Z");
+  versions = {
+    tours: "2026-12-14T03:00:00.000Z",
+    travel: META,
+    weather: WEATHER_META,
+    avalanche: null,
+    snow: null,
+    reports: null,
+  };
+  vi.mocked(liveVersions).mockReset();
+  vi.mocked(liveVersions).mockImplementation(async () => versions);
   vi.mocked(loadTours).mockReset();
   vi.mocked(loadTours).mockResolvedValue([TOUR]);
-  vi.mocked(travelMeta).mockReset();
-  vi.mocked(travelMeta).mockResolvedValue(META);
   vi.mocked(loadTravelDay).mockReset();
-  vi.mocked(weatherMeta).mockReset();
-  vi.mocked(weatherMeta).mockResolvedValue(WEATHER_META);
   vi.mocked(loadWeatherDay).mockReset();
   vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": PACKED });
-  vi.mocked(avalancheMeta).mockReset();
-  vi.mocked(avalancheMeta).mockResolvedValue(null);
   vi.mocked(loadAvalancheDay).mockReset();
   vi.mocked(loadAvalancheDay).mockResolvedValue(AVALANCHE);
   const encode = (departure: number, arrival: number) =>
@@ -298,7 +304,7 @@ describe("searchDay", () => {
   });
 
   it("works before the first nightly run", async () => {
-    vi.mocked(travelMeta).mockResolvedValue(null);
+    setVersions({ travel: null });
     const day = await searchDay(parseTourSearch({}), "2026-12-14");
     expect(day.withTravel).toBe(false);
     expect(day.travelDates).toBeNull();
@@ -310,14 +316,13 @@ describe("searchDay", () => {
     expect(again.results.total).toBe(1);
     expect(loadTours).toHaveBeenCalledTimes(1);
     expect(loadTravelDay).toHaveBeenCalledTimes(1);
-    expect(travelMeta).toHaveBeenCalledTimes(1);
+    expect(liveVersions).toHaveBeenCalledTimes(1);
   });
 
   it("loads again once a minute has passed and the versions changed", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-14T08:00:00Z") });
     await searchDay(parseTourSearch({}), "2026-12-14");
-    vi.mocked(toursVersion).mockResolvedValue("2026-12-21T03:00:00.000Z");
-    vi.mocked(travelMeta).mockResolvedValue({ ...META, version: 4 });
+    setVersions({ tours: "2026-12-21T03:00:00.000Z", travel: { ...META, version: 4 } });
 
     vi.advanceTimersByTime(30_000);
     await searchDay(parseTourSearch({}), "2026-12-14");
@@ -373,7 +378,7 @@ describe("searchDay", () => {
   });
 
   it("adds the day's avalanche danger at each point and rates the conditions with it", async () => {
-    vi.mocked(avalancheMeta).mockResolvedValue(AVALANCHE_META);
+    setVersions({ avalanche: AVALANCHE_META });
     const day = await searchDay(parseTourSearch({ conditions: "any" }), "2026-12-14");
     expect(loadAvalancheDay).toHaveBeenCalledWith({}, 2, "2026-12-15");
     const weather = day.results.tours[0]?.weather?.value;
@@ -383,7 +388,7 @@ describe("searchDay", () => {
   });
 
   it("adds the latest measured snow, whichever day has a forecast, without changing the rating", async () => {
-    vi.mocked(snowMeta).mockResolvedValue({ version: 4, computedAt: "2026-12-14T07:15:00.000Z" });
+    setVersions({ snow: { version: 4, computedAt: "2026-12-14T07:15:00.000Z" } });
     const day = await searchDay(parseTourSearch({ date: "2026-12-17" }), "2026-12-14");
     expect(loadMeasuredSnow).toHaveBeenCalledWith({}, 4);
     const weather = day.results.tours[0]?.weather?.value;
@@ -393,14 +398,14 @@ describe("searchDay", () => {
   });
 
   it("reads no measured snow for a day without a forecast", async () => {
-    vi.mocked(snowMeta).mockResolvedValue({ version: 4, computedAt: "2026-12-14T07:15:00.000Z" });
+    setVersions({ snow: { version: 4, computedAt: "2026-12-14T07:15:00.000Z" } });
     const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), "2026-12-14");
     expect(loadMeasuredSnow).not.toHaveBeenCalled();
     expect(day.withWeather).toBe(false);
   });
 
   it("adds the tour's reports of the 14 days before today, whichever day is searched", async () => {
-    vi.mocked(reportsMeta).mockResolvedValue({ version: 2, computedAt: "2026-12-14T05:00:00.000Z" });
+    setVersions({ reports: { version: 2, computedAt: "2026-12-14T05:00:00.000Z" } });
     const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), "2026-12-14");
     expect(loadRecentReports).toHaveBeenCalledWith({}, 2);
     const reports = day.results.tours[0]?.reports;
@@ -416,7 +421,7 @@ describe("searchDay", () => {
   });
 
   it("lists only tours with a recent report when asked", async () => {
-    vi.mocked(reportsMeta).mockResolvedValue({ version: 2, computedAt: "2026-12-14T05:00:00.000Z" });
+    setVersions({ reports: { version: 2, computedAt: "2026-12-14T05:00:00.000Z" } });
     const search = parseTourSearch({ reports: "recent" });
     expect((await searchDay(search, "2026-12-14")).results.total).toBe(1);
     // Three weeks later both reports are too old.
@@ -436,7 +441,7 @@ describe("searchDay", () => {
   });
 
   it("has no avalanche danger for a day without a bulletin", async () => {
-    vi.mocked(avalancheMeta).mockResolvedValue(AVALANCHE_META);
+    setVersions({ avalanche: AVALANCHE_META });
     const day = await searchDay(parseTourSearch({ date: "2026-12-16" }), "2026-12-14");
     expect(loadAvalancheDay).not.toHaveBeenCalled();
     expect(day.results.tours[0]?.weather?.value.avalanche).toBeNull();

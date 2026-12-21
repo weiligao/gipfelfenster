@@ -13,7 +13,8 @@ import type { Db } from "@/server/db/query";
 import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import * as schema from "@/server/db/schema";
 import { seedSample } from "./sample";
-import { toursVersion, loadTours } from "./load";
+import { liveVersions } from "@/server/versions";
+import { loadTours } from "./load";
 
 let client: PGlite;
 let db: Db;
@@ -98,7 +99,7 @@ describe("loadTours", () => {
   });
 
   it("names the Camptocamp import, the key its cache is kept under", async () => {
-    expect(await toursVersion(db)).toBe(NOW.toISOString());
+    expect((await liveVersions(db)).tours).toBe(NOW.toISOString());
   });
 });
 
