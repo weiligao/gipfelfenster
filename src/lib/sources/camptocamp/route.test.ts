@@ -113,6 +113,42 @@ describe("mapRoute", () => {
     expect(snowshoe?.routeType).toBe("traverse");
   });
 
+  it("orders the waypoints along the route's line, where it has one", () => {
+    const name = (leg: ImportedLeg | undefined, id: string) =>
+      [...(leg?.accessPoints ?? []), ...(leg?.points ?? [])].find((place) => place.externalId === id)?.name;
+    // A traverse: its line starts at the stop, about 1 km from the Les Paccots waypoint.
+    const [traverse] = tours(mapRoute(snowshoeTraverse, AS_OF));
+    expect(traverse?.waypointOrder?.method).toBe("line");
+    expect(traverse?.waypointOrder?.externalIds.map((id) => name(traverse, id))).toEqual([
+      "Les Paccots",
+      "Niremont",
+      "Semsales - gare",
+    ]);
+    // Out and back.
+    const [outAndBack] = tours(mapRoute(hike, AS_OF));
+    expect(outAndBack?.waypointOrder?.externalIds.map((id) => name(outAndBack, id))).toEqual(["Les Cases", "Corbé"]);
+  });
+
+  it("estimates the order by distance without a line: Six Madun before Martschalstock, which lies toward Andermatt", () => {
+    const [traverse] = tours(mapRoute(skiTraverse, AS_OF));
+    expect(traverse?.waypointOrder?.method).toBe("distance");
+    const names = new Map(
+      [...(traverse?.accessPoints ?? []), ...(traverse?.points ?? [])].map((p) => [p.externalId, p.name]),
+    );
+    expect(traverse?.waypointOrder?.externalIds.map((id) => names.get(id))).toEqual([
+      "Oberalppass",
+      "Maighels Camona da  CAS",
+      "Six Madun / Badus",
+      "Martschalstock",
+      "Andermatt",
+    ]);
+  });
+
+  it("estimates the order of a route whose line can't be read", () => {
+    const broken = { ...hike, geometry: { ...hike.geometry, geom_detail: "not json" } };
+    expect(tours(mapRoute(broken, AS_OF))[0]?.waypointOrder?.method).toBe("distance");
+  });
+
   it("lists a ski tour without a grade", () => {
     const [tour] = tours(mapRoute(skiWithoutGrade, AS_OF));
     expect(tour?.grade).toBeNull();

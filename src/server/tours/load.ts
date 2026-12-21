@@ -27,6 +27,7 @@ interface Row {
   descent_m: number | null;
   highest_point_m: number | null;
   aspects: string[];
+  waypoint_order: number[] | null;
   access_points: {
     id: number;
     name: string;
@@ -72,6 +73,7 @@ function toTour(row: Row): Tour {
     highestPointM: row.highest_point_m,
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
+    waypointOrder: row.waypoint_order,
     accessPoints: row.access_points.map((point) => ({
       id: point.id,
       name: point.name,
@@ -95,7 +97,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     db,
     sql`
     SELECT l.id, l.activity, l.title, links.sources, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
-      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects,
+      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,

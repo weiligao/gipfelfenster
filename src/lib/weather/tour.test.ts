@@ -21,6 +21,8 @@ const day = (snowDepthCm: number): PointDay => ({
 
 const TOUR = {
   aspects: ["N"],
+  routeType: "round-trip" as const,
+  waypointOrder: null,
   accessPoints: [
     { id: 1, name: "Parkplatz", elevationM: 1400, forecastPage: null },
     { id: 2, name: "Dorf", elevationM: 1450, forecastPage: { place: "andermatt/6490", locality: "Andermatt" } },
@@ -204,5 +206,39 @@ describe("tourWeather", () => {
     const result = tourWeather(TOUR, WEATHER, { ...SKI, avalanche: null }, AVALANCHE);
     expect(result?.points.every((point) => point.danger === null)).toBe(true);
     expect(result?.avalanche).toBeNull();
+  });
+});
+
+describe("tourWeather: the order of the points", () => {
+  const places = {
+    aspects: [],
+    accessPoints: [
+      { id: 1, name: "Bahnhof", elevationM: 900, forecastPage: null },
+      { id: 2, name: "Passhöhe", elevationM: 1600, forecastPage: null },
+    ],
+    points: [
+      { id: 3, kind: "summit" as const, name: "Gipfel", elevationM: 2400, forecastPage: null },
+      { id: 4, kind: "hut" as const, name: "Hütte", elevationM: 1900, forecastPage: null },
+      { id: 5, kind: "pass" as const, name: "Sattel", elevationM: null, forecastPage: null },
+    ],
+  };
+  const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([1, 2, 3, 4, 5].map((id) => [id, day(80)])) };
+  const names = (tour: Parameters<typeof tourWeather>[0]) =>
+    tourWeather(tour, weather, SKI, null)?.points.map((point) => point.name);
+
+  it("follows the source's line where it orders every point", () => {
+    const tour = { ...places, routeType: "traverse" as const, waypointOrder: [2, 4, 3, 5, 1] };
+    expect(names(tour)).toEqual(["Passhöhe", "Hütte", "Gipfel", "Sattel", "Bahnhof"]);
+  });
+
+  it("otherwise lists a round trip's access points first, then the points from lowest to highest", () => {
+    // An order that misses a point is no order.
+    const tour = { ...places, routeType: "round-trip" as const, waypointOrder: [1, 3] };
+    expect(names(tour)).toEqual(["Bahnhof", "Passhöhe", "Hütte", "Gipfel", "Sattel"]);
+  });
+
+  it("puts a traverse's other end last", () => {
+    const tour = { ...places, routeType: "traverse" as const, waypointOrder: null };
+    expect(names(tour)).toEqual(["Bahnhof", "Hütte", "Gipfel", "Sattel", "Passhöhe"]);
   });
 });

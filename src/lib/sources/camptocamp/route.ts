@@ -13,6 +13,7 @@ import {
 } from "../../grades";
 import type { Sourced } from "../../sourced";
 import type { HorizontalKm, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import { orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
 
@@ -75,7 +76,8 @@ export type ExclusionReason =
  * or for an ice climb its frozen waterfall, is where the climbing is, often well above the
  * access point. Huts count like summits: in a sample of 80 routes, every hut on a route with a
  * track lay on it (4–21 m), though a hut only near the route would count too. Other waypoint
- * types are left out. Camptocamp gives no order. Ascent is null when Camptocamp doesn't give it,
+ * types are left out. Camptocamp lists them in no order, so the order comes from the route's line
+ * where it has one (about 1 in 5 routes), or else is the shortest way through them. Ascent is null when Camptocamp doesn't give it,
  * descent when it gives neither descent nor ascent. The horizontal distances come from
  * Camptocamp's route length, split evenly between ascent and descent ("parsed"), or else the
  * straight line from the access point to the top and back ("calculated", a lower bound). The
@@ -96,6 +98,33 @@ const pointSchema = z
     }
   })
   .pipe(z.object({ type: z.literal("Point"), coordinates: z.tuple([z.number(), z.number()]) }));
+
+/**
+ * A route's line as Camptocamp sends it: a JSON string in EPSG:3857, a LineString or a
+ * MultiLineString (its parts in order), with the elevation as a third coordinate. A line that
+ * can't be read is left out, not the route.
+ */
+const lineSchema = z
+  .string()
+  .transform((geom, ctx): unknown => {
+    try {
+      return JSON.parse(geom);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "geom_detail is not JSON" });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z.union([
+      z.object({ type: z.literal("LineString"), coordinates: z.array(z.array(z.number()).min(2)) }),
+      z.object({ type: z.literal("MultiLineString"), coordinates: z.array(z.array(z.array(z.number()).min(2))) }),
+    ]),
+  )
+  .transform((line) =>
+    (line.type === "LineString" ? line.coordinates : line.coordinates.flat()).map(([x = 0, y = 0]) =>
+      webMercatorToLonLat([x, y]),
+    ),
+  );
 
 const localeSchema = z.object({
   lang: z.string(),
@@ -121,6 +150,7 @@ const routeSchema = z.object({
   route_length: z.number().nullish(),
   orientations: z.array(z.string()).nullish(),
   route_types: z.array(z.string()).nullish(),
+  geometry: z.object({ geom_detail: lineSchema.nullish().catch(null) }).nullish(),
   labande_global_rating: z.string().nullish(),
   snowshoe_rating: z.string().nullish(),
   hiking_rating: z.string().nullish(),
@@ -176,6 +206,20 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
     method,
   });
 
+  const points = pointsOf(route);
+  const places = [
+    ...accessPoints.map((place) => ({ ...place, access: true })),
+    ...points.map((place) => ({ ...place, access: false })),
+  ];
+  const line = route.geometry?.geom_detail;
+  const alongLine = line ? orderAlongLine(places, line) : null;
+  const byDistance = alongLine ? null : orderByDistance(places, routeType);
+  let waypointOrder: ImportedLeg["waypointOrder"] = null;
+  if (alongLine) {
+    waypointOrder = { externalIds: alongLine, method: "line" };
+  } else if (byDistance) {
+    waypointOrder = { externalIds: byDistance, method: "distance" };
+  }
   const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);
     return {
@@ -187,7 +231,8 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       url,
       routeType,
       accessPoints,
-      points: pointsOf(route),
+      points,
+      waypointOrder,
       ascentM,
       descentM,
       highestPointM: route.elevation_max ?? null,

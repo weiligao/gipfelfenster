@@ -92,6 +92,20 @@
       "when": 1797725945836,
       "tag": "0012_leg-links",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797811739242,
+      "tag": "0013_waypoint-order",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797813006052,
+      "tag": "0014_waypoint-order-method",
+      "breakpoints": true
     }
   ]
 }

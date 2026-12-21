@@ -10,6 +10,7 @@ import type { Rated } from "../ratings";
 import { provider, type MeasuredSnow, type StationSnow } from "../snow/stations";
 import type { Sourced } from "../sourced";
 import { AVALANCHE_SOURCE, MEASURED_SNOW_SOURCES } from "../tours/sources";
+import type { RouteType } from "../tours/tour";
 import type { ForecastPage, PointDay } from "./day";
 import { rateWeather, type WeatherCause } from "./rating";
 
@@ -46,6 +47,9 @@ export interface TourWeather {
 }
 
 interface WeatherPlaces {
+  routeType: RouteType;
+  /** The node IDs in the order one does the tour; null when not known. */
+  waypointOrder: readonly number[] | null;
   accessPoints: readonly { id: number; name: string; elevationM: number | null; forecastPage: ForecastPage | null }[];
   points: readonly {
     id: number;
@@ -54,6 +58,26 @@ interface WeatherPlaces {
     elevationM: number | null;
     forecastPage: ForecastPage | null;
   }[];
+}
+
+/**
+ * The places in the order one does the tour: along the source's line where it gives every
+ * place one; otherwise the first access point, a round trip's other access points, the other
+ * places from lowest to highest, and a traverse's other ends last.
+ */
+function inTourOrder(tour: WeatherPlaces) {
+  const access = tour.accessPoints.map((point) => ({ ...point, kind: "access-point" as const }));
+  const places = [...access, ...tour.points];
+  const order = tour.waypointOrder;
+  if (order && places.every((place) => order.includes(place.id))) {
+    return places.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  }
+  const [first, ...others] = access;
+  const byElevation = [...tour.points].sort(
+    (a, b) => (a.elevationM ?? Number.POSITIVE_INFINITY) - (b.elevationM ?? Number.POSITIVE_INFINITY),
+  );
+  const traverse = tour.routeType === "traverse";
+  return [...(first ? [first] : []), ...(traverse ? [] : others), ...byElevation, ...(traverse ? others : [])];
 }
 
 function measuredAt(id: number, snow: MeasuredSnow | null): Sourced<StationSnow> | null {
@@ -88,7 +112,7 @@ export function tourWeather(
   avalanche: AvalancheDay | null,
   snow: MeasuredSnow | null = null,
 ): TourWeather | null {
-  const places = [...tour.accessPoints.map((point) => ({ ...point, kind: "access-point" as const })), ...tour.points];
+  const places = inTourOrder(tour);
   // Only for activities the danger applies to.
   const bulletin = profile.avalanche ? avalanche : null;
   const points = places.flatMap(({ id, kind, name, elevationM, forecastPage }): TourPoint[] => {

@@ -115,10 +115,20 @@ const LEG_COLUMNS = [
   "grade_label",
   "grade_original",
   "grade_rank",
+  "waypoint_order",
+  "waypoint_order_method",
   "updated_at",
 ];
 
 const round = (value: number | null) => (value === null ? null : Math.round(value));
+
+/** The nodes of a leg's waypoint order and its method; null when it has none or one of its places has no node. */
+function waypointOrderOf(order: DayLeg["waypointOrder"], nodeOf: ReadonlyMap<string, number>) {
+  const ids = order?.externalIds.map((externalId) => nodeOf.get(externalId));
+  return order && ids?.every((id) => id !== undefined)
+    ? { waypointOrder: ids, waypointOrderMethod: order.method }
+    : { waypointOrder: null, waypointOrderMethod: null };
+}
 
 /**
  * Upserts `dayLegs` as the source's day tours (with the nodes `writePlaces` wrote), with
@@ -160,6 +170,7 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
           gradeLabel: leg.grade?.value.label ?? null,
           gradeOriginal: leg.grade?.value.original ?? null,
           gradeRank: leg.grade?.value.rank ?? null,
+          ...waypointOrderOf(leg.waypointOrder, nodeOf),
           updatedAt: now,
         })),
       )

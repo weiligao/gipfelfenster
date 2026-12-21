@@ -24,6 +24,7 @@ const leg = (routeType: ImportedLeg["routeType"], accessPoints: string[]): Impor
   horizontalKm: null,
   aspects: [],
   grade: null,
+  waypointOrder: null,
 });
 
 const stop = (stopId: string, distanceM: number): NearestStop => ({ stopId, distanceM });

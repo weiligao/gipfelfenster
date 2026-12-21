@@ -151,6 +151,20 @@ describe("Camptocamp store", () => {
     expect(itineraries[0]).toEqual({ legs: 4, same_activity: true });
   });
 
+  it("stores the waypoint order as the nodes along the tour, and how it was found", async () => {
+    // The traverse has no line: the order is the shortest way, from Oberalppass over the hut and both summits.
+    const stored = await queryRows<{ external_id: string; method: string }>(
+      db,
+      sql`
+      SELECT n.external_id, l.waypoint_order_method AS method FROM legs l
+      CROSS JOIN LATERAL unnest(l.waypoint_order) WITH ORDINALITY AS o(node_id, i)
+      JOIN nodes n ON n.id = o.node_id
+      WHERE l.external_id = '157754' AND l.activity = 'skitouring' ORDER BY o.i`,
+    );
+    expect(stored.map((row) => row.external_id)).toEqual(["108245", "120527", "39828", "39570", "108247"]);
+    expect(new Set(stored.map((row) => row.method))).toEqual(new Set(["distance"]));
+  });
+
   it("keeps IDs of tours still there and removes the rest on the next run", async () => {
     const before = await legRows();
     await writeDayTours(db, [route48889, route1190193].map(map), T2);

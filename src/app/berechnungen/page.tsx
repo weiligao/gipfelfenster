@@ -296,6 +296,12 @@ export default function CalculationsPage() {
           ab; sie stehen in den <a href="#grenzwerte">Grenzwerten je Tourenart</a>.
         </p>
         <p>
+          Die Wegpunkte stehen in der Reihenfolge, in der du die Tour gehst: entlang der Route, wo Camptocamp sie
+          eingezeichnet hat. Sonst ist die Reihenfolge geschätzt: der kürzeste Weg vom Start über alle Wegpunkte, bei
+          einer Überschreitung zum anderen Ende, bei einer Rundtour zurück zum Start. Die Luftlinie kennt das Gelände
+          nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
+        </p>
+        <p>
           Die Tabelle der Wegpunkte zeigt bei jeder Tour das Wettersymbol und die Werte, die für ihre Art bewertet
           werden. Bei {where((profile) => profile.snow?.kind === "need")} zeigt sie dazu neben der Schneehöhe laut
           Prognose die gemessene Schneehöhe und den Neuschnee, damit du die Prognose prüfen kannst; bewertet werden die
