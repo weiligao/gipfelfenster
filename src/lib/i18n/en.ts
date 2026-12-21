@@ -30,6 +30,15 @@ export const en: Messages = {
     github: "GitHub",
     releaseNotes: "Release notes",
   },
+  notFound: {
+    title: "Page not found",
+    text: "This page doesn't exist, or no longer does. The home page has the tours for your day.",
+  },
+  serverError: {
+    title: "Something went wrong",
+    text: "The page couldn't be loaded just now. Try again in a moment.",
+    retry: "Try again",
+  },
   theme: {
     legend: "Appearance",
     system: "Auto",
