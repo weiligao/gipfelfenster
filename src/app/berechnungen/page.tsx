@@ -41,7 +41,7 @@ const AFTER_BEI: Record<TourActivity, string> = {
   via_ferrata: "Klettersteigtouren",
   mountaineering: "Hochtouren",
   rock_climbing: "Kletterrouten",
-  ice_climbing: "Eisfällen",
+  ice_climbing: "Eisklettern",
   mountain_biking: "Mountainbiketouren",
 };
 
@@ -123,7 +123,8 @@ const AVALANCHE_LIMITS: LimitsOf = ({ avalanche }) =>
     poor: `ab Stufe ${avalanche.poorFrom}`,
   };
 
-const TABLE = "mt-3 w-full border-collapse text-left text-xs";
+// Fixed thirds, so every table on the page lines up, whatever its text.
+const TABLE = "mt-3 w-full table-fixed border-collapse text-left text-xs";
 const CAPTION = "mb-1 text-left text-xs font-semibold text-rock-900";
 const HEAD_ROW = "border-b border-rock-200 text-rock-500";
 const ROW = "border-b border-rock-100";
@@ -165,6 +166,11 @@ function Limits({ of }: { of: LimitsOf }) {
     <>
       <table className={TABLE}>
         <caption className={CAPTION}>Grenzwerte</caption>
+        <colgroup>
+          <col className="w-1/3" />
+          <col className="w-1/3" />
+          <col className="w-1/3" />
+        </colgroup>
         <thead>
           <tr className={HEAD_ROW}>
             <th scope="col" className={`${CELL} font-medium`}>
@@ -204,9 +210,13 @@ function Scale({ value, rows }: { value: string; rows: [string, string][] }) {
   return (
     <table className={TABLE}>
       <caption className={CAPTION}>Was die Werte bedeuten</caption>
+      <colgroup>
+        <col className="w-1/3" />
+        <col className="w-2/3" />
+      </colgroup>
       <thead>
         <tr className={HEAD_ROW}>
-          <th scope="col" className={`${CELL} font-medium whitespace-nowrap`}>
+          <th scope="col" className={`${CELL} font-medium`}>
             {value}
           </th>
           <th scope="col" className={`${CELL} font-medium`}>
@@ -217,7 +227,7 @@ function Scale({ value, rows }: { value: string; rows: [string, string][] }) {
       <tbody>
         {rows.map(([range, meaning]) => (
           <tr key={range} className={ROW}>
-            <th scope="row" className={`${CELL} font-normal whitespace-nowrap text-rock-800`}>
+            <th scope="row" className={`${CELL} font-normal text-rock-800`}>
               {range}
             </th>
             <td className={CELL}>{meaning}</td>
@@ -247,6 +257,12 @@ export default function CalculationsPage() {
     <ContentPage messages={messages} title="So rechnet Gipfelfenster" updated="Stand: Dezember 2026">
       <section>
         <h2>Kurz erklärt</h2>
+        <p>
+          Für jede Tour und jeden Tag fasst Gipfelfenster viele Werte zu je einer Stufe für das Wetter und für die
+          Verhältnisse zusammen: gut, mittel oder schlecht. Mit diesen Stufen kannst du die Touren filtern. Die Stufe
+          ist berechnet: Gipfelfenster vergleicht die Werte der Prognose und des Lawinenbulletins mit Grenzwerten, die
+          von der Art der Tour abhängen. Welche Werte zählen und ab wann, steht weiter unten.
+        </p>
         <ul>
           <li>
             <strong>Gut:</strong> Für erfahrene Leute kein Problem, eine entspannte Tour.
@@ -668,23 +684,6 @@ export default function CalculationsPage() {
             kannst du nur Touren mit einem solchen Bericht anzeigen lassen.
           </p>
         </More>
-      </section>
-
-      <section>
-        <h2>Nicht bewertet</h2>
-        <p>Gut heisst nicht sicher. Diese Gefahren kennt die Bewertung nicht:</p>
-        <ul>
-          <li>
-            <strong>Steilheit:</strong> wie steil die Hänge entlang der Route sind.
-          </li>
-          <li>
-            <strong>Wiedergefrieren:</strong> ob Schnee und Gletscher auf Hochtouren in der Nacht gefrieren. Es zählt
-            die Temperatur auf dem Gletscher, und Camptocamp kennt Gletscher nicht als Wegpunkte.
-          </li>
-          <li>
-            <strong>Wärme während der Tour an Eisfällen:</strong> bewertet ist nur die Kälte der Tage davor.
-          </li>
-        </ul>
       </section>
     </ContentPage>
   );

@@ -86,9 +86,9 @@ export const en: Messages = {
     conditions: "Conditions",
     minRatings: { any: "any", fair: "Fair", good: "Good" },
     weatherNote:
-      "At least this good. Rates thunderstorm, precipitation, gusts, cold, heat and fog, as the tour type needs and its table shows.",
+      "At least this good. Rates thunderstorm, precipitation, gusts, cold, heat and fog, as the tour type needs.",
     conditionsNote:
-      "At least this good. Rates the snow depth, the avalanche danger (SLF's level) and wet ground, as the tour type needs and its table shows.",
+      "At least this good. Rates the snow depth, the avalanche danger (SLF's level) and wet ground, as the tour type needs.",
     moreInfo: "More",
     chip: "{label}: {value}",
     apply: "Apply",

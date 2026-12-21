@@ -84,10 +84,9 @@ export const de = {
     weather: "Wetter",
     conditions: "Verhältnisse",
     minRatings: { any: "beliebig", fair: "Mittel", good: "Gut" },
-    weatherNote:
-      "Mindestens so gut. Bewertet je nach Tourenart Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel, wie in der Tabelle einer Tour.",
+    weatherNote: "Mindestens so gut. Bewertet je nach Tourenart Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
     conditionsNote:
-      "Mindestens so gut. Bewertet je nach Tourenart Schneehöhe, Lawinengefahr (Stufe des SLF) und nassen Untergrund, wie in der Tabelle einer Tour.",
+      "Mindestens so gut. Bewertet je nach Tourenart Schneehöhe, Lawinengefahr (Stufe des SLF) und nassen Untergrund.",
     moreInfo: "Mehr dazu",
     chip: "{label}: {value}",
     apply: "Anwenden",
