@@ -314,7 +314,9 @@ test("explains a filter on click, with a link to the calculations", async ({ pag
   }
   await title.click();
   await expect(title).toHaveAttribute("aria-expanded", "true");
-  await expect(dialog).toContainText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.");
+  await expect(dialog).toContainText(
+    "Wie lange du für Hin- und Rückfahrt mit dem ÖV zusammen höchstens unterwegs sein willst.",
+  );
   await title.click();
   await expect(dialog).toBeHidden();
   // The close button, Escape and a click outside close it; focus goes back to the title.
