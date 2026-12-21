@@ -138,12 +138,12 @@ function inside(text: string, bounds: RangeBounds): number | null {
   return onStep && value > bounds.min && value < bounds.max ? value : null;
 }
 
-/** A real calendar date, YYYY-MM-DD. */
 /** A Swiss stop number other than the default origin's. */
 function stop(text: string): string | null {
   return /^85\d{5}$/.test(text) && text !== ORIGINS[0].id ? text : null;
 }
 
+/** A real calendar date, YYYY-MM-DD. */
 function date(text: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     return null;

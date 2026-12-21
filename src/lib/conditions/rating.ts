@@ -56,7 +56,6 @@ function snowRating(depth: number, limits: SnowLimits, kind: ConditionsPoint["ki
   return depth >= limits.fairFromCm || kind === "access-point" ? "fair" : "poor";
 }
 
-/** The rain the ground is still wet from: the last 24 hours, and half of the 24 before them. */
 /** The wet ground a day rates: the rain of the last 24 hours, plus half of the 24 before where known. */
 export function wetness(day: ConditionsPoint["day"]): { cause: ConditionsCause; value: number } | null {
   if (day.rainBeforeMm === null) {

@@ -146,7 +146,6 @@ function Chevron({ className = "" }: { className?: string }) {
   );
 }
 
-/** A label on the left and its controls on the right, as UtoTouren's FilterRow. */
 /** An on/off switch named by its visible text (WCAG 2.5.3), as in UtoTouren. */
 function Switch({
   checked,
@@ -178,6 +177,7 @@ function Switch({
   );
 }
 
+/** A label on the left and its controls on the right, as UtoTouren's FilterRow. */
 function FilterRow({
   id,
   label,
@@ -253,7 +253,6 @@ export function Filters({
   today: string;
   /** The dates the date filter offers. */
   dates: readonly string[];
-  /** Whether the results include travel times. */
 }) {
   const text = messages.filters;
   const results = messages.results;
