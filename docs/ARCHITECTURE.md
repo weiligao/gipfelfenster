@@ -57,7 +57,7 @@ The search lives in the URL (`src/lib/tour-search.ts`), and the server renders t
 2. **Next's data cache**, shared by all instances and kept across deployments, read when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 500,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes, all from one read of the `meta` table (`src/server/versions.ts`).
 3. **The database**: read once per Camptocamp import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
-The CDN can't help the page itself: every filter combination is its own URL, rendered per request.
+The CDN can't help the page itself: every filter combination is its own URL, rendered per request. So `src/app/robots.ts` keeps crawlers off the sort and page links (`sort=`, `order=`, `page=`) and off `/api/`.
 
 ## The page
 
