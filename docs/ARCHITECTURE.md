@@ -252,7 +252,7 @@ Values are stored as plain columns; queries put them together as `Sourced` value
 - **PostGIS:** the first migration enables PostGIS and pg_trgm. drizzle-kit 0.31 drops the SRID of PostGIS columns, so migrations that add one set `geometry(Point, 4326)` by hand; CI checks it.
 - **CI** (`migrations` job): checks that the committed migrations match the schema and applies them all from scratch to a `postgis/postgis` service container.
 - **Production:** migrated by `release.yml` on every push to `main` after the checks pass (`npm run db:migrate` with the unpooled `DATABASE_URL`); a release deploys only after that.
-- **Previews:** each PR gets its own Neon branch, `preview/pr-<number>`, created by CI (`ci.yml`, `preview-database`): a copy of production at that time with the PR's migrations applied, so a PR that changes the schema never touches production data. `.github/workflows/preview-cleanup.yml` deletes it when the PR is closed. Later imports to production don't reach an existing branch.
+- **Previews:** each PR gets its own Neon branch, `preview/pr-<number>`, created by CI (`ci.yml`, `preview-database`): a copy of production at that time with the PR's migrations applied, so a PR that changes the schema never touches production data. `.github/workflows/preview-cleanup.yml` deletes it when the PR is closed, once the PR's CI runs have finished (a run still going would create the branch again in its preview jobs, and leftover branches use up Neon's branch limit). Later imports to production don't reach an existing branch.
 
 ## Sources
 
