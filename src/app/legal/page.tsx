@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { CALCULATIONS_PATH } from "@/app/components/WeatherDetails";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
 
@@ -30,10 +32,23 @@ export default function LegalPage() {
       <section>
         <h2>Keine Sicherheitsbeurteilung</h2>
         <p>
-          Gipfelfenster macht Vorschläge und sagt nie, dass eine Tour sicher ist. Es schätzt nicht, wie lange eine Tour
-          dauert. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan berechnet, ohne Verspätungen, und können von der
-          Wirklichkeit abweichen. Prüfe Lawinenbulletin, Wetter und Verhältnisse selbst, plane mit offiziellen Quellen
-          und entscheide vor Ort.
+          Gipfelfenster macht Vorschläge und sagt nie, dass eine Tour sicher ist. Die Stufen gut, mittel und schlecht
+          für Wetter und Verhältnisse sind berechnet: Gipfelfenster vergleicht Werte aus Prognosen und dem
+          Lawinenbulletin mit Grenzwerten, die Faustregeln sind und nicht wissenschaftlich überprüft. Prognosen können
+          falsch sein, und die Stufen kennen weder das Gelände noch die Steilheit der Hänge, die Schwierigkeit der Route
+          oder deine Erfahrung. Wie Gipfelfenster rechnet, steht unter{" "}
+          <Link
+            href={CALCULATIONS_PATH}
+            className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
+            So rechnet Gipfelfenster
+          </Link>
+          .
+        </p>
+        <p>
+          Gipfelfenster schätzt nicht, wie lange eine Tour dauert. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan
+          berechnet, ohne Verspätungen, und können von der Wirklichkeit abweichen. Prüfe Lawinenbulletin, Wetter und
+          Verhältnisse selbst, plane mit offiziellen Quellen und entscheide vor Ort.
         </p>
       </section>
 
@@ -108,9 +123,10 @@ export default function LegalPage() {
       <section>
         <h2>Haftungsausschluss</h2>
         <p>
-          Gipfelfenster wird «wie besehen» ohne jegliche Gewährleistung bereitgestellt. Der Autor übernimmt keine
-          Haftung für Verluste, Schäden oder Unannehmlichkeiten, die aus der Nutzung dieser Anwendung oder dem Vertrauen
-          auf die darin angezeigten Informationen entstehen. Bergtouren sind mit Risiken verbunden.
+          Gipfelfenster wird «wie besehen» ohne jegliche Gewährleistung bereitgestellt. Der Autor übernimmt, soweit
+          gesetzlich zulässig, keine Haftung für Verluste, Schäden oder Unannehmlichkeiten, die aus der Nutzung dieser
+          Anwendung oder dem Vertrauen auf die darin angezeigten Informationen entstehen. Bergtouren sind mit Risiken
+          verbunden.
         </p>
       </section>
 
