@@ -314,7 +314,9 @@ test("explains a filter on click, with a link to the calculations", async ({ pag
   }
   await title.click();
   await expect(title).toHaveAttribute("aria-expanded", "true");
-  await expect(dialog).toContainText("Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.");
+  await expect(dialog).toContainText(
+    "Wie lange du für Hin- und Rückfahrt mit dem ÖV zusammen höchstens unterwegs sein willst.",
+  );
   await title.click();
   await expect(dialog).toBeHidden();
   // The close button, Escape and a click outside close it; focus goes back to the title.
@@ -529,4 +531,19 @@ test("picks the station travel starts from by its name", async ({ page }) => {
   // A whole name at once, as pasted, before its suggestions have arrived.
   await field.fill("Lauenen");
   await expect(page).toHaveURL(/from=8501004/);
+});
+
+test("the calculations page shows each value's limits side by side and opens its details from the keyboard", async ({
+  page,
+}) => {
+  await page.goto("/berechnungen");
+  const gusts = page
+    .locator("h3#boeen ~ table")
+    .filter({ has: page.getByText("Grenzwerte") })
+    .first();
+  await expect(gusts.getByRole("rowheader", { name: /Skitour, Schneeschuhtour/ })).toBeVisible();
+  const details = page.locator("details").first();
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details).toHaveAttribute("open", "");
 });
