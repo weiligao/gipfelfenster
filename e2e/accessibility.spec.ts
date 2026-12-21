@@ -9,6 +9,7 @@ const PAGES = [
   "/privacy",
   "/legal",
   "/berechnungen",
+  "/gibt-es-nicht",
 ];
 
 for (const path of PAGES) {

@@ -1,0 +1,37 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import ErrorPage from "./error";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const props = (retry = () => {}) => ({ error: new Error("connect ECONNREFUSED"), reset: () => {}, retry });
+
+describe("ErrorPage", () => {
+  it("explains in German, without the error's details", () => {
+    const html = renderToStaticMarkup(<ErrorPage {...props()} />);
+    expect(html).toContain("<h1");
+    expect(html).toContain("Etwas ist schiefgelaufen");
+    expect(html).toContain("Zurück zu Gipfelfenster");
+    expect(html).not.toContain("ECONNREFUSED");
+  });
+
+  it("retries when the button is clicked", async () => {
+    const retry = vi.fn();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<ErrorPage {...props(retry)} />);
+    });
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Nochmals versuchen");
+    await act(async () => {
+      button?.click();
+    });
+    expect(retry).toHaveBeenCalledOnce();
+    await act(async () => {
+      root.unmount();
+    });
+  });
+});

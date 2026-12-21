@@ -29,6 +29,15 @@ export const de = {
     github: "GitHub",
     releaseNotes: "Versionshinweise",
   },
+  notFound: {
+    title: "Seite nicht gefunden",
+    text: "Diese Seite gibt es nicht oder nicht mehr. Auf der Startseite findest du die Touren für deinen Tag.",
+  },
+  serverError: {
+    title: "Etwas ist schiefgelaufen",
+    text: "Die Seite konnte gerade nicht geladen werden. Versuche es in einem Moment noch einmal.",
+    retry: "Nochmals versuchen",
+  },
   theme: {
     legend: "Darstellung",
     system: "Automatisch",
