@@ -130,9 +130,3 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
   );
   return rows.map(toTour);
 }
-
-/** When the tours were last imported (ISO), or null before the first import: the cache key. */
-export async function toursVersion(db: Db): Promise<string | null> {
-  const rows = await queryRows<{ updated_at: string | Date }>(db, sql`SELECT updated_at FROM meta WHERE key = 'tours'`);
-  return rows[0] ? iso(rows[0].updated_at) : null;
-}

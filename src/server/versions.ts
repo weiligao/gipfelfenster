@@ -1,0 +1,34 @@
+import "server-only";
+import type { AvalancheMeta } from "./avalanche/store";
+import type { Db } from "./db/query";
+import { meta } from "./db/schema";
+import type { ReportsMeta } from "./reports/store";
+import type { SnowMeta } from "./snow/store";
+import type { TravelMeta } from "./travel/store";
+import type { WeatherMeta } from "./weather/store";
+
+/** The live version of each kind of data: the search's cache keys. Null before a job's first run. */
+export interface Versions {
+  /** When the tours were last imported (ISO). */
+  tours: string | null;
+  travel: TravelMeta | null;
+  weather: WeatherMeta | null;
+  avalanche: AvalancheMeta | null;
+  snow: SnowMeta | null;
+  reports: ReportsMeta | null;
+}
+
+/** Every live version, from one read of `meta` (a few small rows). */
+export async function liveVersions(db: Db): Promise<Versions> {
+  const rows = await db.select().from(meta);
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const value = <T>(key: string) => (byKey.get(key)?.value as T | undefined) ?? null;
+  return {
+    tours: byKey.get("tours")?.updatedAt.toISOString() ?? null,
+    travel: value<TravelMeta>("travel"),
+    weather: value<WeatherMeta>("weather"),
+    avalanche: value<AvalancheMeta>("avalanche"),
+    snow: value<SnowMeta>("snow"),
+    reports: value<ReportsMeta>("reports"),
+  };
+}

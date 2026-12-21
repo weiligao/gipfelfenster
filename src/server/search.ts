@@ -16,25 +16,19 @@ import type { TravelDay } from "@/lib/travel/tour-day";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { WeatherDay } from "@/lib/weather/tour";
-import { toursVersion, loadTours } from "@/server/tours/load";
+import { loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import { createMemo } from "@/server/memo";
 import { decodeCatchments } from "@/server/travel/catchments";
-import {
-  loadCatchments,
-  loadHubLegs,
-  loadStopNames,
-  loadTravelDay,
-  travelMeta,
-  type TravelMeta,
-} from "@/server/travel/store";
-import { loadWeatherDay, weatherMeta } from "@/server/weather/store";
-import { avalancheMeta, loadAvalancheDay } from "@/server/avalanche/store";
+import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, type TravelMeta } from "@/server/travel/store";
+import { loadWeatherDay } from "@/server/weather/store";
+import { loadAvalancheDay } from "@/server/avalanche/store";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import type { MeasuredSnow } from "@/lib/snow/stations";
-import { loadMeasuredSnow, snowMeta } from "@/server/snow/store";
+import { loadMeasuredSnow } from "@/server/snow/store";
 import type { RecentReports } from "@/lib/reports/recent";
-import { loadRecentReports, reportsMeta } from "@/server/reports/store";
+import { loadRecentReports } from "@/server/reports/store";
+import { liveVersions } from "@/server/versions";
 
 /**
  * The search behind the home page, with three layers so a search usually reads nothing:
@@ -51,18 +45,7 @@ import { loadRecentReports, reportsMeta } from "@/server/reports/store";
 
 const VERSIONS_IN_MEMORY_MS = 60_000;
 
-const cachedVersions = unstable_cache(
-  async () => ({
-    tours: await toursVersion(appDb()),
-    travel: await travelMeta(appDb()),
-    weather: await weatherMeta(appDb()),
-    avalanche: await avalancheMeta(appDb()),
-    snow: await snowMeta(appDb()),
-    reports: await reportsMeta(appDb()),
-  }),
-  ["versions"],
-  { revalidate: 300 },
-);
+const cachedVersions = unstable_cache(() => liveVersions(appDb()), ["versions"], { revalidate: 300 });
 
 let versionsInMemory: { at: number; value: ReturnType<typeof cachedVersions> } | null = null;
 
