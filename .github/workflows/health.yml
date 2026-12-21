@@ -1,0 +1,42 @@
+name: Data health
+
+# Daily check that every background job wrote its data recently: /api/health answers 503
+# once a job has missed more than one run (the limits are in src/lib/health.ts).
+#
+# Who is notified of a failed run: for scheduled runs, the user who created this workflow
+# or last changed its cron line (or who last re-enabled it); for manual runs, whoever
+# started them. By email only if that user's GitHub notification settings (System →
+# Actions) include "Email".
+#
+# In public repositories GitHub disables scheduled workflows after 60 days without
+# repository activity, this one and the data jobs alike. Re-enable each under Actions →
+# the workflow → "Enable workflow", or `gh workflow enable health.yml`.
+
+on:
+  schedule:
+    # 08:00 Zurich time, summer and winter: after the morning runs of every job.
+    - cron: "0 8 * * *"
+      timezone: "Europe/Zurich"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Check that the data is fresh (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check /api/health
+        env:
+          HEALTH_URL: https://gipfelfenster.vercel.app/api/health
+        run: |
+          echo "Checking $HEALTH_URL"
+          status=$(curl --silent --show-error --max-time 30 --output body.json --write-out '%{http_code}' "$HEALTH_URL" || true)
+          cat body.json 2>/dev/null || true
+          echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Some data is stale or the database is unavailable (HTTP $status). See the JSON above and the failed data jobs under Actions."
+            exit 1
+          fi
