@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PAGES = [
   "/",
-  "/?activity=snowshoe-tour&grade=WT2&hoursMax=6",
+  "/?activity=snowshoe-tour&grade=WT2&travel-max=6",
   "/?activity=via-ferrata-tour",
   "/privacy",
   "/legal",

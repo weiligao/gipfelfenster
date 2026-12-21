@@ -1,6 +1,6 @@
 name: Recent reports
 
-# Fetches the Swiss ski and snowshoe outings of the last 14 days from Camptocamp, matches them
+# Fetches the Swiss outings of every imported tour type of the last 14 days from Camptocamp, matches them
 # to the tours, and stores them in the production database under a new version (see
 # docs/ARCHITECTURE.md, "Recent reports"). In the morning for the reports of the evening
 # before, and in the evening for those of the day. Shares the Camptocamp import's concurrency
