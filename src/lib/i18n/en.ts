@@ -54,7 +54,8 @@ export const en: Messages = {
     travel: "Travel time",
     travelLimit: "Travel time at most",
     travelAny: "any",
-    travelNote: "At most this long: the sum of the shortest journeys there and back by public transport.",
+    travelNote:
+      "How long you're willing to travel by public transport there and back, together. The day's shortest journeys count.",
     advanced: "Advanced filters",
     remove: "Remove {label}",
     advancedCount: "{count} set",
@@ -86,9 +87,9 @@ export const en: Messages = {
     conditions: "Conditions",
     minRatings: { any: "any", fair: "Fair", good: "Good" },
     weatherNote:
-      "At least this good. Rates thunderstorm, precipitation, gusts, cold, heat and fog, as the tour type needs.",
+      "Shows only tours whose weather is rated at least this good. Depending on the tour type, thunderstorm, precipitation, gusts, cold, heat and fog count.",
     conditionsNote:
-      "At least this good. Rates the snow depth, the avalanche danger (SLF's level) and wet ground, as the tour type needs.",
+      "Shows only tours whose conditions are rated at least this good. Depending on the tour type, snow depth, avalanche danger (SLF's level), wet ground and the cold spell count.",
     moreInfo: "More",
     chip: "{label}: {value}",
     apply: "Apply",

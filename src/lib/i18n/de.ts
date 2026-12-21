@@ -53,7 +53,8 @@ export const de = {
     travel: "Reisezeit",
     travelLimit: "Reisezeit höchstens",
     travelAny: "beliebig",
-    travelNote: "Höchstens so lange: Summe der kürzesten Hin- und Rückfahrt mit dem ÖV.",
+    travelNote:
+      "Wie lange du für Hin- und Rückfahrt mit dem ÖV zusammen höchstens unterwegs sein willst. Es zählen die kürzesten Verbindungen des Tages.",
     advanced: "Erweiterte Filter",
     remove: "{label} entfernen",
     advancedCount: "{count} gesetzt",
@@ -84,9 +85,10 @@ export const de = {
     weather: "Wetter",
     conditions: "Verhältnisse",
     minRatings: { any: "beliebig", fair: "Mittel", good: "Gut" },
-    weatherNote: "Mindestens so gut. Bewertet je nach Tourenart Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
+    weatherNote:
+      "Zeigt nur Touren, deren Wetter mindestens so gut eingestuft ist. Je nach Tourenart zählen Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
     conditionsNote:
-      "Mindestens so gut. Bewertet je nach Tourenart Schneehöhe, Lawinengefahr (Stufe des SLF) und nassen Untergrund.",
+      "Zeigt nur Touren, deren Verhältnisse mindestens so gut eingestuft sind. Je nach Tourenart zählen Schneehöhe, Lawinengefahr (Stufe des SLF), nasser Untergrund und die Kälteperiode.",
     moreInfo: "Mehr dazu",
     chip: "{label}: {value}",
     apply: "Anwenden",
