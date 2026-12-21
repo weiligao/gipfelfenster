@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.16.0](https://github.com/weiligao/gipfelfenster/compare/v1.15.0...v1.16.0) (2026-12-21)
+
+
+### Features
+
+* explain each rated value on the calculations page in one block ([#119](https://github.com/weiligao/gipfelfenster/issues/119)) ([7fadce9](https://github.com/weiligao/gipfelfenster/commit/7fadce9286e9091287ee1a7c5d615d7f20b07d81))
+* list a tour's waypoints in the order one does it ([#118](https://github.com/weiligao/gipfelfenster/issues/118)) ([9b453ab](https://github.com/weiligao/gipfelfenster/commit/9b453ab5dd75c6b4aa0d3a1f66cd5cee02d0ff1a))
+* mark the fair and poor values in the waypoint table ([#116](https://github.com/weiligao/gipfelfenster/issues/116)) ([981158d](https://github.com/weiligao/gipfelfenster/commit/981158d1c1d0d8ffa8fb1bcdb8a23fda9a09409b))
+* rate the cold spell for ice climbing by ice days in a row at waterfalls ([#111](https://github.com/weiligao/gipfelfenster/issues/111)) ([cd013f3](https://github.com/weiligao/gipfelfenster/commit/cd013f372ba42270591d329692a0d0e4bd765ad9))
+* snowflakes on the snow icons, three drops for wet ground ([#115](https://github.com/weiligao/gipfelfenster/issues/115)) ([918924b](https://github.com/weiligao/gipfelfenster/commit/918924b33792a4901ae62739eaf8adebfdff960e))
+* stricter weather and conditions limits ([#114](https://github.com/weiligao/gipfelfenster/issues/114)) ([949473f](https://github.com/weiligao/gipfelfenster/commit/949473f91ded7010e1873c353e5abe215a3a3988))
+* the highest lightning potential within 5 km of each waypoint ([#110](https://github.com/weiligao/gipfelfenster/issues/110)) ([a3e53e8](https://github.com/weiligao/gipfelfenster/commit/a3e53e8cc6b410bc4ab31c3fce0ef24bcb19705f))
+
+
+### Bug Fixes
+
+* allow Vercel's analytics debug script in development ([#120](https://github.com/weiligao/gipfelfenster/issues/120)) ([41ac5e8](https://github.com/weiligao/gipfelfenster/commit/41ac5e8b01c8700a05af81d428d9c9ee7a2992f7))
+* delete a closed PR's preview branch only after its CI runs finish ([#117](https://github.com/weiligao/gipfelfenster/issues/117)) ([42b06ae](https://github.com/weiligao/gipfelfenster/commit/42b06aee1a5240e39ab21160d543d472dc6788fb))
+* title every weather icon with its waypoint, and simplify the forecast snow icon ([#121](https://github.com/weiligao/gipfelfenster/issues/121)) ([3014706](https://github.com/weiligao/gipfelfenster/commit/30147065e050e5a49bf647e602ef108e5903a066))
+
 ## [1.15.0](https://github.com/weiligao/gipfelfenster/compare/v1.14.0...v1.15.0) (2026-12-20)
 
 
