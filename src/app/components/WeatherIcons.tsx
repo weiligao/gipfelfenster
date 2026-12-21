@@ -190,8 +190,8 @@ const round = (value: number) => Math.round(value * 100) / 100;
 
 /** A snow stake on the right with its marks, standing in the snow. */
 const SNOW_STAKE = ["M3 20h18", "M3 16h18", "M17 3v17", "M17 6h3", "M17 10h2", "M17 14h3"];
-/** A small cloud in the upper left, beside a snow stake. */
-const SNOW_CLOUD = "M5.5 9.5h6a3 3 0 0 0 .4-6A4.2 4.2 0 0 0 3.9 3.8 2.9 2.9 0 0 0 5.5 9.5Z";
+/** A small cloud in the upper left, beside a snow stake, halfway between the top and the snow. */
+const SNOW_CLOUD = "M5.5 12h6a3 3 0 0 0 .4-6A4.2 4.2 0 0 0 3.9 6.3 2.9 2.9 0 0 0 5.5 12Z";
 
 const VALUE_PATHS: Record<ValueKind, string[]> = {
   // A lightning bolt.
@@ -207,8 +207,8 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
     "M15 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
     "M19.5 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
   ],
-  // The snow stake of the measured depth, with a cloud and a falling flake: the forecast's.
-  snowDepth: [...SNOW_STAKE, SNOW_CLOUD, ...flake(8, 13.2, 2.4)],
+  // The snow stake of the measured depth, with a cloud: the forecast's.
+  snowDepth: [...SNOW_STAKE, SNOW_CLOUD],
   // A snow stake with its marks, standing in the snow, beside a snowflake.
   measuredSnow: [...SNOW_STAKE, ...flake(8, 8, 4.5)],
   // A snowflake.

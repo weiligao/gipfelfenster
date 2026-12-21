@@ -71,4 +71,43 @@ describe("WaypointTable", () => {
     expect(html).toContain("(Schlecht)");
     expect(html).toContain("(Mittel)");
   });
+
+  it("titles every weather icon with its waypoint, and names fog once", () => {
+    const tour = {
+      aspects: [],
+      routeType: "round-trip" as const,
+      waypointOrder: null,
+      accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],
+      points: [{ id: 2, kind: "summit" as const, name: "Gipfel", elevationM: 2900, forecastPage: null }],
+    };
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      // Fog on the summit in the afternoon.
+      points: new Map([
+        [1, day({})],
+        [2, day({ code: 45 })],
+      ]),
+    };
+    const value = tourWeather(tour, weather, SKI, null);
+    if (!value) {
+      throw new Error("no weather");
+    }
+    const html = renderToStaticMarkup(
+      <WaypointTable
+        weather={{
+          value,
+          source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
+          license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+          asOf: "2026-12-14T04:40:00Z",
+          method: "calculated",
+        }}
+        profile={SKI}
+        messages={de}
+      />,
+    );
+    const [fog] = marked(html);
+    expect(fog).toMatch(/^fair: Nebel \(Gipfel.*\)$/);
+    expect(html).not.toContain("Nebel: Nebel");
+    expect(html).toMatch(/title="Sonnig \(Start Dorf/);
+  });
 });
