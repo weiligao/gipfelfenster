@@ -10,11 +10,13 @@ const isProduction = process.env.VERCEL_ENV === "production";
 // The Vercel preview toolbar needs vercel.live outside production.
 // Map tiles (swisstopo) and other third-party hosts are added with the feature that uses them.
 // Vercel Analytics and Speed Insights load their script from and send to /_vercel/* on
-// this site, so 'self' covers them.
+// this site, so 'self' covers them. In development they load a debug script (console
+// logging only, nothing sent) from va.vercel-scripts.com instead.
 const VERCEL_PREVIEW_HOSTS = "https://vercel.live https://vercel.com";
+const VERCEL_DEBUG_SCRIPTS = "https://va.vercel-scripts.com";
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? ` 'unsafe-eval' ${VERCEL_DEBUG_SCRIPTS}` : ""}${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
