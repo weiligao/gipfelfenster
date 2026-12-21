@@ -16,17 +16,22 @@ The ratings are hints to narrow down tours, not a statement that a tour is safe.
 
 ### Your constraints
 
-- Date, up to 14 days ahead, and activity: ski or snowshoe tours
-- Difficulty on the SAC scales, round trip or traverse, and elevation gain, with or without tours that miss a value
-- Maximum travel time by public transport from Zürich HB, there and back
-- Minimum weather and conditions rating: good by default, fair or any
+- **Day and tour type:** up to 14 days ahead; ski and snowshoe tours, hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours
+- **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes), round trip or traverse, and elevation gain, with or without tours that miss a value
+- **Travel time** by public transport there and back, from Zürich HB or the station you choose
+- **Weather and conditions:** a minimum rating, good by default, fair or any
+- **Recent reports:** optionally only tours with a report on Camptocamp in the last 14 days
+
+Every filter but the day is remembered in your browser; the search itself lives in the URL, so a link shows the same tours.
 
 ### What you get
 
-- The tours that fit, sortable by every column, 20 at a time
-- Travel time per tour with the shortest journey there and back, and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
-- Weather (thunderstorm, precipitation, gusts, cold and fog) and conditions (snow depth) rated good, fair or poor from the MeteoSwiss forecast at the start, the passes, the huts and the summit, up to about 5 days ahead, with the values and links to MeteoSwiss's local forecast for each waypoint
-- A page that explains how the travel time and the ratings are calculated
+- **The tours that fit,** sortable by every column, 20 at a time
+- **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
+- **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start, the passes, the huts, the crags and the summit, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
+- **Measured snow depth** at a nearby SLF or MeteoSwiss station (within 15 km and 300 m of elevation), next to the forecast on ski and snowshoe tours; shown, not rated
+- **Recent reports** from Camptocamp: the day, the reporter's rating of the conditions and where the snow started, linked to the report
+- **A page that explains** how the travel time and the ratings are calculated
 
 What comes next is in the [roadmap](docs/ROADMAP.md).
 
@@ -34,9 +39,11 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 
 - **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
-- **Weather and snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
+- **Weather and forecast snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0
 - **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
+- **Avalanche danger and measured snow depth:** [SLF](https://www.slf.ch) avalanche bulletin and measurement API, CC BY 4.0; measured snow depth also from [MeteoSwiss](https://www.meteoswiss.admin.ch) stations, open data, CC BY 4.0
+- **Recent reports:** [Camptocamp](https://www.camptocamp.org) outings, CC BY-NC-ND 3.0, shown and linked only
 
 Details, access and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#sources).
 

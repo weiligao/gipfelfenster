@@ -28,7 +28,7 @@ npm run test:coverage; echo "tests: $?"
 
 | Changed | Also run |
 |---|---|
-| Pages, routes, `next.config.ts`, caching, anything in `src/server/` | `rm -rf .next && npm run build`. A build must never call a third-party API (Camptocamp, MeteoSwiss, OJP, SLF): check the log for outgoing requests |
+| Pages, routes, `next.config.ts`, caching, anything in `src/server/` | `rm -rf .next && npm run build`. A build must never call a third-party API (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo): check the log for outgoing requests |
 | UI, client-side data loading, URL/filter state | `npm run test:e2e` (builds the app itself; first time: `npx playwright install chromium`) |
 | A new page | Add it to `PAGES` in `e2e/accessibility.spec.ts` (axe scan and no horizontal scroll) |
 | A displayed value | It is a `Sourced<T>` with a working source link (see `docs/ARCHITECTURE.md`) |

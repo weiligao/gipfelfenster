@@ -12,7 +12,10 @@ Use [GitHub private vulnerability reporting](https://github.com/weiligao/gipfelf
 
 ## Scope
 
-Gipfelfenster reads public data (Camptocamp, Swiss public transport, MeteoSwiss, SLF) and suggests tours. It has no user accounts. The main attack surface is the public API routes that call third-party APIs; they are cache-first and rate-limited.
+Gipfelfenster reads public data (Camptocamp, Swiss public transport, MeteoSwiss, SLF, swisstopo) and suggests tours. It has no user accounts; the filters a visitor sets stay in their browser.
+
+- **Public pages and API routes** (`/api/tours`, `/api/stops`, `/api/health`) answer from the site's own database, memory and cache. None calls a third-party API, so none is rate-limited yet.
+- **Background jobs** run in GitHub Actions on a schedule and write to the production database. They are the only code that contacts the sources.
 
 ## Supported versions
 
