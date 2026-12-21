@@ -1,81 +1,68 @@
 # AGENTS.md
 
-Guidance for coding agents (Claude Code and others) working on Gipfelfenster: a Next.js app that suggests mountain tours (ski and snowshoe tours, hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours) that fit a given day. It combines tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, and links every displayed value to its source.
+Gipfelfenster is a Next.js app that suggests mountain tours (ski and snowshoe tours, hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours) that fit a given day, from tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, with every displayed value linked to its source.
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, the sources and their licenses, and [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+Read the section of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing its part: "Background jobs" for a pipeline or a source, "Data storage" for the schema, "Ratings" with `src/lib/activities.ts` for a rating or limit, "Travel times" for journeys. What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| Dev server | `npm run dev:sample` (<http://localhost:3000>, sample tours in memory; plain `npm run dev` needs a `DATABASE_URL`) |
-| Lint | `npm run lint` |
-| Format | `npm run format` (CI runs `npm run format:check`) |
-| Architecture rules | `npm run lint:architecture` |
-| Unused code | `npm run lint:unused` |
-| Markdown | `npm run lint:md` (markdownlint; `-- --fix` fixes what it can) |
-| File paths in docs | `npm run lint:paths` (every path named in inline code must exist, or be listed as planned) |
-| Wording | `npm run lint:wording` (American English spellings; "du" and "ss" in German UI text) |
-| Mermaid diagrams | `npm run lint:mermaid` (every diagram in the docs must parse) |
-| Type check | `npm run typecheck` |
-| Tests | `npm test` (one file: `npx vitest run path/to/file.test.ts`) |
-| Tests with coverage | `npm run test:coverage` (floors for `src/lib` and `src/server` in `vitest.config.ts`) |
-| Production build | `npm run build` |
-| Browser tests | `npm run test:e2e` (first run `npx playwright install chromium`; needs a local PostGIS loaded with `npm run e2e:db`, see CONTRIBUTING.md) |
-| New migration | `npm run db:generate` (after changing `src/server/db/schema.ts`) |
+The scripts are in `package.json`. What they don't tell you:
 
-Before saying a change is done, run lint, typecheck and tests; also the build when you touched pages, routes, config or data loading, and the browser tests when you touched UI.
+- **Run the app:** `npm run dev:sample` serves sample tours from memory, with no database (<http://localhost:3000>).
+- **One test file:** `npx vitest run path/to/file.test.ts`.
+- **Markdown:** `npm run lint:md -- --fix` fixes what markdownlint can; Prettier doesn't format Markdown.
+- **Browser tests:** `npm run test:e2e` needs a local PostGIS loaded with `npm run e2e:db` and, once, `npx playwright install chromium` (CONTRIBUTING.md).
+- **Schema change:** `npm run db:generate` after editing `src/server/db/schema.ts`; review and commit the SQL. Once a migration is pushed, add a new one rather than regenerating it.
+- **Done:** a change is done when the checks in `.claude/skills/verify-change/SKILL.md` pass; that file is the check list for every agent.
 
 ## Architecture
 
-Three layers, enforced by `npm run lint:architecture` (`.dependency-cruiser.cjs`):
+Postgres holds durable and precomputed data (even data that expires daily, like weather or travel times), Redis short-lived answers of live calls and rate-limit counters, GitHub Actions the heavy computation; Vercel only serves.
 
-- **`src/lib/`**: pure logic that runs anywhere. May only import `src/lib/`. Travel time per tour, criteria and scoring, grade scales, `Sourced<T>`, deep links (MeteoSwiss, geo.admin), decoding of travel-time rows, `i18n/` (UI text: `de.ts` is the dictionary, `en.ts` must match its shape).
-- **`src/server/`**: server-only code. Every file starts with `import "server-only";`. Database (Drizzle), Redis cache and rate limits, clients for third-party APIs (each with a timeout and a cache), search orchestration, configuration from environment variables. Never imports `src/app/`.
-- **`src/app/`**: routes, pages and components. Browser code (`components/`, `*Client.tsx`, `use*.ts` hooks) must not import `src/server/`; it fetches from API routes.
-- **Sources and tours:** in `src/lib/` and `src/server/`, `sources/<source>/` holds what knows one source's format (Camptocamp, GTFS stops), `tours/` what doesn't depend on a source; `tours/` never imports `sources/` (also enforced). A new source gets its own folder, `pipelines/import-<source>/` and `import-<source>.yml` workflow.
-- **`pipelines/`**: heavy jobs that run only in GitHub Actions (Camptocamp import, nightly travel times with a connection scan over the GTFS feed). They write data; they never change the database schema.
+- **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
+- **`src/server/`:** server-only code; every file starts with `import "server-only";`.
+- **`src/app/`:** routes, pages and components; browser code fetches from API routes.
+- **`pipelines/`:** jobs that run only in GitHub Actions; they write data, never the schema.
+- **Sources and tours:** `sources/<source>/` knows one source's format, `tours/` doesn't depend on a source. A new source gets its own folder, `pipelines/import-<source>/` and `import-<source>.yml` workflow.
 
-Rule of thumb: durable and precomputed data → Postgres (even when it expires daily, like weather or travel times), short-lived answers of live calls and rate-limit counters → Redis, heavy computation → GitHub Actions, Vercel only serves.
+`npm run lint:architecture` enforces the imports; ARCHITECTURE "Code layers" has the details.
 
 ## Deployment, and what it rules out
 
-The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions with the Vercel CLI: a preview for every PR (`ci.yml`), production when a release-please release passes the checks on `main` (`release.yml`). Only production (`gipfelfenster.vercel.app`) is public; every preview sits behind Vercel Authentication and uses its own Neon branch with the PR's migrations. Secrets and variables: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
+The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions: a preview for every PR, behind Vercel Authentication and on its own Neon branch with the PR's migrations, and production (`gipfelfenster.vercel.app`, the only public deployment) when a release-please release passes the checks on `main`.
 
-Keep code simple: handle what can happen in production, and write code and tests only for cases this setup allows. If such an assumption matters to the code, note it in one comment. Before adding a guard, fallback or retry, name the production scenario it covers; if there is none, leave it out.
+Write code and tests for what can happen in this setup. Before adding a guard, fallback or retry, name the production scenario it covers; with none, leave it out. If such an assumption matters to the code, note it in one comment.
 
 ## Rules
 
-- **No requests to third-party APIs from tests or builds** (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo). Mock `fetch` in tests and use saved, anonymized fixtures.
+- **Tests and builds stay offline:** they make no requests to third-party APIs (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo); mock `fetch` and use saved, anonymized fixtures.
 - **Public routes that call third-party APIs** are cache-first and rate-limited.
-- **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, license, method stated/parsed/calculated). Calculated values are labeled as such. On the page, a source that the Impressum credits needn't be named next to each value; where a table mixes sources (MeteoSwiss forecast, SLF bulletin), one as-of line per source names it.
-- **The app never says a tour is safe.** It measures, the user sets the limits (avalanche danger, weather, snow), and the page shows a disclaimer.
-- **Secrets only as environment variables** (the environment variables table in docs/ARCHITECTURE.md lists the names). The repo is public: no personal data in code, fixtures, logs or commit messages. One exception, on purpose: the owner's name as the site's author in the structured data (`src/app/seo.ts`), as in UtoTouren. Don't read, print or commit `.env*` files.
-- **Licenses:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so show and link them only (no derived text or scores).
-- **Privacy:** when a change affects what data is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
-- **Database schema** changes go through Drizzle Kit migrations (`npm run db:generate`, review and commit the SQL). Never `drizzle-kit push` against production; migrations run in GitHub Actions on `main`. Breaking changes in two steps (expand, deploy, contract).
-- **UI text** lives in `src/lib/i18n/` (`en.ts` with the same shape as `de.ts`), never as a literal in a component; the German-only content pages (privacy, legal, calculations) are the exception. See "Writing" for language and tone.
-- **Swallowed errors during rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
+- **Every displayed value carries its source** (`Sourced<T>`: value, source name and URL, as-of time, license, method stated/parsed/calculated); calculated values are labeled as such. A source the legal page credits needn't be named next to each value; where a table mixes sources, one as-of line per source names it.
+- **The app measures and the user decides:** it never says a tour is safe, the user sets the limits, and the page shows a disclaimer.
+- **Secrets live in environment variables** (ARCHITECTURE "Environment variables"); never read, print or commit `.env*` files. The repo is public: no personal data in code, fixtures, logs or commit messages, except, on purpose, the owner's name as the site's author in `src/app/seo.ts`.
+- **Licenses:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so they are shown and linked only, with no derived text or scores.
+- **Privacy:** when a change affects what is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
+- **Schema changes** go through Drizzle Kit migrations; migrations run in GitHub Actions on `main`, never `drizzle-kit push`. Breaking changes are expand and contract: expand, deploy, contract.
+- **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the German-only content pages (privacy, legal, calculations) write theirs inline.
+- **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
 
 ## Writing
 
-- **German** (UI text): Swiss Standard German spelling and grammar: "ss", never "ß"; Swiss usage where it differs from Germany's (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…». Address the visitor with "du", never "Sie", including the privacy and legal pages.
-- **English** (code, identifiers, comments, docs, commit messages, API descriptions, `en.ts`): American English ("color", "license", "meter", "-ize"). Identifiers, dictionary keys and URL parameters are English even for Swiss concepts, and ASCII only (ESLint `id-match`). Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor"), not in their German wording.
-- **Bullet lists:** when an item starts with a heading or label, put it in bold followed by a colon (`- **Label:** text`), in docs and on the content pages alike.
-- `npm run lint:wording` checks what a pattern can catch: British spellings, "ß", and "Sie"/"Ihr" in German UI text.
+- **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", also on the privacy and legal pages.
+- **English** (code, identifiers, comments, docs, commit messages, `en.ts`): American English. Identifiers, dictionary keys and URL parameters are English, even for Swiss concepts. Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor").
+- **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`), in docs and on the content pages.
 
-## Code style
+## Code
 
-- Prettier formats code and config (Markdown is excluded). Don't format by hand.
-- TypeScript strict, no `any`, `import type` for type-only imports, braces on every `if`.
-- Functional React components with named exports (Next's `page`/`layout`/route files are the exceptions); `"use client"` only where needed.
-- Tailwind for styling. Accessibility target is WCAG 2.2 AA: keyboard support, visible focus, layouts that work at phone width. The map always has the list as its accessible equivalent.
-- Unit tests next to the code as `*.test.ts` (Vitest), deterministic: fake timers for dates, mocks for the database, Redis and `fetch`. When fixing a bug, add a test that fails without the fix.
-- Browser tests in `e2e/` (Playwright, desktop and phone). Every page goes into `e2e/accessibility.spec.ts`.
+ESLint, TypeScript strict and Prettier (run on every edit) carry the mechanical rules; their errors are the guide. Beyond them:
 
-## Git and releases
+- **React:** functional components with named exports (Next's `page`, `layout` and route files excepted); `"use client"` only where needed; Tailwind for styling.
+- **Accessibility:** WCAG 2.2 AA: keyboard support, visible focus, layouts that work at phone width. The list is the map's accessible equivalent. Every page goes into `e2e/accessibility.spec.ts`.
+- **Tests:** unit tests next to the code as `*.test.ts` (Vitest), deterministic (fake timers, mocks for the database, Redis and `fetch`); browser tests in `e2e/` (Playwright, desktop and phone). A bug fix comes with a test that fails without it.
 
-- Conventional Commits. PRs are squash-merged, so the PR title becomes the commit release-please reads. release-please runs with a token from a GitHub App (`RELEASE_APP_ID` variable, `RELEASE_APP_PRIVATE_KEY` secret), not `GITHUB_TOKEN`, so the release PR's checks start without approval.
-- Commits must be signed. Never force-push to shared branches.
-- Keep PRs to one logical change; describe how it was checked.
-- Actions are locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
+## Git
+
+- **Commits:** Conventional Commits, signed.
+- **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads.
+- **Branches:** shared branches are never force-pushed; update a PR by merging `main` into it.
+- **Actions:** pinned in `.github/workflows/actions.lock`; after changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
