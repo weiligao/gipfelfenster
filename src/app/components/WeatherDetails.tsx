@@ -371,14 +371,20 @@ function WaypointName({
   );
 }
 
+/**
+ * The weather icon, titled like a marked value: "Nebel (Pass Oberalppass, 2'044 m)". A mark's
+ * reason (fog, thunderstorm) already names the weather, so it stands alone.
+ */
 function SkyCell({
   code,
+  point,
   mark,
   messages,
   wide = false,
   className = "",
 }: {
   code: number;
+  point: Point;
   mark: Mark | undefined;
   messages: Messages;
   wide?: boolean;
@@ -387,13 +393,12 @@ function SkyCell({
   const pointSky = sky(code);
   const label = messages.tour.sky[pointSky];
   return (
-    <ValueCell
-      mark={mark && { ...mark, title: `${label}: ${mark.title}` }}
-      messages={messages}
-      className={`${wide ? wideCell : cell} ${className}`}
-    >
+    <ValueCell mark={mark} messages={messages} className={`${wide ? wideCell : cell} ${className}`}>
       {/* A block flex box: an inline one sits on the text baseline, a little above the numbers' middle. */}
-      <span className="flex items-center justify-center" title={mark ? undefined : label}>
+      <span
+        className="flex items-center justify-center"
+        title={mark ? undefined : fill(messages.tour.at, { what: label, point: pointName(point, messages) })}
+      >
         <SkyIcon sky={pointSky} />
       </span>
       <span className="sr-only">{label}</span>
@@ -504,6 +509,7 @@ export function WaypointTable({
                   <Fragment key={half}>
                     <SkyCell
                       code={values.code}
+                      point={point}
                       mark={markAt(point, half, "sky")}
                       messages={messages}
                       wide
@@ -568,7 +574,7 @@ export function WaypointTable({
                   <th scope="row" className="py-1 pr-1 pl-4 align-middle font-normal whitespace-nowrap">
                     {label?.label}
                   </th>
-                  <SkyCell code={values.code} mark={markAt(point, half, "sky")} messages={messages} />
+                  <SkyCell code={values.code} point={point} mark={markAt(point, half, "sky")} messages={messages} />
                   {halfColumns.map((column) => (
                     <ValueCell
                       key={column.key}
