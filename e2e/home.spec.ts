@@ -530,3 +530,18 @@ test("picks the station travel starts from by its name", async ({ page }) => {
   await field.fill("Lauenen");
   await expect(page).toHaveURL(/from=8501004/);
 });
+
+test("the calculations page shows each value's limits side by side and opens its details from the keyboard", async ({
+  page,
+}) => {
+  await page.goto("/berechnungen");
+  const gusts = page
+    .locator("h3#boeen ~ table")
+    .filter({ has: page.getByText("Grenzwerte") })
+    .first();
+  await expect(gusts.getByRole("rowheader", { name: /Skitour, Schneeschuhtour/ })).toBeVisible();
+  const details = page.locator("details").first();
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details).toHaveAttribute("open", "");
+});
