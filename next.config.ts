@@ -25,6 +25,8 @@ const CSP = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
+  // default-src doesn't cover where forms submit; the filter and sort forms submit to "/".
+  "form-action 'self'",
 ].join("; ");
 
 const securityHeaders = [
