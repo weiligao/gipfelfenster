@@ -104,8 +104,12 @@ export function createCamptocampClient({
         for (const route of page.documents) {
           versions.set(route.document_id, route.version);
         }
-        if (page.documents.length === 0 || offset + PAGE_SIZE >= page.total) {
+        if (offset + PAGE_SIZE >= page.total) {
           return versions;
+        }
+        // A short list would withdraw the routes it misses (see `runCamptocampImport`).
+        if (page.documents.length === 0) {
+          throw new Error(`Route list for ${activity} ended at ${offset} of ${page.total}`);
         }
       }
     },

@@ -37,9 +37,14 @@ describe("createCamptocampClient", () => {
     ]);
   });
 
-  it("stops at an empty page", async () => {
-    const { api } = client([json({ total: 500, documents: [] })]);
+  it("returns an empty list when there are no routes", async () => {
+    const { api } = client([json({ total: 0, documents: [] })]);
     expect(await api.listRoutes("skitouring")).toEqual(new Map());
+  });
+
+  it("fails when the list ends before its total", async () => {
+    const { api } = client([json({ total: 500, documents: [] })]);
+    await expect(api.listRoutes("skitouring")).rejects.toThrow("Route list for skitouring ended at 0 of 500");
   });
 
   it("pages through the Swiss outings of an activity in a date range", async () => {

@@ -13,6 +13,10 @@ on:
         description: Fetch every route again, not only new and changed ones
         type: boolean
         default: false
+      allow_withdraw:
+        description: Withdraw routes Camptocamp no longer lists, even when they are more than 5 % (check Camptocamp first)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -68,6 +72,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FULL: ${{ inputs.full }}
+          ALLOW_WITHDRAW: ${{ inputs.allow_withdraw }}
           EVENT: ${{ github.event_name }}
         run: |
           args=(--stops "$RUNNER_TEMP/stops.txt" --localities "$RUNNER_TEMP/localities.csv" \
@@ -75,5 +80,8 @@ jobs:
           # Full on request, and on the first scheduled run of each month.
           if [ "$FULL" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%-d)" -le 7 ]; }; then
             args+=(--full)
+          fi
+          if [ "$ALLOW_WITHDRAW" = "true" ]; then
+            args+=(--allow-withdraw)
           fi
           npm run import:camptocamp -- "${args[@]}"
