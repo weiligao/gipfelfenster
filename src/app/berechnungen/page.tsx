@@ -297,8 +297,9 @@ export default function CalculationsPage() {
         </p>
         <p>
           Die Wegpunkte stehen in der Reihenfolge, in der du die Tour gehst: entlang der Route, wo Camptocamp sie
-          eingezeichnet hat; sonst zuerst der Start, dann die übrigen Wegpunkte von unten nach oben und bei einer
-          Überschreitung das andere Ende zuletzt.
+          eingezeichnet hat. Sonst ist die Reihenfolge geschätzt: der kürzeste Weg vom Start über alle Wegpunkte, bei
+          einer Überschreitung zum anderen Ende, bei einer Rundtour zurück zum Start. Die Luftlinie kennt das Gelände
+          nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
         </p>
         <p>
           Die Tabelle der Wegpunkte zeigt bei jeder Tour das Wettersymbol und die Werte, die für ihre Art bewertet

@@ -13,7 +13,7 @@ import {
 } from "../../grades";
 import type { Sourced } from "../../sourced";
 import type { HorizontalKm, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
-import { orderAlongLine } from "../../tours/route-order";
+import { orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
 
@@ -77,7 +77,7 @@ export type ExclusionReason =
  * access point. Huts count like summits: in a sample of 80 routes, every hut on a route with a
  * track lay on it (4–21 m), though a hut only near the route would count too. Other waypoint
  * types are left out. Camptocamp lists them in no order, so the order comes from the route's line
- * where it has one (about 1 in 5 routes). Ascent is null when Camptocamp doesn't give it,
+ * where it has one (about 1 in 5 routes), or else is the shortest way through them. Ascent is null when Camptocamp doesn't give it,
  * descent when it gives neither descent nor ascent. The horizontal distances come from
  * Camptocamp's route length, split evenly between ascent and descent ("parsed"), or else the
  * straight line from the access point to the top and back ("calculated", a lower bound). The
@@ -207,16 +207,19 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   });
 
   const points = pointsOf(route);
-  const line = route.geometry?.geom_detail ?? null;
-  const waypointOrder =
-    line &&
-    orderAlongLine(
-      [
-        ...accessPoints.map((place) => ({ ...place, access: true })),
-        ...points.map((place) => ({ ...place, access: false })),
-      ],
-      line,
-    );
+  const places = [
+    ...accessPoints.map((place) => ({ ...place, access: true })),
+    ...points.map((place) => ({ ...place, access: false })),
+  ];
+  const line = route.geometry?.geom_detail;
+  const alongLine = line ? orderAlongLine(places, line) : null;
+  const byDistance = alongLine ? null : orderByDistance(places, routeType);
+  let waypointOrder: ImportedLeg["waypointOrder"] = null;
+  if (alongLine) {
+    waypointOrder = { externalIds: alongLine, method: "line" };
+  } else if (byDistance) {
+    waypointOrder = { externalIds: byDistance, method: "distance" };
+  }
   const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);
     return {

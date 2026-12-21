@@ -1,5 +1,5 @@
 {
-  "id": "3095f506-1ec4-4d5a-b406-70b2bfbc898e",
+  "id": "ddc64ca0-d1ad-4efd-a1c3-cb12c36dd94b",
   "prevId": "e2628d2a-39ca-4dbd-8835-cb395a840513",
   "version": "7",
   "dialect": "postgresql",
@@ -530,6 +530,12 @@
         "waypoint_order": {
           "name": "waypoint_order",
           "type": "integer[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waypoint_order_method": {
+          "name": "waypoint_order_method",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

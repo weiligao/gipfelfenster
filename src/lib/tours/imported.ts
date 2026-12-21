@@ -18,6 +18,9 @@ export interface ImportedPlace {
   position: LonLat;
 }
 
+/** How a leg's waypoint order was found: along its line, or estimated by distance. */
+type WaypointOrderMethod = "line" | "distance";
+
 /** Where the weather is checked besides the access points. */
 export interface ImportedPoint extends ImportedPlace {
   kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
@@ -44,10 +47,11 @@ export interface ImportedLeg {
   /** Its summits, passes, huts, crags and waterfalls, in no particular order. */
   points: ImportedPoint[];
   /**
-   * The external IDs of its access points and points in the order one does the tour, from
-   * the source's line (`orderAlongLine` in src/lib/tours/route-order.ts); null without one.
+   * The external IDs of its access points and points in the order one does the tour: along
+   * the source's line, or estimated as the shortest way through them (src/lib/tours/route-order.ts);
+   * null when neither works.
    */
-  waypointOrder: string[] | null;
+  waypointOrder: { externalIds: string[]; method: WaypointOrderMethod } | null;
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;

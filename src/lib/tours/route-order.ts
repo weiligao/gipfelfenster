@@ -1,9 +1,9 @@
 import type { LonLat } from "../geo";
 
 /**
- * The order of a leg's waypoints along its line, as the source draws it: the order one does
- * the tour in. Sources list waypoints without an order (Camptocamp does), and only some legs
- * have a line, so this is null where it can't be known.
+ * The order one does a leg's waypoints in. Sources list them without an order (Camptocamp
+ * does): along the leg's line where it has one (`orderAlongLine`), otherwise the shortest way
+ * through them (`orderByDistance`), an estimate.
  */
 
 /**
@@ -23,6 +23,7 @@ const NEAR_SLACK_M = 50;
 interface Place {
   externalId: string;
   position: LonLat;
+  elevationM: number | null;
   /** An access point: where a tour starts or ends. */
   access: boolean;
 }
@@ -74,4 +75,91 @@ export function orderAlongLine(places: readonly Place[], line: readonly LonLat[]
     }
   }
   return forward.map(({ place }) => place.externalId);
+}
+
+/** Above this many waypoints between the ends, trying every order takes too long: nearest first. */
+const MAX_PERMUTED = 7;
+/** Orders this close to the shortest count as equally short: elevation decides between them. */
+const NEAR_SHORTEST = (shortest: number) => shortest * 1.02 + 100;
+
+function* permutations<T>(items: readonly T[]): Generator<T[]> {
+  if (items.length <= 1) {
+    yield [...items];
+    return;
+  }
+  for (const [i, item] of items.entries()) {
+    for (const rest of permutations([...items.slice(0, i), ...items.slice(i + 1)])) {
+      yield [item, ...rest];
+    }
+  }
+}
+
+/** The way from the first place through the others in turn, in meters. */
+function lengthOf(path: readonly Place[]): number {
+  let total = 0;
+  for (let i = 1; i < path.length; i += 1) {
+    total += metersBetween((path[i - 1] as Place).position, (path[i] as Place).position);
+  }
+  return total;
+}
+
+/** The climb that goes the wrong way: down before the highest place, up after it, in meters. */
+function wastedClimb(path: readonly Place[]): number {
+  const elevations = path.map((place) => place.elevationM);
+  const top = elevations.indexOf(Math.max(...elevations.map((elevation) => elevation ?? -Infinity)));
+  let wasted = 0;
+  for (let i = 1; i < path.length; i += 1) {
+    const [from, to] = [elevations[i - 1], elevations[i]];
+    if (from !== null && from !== undefined && to !== null && to !== undefined) {
+      wasted += i <= top ? Math.max(0, from - to) : Math.max(0, to - from);
+    }
+  }
+  return wasted;
+}
+
+/** Nearest first from `start`, for legs with too many waypoints to try every order. */
+function nearestFirst(start: Place, others: readonly Place[]): Place[] {
+  const path: Place[] = [];
+  const left = [...others];
+  let at = start;
+  while (left.length > 0) {
+    const distances = left.map((place) => metersBetween(at.position, place.position));
+    const [next] = left.splice(distances.indexOf(Math.min(...distances)), 1);
+    path.push(next as Place);
+    at = next as Place;
+  }
+  return path;
+}
+
+/**
+ * An estimate of the order for a leg without a line: the shortest straight way from its first
+ * access point through its other waypoints, back to the start on a round trip or on to its
+ * last access point on a traverse. Among ways about as short, the one that climbs the least
+ * the wrong way (down before the top, up after it), then the one that reaches a lower place
+ * first: on the way up, a hut before the summit. A round trip's other access points, other
+ * places to start, come right after the first. Null with fewer than two places.
+ */
+export function orderByDistance(places: readonly Place[], routeType: "round-trip" | "traverse"): string[] | null {
+  const access = places.filter((place) => place.access);
+  const [start] = access;
+  if (!start || places.length < 2) {
+    return null;
+  }
+  const end = routeType === "traverse" && access.length > 1 ? access[access.length - 1] : undefined;
+  const fixed = new Set([start, ...(end ? [end] : []), ...(end ? [] : access)]);
+  const between = places.filter((place) => !fixed.has(place));
+  const head = end ? [start] : access;
+  const tail = end ? [end] : [start];
+  const ways = between.length > MAX_PERMUTED ? [nearestFirst(start, between)] : [...permutations(between)];
+  const scored = ways.map((way) => ({
+    way,
+    length: lengthOf([...head, ...way, ...tail]),
+    wasted: wastedClimb([...head, ...way, ...(end ? [end] : [])]),
+    first: way[0]?.elevationM ?? Infinity,
+  }));
+  const shortest = Math.min(...scored.map((candidate) => candidate.length));
+  const [best] = scored
+    .filter((candidate) => candidate.length <= NEAR_SHORTEST(shortest))
+    .sort((a, b) => a.wasted - b.wasted || a.first - b.first || a.length - b.length);
+  return [...head, ...(best?.way ?? []), ...(end ? [end] : [])].map((place) => place.externalId);
 }

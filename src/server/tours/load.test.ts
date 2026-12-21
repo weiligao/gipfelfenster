@@ -73,12 +73,17 @@ describe("loadTours", () => {
     ]);
   });
 
-  it("loads the order one does a tour in, where the route has a line", async () => {
+  it("loads the order one does a tour in, along the line or else by the shortest way", async () => {
     const traverse = (await loadTours(db, "snowshoeing")).find((tour) => tour.routeType === "traverse");
     const names = new Map([...(traverse?.accessPoints ?? []), ...(traverse?.points ?? [])].map((p) => [p.id, p.name]));
     expect(traverse?.waypointOrder?.map((id) => names.get(id))).toEqual(["Les Paccots", "Niremont", "Semsales - gare"]);
-    // Without a line, none.
-    expect((await loadTours(db, "skitouring")).map((tour) => tour.waypointOrder)).toEqual([null, null, null, null]);
+    // Without a line, the shortest way: Oberalppass over the hut and both summits to Andermatt.
+    const skiTraverse = (await loadTours(db, "skitouring")).find((tour) => tour.routeType === "traverse");
+    const skiNames = new Map(
+      [...(skiTraverse?.accessPoints ?? []), ...(skiTraverse?.points ?? [])].map((p) => [p.id, p.name]),
+    );
+    expect(skiTraverse?.waypointOrder?.map((id) => skiNames.get(id))[0]).toBe("Oberalppass");
+    expect(skiTraverse?.waypointOrder?.map((id) => skiNames.get(id)).at(-1)).toBe("Andermatt");
   });
 
   it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {
