@@ -18,8 +18,10 @@ jobs:
     environment: Preview
     permissions:
       actions: read
+    # Its own group, not the one of ci.yml's preview-database job: the wait below would hold
+    # that group while that job waits behind it, and neither would finish.
     concurrency:
-      group: preview-database-${{ github.event.number }}
+      group: preview-cleanup-${{ github.event.number }}
       cancel-in-progress: false
     steps:
       # A PR merged while its CI runs would get its branch back: the run's preview jobs create
