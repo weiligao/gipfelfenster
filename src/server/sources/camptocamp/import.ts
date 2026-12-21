@@ -23,6 +23,14 @@ import { assignForecastPages, type ForecastPageResult } from "@/server/sources/m
 /** Stop fetching when this many routes in a row fail: Camptocamp is probably down. */
 const MAX_FAILURES_IN_A_ROW = 20;
 
+/**
+ * Refuse to withdraw more than this share of the active routes (and more than
+ * `MIN_WITHDRAW_LIMIT`) in one run: a route list that came back short during a Camptocamp
+ * incident would otherwise withdraw those tours, and their IDs change when they return.
+ */
+const MAX_WITHDRAW_SHARE = 0.05;
+const MIN_WITHDRAW_LIMIT = 50;
+
 export interface ImportOptions {
   db: Db;
   client: CamptocampClient;
@@ -35,6 +43,8 @@ export interface ImportOptions {
   checkForecastPage: ForecastPageCheck;
   /** Fetch every listed route, not only new and changed ones. */
   full: boolean;
+  /** Withdraw unlisted routes even beyond `MAX_WITHDRAW_SHARE` (after checking Camptocamp). */
+  allowWithdraw?: boolean;
   now?: () => Date;
   log?: (line: string) => void;
 }
@@ -60,6 +70,7 @@ export async function runCamptocampImport({
   forecastPointsCsv,
   checkForecastPage,
   full,
+  allowWithdraw = false,
   now = () => new Date(),
   log = () => {},
 }: ImportOptions): Promise<ImportResult> {
@@ -75,8 +86,17 @@ export async function runCamptocampImport({
       listed.set(id, Math.max(version, listed.get(id) ?? 0));
     }
   }
-  const plan = planFetch(listed, await routeVersions(db), full);
+  const stored = await routeVersions(db);
+  const plan = planFetch(listed, stored, full);
   log(`Routes listed: ${listed.size}; to fetch: ${plan.fetch.length}; no longer listed: ${plan.withdraw.length}`);
+  const active = [...stored.values()].filter((known) => !known.withdrawn).length;
+  const withdrawLimit = Math.max(MIN_WITHDRAW_LIMIT, Math.floor(active * MAX_WITHDRAW_SHARE));
+  if (plan.withdraw.length > withdrawLimit && !allowWithdraw) {
+    throw new Error(
+      `${plan.withdraw.length} of ${active} routes are no longer listed (limit ${withdrawLimit}); ` +
+        "nothing was withdrawn. If Camptocamp really removed them, run again with --allow-withdraw.",
+    );
+  }
 
   const failed: number[] = [];
   const gone: number[] = [];

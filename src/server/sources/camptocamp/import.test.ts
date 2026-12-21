@@ -166,6 +166,48 @@ describe("runCamptocampImport", () => {
     expect(client.getRoute).toHaveBeenCalledTimes(20);
   });
 
+  it("withdraws nothing when the list lost many routes, unless allowed", async () => {
+    // The routes stored by now are still listed, plus 100 new ones.
+    const stored = await queryRows<{ id: number }>(
+      db,
+      sql`SELECT external_id::int AS id FROM source_records WHERE withdrawn_at IS NULL`,
+    );
+    const ids = Array.from({ length: 100 }, (_, i) => 3000 + i);
+    const all = [...stored.map(({ id }) => id), ...ids];
+    await runCamptocampImport({
+      db,
+      client: fakeClient(
+        Object.fromEntries(all.map((id) => [id, 1])),
+        Object.fromEntries(ids.map((id) => [id, { ...route48889, document_id: id }])),
+      ),
+      ...SOURCES,
+      full: false,
+      now: clock("2027-01-11T03:00:00Z"),
+    });
+
+    // Then the list comes back without those 100 (more than 50 and more than 5 %).
+    const short = fakeClient(Object.fromEntries(stored.map(({ id }) => [id, 1])), {});
+    const run = (allowWithdraw: boolean) =>
+      runCamptocampImport({
+        db,
+        client: short,
+        ...SOURCES,
+        full: false,
+        allowWithdraw,
+        now: clock("2027-01-18T03:00:00Z"),
+      });
+    await expect(run(false)).rejects.toThrow(
+      /100 of \d+ routes are no longer listed \(limit 50\); nothing was withdrawn/,
+    );
+    const active = await queryRows<{ n: number }>(
+      db,
+      sql`SELECT count(*)::int AS n FROM source_records WHERE withdrawn_at IS NULL`,
+    );
+    expect(active[0]?.n).toBe(all.length);
+
+    expect(await run(true)).toMatchObject({ withdrawn: 100 });
+  });
+
   it("logs progress every 100 routes", async () => {
     const ids = Array.from({ length: 100 }, (_, i) => 2000 + i);
     const client = fakeClient(Object.fromEntries(ids.map((id) => [id, 1])), {});

@@ -2,7 +2,7 @@
  * Camptocamp import, run by .github/workflows/import-camptocamp.yml (weekly and on demand):
  *
  *   npm run import:camptocamp -- --stops <path to stops.txt> --localities <path to the locality CSV> \
- *     --forecast-points <path to MeteoSwiss's point list> [--full]
+ *     --forecast-points <path to MeteoSwiss's point list> [--full] [--allow-withdraw]
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes the coverage report to the job
  * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes couldn't be fetched,
@@ -22,12 +22,13 @@ const { values } = parseArgs({
     localities: { type: "string" },
     "forecast-points": { type: "string" },
     full: { type: "boolean", default: false },
+    "allow-withdraw": { type: "boolean", default: false },
   },
 });
 const url = process.env.DATABASE_URL;
 if (!values.stops || !values.localities || !values["forecast-points"] || !url) {
   throw new Error(
-    "Usage: DATABASE_URL=… npm run import:camptocamp -- --stops <stops.txt> --localities <localities.csv> --forecast-points <meta_point.csv> [--full]",
+    "Usage: DATABASE_URL=… npm run import:camptocamp -- --stops <stops.txt> --localities <localities.csv> --forecast-points <meta_point.csv> [--full] [--allow-withdraw]",
   );
 }
 
@@ -46,6 +47,7 @@ async function main(url: string, stops: string, localities: string, forecastPoin
       forecastPointsCsv: readFileSync(forecastPoints, "latin1"),
       checkForecastPage: createForecastPageCheck(),
       full: values.full,
+      allowWithdraw: values["allow-withdraw"],
       log,
     });
     const summary = [
