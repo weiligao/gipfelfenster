@@ -265,26 +265,29 @@ export default function CalculationsPage() {
         </p>
         <ul>
           <li>
-            <strong>Gut:</strong> Für erfahrene Leute kein Problem, eine entspannte Tour.
+            <strong>Gut:</strong> Kein Wert liegt im Bereich «mittel» oder «schlecht». Die Grenzwerte für «mittel» sind
+            so gewählt, dass die Werte darunter für eine erfahrene Person keine Erschwernis erwarten lassen.
           </li>
           <li>
-            <strong>Mittel:</strong> nicht perfekt, aber gut machbar und mit Reserve.
+            <strong>Mittel:</strong> Mindestens ein Wert liegt im Bereich «mittel», keiner im Bereich «schlecht». Die
+            Werte sind nicht ideal; die Grenzwerte für «schlecht» sind so gewählt, dass die Tour für eine erfahrene
+            Person darunter in der Regel noch gut machbar ist.
           </li>
           <li>
-            <strong>Schlecht:</strong> mindestens ein Wert liegt darüber hinaus.
-          </li>
-          <li>
-            <strong>Der schlechteste Wert zählt:</strong> über alle Wegpunkte der Tour, am Vormittag und am Nachmittag.
-            Wetter und Verhältnisse werden getrennt bewertet.
-          </li>
-          <li>
-            <strong>Quellen:</strong> Jeder Wert nennt seine Quelle; berechnete Werte sind als berechnet bezeichnet.
-          </li>
-          <li>
-            <strong>Gut heisst nicht sicher:</strong> Gipfelfenster misst, du setzt die Grenzen und entscheidest. Die
-            Bewertung ersetzt keine eigene Planung und keine Beurteilung vor Ort.
+            <strong>Schlecht:</strong> Mindestens ein Wert liegt im Bereich «schlecht».
           </li>
         </ul>
+        <p>
+          Die Bereiche stehen bei jedem Wert weiter unten. Es zählt der schlechteste Wert, über alle Wegpunkte der Tour,
+          am Vormittag und am Nachmittag. Unter der Tabelle einer Tour steht, woher ihre Werte stammen und von wann sie
+          sind.
+        </p>
+        <p>
+          <strong>Gut heisst nicht sicher.</strong> Die Stufe sagt nur etwas über die Werte, die Gipfelfenster kennt:
+          nicht über das Gelände, die Steilheit der Hänge, die Schwierigkeit der Route, deine Erfahrung oder die
+          Verhältnisse vor Ort. Prognosen können falsch sein. Du entscheidest, ob und wie du eine Tour machst; die Stufe
+          ersetzt keine eigene Planung und keine Beurteilung vor Ort.
+        </p>
       </section>
 
       <section>
