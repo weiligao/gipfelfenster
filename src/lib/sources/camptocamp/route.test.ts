@@ -113,6 +113,28 @@ describe("mapRoute", () => {
     expect(snowshoe?.routeType).toBe("traverse");
   });
 
+  it("orders the waypoints along the route's line, where it has one", () => {
+    const name = (leg: ImportedLeg | undefined, id: string) =>
+      [...(leg?.accessPoints ?? []), ...(leg?.points ?? [])].find((place) => place.externalId === id)?.name;
+    // A traverse: its line starts at the stop, about 1 km from the Les Paccots waypoint.
+    const [traverse] = tours(mapRoute(snowshoeTraverse, AS_OF));
+    expect(traverse?.waypointOrder?.map((id) => name(traverse, id))).toEqual([
+      "Les Paccots",
+      "Niremont",
+      "Semsales - gare",
+    ]);
+    // Out and back.
+    const [outAndBack] = tours(mapRoute(hike, AS_OF));
+    expect(outAndBack?.waypointOrder?.map((id) => name(outAndBack, id))).toEqual(["Les Cases", "Corbé"]);
+    // Without a line, the order isn't known.
+    expect(tours(mapRoute(skiTour, AS_OF))[0]?.waypointOrder).toBeNull();
+  });
+
+  it("keeps a route whose line can't be read, without an order", () => {
+    const broken = { ...hike, geometry: { ...hike.geometry, geom_detail: "not json" } };
+    expect(tours(mapRoute(broken, AS_OF))[0]?.waypointOrder).toBeNull();
+  });
+
   it("lists a ski tour without a grade", () => {
     const [tour] = tours(mapRoute(skiWithoutGrade, AS_OF));
     expect(tour?.grade).toBeNull();

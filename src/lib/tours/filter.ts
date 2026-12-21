@@ -42,6 +42,8 @@ export interface Tour {
   highestPointM: number | null;
   /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
   aspects: string[];
+  /** The node IDs of its access points and points in the order one does the tour; null when not known. */
+  waypointOrder: number[] | null;
   /**
    * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, its
    * local forecast page: its own, or its locality's.
@@ -54,7 +56,7 @@ export interface Tour {
     forecastPage: ForecastPage | null;
     stops: TravelStop[];
   }[];
-  /** Its summits, passes and huts, where the weather is checked too; highest first. */
+  /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
   points: {
     id: number;
     kind: "summit" | "pass" | "hut" | "crag" | "waterfall";

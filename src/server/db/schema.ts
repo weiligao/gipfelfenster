@@ -139,6 +139,11 @@ export const legs = pgTable(
     gradeLabel: text("grade_label"),
     gradeOriginal: text("grade_original"),
     gradeRank: smallint("grade_rank"),
+    /**
+     * Its access points' and points' nodes in the order one does the tour, from the source's
+     * line; null without one (then the waypoint table orders them by elevation).
+     */
+    waypointOrder: integer("waypoint_order").array(),
     /** Unused since the app stopped estimating tour durations; dropped by a later migration. */
     durationMin: integer("duration_min"),
     createdAt,

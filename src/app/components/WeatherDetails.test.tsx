@@ -32,6 +32,8 @@ describe("WaypointTable", () => {
   it("marks every fair and poor value, below the rating's level too, and no good one", () => {
     const tour = {
       aspects: [],
+      routeType: "round-trip" as const,
+      waypointOrder: null,
       accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],
       points: [{ id: 2, kind: "summit" as const, name: "Gipfel", elevationM: 2900, forecastPage: null }],
     };

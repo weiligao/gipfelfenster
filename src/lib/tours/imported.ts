@@ -43,6 +43,11 @@ export interface ImportedLeg {
   accessPoints: ImportedPlace[];
   /** Its summits, passes, huts, crags and waterfalls, in no particular order. */
   points: ImportedPoint[];
+  /**
+   * The external IDs of its access points and points in the order one does the tour, from
+   * the source's line (`orderAlongLine` in src/lib/tours/route-order.ts); null without one.
+   */
+  waypointOrder: string[] | null;
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;
