@@ -283,6 +283,11 @@ export default function CalculationsPage() {
           sind.
         </p>
         <p>
+          Die Grenzwerte sind Faustregeln (Heuristiken): Gipfelfenster hat sie nach Angaben von Wetterdiensten, dem SLF
+          und Bergsportquellen festgelegt. Sie sind nicht wissenschaftlich überprüft und passen nicht für jede Tour,
+          jede Person und jeden Tag.
+        </p>
+        <p>
           <strong>Gut heisst nicht sicher.</strong> Die Stufe sagt nur etwas über die Werte, die Gipfelfenster kennt:
           nicht über das Gelände, die Steilheit der Hänge, die Schwierigkeit der Route, deine Erfahrung oder die
           Verhältnisse vor Ort. Prognosen können falsch sein. Du entscheidest, ob und wie du eine Tour machst; die Stufe
