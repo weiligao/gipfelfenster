@@ -356,7 +356,13 @@ export function TourTable({
         throw new Error(`GET /api/tours: ${response.status}`);
       }
       const next = (await response.json()) as TourResults;
-      setMore((previous) => [...previous, ...next.tours]);
+      // The next page is searched now, so when a job published new data since the first
+      // page, the order may have shifted: skip tours already listed. One that moved up
+      // past the pages loaded is missed until the page is reloaded.
+      setMore((previous) => {
+        const listed = new Set([...results.tours, ...previous].map((tour) => tour.id));
+        return [...previous, ...next.tours.filter((tour) => !listed.has(tour.id))];
+      });
       setPage(next.page);
       setState("idle");
     } catch {
