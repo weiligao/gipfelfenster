@@ -225,18 +225,32 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
 /**
+ * Copies of the hike, as hikes only, under new IDs and numbered titles: enough of them fill
+ * more than one page of results, for the browser test of "Mehr anzeigen".
+ */
+function hikeCopies(count: number): unknown[] {
+  return Array.from({ length: count }, (_, i) => ({
+    ...route1489451,
+    document_id: 900_001 + i,
+    activities: ["hiking"],
+    locales: route1489451.locales.map((locale) => ({ ...locale, title: `${locale.title} ${i + 2}` })),
+  }));
+}
+
+/**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
  * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow and recent reports: the browser tests
- * search the real tomorrow.
+ * search the real tomorrow. `hikeCopies` adds that many copies of the hike.
  */
-export async function seedSample(db: Db, now: Date, today: string): Promise<void> {
+export async function seedSample(db: Db, now: Date, today: string, { hikeCopies: copies = 0 } = {}): Promise<void> {
   await replaceStops(db, STOPS, now);
-  for (const raw of ROUTES) {
+  const routes = [...ROUTES, ...hikeCopies(copies)];
+  for (const raw of routes) {
     // The fixtures were saved without a version.
     const payload = trimRoute(raw) as { document_id: number; version?: number };
     await saveRoute(db, { id: payload.document_id, version: payload.version ?? 1, payload, fetchedAt: now });
   }
-  const mappings = ROUTES.map((raw) => mapRoute(raw, now.toISOString()));
+  const mappings = routes.map((raw) => mapRoute(raw, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
   const travel = sampleTravel(today);
