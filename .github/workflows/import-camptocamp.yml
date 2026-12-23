@@ -45,16 +45,10 @@ jobs:
         run: npm ci
 
       - name: Download the stops from the GTFS feed
-        # The feed is published per timetable year; next year's appears in autumn.
+        # The timetable the travel times use, the one in force today (scripts/download-gtfs.sh),
+        # so a stop is listed exactly when it has travel times.
         run: |
-          year=$(date -u +%Y)
-          for y in $((year + 1)) $year; do
-            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/feed.zip" \
-              "https://data.opentransportdata.swiss/dataset/timetable-$y-gtfs2020/permalink"; then
-              echo "Using the $y timetable"
-              break
-            fi
-          done
+          scripts/download-gtfs.sh "$RUNNER_TEMP/feed.zip"
           unzip -p "$RUNNER_TEMP/feed.zip" stops.txt > "$RUNNER_TEMP/stops.txt"
 
       - name: Download swisstopo's locality directory
