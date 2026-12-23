@@ -15,6 +15,7 @@ jobs:
     name: Delete the PR's Neon branch
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment: Preview
     permissions:
       actions: read
