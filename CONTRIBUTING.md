@@ -51,6 +51,26 @@ No local configuration is needed. `npm run dev:sample` runs the dev server on an
 
 `npm install` also installs git hooks ([lefthook](https://lefthook.dev), configured in `lefthook.yml`): lint, format, type check, architecture rules and the docs checks on commit, tests on push. Skip them once with `--no-verify`, or turn them off on your machine with `LEFTHOOK=0`.
 
+### Every CI check on your machine
+
+`npm run check` needs only Node and runs the npm checks CI runs before its build. The other CI steps need more installed; with all of it, you can run everything CI runs before you push.
+
+| CI step | Needs | Command |
+|---|---|---|
+| Build | Node | `npm run build` |
+| Browser tests (`e2e`) | Docker with the PostGIS database from [Testing](#testing), and Chromium for Playwright (once: `npx playwright install chromium`) | `npm run e2e:db`, then `npm run test:e2e` |
+| Migrations | Docker, an empty PostGIS database | `npm run db:generate` must leave `drizzle/` unchanged; `npm run e2e:db` on a new database applies every migration from scratch |
+| Weather extractor tests | Python 3.14 (`pipelines/weather/extract/.python-version`) with the extractor's packages | see below |
+| Actions lockfile | [GitHub CLI](https://cli.github.com) with `gh extension install github/gh-actions-lock` | `gh actions-lock --no-fix` |
+
+The extractor's packages go in a virtual environment outside the repo, so the linters don't scan it:
+
+```sh
+python3.14 -m venv ~/.venvs/gipfelfenster-extract
+~/.venvs/gipfelfenster-extract/bin/pip install --require-hashes -r pipelines/weather/extract/requirements.txt
+~/.venvs/gipfelfenster-extract/bin/python -m unittest discover -s pipelines/weather/extract
+```
+
 Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md` and the shared settings in `.claude/`.
 
 ### Scripts
@@ -59,6 +79,7 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 |---|---|
 | `npm run dev` | Start development server |
 | `npm run build` | Production build |
+| `npm run check` | Run the npm checks CI runs before its build, and list the ones that failed |
 | `npm run lint` | Run ESLint |
 | `npm run format` | Format with Prettier (`format:check` only checks, as CI does) |
 | `npm run typecheck` | Type-check with TypeScript |
@@ -76,7 +97,7 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 | `npm run generate-icons` | Regenerate the app icons and the README logo |
 | `npm run generate-og-image` | Regenerate the link preview image (`public/og-image.png`) |
 
-Before opening a PR, run at least `npm run lint`, `npm run typecheck` and `npm test`, and `npm run build` when you touched pages, routes, config or data loading. CI runs lint, formatting, the docs checks, type check, architecture rules, unused code, tests with coverage, the build, the migrations against an empty database, and the browser tests.
+Before opening a PR, run `npm run check`, and `npm run build` when you touched pages, routes, config or data loading. CI runs lint, formatting, the docs checks, type check, architecture rules, unused code, tests with coverage, the build, the migrations against an empty database, and the browser tests.
 
 ## Pull request process
 
@@ -136,12 +157,14 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 - The browser tests and `npm run dev` need a Postgres with PostGIS on your machine, filled with the sample tours (`src/server/tours/sample.ts`):
 
   ```sh
-  docker run -d --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
+  docker run -d --platform linux/amd64 --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
   export E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres
   npm run e2e:db   # applies the migrations and loads the sample; refuses any database not on this machine
   ```
 
   For `npm run dev`, set `DATABASE_URL` in `.env.local` to the same address.
+
+  The image, the one CI uses, is built for Intel only (`--platform linux/amd64`); on an Apple silicon Mac it runs under Rosetta. Any Docker-compatible runtime works: Docker Desktop, [Colima](https://github.com/abiosoft/colima) (open source; `brew install colima docker`, then `colima start --vm-type vz --vz-rosetta`) or Podman (`podman` in place of `docker`). The next time, `docker start gipfelfenster-db` starts the same database again.
 
 ## Security vulnerabilities
 

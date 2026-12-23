@@ -12,6 +12,7 @@
     "start": "next start",
     "generate-icons": "node scripts/generate-icons.mjs",
     "generate-og-image": "node scripts/generate-og-image.mjs",
+    "check": "node scripts/check.mjs",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
