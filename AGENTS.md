@@ -66,3 +66,11 @@ ESLint, TypeScript strict and Prettier (run on every edit) carry the mechanical 
 - **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads.
 - **Branches:** shared branches are never force-pushed; update a PR by merging `main` into it.
 - **Actions:** pinned in `.github/workflows/actions.lock`; after changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
+
+## Kept in step with UtoTouren
+
+Gipfelfenster and UtoTouren (<https://github.com/weiligao/uto-touren>) share their tooling, copied by hand. When you change one of these files, make the same change in the other repo, or say in the PR why not.
+
+- **The same in both:** `lefthook.yml`, `tsconfig.json`, `.github/dependabot.yml`, `.markdownlint-cli2.jsonc`, `.claude/hooks/fix-edited-file.mjs`, `.claude/hooks/verify-on-stop.mjs`, `scripts/check-mermaid.mjs`, `.github/workflows/claude.yml`, `.github/workflows/pr-title.yml`.
+- **A few lines differ, the rest is shared:** `eslint.config.mjs`, `knip.json`, `.prettierignore`, `.dependency-cruiser.cjs`, `scripts/check-wording.mjs`, `scripts/check-doc-paths.mjs`, `.github/workflows/claude-code-review.yml`.
+- **Same purpose, written per repo:** `.claude/skills/verify-change/SKILL.md`, `.claude/skills/privacy-check/SKILL.md`, the CI and release workflows, `/api/health` with `health.yml`, the error and not-found pages.
