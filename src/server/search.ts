@@ -1,7 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import type { TourActivity } from "@/lib/tours/tour";
-import { filterTours, type Tour } from "@/lib/tours/filter";
+import { filterTours } from "@/lib/tours/filter";
+import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
 import type { TourResults } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
@@ -261,15 +262,13 @@ export async function searchDay(search: TourSearch, today: string): Promise<DayS
     reports && recentReports(reports.version),
   ]);
   return {
-    results: filterTours(
-      all,
-      search,
+    results: filterTours(all, search, {
       travel,
       weather,
       avalanche,
-      measured,
-      reports && reported && { data: reported, asOf: reports.computedAt, today },
-    ),
+      snow: measured,
+      reports: reports && reported && { data: reported, asOf: reports.computedAt, today },
+    }),
     origin: from,
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },

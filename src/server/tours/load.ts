@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
-import type { Tour } from "@/lib/tours/filter";
+import type { Tour } from "@/lib/tours/loaded";
 import { queryRows, type Db } from "@/server/db/query";
 
 /**

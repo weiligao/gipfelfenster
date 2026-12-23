@@ -4,7 +4,7 @@ import { postgis } from "@electric-sql/pglite-postgis";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { filterTours } from "@/lib/tours/filter";
+import { filterTours, type DayData } from "@/lib/tours/filter";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import type { TourSummary } from "@/lib/tours/summary";
 import { parseTourSearch } from "@/lib/tour-search";
@@ -15,6 +15,9 @@ import * as schema from "@/server/db/schema";
 import { seedSample } from "./sample";
 import { liveVersions } from "@/server/versions";
 import { loadTours } from "./load";
+
+/** No travel times, weather, avalanche bulletin, measured snow or reports for the day. */
+const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
 
 let client: PGlite;
 let db: Db;
@@ -35,7 +38,7 @@ afterAll(async () => {
 
 const search = async (params: Record<string, string | string[]>) => {
   const parsed = parseTourSearch(params);
-  return filterTours(await loadTours(db, parsed.activity), parsed, null, null);
+  return filterTours(await loadTours(db, parsed.activity), parsed, NO_DATA);
 };
 const titles = async (params: Record<string, string | string[]>) =>
   (await search(params)).tours.map((tour) => tour.title);
@@ -187,7 +190,7 @@ describe("filterTours with the sample travel times", () => {
     }
     const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
     const travel = { date: "2026-12-15", out: decode(entries.out), back: decode(entries.back) };
-    return filterTours(await loadTours(db, parsed.activity), parsed, travel, null);
+    return filterTours(await loadTours(db, parsed.activity), parsed, { ...NO_DATA, travel });
   };
 
   it("gives each tour its travel time there and back, and sorts by it", async () => {
