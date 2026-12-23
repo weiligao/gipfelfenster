@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * A tooltip on a button: opens on hover and keyboard focus, stays open while the pointer is
- * on it, closes on leaving, blur or Escape (WCAG 1.4.13). It is a manual popover, so it sits
+ * on it, closes on leaving, blur or Escape, wherever focus is (WCAG 1.4.13). It is a manual popover, so it sits
  * in the top layer and the table's scroll container doesn't clip it; it opens below the
  * button (above it when the window has no room below), aligned to its left (`align="start"`)
  * or right edge.
@@ -38,6 +38,15 @@ export function Tooltip({
   const closing = useRef<number | undefined>(undefined);
   // An interactive tooltip's state; a plain one is only the popover's.
   const [shown, setShown] = useState(false);
+  // An open plain tooltip: Escape closes it even when focus isn't on its button, as when the
+  // pointer opened it. Listening only while it is open, as a table has many.
+  const escapeAnywhere = useRef((event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      window.clearTimeout(closing.current);
+      tip.current?.hidePopover();
+      document.removeEventListener("keydown", escapeAnywhere.current);
+    }
+  });
 
   function open() {
     window.clearTimeout(closing.current);
@@ -48,6 +57,9 @@ export function Tooltip({
     }
     if (!element.matches(":popover-open")) {
       element.showPopover();
+    }
+    if (!interactive) {
+      document.addEventListener("keydown", escapeAnywhere.current);
     }
     const rect = anchor.getBoundingClientRect();
     // Below the button, or above it when the window has no room below but more above.
@@ -76,7 +88,10 @@ export function Tooltip({
   /** Close a plain tooltip, after a short delay so the pointer can move onto it. */
   function close() {
     window.clearTimeout(closing.current);
-    closing.current = window.setTimeout(() => tip.current?.hidePopover(), 100);
+    closing.current = window.setTimeout(() => {
+      tip.current?.hidePopover();
+      document.removeEventListener("keydown", escapeAnywhere.current);
+    }, 100);
   }
 
   function hide() {
@@ -107,6 +122,11 @@ export function Tooltip({
       element?.removeEventListener("keydown", escape);
     };
   });
+
+  useEffect(() => {
+    const escape = escapeAnywhere.current;
+    return () => document.removeEventListener("keydown", escape);
+  }, []);
 
   // A plain tooltip: hovering the button or the tooltip keeps it open. Plain listeners: the
   // pointer is only one way in; the button's focus covers keyboards.
