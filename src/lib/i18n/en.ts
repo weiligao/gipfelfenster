@@ -113,6 +113,9 @@ export const en: Messages = {
     none: "No tour fits these filters.",
     showMore: "Show more ({shown} of {total})",
     loading: "Loading…",
+    loaded: "{count} more tours loaded, {shown} of {total} shown.",
+    loadedOne: "1 more tour loaded, {shown} of {total} shown.",
+    loadedNone: "No more tours loaded, {shown} of {total} shown.",
     loadError: "More tours could not be loaded. Please try again.",
   },
   tour: {

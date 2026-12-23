@@ -76,4 +76,178 @@ describe("TourTable", () => {
       root.unmount();
     });
   });
+
+  it("tells screen readers how many tours it added and focuses the first one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(results(2, [tour(3), tour(4)]))),
+    );
+    // In the document, so the link can take focus.
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [tour(1), tour(2)])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const status = container.querySelector('[role="status"]');
+    expect(status?.textContent).toBe("");
+
+    const showMore = [...container.querySelectorAll("a")].find((a) => a.getAttribute("href")?.includes("page=2"));
+    await act(async () => {
+      showMore?.click();
+    });
+
+    expect(status?.textContent).toBe("2 weitere Touren geladen, 4 von 40 angezeigt.");
+    expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/3");
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("announces every load, and says so when a page adds nothing new", async () => {
+    // Three pages; the third repeats tours already listed, as after a new data version.
+    const pages = [
+      [tour(1), tour(2)],
+      [tour(3), tour(4)],
+      [tour(2), tour(4)],
+    ];
+    const at = (page: number): TourResults => ({
+      total: 6,
+      available: 6,
+      page,
+      pages: 4,
+      tours: pages[page - 1] ?? [],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => Response.json(at(Number(new URL(url, "http://x").searchParams.get("page"))))),
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={at(1)}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const status = container.querySelector('[role="status"]');
+    const showMore = () => [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
+
+    await act(async () => {
+      showMore()?.click();
+    });
+    expect(status?.textContent).toBe("2 weitere Touren geladen, 4 von 6 angezeigt.");
+    // As a click in a browser does, the link takes focus.
+    showMore()?.focus();
+    await act(async () => {
+      showMore()?.click();
+    });
+    expect(status?.textContent).toBe("Keine weiteren Touren geladen, 4 von 6 angezeigt.");
+    // Nothing new to focus: focus stays on the link, which still loads the next page.
+    expect(document.activeElement).toBe(showMore());
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("focuses the last tour when the last page adds nothing new and its link goes away", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(results(2, [tour(1), tour(2)]))),
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [tour(1), tour(2)])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const showMore = [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
+    showMore?.focus();
+    await act(async () => {
+      showMore?.click();
+    });
+
+    expect(container.contains(showMore ?? null)).toBe(false);
+    expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/2");
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("focuses the last tour again when it was also the one the load before added", async () => {
+    // Page 2 adds only tour 3; page 3, the last, repeats it.
+    const pages = [[tour(1), tour(2)], [tour(1), tour(3)], [tour(3)]];
+    const at = (page: number): TourResults => ({
+      total: 5,
+      available: 5,
+      page,
+      pages: 3,
+      tours: pages[page - 1] ?? [],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => Response.json(at(Number(new URL(url, "http://x").searchParams.get("page"))))),
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={at(1)}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const showMore = () => [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
+    await act(async () => {
+      showMore()?.click();
+    });
+    const tour3 = "https://www.camptocamp.org/routes/3";
+    expect(document.activeElement?.getAttribute("href")).toBe(tour3);
+    // The next click focuses the link first, as in a browser.
+    showMore()?.focus();
+    await act(async () => {
+      showMore()?.click();
+    });
+
+    expect(showMore()).toBeUndefined();
+    expect(document.activeElement?.getAttribute("href")).toBe(tour3);
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });
