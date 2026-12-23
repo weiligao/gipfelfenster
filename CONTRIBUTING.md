@@ -51,6 +51,26 @@ No local configuration is needed. `npm run dev:sample` runs the dev server on an
 
 `npm install` also installs git hooks ([lefthook](https://lefthook.dev), configured in `lefthook.yml`): lint, format, type check, architecture rules and the docs checks on commit, tests on push. Skip them once with `--no-verify`, or turn them off on your machine with `LEFTHOOK=0`.
 
+### Every CI check on your machine
+
+`npm run check` needs only Node and runs the npm checks CI runs before its build. The other CI steps need more installed; with all of it, you can run everything CI runs before you push.
+
+| CI step | Needs | Command |
+|---|---|---|
+| Build | Node | `npm run build` |
+| Browser tests (`e2e`) | Docker with the PostGIS database from [Testing](#testing), and Chromium for Playwright (once: `npx playwright install chromium`) | `npm run e2e:db`, then `npm run test:e2e` |
+| Migrations | Docker, an empty PostGIS database | `npm run db:generate` must leave `drizzle/` unchanged; `npm run e2e:db` on a new database applies every migration from scratch |
+| Weather extractor tests | Python 3.14 (`pipelines/weather/extract/.python-version`) with the extractor's packages | see below |
+| Actions lockfile | [GitHub CLI](https://cli.github.com) with `gh extension install github/gh-actions-lock` | `gh actions-lock --no-fix` |
+
+The extractor's packages go in a virtual environment outside the repo, so the linters don't scan it:
+
+```sh
+python3.14 -m venv ~/.venvs/gipfelfenster-extract
+~/.venvs/gipfelfenster-extract/bin/pip install --require-hashes -r pipelines/weather/extract/requirements.txt
+~/.venvs/gipfelfenster-extract/bin/python -m unittest discover -s pipelines/weather/extract
+```
+
 Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md` and the shared settings in `.claude/`.
 
 ### Scripts
