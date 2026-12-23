@@ -1,0 +1,53 @@
+import type { LonLat } from "../geo";
+import type { TravelStop } from "../travel/stop";
+import type { ForecastPage } from "../weather/day";
+import type { TourSource } from "./sources";
+import type { RouteType, TourActivity } from "./tour";
+
+export interface TourSourceLink {
+  source: TourSource;
+  url: string;
+  fetchedAt: string;
+}
+
+/** One day tour as the server loads it: plain values, so it can be cached as JSON. */
+export interface Tour {
+  id: number;
+  activity: TourActivity;
+  title: string;
+  /**
+   * Where it comes from, the primary source first: its values are the ones shown. Each with
+   * the tour's page there and when the record was read (ISO).
+   */
+  sources: [TourSourceLink, ...TourSourceLink[]];
+  routeType: RouteType;
+  grade: { label: string; original: string; rank: number } | null;
+  ascentM: number | null;
+  descentM: number | null;
+  highestPointM: number | null;
+  /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
+  aspects: string[];
+  /** The node IDs of its access points and points in the order one does the tour; null when not known. */
+  waypointOrder: number[] | null;
+  /**
+   * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, its
+   * local forecast page: its own, or its locality's.
+   */
+  accessPoints: {
+    id: number;
+    name: string;
+    elevationM: number | null;
+    position: LonLat;
+    forecastPage: ForecastPage | null;
+    stops: TravelStop[];
+  }[];
+  /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
+  points: {
+    id: number;
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+    name: string;
+    elevationM: number | null;
+    /** Only the waypoint's own: a village's forecast would be for the valley. */
+    forecastPage: ForecastPage | null;
+  }[];
+}

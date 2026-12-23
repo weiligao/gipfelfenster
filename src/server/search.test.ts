@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Tour } from "@/lib/tours/filter";
+import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
