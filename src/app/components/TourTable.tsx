@@ -345,24 +345,24 @@ export function TourTable({
   const [more, setMore] = useState<TourSummary[]>([]);
   const [page, setPage] = useState(results.page);
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
-  // What the status line tells screen readers after "Mehr anzeigen", and the first tour it added.
+  // What the status line tells screen readers after "Mehr anzeigen", and the tour to focus.
   const [announcement, setAnnouncement] = useState("");
-  const [firstAdded, setFirstAdded] = useState<number | null>(null);
+  const [focusTour, setFocusTour] = useState<number | null>(null);
   const tbody = useRef<HTMLTableSectionElement>(null);
   const tours = [...results.tours, ...more];
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
 
-  // Focus moves to the first added tour's title, the first link of the row before its
-  // details row: it would otherwise stay on "Mehr anzeigen", above the new rows, or be lost
-  // when the last page removes it.
+  // Focus moves to a tour's title, the first link of the row before its details row: the
+  // first added, or the last listed when the last page added none. It would otherwise stay
+  // on "Mehr anzeigen", above the new rows, or be lost when the last page removes it.
   useEffect(() => {
-    if (firstAdded !== null) {
+    if (focusTour !== null) {
       tbody.current
-        ?.querySelector(`[id="tour-details-${firstAdded}"]`)
+        ?.querySelector(`[id="tour-details-${focusTour}"]`)
         ?.previousElementSibling?.querySelector("a")
         ?.focus();
     }
-  }, [firstAdded]);
+  }, [focusTour]);
 
   async function loadMore() {
     setState("loading");
@@ -389,7 +389,9 @@ export function TourTable({
         loaded = text.loadedOne;
       }
       setAnnouncement(fill(loaded, { count: added.length, shown: shown + added.length, total: results.total }));
-      setFirstAdded(added[0]?.id ?? null);
+      // Nothing new on a page before the last: focus stays on "Mehr anzeigen".
+      const last = next.page >= results.pages;
+      setFocusTour(added[0]?.id ?? (last ? (tours.at(-1)?.id ?? null) : null));
     } catch {
       setState("failed");
     }

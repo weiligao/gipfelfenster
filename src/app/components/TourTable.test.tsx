@@ -167,4 +167,38 @@ describe("TourTable", () => {
     });
     container.remove();
   });
+
+  it("focuses the last tour when the last page adds nothing new and its link goes away", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(results(2, [tour(1), tour(2)]))),
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [tour(1), tour(2)])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const showMore = [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
+    showMore?.focus();
+    await act(async () => {
+      showMore?.click();
+    });
+
+    expect(container.contains(showMore ?? null)).toBe(false);
+    expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/2");
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });
