@@ -59,6 +59,7 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 |---|---|
 | `npm run dev` | Start development server |
 | `npm run build` | Production build |
+| `npm run check` | Run every check below except the build and the browser tests, and list the ones that failed |
 | `npm run lint` | Run ESLint |
 | `npm run format` | Format with Prettier (`format:check` only checks, as CI does) |
 | `npm run typecheck` | Type-check with TypeScript |
@@ -76,7 +77,7 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 | `npm run generate-icons` | Regenerate the app icons and the README logo |
 | `npm run generate-og-image` | Regenerate the link preview image (`public/og-image.png`) |
 
-Before opening a PR, run at least `npm run lint`, `npm run typecheck` and `npm test`, and `npm run build` when you touched pages, routes, config or data loading. CI runs lint, formatting, the docs checks, type check, architecture rules, unused code, tests with coverage, the build, the migrations against an empty database, and the browser tests.
+Before opening a PR, run `npm run check`, and `npm run build` when you touched pages, routes, config or data loading. CI runs lint, formatting, the docs checks, type check, architecture rules, unused code, tests with coverage, the build, the migrations against an empty database, and the browser tests.
 
 ## Pull request process
 
