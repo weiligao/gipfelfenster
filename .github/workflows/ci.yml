@@ -20,6 +20,7 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -88,6 +89,7 @@ jobs:
     # Applies every migration from scratch to an empty PostGIS database and checks that
     # the committed migrations match src/server/db/schema.ts. No credentials involved.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgis/postgis:17-3.5
@@ -140,6 +142,7 @@ jobs:
     # then `gh actions-lock`.
     name: Actions lockfile
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -158,6 +161,7 @@ jobs:
     needs: ci
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: Preview
     concurrency:
       group: preview-database-${{ github.event.number }}
@@ -198,6 +202,7 @@ jobs:
     name: Deploy to Vercel (Preview)
     needs: preview-database
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: Preview
     steps:
       # Asks again for the branch preview-database created (the action reuses an existing
@@ -234,6 +239,7 @@ jobs:
     # Browser tests (Playwright) against a production build, without credentials, on a
     # local PostGIS with the sample tours; see playwright.config.ts.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgis/postgis:17-3.5
