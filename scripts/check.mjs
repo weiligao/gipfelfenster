@@ -1,8 +1,7 @@
-// Runs the checks CI runs before the build, one after another, and reports each one's
+// Runs the npm checks CI runs before its build, one after another, and reports each one's
 // exit code; it doesn't stop at the first failure, so one run shows everything to fix.
-// Left out: the weather extractor's Python tests, which need its requirements installed
-// (see .claude/skills/verify-change), the build and the browser tests (npm run build,
-// npm run test:e2e), which take longer and are only needed for some changes.
+// The build and the browser tests (npm run build, npm run test:e2e) take longer and are
+// only needed for some changes; CI runs them, and the weather extractor's Python tests.
 // Usage: npm run check
 import { spawnSync } from "node:child_process";
 

@@ -21,7 +21,6 @@ It runs lint, formatting, the type check, a start of the Camptocamp import (stop
 |---|---|
 | Pages, routes, `next.config.ts`, caching, anything in `src/server/` | `rm -rf .next && npm run build`. A build must never call a third-party API (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo): check the log for outgoing requests |
 | UI, client-side data loading, URL/filter state | `npm run test:e2e` (builds the app itself; first time: `npx playwright install chromium`) |
-| `pipelines/weather/extract/` (Python) | `python -m unittest discover -s pipelines/weather/extract`, with its `requirements.txt` installed; CI runs it otherwise |
 | A new page | Add it to `PAGES` in `e2e/accessibility.spec.ts` (axe scan and no horizontal scroll) |
 | A displayed value | It is a `Sourced<T>` with a working source link (see `docs/ARCHITECTURE.md`) |
 | Database schema | `drizzle-kit generate`, review the SQL, commit it with the schema change |
