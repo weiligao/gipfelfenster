@@ -76,4 +76,41 @@ describe("TourTable", () => {
       root.unmount();
     });
   });
+
+  it("tells screen readers how many tours it added and focuses the first one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(results(2, [tour(3), tour(4)]))),
+    );
+    // In the document, so the link can take focus.
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [tour(1), tour(2)])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const status = container.querySelector('[role="status"]');
+    expect(status?.textContent).toBe("");
+
+    const showMore = [...container.querySelectorAll("a")].find((a) => a.getAttribute("href")?.includes("page=2"));
+    await act(async () => {
+      showMore?.click();
+    });
+
+    expect(status?.textContent).toBe("2 weitere Touren geladen.");
+    expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/3");
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });

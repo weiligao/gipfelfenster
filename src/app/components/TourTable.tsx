@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
@@ -345,8 +345,24 @@ export function TourTable({
   const [more, setMore] = useState<TourSummary[]>([]);
   const [page, setPage] = useState(results.page);
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  // What the status line tells screen readers after "Mehr anzeigen", and the first tour it added.
+  const [announcement, setAnnouncement] = useState("");
+  const [firstAdded, setFirstAdded] = useState<number | null>(null);
+  const tbody = useRef<HTMLTableSectionElement>(null);
   const tours = [...results.tours, ...more];
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
+
+  // Focus moves to the first added tour's title, the first link of the row before its
+  // details row: it would otherwise stay on "Mehr anzeigen", above the new rows, or be lost
+  // when the last page removes it.
+  useEffect(() => {
+    if (firstAdded !== null) {
+      tbody.current
+        ?.querySelector(`[id="tour-details-${firstAdded}"]`)
+        ?.previousElementSibling?.querySelector("a")
+        ?.focus();
+    }
+  }, [firstAdded]);
 
   async function loadMore() {
     setState("loading");
@@ -359,12 +375,13 @@ export function TourTable({
       // The next page is searched now, so when a job published new data since the first
       // page, the order may have shifted: skip tours already listed. One that moved up
       // past the pages loaded is missed until the page is reloaded.
-      setMore((previous) => {
-        const listed = new Set([...results.tours, ...previous].map((tour) => tour.id));
-        return [...previous, ...next.tours.filter((tour) => !listed.has(tour.id))];
-      });
+      const listed = new Set(tours.map((tour) => tour.id));
+      const added = next.tours.filter((tour) => !listed.has(tour.id));
+      setMore([...more, ...added]);
       setPage(next.page);
       setState("idle");
+      setAnnouncement(fill(added.length === 1 ? text.loadedOne : text.loaded, { count: added.length }));
+      setFirstAdded(added[0]?.id ?? null);
     } catch {
       setState("failed");
     }
@@ -432,7 +449,7 @@ export function TourTable({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbody}>
             {tours.map((tour) => (
               <Row
                 key={tour.id}
@@ -472,6 +489,10 @@ export function TourTable({
           )}
         </div>
       )}
+      {/* Outside the block above, which the last page removes: a live region has to stay in the page. */}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
     </>
   );
 }

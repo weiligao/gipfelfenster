@@ -111,6 +111,8 @@ export const de = {
     none: "Keine Tour passt zu diesen Filtern.",
     showMore: "Mehr anzeigen ({shown} von {total})",
     loading: "Lädt…",
+    loaded: "{count} weitere Touren geladen.",
+    loadedOne: "1 weitere Tour geladen.",
     loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
   },
   tour: {
