@@ -57,6 +57,7 @@ export const en: Messages = {
     stationLabel: "Stop you travel from",
     stationClear: "Clear the field",
     stationNone: "No stop found",
+    stationFailed: "Stops could not be loaded. Keep typing to try again.",
     stationNote: "Travel times count from this stop. Type its name and choose it from the list.",
     today: "Today",
     tomorrow: "Tomorrow",
