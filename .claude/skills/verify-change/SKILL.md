@@ -13,7 +13,7 @@ Pick the checks from what the change touched, run them, and report the results w
 npm run check; echo "check: $?"
 ```
 
-It runs lint, formatting, the type check, the architecture rules, unused code, the four doc checks (Markdown, paths, wording, Mermaid) and the tests with coverage, without stopping at a failure, and ends with the checks that failed. Judge by the **exit code**, not the last lines of output. To rerun one check, use its own script (`npm run lint:wording`).
+It runs lint, formatting, the type check, a start of the Camptocamp import (stops at its usage message), the architecture rules, unused code, the four doc checks (Markdown, paths, wording, Mermaid) and the tests with coverage, without stopping at a failure, and ends with the checks that failed. Judge by the **exit code**, not the last lines of output. To rerun one check, use its own script (`npm run lint:wording`).
 
 ## 2. Depending on what changed
 
@@ -21,6 +21,7 @@ It runs lint, formatting, the type check, the architecture rules, unused code, t
 |---|---|
 | Pages, routes, `next.config.ts`, caching, anything in `src/server/` | `rm -rf .next && npm run build`. A build must never call a third-party API (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo): check the log for outgoing requests |
 | UI, client-side data loading, URL/filter state | `npm run test:e2e` (builds the app itself; first time: `npx playwright install chromium`) |
+| `pipelines/weather/extract/` (Python) | `python -m unittest discover -s pipelines/weather/extract`, with its `requirements.txt` installed; CI runs it otherwise |
 | A new page | Add it to `PAGES` in `e2e/accessibility.spec.ts` (axe scan and no horizontal scroll) |
 | A displayed value | It is a `Sourced<T>` with a working source link (see `docs/ARCHITECTURE.md`) |
 | Database schema | `drizzle-kit generate`, review the SQL, commit it with the schema change |

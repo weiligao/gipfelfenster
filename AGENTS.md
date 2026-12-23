@@ -13,7 +13,7 @@ The scripts are in `package.json`. What they don't tell you:
 - **Markdown:** `npm run lint:md -- --fix` fixes what markdownlint can; Prettier doesn't format Markdown.
 - **Browser tests:** `npm run test:e2e` needs a local PostGIS loaded with `npm run e2e:db` and, once, `npx playwright install chromium` (CONTRIBUTING.md).
 - **Schema change:** `npm run db:generate` after editing `src/server/db/schema.ts`; review and commit the SQL. Once a migration is pushed, add a new one rather than regenerating it.
-- **Done:** a change is done when the checks in `.claude/skills/verify-change/SKILL.md` pass; that file is the check list for every agent. `npm run check` runs all but the build and the browser tests.
+- **Done:** a change is done when the checks in `.claude/skills/verify-change/SKILL.md` pass; that file is the check list for every agent. `npm run check` runs what CI runs before its build, except the weather extractor's Python tests.
 
 ## Architecture
 

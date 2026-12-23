@@ -59,7 +59,7 @@ Coding agents: see [AGENTS.md](AGENTS.md). Claude Code also picks up `CLAUDE.md`
 |---|---|
 | `npm run dev` | Start development server |
 | `npm run build` | Production build |
-| `npm run check` | Run every check below except the build and the browser tests, and list the ones that failed |
+| `npm run check` | Run the checks CI runs before its build (all but the weather extractor's Python tests), and list the ones that failed |
 | `npm run lint` | Run ESLint |
 | `npm run format` | Format with Prettier (`format:check` only checks, as CI does) |
 | `npm run typecheck` | Type-check with TypeScript |
