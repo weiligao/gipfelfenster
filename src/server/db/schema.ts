@@ -146,8 +146,6 @@ export const legs = pgTable(
      */
     waypointOrder: integer("waypoint_order").array(),
     waypointOrderMethod: text("waypoint_order_method", { enum: ["line", "distance"] }),
-    /** Unused since the app stopped estimating tour durations; dropped by a later migration. */
-    durationMin: integer("duration_min"),
     createdAt,
     updatedAt,
   },

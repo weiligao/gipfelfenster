@@ -301,7 +301,7 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 
 ### No durations
 
-The app doesn't estimate how long a tour takes. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` isn't shown either. The import no longer writes `legs.duration_min`; the column is dropped in a later migration.
+The app doesn't estimate how long a tour takes. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` isn't shown either. The `legs.duration_min` column it once had is dropped (migration `0015`).
 
 ## Data storage
 
