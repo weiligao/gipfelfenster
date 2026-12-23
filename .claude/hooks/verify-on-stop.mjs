@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Claude Code Stop hook: before Claude ends its turn, typecheck the project and run
- * the unit tests related to uncommitted changes (`vitest run --changed`).
+ * Claude Code Stop hook: before Claude ends its turn, typecheck the project, run the
+ * unit tests related to uncommitted changes (`vitest run --changed`) and, when src/
+ * changed, the architecture rules (`lint:architecture`, about 2 s).
  *
- * Only runs when TypeScript files under src/ or e2e/ have uncommitted changes, so
- * turns that only answer questions stay fast. If a check fails, exits with code 2:
+ * Only runs when TypeScript files under src/, e2e/, pipelines/ or scripts/ have
+ * uncommitted changes, so turns that only answer questions stay fast. If a check fails, exits with code 2:
  * Claude sees the output and keeps working instead of reporting the task as done.
  * When Claude is already continuing because of this hook (stop_hook_active), it lets
  * the turn end, so a check Claude can't fix never traps it in a loop.
@@ -39,7 +40,7 @@ if (status.status !== 0) {
 const changed = status.stdout
   .split("\n")
   .map((line) => line.slice(3).split(" -> ").at(-1) ?? "")
-  .filter((file) => /^(src|e2e)\/.*\.tsx?$/.test(file));
+  .filter((file) => /^(src|e2e|pipelines|scripts)\/.*\.(tsx?|mts)$/.test(file));
 if (changed.length === 0) {
   process.exit(0);
 }
@@ -48,6 +49,9 @@ const checks = [
   ["Type check", "npm", ["run", "typecheck", "--silent"]],
   ["Unit tests for changed files", "npx", ["vitest", "run", "--changed", "--passWithNoTests"]],
 ];
+if (changed.some((file) => file.startsWith("src/"))) {
+  checks.push(["Architecture rules", "npm", ["run", "lint:architecture", "--silent"]]);
+}
 
 const failures = [];
 for (const [name, command, args] of checks) {
