@@ -101,6 +101,10 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
     await expect(details).toContainText("WS+");
     await expect(details).toContainText("Rundtour");
   }
+  // On every width: the ratings with their reasons, and the column icons in words.
+  await expect(details.getByRole("term").filter({ hasText: /^Wetter$/ })).toBeVisible();
+  await expect(details.getByRole("term").filter({ hasText: /^Verhältnisse$/ })).toBeVisible();
+  await expect(details.getByRole("list", { name: "Spalten" })).toContainText("Böen in km/h");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
   await expect(details).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
@@ -182,15 +186,13 @@ test("rates weather and conditions, and shows only good days by default", async 
     }
   }
   await expect(details.locator("summary")).toHaveCount(0);
-  // The ratings only on phones, where the row has no rating cells: values like the route type, above the waypoints.
+  // The ratings with their reasons, above the waypoints, on every width: the row's rating
+  // cells give only the main reason, in a hint.
   const weatherValue = details.locator("dt", { hasText: /^Wetter$/ }).locator("+ dd");
-  await expect(weatherValue).toBeVisible({ visible: isMobile });
-  if (isMobile) {
-    await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
-    await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
-    const ratingBox = await weatherValue.boundingBox();
-    expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
-  }
+  await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
+  await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
+  const ratingBox = await weatherValue.boundingBox();
+  expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);

@@ -262,8 +262,8 @@ function Row({
           className={`grid gap-y-6 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
           {/* From xl up waypoints and travel sit side by side with the reports below the waypoints; below xl waypoints, travel and reports follow each other. The values are for narrow screens only. */}
-          {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 min-[900px]:hidden">
+          {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px; the ratings with every reason at every width. */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 xl:col-span-2">
             <div className="sm:hidden">
               <dt className="font-medium text-rock-500">{text.routeType}</dt>
               <dd className="flex items-center gap-1 text-rock-800">
@@ -274,7 +274,7 @@ function Row({
             {values.map(([key, label, value]) => (
               <div
                 key={label}
-                className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "" : "sm:hidden"}`}
+                className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "min-[900px]:hidden" : "sm:hidden"}`}
               >
                 <dt className="font-medium text-rock-500">{label}</dt>
                 <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
@@ -286,9 +286,9 @@ function Row({
                 <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
               </div>
             )}
-            {/* From sm up the row's rating cells show the ratings, and their hints the reasons. */}
+            {/* The row's rating cells give the main reason in a hint; here every reason, for touch and keyboard too. */}
             {ratings.map(({ key, label, rated, missing: reason }) => (
-              <div key={key} className="sm:hidden">
+              <div key={key}>
                 <dt className="font-medium text-rock-500">{label}</dt>
                 <dd className="text-rock-800">
                   <RatingValue rated={rated} missing={reason} messages={messages} />

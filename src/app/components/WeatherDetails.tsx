@@ -603,6 +603,17 @@ export function WaypointTable({
           </tbody>
         ))}
       </table>
+      {/* The column heads are icons; their meaning in words, for touch and keyboard as well as for mice (title). */}
+      <ul aria-label={text.legend} className="grid gap-x-6 gap-y-1 text-rock-600 sm:grid-cols-2">
+        {[...halfColumns, ...dayColumns].map(({ key: columnKey, icon, label }) =>
+          icon === "sky" ? null : (
+            <li key={columnKey} className="flex items-start gap-1.5">
+              <ValueIcon kind={icon} />
+              <span>{label}</span>
+            </li>
+          ),
+        )}
+      </ul>
       <div className="text-rock-500 sm:text-right">
         <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
         {profile.avalanche && (

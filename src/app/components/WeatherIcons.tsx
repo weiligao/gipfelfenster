@@ -222,6 +222,7 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
 };
 
 /** What a column of values measures, for its header; `label` names it with its unit. */
-export function ValueIcon({ kind, label }: { kind: ValueKind; label: string }) {
+/** Without a label it is decorative, for a place where the text is next to it. */
+export function ValueIcon({ kind, label }: { kind: ValueKind; label?: string }) {
   return <LineIcon paths={VALUE_PATHS[kind]} label={label} className="text-rock-500" />;
 }

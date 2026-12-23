@@ -70,6 +70,10 @@ describe("WaypointTable", () => {
     // Read out, not by color alone.
     expect(html).toContain("(Schlecht)");
     expect(html).toContain("(Mittel)");
+    // The icon column heads, in words below the table.
+    const legend = html.slice(html.indexOf('aria-label="Spalten"'));
+    expect(legend).toContain("<span>Böen in km/h</span>");
+    expect(legend).toContain("<span>Lawinengefahr (Stufe)</span>");
   });
 
   it("titles every weather icon with its waypoint, and names fog once", () => {

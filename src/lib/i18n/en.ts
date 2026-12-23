@@ -223,6 +223,7 @@ export const en: Messages = {
       waterfall: "Waterfall",
     },
     forecastLink: "Forecast {place}",
+    legend: "Columns",
     forecastSource: "MeteoSwiss forecast of {time}",
     measuredLink: "Station {name}",
     avalanche: {
