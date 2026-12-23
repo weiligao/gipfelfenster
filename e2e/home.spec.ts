@@ -561,7 +561,9 @@ test("Mehr anzeigen adds the next tours below the first ones, each once", async 
   await expect(tourLinks).toHaveCount(22);
   expect(new Set(await titles(page)).size).toBe(22);
   // Screen readers hear what was added, and focus is on the first new tour.
-  await expect(page.getByRole("status").filter({ hasText: "2 weitere Touren geladen." })).toBeAttached();
+  await expect(
+    page.getByRole("status").filter({ hasText: "2 weitere Touren geladen, 22 von 22 angezeigt." }),
+  ).toBeAttached();
   await expect(tourLinks.nth(20)).toBeFocused();
   await expect(page).not.toHaveURL(/page=2/);
   await expect(more).toBeHidden();

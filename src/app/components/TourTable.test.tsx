@@ -106,8 +106,62 @@ describe("TourTable", () => {
       showMore?.click();
     });
 
-    expect(status?.textContent).toBe("2 weitere Touren geladen.");
+    expect(status?.textContent).toBe("2 weitere Touren geladen, 4 von 40 angezeigt.");
     expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/3");
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("announces every load, and says so when a page adds nothing new", async () => {
+    // Three pages; the third repeats tours already listed, as after a new data version.
+    const pages = [
+      [tour(1), tour(2)],
+      [tour(3), tour(4)],
+      [tour(2), tour(4)],
+    ];
+    const at = (page: number): TourResults => ({
+      total: 6,
+      available: 6,
+      page,
+      pages: 4,
+      tours: pages[page - 1] ?? [],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => Response.json(at(Number(new URL(url, "http://x").searchParams.get("page"))))),
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={at(1)}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const status = container.querySelector('[role="status"]');
+    const showMore = () => [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
+
+    await act(async () => {
+      showMore()?.click();
+    });
+    expect(status?.textContent).toBe("2 weitere Touren geladen, 4 von 6 angezeigt.");
+    // As a click in a browser does, the link takes focus.
+    showMore()?.focus();
+    await act(async () => {
+      showMore()?.click();
+    });
+    expect(status?.textContent).toBe("Keine weiteren Touren geladen, 4 von 6 angezeigt.");
+    // Nothing new to focus: focus stays on the link, which still loads the next page.
+    expect(document.activeElement).toBe(showMore());
     await act(async () => {
       root.unmount();
     });

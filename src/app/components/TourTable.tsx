@@ -380,7 +380,15 @@ export function TourTable({
       setMore([...more, ...added]);
       setPage(next.page);
       setState("idle");
-      setAnnouncement(fill(added.length === 1 ? text.loadedOne : text.loaded, { count: added.length }));
+      // With the running total, so the text changes on every load: a live region announces
+      // only a change, and every full page adds the same number.
+      let loaded = text.loaded;
+      if (added.length === 0) {
+        loaded = text.loadedNone;
+      } else if (added.length === 1) {
+        loaded = text.loadedOne;
+      }
+      setAnnouncement(fill(loaded, { count: added.length, shown: shown + added.length, total: results.total }));
       setFirstAdded(added[0]?.id ?? null);
     } catch {
       setState("failed");
