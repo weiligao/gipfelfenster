@@ -149,6 +149,19 @@ jobs:
       - name: Verify lockfile
         uses: github/gh-actions-lock@verify/v0.5.1
 
+  dependency-review:
+    # Fails a PR that adds a dependency with a known vulnerability of moderate severity or
+    # worse (GitHub's advisory database). Dependabot updates the ones already in the tree.
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Review new dependencies
+        uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: moderate
+
   preview-database:
     # Gives each PR its own Neon branch: a copy of the production database at the time the
     # branch was created, with this PR's migrations applied. The preview deployment uses
