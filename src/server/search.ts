@@ -6,7 +6,7 @@ import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
 import type { TourResults } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
-import { joinedDay, type Catchments, type HubDay } from "@/lib/travel/join";
+import { joinedDay, type HubDay } from "@/lib/travel/join";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { Journey } from "@/lib/travel/profile";
 import { decodeTravelRow } from "@/lib/travel/rows";
@@ -18,15 +18,13 @@ import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { WeatherDay } from "@/lib/weather/tour";
 import { loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
+import type { Db } from "@/server/db/query";
 import { createMemo } from "@/server/memo";
 import { decodeCatchments } from "@/server/travel/catchments";
 import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, type TravelMeta } from "@/server/travel/store";
 import { loadWeatherDay } from "@/server/weather/store";
 import { loadAvalancheDay } from "@/server/avalanche/store";
-import type { AvalancheDay } from "@/lib/avalanche/bulletin";
-import type { MeasuredSnow } from "@/lib/snow/stations";
 import { loadMeasuredSnow } from "@/server/snow/store";
-import type { RecentReports } from "@/lib/reports/recent";
 import { loadRecentReports } from "@/server/reports/store";
 import { liveVersions } from "@/server/versions";
 
@@ -77,45 +75,65 @@ function tours(activity: TourActivity, version: string | null) {
   return toursInMemory.get(key, async () => unpackTours(await cachedTours(activity, version)));
 }
 
-const cachedTravelDay = unstable_cache(async (version: number, origin: string, date: string) =>
-  loadTravelDay(appDb(), version, origin, date),
-);
-const travelInMemory = createMemo<TravelDay | null>();
-const decode = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
-
-function travelDay(version: number, origin: string, date: string) {
-  // The live version and the one before it, which pages may still ask for for a few minutes.
-  travelInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
-  return travelInMemory.get(`${version}|${origin}|${date}`, async () => {
-    const entries = await cachedTravelDay(version, origin, date);
-    return entries && { date, out: decode(entries.out), back: decode(entries.back) };
-  });
+/**
+ * One version's values in this instance's memory. Kept are the live version and the one
+ * before it, which pages may still ask for for a few minutes.
+ */
+function versionMemo<T>() {
+  const memo = createMemo<T>();
+  return (version: number, key: readonly string[], load: () => Promise<T>): Promise<T> => {
+    memo.retain((known) => Number(known.split("|")[0]) >= version - 1);
+    return memo.get([version, ...key].join("|"), load);
+  };
 }
 
-const cachedCatchments = unstable_cache(async (version: number, date: string) =>
-  loadCatchments(appDb(), version, date),
-);
-const catchmentsInMemory = createMemo<Catchments | null>();
-
-function catchments(version: number, date: string) {
-  catchmentsInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
-  return catchmentsInMemory.get(`${version}|${date}`, async () => {
-    const data = await cachedCatchments(version, date);
-    return data === null ? null : decodeCatchments(Buffer.from(data, "base64"));
-  });
+/** `load` through the data cache. `name` tells its entries apart from every other loader's. */
+function cached<Args extends string[], T>(name: string, load: (db: Db, version: number, ...args: Args) => Promise<T>) {
+  return unstable_cache(async (version: number, ...args: Args) => load(appDb(), version, ...args), [name]);
 }
 
-const cachedHubLegs = unstable_cache(async (version: number, hub: string, date: string) =>
-  loadHubLegs(appDb(), version, hub, date),
+/** `load` through memory and the data cache; memory holds what `decode` makes of the cached form. */
+function versioned<Args extends string[], Stored, T>(
+  name: string,
+  load: (db: Db, version: number, ...args: Args) => Promise<Stored | null>,
+  decode: (stored: Stored, ...args: Args) => T,
+) {
+  const read = cached(name, load);
+  const memo = versionMemo<T | null>();
+  return (version: number, ...args: Args) =>
+    memo(version, args, async () => {
+      const stored = await read(version, ...args);
+      return stored === null ? null : decode(stored, ...args);
+    });
+}
+
+const decodeRow = (base64: string) => decodeTravelRow(Buffer.from(base64, "base64"));
+const asStored = <T>(stored: T) => stored;
+
+const travelDay = versioned("travel-day", loadTravelDay, (rows, _origin, date): TravelDay => ({
+  date,
+  out: decodeRow(rows.out),
+  back: decodeRow(rows.back),
+}));
+const catchments = versioned("catchments", loadCatchments, (data) => decodeCatchments(Buffer.from(data, "base64")));
+/** Node ID → its forecast, by date and window. */
+const weatherPoints = versioned(
+  "weather-day",
+  loadWeatherDay,
+  (data) => new Map(Object.entries(data).map(([id, values]) => [Number(id), unpackPointDay(values)])),
 );
+const avalancheDay = versioned("avalanche-day", loadAvalancheDay, asStored);
+const measuredSnow = versioned("measured-snow", loadMeasuredSnow, asStored);
+const recentReports = versioned("recent-reports", loadRecentReports, asStored);
+
+const cachedHubLegs = cached("hub-legs", loadHubLegs);
 /** A home stop's legs to and from a hub: only these are kept, a hub's whole legs take ~1 MB decoded. */
-const legsInMemory = createMemo<Pick<HubDay, "toHub" | "fromHub"> | null>();
+const legsInMemory = versionMemo<Pick<HubDay, "toHub" | "fromHub"> | null>();
 
 function homeLegs(version: number, hub: string, date: string, home: string) {
-  legsInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
-  return legsInMemory.get(`${version}|${hub}|${date}|${home}`, async () => {
+  return legsInMemory(version, [hub, date, home], async () => {
     const rows = await cachedHubLegs(version, hub, date);
-    const legs = (base64: string): Journey[] => decode(base64).get(home) ?? [];
+    const legs = (base64: string): Journey[] => decodeRow(base64).get(home) ?? [];
     return rows && { toHub: legs(rows["to-hub"]), fromHub: legs(rows["from-hub"]) };
   });
 }
@@ -179,48 +197,14 @@ async function travelFrom(version: number, origin: string, date: string, today: 
   return hubs.length > 0 && days.every((day): day is HubDay => day !== null) ? joinedDay(origin, date, days) : null;
 }
 
-const cachedWeatherDay = unstable_cache(async (version: number, date: string, window: string) =>
-  loadWeatherDay(appDb(), version, date, window),
-);
-const weatherInMemory = createMemo<WeatherDay | null>();
-
-function weatherDay(version: number, computedAt: string, date: string, window: string) {
-  weatherInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
-  return weatherInMemory.get(`${version}|${date}|${window}`, async () => {
-    const data = await cachedWeatherDay(version, date, window);
-    return (
-      data && {
-        asOf: computedAt,
-        points: new Map(Object.entries(data).map(([id, values]) => [Number(id), unpackPointDay(values)])),
-      }
-    );
-  });
-}
-
-const cachedAvalancheDay = unstable_cache(async (version: number, date: string) =>
-  loadAvalancheDay(appDb(), version, date),
-);
-const avalancheInMemory = createMemo<AvalancheDay | null>();
-
-function avalancheDay(version: number, date: string) {
-  avalancheInMemory.retain((known) => Number(known.split("|")[0]) >= version - 1);
-  return avalancheInMemory.get(`${version}|${date}`, () => cachedAvalancheDay(version, date));
-}
-
-const cachedSnow = unstable_cache(async (version: number) => loadMeasuredSnow(appDb(), version));
-const snowInMemory = createMemo<MeasuredSnow | null>();
-
-function measuredSnow(version: number) {
-  snowInMemory.retain((known) => Number(known) >= version - 1);
-  return snowInMemory.get(String(version), () => cachedSnow(version));
-}
-
-const cachedReports = unstable_cache(async (version: number) => loadRecentReports(appDb(), version));
-const reportsInMemory = createMemo<RecentReports | null>();
-
-function recentReports(version: number) {
-  reportsInMemory.retain((known) => Number(known) >= version - 1);
-  return reportsInMemory.get(String(version), () => cachedReports(version));
+async function weatherDay(
+  version: number,
+  computedAt: string,
+  date: string,
+  window: string,
+): Promise<WeatherDay | null> {
+  const points = await weatherPoints(version, date, window);
+  return points && { asOf: computedAt, points };
 }
 
 export interface DaySearch {

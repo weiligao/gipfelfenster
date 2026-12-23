@@ -1,18 +1,12 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { TourActivity } from "@/lib/tours/tour";
-import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
-import { meta, stops, travelRows } from "@/server/db/schema";
+import { stops, travelRows } from "@/server/db/schema";
+import { readVersion, saveVersion, type DatedVersionMeta } from "@/server/db/versioned";
 
 /** What `meta.travel` holds: the version of `travel_rows` in use and what it covers. */
-export interface TravelMeta {
-  version: number;
-  computedAt: string;
-  /** First and last date computed, YYYY-MM-DD. */
-  firstDate: string;
-  lastDate: string;
-}
+export type TravelMeta = DatedVersionMeta;
 
 export interface TravelRowRecord {
   origin: string;
@@ -65,21 +59,13 @@ export async function trailheadStops(db: Db, activities: readonly TourActivity[]
   return rows.map((row) => row.stop_id);
 }
 
-export async function travelMeta(db: Db): Promise<TravelMeta | null> {
-  const rows = await db
-    .select({ value: meta.value })
-    .from(meta)
-    .where(sql`${meta.key} = 'travel'`);
-  return (rows[0]?.value as TravelMeta | undefined) ?? null;
+export function travelMeta(db: Db): Promise<TravelMeta | null> {
+  return readVersion(db, "travel");
 }
 
 /**
- * Stores a night's rows under a new version and switches to it in one transaction, then
- * removes the rows no longer valid for the new version or the previous one: readers see
- * either the old night or the new one, never a mix. The previous night stays until the next
- * run, because the page caches the live version number for 5 minutes (`src/server/search.ts`)
- * and keeps reading it. The `reused` days' rows of the live version join the new version too,
- * without being written again.
+ * Stores a night's rows as the new live version. The `reused` days' rows of the live version
+ * join the new version too, without being written again.
  */
 export async function saveTravelRows(
   db: Db,
@@ -88,31 +74,30 @@ export async function saveTravelRows(
   now: Date,
   reused: readonly ReusedDay[] = [],
 ): Promise<number> {
-  return db.transaction(async (tx) => {
-    const version = ((await travelMeta(tx))?.version ?? 0) + 1;
-    if (reused.length > 0) {
-      const days = sql.join(
-        reused.map((day) => sql`(${day.origin}, ${day.serviceDate}::date)`),
-        sql`, `,
-      );
-      await tx
-        .update(travelRows)
-        .set({ lastVersion: version })
-        .where(
-          sql`${travelRows.lastVersion} = ${version - 1} AND (${travelRows.origin}, ${travelRows.serviceDate}) IN (${days})`,
+  return saveVersion(
+    db,
+    { key: "travel", table: travelRows, lastVersion: travelRows.lastVersion, covered, now },
+    async (tx, version) => {
+      if (reused.length > 0) {
+        const days = sql.join(
+          reused.map((day) => sql`(${day.origin}, ${day.serviceDate}::date)`),
+          sql`, `,
         );
-    }
-    // Many rows per statement: with 60 hubs a night writes thousands, one round trip each would take minutes.
-    for (let i = 0; i < rows.length; i += INSERT_BATCH) {
-      await tx
-        .insert(travelRows)
-        .values(rows.slice(i, i + INSERT_BATCH).map((row) => ({ ...row, version, lastVersion: version })));
-    }
-    const value: TravelMeta = { version, computedAt: now.toISOString(), ...covered };
-    await setMeta(tx, "travel", value, now);
-    await tx.delete(travelRows).where(sql`${travelRows.lastVersion} < ${version - 1}`);
-    return version;
-  });
+        await tx
+          .update(travelRows)
+          .set({ lastVersion: version })
+          .where(
+            sql`${travelRows.lastVersion} = ${version - 1} AND (${travelRows.origin}, ${travelRows.serviceDate}) IN (${days})`,
+          );
+      }
+      // Many rows per statement: with 60 hubs a night writes thousands, one round trip each would take minutes.
+      for (let i = 0; i < rows.length; i += INSERT_BATCH) {
+        await tx
+          .insert(travelRows)
+          .values(rows.slice(i, i + INSERT_BATCH).map((row) => ({ ...row, version, lastVersion: version })));
+      }
+    },
+  );
 }
 
 type Direction = TravelRowRecord["direction"];

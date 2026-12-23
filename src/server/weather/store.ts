@@ -1,18 +1,12 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { WeatherNode } from "@/lib/weather/points";
-import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
-import { meta, weatherDays } from "@/server/db/schema";
+import { weatherDays } from "@/server/db/schema";
+import { readVersion, saveVersion, type DatedVersionMeta } from "@/server/db/versioned";
 
 /** What `meta.weather` holds: the version of `weather_days` in use and what it covers. */
-export interface WeatherMeta {
-  version: number;
-  computedAt: string;
-  /** First and last date with a forecast, YYYY-MM-DD. */
-  firstDate: string;
-  lastDate: string;
-}
+export type WeatherMeta = DatedVersionMeta;
 
 export interface WeatherDayRecord {
   day: string;
@@ -32,35 +26,26 @@ export async function weatherNodes(db: Db): Promise<WeatherNode[]> {
   );
 }
 
-export async function weatherMeta(db: Db): Promise<WeatherMeta | null> {
-  const rows = await db
-    .select({ value: meta.value })
-    .from(meta)
-    .where(sql`${meta.key} = 'weather'`);
-  return (rows[0]?.value as WeatherMeta | undefined) ?? null;
+export function weatherMeta(db: Db): Promise<WeatherMeta | null> {
+  return readVersion(db, "weather");
 }
 
-/**
- * Stores a run's days under a new version and switches to it in one transaction, then
- * removes the versions before the previous one (as `saveTravelRows` in
- * src/server/travel/store.ts does, for the same reason).
- */
+/** Stores a run's days as the new live version. */
 export async function saveWeatherDays(
   db: Db,
   days: readonly WeatherDayRecord[],
   covered: Pick<WeatherMeta, "firstDate" | "lastDate">,
   now: Date,
 ): Promise<number> {
-  return db.transaction(async (tx) => {
-    const version = ((await weatherMeta(tx))?.version ?? 0) + 1;
-    for (const day of days) {
-      await tx.insert(weatherDays).values({ ...day, version });
-    }
-    const value: WeatherMeta = { version, computedAt: now.toISOString(), ...covered };
-    await setMeta(tx, "weather", value, now);
-    await tx.delete(weatherDays).where(sql`${weatherDays.version} < ${version - 1}`);
-    return version;
-  });
+  return saveVersion(
+    db,
+    { key: "weather", table: weatherDays, lastVersion: weatherDays.version, covered, now },
+    async (tx, version) => {
+      for (const day of days) {
+        await tx.insert(weatherDays).values({ ...day, version });
+      }
+    },
+  );
 }
 
 /** Node id → the day's values in their stored form, for one date and window; null when there are none. */
