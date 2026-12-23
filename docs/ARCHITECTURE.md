@@ -377,7 +377,7 @@ API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
 
 The official open data platform for Swiss public transport, run by SBB (SKI+ team) for the Federal Office of Transport. It covers all operators, including PostBus and the cable cars in the official timetable.
 
-- **GTFS feed:** published per timetable year (`timetable-<year>-gtfs2020`) and updated during the year; next year's appears in autumn. The December 2026 feed: `stop_times.txt` 1.6 GB, `trips.txt` 170 MB, `transfers.txt` (minimum change times between stops) 150 MB, `frequencies.txt` for a few lifts and shuttles.
+- **GTFS feed:** published per timetable year (`timetable-<year>-gtfs2020`) and updated during the year; next year's appears in autumn. Both the travel times and the Camptocamp import's stops take the timetable in force today, next year's only from its `feed_start_date` (`scripts/download-gtfs.sh`). The December 2026 feed: `stop_times.txt` 1.6 GB, `trips.txt` 170 MB, `transfers.txt` (minimum change times between stops) 150 MB, `frequencies.txt` for a few lifts and shuttles.
 - **Not used:** SBB's own APIs are business offers with a contract; transport.opendata.ch is an unofficial community API.
 
 ### Weather (MeteoSwiss's ICON-CH1/CH2 open data)
