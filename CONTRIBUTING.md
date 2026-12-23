@@ -157,12 +157,14 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 - The browser tests and `npm run dev` need a Postgres with PostGIS on your machine, filled with the sample tours (`src/server/tours/sample.ts`):
 
   ```sh
-  docker run -d --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
+  docker run -d --platform linux/amd64 --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
   export E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres
   npm run e2e:db   # applies the migrations and loads the sample; refuses any database not on this machine
   ```
 
   For `npm run dev`, set `DATABASE_URL` in `.env.local` to the same address.
+
+  The image, the one CI uses, is built for Intel only (`--platform linux/amd64`); on an Apple silicon Mac it runs under Rosetta. Any Docker-compatible runtime works: Docker Desktop, [Colima](https://github.com/abiosoft/colima) (open source; `brew install colima docker`, then `colima start --vm-type vz --vz-rosetta`) or Podman (`podman` in place of `docker`). The next time, `docker start gipfelfenster-db` starts the same database again.
 
 ## Security vulnerabilities
 
