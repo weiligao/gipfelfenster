@@ -56,6 +56,7 @@ export const de = {
     stationLabel: "Haltestelle, ab der du reist",
     stationClear: "Eingabe löschen",
     stationNone: "Keine Haltestelle gefunden",
+    stationFailed: "Haltestellen konnten nicht geladen werden. Tippe weiter, um es nochmals zu versuchen.",
     stationNote: "Die Reisezeit gilt ab dieser Haltestelle. Tippe ihren Namen und wähle sie aus der Liste.",
     today: "Heute",
     tomorrow: "Morgen",

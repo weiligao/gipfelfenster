@@ -424,7 +424,12 @@ export function Filters({
               // A new station from the server (or back and forward) starts the field over.
               key={origin.id}
               station={origin}
-              text={{ label: text.stationLabel, clear: text.stationClear, none: text.stationNone }}
+              text={{
+                label: text.stationLabel,
+                clear: text.stationClear,
+                none: text.stationNone,
+                failed: text.stationFailed,
+              }}
               onPick={(stop) => update({ from: stop.id === ORIGINS[0].id ? null : stop.id })}
             />
           </FilterRow>

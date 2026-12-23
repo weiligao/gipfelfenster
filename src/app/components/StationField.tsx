@@ -4,6 +4,12 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { TravelStop } from "@/lib/travel/stop";
 import { MIN_QUERY } from "@/lib/travel/stop-search";
 
+interface Found {
+  query: string;
+  stops: TravelStop[];
+  failed: boolean;
+}
+
 /** Wait this long after the last key before asking for suggestions. */
 const TYPING_PAUSE_MS = 200;
 
@@ -13,6 +19,7 @@ const TYPING_PAUSE_MS = 200;
  * list, Enter picks, Escape closes). A name that is one of the suggestions sets the station,
  * whether picked from the list, typed or pasted before its suggestions arrived; anything else
  * typed goes back to the station's name when the field loses focus. The × empties the field.
+ * When nothing matches, or the request failed, a status line below says so instead of the list.
  */
 export function StationField({
   station,
@@ -20,20 +27,25 @@ export function StationField({
   onPick,
 }: {
   station: TravelStop;
-  text: { label: string; clear: string; none: string };
+  text: { label: string; clear: string; none: string; failed: string };
   onPick: (stop: TravelStop) => void;
 }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(station.name);
-  /** The suggestions, and the query they answer. */
-  const [found, setFound] = useState<{ query: string; stops: TravelStop[] }>({ query: "", stops: [] });
+  /** The suggestions, the query they answer, and whether asking for them failed. */
+  const [found, setFound] = useState<Found>({ query: "", stops: [], failed: false });
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const query = text.trim();
   const suggestions = found.stops;
   const answered = found.query === query;
-  const showList = open && query.length >= MIN_QUERY && answered && query !== station.name;
+  const showAnswer = open && query.length >= MIN_QUERY && answered && query !== station.name;
+  const showList = showAnswer && suggestions.length > 0;
+  let status = "";
+  if (showAnswer && !showList) {
+    status = found.failed ? labels.failed : labels.none;
+  }
 
   /** Sets the station if `value` names one of `listed`; whether it did. */
   const pickListed = (value: string, listed: readonly TravelStop[]) => {
@@ -44,7 +56,7 @@ export function StationField({
     return picked !== undefined;
   };
   // The name may be complete before its suggestions arrive (pasted, or typed fast).
-  const suggest = useEffectEvent((answer: { query: string; stops: TravelStop[] }) => {
+  const suggest = useEffectEvent((answer: Found) => {
     setFound(answer);
     setActive(-1);
     pickListed(text, answer.stops);
@@ -57,10 +69,19 @@ export function StationField({
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/stops?q=${encodeURIComponent(query)}`, { signal: controller.signal })
-        .then((response) => (response.ok ? (response.json() as Promise<TravelStop[]>) : []))
-        .then((stops) => suggest({ query, stops }))
-        // Aborted by the next key, or offline: the suggestions shown stay.
-        .catch(() => undefined);
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(`GET /api/stops: ${response.status}`);
+          }
+          return (await response.json()) as TravelStop[];
+        })
+        .then((stops) => suggest({ query, stops, failed: false }))
+        // Offline, or the server failed: say so; the next key asks again. Aborted by the next key: nothing.
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            suggest({ query, stops: [], failed: true });
+          }
+        });
     }, TYPING_PAUSE_MS);
     return () => {
       clearTimeout(timer);
@@ -171,8 +192,18 @@ export function StationField({
             {stop.name}
           </div>
         ))}
-        {suggestions.length === 0 && <div className="px-3 py-1.5 text-rock-500">{labels.none}</div>}
       </div>
+      {/* Outside the listbox, which holds only options; always in the page, so it is announced. */}
+      <p
+        role="status"
+        className={
+          status === ""
+            ? "sr-only"
+            : "absolute top-full right-0 left-0 z-20 mt-1 rounded-md border border-rock-200 bg-surface px-3 py-1.5 text-sm text-rock-600 shadow-lg"
+        }
+      >
+        {status}
+      </p>
     </div>
   );
 }

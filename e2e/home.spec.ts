@@ -532,6 +532,10 @@ test("picks the station travel starts from by its name", async ({ page }) => {
   // A whole name at once, as pasted, before its suggestions have arrived.
   await field.fill("Lauenen");
   await expect(page).toHaveURL(/from=8501004/);
+  // No match: a status line says so, and the list stays closed.
+  await field.fill("Qqqq");
+  await expect(page.getByRole("status").filter({ hasText: "Keine Haltestelle gefunden" })).toBeVisible();
+  await expect(field).toHaveAttribute("aria-expanded", "false");
 });
 
 test("the calculations page shows each value's limits side by side and opens its details from the keyboard", async ({
