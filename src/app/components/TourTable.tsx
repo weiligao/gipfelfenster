@@ -347,7 +347,8 @@ export function TourTable({
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
   // What the status line tells screen readers after "Mehr anzeigen", and the tour to focus.
   const [announcement, setAnnouncement] = useState("");
-  const [focusTour, setFocusTour] = useState<number | null>(null);
+  // A new object per load, so the effect below runs even when it names the same tour again.
+  const [focusTour, setFocusTour] = useState<{ id: number } | null>(null);
   const tbody = useRef<HTMLTableSectionElement>(null);
   const tours = [...results.tours, ...more];
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
@@ -358,7 +359,7 @@ export function TourTable({
   useEffect(() => {
     if (focusTour !== null) {
       tbody.current
-        ?.querySelector(`[id="tour-details-${focusTour}"]`)
+        ?.querySelector(`[id="tour-details-${focusTour.id}"]`)
         ?.previousElementSibling?.querySelector("a")
         ?.focus();
     }
@@ -391,7 +392,8 @@ export function TourTable({
       setAnnouncement(fill(loaded, { count: added.length, shown: shown + added.length, total: results.total }));
       // Nothing new on a page before the last: focus stays on "Mehr anzeigen".
       const last = next.page >= results.pages;
-      setFocusTour(added[0]?.id ?? (last ? (tours.at(-1)?.id ?? null) : null));
+      const focus = added[0] ?? (last ? tours.at(-1) : undefined);
+      setFocusTour(focus ? { id: focus.id } : null);
     } catch {
       setState("failed");
     }

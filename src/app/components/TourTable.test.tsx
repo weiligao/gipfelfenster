@@ -201,4 +201,53 @@ describe("TourTable", () => {
     });
     container.remove();
   });
+
+  it("focuses the last tour again when it was also the one the load before added", async () => {
+    // Page 2 adds only tour 3; page 3, the last, repeats it.
+    const pages = [[tour(1), tour(2)], [tour(1), tour(3)], [tour(3)]];
+    const at = (page: number): TourResults => ({
+      total: 5,
+      available: 5,
+      page,
+      pages: 3,
+      tours: pages[page - 1] ?? [],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => Response.json(at(Number(new URL(url, "http://x").searchParams.get("page"))))),
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={at(1)}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const showMore = () => [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
+    await act(async () => {
+      showMore()?.click();
+    });
+    const tour3 = "https://www.camptocamp.org/routes/3";
+    expect(document.activeElement?.getAttribute("href")).toBe(tour3);
+    // The next click focuses the link first, as in a browser.
+    showMore()?.focus();
+    await act(async () => {
+      showMore()?.click();
+    });
+
+    expect(showMore()).toBeUndefined();
+    expect(document.activeElement?.getAttribute("href")).toBe(tour3);
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });
