@@ -63,7 +63,7 @@ ESLint, TypeScript strict and Prettier (run on every edit) carry the mechanical 
 ## Git
 
 - **Commits:** Conventional Commits, signed.
-- **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads.
+- **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads. A change that is visible on a page has screenshots in the description (`.claude/skills/verify-change/SKILL.md`).
 - **Branches:** shared branches are never force-pushed; update a PR by merging `main` into it.
 - **Actions:** pinned in `.github/workflows/actions.lock`; after changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
 
