@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
-import type { TourSource } from "@/lib/tours/sources";
+import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
 import { queryRows, type Db } from "@/server/db/query";
@@ -106,6 +106,15 @@ function toTour(row: Row): Tour {
   };
 }
 
+/**
+ * Jobs run `main`'s code, the app a release: an import can write a source before the app that
+ * knows it is live. Links to such a source are left out, and with them its tours.
+ */
+const KNOWN_SOURCES = sql.join(
+  Object.keys(TOUR_SOURCES).map((source) => sql`${source}`),
+  sql`, `,
+);
+
 export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]> {
   const rows = await queryRows<Row>(
     db,
@@ -144,7 +153,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         ORDER BY ll.source, ll.external_id) AS sources
       FROM leg_links ll
       JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id
-      WHERE ll.leg_id = l.id
+      WHERE ll.leg_id = l.id AND ll.source IN (${KNOWN_SOURCES})
     ) AS links
     WHERE l.activity = ${activity} AND links.sources IS NOT NULL
     ORDER BY l.id`,
