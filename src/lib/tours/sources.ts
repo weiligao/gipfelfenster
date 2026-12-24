@@ -28,6 +28,15 @@ export const TOUR_SOURCES = {
     },
     highestPoint: "calculated",
   },
+  swisstopo: {
+    name: "swisstopo / SAC",
+    site: "SAC-Tourenportal",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+    },
+    highestPoint: "calculated",
+  },
 } as const;
 
 export type TourSource = keyof typeof TOUR_SOURCES;

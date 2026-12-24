@@ -5,7 +5,7 @@ import { highPoints } from "../../tours/high-points";
 import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
-import { readLine } from "./geometry";
+import { readLine } from "../geopackage";
 
 /**
  * Maps ASTRA's signposted routes, as on SchweizMobil, to tours: "Mountainbikeland Schweiz" and

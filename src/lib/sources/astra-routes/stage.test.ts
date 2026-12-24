@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineBlob } from "./fixtures/line-blob";
+import { lineBlob } from "../line-blob";
 import furka from "./fixtures/mountainbikeland-409.json";
 import pazolastock from "./fixtures/wanderland-676.json";
 import { mapStages, type AstraSource } from "./stage";

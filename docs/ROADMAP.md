@@ -6,15 +6,11 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ## Open, in this order
 
-### 1. Ski and snowshoe routes from swisstopo and the SAC
+### 1. More of the ski and snowshoe routes from swisstopo and the SAC
 
-- **Value:** 3,060 ski tours and 392 snowshoe tours, each with its target, SAC grade, line and a link to its page in the SAC route portal; 2,757 of the ski tours and 391 of the snowshoe tours also state their ascent. Every tour has a line, against about 1 in 5 of Camptocamp's, so forecasts along the route, snow stations and the map gain most here.
-- **Imported:** only tours with route information. The files hold another 7,528 ski and 1,503 snowshoe lines without a name or grade.
-- **Same tour:** the rule for ski and snowshoe tours is in place (`src/lib/tours/same-tour.ts`), tested on ski tours only: check the snowshoe matches by hand. It needs a line, so an estimated 400 to 500 ski tours will appear twice, because Camptocamp has no line for them. Their details could link the other entry as "same summit".
-- **Start and target:** the line's first and last point, checked against the target's elevation. In a sample of 45 tours, 42 ended at the target.
-- **Left out at first:** tours without an ascent (303 ski tours, nearly all descents, and 1 snowshoe tour) and those with a branched line (272 and 120).
-- **Elevations:** only 14 % of the ski lines have any, and forecasts and snow stations along the route need them. swisstopo's height service could fill them in; its terms and limits are still to check.
-- **Search at this size:** measure the cached size per activity. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
+- **Branched lines:** 264 ski and 120 snowshoe tours with an ascent are left out because their line has several parts, for example an ascent with two starts. Each needs one way from a start to the target.
+- **Listed twice:** the rule for the same tour needs a line, and Camptocamp has none for about 4 in 5 of its ski tours. An estimated few hundred tours therefore appear twice. Their details could link the other entry as "same summit".
+- **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.25 MB with swisstopo's. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
 ### 2. More on the map
 
@@ -54,8 +50,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Ski routes | swisstopo with the SAC, `ch.swisstopo-karto.skitouren` | GeoPackage, 20 MB, updated yearly | Open use, credit swisstopo; some lines name another source (`source_txt`) | 1 |
-| Snowshoe routes | swisstopo with the SAC, `ch.swisstopo-karto.schneeschuhrouten` | GeoPackage, 5 MB, updated yearly | Open use, credit swisstopo | 1 |
 | Base map, slopes over 30° | swisstopo, WMTS (`ch.swisstopo.hangneigung-ueber_30`) | Free, no key | Credit swisstopo | 2 |
 | Hiking trail network | swisstopo, `ch.swisstopo.swisstlm3d-wanderwege` | WMTS, GeoPackage | Credit swisstopo | 2 |
 | Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API; no file found | Open use, credit ASTRA and the cantons | 3 |

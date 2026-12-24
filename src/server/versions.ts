@@ -25,7 +25,7 @@ export async function liveVersions(db: Db): Promise<Versions> {
   const value = <T>(key: string) => (byKey.get(key)?.value as T | undefined) ?? null;
   return {
     tours:
-      ["tours", "mountainbikeland", "wanderland"]
+      ["tours", "mountainbikeland", "wanderland", "swisstopo"]
         .flatMap((key) => byKey.get(key)?.updatedAt.toISOString() ?? [])
         .join("|") || null,
     travel: value<TravelMeta>("travel"),

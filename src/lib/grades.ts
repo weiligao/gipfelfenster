@@ -7,6 +7,7 @@
  *   F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX.
  * - Snowshoe tours: Camptocamp's snowshoe scale R1 … R5 shown on the SAC snowshoe scale
  *   as WT1 … WT5 (R1 = WT1 and so on; WT6 doesn't occur).
+ * - swisstopo and the SAC give both kinds on the SAC's scales, snowshoe tours with "-" and "+" too.
  * - Hikes: the SAC hiking scale T1 … T6, as Camptocamp gives it (`hiking_rating`).
  * - Via ferratas: the K scale K1 … K6 (`via_ferrata_rating`).
  * - Alpine tours: Camptocamp's overall grade (`global_rating`, F … ED7) on the SAC alpine
@@ -62,6 +63,14 @@ export function skiGrade(original: string): Grade | null {
   return frenchAlpine(original, "sac-ski");
 }
 
+/** A grade already on the SAC ski scale (L … AS+), or null if unknown. */
+export function sacSkiGrade(original: string): Grade | null {
+  const [, step = "", modifier = ""] = /^([A-Z]+)([+-]?)$/.exec(original) ?? [];
+  const alpine = ALPINE_TO_SAC.find(([, sac]) => sac === step)?.[0];
+  const grade = alpine === undefined ? null : skiGrade(`${alpine}${modifier}`);
+  return grade && { ...grade, original };
+}
+
 /** The SAC alpine grade for Camptocamp's `global_rating`, or null if unknown. */
 export function alpineGrade(original: string): Grade | null {
   return frenchAlpine(original, "sac-alpine");
@@ -95,6 +104,19 @@ export function snowshoeGrade(original: string): Grade | null {
   }
   const level = Number(match[1]);
   return { scale: "sac-snowshoe", label: `WT${level}`, original, rank: level };
+}
+
+/** How far "-" and "+" rank from their snowshoe grade: `grade_rank` holds a quarter exactly. */
+const WT_MODIFIER_RANK = 0.25;
+
+/** A grade already on the SAC snowshoe scale (WT1 … WT6, with "-" and "+"), or null if unknown. */
+export function sacSnowshoeGrade(original: string): Grade | null {
+  const match = /^WT([1-6])([+-]?)$/.exec(original);
+  if (!match) {
+    return null;
+  }
+  const offset = { "-": -WT_MODIFIER_RANK, "+": WT_MODIFIER_RANK }[match[2] ?? ""] ?? 0;
+  return { scale: "sac-snowshoe", label: original, original, rank: Number(match[1]) + offset };
 }
 
 /** The SAC hiking grade (T1 … T6), or null if unknown. */
@@ -199,7 +221,10 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
   switch (scale) {
     case "sac-snowshoe":
       // WT6 too, though Camptocamp's grades stop at R5 (WT5).
-      return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `WT${level}`, ranks: [level] }));
+      return [1, 2, 3, 4, 5, 6].map((level) => ({
+        label: `WT${level}`,
+        ranks: [level - WT_MODIFIER_RANK, level, level + WT_MODIFIER_RANK],
+      }));
     case "sac-hiking":
       // A grade that spans two counts as both.
       return [1, 2, 3, 4, 5, 6].map((level) => ({

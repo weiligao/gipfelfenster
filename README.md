@@ -29,7 +29,7 @@ Every filter but the day is remembered in your browser; the search itself lives 
 - **The tours that fit,** sortable by every column, 20 at a time, or all of them on swisstopo's map with each route
 - **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
 - **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start, the passes, the huts, the crags and the summit, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
-- **Measured snow depth** at a nearby SLF or MeteoSwiss station (within 15 km and 300 m of elevation), next to the forecast on ski and snowshoe tours; shown, not rated
+- **Measured snow depth** at a nearby SLF or MeteoSwiss station (within 5 km and 300 m of elevation), next to the forecast on ski and snowshoe tours; shown, not rated
 - **Recent reports** from Camptocamp: the day, the reporter's rating of the conditions and where the snow started, linked to the report
 - **A page that explains** how the travel time and the ratings are calculated
 
@@ -37,7 +37,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Data sources
 
-- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, open government data
+- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, open government data; [swisstopo](https://www.swisstopo.admin.ch) with the SAC, ski and snowshoe routes and the elevation model DHM25, open government data
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
 - **Weather and forecast snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0

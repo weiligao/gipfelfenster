@@ -39,6 +39,6 @@ describe("seedSample with copies of the hike, as the browser tests load it", () 
 
   it("leaves the other tour types as they are", async () => {
     expect(await loadTours(db, "skitouring")).toHaveLength(4);
-    expect(await loadTours(db, "snowshoeing")).toHaveLength(2);
+    expect(await loadTours(db, "snowshoeing")).toHaveLength(3);
   });
 });

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade, one traverse), 2 snowshoe tours (WT1, WT2) and 22 hikes (one,
+// one without a grade, one traverse), 3 snowshoe tours (WT1, WT2, and WT3- from swisstopo and the SAC) and 22 hikes (one,
 // 20 copies of it and one of Wanderland, so they fill two pages), with hourly
 // connections from Zürich HB for 14 days from today. Travel there and back: Goretzmettlen
 // 220 minutes, the Oberalp traverse 270, Rügge Tälti 300, Uf der Flue 500.
@@ -19,7 +19,8 @@ const count = (page: Page, shown: number, total = 4) =>
 /** Opens "Erweiterte Filter". */
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
-const titles = (page: Page) => page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil)/ }).allTextContents();
+const titles = (page: Page) =>
+  page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil|SAC-Tourenportal)/ }).allTextContents();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
@@ -450,13 +451,23 @@ test("hides tours with missing values unless asked", async ({ page }) => {
   await count(page, 4);
 });
 
+test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route portal", async ({ page }) => {
+  // WT3- belongs to WT3.
+  await page.goto("/?activity=snowshoe-tour&grade=WT3");
+  const tour = page.getByRole("link", { name: /Crête du Moléson: Von Les Rosalys auf SAC-Tourenportal/ });
+  await expect(tour).toHaveAttribute(
+    "href",
+    "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/9172/schneeschuhtouren/4775",
+  );
+});
+
 test("filters snowshoe tours by grade chips", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Schneeschuhtour", { exact: true }).click();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoe-tour&grade=WT1/);
-  await count(page, 1, 2);
+  await count(page, 1, 3);
 });
 
 test("shows the grade chips of each tour type, with and without JavaScript", async ({ page, browser }) => {
@@ -507,7 +518,7 @@ test.describe("without JavaScript", () => {
     await page.getByText("WT2", { exact: true }).click();
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/grade=WT2/);
-    await count(page, 1, 2);
+    await count(page, 1, 3);
   });
 });
 

@@ -33,8 +33,8 @@ const BY_SUMMIT: ReadonlySet<TourActivity> = new Set(["skitouring", "snowshoeing
 /** How far a tour's summit may be from the other's line, and from its summit's elevation. */
 const MAX_SUMMIT_KM = 0.15;
 const MAX_SUMMIT_M = 15;
-const WIDE_KM = 0.1;
-const MIN_SHARED_WIDE = 0.75;
+export const WIDE_KM = 0.1;
+export const MIN_SHARED_WIDE = 0.75;
 /** What else must agree for a match within `WIDE_KM`. */
 const MAX_START_KM = 1;
 const MAX_ASCENT_DIFFERENCE = 0.15;

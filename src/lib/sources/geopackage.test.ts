@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lineBlob } from "./fixtures/line-blob";
-import { readLine } from "./geometry";
+import { lineBlob } from "./line-blob";
+import { readLine } from "./geopackage";
 
 describe("readLine", () => {
   it("joins the parts, which share their ends, and converts them to WGS84 with elevations", () => {
