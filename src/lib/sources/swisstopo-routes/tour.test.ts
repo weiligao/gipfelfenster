@@ -29,7 +29,7 @@ function map(raw: object, profile: (share: number) => number | null = (share) =>
   if (!route) {
     throw new Error("No route");
   }
-  const count = route.line?.length ?? 0;
+  const count = route.parts.flat().length;
   return mapRoute(
     route,
     Array.from({ length: count }, (_, i) => profile(i / (count - 1))),
@@ -67,8 +67,8 @@ describe("mapRoute", () => {
 
   it("has a place at least every 25 m along the line, for the elevation model", () => {
     const [route] = parseRoutes("ski", [row()]);
-    expect(route?.line).toHaveLength(41);
-    expect(route?.line?.[1]).toEqual([2_690_000, 1_165_025, 0]);
+    expect(route?.parts[0]).toHaveLength(41);
+    expect(route?.parts[0]?.[1]).toEqual([2_690_000, 1_165_025, 0]);
   });
 
   it("starts at the bottom when the line is drawn from the target down", () => {
@@ -107,10 +107,42 @@ describe("mapRoute", () => {
   it("leaves out what can't be placed, with the reason", () => {
     const part = (north: number): [number, number, number][] => [
       [2_690_000, north, 0],
-      [2_690_000, north + 500, 0],
+      [2_690_000, north + 400, 0],
     ];
-    expect(map(row({}, part(1_165_000), part(1_165_500)))).toEqual({ ok: false, reason: "branched-line" });
+    expect(map(row({}, part(1_165_000), part(1_165_500)))).toEqual({ ok: false, reason: "line-with-gaps" });
     expect(map(row(), (share) => (share === 0 ? null : 1500))).toEqual({ ok: false, reason: "no-elevation" });
+  });
+
+  describe("with two starts for one summit", () => {
+    // 1 km up from the south and 1 km from the north, both from 1000 to 2000 m.
+    const starts = (rest: object) =>
+      row(
+        rest,
+        [
+          [2_690_000, 1_165_000, 0],
+          [2_690_000, 1_166_000, 0],
+        ],
+        [
+          [2_690_000, 1_166_000, 0],
+          [2_690_000, 1_167_000, 0],
+        ],
+      );
+    const over = (share: number) => 2000 - 1000 * Math.abs(2 * share - 1);
+
+    it("goes back to the start it came from", () => {
+      expect(legOf(map(starts({ name_de: "Von Ardez oder von Guarda" }), over))).toMatchObject({
+        routeType: "round-trip",
+        accessPoints: [{ elevationM: 1000 }],
+        climbMethod: "stated",
+      });
+    });
+
+    it("goes over the summit when its name says so", () => {
+      expect(legOf(map(starts({ name_de: "Von Villeret nach Nods" }), over))).toMatchObject({
+        routeType: "traverse",
+        accessPoints: [{ elevationM: 1000 }, { elevationM: 1000 }],
+      });
+    });
   });
 
   it("takes ascent and descent from the line when the stated ones don't fit it", () => {

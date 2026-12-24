@@ -22,6 +22,8 @@ export interface Stated {
 }
 
 export interface Placement {
+  /** How far the line's ascent and descent are from the stated ones, in meters; 0 when they fit. */
+  difference: number;
   /** Whether the line is drawn against the way the tour goes. */
   reversed: boolean;
   /** Up to the line's end and back the same way, or once along the line. */
@@ -97,12 +99,11 @@ export function placeTarget(elevations: readonly number[], stated: Stated): Plac
   if (!best) {
     throw new Error("No way along the line");
   }
-  const { difference: _, ...placement } = best;
-  return placement;
+  return best;
 }
 
 /** The highest place when it is near `goalM`, otherwise the one closest to it. */
-function closestTo(profile: readonly number[], goalM: number): number {
+export function closestTo(profile: readonly number[], goalM: number): number {
   const top = Math.max(...profile);
   const distances = profile.map((elevationM) => Math.abs(elevationM - goalM));
   return Math.abs(top - goalM) <= MAX_TARGET_M ? profile.indexOf(top) : distances.indexOf(Math.min(...distances));

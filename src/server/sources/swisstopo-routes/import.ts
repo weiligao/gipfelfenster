@@ -31,11 +31,11 @@ export async function runSwisstopoImport({
   now?: () => Date;
 }): Promise<SwisstopoResult> {
   const at = now();
-  const elevations = await elevationsOf(routes.flatMap((route) => route.line ?? []));
+  const elevations = await elevationsOf(routes.flatMap((route) => route.parts.flat()));
   const leftOut: SwisstopoResult["leftOut"] = {};
   let from = 0;
   const mapped = routes.flatMap((route) => {
-    const to = from + (route.line?.length ?? 0);
+    const to = from + route.parts.flat().length;
     const result = mapRoute(route, elevations.slice(from, to), at.toISOString());
     from = to;
     if (!result.ok) {

@@ -6,7 +6,8 @@ import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { alongKm } from "../../tours/line";
 import { readParts, type Vertex } from "../geopackage";
-import { placeTarget } from "./placement";
+import { closestTo, placeTarget, type Placement, type Stated } from "./placement";
+import { waysThrough } from "./ways";
 
 /**
  * Maps the ski and snowshoe routes of swisstopo's maps, made with the SAC, to tours: two
@@ -47,8 +48,8 @@ const rowSchema = z.object({
 export interface SwisstopoRoute {
   file: SwisstopoFile;
   row: Omit<z.infer<typeof rowSchema>, "geom">;
-  /** Its line in LV95 with a vertex at least every `STEP_M`; null when it branches or has gaps. */
-  line: Vertex[] | null;
+  /** The parts of its line in LV95, each with a vertex at least every `STEP_M`; most have one. */
+  parts: Vertex[][];
 }
 
 /** As the elevation model's grid. */
@@ -58,8 +59,7 @@ const STEP_M = 25;
 export function parseRoutes(file: SwisstopoFile, rows: readonly unknown[]): SwisstopoRoute[] {
   return rows.map((raw) => {
     const { geom, ...row } = rowSchema.parse(raw);
-    const [line, ...others] = readParts(geom);
-    return { file, row, line: line && others.length === 0 ? densify(line) : null };
+    return { file, row, parts: readParts(geom).map(densify) };
   });
 }
 
@@ -78,7 +78,7 @@ function densify(line: readonly Vertex[]): Vertex[] {
   });
 }
 
-export type LeftOut = "branched-line" | "no-elevation";
+export type LeftOut = "line-with-gaps" | "no-elevation";
 
 export type MappedRoute =
   { ok: true; attributes: Record<string, unknown>; leg: ImportedLeg } | { ok: false; reason: LeftOut };
@@ -90,22 +90,74 @@ const MAX_LOOP_GAP_M = 200;
 /** How far above the target the line may seem to go: the elevation model's error. */
 const MAX_ABOVE_TARGET_M = 40;
 
-/** The tour of a route; `elevations` are those of its line's vertices, null outside the elevation model. */
+const elevationsOf = (way: readonly Vertex[]) => way.map(([, , elevationM]) => elevationM);
+
+/** The parts with the elevation of each vertex; `elevations` are those of all parts in turn. */
+function withElevations(parts: readonly (readonly Vertex[])[], elevations: readonly number[]): Vertex[][] {
+  let i = 0;
+  return parts.map((part) => part.map(([east, north]): Vertex => [east, north, elevations[i++] ?? NaN]));
+}
+
+/** A route's name that says it goes on from the target: "Von Binn mit Abfahrt nach Ausserbinn". */
+const GOES_ON = /\bnach\b|abfahrt|travers|überschreit|descente|discesa/i;
+
+/** Back to the start: the same way, or around a loop. */
+function isRoundTrip(way: readonly Vertex[], { shape }: Placement): boolean {
+  const [first, last] = [way[0], way.at(-1)];
+  return (
+    shape === "out-and-back" ||
+    (first !== undefined && last !== undefined && Math.hypot(last[0] - first[0], last[1] - first[1]) <= MAX_LOOP_GAP_M)
+  );
+}
+
+/**
+ * The way through the line that fits the stated values best, first of all one that reaches the target.
+ * Of those that fit alike, a round trip unless the name says it goes on ("Von Ardez oder von
+ * Guarda" has two starts, it isn't a traverse), then the longest, which has most of what is drawn. Null when
+ * the line has a gap.
+ */
+function bestWay(
+  parts: readonly (readonly Vertex[])[],
+  stated: Stated,
+  name: string,
+): { way: readonly Vertex[]; placement: Placement } | null {
+  const vertices = parts.flat();
+  const target = vertices[closestTo(elevationsOf(vertices), stated.targetM)];
+  const ways = target ? waysThrough(parts, target) : [];
+  const [best] = ways
+    .map((way) => ({
+      way,
+      placement: placeTarget(elevationsOf(way), stated),
+    }))
+    .toSorted(
+      (a, b) =>
+        Number(b.placement.reachesTarget) - Number(a.placement.reachesTarget) ||
+        a.placement.difference - b.placement.difference ||
+        (GOES_ON.test(name) ? 0 : +isRoundTrip(b.way, b.placement) - +isRoundTrip(a.way, a.placement)) ||
+        b.way.length - a.way.length,
+    );
+  return best ?? null;
+}
+
+/** The tour of a route; `elevations` are those of its parts' vertices in turn, null outside the elevation model. */
 export function mapRoute(
-  { file, row, line }: SwisstopoRoute,
+  { file, row, parts }: SwisstopoRoute,
   elevations: readonly (number | null)[],
   asOf: string,
 ): MappedRoute {
-  if (!line) {
-    return { ok: false, reason: "branched-line" };
-  }
   const known = elevations.filter((elevationM) => elevationM !== null);
-  if (known.length < line.length) {
+  if (known.length < parts.flat().length) {
     return { ok: false, reason: "no-elevation" };
   }
   const targetM = row.target_altitude;
-  const placement = placeTarget(known, { targetM, ascentM: row.ascent_altitude, descentM: row.descent_altitude });
-  const drawn = line.map(([east, north], i) => ({ east, north, elevationM: known[i] ?? null }));
+  const name = row.name_de ?? row.name;
+  const stated = { targetM, ascentM: row.ascent_altitude, descentM: row.descent_altitude };
+  const best = bestWay(withElevations(parts, known), stated, name);
+  if (!best) {
+    return { ok: false, reason: "line-with-gaps" };
+  }
+  const { placement } = best;
+  const drawn = best.way.map(([east, north, elevationM]) => ({ east, north, elevationM }));
   const way = placement.reversed ? drawn.toReversed() : drawn;
   const [first, last, top] = [way[0], way[way.length - 1], way[placement.targetIndex]];
   if (!first || !last || !top) {
@@ -132,8 +184,8 @@ export function mapRoute(
         kind: "high-point",
       };
   const outAndBack = placement.shape === "out-and-back";
-  const roundTrip = outAndBack || Math.hypot(last.east - first.east, last.north - first.north) <= MAX_LOOP_GAP_M;
-  const highest = Math.max(...known);
+  const roundTrip = isRoundTrip(best.way, placement);
+  const highest = Math.max(...way.map(({ elevationM }) => elevationM));
   const climb: Pick<ImportedLeg, "ascentM" | "descentM" | "climbMethod"> = placement.fits
     ? {
         ascentM: row.ascent_altitude,
@@ -144,7 +196,6 @@ export function mapRoute(
       }
     : { ascentM: placement.ascentM, descentM: placement.descentM, climbMethod: "calculated" };
   const parsed = grade(row.difficulty_de);
-  const name = row.name_de ?? row.name;
   return {
     ok: true,
     attributes: row,

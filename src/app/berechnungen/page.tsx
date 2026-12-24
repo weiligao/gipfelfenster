@@ -433,10 +433,11 @@ export default function CalculationsPage() {
           <p>
             Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Wo
             es auf der Route liegt, in welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet
-            Gipfelfenster mit dem Höhenmodell DHM25 von swisstopo. Passen die angegebenen Höhenmeter nicht zur
-            eingezeichneten Route, berechnet Gipfelfenster auch Aufstieg und Abstieg aus der Route; die Details der Tour
-            weisen darauf hin. Erreicht die Route das Ziel nicht, steht an seiner Stelle ihr höchster Punkt als
-            Scheitelpunkt.
+            Gipfelfenster mit dem Höhenmodell DHM25 von swisstopo. Ist eine Route mit Varianten eingezeichnet, etwa mit
+            zwei Startorten, nimmt Gipfelfenster den Verlauf, der am besten zu den angegebenen Höhenmetern passt. Passen
+            die angegebenen Höhenmeter nicht zur eingezeichneten Route, berechnet Gipfelfenster auch Aufstieg und
+            Abstieg aus der Route; die Details der Tour weisen darauf hin. Erreicht die Route das Ziel nicht, steht an
+            seiner Stelle ihr höchster Punkt als Scheitelpunkt.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu die gemessene Schneehöhe und
