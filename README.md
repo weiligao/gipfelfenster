@@ -63,7 +63,7 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, request flow, background jobs, data storage, data sources, ratings, travel times and grades
-- [docs/ROADMAP.md](docs/ROADMAP.md): what is done, what comes next, and the sources it needs
+- [docs/ROADMAP.md](docs/ROADMAP.md): what comes next, and the sources it needs
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
 - [AGENTS.md](AGENTS.md): guidance for coding agents
 

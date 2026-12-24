@@ -1,90 +1,80 @@
 # Roadmap
 
-What Gipfelfenster does today, what is still open, and in which order. How things work is in [ARCHITECTURE.md](ARCHITECTURE.md), what shipped when in the [changelog](../CHANGELOG.md).
+What is still open for Gipfelfenster, in order, and the sources it needs. How things work today is in [ARCHITECTURE.md](ARCHITECTURE.md), what shipped when in the [changelog](../CHANGELOG.md).
 
-**How this file is kept:** when something ships, it moves to "Done" as one line, and how it works goes into ARCHITECTURE.md. Each open item names the sources it adds, with their details below under "Sources for what comes next". Decisions stay while they hold and are updated when they change.
-
-## Decisions
-
-| Topic | Decision |
-|---|---|
-| Users | Public; travel starts from Zürich HB or a station the user picks |
-| Season | Every tour type all year: ski and snowshoe tours, hiking, via ferrata, high tours, rock and ice climbing, mountain biking; more sources merged later |
-| Travel time | Computed every night for the next 14 days from 60 hubs; a station that isn't a hub is joined through its 3 fastest hubs (ARCHITECTURE.md, "Scaling to many origins") |
-| Start and end | Only routes with an access point and a stop within 2 km; a traverse also needs a second access point (its end). Travel time counts there and back |
-| Duration | None: the app doesn't estimate how long a tour takes; the user judges whether the last journey home works |
-| Ratings | Weather and conditions are rated good / fair / poor as hints with their reasons; the user filters on them. The app never says "safe" |
-| Avalanches | For ski and snowshoe tours, high tours and ice climbing: the level of the regions the tour lies in joins the conditions rating, never lowered; from level 3 it is poor |
-| Conditions | Measured snow and Camptocamp outings are shown, never rated; outings are shown and linked only (CC BY-NC-ND) |
-| Access | Production is public; public routes that call a third party are cache-first and rate-limited |
-| Language | German UI, i18n ready for English |
-
-## Done
-
-- **Ski and snowshoe tours that fit the day:** Camptocamp routes with a stop near the start and end, SAC grades, filters for grade, route type and ascent ([v1.0.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.0.0)).
-- **Travel by public transport:** travel times from Zürich HB computed every night for 14 days; the shortest journey there (arriving by 12:00) and back (leaving between 14:00 and shortly after sunset); a date filter and a travel-time limit.
-- **Weather and snow:** the MeteoSwiss forecast at every access point, summit and pass (four times a day); the weather and conditions ratings with their filters, tooltips and the calculations page; the sources on the legal page.
-- **Avalanche danger:** SLF's bulletin twice a day for today and tomorrow; the level of each waypoint's region joins the conditions rating, never lowered; each waypoint links its region's bulletin.
-- **Measured snow:** twice a day the latest snow depth of SLF's and MeteoSwiss's stations; each waypoint shows that of the nearest station within 5 km and 300 m of elevation next to the forecast, linked to the station.
-- **Recent reports:** twice a day the Swiss outings on Camptocamp; each tour shows up to three of the last 14 days (date, the reporter's rating, snow line), each linked, or says there is none; a filter shows only tours with one.
-- **Snow stations along the route:** ski and snowshoe tours with a line list the further stations near it, at elevations the waypoints' stations don't cover.
-- **Weather along the route:** where a tour has a line, the weather rating also counts the forecast between the waypoints, so no place of the route is more than 3 km from one.
-- **Your own home station:** travel from any Swiss stop, picked in the filters with suggestions as you type and kept in the URL; 60 hubs computed every night, other stops joined through their 3 fastest hubs, the hub named on the journey ([v1.10.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.10.0)).
-- **Summer and climbing tours:** every Camptocamp tour type (hiking, via ferrata, high tours, rock and ice climbing, mountain biking), each with its own grade scale, weather limits and hours, and conditions (snow as a need or a hazard, wet rock, avalanche danger where it applies); crags and waterfalls as weather points; the weather from MeteoSwiss's own model files instead of Open-Meteo, without a limit on places.
-- **Signposted mountain bike rides:** ASTRA's Mountainbikeland Schweiz, imported monthly: 430 rides, single routes and the stages of long ones, with their technique as S0–S2, high points read from the line, and one-way routes only in their direction.
-- **Signposted hikes:** ASTRA's Wanderland Schweiz, imported monthly: 982 hikes, single routes and the stages of long ones, with their technique as T1 or T2–T3; barrier-free trails as T1.
+**How this file is kept:** when something ships, its item is deleted here, and how it works goes into ARCHITECTURE.md. A source that isn't used yet stands under "Sources" below until then.
 
 ## Open, in this order
 
-### Hiking and mountain biking with merged sources
+### 1. Ski and snowshoe routes from swisstopo and the SAC
 
-- **Value:** one entry for a tour that several sources have, or that one source has twice (a path that belongs to several signposted routes). Done for the hikes and rides of Wanderland, Mountainbikeland and Camptocamp that have a line; open are further sources.
-- **Sources:** ASTRA's Wanderland and Mountainbikeland, already imported (path segments are also flagged as paved or unpaved, Mountainbikeland's as singletrail or not); swissTLM3D hiking trails (path class Wanderweg, Bergwanderweg, Alpinwanderweg; a map layer and a check of the grade, not tours); OSM (`sac_scale`, `via_ferrata` with `via_ferrata_scale`).
-- **Code and schema:** each source in its own `sources/<source>/` folder and `import-<source>` workflow; stable own IDs, `leg_links` and activity profiles (see ARCHITECTURE.md, "Decisions for what comes next").
-- **Merging:** in place, by the lines (ARCHITECTURE.md, "Data model", `legs.same_as`). Measured in December 2026 on all of Wanderland and 363 of Camptocamp's hikes: every pair that shares at least 80 % of both lines is the same tour, and the first wrong one comes at 72 %. Camptocamp's hikes without a line (about 1,600 of 2,461) stay on their own; matching them by name would be a guess.
-- **Search at this size:** measure the cached size per activity after merging. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
+- **Value:** 3,060 ski tours and 392 snowshoe tours, each with its target, SAC grade, line and a link to its page in the SAC route portal; 2,757 of the ski tours and 391 of the snowshoe tours also state their ascent. Every tour has a line, against about 1 in 5 of Camptocamp's, so forecasts along the route, snow stations and the map gain most here.
+- **Imported:** only tours with route information. The files hold another 7,528 ski and 1,503 snowshoe lines without a name or grade.
+- **To settle first:**
+  - **Same tour:** the rule compares lines (`src/lib/tours/same-tour.ts`), so it can't match the 4 in 5 Camptocamp ski tours without one, and many tours would appear twice. A second rule by summit, start and grade needs a hand-checked sample of real pairs.
+  - **Which entry is listed** when both have the tour: Camptocamp has the reports, the SAC portal the maintained description.
+  - **Start and end:** the data names the target, not the start. It has to come from the line's ends.
+- **Search at this size:** measure the cached size per activity. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
-### On the map
+### 2. On the map
 
-- **Value:** results on a swisstopo map, colored by rating, with a slope > 30° layer; list and map stay in sync. The map always has the list as its accessible equivalent.
-- **Sources:** swisstopo tiles (WMTS) and the slope layer, with MapLibre GL JS.
+- **Value:** results on a swisstopo map, colored by rating, with the slopes over 30° and the hiking trail network as layers; list and map stay in sync. The map always has the list as its accessible equivalent.
+- **Built with:** MapLibre GL JS, with the credit "© swisstopo" on the map itself. Route lines are already stored (`leg_lines`).
 - **`/api/search`:** the map (and later the MCP endpoint) reads the results from a public route with CDN caching (`s-maxage` until the next nightly run, `stale-while-revalidate`), keyed by the full query.
 - **Acceptance:** Playwright on desktop and phone with axe; list and map show the same tours; no horizontal scrolling.
 
-### Later, in this order
+### 3. Notices along the route
 
-1. **Trail closures:** current closures and detours along the signposted routes, shown with the tour next to its conditions. A source and a job of its own.
-2. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
-3. **English UI:** the pages in English, chosen by the visitor. The UI text is ready (`src/lib/i18n/en.ts` has the shape of `de.ts`); still German only are the content pages (privacy, legal, calculations), the region names in the bulletin links, and the bulletin PDF itself, as the avalanche run fetches only `/caaml/de/geojson`. SLF publishes the same bulletin in English: fetch `/caaml/en/geojson` too for the region names, and link the English PDF. No new source. French and Italian later, the same way: SLF's PDFs and MeteoSwiss's pages exist in both, so the links follow the UI language; what they need is their own dictionaries next to `de.ts` and `en.ts`, and SLF's region names in that language.
+Shown with the tour, each with its source and date, and never rated: whether a notice matters is for the user to judge. One shared step finds which routes cross which notices. A tour without a line is checked at its waypoints only, and the page says so.
 
-Not planned: filling missing winter route lines from OSM paths (ski routes don't follow summer trails).
+1. **Trail closures:** closures and detours on hiking and mountain bike routes, with reason and dates.
+2. **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours. The page must say where a canton's data is missing.
+3. **Firing notices:** the danger zones of the army's firing ranges, linked to the notice with its days and times.
 
-## Sources for what comes next
+### 4. Signposted winter trails
 
-Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are described in ARCHITECTURE.md, "Sources".
+- **Snowshoe trails:** 423 easy, medium and difficult ones, for the existing tour type. Their three levels need a mapping to the WT scale.
+- **Winter hiking trails:** 687, without a grade. A new tour type, with limits and a filter of its own.
+- **Links:** 202 of the snowshoe and 509 of the winter hiking trails have no page on SchweizMobil, so what they link to is open.
+
+### 5. MCP endpoint
+
+The search for AI assistants, with sources and licenses in every response.
+
+### 6. English UI
+
+The pages in English, chosen by the visitor. `src/lib/i18n/en.ts` is ready; still German only are the content pages (privacy, legal, calculations), and the avalanche bulletin's region names and PDF, which SLF also publishes in English (`/caaml/en/geojson`). French and Italian could follow the same way, each with its own dictionary.
+
+## Sources
+
+Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are in ARCHITECTURE.md, "Sources".
+
+### For the open items
+
+IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opendata.swiss's terms](https://opendata.swiss/en/terms-of-use#terms_by): free, with credit.
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | Map |
-| Trail closures and detours | ASTRA, Sperrungen Wanderland (`ch.astra.wanderland-sperrungen_umleitungen`, geo.admin.ch API): line, reason, dates; at least 200 in December 2026 | Free open government data | Credit ASTRA, cantons | Trail closures |
-| Hiking trails | swisstopo swissTLM3D hiking network; OSM | Free | Credit swisstopo; ODbL | Hiking and mountain biking with merged sources, map |
-| Base map, overlays | swisstopo (geo.admin.ch) WMTS, slope > 30° | Free open government data | Credit swisstopo | Map |
+| Ski routes | swisstopo with the SAC, `ch.swisstopo-karto.skitouren` | GeoPackage, 20 MB, updated yearly | Open use, credit swisstopo; some lines name another source (`source_txt`) | 1 |
+| Snowshoe routes | swisstopo with the SAC, `ch.swisstopo-karto.schneeschuhrouten` | GeoPackage, 5 MB, updated yearly | Open use, credit swisstopo | 1 |
+| Base map, slopes over 30° | swisstopo, WMTS (`ch.swisstopo.hangneigung-ueber_30`) | Free, no key | Credit swisstopo | 2 |
+| Hiking trail network | swisstopo, `ch.swisstopo.swisstlm3d-wanderwege` | WMTS, GeoPackage | Credit swisstopo | 2 |
+| Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API; no file found | Open use, credit ASTRA and the cantons | 3 |
+| Wildlife rest zones | Cantons, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen); as a map layer FOEN, `ch.bafu.wrz-wildruhezonen_portal` | Free for 15 cantons and Liechtenstein; on request in NW and OW; not offered in AG, AI, BS, GE, JU, NE, SH, TG and ZH | Per canton, to check | 3 |
+| Firing notices | Swiss Armed Forces, `ch.vbs.schiessanzeigen` | CSV and geodata, updated daily | None stated: ask | 3 |
+| Signposted snowshoe trails | ASTRA, `ch.astra.schneeschuhwanderwege` | GeoPackage, 11 MB | Open use, credit ASTRA and the cantons | 4 |
+| Winter hiking trails | ASTRA, `ch.astra.winterwanderwege` | GeoPackage, 14 MB | Open use, credit ASTRA and the cantons | 4 |
 
-### SLF (snow and avalanches)
+### Usable, coverage in Switzerland not checked
 
-| Data | Endpoint | Notes |
-|---|---|---|
-| Snow maps (new snow, snow depth, relative snow depth, snow profiles) | slf.ch | Viewer only: link, don't embed |
+- **OpenStreetMap:** via ferratas (`via_ferrata_scale`) and hiking grades (`sac_scale`). ODbL: credit "© OpenStreetMap contributors"; share-alike applies to a published derived database, not to a page that shows results.
+- **OpenBeta:** climbing areas and routes, CC0, GraphQL API.
+- **Refuges.info:** huts, CC BY-SA, API without a key.
 
-### Map (swisstopo)
+### Only with permission
 
-Base maps and layers from geo.admin.ch as free open government data, with the credit "© swisstopo". Overlays: slopes over 30°, hiking trail network. swissALTI3D (the 2 m elevation model) gives the elevation of weather points. Links: map.geo.admin.ch with `center` and `z`. The map needs its credit on the map itself.
+- **SAC route portal and hut availability** (hut-reservation.org): no public API.
+- **Outdooractive:** an API under business terms.
+- **hikr, Gipfelbuch:** no terms for reuse found.
 
-### OpenStreetMap
-
-ODbL: credit "© OpenStreetMap contributors". Share-alike applies to a published derived database, not to a page that shows results. For hiking routes (merged with Camptocamp, Wanderland and swissTLM3D at leg level), and via ferratas (`via_ferrata`).
-
-### Not yet checked
-
-- SchweizMobil routes (check the license).
-- hikr, Gipfelbuch: only with permission.
+Not planned: filling missing winter route lines from OSM paths (ski routes don't follow summer trails).
