@@ -16,9 +16,13 @@ const leg = (id: number, line: LinePoint[], rest: Partial<ComparableLeg> = {}): 
   routeType: "traverse",
   oneWay: false,
   line,
+  accessPoints: line.slice(0, 1),
+  summit: null,
+  ascentM: null,
+  gradeRank: null,
   ...rest,
 });
-const pairs = (...legs: ComparableLeg[]) => [...sameTours(legs)];
+const pairs = (...legs: ComparableLeg[]) => [...sameTours("hiking", legs)];
 
 const LOOP = [at(0), at(3), at(3, 3), at(0, 3), at(0)];
 const LOOP_FROM_ELSEWHERE = [at(3, 3), at(3), at(0), at(0, 3), at(3, 3)];
@@ -77,5 +81,51 @@ describe("sameTours", () => {
     // 2 is like 1, and 3 is like 2, but 3 shares too little with 1, the one listed.
     const shifted = (from: number) => [at(from), at(from + 10)];
     expect(pairs(leg(1, shifted(0)), leg(2, shifted(1.2)), leg(3, shifted(2.4)))).toEqual([[2, 1]]);
+  });
+});
+
+describe("sameTours for ski and snowshoe tours", () => {
+  const summit = { ...at(5), elevationM: 2500 };
+  /** Camptocamp's tour, straight to the summit, and another source's `offKm` beside it. */
+  const known = (rest: Partial<ComparableLeg> = {}) =>
+    leg(1, [at(0), at(5)], { source: "camptocamp", summit, ascentM: 1000, gradeRank: 4, ...rest });
+  const other = (offKm: number, rest: Partial<ComparableLeg> = {}) =>
+    leg(2, [at(0, offKm), at(5, offKm)], {
+      summit: { ...at(5, offKm), elevationM: 2510 },
+      ascentM: 1100,
+      gradeRank: 5,
+      ...rest,
+    });
+  const skiPairs = (...legs: ComparableLeg[]) => [...sameTours("skitouring", legs)];
+
+  it("matches lines up to 100 m apart if start, ascent and grade agree", () => {
+    expect(skiPairs(known(), other(0.08))).toEqual([[2, 1]]);
+    expect([...sameTours("snowshoeing", [known(), other(0.08)])]).toEqual([[2, 1]]);
+    expect(skiPairs(known(), other(0.12))).toEqual([]);
+    expect(skiPairs(known(), other(0.08, { accessPoints: [at(0, 1.2)] }))).toEqual([]);
+    expect(skiPairs(known(), other(0.08, { ascentM: 1200 }))).toEqual([]);
+    expect(skiPairs(known(), other(0.08, { ascentM: null }))).toEqual([]);
+    expect(skiPairs(known(), other(0.08, { gradeRank: 6 }))).toEqual([]);
+    expect(skiPairs(known(), other(0.08, { gradeRank: null }))).toEqual([[2, 1]]);
+  });
+
+  it("needs only the summit besides lines up to 50 m apart", () => {
+    const unlike = { accessPoints: [at(0, 1.2)], ascentM: null, gradeRank: 9 };
+    expect(skiPairs(known(), other(0.04, unlike))).toEqual([[2, 1]]);
+  });
+
+  it("keeps tours to neighboring summits apart, even on the same path", () => {
+    expect(skiPairs(known(), other(0, { summit: { ...at(5), elevationM: 2516 } }))).toEqual([]);
+    expect(skiPairs(known({ summit: { ...at(5.2), elevationM: 2500 } }), other(0))).toEqual([]);
+    expect(skiPairs(known({ summit: null }), other(0))).toEqual([]);
+  });
+
+  it("keeps two routes of one source apart", () => {
+    expect(skiPairs(other(0), { ...other(0), id: 3 })).toEqual([]);
+  });
+
+  it("matches hikes neither by the wider distance nor by their summit", () => {
+    expect(pairs(known(), other(0.08))).toEqual([]);
+    expect(pairs(known({ summit: null }), other(0.04))).toEqual([[2, 1]]);
   });
 });

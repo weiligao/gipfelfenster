@@ -10,14 +10,10 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 - **Value:** 3,060 ski tours and 392 snowshoe tours, each with its target, SAC grade, line and a link to its page in the SAC route portal; 2,757 of the ski tours and 391 of the snowshoe tours also state their ascent. Every tour has a line, against about 1 in 5 of Camptocamp's, so forecasts along the route, snow stations and the map gain most here.
 - **Imported:** only tours with route information. The files hold another 7,528 ski and 1,503 snowshoe lines without a name or grade.
-- **To settle first:**
-  - **Same tour, without a line:** the rule compares lines (`src/lib/tours/same-tour.ts`), so it can't match the 4 in 5 Camptocamp ski tours without one, and many tours would appear twice. A second rule compares places: every waypoint of the tour lies close to the other's line, start, end and highest point agree, and ascent and grade don't contradict. Where both have a line, the lines decide.
-  - **Variants stay apart:** two routes can share start and summit but climb different slopes. Where several routes fit, the tour stays on its own: a tour listed twice does less harm than a hidden route.
-  - **Tested first** on pairs whose answer the lines already give, with the line of one left out, and on a hand-checked sample.
-  - **Tour types:** the rule works for any type and is switched on per type once tested: ski and snowshoe tours first, then hiking, where about 1,600 of Camptocamp's 2,461 hikes have no line. Mountain biking has too few to matter, and the climbing and alpine types have only one source.
-  - **Borrowed line:** a matched Camptocamp tour could use the other's line for forecasts, snow stations and the map, credited to its source.
-  - **Which entry is listed** when both have the tour: Camptocamp has the reports, the SAC portal the maintained description.
-  - **Start and end:** the data names the target, not the start. It has to come from the line's ends.
+- **Same tour:** the rule for ski and snowshoe tours is in place (`src/lib/tours/same-tour.ts`), tested on ski tours only: check the snowshoe matches by hand. It needs a line, so an estimated 400 to 500 ski tours will appear twice, because Camptocamp has no line for them. Their details could link the other entry as "same summit".
+- **Start and target:** the line's first and last point, checked against the target's elevation. In a sample of 45 tours, 42 ended at the target.
+- **Left out at first:** tours without an ascent (303 ski tours, nearly all descents, and 1 snowshoe tour) and those with a branched line (272 and 120).
+- **Elevations:** only 14 % of the ski lines have any, and forecasts and snow stations along the route need them. swisstopo's height service could fill them in; its terms and limits are still to check.
 - **Search at this size:** measure the cached size per activity. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
 ### 2. More on the map
