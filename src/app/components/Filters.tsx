@@ -96,7 +96,7 @@ export function Filters({
   const text = messages.filters;
   const results = messages.results;
   const tomorrow = nextDay(today);
-  const { state, update, reset, submit } = useFilterState(search, today);
+  const { state, update, slide, reset, submit } = useFilterState(search, today);
   const [open, setOpen] = useState(true);
   // Erweiterte Filter start open when something in them is set.
   const [advancedOpen, setAdvancedOpen] = useState(
@@ -250,7 +250,7 @@ export function Filters({
                 max={TRAVEL_BOUNDS.max}
                 step={TRAVEL_BOUNDS.step}
                 value={state.travelHours}
-                onChange={(event) => update({ travelHours: Number(event.target.value) })}
+                onChange={(event) => slide("travelHours", Number(event.target.value))}
                 className="h-6 w-full cursor-pointer accent-accent"
               />
             </div>
@@ -348,7 +348,7 @@ export function Filters({
                   }}
                   bounds={ASCENT_BOUNDS}
                   value={state.ascentM}
-                  onChange={(value) => update({ ascentM: value })}
+                  onChange={(value) => slide("ascentM", value)}
                   format={meters}
                   summary={rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}
                 />
