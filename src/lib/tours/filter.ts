@@ -86,7 +86,7 @@ function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["meth
 function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
-  const stated = (value: number | null) => (value === null ? null : sourced(value, "stated"));
+  const climb = (value: number | null) => (value === null ? null : sourced(value, tour.climbMethod));
   return {
     id: tour.id,
     activity: tour.activity,
@@ -106,8 +106,8 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"
     grade:
       tour.grade &&
       sourced({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
-    ascentM: stated(tour.ascentM),
-    descentM: stated(tour.descentM),
+    ascentM: climb(tour.ascentM),
+    descentM: climb(tour.descentM),
     highestPointM:
       tour.highestPointM === null ? null : sourced(tour.highestPointM, TOUR_SOURCES[primary.source].highestPoint),
   };

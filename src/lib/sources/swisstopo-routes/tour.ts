@@ -4,8 +4,9 @@ import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
 import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
+import { alongKm } from "../../tours/line";
 import { readParts, type Vertex } from "../geopackage";
-import { placeTarget, type Placement } from "./placement";
+import { placeTarget } from "./placement";
 
 /**
  * Maps the ski and snowshoe routes of swisstopo's maps, made with the SAC, to tours: two
@@ -77,7 +78,7 @@ function densify(line: readonly Vertex[]): Vertex[] {
   });
 }
 
-export type LeftOut = "no-ascent" | "branched-line" | "no-elevation" | Extract<Placement, { ok: false }>["reason"];
+export type LeftOut = "branched-line" | "no-elevation";
 
 export type MappedRoute =
   { ok: true; attributes: Record<string, unknown>; leg: ImportedLeg } | { ok: false; reason: LeftOut };
@@ -95,10 +96,6 @@ export function mapRoute(
   elevations: readonly (number | null)[],
   asOf: string,
 ): MappedRoute {
-  if (row.ascent_altitude === null) {
-    // Nearly all of them are descents, a variant of another tour.
-    return { ok: false, reason: "no-ascent" };
-  }
   if (!line) {
     return { ok: false, reason: "branched-line" };
   }
@@ -108,9 +105,6 @@ export function mapRoute(
   }
   const targetM = row.target_altitude;
   const placement = placeTarget(known, { targetM, ascentM: row.ascent_altitude, descentM: row.descent_altitude });
-  if (!placement.ok) {
-    return placement;
-  }
   const drawn = line.map(([east, north], i) => ({ east, north, elevationM: known[i] ?? null }));
   const way = placement.reversed ? drawn.toReversed() : drawn;
   const [first, last, top] = [way[0], way[way.length - 1], way[placement.targetIndex]];
@@ -129,14 +123,26 @@ export function mapRoute(
   // The data doesn't name the ends.
   const start = place("start", "Start", first);
   const end = place("end", "Ziel", last);
-  const target: ImportedPoint = {
-    ...place("target", row.target_name, top),
-    elevationM: targetM,
-    kind: targetKind(row.target_name),
-  };
+  const path = way.map(({ east, north, elevationM }) => ({ ...lv95ToLonLat([east, north]), elevationM }));
+  const target: ImportedPoint = placement.reachesTarget
+    ? { ...place("target", row.target_name, top), elevationM: targetM, kind: targetKind(row.target_name) }
+    : {
+        // Not the target: the line's highest place, named by its kilometer as other high points.
+        ...place("high-1", String(Math.round(alongKm(path)[placement.targetIndex] ?? 0)), top),
+        kind: "high-point",
+      };
   const outAndBack = placement.shape === "out-and-back";
   const roundTrip = outAndBack || Math.hypot(last.east - first.east, last.north - first.north) <= MAX_LOOP_GAP_M;
   const highest = Math.max(...known);
+  const climb: Pick<ImportedLeg, "ascentM" | "descentM" | "climbMethod"> = placement.fits
+    ? {
+        ascentM: row.ascent_altitude,
+        // Out and back, some routes state only what goes down on the way up.
+        descentM:
+          outAndBack && (row.descent_altitude ?? 0) < (row.ascent_altitude ?? 0) / 2 ? null : row.descent_altitude,
+        climbMethod: "stated",
+      }
+    : { ascentM: placement.ascentM, descentM: placement.descentM, climbMethod: "calculated" };
   const parsed = grade(row.difficulty_de);
   const name = row.name_de ?? row.name;
   return {
@@ -157,11 +163,9 @@ export function mapRoute(
         externalIds: [start, target, ...(roundTrip ? [] : [end])].map((waypoint) => waypoint.externalId),
         method: "line",
       },
-      line: way.map(({ east, north, elevationM }) => ({ ...lv95ToLonLat([east, north]), elevationM })),
-      ascentM: row.ascent_altitude,
-      // Out and back, some routes state only what goes down on the way up.
-      descentM: outAndBack && (row.descent_altitude ?? 0) < row.ascent_altitude / 2 ? null : row.descent_altitude,
-      highestPointM: highest <= targetM + MAX_ABOVE_TARGET_M ? targetM : highest,
+      line: path,
+      ...climb,
+      highestPointM: placement.reachesTarget && highest <= targetM + MAX_ABOVE_TARGET_M ? targetM : highest,
       horizontalKm: null,
       aspects: [],
       grade: parsed && {

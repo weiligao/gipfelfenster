@@ -3,7 +3,7 @@ import type { Grade } from "../grades";
 import type { Sourced } from "../sourced";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
-import type { RouteType, TourActivity } from "./tour";
+import type { ClimbMethod, RouteType, TourActivity } from "./tour";
 
 /**
  * What an import hands to the shared store (`src/server/tours/store.ts`), whichever source it
@@ -60,6 +60,8 @@ export interface ImportedLeg {
   line: LinePoint[] | null;
   ascentM: number | null;
   descentM: number | null;
+  /** Whether the source states ascent and descent, or they are read from its line. */
+  climbMethod: ClimbMethod;
   highestPointM: number | null;
   horizontalKm: Sourced<HorizontalKm> | null;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
