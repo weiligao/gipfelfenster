@@ -21,11 +21,11 @@ describe("nearestStation", () => {
     expect(nearestStation(PASS, 2044, [near, level])).toBe(level);
   });
 
-  it("leaves out stations more than 15 km away or 300 m higher or lower", () => {
-    expect(nearestStation(PASS, 2044, [station("FAR", 2044, 15.5)])).toBeNull();
+  it("leaves out stations more than 5 km away or 300 m higher or lower", () => {
+    expect(nearestStation(PASS, 2044, [station("FAR", 2044, 5.5)])).toBeNull();
     expect(nearestStation(PASS, 2044, [station("HIGH", 2345, 1)])).toBeNull();
     expect(nearestStation(PASS, 2044, [station("LOW", 1743, 1)])).toBeNull();
-    const edge = station("EDGE", 2344, 14.9);
+    const edge = station("EDGE", 2344, 4.9);
     expect(nearestStation(PASS, 2044, [edge])).toBe(edge);
   });
 
