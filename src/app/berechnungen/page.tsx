@@ -6,6 +6,7 @@ import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activ
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
+import { MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -343,22 +344,30 @@ export default function CalculationsPage() {
       <section>
         <h2>Schwierigkeit</h2>
         <p>
-          Die Schwierigkeit stammt von Camptocamp. Bei Mountainbiketouren rechnet Gipfelfenster Camptocamps Skala der
-          Abfahrt (V1 bis V5) in die Singletrail-Skala um:
+          Die Schwierigkeit stammt aus der Quelle der Tour. Bei Mountainbiketouren zeigt Gipfelfenster sie auf der
+          Singletrail-Skala (S0 bis S5). Die Quellen verwenden eigene Skalen, darum rechnet Gipfelfenster ihre Angaben
+          um:
         </p>
         <ul>
           <li>
-            <strong>V1 bis V4:</strong> S0 bis S3, je eine Stufe tiefer.
+            <strong>Camptocamp:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5; eine solche Tour
+            findest du unter beiden Stufen.
           </li>
           <li>
-            <strong>V5:</strong> S4 bis S5; eine solche Tour erscheint unter S4 und unter S5.
+            <strong>Mountainbikeland Schweiz:</strong> «Leicht» wird zu S0, «mittel» zu S1 und «schwierig» zu S2. Auf
+            schwierigen Routen sind ausnahmsweise auch Stellen mit S3 möglich.
           </li>
         </ul>
         <More>
           <p>
-            Eine offizielle Umrechnung gibt es nicht: Gipfelfenster liest die Beschreibungen beider Skalen
-            nebeneinander. Camptocamp bewertet zudem die ganze Route, eine kurze schwierigere Stelle kann darin
-            vorkommen.
+            Für die Skala von Camptocamp gibt es keine offizielle Umrechnung. Gipfelfenster stützt sich auf die
+            Beschreibungen beider Skalen. Camptocamp bewertet zudem die Route als Ganzes, einzelne kurze Stellen können
+            schwieriger sein.
+          </p>
+          <p>
+            Die Umrechnung für Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade Langsamverkehr» von
+            SchweizMobil (2020). Es legt fest, welche Singletrail-Stufe auf einer leichten, mittleren oder schwierigen
+            Route höchstens vorkommen soll.
           </p>
         </More>
       </section>
@@ -372,10 +381,16 @@ export default function CalculationsPage() {
         </p>
         <More>
           <p>
-            Die Wegpunkte stehen in der Reihenfolge, in der du die Tour gehst: entlang der Route, wo Camptocamp sie
+            Die Wegpunkte stehen in der Reihenfolge, in der du die Tour gehst: entlang der Route, wo die Quelle sie
             eingezeichnet hat. Sonst ist die Reihenfolge geschätzt: der kürzeste Weg vom Start über alle Wegpunkte, bei
             einer Überschreitung zum anderen Ende, bei einer Rundtour zurück zum Start. Die Luftlinie kennt das Gelände
             nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
+          </p>
+          <p>
+            Die Daten von Mountainbikeland Schweiz enthalten keine Wegpunkte. Gipfelfenster bestimmt darum
+            Scheitelpunkte aus dem Höhenprofil: Punkte, vor denen die Route mindestens {MIN_CLIMB_M} m ansteigt und nach
+            denen sie mindestens {MIN_CLIMB_M} m abfällt. Die Kilometerangabe, etwa bei «Scheitelpunkt km 17», ist die
+            Distanz vom Start. Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem Höhenprofil.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu die gemessene Schneehöhe und

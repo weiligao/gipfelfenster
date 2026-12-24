@@ -17,6 +17,7 @@
  *   given. The filter groups it in three, as trail maps group the singletrail scale (STS):
  *   easy = V1–V2 (about S0–S1), medium = V3 (S2), difficult = V4–V5 (S3–S5). There is no
  *   official conversion; this reads Camptocamp's descriptions next to the STS's.
+ *   Mountainbikeland's technique (easy, medium, difficult) is shown as S0, S1 and S2.
  */
 
 export const GRADE_SCALES = [
@@ -156,6 +157,18 @@ export function mtbGrade(original: string): Grade | null {
   }
   const rank = Number(match[1]);
   return { scale: "mtb-descent", label: rank === 5 ? "S4–S5" : `S${rank - 1}`, original, rank };
+}
+
+const MOUNTAINBIKELAND_GRADES = { easy: "S0", medium: "S1", difficult: "S2" } as const;
+
+/**
+ * The technique of ASTRA's Mountainbikeland as a singletrail grade, on the same ranks as
+ * `mtbGrade`. From SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 5):
+ * easy goes up to S0, medium up to S1, difficult as a rule up to S2 and exceptionally S3.
+ */
+export function mountainbikelandGrade(original: keyof typeof MOUNTAINBIKELAND_GRADES): Grade {
+  const label = MOUNTAINBIKELAND_GRADES[original];
+  return { scale: "mtb-descent", label, original, rank: Number(label[1]) + 1 };
 }
 
 /** A main grade with its "-" and "+" steps, for the grade chips, e.g. WS = WS-, WS, WS+. */

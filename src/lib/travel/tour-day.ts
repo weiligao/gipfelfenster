@@ -22,6 +22,8 @@ interface AccessPoint {
 
 export interface TourAccess {
   routeType: "round-trip" | "traverse";
+  /** A traverse only from the first access point to the last. */
+  oneWay: boolean;
   accessPoints: AccessPoint[];
 }
 
@@ -79,7 +81,7 @@ function stopPairs(tour: TourAccess): StopPair[] {
   }
   return tour.accessPoints.flatMap((start, i) =>
     tour.accessPoints
-      .filter((_, j) => j !== i)
+      .filter((_, j) => (tour.oneWay ? j > i : j !== i))
       .flatMap((end) => start.stops.flatMap((from) => end.stops.map((to): StopPair => [from, to, end]))),
   );
 }

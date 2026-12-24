@@ -24,7 +24,8 @@ type WaypointOrderMethod = "line" | "distance";
 
 /** Where the weather is checked besides the access points. */
 export interface ImportedPoint extends ImportedPlace {
-  kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+  /** "high-point": the top of a climb, found on the line (`high-points.ts`) and named by its kilometer. */
+  kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
 }
 
 /** Horizontal distance up to the top and down to the end, in kilometers. */
@@ -43,6 +44,8 @@ export interface ImportedLeg {
   /** The leg's page at the source. */
   url: string;
   routeType: RouteType;
+  /** Only from the first access point to the last, in the order of `accessPoints`. */
+  oneWay: boolean;
   /** Round trip: where it can start and end. Traverse: its ends (at least two). */
   accessPoints: ImportedPlace[];
   /** Its summits, passes, huts, crags and waterfalls, in no particular order. */

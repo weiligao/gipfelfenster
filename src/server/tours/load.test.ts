@@ -91,7 +91,7 @@ describe("loadTours", () => {
   });
 
   it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {
-    for (const activity of ["skitouring", "snowshoeing"] as const) {
+    for (const activity of ["skitouring", "snowshoeing", "mountain_biking"] as const) {
       const tours = await loadTours(db, activity);
       const packed = packTours(activity, tours);
       expect(unpackTours(packed)).toEqual(tours);
@@ -101,8 +101,8 @@ describe("loadTours", () => {
     }
   });
 
-  it("names the Camptocamp import, the key its cache is kept under", async () => {
-    expect((await liveVersions(db)).tours).toBe(NOW.toISOString());
+  it("names both imports, the key its cache is kept under", async () => {
+    expect((await liveVersions(db)).tours).toBe(`${NOW.toISOString()}|${NOW.toISOString()}`);
   });
 });
 
@@ -120,6 +120,28 @@ describe("filterTours on the sample tours", () => {
     });
     expect(gruebe).not.toHaveProperty("duration");
     expect(gruebe?.grade?.license.name).toBe("CC BY-SA 3.0");
+  });
+
+  it("credits a Mountainbikeland ride to its source, its highest point as calculated", async () => {
+    const { tours } = await search({ activity: "mountain-bike-tour" });
+    expect(tours).toHaveLength(1);
+    expect(tours[0]).toMatchObject({
+      title: "Furka Bike",
+      site: "SchweizMobil",
+      url: "https://schweizmobil.ch/de/mountainbikeland/route-409",
+      ascentM: { value: 1300, method: "stated", source: { name: "Mountainbikeland Schweiz (ASTRA)" } },
+      highestPointM: { method: "calculated" },
+    });
+  });
+
+  it("has no reports for a tour that isn't on Camptocamp, and hides it when only those with one are asked for", async () => {
+    const reports = { data: { reports: {}, tours: {} }, today: "2026-12-14", asOf: NOW.toISOString() };
+    const mtb = async (params: Record<string, string>) => {
+      const parsed = parseTourSearch({ activity: "mountain-bike-tour", ...params });
+      return filterTours(await loadTours(db, parsed.activity), parsed, { ...NO_DATA, reports }).tours;
+    };
+    expect((await mtb({})).map((tour) => tour.reports)).toEqual([null]);
+    expect(await mtb({ reports: "recent" })).toEqual([]);
   });
 
   it("filters by grade on the activity's scale, hiding tours without a grade unless asked", async () => {

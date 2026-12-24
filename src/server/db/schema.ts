@@ -5,6 +5,7 @@ import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports } from "@/lib/reports/recent";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
+import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import {
   boolean,
@@ -32,6 +33,7 @@ import {
  * `geography` for distances in meters.
  */
 
+const SOURCES = Object.keys(TOUR_SOURCES) as [TourSource, ...TourSource[]];
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 const position = geometry("position", { type: "point", mode: "xy", srid: 4326 });
@@ -68,7 +70,7 @@ export const stops = pgTable(
 export const sourceRecords = pgTable(
   "source_records",
   {
-    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    source: text("source", { enum: SOURCES }).notNull(),
     /** Document type at the source, e.g. "route" or "waypoint". */
     kind: text("kind").notNull(),
     externalId: text("external_id").notNull(),
@@ -86,12 +88,12 @@ export const nodes = pgTable(
   {
     id: serial("id").primaryKey(),
     kind: text("kind", {
-      enum: ["access-point", "hut", "summit", "pass", "crag", "waterfall", "car-park", "route-point"],
+      enum: ["access-point", "hut", "summit", "pass", "crag", "waterfall", "car-park", "route-point", "high-point"],
     }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),
     position: position.notNull(),
-    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    source: text("source", { enum: SOURCES }).notNull(),
     externalId: text("external_id").notNull(),
     /** Nearest stop within the import's limit (2 km), null if there is none. */
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
@@ -115,7 +117,7 @@ export const nodes = pgTable(
 );
 
 /**
- * A route segment for one activity. Now only whole day tours from Camptocamp
+ * A route segment for one activity. Now only whole day tours
  * (`kind` = "day-tour"); approaches and summit routes for hut tours come later.
  * Values follow `ImportedLeg` in src/lib/tours/imported.ts; the source records it comes from
  * are in `leg_links`, and the as-of time of each value is the record's `fetched_at`.
@@ -124,7 +126,7 @@ export const legs = pgTable(
   "legs",
   {
     id: serial("id").primaryKey(),
-    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    source: text("source", { enum: SOURCES }).notNull(),
     externalId: text("external_id").notNull(),
     kind: text("kind", { enum: ["day-tour"] }).notNull(),
     activity: text("activity", { enum: TOUR_ACTIVITIES }).notNull(),
@@ -132,6 +134,8 @@ export const legs = pgTable(
     lang: text("lang").notNull(),
     url: text("url").notNull(),
     routeType: text("route_type", { enum: ["round-trip", "traverse"] }).notNull(),
+    /** A traverse only from the first waypoint of `waypoint_order` to the last. */
+    oneWay: boolean("one_way").notNull().default(false),
     ascentM: integer("ascent_m"),
     descentM: integer("descent_m"),
     highestPointM: integer("highest_point_m"),
@@ -175,7 +179,7 @@ export const legLinks = pgTable(
     legId: integer("leg_id")
       .notNull()
       .references(() => legs.id, { onDelete: "cascade" }),
-    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    source: text("source", { enum: SOURCES }).notNull(),
     /** The record in `source_records`: its kind and ID. */
     kind: text("kind").notNull(),
     externalId: text("external_id").notNull(),
@@ -197,7 +201,7 @@ export const legLines = pgTable(
     legId: integer("leg_id")
       .notNull()
       .references(() => legs.id, { onDelete: "cascade" }),
-    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    source: text("source", { enum: SOURCES }).notNull(),
     line: lineStringZ("line").notNull(),
     hasElevation: boolean("has_elevation").notNull(),
   },

@@ -9,7 +9,7 @@ import type { WeatherMeta } from "./weather/store";
 
 /** The live version of each kind of data: the search's cache keys. Null before a job's first run. */
 export interface Versions {
-  /** When the tours were last imported (ISO). */
+  /** When each source's tours were last imported (ISO), joined: any import changes it. */
   tours: string | null;
   travel: TravelMeta | null;
   weather: WeatherMeta | null;
@@ -24,7 +24,8 @@ export async function liveVersions(db: Db): Promise<Versions> {
   const byKey = new Map(rows.map((row) => [row.key, row]));
   const value = <T>(key: string) => (byKey.get(key)?.value as T | undefined) ?? null;
   return {
-    tours: byKey.get("tours")?.updatedAt.toISOString() ?? null,
+    tours:
+      ["tours", "mountainbikeland"].flatMap((key) => byKey.get(key)?.updatedAt.toISOString() ?? []).join("|") || null,
     travel: value<TravelMeta>("travel"),
     weather: value<WeatherMeta>("weather"),
     avalanche: value<AvalancheMeta>("avalanche"),

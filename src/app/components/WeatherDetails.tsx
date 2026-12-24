@@ -323,7 +323,7 @@ function WaypointName({
       </span>
       <span>
         <span className="block font-medium">
-          {point.name}
+          {point.kind === "high-point" ? `${text.pointKinds[point.kind]} ${point.name}` : point.name}
           {point.elevationM !== null && (
             <>
               , <span className="whitespace-nowrap">{elevation(point, messages)}</span>

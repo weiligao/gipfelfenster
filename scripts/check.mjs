@@ -10,9 +10,10 @@ const CHECKS = [
   ["lint"],
   ["format:check"],
   ["typecheck"],
-  // As CI: loads the import's entry point and stops at its usage message, before any
+  // As CI: loads each import's entry point and stops at its usage message, before any
   // request; catches module-format errors that the type check misses.
   ["import starts", 'npm run import:camptocamp 2>&1 | grep -q "Usage:"'],
+  ["Mountainbikeland import starts", 'npm run import:mountainbikeland 2>&1 | grep -q "Usage:"'],
   ["lint:architecture"],
   ["lint:unused"],
   ["lint:md"],

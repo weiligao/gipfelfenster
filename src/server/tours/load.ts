@@ -9,7 +9,7 @@ import { queryRows, type Db } from "@/server/db/query";
 /**
  * Every day tour of an activity, with its access points and their stops, for
  * `filterTours` (`src/lib/tours/filter.ts`). The page caches the result per
- * Camptocamp import, in a compact form (`src/server/search.ts`), so searching costs no
+ * import, in a compact form (`src/server/search.ts`), so searching costs no
  * database read.
  */
 
@@ -20,6 +20,7 @@ interface Row {
   /** At least one: legs without a link aren't loaded. */
   sources: { source: TourSource; url: string; fetched_at: string }[];
   route_type: RouteType;
+  one_way: boolean;
   grade_label: string | null;
   grade_original: string | null;
   grade_rank: number | null;
@@ -40,7 +41,7 @@ interface Row {
   }[];
   points: {
     id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
     name: string;
     elevation_m: number | null;
     forecast_place: string | null;
@@ -55,6 +56,11 @@ const iso = (value: string | Date) => new Date(value).toISOString();
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 function toTour(row: Row): Tour {
+  const oneWay = row.one_way && row.route_type === "traverse";
+  const order = row.waypoint_order ?? [];
+  const accessPoints = oneWay
+    ? [...row.access_points].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+    : row.access_points;
   return {
     id: row.id,
     activity: row.activity,
@@ -65,6 +71,8 @@ function toTour(row: Row): Tour {
       fetchedAt: iso(link.fetched_at),
     })) as Tour["sources"],
     routeType: row.route_type,
+    // A loop can be started anywhere, so its direction doesn't matter.
+    oneWay,
     grade:
       row.grade_label === null || row.grade_original === null || row.grade_rank === null
         ? null
@@ -75,7 +83,7 @@ function toTour(row: Row): Tour {
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
     waypointOrder: row.waypoint_order,
-    accessPoints: row.access_points.map((point) => ({
+    accessPoints: accessPoints.map((point) => ({
       id: point.id,
       name: point.name,
       elevationM: point.elevation_m,
@@ -102,7 +110,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, links.sources, l.route_type, l.grade_label, l.grade_original, l.grade_rank,
+    SELECT l.id, l.activity, l.title, links.sources, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
