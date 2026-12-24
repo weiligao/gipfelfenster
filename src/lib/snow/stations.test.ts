@@ -66,9 +66,14 @@ describe("stationsAlong", () => {
     expect(stationsAlong(line, [shown, station("SIMILAR", 2300, 6.5)], [shown])).toEqual([]);
   });
 
-  it("takes at most three, the nearest first", () => {
+  it("takes every station at an elevation of its own, the nearest first", () => {
     const stations = [station("A", 1000, -1), station("B", 1400, 2), station("C", 1800, 4), station("D", 2200, 6)];
-    expect(stationsAlong(line, stations, []).map(({ key }) => key)).toEqual(["slf-imis:B", "slf-imis:C", "slf-imis:D"]);
+    expect(stationsAlong(line, stations, []).map(({ key }) => key)).toEqual([
+      "slf-imis:B",
+      "slf-imis:C",
+      "slf-imis:D",
+      "slf-imis:A",
+    ]);
   });
 
   it("finds none along a line without elevations", () => {

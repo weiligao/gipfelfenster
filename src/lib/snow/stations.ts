@@ -74,8 +74,6 @@ export const MAX_AGE_DAYS = 3;
 const MAX_AGE_MS = MAX_AGE_DAYS * 86_400_000;
 /** How closely a line is searched: a station's distance is off by less than 100 m from 200 m away. */
 const SAMPLE_KM = 0.25;
-/** Stations shown along a route, besides those of its waypoints. */
-export const MAX_ROUTE_STATIONS = 3;
 /** In ranking, 100 m of elevation weighs like 1 km of distance. */
 export const METERS_PER_KM = 100;
 
@@ -136,7 +134,7 @@ export function nearAny(places: readonly (LonLat & { elevationM: number | null }
 }
 
 /**
- * Up to three stations for the places between the waypoints: as close to the line as a
+ * The stations for the places between the waypoints: as close to the line as a
  * waypoint's station to its waypoint, nearest first, each more than 300 m higher or lower than
  * the waypoints' stations (`shown`) and the ones before it, so it adds an elevation.
  */
@@ -159,10 +157,7 @@ export function stationsAlong(
   const elevations = shown.map((station) => station.elevationM);
   const chosen: RouteStation[] = [];
   for (const { station, distanceKm: distance } of near) {
-    if (
-      chosen.length < MAX_ROUTE_STATIONS &&
-      elevations.every((elevationM) => Math.abs(elevationM - station.elevationM) > MAX_ELEVATION_M)
-    ) {
+    if (elevations.every((elevationM) => Math.abs(elevationM - station.elevationM) > MAX_ELEVATION_M)) {
       chosen.push({ key: stationKey(station), distanceKm: Math.round(distance * 10) / 10 });
       elevations.push(station.elevationM);
     }
