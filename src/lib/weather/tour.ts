@@ -63,7 +63,7 @@ interface WeatherPlaces {
   accessPoints: readonly { id: number; name: string; elevationM: number | null; forecastPage: ForecastPage | null }[];
   points: readonly {
     id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
     name: string;
     elevationM: number | null;
     forecastPage: ForecastPage | null;

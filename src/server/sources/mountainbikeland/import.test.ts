@@ -1,0 +1,124 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { lineBlob } from "@/lib/sources/mountainbikeland/fixtures/line-blob";
+import { packTours, unpackTours } from "@/lib/tours/pack";
+import { queryRows, type Db } from "@/server/db/query";
+import * as schema from "@/server/db/schema";
+import { loadTours } from "@/server/tours/load";
+import { seedSample } from "@/server/tours/sample";
+import { liveVersions } from "@/server/versions";
+import { readMountainbikeland } from "./geopackage";
+import { runMountainbikelandImport } from "./import";
+
+let client: PGlite;
+let db: Db;
+const folder = mkdtempSync(join(tmpdir(), "mountainbikeland-"));
+
+const SEEDED = new Date("2026-12-14T03:00:00Z");
+const LATER = new Date("2027-01-02T03:47:00Z");
+
+/** From Andermatt over the Oberalppass's height to the pass: near two of the sample's stops. */
+const TRAVERSE = lineBlob([
+  [2_688_400, 1_165_600, 1440],
+  [2_690_000, 1_166_500, 2300],
+  [2_694_300, 1_168_300, 2040],
+]);
+const FAR = lineBlob([
+  [2_600_000, 1_100_000, 1440],
+  [2_610_000, 1_100_000, 1900],
+]);
+
+function geopackage(name: string, stages: { route: string; geom: Uint8Array }[]): string {
+  const path = join(folder, name);
+  const file = new DatabaseSync(path);
+  file.exec(`CREATE TABLE Route (fid INTEGER PRIMARY KEY, NrR TEXT, NameR TEXT, Richtung TEXT);
+    CREATE TABLE Etappe (fid INTEGER PRIMARY KEY, NrR TEXT, NrEtappe INTEGER, Abwicklung TEXT, HoeheAufE REAL,
+      HoeheAbE REAL, NameS TEXT, NameZ TEXT, TechnikE TEXT, geom BLOB)`);
+  for (const { route, geom } of stages) {
+    file.prepare("INSERT INTO Route (NrR, NameR, Richtung) VALUES (?, ?, 'beide')").run(route, `Bike ${route}`);
+    file
+      .prepare(
+        `INSERT INTO Etappe (NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, NameS, NameZ, TechnikE, geom)
+         VALUES (?, 0, 'Hinweg', 900, 300, 'Andermatt', 'Oberalp', 'easy', ?)`,
+      )
+      .run(route, geom);
+  }
+  file.close();
+  return path;
+}
+
+const run = (path: string) => runMountainbikelandImport({ db, data: readMountainbikeland(path), now: () => LATER });
+const records = () =>
+  queryRows<{ id: string }>(
+    db,
+    sql`SELECT external_id AS id FROM source_records WHERE source = 'mountainbikeland' ORDER BY external_id`,
+  );
+
+beforeAll(async () => {
+  client = await PGlite.create({ extensions: { postgis, pg_trgm } });
+  const pglite = drizzle(client, { schema });
+  await migrate(pglite, { migrationsFolder: "drizzle" });
+  db = pglite;
+  await seedSample(db, SEEDED, "2026-12-14");
+}, 60_000);
+
+afterAll(async () => {
+  await client.close();
+  rmSync(folder, { recursive: true });
+});
+
+describe("runMountainbikelandImport", () => {
+  it("replaces the source's tours with the file's and leaves Camptocamp's alone", async () => {
+    const skiTours = await loadTours(db, "skitouring");
+    const before = await liveVersions(db);
+    const result = await run(
+      geopackage("first.gpkg", [
+        { route: "1", geom: TRAVERSE },
+        { route: "2", geom: FAR },
+      ]),
+    );
+    expect(result).toEqual({ importedAt: LATER.toISOString(), stages: 2, tours: 1 });
+
+    const tours = await loadTours(db, "mountain_biking");
+    expect(tours).toHaveLength(1);
+    expect(tours[0]).toMatchObject({
+      title: "Bike 1",
+      routeType: "traverse",
+      oneWay: true,
+      grade: { label: "S0", original: "easy" },
+      sources: [{ source: "mountainbikeland", fetchedAt: LATER.toISOString() }],
+    });
+    expect(tours[0]?.accessPoints.map((point) => point.stops[0]?.name)).toEqual(["Andermatt", "Oberalppass"]);
+    expect(tours[0]?.points.map((point) => [point.kind, point.elevationM])).toEqual([["high-point", 2300]]);
+    expect(unpackTours(packTours("mountain_biking", tours))).toEqual(tours);
+
+    expect(await records()).toEqual([{ id: "1-0-out" }, { id: "2-0-out" }]);
+    expect(await loadTours(db, "skitouring")).toEqual(skiTours);
+    // The page's cached tours are keyed by this.
+    expect((await liveVersions(db)).tours).not.toBe(before.tours);
+  });
+
+  it("keeps a tour's ID over an import and drops tours that left the file", async () => {
+    const [before] = await loadTours(db, "mountain_biking");
+    await run(geopackage("again.gpkg", [{ route: "1", geom: TRAVERSE }]));
+    expect((await loadTours(db, "mountain_biking")).map((tour) => tour.id)).toEqual([before?.id]);
+    expect(await records()).toEqual([{ id: "1-0-out" }]);
+  });
+
+  it("changes nothing when no stage belongs to a route", async () => {
+    const { stages } = readMountainbikeland(join(folder, "again.gpkg"));
+    await expect(runMountainbikelandImport({ db, data: { routes: [], stages } })).rejects.toThrow(
+      "nothing was changed",
+    );
+    expect(await loadTours(db, "mountain_biking")).toHaveLength(1);
+  });
+});

@@ -235,6 +235,8 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       lang: locale.lang,
       url,
       routeType,
+      // Camptocamp doesn't say which end is the start.
+      oneWay: false,
       accessPoints,
       points,
       waypointOrder,

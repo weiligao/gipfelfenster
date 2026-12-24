@@ -64,9 +64,11 @@ function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["repor
   if (!reports) {
     return null;
   }
-  // Reports are Camptocamp outings, linked from the tour's Camptocamp page: its first source
-  // while Camptocamp is the only one. A second source must look the Camptocamp link up here.
-  const [camptocamp] = tour.sources;
+  // Reports are Camptocamp outings, linked from the tour's Camptocamp page.
+  const camptocamp = tour.sources.find(({ source }) => source === "camptocamp");
+  if (!camptocamp) {
+    return null;
+  }
   return {
     value: recentReports(reports.data, tour.id, reports.today),
     source: { name: REPORT_SOURCE.name, url: camptocamp.url },
@@ -91,13 +93,15 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"
     activity: tour.activity,
     title: tour.title,
     url: primary.url,
+    site: TOUR_SOURCES[primary.source].site,
     routeType: tour.routeType,
     grade:
       tour.grade &&
       sourced({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
     ascentM: stated(tour.ascentM),
     descentM: stated(tour.descentM),
-    highestPointM: stated(tour.highestPointM),
+    highestPointM:
+      tour.highestPointM === null ? null : sourced(tour.highestPointM, TOUR_SOURCES[primary.source].highestPoint),
   };
 }
 
@@ -177,7 +181,7 @@ export function filterTours(
     }
     const recent = reportsOf(tour, reports);
     // Only once there are reports: before the first run no tour would pass.
-    if (search.withReports && recent !== null && recent.value.length === 0) {
+    if (search.withReports && reports !== null && !recent?.value.length) {
       continue;
     }
     // Weather limits apply only on days with a forecast.

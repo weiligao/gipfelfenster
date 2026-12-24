@@ -11,6 +11,8 @@ export interface TourSummary {
   title: string;
   /** The tour at its primary source. */
   url: string;
+  /** The site `url` is on. */
+  site: string;
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
@@ -22,7 +24,8 @@ export interface TourSummary {
   weather: Sourced<TourWeather> | null;
   /**
    * Its reports of the last days, newest first, each linked; the source links the route, whose
-   * page lists all its reports. Null before the first reports run.
+   * page lists all its reports. Null before the first reports run, and for a tour that isn't on
+   * Camptocamp, where reports come from.
    */
   reports: Sourced<Report[]> | null;
 }

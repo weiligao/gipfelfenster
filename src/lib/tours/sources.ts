@@ -1,11 +1,23 @@
 /**
- * The sources tours come from, with the name and license every value from them carries.
+ * The sources tours come from, with the name and license every value from them carries, the site a
+ * tour links to, and whether the source states the highest point or it is read from the line.
  * Source-independent code reads them here; `src/lib/sources/<source>/` uses them too.
  */
 export const TOUR_SOURCES = {
   camptocamp: {
     name: "Camptocamp",
+    site: "Camptocamp",
     license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
+    highestPoint: "stated",
+  },
+  mountainbikeland: {
+    name: "Mountainbikeland Schweiz (ASTRA)",
+    site: "SchweizMobil",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://opendata.swiss/en/terms-of-use#terms_by",
+    },
+    highestPoint: "calculated",
   },
 } as const;
 

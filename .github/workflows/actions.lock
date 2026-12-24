@@ -24,6 +24,9 @@ workflows:
     '.github/workflows/import-camptocamp.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+    '.github/workflows/import-mountainbikeland.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
     '.github/workflows/pr-title.yml':
         - 'amannn/action-semantic-pull-request@v6.1.4'
     '.github/workflows/preview-cleanup.yml': []

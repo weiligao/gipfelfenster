@@ -18,7 +18,7 @@ const LINE_TOLERANCE_M = 5;
  * the neighbors that have one, at an end the nearest one's. A line without any stays as it is.
  */
 export function fillElevations(line: readonly LinePoint[]): LinePoint[] {
-  const along = distancesAlong(line);
+  const along = alongKm(line);
   const known = line.flatMap(({ elevationM }, i) => (elevationM === null ? [] : [{ at: along[i] ?? 0, elevationM }]));
   return line.map((point, i) => {
     if (point.elevationM !== null) {
@@ -36,7 +36,7 @@ export function fillElevations(line: readonly LinePoint[]): LinePoint[] {
 }
 
 /** Each vertex's distance from the start along the line, in kilometers. */
-function distancesAlong(line: readonly LonLat[]): number[] {
+export function alongKm(line: readonly LonLat[]): number[] {
   let total = 0;
   return line.map((point, i) => {
     const previous = line[i - 1];
@@ -99,7 +99,7 @@ export function samplesAlong(line: readonly LinePoint[], everyKm: number): LineP
   if (!last) {
     return [];
   }
-  const along = distancesAlong(line);
+  const along = alongKm(line);
   const samples: LinePoint[] = [];
   let next = 0;
   for (let i = 1; i < line.length; i += 1) {

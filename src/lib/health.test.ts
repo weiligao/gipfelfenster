@@ -21,7 +21,15 @@ describe("dataHealth", () => {
   it("is ok when every job wrote within its limit", () => {
     const health = dataHealth(updated(2), NOW);
     expect(health.ok).toBe(true);
-    expect(health.data.map(({ name }) => name)).toEqual(["tours", "travel", "weather", "avalanche", "snow", "reports"]);
+    expect(health.data.map(({ name }) => name)).toEqual([
+      "tours",
+      "mountainbikeland",
+      "travel",
+      "weather",
+      "avalanche",
+      "snow",
+      "reports",
+    ]);
     expect(health.data[0]).toEqual({ name: "tours", ageHours: 2, maxAgeHours: 192, ok: true });
   });
 

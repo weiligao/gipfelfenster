@@ -14,6 +14,7 @@ const tour = (id: number): TourSummary => ({
   activity: "skitouring",
   title: `Tour ${id}`,
   url: `https://www.camptocamp.org/routes/${id}`,
+  site: "camptocamp.org",
   routeType: "round-trip",
   grade: null,
   ascentM: null,

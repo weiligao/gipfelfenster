@@ -4,6 +4,7 @@ import {
   gradeGroups,
   hikingGrade,
   iceGrade,
+  mountainbikelandGrade,
   mtbGrade,
   rockGrade,
   skiGrade,
@@ -11,6 +12,18 @@ import {
   viaFerrataGrade,
   type Grade,
 } from "./grades";
+
+describe("mountainbikelandGrade", () => {
+  it.each([
+    ["easy", "S0", "V1"],
+    ["medium", "S1", "V2"],
+    ["difficult", "S2", "V3"],
+  ] as const)("shows %s as %s, on the same scale as Camptocamp's %s", (technique, label, camptocamp) => {
+    const grade = mountainbikelandGrade(technique);
+    expect(grade).toMatchObject({ label, original: technique });
+    expect(grade.rank).toBe(mtbGrade(camptocamp)?.rank);
+  });
+});
 
 describe("skiGrade", () => {
   it.each([

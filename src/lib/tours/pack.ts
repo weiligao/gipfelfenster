@@ -27,23 +27,23 @@ export interface PackedTours {
 /**
  * One tour: id, title, its sources [index in `SOURCES`, the link's end after `LINKS` (for
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
- * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
+ * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
  * its stops, per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
- * 4 waterfall), the nodes in the order one does the tour (null when not known), and the places along its
+ * 4 waterfall, 5 high point), the nodes in the order one does the tour (null when not known), and the places along its
  * line with a forecast of their own, each with its distance from the start in kilometers and its elevation.
  */
 type PackedTour = [
   id: number,
   title: string,
   sources: [source: number, link: string, fetchedAt: number][],
-  routeType: 0 | 1,
+  routeType: 0 | 1 | 2,
   grade: [label: string, original: string, rank: number] | null,
   ascentM: number | null,
   descentM: number | null,
   highestPointM: number | null,
   aspects: number,
   accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
-  points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4][],
+  points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4 | 5][],
   waypointOrder: number[] | null,
   routePoints: [nodeId: number, km: number, elevationM: number | null][],
 ];
@@ -53,15 +53,18 @@ type PackedTour = [
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 10;
+export const PACK_FORMAT = 11;
 
-const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
-const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
+const KINDS = ["summit", "pass", "hut", "crag", "waterfall", "high-point"] as const;
+const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4, "high-point": 5 } as const;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
-/** What every link of a source starts with (they are built by its mapping, e.g. mapRoute in src/lib/sources/camptocamp/route.ts). */
-const LINKS: Record<TourSource, string> = { camptocamp: "https://www.camptocamp.org/routes/" };
+/** What every link of a source starts with (they are built by its mapping, e.g. mapRoute in src/lib/sources/camptocamp/route.ts and mapStage in src/lib/sources/mountainbikeland/stage.ts). */
+const LINKS: Record<TourSource, string> = {
+  camptocamp: "https://www.camptocamp.org/routes/",
+  mountainbikeland: "https://schweizmobil.ch/de/mountainbikeland/route-",
+};
 
 const ASPECT_BITS: readonly string[] = ASPECTS;
 const packAspects = (aspects: readonly string[]) =>
@@ -70,6 +73,14 @@ const unpackAspects = (mask: number) => ASPECT_BITS.filter((_, bit) => mask & (1
 
 const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+/** A round trip's direction isn't kept: it doesn't change how one gets there. */
+function routeTypeCode({ routeType, oneWay }: Tour): PackedTour[3] {
+  if (routeType === "round-trip") {
+    return 0;
+  }
+  return oneWay ? 2 : 1;
+}
 
 export function packTours(activity: TourActivity, tours: readonly Tour[]): PackedTours {
   const stops: PackedTours["stops"] = {};
@@ -107,7 +118,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
         link.url.slice(LINKS[link.source].length),
         seconds(link.fetchedAt),
       ]),
-      tour.routeType === "traverse" ? 1 : 0,
+      routeTypeCode(tour),
       tour.grade && [tour.grade.label, tour.grade.original, tour.grade.rank],
       tour.ascentM,
       tour.descentM,
@@ -150,7 +161,8 @@ export function unpackTours(packed: PackedTours): Tour[] {
       activity: packed.activity,
       title,
       sources: sources.map(unpackSource) as Tour["sources"],
-      routeType: routeType === 1 ? "traverse" : "round-trip",
+      routeType: routeType === 0 ? "round-trip" : "traverse",
+      oneWay: routeType === 2,
       grade: grade && { label: grade[0], original: grade[1], rank: grade[2] },
       ascentM,
       descentM,

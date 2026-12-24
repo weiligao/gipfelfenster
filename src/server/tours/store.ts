@@ -17,7 +17,7 @@ import { legAccessPoints, legLines, legLinks, legPoints, legRoutePoints, legs, n
  */
 
 /**
- * Upserts the access points, summits, passes, huts, crags and waterfalls of `mapped`, once each,
+ * Upserts the access points, summits, passes, huts, crags, waterfalls and high points of `mapped`, once each,
  * deletes the source's other nodes (but not those along a line, which `writeLegs` keeps), and finds each access point's nearest stop. Returns the stop
  * of each access point by its external ID, null where none is within `MAX_STOP_DISTANCE_M`.
  */
@@ -108,6 +108,7 @@ const LEG_COLUMNS = [
   "lang",
   "url",
   "route_type",
+  "one_way",
   "ascent_m",
   "descent_m",
   "highest_point_m",
@@ -164,6 +165,7 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
           lang: leg.lang,
           url: leg.url,
           routeType: leg.routeType,
+          oneWay: leg.oneWay,
           ascentM: round(leg.ascentM),
           descentM: round(leg.descentM),
           highestPointM: round(leg.highestPointM),

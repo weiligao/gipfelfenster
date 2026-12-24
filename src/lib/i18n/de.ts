@@ -150,7 +150,8 @@ export const de = {
     },
     expand: "Details zu {title} anzeigen",
     collapse: "Details zu {title} ausblenden",
-    onCamptocamp: "auf Camptocamp",
+    /** After a tour's title, for screen readers: the site it links to. */
+    onSource: "auf {source}",
     weather: "Wetter",
     conditions: "Verhältnisse",
     earliest: "früheste",
@@ -158,7 +159,7 @@ export const de = {
     latest: "späteste",
     later: "noch {count} spätere",
     missing: "Keine Angabe",
-    noCamptocampValue: "Camptocamp gibt diesen Wert nicht an.",
+    noSourceValue: "{source} gibt diesen Wert nicht an.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Für diesen Tag gibt es noch keine Prognose, nur bis etwa 5 Tage im Voraus.",
     noForecastTour: "Für die Punkte dieser Tour gibt es keine Prognose.",
@@ -224,6 +225,7 @@ export const de = {
       waterfall: "Wasserfall",
       /** Between the waypoints, with its distance from the start: «Route km 7, 1'850 m». */
       "route-point": "Route km",
+      "high-point": "Hochpunkt km",
     },
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
     forecastLink: "Prognose {place}",

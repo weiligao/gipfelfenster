@@ -15,7 +15,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
-| Heavy jobs | GitHub Actions: Camptocamp import (weekly), travel times (nightly, connection scan in TypeScript), weather (from MeteoSwiss's model files, a Python step, four times a day), avalanche bulletin, measured snow and recent reports (twice a day) |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), Mountainbikeland import (monthly), travel times (nightly, connection scan in TypeScript), weather (from MeteoSwiss's model files, a Python step, four times a day), avalanche bulletin, measured snow and recent reports (twice a day) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
 ## Code layers
@@ -29,7 +29,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
 
-- **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, stores its records in `source_records`, maps them to `ImportedLeg` (`src/lib/tours/imported.ts`) and writes them with `src/server/tours/store.ts`, like Camptocamp does.
+- **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), Mountainbikeland's file reader and mapping (`src/lib/sources/mountainbikeland/`, `src/server/sources/mountainbikeland/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, stores its records in `source_records`, maps them to `ImportedLeg` (`src/lib/tours/imported.ts`) and writes them with `src/server/tours/store.ts`, like Camptocamp does.
 - **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), a tour as loaded from the database (`src/lib/tours/loaded.ts`), the legs an import hands over and the stop rule (`src/lib/tours/imported.ts`), writing them (`src/server/tours/store.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
 - **`travel/`:** travel times, from the GTFS timetable.
 
@@ -55,7 +55,7 @@ The search lives in the URL (`src/lib/tour-search.ts`), and the server renders t
 
 1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
 2. **Next's data cache**, shared by all instances and kept across deployments, read when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 1,000,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes, all from one read of the `meta` table (`src/server/versions.ts`).
-3. **The database**: read once per Camptocamp import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
+3. **The database**: read once per tour import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
 The CDN can't help the page itself: every filter combination is its own URL, rendered per request. So `src/app/robots.ts` keeps crawlers off the sort and page links (`sort=`, `order=`, `page=`) and off `/api/`.
 
@@ -71,7 +71,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Back and forward:** every change is a step in the browser's history, so Back undoes the last one; moving the same slider several times in a row is one step. Sorting and restoring the remembered filters replace the current step.
 - **Remembered filters** (`src/app/components/useRememberedFilters.ts`): every filter except the day is kept in the browser's `localStorage` and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
 - **Sorting** isn't a filter. From sm up each column head sorts by its column and a second click reverses the order (`aria-sort`); on phones a column choice and an order button sit above the list (`src/app/components/TourSort.tsx`). Unknown values come last; without travel times for the day, the list is sorted by name.
-- **Table:** route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations.
+- **Table:** route type (icon), title (linked to its source), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations.
   - **Narrow screens:** on phones a row shows only the title; below 900 px descent and highest point move into the details, so the table fits a tablet in portrait.
   - **Rating cells:** an icon whose shape tells the rating apart without color, with a dotted underline, which opens a note with the rating and every reason for it: each cause at the rating's level, where it is worst. It opens like a filter's note, on click, tap or Enter and never on hover, as does the gray icon of a missing value.
   - **Without travel times** for the chosen day, the list shows without them and says why.
@@ -82,7 +82,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours also the latest measured snow depth and the fresh snow next to the forecast depth (see "Measured snow").
     - **Sources:** when the forecast was made, and under each name links to MeteoSwiss's forecast, the region's avalanche bulletin and the measuring station (by name; its page says when it measured).
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
-  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three: the day, the reporter's rating of the conditions and where the snow started, each linked to the report; without one, a line that says so. See "Recent reports".
+  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three: the day, the reporter's rating of the conditions and where the snow started, each linked to the report; without one, a line that says so; nothing for a tour that isn't on Camptocamp. See "Recent reports".
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left with the reports below them, and below xl waypoints, travel and reports follow each other. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
 - **JavaScript:** the controls use it (the filter toggles, the switch for missing values, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
 
@@ -91,6 +91,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 ```mermaid
 flowchart LR
   G[GitHub Actions] -->|weekly| CI[Camptocamp import: routes, GTFS stops]
+  G -->|monthly| MI[Mountainbikeland import: signposted mountain bike routes]
   G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
   G -->|four times a day| W[Weather: MeteoSwiss forecast files, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
@@ -98,6 +99,7 @@ flowchart LR
   G -->|twice a day| R[Recent reports: Camptocamp outings, last 14 days]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
+  MI --> PG
   TT --> PG
   W --> PG
   A --> PG
@@ -108,7 +110,7 @@ flowchart LR
 
 Each job writes a new version and switches to it in one transaction, so the site never reads a half-written run. Jobs open a database connection only to read and to save, never while they compute: Neon suspends an idle compute after 5 minutes and drops its connections. The Camptocamp import is the exception: it saves each route as it fetches it, so it keeps one connection for the run and uses it every second or so.
 
-**Health check:** a failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours after 8 days, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data health.
+**Health check:** a failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours after 8 days, the Mountainbikeland rides after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data health.
 
 ### Camptocamp import
 
@@ -126,11 +128,22 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
    - **Stops:** access points get their nearest stop within 2 km (PostGIS).
    - **Weather points:** the summits, passes, huts, crags and waterfalls Camptocamp links to the route (a crag, or for an ice climb its frozen waterfall, is where the climbing is, often well above the access point), without checking that they lie on it (in a sample of 80 routes, every hut on a route with a track lay on it, 4–21 m away).
    - **Waypoint order:** along the route line, or estimated (see `legs`).
-   - **Report:** the job summary reports "X of N routes usable", the tours per type and the exclusions by reason. `meta.tours` records when the tours were last imported; the page's cache is keyed by it.
+   - **Report:** the job summary reports "X of N routes usable", the tours per type and the exclusions by reason. `meta.tours` records when the tours were last imported; the page's cache is keyed by it and by `meta.mountainbikeland`.
 5. **Forecast pages:**
    - **Own page:** each waypoint that is one of MeteoSwiss's local forecast points (the nearest within 300 m and 150 m of elevation, `src/lib/sources/meteoswiss/points.ts`) gets that point's page.
    - **Village page:** other access points get the page of the nearest locality in swisstopo's directory (`src/lib/sources/swisstopo-localities/`); other summits, passes, huts, crags and waterfalls get none, since a village's forecast is for the valley.
    - **Checked:** MeteoSwiss names a few places its own way (`src/lib/sources/meteoswiss/forecast-page.ts`), so each page is checked with one HEAD request before it is linked, and again when its place changes or after 180 days (`src/server/sources/meteoswiss/forecast-pages.ts`).
+
+### Mountainbikeland import
+
+On the 2nd of each month and on demand (`.github/workflows/import-mountainbikeland.yml`, code in `pipelines/import-mountainbikeland`, `src/server/sources/mountainbikeland/` and `src/lib/sources/mountainbikeland/`): ASTRA's signposted mountain bike routes, the ones on SchweizMobil.
+
+1. **Read:** the workflow downloads the GeoPackage (100 MB), an SQLite file, and Node's own `node:sqlite` reads its tables `Route` and `Etappe`. A missing column or an unknown value fails the run.
+2. **Map** (`stage.ts`): one tour per stage of a long route and per route ridden in one go, 430 in December 2026. A route with another way back has a tour for each direction. 73 rows without a route are short feeders to a station or lift and are left out.
+   - **Start and end:** the line's ends, named by the stage; less than 1 km apart they make a round trip. All but 10 of the 430 had a stop within 2 km of their ends.
+   - **High points** (`src/lib/tours/high-points.ts`): the source has no waypoints, so the tops with at least 200 m of climb before and descent after them, read from the line's elevations, are the waypoints between start and end, named by their distance from the start. A ride that only goes down has none.
+   - **Highest point:** the line's, marked calculated. Ascent and descent are the source's.
+3. **Save:** in one transaction, so a failed run changes nothing. The source's tours, records and links are replaced by the file's; Camptocamp's stay. The stops come from the Camptocamp import, which also gives the new places their forecast pages on its next run.
 
 ### Weather
 
@@ -287,10 +300,10 @@ Each rating is the worst over its values, points and halves. An activity leaves 
 
 ### Start and end
 
-Camptocamp doesn't link routes to stops, so the start and end come from the route's access waypoints (`src/lib/sources/camptocamp/route.ts`):
+No source links routes to stops. Mountainbikeland's start and end are the ends of its lines (see "Mountainbikeland import"); Camptocamp's come from the route's access waypoints (`src/lib/sources/camptocamp/route.ts`):
 
 - **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point.
-- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so both directions are tried and the shorter travel time counts.
+- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so both directions are tried and the shorter travel time counts. Most Mountainbikeland rides may be ridden only one way (`legs.one_way`): for those only the way from the first to the last access point counts.
 - **Left out:** a traverse with a single access point (the other end is a hut or unknown), a route without an access point (it usually starts at a hut) and a multi-day route aren't day tours. The import counts them by reason; their raw records stay in `source_records` for hut tours later.
 
 ### Grades
@@ -299,7 +312,7 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 
 - **Ski tours:** Camptocamp's overall grade (`labande_global_rating`, French alpine scale) on the SAC ski scale, which has the same steps: F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX, with "-" and "+" kept.
 - **Snowshoe tours:** Camptocamp's R1–R5 as WT1–WT5 (WT6 doesn't occur).
-- **Mountain bike tours:** Camptocamp's downhill grade (`mtb_down_rating`, V1–V5) converted to the singletrail scale (STS): V1–V4 = S0–S3, V5 = S4–S5, which both the S4 and the S5 chip match. No official conversion exists; it comes from reading Camptocamp's descriptions (help article 922056) next to the STS's. The tour keeps the original grade. Mountainbikeland's technique levels (easy, medium, difficult) don't map to single STS grades; that's for its import to decide.
+- **Mountain bike tours:** Camptocamp's downhill grade (`mtb_down_rating`, V1–V5) converted to the singletrail scale (STS): V1–V4 = S0–S3, V5 = S4–S5, which both the S4 and the S5 chip match. No official conversion exists; it comes from reading Camptocamp's descriptions (help article 922056) next to the STS's. The tour keeps the original grade. Mountainbikeland's technique levels follow SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 5): easy (up to S0) = S0, medium (up to S1) = S1, difficult (usually up to S2, exceptionally S3) = S2.
 - **Without a grade:** still listed; the grade filter decides whether it is shown.
 
 ### No durations
@@ -310,14 +323,14 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 
 ### Data model
 
-- `nodes`: access point, hut, summit, pass, crag, waterfall, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags and waterfalls with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
-- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
+- `nodes`: access point, hut, summit, pass, crag, waterfall, high point, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags, waterfalls and high points with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down, horizontal distances and how they were obtained, highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
   - **Along the line** (`orderAlongLine`, method `line`), where the route has one.
   - **Shortest way** (`orderByDistance`, method `distance`), otherwise: on a traverse from the first access point to the last, on a round trip back to the start, with ties broken by the least climb wasted (down before the top, up after it).
 - `leg_links`: the source records a leg comes from (source, kind and ID in `source_records`), each with the leg's page there. One per leg so far; a second source's record that is the same leg will link to it, so the leg keeps its ID. `loadTours` reads a tour's sources and their fetch times from here.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
-- `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
+- `leg_points`: the summits, passes, huts, crags, waterfalls and high points of a leg; with its access points, they are where the weather and snow are checked.
 - `leg_route_points`: the places along a leg's line that get a forecast of their own: nodes of the kind `route-point`, named by their distance from the start in kilometers. They count in the weather rating, but not in the conditions, and aren't waypoints.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
@@ -344,6 +357,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Data | Source | Contacted by, when | Access | License / credit |
 |---|---|---|---|---|
 | Routes, grades, access points, summits, passes, huts, crags, waterfalls | [Camptocamp](https://www.camptocamp.org) API v6 | Camptocamp import, weekly | Free, no key | Routes and waypoints CC BY-SA 3.0 |
+| Signposted mountain bike routes | ASTRA, [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052), GeoPackage (`ch.astra.mountainbikeland` on data.geo.admin.ch) | Mountainbikeland import, monthly, 100 MB | Free open government data, no key | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Camptocamp import (stops), weekly; travel times, nightly | Free, no key (dataset permalink) | Credit opentransportdata.swiss |
 | Weather and snow depth | [MeteoSwiss](https://opendatadocs.meteoswiss.ch/e-forecast-data/e2-e3-numerical-weather-forecasting-model) ICON-CH1/CH2, open data (GRIB2 through the STAC API of data.geo.admin.ch) | Weather pipeline, four times a day, about 2 GB | Free open government data, no key; files kept 24 hours | CC BY 4.0, credit MeteoSwiss |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
@@ -360,7 +374,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 
 | Value | Link |
 |---|---|
-| Route, grade | Camptocamp route |
+| Route, grade | Camptocamp route, or the route's or stage's page on SchweizMobil (`schweizmobil.ch/de/mountainbikeland/route-<number>/etappe-<number>`) |
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
 | Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
 | Reports | Each report links its outing on Camptocamp |

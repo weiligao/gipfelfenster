@@ -73,6 +73,10 @@ jobs:
         # message, before any request: catches module-format errors that type checks miss.
         run: npm run import:camptocamp 2>&1 | grep -q "Usage:"
 
+      - name: Mountainbikeland import starts
+        # As above, for the monthly job.
+        run: npm run import:mountainbikeland 2>&1 | grep -q "Usage:"
+
       - name: Architecture rules
         run: npm run lint:architecture
 

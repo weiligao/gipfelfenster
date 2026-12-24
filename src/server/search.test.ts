@@ -45,6 +45,7 @@ const TOUR: Tour = {
     { source: "camptocamp", url: "https://www.camptocamp.org/routes/1/de", fetchedAt: "2026-12-14T03:00:00.000Z" },
   ],
   routeType: "round-trip",
+  oneWay: false,
   grade: null,
   ascentM: 1000,
   descentM: 1000,

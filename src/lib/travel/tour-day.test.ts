@@ -40,7 +40,10 @@ const travel: TravelDay = {
 
 describe("tourTravel", () => {
   it("adds the shortest way there by 12:00 to the shortest way back from 14:00", () => {
-    const result = tourTravel({ routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] }, travel);
+    const result = tourTravel(
+      { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] },
+      travel,
+    );
     expect(result).toEqual({
       startStop: B,
       endStop: B,
@@ -56,7 +59,7 @@ describe("tourTravel", () => {
 
   it("counts the slower connections arriving earlier there and leaving later back", () => {
     const result = tourTravel(
-      { routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] },
+      { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] },
       {
         ...travel,
         out: new Map([
@@ -94,7 +97,7 @@ describe("tourTravel", () => {
   it("takes the earliest of equally short ways there and the latest of equally short ways back", () => {
     const same = (hours: number[]) => hours.map((hour) => ({ departure: h(hour), arrival: h(hour, 30) }));
     const result = tourTravel(
-      { routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] },
+      { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] },
       { ...travel, out: new Map([[B.id, same([7, 6, 9])]]), back: new Map([[B.id, same([16, 19, 14])]]) },
     );
     expect(result).toMatchObject({
@@ -106,11 +109,17 @@ describe("tourTravel", () => {
   it("ignores a fast connection that arrives after 12:00 or leaves before 14:00", () => {
     const late = new Map([[B.id, [{ departure: h(11), arrival: h(12, 30) }]]]);
     expect(
-      tourTravel({ routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] }, { ...travel, out: late }),
+      tourTravel(
+        { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] },
+        { ...travel, out: late },
+      ),
     ).toBeNull();
     const early = new Map([[B.id, [{ departure: h(13, 59), arrival: h(15) }]]]);
     expect(
-      tourTravel({ routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] }, { ...travel, back: early }),
+      tourTravel(
+        { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] },
+        { ...travel, back: early },
+      ),
     ).toBeNull();
   });
 
@@ -119,6 +128,7 @@ describe("tourTravel", () => {
     const result = tourTravel(
       {
         routeType: "traverse",
+        oneWay: false,
         accessPoints: [
           { position: AT, stops: [B] },
           { position: AT, stops: [A] },
@@ -129,8 +139,24 @@ describe("tourTravel", () => {
     expect(result).toMatchObject({ startStop: A, endStop: B, minutes: 150 + 120 });
   });
 
+  it("goes only from the first access point to the last on a one-way traverse", () => {
+    const tour = (from: typeof A, to: typeof A): TourAccess => ({
+      routeType: "traverse",
+      oneWay: true,
+      accessPoints: [
+        { position: AT, stops: [from] },
+        { position: AT, stops: [to] },
+      ],
+    });
+    // The shorter way is A to B (see above): not taken when the route goes from B to A.
+    expect(tourTravel(tour(B, A), travel)).toMatchObject({ startStop: B, endStop: A });
+    expect(tourTravel(tour(A, B), travel)).toMatchObject({ startStop: A, endStop: B });
+  });
+
   it("never pairs an access point with itself on a traverse", () => {
-    expect(tourTravel({ routeType: "traverse", accessPoints: [{ position: AT, stops: [A, B] }] }, travel)).toBeNull();
+    expect(
+      tourTravel({ routeType: "traverse", oneWay: false, accessPoints: [{ position: AT, stops: [A, B] }] }, travel),
+    ).toBeNull();
   });
 
   it("counts the way back only until 30 minutes after sunset at the end", () => {
@@ -138,7 +164,7 @@ describe("tourTravel", () => {
     const winter = { ...travel, date: "2026-12-14" };
     const back = (departure: number, length: number) => ({ departure, arrival: departure + length });
     const result = tourTravel(
-      { routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] },
+      { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] },
       { ...winter, back: new Map([[B.id, [back(h(15), 150), back(h(17, 8), 120), back(h(17, 9), 60)]]]) },
     );
     // The 1 h connection at 17:09 leaves after twilight; the 2 h one at 17:08 still counts.
@@ -152,6 +178,7 @@ describe("tourTravel", () => {
     const late = new Map([[A.id, [{ departure: h(17, 15), arrival: h(19) }]]]);
     const tour = (end: typeof geneva): TourAccess => ({
       routeType: "traverse",
+      oneWay: false,
       accessPoints: [
         { position: AT, stops: [B] },
         { position: end, stops: [A] },
@@ -163,12 +190,15 @@ describe("tourTravel", () => {
 
   it("is null without a way back before twilight", () => {
     const winter = { ...travel, date: "2026-12-14", back: new Map([[B.id, [{ departure: h(18), arrival: h(20) }]]]) };
-    expect(tourTravel({ routeType: "round-trip", accessPoints: [{ position: AT, stops: [B] }] }, winter)).toBeNull();
+    expect(
+      tourTravel({ routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops: [B] }] }, winter),
+    ).toBeNull();
   });
 
   it("is null for a stop without connections", () => {
     const tour = {
       routeType: "round-trip" as const,
+      oneWay: false,
       accessPoints: [{ position: AT, stops: [{ id: "1", name: "Nowhere" }] }],
     };
     expect(tourTravel(tour, travel)).toBeNull();

@@ -21,6 +21,8 @@ export interface Tour {
    */
   sources: [TourSourceLink, ...TourSourceLink[]];
   routeType: RouteType;
+  /** Only from the first access point to the last. */
+  oneWay: boolean;
   grade: { label: string; original: string; rank: number } | null;
   ascentM: number | null;
   descentM: number | null;
@@ -41,10 +43,10 @@ export interface Tour {
     forecastPage: ForecastPage | null;
     stops: TravelStop[];
   }[];
-  /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
+  /** Its summits, passes, huts, crags, waterfalls and high points, where the weather is checked too. */
   points: {
     id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
     name: string;
     elevationM: number | null;
     /** Only the waypoint's own: a village's forecast would be for the valley. */

@@ -58,7 +58,7 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   return (
     <ExternalLink
       href={tour.url}
-      hint={messages.tour.onCamptocamp}
+      hint={fill(messages.tour.onSource, { source: tour.site })}
       messages={messages}
       className="font-medium text-glacier-600 hover:underline"
     >
@@ -172,9 +172,10 @@ function Row({
   messages: Messages;
 }) {
   const text = messages.tour;
+  const noSourceValue = fill(text.noSourceValue, { source: tour.site });
   const typeName = text.routeTypes[tour.routeType];
   const travel = tour.travel;
-  // [key, label, value or null when Camptocamp doesn't give it]: columns from sm up, the details below sm.
+  // [key, label, value or null when its source doesn't give it]: columns from sm up, the details below sm.
   const values: [string, string, ReactNode][] = [
     ["grade", text.grade, tour.grade?.value.label ?? null],
     ["ascent", text.ascent, meters(tour.ascentM, messages)],
@@ -250,9 +251,7 @@ function Row({
               key={label}
               className={`${td} ${widerKeys.has(key) ? wider : wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}
             >
-              {value ?? (
-                <Missing id={`${key}-${tour.id}`} label={label} reason={text.noCamptocampValue} messages={messages} />
-              )}
+              {value ?? <Missing id={`${key}-${tour.id}`} label={label} reason={noSourceValue} messages={messages} />}
             </td>
           ))}
           {withTravel && (
@@ -289,7 +288,7 @@ function Row({
                 className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "" : "sm:hidden"}`}
               >
                 <dt className="font-medium text-rock-500">{label}</dt>
-                <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
+                <dd className="text-rock-800 tabular-nums">{value ?? noSourceValue}</dd>
               </div>
             ))}
             {withTravel && (
