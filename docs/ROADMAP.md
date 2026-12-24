@@ -8,7 +8,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. More of the ski and snowshoe routes from swisstopo and the SAC
 
-- **Branched lines:** 264 ski and 120 snowshoe tours with an ascent are left out because their line has several parts, for example an ascent with two starts. Each needs one way from a start to the target.
+- **Branched lines:** 392 ski and snowshoe routes are left out because their line has several parts, for example an ascent with two starts. Each needs one way from a start to the target.
 - **Listed twice:** the rule for the same tour needs a line, and Camptocamp has none for about 4 in 5 of its ski tours. An estimated few hundred tours therefore appear twice. Their details could link the other entry as "same summit".
 - **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.25 MB with swisstopo's. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
@@ -18,7 +18,15 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 - **All routes in view:** the lines of the tours in view once zoomed in, not only the chosen tour's.
 - **Journeys and waypoints in the card:** the details the list's rows have.
 
-### 3. Notices along the route
+### 3. Tours joined from several routes
+
+Many of swisstopo's routes have no public transport stop at both ends, so they aren't tours on their own, but parts of one:
+
+- **Up one way, down another, in a day:** 316 descents start at a summit without a stop, and for 297 of them there is an ascent route to the same summit.
+- **Two days with a night at a hut:** about 330 routes start at a hut, and for 216 of them there is a tour up to that hut. 33 descents start or end at a hut, so the hut can come after the summit too.
+- **What it needs:** routes joined where one ends and the next starts, at a summit or a hut (the tables `itineraries` and `itinerary_legs` exist). Two days also need travel and weather over two dates. Still to decide: join only what a source describes as belonging together, or any two routes that meet. There is no public source for hut availability.
+
+### 4. Notices along the route
 
 Shown with the tour, each with its source and date, and never rated: whether a notice matters is for the user to judge. One shared step finds which routes cross which notices. A tour without a line is checked at its waypoints only, and the page says so.
 
@@ -26,17 +34,17 @@ Shown with the tour, each with its source and date, and never rated: whether a n
 2. **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours. The page must say where a canton's data is missing.
 3. **Firing notices:** the danger zones of the army's firing ranges, linked to the notice with its days and times.
 
-### 4. Signposted winter trails
+### 5. Signposted winter trails
 
 - **Snowshoe trails:** 423 easy, medium and difficult ones, for the existing tour type. Their three levels need a mapping to the WT scale.
 - **Winter hiking trails:** 687, without a grade. A new tour type, with limits and a filter of its own.
 - **Links:** 202 of the snowshoe and 509 of the winter hiking trails have no page on SchweizMobil, so what they link to is open.
 
-### 5. MCP endpoint
+### 6. MCP endpoint
 
 The search for AI assistants, with sources and licenses in every response.
 
-### 6. English UI
+### 7. English UI
 
 The pages in English, chosen by the visitor. `src/lib/i18n/en.ts` is ready; still German only are the content pages (privacy, legal, calculations), and the avalanche bulletin's region names and PDF, which SLF also publishes in English (`/caaml/en/geojson`). French and Italian could follow the same way, each with its own dictionary.
 

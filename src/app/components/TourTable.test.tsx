@@ -288,4 +288,32 @@ describe("TourTable", () => {
     });
     container.remove();
   });
+
+  it("says when ascent and descent are calculated", async () => {
+    const climb = (method: "stated" | "calculated") => ({
+      value: 900,
+      source: { name: "swisstopo / SAC", url: "https://www.sac-cas.ch" },
+      license: { name: "Open use", url: "https://www.swisstopo.admin.ch" },
+      asOf: "2027-01-04T03:47:00.000Z",
+      method,
+    });
+    const container = document.createElement("div");
+    await act(async () => {
+      createRoot(container).render(
+        <TourTable
+          results={results(1, [
+            { ...tour(1), ascentM: climb("calculated"), descentM: climb("calculated") },
+            { ...tour(2), ascentM: climb("stated"), descentM: climb("stated") },
+          ])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    expect(container.textContent.split(de.tour.climbCalculated)).toHaveLength(2);
+  });
 });

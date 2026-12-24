@@ -1,0 +1,1 @@
+ALTER TABLE "legs" ADD COLUMN "climb_method" text DEFAULT 'stated' NOT NULL;

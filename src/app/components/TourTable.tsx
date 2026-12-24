@@ -295,6 +295,9 @@ function Row({
               </div>
             ))}
           </dl>
+          {tour.ascentM?.method === "calculated" && (
+            <p className="text-rock-600 xl:col-span-full">{text.climbCalculated}</p>
+          )}
           {weather && (
             <Section heading={text.sections.waypoints}>
               <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />

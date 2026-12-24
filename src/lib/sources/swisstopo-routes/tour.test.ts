@@ -57,6 +57,7 @@ describe("mapRoute", () => {
         points: [{ name: "Crête du Moléson", kind: "summit", elevationM: 1913 }],
         ascentM: 810,
         descentM: 810,
+        climbMethod: "stated",
         highestPointM: 1913,
         grade: { value: { label: "WT3-", rank: 2.75 }, source: { name: "swisstopo / SAC" }, method: "stated" },
       },
@@ -108,10 +109,35 @@ describe("mapRoute", () => {
       [2_690_000, north, 0],
       [2_690_000, north + 500, 0],
     ];
-    expect(map(row({ ascent_altitude: null }))).toEqual({ ok: false, reason: "no-ascent" });
     expect(map(row({}, part(1_165_000), part(1_165_500)))).toEqual({ ok: false, reason: "branched-line" });
     expect(map(row(), (share) => (share === 0 ? null : 1500))).toEqual({ ok: false, reason: "no-elevation" });
-    expect(map(row({ target_altitude: 2500 }))).toEqual({ ok: false, reason: "line-contradicts" });
+  });
+
+  it("takes ascent and descent from the line when the stated ones don't fit it", () => {
+    expect(legOf(map(row({ ascent_altitude: 600 })))).toMatchObject({
+      routeType: "round-trip",
+      ascentM: 1000,
+      descentM: 1000,
+      climbMethod: "calculated",
+    });
+  });
+
+  it("maps a descent, from the target down", () => {
+    expect(legOf(map(row({ ascent_altitude: null })))).toMatchObject({
+      routeType: "traverse",
+      oneWay: true,
+      accessPoints: [{ elevationM: 2000 }, { elevationM: 1000 }],
+      ascentM: 0,
+      descentM: 1000,
+      climbMethod: "calculated",
+    });
+  });
+
+  it("has a high point instead of a target the line doesn't reach", () => {
+    expect(legOf(map(row({ target_altitude: 2500 })))).toMatchObject({
+      points: [{ externalId: "ski-4775-high-1", name: "1", kind: "high-point", elevationM: 2000 }],
+      highestPointM: 2000,
+    });
   });
 
   it.each([

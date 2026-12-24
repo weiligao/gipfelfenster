@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
-import type { RouteType, TourActivity } from "@/lib/tours/tour";
+import type { ClimbMethod, RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
 import { queryRows, type Db } from "@/server/db/query";
 
@@ -34,6 +34,7 @@ interface Row {
   grade_rank: number | null;
   ascent_m: number | null;
   descent_m: number | null;
+  climb_method: ClimbMethod;
   highest_point_m: number | null;
   aspects: string[];
   waypoint_order: number[] | null;
@@ -88,6 +89,7 @@ function toTour(row: Row): Tour {
         : { label: row.grade_label, original: row.grade_original, rank: row.grade_rank },
     ascentM: row.ascent_m,
     descentM: row.descent_m,
+    climbMethod: row.climb_method,
     highestPointM: row.highest_point_m,
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
@@ -131,7 +133,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     db,
     sql`
     SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
-      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
+      l.ascent_m, l.descent_m, l.climb_method, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,

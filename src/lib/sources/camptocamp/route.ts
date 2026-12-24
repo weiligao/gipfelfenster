@@ -243,6 +243,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       line: line && line.length > 1 ? line : null,
       ascentM,
       descentM,
+      climbMethod: "stated",
       highestPointM: route.elevation_max ?? null,
       horizontalKm: horizontal && sourced(horizontal.value, horizontal.method),
       aspects: route.orientations ?? [],

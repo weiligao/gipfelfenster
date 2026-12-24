@@ -6,7 +6,7 @@ import type { RecentReports } from "@/lib/reports/recent";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
-import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
+import { CLIMB_METHODS, TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import {
   boolean,
   customType,
@@ -140,6 +140,8 @@ export const legs = pgTable(
     oneWay: boolean("one_way").notNull().default(false),
     ascentM: integer("ascent_m"),
     descentM: integer("descent_m"),
+    /** How ascent and descent were obtained: as the source states them, or read from its line. */
+    climbMethod: text("climb_method", { enum: CLIMB_METHODS }).notNull().default("stated"),
     highestPointM: integer("highest_point_m"),
     /** Horizontal distances (see `horizontalKm`), with how they were obtained. */
     ascentKm: doublePrecision("ascent_km"),

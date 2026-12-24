@@ -90,12 +90,14 @@ describe("runSwisstopoImport", () => {
     file.close();
     return path;
   }
-  const run = (path: string, elevationM?: number) =>
+  const run = (path: string, outside = false) =>
     runSwisstopoImport({
       db,
       routes: readSwisstopoRoutes("snowshoe", path),
       elevationsOf: (places) =>
-        Promise.resolve(places.map((_, i) => elevationM ?? moleson.elevations[i % moleson.elevations.length] ?? null)),
+        Promise.resolve(
+          places.map((_, i) => (outside ? null : (moleson.elevations[i % moleson.elevations.length] ?? null))),
+        ),
       now: () => LATER,
     });
   const added = async () => (await loadTours(db, "snowshoeing")).filter((t) => t.sources[0].source === "swisstopo");
@@ -104,12 +106,20 @@ describe("runSwisstopoImport", () => {
     const [before] = await added();
     const others = (await loadTours(db, "snowshoeing")).filter((tour) => tour.sources[0].source !== "swisstopo");
     const versions = await liveVersions(db);
-    const result = await run(geopackage("routes.gpkg", [{}, { sacid: 1 }, { sacid: 2, ascent_altitude: 300 }]));
-    expect(result).toMatchObject({ routes: 3, tours: 2, leftOut: { "line-contradicts": 1 } });
+    const result = await run(
+      geopackage("routes.gpkg", [{}, { sacid: 1 }, { sacid: 2, ascent_altitude: 600, descent_altitude: 600 }]),
+    );
+    expect(result).toMatchObject({ routes: 3, tours: 3, leftOut: {} });
 
     const tours = await loadTours(db, "snowshoeing");
     expect((await added()).map((tour) => tour.id)).toContain(before?.id);
-    expect(await added()).toHaveLength(2);
+    expect(await added()).toHaveLength(3);
+    // The third states 600 m of ascent, but its line climbs about 810 m.
+    expect((await added()).map((tour) => [tour.climbMethod, (tour.ascentM ?? 0) > 700])).toEqual([
+      ["stated", true],
+      ["stated", true],
+      ["calculated", true],
+    ]);
     expect((await added())[0]).toMatchObject({
       title: "Crête du Moléson: Von Les Rosalys",
       accessPoints: [{ name: "Start", stops: [{ name: "Les Paccots" }] }],
@@ -120,9 +130,9 @@ describe("runSwisstopoImport", () => {
     expect((await liveVersions(db)).tours).not.toBe(versions.tours);
   });
 
-  it("changes nothing when no route fits the elevation model", async () => {
+  it("changes nothing when no route is in the elevation model", async () => {
     const tours = await added();
-    await expect(run(geopackage("flat.gpkg", [{}]), 500)).rejects.toThrow("nothing was changed");
+    await expect(run(geopackage("outside.gpkg", [{}]), true)).rejects.toThrow("nothing was changed");
     expect(await added()).toEqual(tours);
   });
 });
