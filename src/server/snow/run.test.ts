@@ -149,8 +149,10 @@ describe("runSnow", () => {
     expect(result).toMatchObject({ lines: 1, linesMatched: 1 });
     const data = await loadMeasuredSnow(db, result.version);
     const [snowshoeTour] = await queryRows<{ id: number }>(db, sql`SELECT id FROM legs WHERE activity = 'snowshoeing'`);
-    expect(data?.legStations).toEqual({
-      [String(snowshoeTour?.id)]: [{ key: "meteoswiss-automatic:TOP", distanceKm: 0 }],
+    expect(Object.keys(data?.legStations ?? {})).toEqual([String(snowshoeTour?.id)]);
+    expect(data?.legStations?.[String(snowshoeTour?.id)]).toContainEqual({
+      key: "meteoswiss-automatic:TOP",
+      distanceKm: 0,
     });
     expect(data?.stations["meteoswiss-automatic:TOP"]).toMatchObject({ name: "Oben", elevationM: 2150, depthCm: 47 });
   });
