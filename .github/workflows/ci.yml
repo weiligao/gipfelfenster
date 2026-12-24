@@ -1,4 +1,4 @@
-name: CI
+name: "PR: checks"
 
 # Runs on every PR, so `ci` can be a required status check, and on every push to main
 # through release.yml. PRs also get a Vercel preview deployment (deploy-preview below);

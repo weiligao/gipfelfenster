@@ -1,4 +1,4 @@
-name: Mountainbikeland import
+name: "Import: Mountainbikeland"
 
 # Imports ASTRA's signposted mountain bike routes ("Mountainbikeland Schweiz") into the production
 # database. The data changes a few times a year; the stops come from the Camptocamp import.

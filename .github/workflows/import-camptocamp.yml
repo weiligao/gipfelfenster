@@ -1,4 +1,4 @@
-name: Camptocamp import
+name: "Import: Camptocamp"
 
 # Imports Swiss routes of every tour type from Camptocamp, the public transport stops from
 # the Swiss GTFS feed and swisstopo's locality directory into the production database. Weekly it fetches only new or

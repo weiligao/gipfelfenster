@@ -1,4 +1,4 @@
-name: Weather
+name: "Data: weather"
 
 # Reads MeteoSwiss's forecast (ICON-CH1/CH2, open data) at every access point, summit, pass,
 # hut, crag and waterfall of every tour, and stores it per day in the production database under

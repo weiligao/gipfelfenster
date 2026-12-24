@@ -1,4 +1,4 @@
-name: Avalanche and snow
+name: "Data: avalanche and snow"
 
 # Fetches SLF's avalanche bulletin for today and tomorrow, assigns every weather point to its
 # warning region, and stores it in the production database under a new version (see

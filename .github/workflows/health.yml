@@ -1,4 +1,4 @@
-name: Data health
+name: "Data: health check"
 
 # Daily check that every background job wrote its data recently: /api/health answers 503
 # once a job has missed more than one run (the limits are in src/lib/health.ts).

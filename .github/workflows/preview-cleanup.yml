@@ -1,4 +1,4 @@
-name: Preview cleanup
+name: "PR: preview cleanup"
 
 # Deletes the PR's Neon branch (created by ci.yml, preview-database) when the PR is closed,
 # merged or not. Neon's own delete action installs its CLI unpinned at run time, so this

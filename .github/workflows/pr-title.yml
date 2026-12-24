@@ -1,4 +1,4 @@
-name: PR title
+name: "PR: title"
 
 # PRs are squash-merged, so the PR title becomes the commit message that
 # release-please reads to pick the next version and write the changelog.

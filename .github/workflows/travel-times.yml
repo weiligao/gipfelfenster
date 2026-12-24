@@ -1,4 +1,4 @@
-name: Travel times
+name: "Data: travel times"
 
 # Computes the journeys from each origin (src/lib/travel/origins.ts) to every trailhead
 # stop and back, for the next 14 days, from the current Swiss GTFS feed, and stores them in

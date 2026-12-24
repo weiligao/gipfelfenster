@@ -1,4 +1,4 @@
-name: Claude code review
+name: "PR: Claude review"
 
 # Advisory review by Claude on every ready-for-review PR. Deliberately separate from
 # ci.yml and not a required check: an Anthropic outage must never block a merge or a

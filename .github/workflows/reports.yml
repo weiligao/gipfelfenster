@@ -1,4 +1,4 @@
-name: Recent reports
+name: "Data: recent reports"
 
 # Fetches the Swiss outings of every imported tour type of the last 14 days from Camptocamp, matches them
 # to the tours, and stores them in the production database under a new version (see
