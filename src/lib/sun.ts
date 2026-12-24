@@ -15,13 +15,26 @@ function dayOfYear(date: string): number {
   return (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86_400_000 + 1;
 }
 
-/** Minutes Swiss time is ahead of UTC on `date`'s afternoon: 60, or 120 in summer time. */
+/** `zurichOffset` by date: only days with travel times are asked for, so it stays small. */
+const offsets = new Map<string, number>();
+
+/**
+ * Minutes Swiss time is ahead of UTC on `date`'s afternoon: 60, or 120 in summer time. Worked
+ * out once per date: a search asks for every pair of stops of every tour, and creating a time
+ * zone's formatter each time took most of a search's time.
+ */
 function zurichOffset(date: string): number {
+  const known = offsets.get(date);
+  if (known !== undefined) {
+    return known;
+  }
   const noon = new Date(`${date}T12:00:00Z`);
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", hour: "2-digit", hourCycle: "h23" }).format(noon),
   );
-  return (hour - 12) * 60;
+  const offset = (hour - 12) * 60;
+  offsets.set(date, offset);
+  return offset;
 }
 
 /** Sunset on `date` (YYYY-MM-DD) at `position`, in minutes after midnight Swiss time. */
