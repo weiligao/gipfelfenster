@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { sunsetMinutes } from "./sun";
 
 const ANDERMATT = { lon: 8.68, lat: 46.63 };
 const GENEVA = { lon: 6.14, lat: 46.2 };
 const hm = (hours: number, minutes: number) => hours * 60 + minutes;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("sunsetMinutes", () => {
   // Reference values from Open-Meteo (its archive gives standard time; summer time adds an hour).
@@ -23,5 +27,13 @@ describe("sunsetMinutes", () => {
     const after = sunsetMinutes("2026-03-29", ANDERMATT);
     expect(after - before).toBeGreaterThanOrEqual(60);
     expect(after - before).toBeLessThanOrEqual(62);
+  });
+
+  it("works out the time zone once per date, as a search asks for thousands of places", () => {
+    const formatter = vi.spyOn(Intl, "DateTimeFormat");
+    for (let i = 0; i < 100; i += 1) {
+      sunsetMinutes("2026-07-01", { lon: 7 + i / 100, lat: 46.5 });
+    }
+    expect(formatter).toHaveBeenCalledTimes(1);
   });
 });
