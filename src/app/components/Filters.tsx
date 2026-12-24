@@ -38,8 +38,9 @@ import { useFilterState } from "./useFilterState";
  * without JavaScript it is a plain GET form.
  */
 
-const chip =
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600";
+/** A chip's height: 32 px on phones, for a thumb; from sm up as high as its text and padding, 26 px. */
+const chipHeight = "min-h-8 sm:min-h-0";
+const chip = `${chipHeight} inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600`;
 /**
  * The grade chips of the chosen activity only, also without JavaScript: the checked activity
  * radio shows its row. Written out in full so Tailwind finds the classes; the radios' ids use
@@ -396,7 +397,7 @@ export function Filters({
                 type="button"
                 aria-label={fill(text.remove, { label: filter.label })}
                 onClick={() => update(filter.clear)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-rock-800 hover:border-accent"
+                className={`${chipHeight} inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-rock-800 hover:border-accent`}
               >
                 {filter.label}
                 <span aria-hidden="true">✕</span>

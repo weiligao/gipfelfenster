@@ -390,6 +390,18 @@ test("shows what is set in Erweiterte Filter as removable chips", async ({ page 
   await expect(page).toHaveURL(/ascent-max=1100/);
 });
 
+test("filter chips are high enough for a thumb on phones", async ({ page, isMobile }) => {
+  await page.goto("/?weather=any");
+  const chips = [
+    page.locator("label").filter({ hasText: /^Skitour$/ }),
+    page.getByRole("button", { name: "Wetter: beliebig entfernen" }),
+  ];
+  for (const chip of chips) {
+    const box = await chip.boundingBox();
+    expect(Math.round(box?.height ?? 0)).toBe(isMobile ? 32 : 26);
+  }
+});
+
 test("filters by route type", async ({ page }) => {
   await page.goto("/");
   await advanced(page);
