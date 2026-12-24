@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.17.0](https://github.com/weiligao/gipfelfenster/compare/v1.16.0...v1.17.0) (2026-12-24)
+
+
+### Features
+
+* check every morning that each background job wrote its data ([#128](https://github.com/weiligao/gipfelfenster/issues/128)) ([16d7bc9](https://github.com/weiligao/gipfelfenster/commit/16d7bc96a62741445719278d44b7937e97ee263a))
+* German pages for an unknown address and for a failed page ([#127](https://github.com/weiligao/gipfelfenster/issues/127)) ([05367a6](https://github.com/weiligao/gipfelfenster/commit/05367a6a4709b0e809d65226c6b118d038e9146b))
+* let Back undo the last filter change ([#153](https://github.com/weiligao/gipfelfenster/issues/153)) ([2765c82](https://github.com/weiligao/gipfelfenster/commit/2765c8212da1b121419b4364348ad99a53b94a4d))
+* make the filter chips higher on phones ([#154](https://github.com/weiligao/gipfelfenster/issues/154)) ([34200f8](https://github.com/weiligao/gipfelfenster/commit/34200f81163076020e4303dd9758531863f87d9f))
+* tell screen readers what "show more" added and focus the first new tour ([#136](https://github.com/weiligao/gipfelfenster/issues/136)) ([9eabd6f](https://github.com/weiligao/gipfelfenster/commit/9eabd6f4695671f58cbbe477a38ef697002c8909))
+
+
+### Bug Fixes
+
+* close a hovered tooltip on Escape ([#147](https://github.com/weiligao/gipfelfenster/issues/147)) ([6d3d1d2](https://github.com/weiligao/gipfelfenster/commit/6d3d1d2495c0acbba4ab25f5dcccd8ec3d02f1f7))
+* don't list a tour twice after "show more" ([#134](https://github.com/weiligao/gipfelfenster/issues/134)) ([9b9bbcd](https://github.com/weiligao/gipfelfenster/commit/9b9bbcd7af20545c5cfc73696b595bda04f12302))
+* keep crawlers off the sort and page links of a search ([#133](https://github.com/weiligao/gipfelfenster/issues/133)) ([3be0712](https://github.com/weiligao/gipfelfenster/commit/3be0712437232c8d7bf8b8814ba439e234b20ec2))
+* limit where forms may submit in the content security policy ([#129](https://github.com/weiligao/gipfelfenster/issues/129)) ([b3ed83d](https://github.com/weiligao/gipfelfenster/commit/b3ed83d98b30e30db99f3fec9c655bba35e094ff))
+* log a dropped idle database connection instead of crashing ([#125](https://github.com/weiligao/gipfelfenster/issues/125)) ([9a8ad8b](https://github.com/weiligao/gipfelfenster/commit/9a8ad8bb88276b19754fe889984db2a305975dc9))
+* open a rating's reasons on click, not on hover ([#146](https://github.com/weiligao/gipfelfenster/issues/146)) ([fcf84e0](https://github.com/weiligao/gipfelfenster/commit/fcf84e05ef98371c7cde73dd8c9b4c0ee17b5e62))
+* refuse an import that would withdraw many routes at once ([#124](https://github.com/weiligao/gipfelfenster/issues/124)) ([fb0d670](https://github.com/weiligao/gipfelfenster/commit/fb0d670a35f173f76d4677a071c12e71f2236448))
+* say in a status line when no stop matches or the suggestions failed to load ([#142](https://github.com/weiligao/gipfelfenster/issues/142)) ([941dd7b](https://github.com/weiligao/gipfelfenster/commit/941dd7bb15b66e24ab74649d661b81bbcfc7114f))
+* take the same GTFS timetable for the stops as for the travel times ([#141](https://github.com/weiligao/gipfelfenster/issues/141)) ([caa88be](https://github.com/weiligao/gipfelfenster/commit/caa88beedc6dbcd95ed0680042f98eadb365f8a8))
+
+
+### Performance Improvements
+
+* read every data version in one query ([#132](https://github.com/weiligao/gipfelfenster/issues/132)) ([6f2c413](https://github.com/weiligao/gipfelfenster/commit/6f2c41331f3060ce591bb59ef57eab875b8c86ea))
+* work out the time zone once per date in a search ([#152](https://github.com/weiligao/gipfelfenster/issues/152)) ([4e46672](https://github.com/weiligao/gipfelfenster/commit/4e466727b19b8aa09b14f9215d5371777b1884ee))
+* work out the time zone once per date when rating the way back ([4e46672](https://github.com/weiligao/gipfelfenster/commit/4e466727b19b8aa09b14f9215d5371777b1884ee))
+
 ## [1.16.0](https://github.com/weiligao/gipfelfenster/compare/v1.15.0...v1.16.0) (2026-12-21)
 
 
