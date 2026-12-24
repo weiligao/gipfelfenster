@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.18.0](https://github.com/weiligao/gipfelfenster/compare/v1.17.0...v1.18.0) (2026-12-24)
+
+
+### Features
+
+* import the signposted hiking routes of Wanderland Schweiz ([#163](https://github.com/weiligao/gipfelfenster/issues/163)) ([11e0120](https://github.com/weiligao/gipfelfenster/commit/11e0120f55189ea5525579fcb5ead8f0f4dc056c))
+* import the signposted mountain bike routes of Mountainbikeland Schweiz ([#161](https://github.com/weiligao/gipfelfenster/issues/161)) ([e853ff5](https://github.com/weiligao/gipfelfenster/commit/e853ff5b6dc4ca7de4824a6fe1595032f1683e85))
+* list a tour that several sources or routes have only once ([#164](https://github.com/weiligao/gipfelfenster/issues/164)) ([f15b3d9](https://github.com/weiligao/gipfelfenster/commit/f15b3d91027f2545fb69f099fd2c561ef2a33267))
+* list snow stations along a tour's route ([#159](https://github.com/weiligao/gipfelfenster/issues/159)) ([904dbbd](https://github.com/weiligao/gipfelfenster/commit/904dbbddd38b46626ca570cb43dcf8c92a3f70b3))
+* make slim filter chips wider on phones ([#156](https://github.com/weiligao/gipfelfenster/issues/156)) ([fc59b4e](https://github.com/weiligao/gipfelfenster/commit/fc59b4e5885332aaef037194e52e1db82543ccd6))
+* rate the weather along the route between the waypoints ([#160](https://github.com/weiligao/gipfelfenster/issues/160)) ([5880a57](https://github.com/weiligao/gipfelfenster/commit/5880a578ae76bbdf11f8c0e56af4e922045d6bad))
+* show measured snow only from stations within 5 km ([#158](https://github.com/weiligao/gipfelfenster/issues/158)) ([2f3b022](https://github.com/weiligao/gipfelfenster/commit/2f3b022b29a94eb72dd63a3fa3a52ed54b36b216))
+
+
+### Bug Fixes
+
+* leave out tours from a source the app doesn't know yet ([#162](https://github.com/weiligao/gipfelfenster/issues/162)) ([e484d45](https://github.com/weiligao/gipfelfenster/commit/e484d45e7155b5fdcb89f6313551bd618a6393e1))
+
 ## [1.17.0](https://github.com/weiligao/gipfelfenster/compare/v1.16.0...v1.17.0) (2026-12-24)
 
 
