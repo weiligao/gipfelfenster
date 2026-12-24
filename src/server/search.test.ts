@@ -11,7 +11,11 @@ import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
 import { loadRecentReports } from "@/server/reports/store";
 import { liveVersions, type Versions } from "@/server/versions";
-import type { findStations as FindStationsFn, searchDay as SearchDayFn } from "./search";
+import type {
+  findStations as FindStationsFn,
+  searchDay as SearchDayFn,
+  searchMarkers as SearchMarkersFn,
+} from "./search";
 
 type SearchDay = typeof SearchDayFn;
 
@@ -64,7 +68,9 @@ const TOUR: Tour = {
     },
   ],
   routePoints: [],
-  points: [{ id: 11, kind: "summit", name: "Gipfel", elevationM: 2500, forecastPage: null }],
+  points: [
+    { id: 11, kind: "summit", name: "Gipfel", elevationM: 2500, position: { lon: 7.5, lat: 46.5 }, forecastPage: null },
+  ],
 };
 
 const WEATHER_META = {
@@ -175,15 +181,47 @@ beforeEach(() => {
 
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
 let searchDay: SearchDay;
+let searchMarkers: typeof SearchMarkersFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
-  ({ searchDay, findStations } = await import("./search"));
+  ({ searchDay, searchMarkers, findStations } = await import("./search"));
 });
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("searchMarkers", () => {
+  it("answers the same search with a marker at the highest waypoint and the day's ratings", async () => {
+    expect(await searchMarkers(parseTourSearch({}), "2026-12-14")).toEqual([
+      { id: 1, title: "Testtour", position: { lon: 7.5, lat: 46.5 }, weather: "good", conditions: "good" },
+    ]);
+  });
+
+  it("has no ratings on a day without a forecast", async () => {
+    const [marker] = await searchMarkers(parseTourSearch({ date: "2026-12-24" }), "2026-12-14");
+    expect(marker).toMatchObject({ weather: null, conditions: null });
+  });
+
+  it("puts a tour without a waypoint at its access point", async () => {
+    vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, points: [] }]);
+    const [marker] = await searchMarkers(parseTourSearch({}), "2026-12-14");
+    expect(marker?.position).toEqual({ lon: 7.49, lat: 46.52 });
+  });
+
+  it("leaves out what the list leaves out", async () => {
+    vi.mocked(loadTravelDay).mockResolvedValue(null);
+    vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": [0, 0, 90, -6, 3, 0, 90, -8, 60, 12] });
+    expect(await searchMarkers(parseTourSearch({}), "2026-12-14")).toEqual([]);
+    expect(await searchMarkers(parseTourSearch({ weather: "any" }), "2026-12-14")).toMatchObject([{ weather: "poor" }]);
+  });
+
+  it("has every page's tours", async () => {
+    vi.mocked(loadTours).mockResolvedValue(Array.from({ length: 45 }, (_, i) => ({ ...TOUR, id: i + 1 })));
+    expect(await searchMarkers(parseTourSearch({ page: "2" }), "2026-12-14")).toHaveLength(45);
+  });
 });
 
 describe("searchDay", () => {

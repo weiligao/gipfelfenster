@@ -9,7 +9,7 @@ import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { Tour, TourSourceLink } from "./loaded";
-import type { TourResults, TourSummary } from "./summary";
+import type { TourMarker, TourResults, TourSummary } from "./summary";
 
 /**
  * Filtering, sorting and paging of the day tours, in memory: the server loads (and
@@ -163,21 +163,21 @@ function sorter(sort: TourSort, order: SortOrder) {
 }
 
 /**
- * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
+ * The tours of `tours` (one activity) matching `search`, in no particular order. With `travel`,
  * each tour gets its travel that day, tours without a way there and back drop out, and
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply. `reports` adds each tour's recent
  * reports, which change neither a rating nor the order; with `withReports` only tours that
  * have one are listed.
  */
-export function filterTours(
+function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
   { travel, weather, avalanche, snow, reports }: DayData,
-): TourResults {
+): { tour: Tour; summary: TourSummary }[] {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
-  const matching: TourSummary[] = [];
+  const matching: { tour: Tour; summary: TourSummary }[] = [];
   for (const tour of tours) {
     if (
       tour.activity !== search.activity ||
@@ -202,18 +202,40 @@ export function filterTours(
       continue;
     }
     if (travel === null) {
-      matching.push({ ...summary(tour), travel: null, weather: forecast, reports: recent });
+      matching.push({ tour, summary: { ...summary(tour), travel: null, weather: forecast, reports: recent } });
       continue;
     }
     const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
     if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
       continue;
     }
-    matching.push({ ...summary(tour), travel: day, weather: forecast, reports: recent });
+    matching.push({ tour, summary: { ...summary(tour), travel: day, weather: forecast, reports: recent } });
   }
+  return matching;
+}
 
+/** The tours matching `search` for the map: all of them, each at its highest waypoint. */
+export function tourMarkers(tours: readonly Tour[], search: TourSearch, data: DayData): TourMarker[] {
+  return matchingTours(tours, search, data).flatMap(({ tour, summary: { id, title, weather } }) => {
+    // Its summits, passes, huts, … come highest first (`loadTours`); some tours have none.
+    const place = tour.points[0] ?? tour.accessPoints[0];
+    return place
+      ? {
+          id,
+          title,
+          position: place.position,
+          weather: weather?.value.weather.rating ?? null,
+          conditions: weather?.value.conditions?.rating ?? null,
+        }
+      : [];
+  });
+}
+
+/** One page of the tours matching `search`, sorted. */
+export function filterTours(tours: readonly Tour[], search: TourSearch, data: DayData): TourResults {
+  const matching = matchingTours(tours, search, data).map((match) => match.summary);
   // Without travel times for the day, a list sorted by them is sorted by name.
-  const sort = search.sort === "travel" && travel === null ? "name" : search.sort;
+  const sort = search.sort === "travel" && data.travel === null ? "name" : search.sort;
   matching.sort(sorter(sort, search.order));
 
   const total = matching.length;

@@ -1,10 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import type { TourActivity } from "@/lib/tours/tour";
-import { filterTours } from "@/lib/tours/filter";
+import { filterTours, tourMarkers, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
-import type { TourResults } from "@/lib/tours/summary";
+import type { TourMarker, TourResults } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
@@ -222,7 +222,8 @@ export interface DaySearch {
   withWeather: boolean;
 }
 
-export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
+/** What the search's day needs, from memory, the data cache or the database. */
+async function dayOf(search: TourSearch, today: string) {
   const [current, from] = await Promise.all([versions(), origin(search.from, today)]);
   const date = search.date ?? nextDay(today);
   const meta = current.travel;
@@ -245,18 +246,30 @@ export async function searchDay(search: TourSearch, today: string): Promise<DayS
     // The reports of the days before today, whichever day is searched.
     reports && recentReports(reports.version),
   ]);
+  const data: DayData = {
+    travel,
+    weather,
+    avalanche,
+    snow: measured,
+    reports: reports && reported && { data: reported, asOf: reports.computedAt, today },
+  };
+  return { all, data, from, date, meta };
+}
+
+export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
+  const { all, data, from, date, meta } = await dayOf(search, today);
   return {
-    results: filterTours(all, search, {
-      travel,
-      weather,
-      avalanche,
-      snow: measured,
-      reports: reports && reported && { data: reported, asOf: reports.computedAt, today },
-    }),
+    results: filterTours(all, search, data),
     origin: from,
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
-    withTravel: travel !== null,
-    withWeather: weather !== null,
+    withTravel: data.travel !== null,
+    withWeather: data.weather !== null,
   };
+}
+
+/** Every tour of the same search, whichever page it asks for, as markers for the map. */
+export async function searchMarkers(search: TourSearch, today: string): Promise<TourMarker[]> {
+  const { all, data } = await dayOf(search, today);
+  return tourMarkers(all, search, data);
 }

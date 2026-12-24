@@ -24,7 +24,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 - **Value:** results on a swisstopo map, colored by rating, with the slopes over 30° and the hiking trail network as layers; list and map stay in sync. The map always has the list as its accessible equivalent.
 - **Built with:** MapLibre GL JS, with the credit "© swisstopo" on the map itself. Route lines are already stored (`leg_lines`).
-- **`/api/search`:** the map (and later the MCP endpoint) reads the results from a public route with CDN caching (`s-maxage` until the next nightly run, `stale-while-revalidate`), keyed by the full query.
+- **Data:** in place, not used by a page yet: `/api/tours/map` has a marker for every matching tour, `/api/tours/<id>/geometry` one tour's line and waypoints.
 - **Acceptance:** Playwright on desktop and phone with axe; list and map show the same tours; no horizontal scrolling.
 
 ### 3. Notices along the route
