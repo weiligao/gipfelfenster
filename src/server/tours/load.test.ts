@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -103,6 +104,25 @@ describe("loadTours", () => {
 
   it("names every import, the key its cache is kept under", async () => {
     expect((await liveVersions(db)).tours).toBe(Array(3).fill(NOW.toISOString()).join("|"));
+  });
+});
+
+describe("loadTours with a source the app doesn't know yet", () => {
+  it("leaves its tours out instead of failing", async () => {
+    const setSource = (from: string, to: string) =>
+      db.transaction(async (tx) => {
+        await tx.execute(sql`UPDATE source_records SET source = ${to} WHERE source = ${from}`);
+        await tx.execute(sql`UPDATE leg_links SET source = ${to} WHERE source = ${from}`);
+      });
+    await setSource("mountainbikeland", "newer-source");
+    try {
+      const tours = await loadTours(db, "mountain_biking");
+      expect(tours).toEqual([]);
+      expect(packTours("mountain_biking", tours).tours).toEqual([]);
+    } finally {
+      await setSource("newer-source", "mountainbikeland");
+    }
+    expect(await loadTours(db, "mountain_biking")).toHaveLength(1);
   });
 });
 
