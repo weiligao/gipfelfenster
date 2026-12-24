@@ -136,7 +136,7 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
 
 At 05:30, 11:30, 17:30 and 23:30 Swiss time, after the ICON-CH2 runs of 00, 06, 12 and 18 UTC are published, and on demand (`.github/workflows/weather.yml`, code in `pipelines/weather`, `src/server/weather/`, `src/lib/weather/` and `src/lib/sources/meteoswiss/icon.ts`):
 
-1. **Points:** every access point, summit, pass, hut, crag and waterfall of a leg of any tour type, snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`); about 4,500 in December 2026. The files cost the same for any number of points, so more tours or sources don't touch a limit.
+1. **Points:** every access point, summit, pass, hut, crag and waterfall of a leg of any tour type, snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`); about 4,500 waypoints in December 2026. Also the places along a leg's line that are far from its waypoints (`src/lib/tours/route-points.ts`): the farthest place first, until none is more than 3 km from a forecast in a straight line. The files cost the same for any number of points, so more tours or sources don't touch a limit.
 2. **Read** (`pipelines/weather/extract/extract.py`, Python, because reading GRIB2 needs MeteoSwiss's eccodes library). The script writes each point's raw hourly values and derives nothing.
    - **Files:** MeteoSwiss's open data of ICON-CH1 (about 1 km, 33 hours ahead, a run every 3 hours) and ICON-CH2 (about 2 km, 5 days, every 6 hours), control run only, 11 fields, found through the STAC API of data.geo.admin.ch; about 2 GB a run.
    - **Hours:** each hour from midnight today, Swiss time, comes from the latest run that covers it, ICON-CH1 where it reaches.
@@ -318,6 +318,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
 - `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
+- `leg_route_points`: the places along a leg's line that get a forecast of their own: nodes of the kind `route-point`, named by their distance from the start in kilometers. They count in the weather rating, but not in the conditions, and aren't waypoints.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.

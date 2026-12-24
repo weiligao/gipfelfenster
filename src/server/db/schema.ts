@@ -80,12 +80,14 @@ export const sourceRecords = pgTable(
   (t) => [primaryKey({ columns: [t.source, t.kind, t.externalId] })],
 );
 
-/** Places tours start, end or pass: access points, and summits, passes and huts for the weather. */
+/** Places tours start, end or pass: access points, and summits, passes, huts and places along the line for the weather. */
 export const nodes = pgTable(
   "nodes",
   {
     id: serial("id").primaryKey(),
-    kind: text("kind", { enum: ["access-point", "hut", "summit", "pass", "crag", "waterfall", "car-park"] }).notNull(),
+    kind: text("kind", {
+      enum: ["access-point", "hut", "summit", "pass", "crag", "waterfall", "car-park", "route-point"],
+    }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),
     position: position.notNull(),
@@ -232,6 +234,25 @@ export const legPoints = pgTable(
       .references(() => nodes.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_points_node_id_idx").on(t.nodeId)],
+);
+
+/**
+ * Places along a leg's line that need a forecast of their own, far from its waypoints
+ * (src/lib/tours/route-points.ts): nodes of the kind "route-point", named by their distance from
+ * the start in kilometers. Apart from `leg_points`, because they aren't waypoints: they
+ * count in the weather rating only.
+ */
+export const legRoutePoints = pgTable(
+  "leg_route_points",
+  {
+    legId: integer("leg_id")
+      .notNull()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    nodeId: integer("node_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_route_points_node_id_idx").on(t.nodeId)],
 );
 
 /** What the UI calls a tour: one or more legs over one or more days. A day tour has one leg. */

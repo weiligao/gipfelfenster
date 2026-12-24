@@ -29,7 +29,8 @@ export interface PackedTours {
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
  * trip, 1 traverse), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
  * its stops, per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
- * 4 waterfall), and the nodes in the order one does the tour (null when not known).
+ * 4 waterfall), the nodes in the order one does the tour (null when not known), and the places along its
+ * line with a forecast of their own, each with its distance from the start in kilometers and its elevation.
  */
 type PackedTour = [
   id: number,
@@ -44,6 +45,7 @@ type PackedTour = [
   accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
   points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4][],
   waypointOrder: number[] | null,
+  routePoints: [nodeId: number, km: number, elevationM: number | null][],
 ];
 
 /**
@@ -51,7 +53,7 @@ type PackedTour = [
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 9;
+export const PACK_FORMAT = 10;
 
 const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
 const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
@@ -114,6 +116,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       accessPoints,
       points,
       tour.waypointOrder,
+      tour.routePoints.map(({ id, km, elevationM }) => [id, km, elevationM]),
     ];
   });
   return { activity, stops, nodes, tours: packed };
@@ -141,6 +144,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       accessPoints,
       points,
       waypointOrder,
+      routePoints,
     ]) => ({
       id,
       activity: packed.activity,
@@ -153,6 +157,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       highestPointM,
       aspects: unpackAspects(aspects),
       waypointOrder,
+      routePoints: routePoints.map(([nodeId, km, elevationM]) => ({ id: nodeId, km, elevationM })),
       accessPoints: accessPoints.map(([nodeId, lon, lat, stops]) => {
         const [name, elevationM, place, locality] = node(nodeId);
         return {

@@ -6,6 +6,7 @@ import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activ
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
+import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -281,6 +282,14 @@ export default function CalculationsPage() {
           Die Bereiche stehen bei jedem Wert weiter unten. Es zählt der schlechteste Wert, über alle Wegpunkte der Tour,
           am Vormittag und am Nachmittag. Unter der Tabelle einer Tour steht, woher ihre Werte stammen und von wann sie
           sind.
+        </p>
+        <p>
+          Beim Wetter zählt auch die Strecke dazwischen, wenn es zur Route eine Linie gibt: Gipfelfenster liest die
+          Prognose an so vielen zusätzlichen Stellen, dass kein Ort der Route mehr als rund {MAX_FORECAST_KM} km
+          Luftlinie von einer Prognose entfernt ist. Diese Stellen stehen nicht in der Tabelle. Entscheidet eine davon
+          die Bewertung, nennt der Grund die Distanz vom Start entlang der Linie, zum Beispiel «Route km 7». Eine Tour
+          mit Linie wird so an mehr Orten geprüft als eine ohne und kann darum schlechter bewertet sein. Für die
+          Verhältnisse zählen nur die Wegpunkte.
         </p>
         <p>
           Die Grenzwerte sind Faustregeln (Heuristiken): Gipfelfenster hat sie nach Angaben von Wetterdiensten, dem SLF

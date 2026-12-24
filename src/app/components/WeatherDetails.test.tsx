@@ -33,6 +33,7 @@ describe("WaypointTable", () => {
   it("marks every fair and poor value, below the rating's level too, and no good one", () => {
     const tour = {
       id: 7,
+      routePoints: [],
       aspects: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
@@ -76,6 +77,7 @@ describe("WaypointTable", () => {
   it("titles a weather icon with its waypoint, but not a marked one", () => {
     const tour = {
       id: 7,
+      routePoints: [],
       aspects: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
@@ -116,6 +118,7 @@ describe("WaypointTable", () => {
   it("lists the snow stations along the route below the table, with their distance from it", () => {
     const tour = {
       id: 7,
+      routePoints: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
       accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],

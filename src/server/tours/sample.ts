@@ -17,7 +17,7 @@ import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
-import { saveWeatherDays, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
+import { saveWeatherDays, waypointNodes, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
@@ -249,8 +249,8 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
     sql`UPDATE nodes SET locality_name = NULL, forecast_place = 'six-madun', forecast_page_exists = true
         WHERE kind = 'summit' AND name LIKE 'Six Madun%'`,
   );
-  const nodes = await weatherNodes(db);
-  const weather = sampleWeather(nodes, today);
+  const weather = sampleWeather(await weatherNodes(db), today);
+  const nodes = await waypointNodes(db);
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
   await saveMeasuredSnow(db, sampleSnow(nodes, await snowLines(db), now), now);

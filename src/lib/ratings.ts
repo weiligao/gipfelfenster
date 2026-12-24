@@ -13,7 +13,8 @@ export interface RatingReason<Cause extends string> {
   /** The value behind the cause (mm, km/h, °C, cm); null for a cause without one (thunderstorm, fog). */
   value: number | null;
   point: {
-    kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
+    /** "route-point": along the route between the waypoints, named by its distance from the start in km. */
+    kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall" | "route-point";
     name: string;
     elevationM: number | null;
   };

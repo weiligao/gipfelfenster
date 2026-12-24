@@ -1,6 +1,6 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
 import type { Limit, WeatherLimits } from "../activities";
-import type { WeatherPointDay } from "./day";
+import type { PointDay } from "./day";
 
 export type WeatherCause = "thunderstorm" | "thunderstormRisk" | "precipitation" | "gust" | "cold" | "heat" | "fog";
 
@@ -23,6 +23,9 @@ const below = (value: number, limit: Limit | null): Rating | null => {
   return value <= limit.fair ? "fair" : null;
 };
 
+/** Where the weather is rated: a waypoint, or a place along the route between them. */
+export type RatedPoint = RatingReason<WeatherCause>["point"] & { day: PointDay };
+
 /**
  * The weather during the tour: the worst over its points and both halves of the window.
  * A likely thunderstorm is poor and a possible one (any lightning potential) fair or poor by the
@@ -31,7 +34,7 @@ const below = (value: number, limit: Limit | null): Rating | null => {
  * the activity has them.
  * Cloud alone doesn't count: a gray but dry day is fine.
  */
-export function rateWeather(points: readonly WeatherPointDay[], limits: WeatherLimits): Rated<WeatherCause> {
+export function rateWeather(points: readonly RatedPoint[], limits: WeatherLimits): Rated<WeatherCause> {
   const reasons: RatingReason<WeatherCause>[] = [];
   for (const { kind, name, elevationM, day } of points) {
     const point = { kind, name, elevationM };

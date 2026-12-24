@@ -61,6 +61,7 @@ const TOUR: Tour = {
       stops: [{ id: "8501001", name: "Gruebe" }],
     },
   ],
+  routePoints: [],
   points: [{ id: 11, kind: "summit", name: "Gipfel", elevationM: 2500, forecastPage: null }],
 };
 

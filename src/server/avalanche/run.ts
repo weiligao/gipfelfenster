@@ -5,7 +5,7 @@ import { parseBulletin } from "@/lib/sources/slf/caaml";
 import { nextDay } from "@/lib/tour-search";
 import type { WithDb } from "@/server/db/client";
 import type { SlfClient } from "@/server/sources/slf/client";
-import { weatherNodes } from "@/server/weather/store";
+import { waypointNodes } from "@/server/weather/store";
 import { saveAvalancheDays, type AvalancheDayRecord } from "./store";
 
 /**
@@ -45,7 +45,7 @@ export async function runAvalanche({
   now = () => new Date(),
   log = () => {},
 }: AvalancheOptions): Promise<AvalancheResult> {
-  const nodes = await withDb(weatherNodes);
+  const nodes = await withDb(waypointNodes);
   const records: AvalancheDayRecord[] = [];
   let outside = 0;
   for (const day of [today, nextDay(today)]) {

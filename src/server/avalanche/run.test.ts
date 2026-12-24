@@ -13,7 +13,7 @@ import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { SlfClient } from "@/server/sources/slf/client";
-import { weatherNodes } from "@/server/weather/store";
+import { waypointNodes } from "@/server/weather/store";
 import { runAvalanche } from "./run";
 import { avalancheMeta, loadAvalancheDay } from "./store";
 
@@ -78,7 +78,7 @@ describe("runAvalanche", () => {
     const meta = await avalancheMeta(db);
     expect(meta).toMatchObject({ version: result.version, firstDate: "2026-12-15", lastDate: "2026-12-15" });
     const day = await loadAvalancheDay(db, result.version, "2026-12-15");
-    const nodes = await weatherNodes(db);
+    const nodes = await waypointNodes(db);
     // Each weather point has a region: Nördliche Urseren, Südliches Tavetsch (the hut), the Vaud Prealps, or the Mittelland without a bulletin.
     expect(Object.keys(day?.nodeRegions ?? {})).toHaveLength(nodes.length);
     expect(new Set(Object.values(day?.nodeRegions ?? {}))).toEqual(new Set(["2223", "5212", "1111", "9111"]));
