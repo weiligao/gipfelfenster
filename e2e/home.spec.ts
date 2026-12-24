@@ -19,7 +19,7 @@ const count = (page: Page, shown: number, total = 4) =>
 /** Opens "Erweiterte Filter". */
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
-const titles = (page: Page) => page.getByRole("link", { name: /auf Camptocamp/ }).allTextContents();
+const titles = (page: Page) => page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil)/ }).allTextContents();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
