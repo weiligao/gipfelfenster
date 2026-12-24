@@ -30,13 +30,18 @@ for (const path of PAGES) {
   });
 }
 
-test("an expanded row with weather and conditions has no WCAG 2.2 AA violations", async ({ page }) => {
+test("an expanded row with weather and conditions has no WCAG 2.2 AA violations", async ({ page, isMobile }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 2);
   await page.goto(`/?date=${date.toISOString().slice(0, 10)}&weather=any&conditions=any`);
   await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  if (!isMobile) {
+    // With a rating's note open; on phones the row has no rating icons.
+    await page.getByRole("button", { name: "Schlecht", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  }
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

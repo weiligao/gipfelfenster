@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { sbbLink } from "@/lib/travel/sbb-link";
@@ -16,14 +15,14 @@ import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
-import { ratingSummary, RatingValue, WaypointTable } from "./WeatherDetails";
+import { RatingValue, WaypointTable } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
  * phones only the title. Every row's chevron opens its details: the two journeys the travel
  * time adds up, and the weather and conditions per waypoint (collapsed on phones, where the
- * details also hold the values the columns show from sm up). The cells only have short hints. "Mehr anzeigen" appends the next
+ * details also hold the values the columns show from sm up). A rating or missing value opens a short note. "Mehr anzeigen" appends the next
  * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
@@ -36,10 +35,16 @@ const wide = "hidden sm:table-cell";
 const wider = "hidden min-[900px]:table-cell";
 const widerKeys = new Set(["descent", "highest"]);
 
-/** A missing value in its column: the gray icon, with why it is missing in a tooltip. */
-function Missing({ id, reason, messages }: { id: string; reason: string; messages: Messages }) {
+/** A missing value in its column: the gray icon, which opens a note on why it is missing. */
+function Missing({ id, label, reason, messages }: { id: string; label: string; reason: string; messages: Messages }) {
   return (
-    <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
+    <Tooltip
+      id={id}
+      look="icon"
+      label={label}
+      closeLabel={messages.common.close}
+      trigger={<MissingIcon label={messages.tour.missing} />}
+    >
       {reason}
     </Tooltip>
   );
@@ -62,24 +67,32 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
-/** A rating in its column: the icon, with its main reason in a hint, or why it is missing. */
+/** A rating in its column: the icon, which opens a note with every reason for it, or with why it is missing. */
 function RatingCell({
   id,
-  rating,
-  hint,
+  label,
+  rated,
+  missing,
   messages,
 }: {
   id: string;
-  rating: Rating | null;
-  hint: string;
+  label: string;
+  rated: ComponentProps<typeof RatingValue>["rated"];
+  missing: string;
   messages: Messages;
 }) {
-  if (rating === null) {
-    return <Missing id={id} reason={hint} messages={messages} />;
+  if (!rated) {
+    return <Missing id={id} label={label} reason={missing} messages={messages} />;
   }
   return (
-    <Tooltip id={id} trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
-      {hint}
+    <Tooltip
+      id={id}
+      look="icon"
+      label={label}
+      closeLabel={messages.common.close}
+      trigger={<RatingIcon rating={rated.rating} label={messages.tour.ratings[rated.rating]} />}
+    >
+      <RatingValue rated={rated} missing={missing} messages={messages} />
     </Tooltip>
   );
 }
@@ -237,22 +250,21 @@ function Row({
               key={label}
               className={`${td} ${widerKeys.has(key) ? wider : wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}
             >
-              {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
+              {value ?? (
+                <Missing id={`${key}-${tour.id}`} label={label} reason={text.noCamptocampValue} messages={messages} />
+              )}
             </td>
           ))}
           {withTravel && (
             <td className={`${td} ${wide} ${numeric}`}>
-              {travelTime ?? <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />}
+              {travelTime ?? (
+                <Missing id={`travel-${tour.id}`} label={text.travel} reason={text.noConnection} messages={messages} />
+              )}
             </td>
           )}
-          {ratings.map(({ key, rated, missing: reason }) => (
+          {ratings.map(({ key, label, rated, missing: reason }) => (
             <td key={key} className={`${td} ${wide} text-center`}>
-              <RatingCell
-                id={`${key}-${tour.id}`}
-                rating={rated?.rating ?? null}
-                hint={rated ? ratingSummary(rated, messages) : reason}
-                messages={messages}
-              />
+              <RatingCell id={`${key}-${tour.id}`} label={label} rated={rated} missing={reason} messages={messages} />
             </td>
           ))}
         </>
@@ -286,7 +298,7 @@ function Row({
                 <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
               </div>
             )}
-            {/* From sm up the row's rating cells show the ratings, and their hints the reasons. */}
+            {/* From sm up the row's rating cells show the ratings, and their notes the reasons. */}
             {ratings.map(({ key, label, rated, missing: reason }) => (
               <div key={key} className="sm:hidden">
                 <dt className="font-medium text-rock-500">{label}</dt>

@@ -56,16 +56,10 @@ function reasonText(reason: RatingReason<Cause>, messages: Messages) {
   });
 }
 
-/** The rating word and its main reason, e.g. "Schlecht: Böen 78 km/h (Pass Oberalppass, 2'044 m)". */
-export function ratingSummary(rated: Rated<Cause>, messages: Messages) {
-  const word = messages.tour.ratings[rated.rating];
-  const [main] = rated.reasons;
-  return main ? `${word}: ${reasonText(main, messages)}` : word;
-}
-
 /**
- * One rating as a value in the details, below its label: icon and word, then its reasons (one
- * line, or a list when there are more), or why the rating is missing.
+ * One rating with its reasons, in the note of the row's icon and, on phones, as a value in the
+ * details: icon and word, then its reasons (one line, or a list when there are more), or why the
+ * rating is missing.
  */
 export function RatingValue({
   rated,
@@ -155,12 +149,12 @@ const CAUSE_COLUMNS: Record<Cause, readonly string[]> = {
   iceDays: ["iceDays"],
 };
 
-type Mark = { rating: Exclude<Rating, "good">; title: string };
+type Mark = Exclude<Rating, "good">;
 const pointKey = (point: Point) => `${point.kind}-${point.name}-${point.elevationM}`;
 const cellKey = (point: Point, half: 0 | 1 | null, column: string) => `${pointKey(point)}|${half}|${column}`;
 
-/** Each cell whose value is fair or poor by its limit: the worst rating there, and why. */
-function marksOf(weather: TourWeather, messages: Messages): Map<string, Mark> {
+/** Each cell whose value is fair or poor by its limit: the worst rating there. */
+function marksOf(weather: TourWeather): Map<string, Mark> {
   const marks = new Map<string, Mark>();
   const flagged: RatingReason<Cause>[] = [...weather.weather.flagged, ...(weather.conditions?.flagged ?? [])];
   for (const reason of flagged) {
@@ -169,9 +163,8 @@ function marksOf(weather: TourWeather, messages: Messages): Map<string, Mark> {
     }
     for (const column of CAUSE_COLUMNS[reason.cause]) {
       const key = cellKey(reason.point, reason.half, column);
-      const known = marks.get(key);
-      if (!known || (known.rating === "fair" && reason.rating === "poor")) {
-        marks.set(key, { rating: reason.rating, title: reasonText(reason, messages) });
+      if (marks.get(key) !== "poor") {
+        marks.set(key, reason.rating);
       }
     }
   }
@@ -179,12 +172,12 @@ function marksOf(weather: TourWeather, messages: Messages): Map<string, Mark> {
 }
 
 /** A marked cell: tinted and bold, so it doesn't rest on color alone. */
-const MARK_STYLE: Record<Mark["rating"], string> = {
+const MARK_STYLE: Record<Mark, string> = {
   fair: "bg-fair/15 font-semibold text-rock-900",
   poor: "bg-poor/15 font-semibold text-rock-900",
 };
 
-/** A value cell, marked when its value is fair or poor: tint, weight, the rating read out, and why as its title. */
+/** A value cell, marked when its value is fair or poor: tint, weight, and the rating read out. */
 function ValueCell({
   mark,
   messages,
@@ -199,14 +192,9 @@ function ValueCell({
   children: ReactNode;
 }) {
   return (
-    <td
-      rowSpan={rowSpan}
-      title={mark?.title}
-      data-rating={mark?.rating}
-      className={`${className} ${mark ? MARK_STYLE[mark.rating] : ""}`}
-    >
+    <td rowSpan={rowSpan} data-rating={mark} className={`${className} ${mark ? MARK_STYLE[mark] : ""}`}>
       {children}
-      {mark && <span className="sr-only"> ({messages.tour.ratings[mark.rating]})</span>}
+      {mark && <span className="sr-only"> ({messages.tour.ratings[mark]})</span>}
     </td>
   );
 }
@@ -371,10 +359,7 @@ function WaypointName({
   );
 }
 
-/**
- * The weather icon, titled like a marked value: "Nebel (Pass Oberalppass, 2'044 m)". A mark's
- * reason (fog, thunderstorm) already names the weather, so it stands alone.
- */
+/** The weather icon, titled "Sonnig (Pass Oberalppass, 2'044 m)"; like the other marked cells, a marked one has no title. */
 function SkyCell({
   code,
   point,
@@ -460,7 +445,7 @@ export function WaypointTable({
   const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
   const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
   const key = pointKey;
-  const marks = marksOf(weather.value, messages);
+  const marks = marksOf(weather.value);
   const markAt = (point: Point, half: 0 | 1 | null, column: string) => marks.get(cellKey(point, half, column));
   const groups = [...halves.map((half) => half.group), ...(dayColumns.length > 0 ? [text.conditions] : [])];
   return (

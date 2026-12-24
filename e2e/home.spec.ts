@@ -163,9 +163,16 @@ test("rates weather and conditions, and shows only good days by default", async 
   if (!isMobile) {
     await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();
-    // The cell's hint: the rating and its main reason, no links.
-    await traverse.getByRole("img", { name: "Schlecht" }).hover();
-    await expect(page.getByRole("tooltip")).toContainText(/^Schlecht: Böen 78 km\/h/);
+    // The rating opens a note with all its reasons, on click and not on hover.
+    const rating = traverse.getByRole("button", { name: "Schlecht" });
+    const note = page.getByRole("dialog", { name: "Wetter" });
+    await rating.hover();
+    await expect(note).toBeHidden();
+    await rating.click();
+    await expect(note).toContainText(/^Schlecht/);
+    await expect(note.getByRole("listitem")).toHaveText([/^Böen 78 km\/h/, /^Windchill -22 °C/]);
+    await rating.click();
+    await expect(note).toBeHidden();
   }
   await traverse.getByRole("button", { name: /Details zu/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
@@ -195,10 +202,11 @@ test("rates weather and conditions, and shows only good days by default", async 
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
-  // The stormy gust is marked poor, read out and explained on hover.
+  // The stormy gust is marked poor and read out; the reason is in the rating's note only.
   const poorGust = table.getByRole("cell", { name: "78 (Schlecht)" }).first();
   await expect(poorGust).toBeVisible();
-  await expect(poorGust).toHaveAttribute("title", /^Böen 78 km\/h/);
+  await expect(poorGust).not.toHaveAttribute("title");
+  await expect(table.getByRole("button")).toHaveCount(0);
   // The measured snow depth first, the forecast one next to it.
   const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
   const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();

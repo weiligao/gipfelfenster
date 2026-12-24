@@ -16,7 +16,7 @@ export function NoteTitle({
   messages: Messages;
 }) {
   return (
-    <Tooltip id={id} interactive label={title} closeLabel={messages.common.close} align="start" trigger={title}>
+    <Tooltip id={id} label={title} closeLabel={messages.common.close} align="start" trigger={title}>
       <p>{note}</p>
       <p className="mt-1">
         <Link href={CALCULATIONS_PATH} className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
@@ -20,11 +21,11 @@ const day = (afternoon: Partial<PointDay["halves"][number]>, snowDepthCm = 80): 
   iceDays: null,
 });
 
-/** The cells the table marks, as "rating: title", in the wide table (rendered first). */
+/** The cells the table marks, as "rating: what is read out", in the wide table (rendered first). */
 function marked(html: string) {
-  const wide = html.slice(0, html.indexOf("</table>"));
-  return [...wide.matchAll(/<td title="([^"]*)" data-rating="(\w+)"/g)].map(
-    ([, title, rating]) => `${rating}: ${title}`,
+  const wide = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+  return [...(wide?.querySelectorAll<HTMLElement>("td[data-rating]") ?? [])].map(
+    (cell) => `${cell.dataset.rating}: ${cell.textContent}`,
   );
 }
 
@@ -65,14 +66,13 @@ describe("WaypointTable", () => {
     );
     const marks = marked(html);
     expect(marks).toHaveLength(2);
-    expect(marks[0]).toMatch(/^fair: Niederschlag 0\.2 mm\/h .*Dorf/);
-    expect(marks[1]).toMatch(/^poor: Böen 90 km\/h .*Gipfel/);
-    // Read out, not by color alone.
-    expect(html).toContain("(Schlecht)");
-    expect(html).toContain("(Mittel)");
+    expect(marks[0]).toBe("fair: 0.2 (Mittel)");
+    expect(marks[1]).toBe("poor: 90 (Schlecht)");
+    // The reasons are in the rating's note, not on the cells.
+    expect(html).not.toContain("Böen 90");
   });
 
-  it("titles every weather icon with its waypoint, and names fog once", () => {
+  it("titles a weather icon with its waypoint, but not a marked one", () => {
     const tour = {
       aspects: [],
       routeType: "round-trip" as const,
@@ -106,8 +106,8 @@ describe("WaypointTable", () => {
       />,
     );
     const [fog] = marked(html);
-    expect(fog).toMatch(/^fair: Nebel \(Gipfel.*\)$/);
-    expect(html).not.toContain("Nebel: Nebel");
+    expect(fog).toBe("fair: Nebel (Mittel)");
+    expect(html).not.toMatch(/title="Nebel/);
     expect(html).toMatch(/title="Sonnig \(Start Dorf/);
   });
 });
