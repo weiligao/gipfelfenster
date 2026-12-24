@@ -37,7 +37,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Data sources
 
-- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052), signposted mountain bike routes, open government data
+- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, open government data
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
 - **Weather and forecast snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0

@@ -1,16 +1,17 @@
 import { z } from "zod";
 import { distanceKm } from "../../geo";
-import { mountainbikelandGrade } from "../../grades";
+import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
 import { highPoints } from "../../tours/high-points";
 import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
 import { TOUR_SOURCES } from "../../tours/sources";
+import type { TourActivity } from "../../tours/tour";
 import { readLine } from "./geometry";
 
 /**
- * Maps ASTRA's "Mountainbikeland Schweiz" (the signposted mountain bike routes, as on
- * SchweizMobil) to tours: one per row of its table `Etappe`, which has the stages of the long
- * routes and, as stage 0, the routes ridden in one go. Rows whose route isn't in the table `Route`
- * are short feeders to a station or lift, not tours, and are left out.
+ * Maps ASTRA's signposted routes, as on SchweizMobil, to tours: "Mountainbikeland Schweiz" and
+ * "Wanderland Schweiz", two files with the same tables. One tour per row of the table `Etappe`, which
+ * has the stages of the long routes and, as stage 0, the routes done in one go. Rows whose route
+ * isn't in the table `Route` are short feeders to a station or lift, not tours, and are left out.
  */
 
 const technique = z.enum(["easy", "medium", "difficult"]);
@@ -18,6 +19,8 @@ const technique = z.enum(["easy", "medium", "difficult"]);
 const routeSchema = z.object({
   NrR: z.string(),
   NameR: z.string(),
+  /** `handicap`: a barrier-free trail, only in Wanderland. */
+  Typ_TR: z.enum(["national", "regional", "local", "handicap"]),
   Richtung: z.enum(["beide", "nur in Richtung Start - Ziel"]),
 });
 
@@ -36,8 +39,31 @@ const stageSchema = z.object({
   geom: z.instanceof(Uint8Array),
 });
 
-/** A loop's ends lie together, or up to 840 m apart in the same village; a traverse's at least 1 km. */
-const MAX_LOOP_GAP_KM = 1;
+type Technique = z.infer<typeof technique>;
+
+/** What differs between the files. */
+export const ASTRA_SOURCES = {
+  mountainbikeland: {
+    activity: "mountain_biking",
+    page: "https://schweizmobil.ch/de/mountainbikeland",
+    grade: mountainbikelandGrade,
+  },
+  wanderland: {
+    activity: "hiking",
+    page: "https://schweizmobil.ch/de/wanderland",
+    // A barrier-free trail's level rates how hard it is in a wheelchair, not the hike.
+    grade: (level, barrierFree) => wanderlandGrade(barrierFree ? "easy" : level),
+  },
+} as const satisfies Record<
+  string,
+  { activity: TourActivity; page: string; grade: (level: Technique, barrierFree: boolean) => Grade }
+>;
+
+export type AstraSource = keyof typeof ASTRA_SOURCES;
+
+/** A loop's ends lie together, or up to 1 km apart in the same place (Göschenen: 840 m). */
+const MAX_LOOP_GAP_KM = 0.2;
+const MAX_LOOP_GAP_SAME_PLACE_KM = 1;
 
 export interface MappedStage {
   /** Its attributes as the source gives them, without the line. */
@@ -46,7 +72,12 @@ export interface MappedStage {
 }
 
 /** The tours of the tables' rows. Throws when a row isn't as expected: the data's format has changed. */
-export function mapStages(routes: readonly unknown[], stages: readonly unknown[], asOf: string): MappedStage[] {
+export function mapStages(
+  source: AstraSource,
+  routes: readonly unknown[],
+  stages: readonly unknown[],
+  asOf: string,
+): MappedStage[] {
   // A route with another way back has a row per direction, with the same name and rule.
   const routeOf = new Map(routes.map((row) => routeSchema.parse(row)).map((route) => [route.NrR, route]));
   /** The stages of each route, to tell a route with one from those with several. */
@@ -57,16 +88,18 @@ export function mapStages(routes: readonly unknown[], stages: readonly unknown[]
   }
   return parsed.flatMap((stage) => {
     const route = routeOf.get(stage.NrR);
-    return route ? [mapStage(route, stage, (numbers.get(stage.NrR)?.size ?? 0) > 1, asOf)] : [];
+    return route ? [mapStage(source, route, stage, (numbers.get(stage.NrR)?.size ?? 0) > 1, asOf)] : [];
   });
 }
 
 function mapStage(
+  source: AstraSource,
   route: z.infer<typeof routeSchema>,
   stage: z.infer<typeof stageSchema>,
   severalStages: boolean,
   asOf: string,
 ): MappedStage {
+  const { activity, page, grade } = ASTRA_SOURCES[source];
   const { geom, ...attributes } = stage;
   const line = readLine(geom);
   const [first, last] = [line[0], line[line.length - 1]];
@@ -77,16 +110,14 @@ function mapStage(
   const [from, to] = back ? [stage.NameZ, stage.NameS] : [stage.NameS, stage.NameZ];
   const out = stage.Abwicklung === "Hinweg" ? "out" : "both";
   const externalId = `${stage.NrR}-${stage.NrEtappe}-${back ? "back" : out}`;
-  const url = `https://schweizmobil.ch/de/mountainbikeland/route-${stage.NrR}${
-    stage.NrEtappe > 0 ? `/etappe-${stage.NrEtappe}` : ""
-  }`;
+  const url = `${page}/route-${stage.NrR}${stage.NrEtappe > 0 ? `/etappe-${stage.NrEtappe}` : ""}`;
   const place = (id: string, name: string, { lon, lat, elevationM }: (typeof line)[number]): ImportedPlace => ({
     externalId: `${externalId}-${id}`,
     name,
     elevationM,
     position: { lon, lat },
   });
-  const loop = distanceKm(first, last) < MAX_LOOP_GAP_KM;
+  const loop = distanceKm(first, last) < (from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM);
   const start = place("start", from, first);
   const end = place("end", to, last);
   const points = highPoints(line).map(({ km, position, elevationM }, i): ImportedPoint => ({
@@ -98,11 +129,11 @@ function mapStage(
   }));
   const accessPoints = loop ? [start] : [start, end];
   return {
-    attributes: { ...attributes, NameR: route.NameR, Richtung: route.Richtung },
+    attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },
     leg: {
-      source: "mountainbikeland",
+      source,
       record: { kind: "stage", externalId },
-      activity: "mountain_biking",
+      activity,
       title: severalStages ? `${route.NameR}, Etappe ${stage.NrEtappe}: ${from} – ${to}` : route.NameR,
       lang: "de",
       url,
@@ -121,9 +152,9 @@ function mapStage(
       horizontalKm: null,
       aspects: [],
       grade: {
-        value: mountainbikelandGrade(stage.TechnikE),
-        source: { name: TOUR_SOURCES.mountainbikeland.name, url },
-        license: TOUR_SOURCES.mountainbikeland.license,
+        value: grade(stage.TechnikE, route.Typ_TR === "handicap"),
+        source: { name: TOUR_SOURCES[source].name, url },
+        license: TOUR_SOURCES[source].license,
         asOf,
         method: "parsed",
       },

@@ -2,6 +2,7 @@
   "route": {
     "NrR": "409",
     "NameR": "Furka Bike",
+    "Typ_TR": "local",
     "Richtung": "nur in Richtung Start - Ziel"
   },
   "stage": {

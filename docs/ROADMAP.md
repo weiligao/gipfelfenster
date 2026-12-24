@@ -32,13 +32,14 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 - **Your own home station:** travel from any Swiss stop, picked in the filters with suggestions as you type and kept in the URL; 60 hubs computed every night, other stops joined through their 3 fastest hubs, the hub named on the journey ([v1.10.0](https://github.com/weiligao/gipfelfenster/releases/tag/v1.10.0)).
 - **Summer and climbing tours:** every Camptocamp tour type (hiking, via ferrata, high tours, rock and ice climbing, mountain biking), each with its own grade scale, weather limits and hours, and conditions (snow as a need or a hazard, wet rock, avalanche danger where it applies); crags and waterfalls as weather points; the weather from MeteoSwiss's own model files instead of Open-Meteo, without a limit on places.
 - **Signposted mountain bike rides:** ASTRA's Mountainbikeland Schweiz, imported monthly: 430 rides, single routes and the stages of long ones, with their technique as S0–S2, high points read from the line, and one-way routes only in their direction.
+- **Signposted hikes:** ASTRA's Wanderland Schweiz, imported monthly: 982 hikes, single routes and the stages of long ones, with their technique as T1 or T2–T3; barrier-free trails as T1.
 
 ## Open, in this order
 
 ### Hiking and mountain biking with merged sources
 
-- **Value:** more hikes than Camptocamp has, from Switzerland's signposted routes, and one entry for a tour that several sources have: Mountainbikeland's rides are listed next to Camptocamp's about 35 mountain bike tours, not merged with them yet.
-- **Sources:** ASTRA's "Wanderland Schweiz" (the signposted national, regional and local hiking routes, with a layer of closures; open with attribution, `ch.astra.wanderland`); ASTRA's Mountainbikeland, already imported, also flags path segments as singletrail or not and paved or unpaved; swissTLM3D hiking trails (path class Wanderweg, Bergwanderweg, Alpinwanderweg; a map layer and a check of the grade, not tours); OSM (`sac_scale`, `via_ferrata` with `via_ferrata_scale`).
+- **Value:** one entry for a tour that several sources have, or that one source has twice (a path that belongs to several signposted routes). The hikes and rides of Wanderland and Mountainbikeland are listed next to Camptocamp's, not merged yet.
+- **Sources:** ASTRA's Wanderland and Mountainbikeland, already imported (path segments are also flagged as paved or unpaved, Mountainbikeland's as singletrail or not); swissTLM3D hiking trails (path class Wanderweg, Bergwanderweg, Alpinwanderweg; a map layer and a check of the grade, not tours); OSM (`sac_scale`, `via_ferrata` with `via_ferrata_scale`).
 - **Code and schema:** each source in its own `sources/<source>/` folder and `import-<source>` workflow; stable own IDs, `leg_links` and activity profiles (see ARCHITECTURE.md, "Decisions for what comes next").
 - **Merging at leg level:** summits and huts first, then routes. A candidate is the same leg when its line overlaps the other's within a 50 m buffer by at least about 70 % and the end points lie within 200 m. Merged legs keep every source; otherwise they stay separate. IDs stay stable, manual decisions persist, and when sources disagree both values are shown. The thresholds are tuned on a hand-checked sample.
 - **Search at this size:** measure the cached size per activity after merging. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
@@ -52,8 +53,9 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Later, in this order
 
-1. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
-2. **English UI:** the pages in English, chosen by the visitor. The UI text is ready (`src/lib/i18n/en.ts` has the shape of `de.ts`); still German only are the content pages (privacy, legal, calculations), the region names in the bulletin links, and the bulletin PDF itself, as the avalanche run fetches only `/caaml/de/geojson`. SLF publishes the same bulletin in English: fetch `/caaml/en/geojson` too for the region names, and link the English PDF. No new source. French and Italian later, the same way: SLF's PDFs and MeteoSwiss's pages exist in both, so the links follow the UI language; what they need is their own dictionaries next to `de.ts` and `en.ts`, and SLF's region names in that language.
+1. **Trail closures:** current closures and detours along the signposted routes, shown with the tour next to its conditions. A source and a job of its own.
+2. **MCP endpoint:** the search for AI assistants, with sources and licenses in every response. No new source.
+3. **English UI:** the pages in English, chosen by the visitor. The UI text is ready (`src/lib/i18n/en.ts` has the shape of `de.ts`); still German only are the content pages (privacy, legal, calculations), the region names in the bulletin links, and the bulletin PDF itself, as the avalanche run fetches only `/caaml/de/geojson`. SLF publishes the same bulletin in English: fetch `/caaml/en/geojson` too for the region names, and link the English PDF. No new source. French and Italian later, the same way: SLF's PDFs and MeteoSwiss's pages exist in both, so the links follow the UI language; what they need is their own dictionaries next to `de.ts` and `en.ts`, and SLF's region names in that language.
 
 Not planned: filling missing winter route lines from OSM paths (ski routes don't follow summer trails).
 
@@ -64,7 +66,7 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
 | Route lines | Camptocamp `geom_detail` (where it exists) | Free, no key | CC BY-SA 3.0 | Map |
-| Hiking routes and closures | ASTRA Wanderland Schweiz (`ch.astra.wanderland`) | Free open government data | Credit ASTRA | Hiking and mountain biking with merged sources |
+| Trail closures and detours | ASTRA, Sperrungen Wanderland (`ch.astra.wanderland-sperrungen_umleitungen`, geo.admin.ch API): line, reason, dates; at least 200 in December 2026 | Free open government data | Credit ASTRA, cantons | Trail closures |
 | Hiking trails | swisstopo swissTLM3D hiking network; OSM | Free | Credit swisstopo; ODbL | Hiking and mountain biking with merged sources, map |
 | Base map, overlays | swisstopo (geo.admin.ch) WMTS, slope > 30° | Free open government data | Credit swisstopo | Map |
 

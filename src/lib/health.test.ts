@@ -24,6 +24,7 @@ describe("dataHealth", () => {
     expect(health.data.map(({ name }) => name)).toEqual([
       "tours",
       "mountainbikeland",
+      "wanderland",
       "travel",
       "weather",
       "avalanche",

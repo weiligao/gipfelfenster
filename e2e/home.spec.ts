@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade, one traverse), 2 snowshoe tours (WT1, WT2) and 22 hikes (one and
-// 21 copies of it, so they fill two pages), with hourly
+// one without a grade, one traverse), 2 snowshoe tours (WT1, WT2) and 22 hikes (one,
+// 20 copies of it and one of Wanderland, so they fill two pages), with hourly
 // connections from Zürich HB for 14 days from today. Travel there and back: Goretzmettlen
 // 220 minutes, the Oberalp traverse 270, Rügge Tälti 300, Uf der Flue 500.
 
@@ -578,7 +578,7 @@ test("the calculations page shows each value's limits side by side and opens its
 test("Mehr anzeigen adds the next tours below the first ones, each once", async ({ page }) => {
   // The 22 hikes, with every rating shown: 20 at first, then the other 2.
   await page.goto("/?activity=hike&weather=any&conditions=any&unknown=show");
-  const tourLinks = page.getByRole("link", { name: /auf Camptocamp/ });
+  const tourLinks = page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil)/ });
   await expect(tourLinks).toHaveCount(20);
   const more = page.getByRole("link", { name: "Mehr anzeigen (20 von 22)" });
   const response = page.waitForResponse((r) => r.url().includes("/api/tours?") && r.url().includes("page=2"));

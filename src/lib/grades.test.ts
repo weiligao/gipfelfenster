@@ -10,6 +10,7 @@ import {
   skiGrade,
   snowshoeGrade,
   viaFerrataGrade,
+  wanderlandGrade,
   type Grade,
 } from "./grades";
 
@@ -22,6 +23,18 @@ describe("mountainbikelandGrade", () => {
     const grade = mountainbikelandGrade(technique);
     expect(grade).toMatchObject({ label, original: technique });
     expect(grade.rank).toBe(mtbGrade(camptocamp)?.rank);
+  });
+});
+
+describe("wanderlandGrade", () => {
+  it("shows T1 for easy, and finds T2–T3 under both", () => {
+    const chips = (rank: number) =>
+      gradeGroups("sac-hiking").flatMap(({ label, ranks }) => (ranks.includes(rank) ? [label] : []));
+    expect(wanderlandGrade("easy")).toMatchObject({ label: "T1", original: "easy" });
+    expect(wanderlandGrade("medium")).toMatchObject({ label: "T2–T3", original: "medium" });
+    expect(chips(wanderlandGrade("easy").rank)).toEqual(["T1"]);
+    expect(chips(wanderlandGrade("medium").rank)).toEqual(["T2", "T3"]);
+    expect(chips(hikingGrade("T3")?.rank ?? 0)).toEqual(["T3"]);
   });
 });
 
@@ -162,10 +175,9 @@ describe("the summer and climbing scales", () => {
   ] as const)("groups %s so every grade falls in exactly one group", (scale, parse, originals, labels) => {
     const groups = gradeGroups(scale);
     expect(groups.map((group) => group.label)).toEqual(labels);
-    const ranks = groups.flatMap((group) => group.ranks);
-    expect(new Set(ranks).size).toBe(ranks.length);
     for (const original of originals) {
-      expect(ranks).toContain(parse(original)?.rank);
+      const rank = parse(original)?.rank ?? NaN;
+      expect(groups.filter((group) => group.ranks.includes(rank))).toHaveLength(1);
     }
   });
 

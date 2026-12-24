@@ -6,7 +6,7 @@ import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activ
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MIN_CLIMB_M } from "@/lib/tours/high-points";
+import { MIN_ABOVE_M, MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -344,30 +344,35 @@ export default function CalculationsPage() {
       <section>
         <h2>Schwierigkeit</h2>
         <p>
-          Die Schwierigkeit stammt aus der Quelle der Tour. Bei Mountainbiketouren zeigt Gipfelfenster sie auf der
-          Singletrail-Skala (S0 bis S5). Die Quellen verwenden eigene Skalen, darum rechnet Gipfelfenster ihre Angaben
-          um:
+          Die Schwierigkeit stammt aus der Quelle der Tour. Bei Wanderungen zeigt Gipfelfenster sie auf der Wanderskala
+          des SAC (T1 bis T6), bei Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Verwendet eine Quelle eine
+          andere Skala, rechnet Gipfelfenster ihre Angaben um:
         </p>
         <ul>
           <li>
-            <strong>Camptocamp:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5; eine solche Tour
-            findest du unter beiden Stufen.
+            <strong>Wanderland Schweiz:</strong> «Leicht» wird zu T1 und «mittel» zu T2–T3; eine Tour mit T2–T3 findest
+            du unter beiden Stufen. Hindernisfreie Wege zeigt Gipfelfenster als T1, weil ihre Stufe angibt, wie
+            schwierig sie im Rollstuhl sind.
           </li>
           <li>
             <strong>Mountainbikeland Schweiz:</strong> «Leicht» wird zu S0, «mittel» zu S1 und «schwierig» zu S2. Auf
             schwierigen Routen sind ausnahmsweise auch Stellen mit S3 möglich.
           </li>
+          <li>
+            <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5;
+            eine solche Tour findest du unter beiden Stufen.
+          </li>
         </ul>
         <More>
           <p>
-            Für die Skala von Camptocamp gibt es keine offizielle Umrechnung. Gipfelfenster stützt sich auf die
-            Beschreibungen beider Skalen. Camptocamp bewertet zudem die Route als Ganzes, einzelne kurze Stellen können
-            schwieriger sein.
+            Für die Mountainbike-Skala von Camptocamp gibt es keine offizielle Umrechnung. Gipfelfenster stützt sich auf
+            die Beschreibungen beider Skalen. Camptocamp bewertet zudem die Route als Ganzes, einzelne kurze Stellen
+            können schwieriger sein.
           </p>
           <p>
-            Die Umrechnung für Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade Langsamverkehr» von
-            SchweizMobil (2020). Es legt fest, welche Singletrail-Stufe auf einer leichten, mittleren oder schwierigen
-            Route höchstens vorkommen soll.
+            Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
+            Langsamverkehr» von SchweizMobil (2020). Es legt fest, welche Stufen der beiden Skalen auf einer leichten,
+            mittleren oder schwierigen Route vorkommen.
           </p>
         </More>
       </section>
@@ -387,10 +392,12 @@ export default function CalculationsPage() {
             nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
           </p>
           <p>
-            Die Daten von Mountainbikeland Schweiz enthalten keine Wegpunkte. Gipfelfenster bestimmt darum
-            Scheitelpunkte aus dem Höhenprofil: Punkte, vor denen die Route mindestens {MIN_CLIMB_M} m ansteigt und nach
-            denen sie mindestens {MIN_CLIMB_M} m abfällt. Die Kilometerangabe, etwa bei «Scheitelpunkt km 17», ist die
-            Distanz vom Start. Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem Höhenprofil.
+            Die Daten von Wanderland und Mountainbikeland Schweiz enthalten keine Wegpunkte. Gipfelfenster bestimmt
+            darum Scheitelpunkte aus dem Höhenprofil: Punkte, vor denen die Route mindestens {MIN_CLIMB_M} m ansteigt
+            und nach denen sie mindestens {MIN_CLIMB_M} m abfällt. Dazu kommt der höchste Punkt der Route, wenn er
+            mindestens {MIN_ABOVE_M} m über allen anderen Wegpunkten liegt. Die Kilometerangabe, etwa bei «Scheitelpunkt
+            km 17», ist die Distanz vom Start. Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem
+            Höhenprofil.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu die gemessene Schneehöhe und
