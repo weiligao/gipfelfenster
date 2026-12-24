@@ -6,6 +6,7 @@ import { routePoints, type RoutePoint } from "@/lib/tours/route-points";
 import type { TourSource } from "@/lib/tours/sources";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
+import { mergeSameTours } from "./merge";
 import { legAccessPoints, legLines, legLinks, legPoints, legRoutePoints, legs, nodes, stops } from "@/server/db/schema";
 
 /**
@@ -138,7 +139,8 @@ function waypointOrderOf(order: DayLeg["waypointOrder"], nodeOf: ReadonlyMap<str
 /**
  * Upserts `dayLegs` as the source's day tours (with the nodes `writePlaces` wrote), with
  * their links to the source's records, their lines, where they start and end and which points they pass,
- * and one itinerary per leg; deletes the source's other legs.
+ * and one itinerary per leg; deletes the source's other legs. Then finds the same tours anew,
+ * over all sources.
  */
 export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly DayLeg[], now: Date): Promise<void> {
   const nodeRows = await db
@@ -254,6 +256,8 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
   await db.execute(
     sql`DELETE FROM itineraries AS i WHERE NOT EXISTS (SELECT 1 FROM itinerary_legs AS il WHERE il.itinerary_id = i.id)`,
   );
+
+  await mergeSameTours(db);
 }
 
 /**

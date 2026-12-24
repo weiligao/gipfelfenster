@@ -10,6 +10,13 @@ export interface TourSourceLink {
   fetchedAt: string;
 }
 
+/** The same tour as another source or route has it: listed with the tour shown, not on its own. */
+export interface SameTourLink extends TourSourceLink {
+  title: string;
+  /** The grade as shown, e.g. "T2–T3". */
+  gradeLabel: string | null;
+}
+
 /** One day tour as the server loads it: plain values, so it can be cached as JSON. */
 export interface Tour {
   id: number;
@@ -20,6 +27,8 @@ export interface Tour {
    * the tour's page there and when the record was read (ISO).
    */
   sources: [TourSourceLink, ...TourSourceLink[]];
+  /** Where else the same tour is. */
+  alsoAt: SameTourLink[];
   routeType: RouteType;
   /** Only from the first access point to the last. */
   oneWay: boolean;

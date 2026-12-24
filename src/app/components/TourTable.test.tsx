@@ -15,6 +15,7 @@ const tour = (id: number): TourSummary => ({
   title: `Tour ${id}`,
   url: `https://www.camptocamp.org/routes/${id}`,
   site: "camptocamp.org",
+  alsoAt: [],
   routeType: "round-trip",
   grade: null,
   ascentM: null,
@@ -73,6 +74,42 @@ describe("TourTable", () => {
 
     expect(links(container, 3)).toBe(once);
     expect(links(container, 2)).toBe(once);
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("links the same tour elsewhere, with its grade there when it differs", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const url = "https://schweizmobil.ch/de/wanderland/route-7";
+    const grade = {
+      value: "T1",
+      source: { name: "Wanderland Schweiz (ASTRA)", url },
+      license: { name: "Open use", url },
+      asOf: "2026-12-14T03:00:00.000Z",
+      method: "parsed",
+    } as const;
+    const alsoAt = [{ title: "ViaGottardo", url, site: "SchweizMobil", grade }];
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [{ ...tour(1), alsoAt }, tour(2)])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const items = [...container.querySelectorAll(`li:has(a[href="${url}"])`)].map((item) => item.textContent);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items[0]).toContain("ViaGottardo");
+    expect(items[0]).toContain("auf SchweizMobil · Schwierigkeit T1");
+    const headings = [...container.querySelectorAll("h3")].filter((h) => h.textContent === "Dieselbe Tour");
+    expect(headings).toHaveLength(items.length);
     await act(async () => {
       root.unmount();
     });

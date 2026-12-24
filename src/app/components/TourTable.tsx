@@ -326,6 +326,21 @@ function Row({
               <RecentReports reports={tour.reports} messages={messages} />
             </Section>
           )}
+          {tour.alsoAt.length > 0 && (
+            <Section heading={text.sections.sameTour}>
+              <ul className="space-y-1 text-rock-800">
+                {tour.alsoAt.map(({ url, title, site, grade }) => (
+                  <li key={url}>
+                    <ExternalLink href={url} messages={messages}>
+                      {title}
+                    </ExternalLink>
+                    {` ${fill(text.onSource, { source: site })}`}
+                    {grade && ` · ${text.grade} ${grade.value}`}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
         </div>
       }
     />

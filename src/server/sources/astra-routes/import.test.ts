@@ -133,6 +133,27 @@ describe("runAstraImport", () => {
     expect(await loadTours(db, "mountain_biking")).toEqual(rides);
   });
 
+  it("lists a hike once that Camptocamp has too, until the lines no longer match", async () => {
+    const shown = async () => (await loadTours(db, "hiking")).filter((tour) => tour.title === "Bike 1");
+    const [hike] = await shown();
+    // As if Camptocamp had the same line: one of its hikes gets it.
+    const [other] = (await loadTours(db, "hiking")).filter((tour) => tour.sources[0].source === "camptocamp");
+    await db.execute(sql`UPDATE legs SET route_type = 'traverse' WHERE id = ${other?.id}`);
+    await db.execute(sql`DELETE FROM leg_lines WHERE leg_id = ${other?.id}`);
+    await db.execute(sql`INSERT INTO leg_lines (leg_id, source, line, has_elevation)
+      SELECT ${other?.id}, 'camptocamp', line, has_elevation FROM leg_lines WHERE leg_id = ${hike?.id}`);
+    const file = geopackage("same.gpkg", [{ route: "1", geom: TRAVERSE }]);
+    await run(file, "wanderland");
+    expect(await shown()).toEqual([]);
+    const merged = (await loadTours(db, "hiking")).find((tour) => tour.id === other?.id);
+    expect(merged?.sources.map((link) => link.source)).toEqual(["camptocamp"]);
+    expect(merged?.alsoAt).toMatchObject([{ source: "wanderland", title: "Bike 1", gradeLabel: "T1" }]);
+
+    await db.execute(sql`DELETE FROM leg_lines WHERE leg_id = ${other?.id}`);
+    await run(file, "wanderland");
+    expect((await shown()).map((tour) => tour.id)).toEqual([hike?.id]);
+  });
+
   it("changes nothing when no stage belongs to a route", async () => {
     const { stages } = readAstraRoutes(join(folder, "again.gpkg"));
     await expect(runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages } })).rejects.toThrow(

@@ -92,7 +92,7 @@ describe("loadTours", () => {
   });
 
   it("survives the compact cached form unchanged, in under 200 bytes per tour", async () => {
-    for (const activity of ["skitouring", "snowshoeing", "mountain_biking"] as const) {
+    for (const activity of ["skitouring", "snowshoeing", "mountain_biking", "hiking"] as const) {
       const tours = await loadTours(db, activity);
       const packed = packTours(activity, tours);
       expect(unpackTours(packed)).toEqual(tours);
@@ -100,6 +100,24 @@ describe("loadTours", () => {
       // 800 stops); each tour adds its own part, so 3,800 ski tours stay under about 750 KB.
       expect(JSON.stringify(packed.tours).length / tours.length).toBeLessThan(200);
     }
+  });
+
+  it("lists a hike that belongs to two signposted routes once, with a link and the other's grade", async () => {
+    const hikes = (await search({ activity: "hike" })).tours.filter((tour) => tour.site === "SchweizMobil");
+    expect(hikes).toMatchObject([
+      {
+        title: "Pazolastock-Rheinquelle-Weg",
+        grade: { value: { label: "T2–T3" } },
+        alsoAt: [
+          {
+            title: "Rheinquelle-Rundweg",
+            url: "https://schweizmobil.ch/de/wanderland/route-9676",
+            site: "SchweizMobil",
+            grade: { value: "T1", source: { name: "Wanderland Schweiz (ASTRA)" }, asOf: NOW.toISOString() },
+          },
+        ],
+      },
+    ]);
   });
 
   it("names every import, the key its cache is kept under", async () => {

@@ -141,6 +141,13 @@
       "when": 1798120572602,
       "tag": "0019_grade-rank-real",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798120941482,
+      "tag": "0020_same-as",
+      "breakpoints": true
     }
   ]
 }

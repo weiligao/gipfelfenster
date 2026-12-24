@@ -13,6 +13,8 @@ export interface TourSummary {
   url: string;
   /** The site `url` is on. */
   site: string;
+  /** The same tour elsewhere, with its grade there if that differs. */
+  alsoAt: { title: string; url: string; site: string; grade: Sourced<string> | null }[];
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
