@@ -225,7 +225,7 @@ export const de = {
       waterfall: "Wasserfall",
       /** Between the waypoints, with its distance from the start: «Route km 7, 1'850 m». */
       "route-point": "Route km",
-      "high-point": "Hochpunkt km",
+      "high-point": "Scheitelpunkt km",
     },
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
     forecastLink: "Prognose {place}",
