@@ -1,4 +1,4 @@
-name: Wanderland import
+name: "Import: Wanderland"
 
 # Imports ASTRA's signposted hiking routes ("Wanderland Schweiz") into the production
 # database. The data changes a few times a year; the stops come from the Camptocamp import.
