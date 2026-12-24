@@ -38,10 +38,10 @@ What Gipfelfenster does today, what is still open, and in which order. How thing
 
 ### Hiking and mountain biking with merged sources
 
-- **Value:** one entry for a tour that several sources have, or that one source has twice (a path that belongs to several signposted routes). The hikes and rides of Wanderland and Mountainbikeland are listed next to Camptocamp's, not merged yet.
+- **Value:** one entry for a tour that several sources have, or that one source has twice (a path that belongs to several signposted routes). Done for the hikes and rides of Wanderland, Mountainbikeland and Camptocamp that have a line; open are further sources.
 - **Sources:** ASTRA's Wanderland and Mountainbikeland, already imported (path segments are also flagged as paved or unpaved, Mountainbikeland's as singletrail or not); swissTLM3D hiking trails (path class Wanderweg, Bergwanderweg, Alpinwanderweg; a map layer and a check of the grade, not tours); OSM (`sac_scale`, `via_ferrata` with `via_ferrata_scale`).
 - **Code and schema:** each source in its own `sources/<source>/` folder and `import-<source>` workflow; stable own IDs, `leg_links` and activity profiles (see ARCHITECTURE.md, "Decisions for what comes next").
-- **Merging at leg level:** summits and huts first, then routes. A candidate is the same leg when its line overlaps the other's within a 50 m buffer by at least about 70 % and the end points lie within 200 m. Merged legs keep every source; otherwise they stay separate. IDs stay stable, manual decisions persist, and when sources disagree both values are shown. The thresholds are tuned on a hand-checked sample.
+- **Merging:** in place, by the lines (ARCHITECTURE.md, "Data model", `legs.same_as`). Measured in December 2026 on all of Wanderland and 363 of Camptocamp's hikes: every pair that shares at least 80 % of both lines is the same tour, and the first wrong one comes at 72 %. Camptocamp's hikes without a line (about 1,600 of 2,461) stay on their own; matching them by name would be a guess.
 - **Search at this size:** measure the cached size per activity after merging. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
 ### On the map

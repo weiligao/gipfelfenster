@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MIN_ABOVE_M, MIN_CLIMB_M } from "@/lib/tours/high-points";
+import { MAX_ENDS_KM, MIN_SHARED, NEAR_KM } from "@/lib/tours/same-tour";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -373,6 +374,24 @@ export default function CalculationsPage() {
             Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
             Langsamverkehr» von SchweizMobil (2020). Es legt fest, welche Stufen der beiden Skalen auf einer leichten,
             mittleren oder schwierigen Route vorkommen.
+          </p>
+        </More>
+      </section>
+
+      <section>
+        <h2>Dieselbe Tour in mehreren Quellen</h2>
+        <p>
+          Manche Touren gibt es bei Camptocamp und bei SchweizMobil, und manche Wege gehören zu mehreren signalisierten
+          Routen. Gipfelfenster zeigt eine solche Tour nur einmal und verlinkt die anderen Einträge in den Details, mit
+          ihrer Schwierigkeit, wenn sie abweicht. Gibt es die Tour bei Camptocamp, stammen die Werte von dort.
+        </p>
+        <More>
+          <p>
+            Ob zwei Einträge dieselbe Tour sind, berechnet Gipfelfenster aus den eingezeichneten Routen: Beide müssen
+            auf mindestens {MIN_SHARED * 100} % ihrer Länge höchstens {NEAR_KM * 1000} m auseinanderliegen. Bei einer
+            Überschreitung dürfen zudem die beiden Startorte und die beiden Zielorte je höchstens{" "}
+            {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne eingezeichnete Route lassen sich
+            nicht vergleichen und können darum doppelt vorkommen.
           </p>
         </More>
       </section>

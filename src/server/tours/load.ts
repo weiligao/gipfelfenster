@@ -13,12 +13,19 @@ import { queryRows, type Db } from "@/server/db/query";
  * database read.
  */
 
+interface LinkRow {
+  source: TourSource;
+  url: string;
+  fetched_at: string;
+}
+
 interface Row {
   id: number;
   activity: TourActivity;
   title: string;
   /** At least one: legs without a link aren't loaded. */
-  sources: { source: TourSource; url: string; fetched_at: string }[];
+  sources: LinkRow[];
+  also_at: (LinkRow & { title: string; grade_label: string | null })[];
   route_type: RouteType;
   one_way: boolean;
   grade_label: string | null;
@@ -49,6 +56,7 @@ interface Row {
   route_points: { id: number; name: string; elevation_m: number | null }[];
 }
 
+const toLink = (link: LinkRow) => ({ source: link.source, url: link.url, fetchedAt: iso(link.fetched_at) });
 const forecastPage = (place: string | null, locality: string | null) => (place === null ? null : { place, locality });
 
 const iso = (value: string | Date) => new Date(value).toISOString();
@@ -65,11 +73,8 @@ function toTour(row: Row): Tour {
     id: row.id,
     activity: row.activity,
     title: row.title,
-    sources: row.sources.map((link) => ({
-      source: link.source,
-      url: link.url,
-      fetchedAt: iso(link.fetched_at),
-    })) as Tour["sources"],
+    sources: row.sources.map(toLink) as Tour["sources"],
+    alsoAt: row.also_at.map((link) => ({ ...toLink(link), title: link.title, gradeLabel: link.grade_label })),
     routeType: row.route_type,
     // A loop can be started anywhere, so its direction doesn't matter.
     oneWay,
@@ -115,11 +120,12 @@ const KNOWN_SOURCES = sql.join(
   sql`, `,
 );
 
+/** The tours listed: those that are the same as another one come with it, in `alsoAt`. */
 export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]> {
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, links.sources, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
+    SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
@@ -155,7 +161,15 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
       JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id
       WHERE ll.leg_id = l.id AND ll.source IN (${KNOWN_SOURCES})
     ) AS links
-    WHERE l.activity = ${activity} AND links.sources IS NOT NULL
+    CROSS JOIN LATERAL (
+      SELECT coalesce(json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at,
+        'title', other.title, 'grade_label', other.grade_label) ORDER BY ll.source, other.id), '[]'::json) AS also_at
+      FROM legs other
+      JOIN leg_links ll ON ll.leg_id = other.id
+      JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id
+      WHERE other.same_as = l.id AND ll.source IN (${KNOWN_SOURCES})
+    ) AS same
+    WHERE l.activity = ${activity} AND l.same_as IS NULL AND links.sources IS NOT NULL
     ORDER BY l.id`,
   );
   return rows.map(toTour);

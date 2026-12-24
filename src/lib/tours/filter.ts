@@ -8,7 +8,7 @@ import type { MeasuredSnow } from "../snow/stations";
 import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
-import type { Tour } from "./loaded";
+import type { Tour, TourSourceLink } from "./loaded";
 import type { TourResults, TourSummary } from "./summary";
 
 /**
@@ -78,15 +78,14 @@ function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["repor
   };
 }
 
+function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["method"]): Sourced<T> {
+  const { name, license } = TOUR_SOURCES[link.source];
+  return { value, source: { name, url: link.url }, license, asOf: link.fetchedAt, method };
+}
+
 function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"> {
   const [primary] = tour.sources;
-  const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
-    value,
-    source: { name: TOUR_SOURCES[primary.source].name, url: primary.url },
-    license: TOUR_SOURCES[primary.source].license,
-    asOf: primary.fetchedAt,
-    method,
-  });
+  const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const stated = (value: number | null) => (value === null ? null : sourced(value, "stated"));
   return {
     id: tour.id,
@@ -94,6 +93,15 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"
     title: tour.title,
     url: primary.url,
     site: TOUR_SOURCES[primary.source].site,
+    alsoAt: tour.alsoAt.map((link) => ({
+      title: link.title,
+      url: link.url,
+      site: TOUR_SOURCES[link.source].site,
+      grade:
+        link.gradeLabel === null || link.gradeLabel === tour.grade?.label
+          ? null
+          : sourcedFrom(link, link.gradeLabel, "parsed"),
+    })),
     routeType: tour.routeType,
     grade:
       tour.grade &&

@@ -24,6 +24,7 @@ import {
   text,
   timestamp,
   unique,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -160,18 +161,21 @@ export const legs = pgTable(
      */
     waypointOrder: integer("waypoint_order").array(),
     waypointOrderMethod: text("waypoint_order_method", { enum: ["line", "distance"] }),
+    /** The leg listed in place of this one, because it is the same tour (`src/server/tours/merge.ts`). */
+    sameAs: integer("same_as").references((): AnyPgColumn => legs.id, { onDelete: "set null" }),
     createdAt,
     updatedAt,
   },
   (t) => [
     unique("legs_source_external_id_activity_key").on(t.source, t.externalId, t.activity),
     index("legs_activity_grade_rank_idx").on(t.activity, t.gradeRank),
+    index("legs_same_as_idx").on(t.sameAs),
   ],
 );
 
 /**
- * The source records a leg comes from, each with the leg's page there. One per leg now; when
- * a second source's leg is found to be the same, it links to the existing leg, whose ID stays.
+ * The source records a leg comes from, each with the leg's page there. One per leg: the same
+ * tour from another source is a leg of its own, which points to this one (`legs.same_as`).
  * `legs.source` and `legs.external_id` are kept until a later migration drops them.
  */
 export const legLinks = pgTable(

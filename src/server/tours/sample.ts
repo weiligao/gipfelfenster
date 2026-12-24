@@ -240,14 +240,23 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
   const mappings = routes.map((raw) => mapRoute(raw, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
-  for (const [source, { route, stage }] of [
-    ["mountainbikeland", furkaBike],
-    ["wanderland", pazolastock],
+  // The hike belongs to a second, made-up route with another grade, so it is listed with that link.
+  const { route, stage } = pazolastock;
+  const second = {
+    route: { ...route, NrR: "9676", NameR: "Rheinquelle-Rundweg" },
+    stage: { ...stage, NrR: "9676", TechnikE: "easy" },
+  };
+  for (const [source, routes] of [
+    ["mountainbikeland", [furkaBike]],
+    ["wanderland", [pazolastock, second]],
   ] as const) {
     await runAstraImport({
       db,
       source,
-      data: { routes: [route], stages: [{ ...stage, geom: Buffer.from(stage.geom, "base64") }] },
+      data: {
+        routes: routes.map((entry) => entry.route),
+        stages: routes.map((entry) => ({ ...entry.stage, geom: Buffer.from(entry.stage.geom, "base64") })),
+      },
       now: () => now,
     });
   }

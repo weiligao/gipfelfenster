@@ -134,7 +134,7 @@ export const en: Messages = {
     onSbbLabel: "{label} on sbb.ch",
     via: "Calculated with a change at {hub}.",
     details: "Details",
-    sections: { travel: "Travel", waypoints: "Waypoints", reports: "Reports" },
+    sections: { travel: "Travel", waypoints: "Waypoints", reports: "Reports", sameTour: "Same tour" },
     reports: {
       none: "No report in the last {days} days.",
       reportLabel: "Report of {date} on Camptocamp",
