@@ -19,7 +19,7 @@ import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { MeteoSwissStationClient } from "@/server/sources/meteoswiss/stations";
 import type { SlfMeasurementClient } from "@/server/sources/slf/measurements";
-import { weatherNodes } from "@/server/weather/store";
+import { waypointNodes } from "@/server/weather/store";
 import { runSnow } from "./run";
 import { loadMeasuredSnow, snowMeta } from "./store";
 
@@ -101,7 +101,7 @@ describe("runSnow", () => {
 
     expect(await snowMeta(db)).toEqual({ version: result.version, computedAt: T1.toISOString() });
     const data = await loadMeasuredSnow(db, result.version);
-    const nodes = await weatherNodes(db);
+    const nodes = await waypointNodes(db);
     const stationOf = (elevationM: number) => {
       const node = nodes.find((candidate) => candidate.elevationM === elevationM);
       const key = node && data?.nodeStations[String(node.id)];

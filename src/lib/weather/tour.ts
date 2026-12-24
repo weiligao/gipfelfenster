@@ -12,7 +12,7 @@ import type { Sourced } from "../sourced";
 import { AVALANCHE_SOURCE, MEASURED_SNOW_SOURCES } from "../tours/sources";
 import type { RouteType } from "../tours/tour";
 import type { ForecastPage, PointDay } from "./day";
-import { rateWeather, type WeatherCause } from "./rating";
+import { rateWeather, type RatedPoint, type WeatherCause } from "./rating";
 
 /** One day's forecast at the weather points, by node id, and when it was computed. */
 export interface WeatherDay {
@@ -47,7 +47,7 @@ export interface TourWeather {
   points: TourPoint[];
   /** Snow measured along the route, where no waypoint shows it; never rated. */
   routeStations: RouteStationSnow[];
-  /** The weather during the tour, rated by the activity's limits. */
+  /** The weather during the tour, along the route between its points too, rated by the activity's limits. */
   weather: Rated<WeatherCause>;
   /** The snow on the ground and the avalanche danger; null when no point has a snow depth. */
   conditions: RatedConditions | null;
@@ -68,6 +68,8 @@ interface WeatherPlaces {
     elevationM: number | null;
     forecastPage: ForecastPage | null;
   }[];
+  /** Places along its line far from every waypoint: rated, but not among the points. */
+  routePoints: readonly { id: number; km: number; elevationM: number | null }[];
 }
 
 /**
@@ -106,7 +108,7 @@ function measured(key: string | undefined, snow: MeasuredSnow | null): Sourced<S
 }
 
 /** The stations along the tour's line that no waypoint shows, from low to high. */
-function alongRoute(legId: number, snow: MeasuredSnow | null): RouteStationSnow[] {
+function stationsOnRoute(legId: number, snow: MeasuredSnow | null): RouteStationSnow[] {
   return (snow?.legStations?.[String(legId)] ?? [])
     .flatMap(({ key, distanceKm }) => {
       const station = measured(key, snow);
@@ -152,12 +154,16 @@ export function tourWeather(
   if (points.length === 0) {
     return null;
   }
+  const alongRoute = tour.routePoints.flatMap(({ id, km, elevationM }): RatedPoint[] => {
+    const day = weather.points.get(id);
+    return day ? [{ kind: "route-point", name: String(km), elevationM, day }] : [];
+  });
   const regionIds = [...new Set(points.flatMap((point) => (point.danger ? [point.danger.regionId] : [])))];
   const reports = bulletin ? regionIds.flatMap((id) => report(id, bulletin) ?? []) : [];
   return {
     points,
-    routeStations: alongRoute(tour.id, shown),
-    weather: rateWeather(points, profile.weatherLimits),
+    routeStations: stationsOnRoute(tour.id, shown),
+    weather: rateWeather([...points, ...alongRoute], profile.weatherLimits),
     conditions: rateConditions(points, profile),
     avalanche:
       bulletin && reports.length > 0

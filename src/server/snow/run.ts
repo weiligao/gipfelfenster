@@ -13,7 +13,7 @@ import {
 import type { WithDb } from "@/server/db/client";
 import type { MeteoSwissStationClient } from "@/server/sources/meteoswiss/stations";
 import type { SlfMeasurementClient } from "@/server/sources/slf/measurements";
-import { weatherNodes } from "@/server/weather/store";
+import { waypointNodes } from "@/server/weather/store";
 import { saveMeasuredSnow, snowLines } from "./store";
 
 /**
@@ -55,7 +55,7 @@ export async function runSnow({
   log = () => {},
 }: SnowOptions): Promise<SnowResult> {
   const at = now();
-  const nodes = await withDb(weatherNodes);
+  const nodes = await withDb(waypointNodes);
   const lines = await withDb(snowLines);
   const samples = lines.flatMap(({ line }) => snowSamples(line));
   /** Stations with a current measurement, by key. */

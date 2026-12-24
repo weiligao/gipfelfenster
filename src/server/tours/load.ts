@@ -45,6 +45,7 @@ interface Row {
     elevation_m: number | null;
     forecast_place: string | null;
   }[];
+  route_points: { id: number; name: string; elevation_m: number | null }[];
 }
 
 const forecastPage = (place: string | null, locality: string | null) => (place === null ? null : { place, locality });
@@ -89,6 +90,11 @@ function toTour(row: Row): Tour {
       elevationM: point.elevation_m,
       forecastPage: forecastPage(point.forecast_place, null),
     })),
+    routePoints: row.route_points.map((point) => ({
+      id: point.id,
+      km: Number(point.name),
+      elevationM: point.elevation_m,
+    })),
   };
 }
 
@@ -116,7 +122,14 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         FROM leg_points lp
         JOIN nodes n ON n.id = lp.node_id
         WHERE lp.leg_id = l.id
-      ), '[]'::json) AS points
+      ), '[]'::json) AS points,
+      coalesce((
+        SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m)
+          ORDER BY n.name::int)
+        FROM leg_route_points lrp
+        JOIN nodes n ON n.id = lrp.node_id
+        WHERE lrp.leg_id = l.id
+      ), '[]'::json) AS route_points
     FROM legs l
     CROSS JOIN LATERAL (
       SELECT json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at)

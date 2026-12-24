@@ -272,4 +272,39 @@ describe("Camptocamp store", () => {
     await writeDayTours(db, [map(withLine(null))], T3);
     expect(await lines()).toEqual([]);
   });
+
+  it("adds forecast points along a long line, once for both tour types, keeps their IDs, and drops them with the line", async () => {
+    await replaceStops(db, STOPS, T3);
+    const [waypoint] = route48889.associations.waypoints.filter((candidate) => candidate.waypoint_type === "access");
+    const [x = 0, y = 0] = (JSON.parse(waypoint?.geometry.geom ?? "{}") as { coordinates: number[] }).coordinates;
+    // From the access point 20 km west in Web Mercator, about 14 km on the ground.
+    const line = {
+      type: "LineString",
+      coordinates: [
+        [x, y, 1600],
+        [x - 20_000, y, 2000],
+      ],
+    };
+    const long = {
+      ...route48889,
+      activities: ["skitouring", "snowshoeing"],
+      geometry: { geom_detail: JSON.stringify(line) },
+    };
+    const along = () =>
+      queryRows<{ id: number; name: string; elevation: number; legs: number }>(
+        db,
+        sql`SELECT n.id, n.name, n.elevation_m AS elevation, count(lrp.leg_id)::int AS legs
+            FROM nodes n LEFT JOIN leg_route_points lrp ON lrp.node_id = n.id
+            WHERE n.kind = 'route-point' GROUP BY n.id ORDER BY n.name::int`,
+      );
+
+    await writeDayTours(db, [map(long)], T3);
+    const first = await along();
+    expect(first.length).toBeGreaterThan(1);
+    expect(first.every((place) => place.legs === 2 && place.elevation > 1600 && place.elevation <= 2000)).toBe(true);
+    await writeDayTours(db, [map(long)], T3);
+    expect(await along()).toEqual(first);
+    await writeDayTours(db, [map(route48889)], T3);
+    expect(await along()).toEqual([]);
+  });
 });

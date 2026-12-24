@@ -13,7 +13,7 @@ import { slfStationUrl } from "@/lib/sources/slf/measurements";
 import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
-import { MAX_ICE_DAYS, type PointDay, type WeatherPointDay } from "@/lib/weather/day";
+import { MAX_ICE_DAYS, type PointDay } from "@/lib/weather/day";
 import type { RegionReport, RouteStationSnow, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
@@ -33,7 +33,7 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
 /** The page that explains travel time and ratings. */
 export const CALCULATIONS_PATH = "/berechnungen";
 
-type Point = Pick<WeatherPointDay, "kind" | "name" | "elevationM">;
+type Point = RatingReason<Cause>["point"];
 type Cause = WeatherCause | ConditionsCause;
 
 function elevation(point: Point, messages: Messages) {

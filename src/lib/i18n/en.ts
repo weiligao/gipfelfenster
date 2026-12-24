@@ -221,6 +221,7 @@ export const en: Messages = {
       hut: "Hut",
       crag: "Crag",
       waterfall: "Waterfall",
+      "route-point": "Route km",
     },
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",

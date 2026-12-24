@@ -1,11 +1,12 @@
 import "server-only";
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { MAX_STOP_DISTANCE_M, type DayLeg, type ImportedLeg, type NearestStop } from "@/lib/tours/imported";
 import { simplifyLine } from "@/lib/tours/line";
+import { routePoints, type RoutePoint } from "@/lib/tours/route-points";
 import type { TourSource } from "@/lib/tours/sources";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
-import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops } from "@/server/db/schema";
+import { legAccessPoints, legLines, legLinks, legPoints, legRoutePoints, legs, nodes, stops } from "@/server/db/schema";
 
 /**
  * Writes one source's legs and places, whichever source it is. An import calls `writePlaces`
@@ -17,7 +18,7 @@ import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops } fr
 
 /**
  * Upserts the access points, summits, passes, huts, crags and waterfalls of `mapped`, once each,
- * deletes the source's other nodes, and finds each access point's nearest stop. Returns the stop
+ * deletes the source's other nodes (but not those along a line, which `writeLegs` keeps), and finds each access point's nearest stop. Returns the stop
  * of each access point by its external ID, null where none is within `MAX_STOP_DISTANCE_M`.
  */
 export async function writePlaces(
@@ -64,7 +65,9 @@ export async function writePlaces(
       .returning({ id: nodes.id });
     nodeIds.push(...rows.map((row) => row.id));
   }
-  await db.delete(nodes).where(and(eq(nodes.source, source), notInArray(nodes.id, nodeIds)));
+  await db
+    .delete(nodes)
+    .where(and(eq(nodes.source, source), ne(nodes.kind, "route-point"), notInArray(nodes.id, nodeIds)));
 
   // Nearest stop of each access point: the closest of the 8 nearest by the index, measured on
   // the ellipsoid, if within the limit.
@@ -233,6 +236,8 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
     await db.insert(legPoints).values(chunk);
   }
 
+  await writeRoutePoints(db, source, dayLegs, legIds, now);
+
   // One itinerary per leg (a day tour); itineraries left without legs go.
   await db.execute(sql`
     WITH missing AS (
@@ -247,6 +252,76 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
   await db.execute(
     sql`DELETE FROM itineraries AS i WHERE NOT EXISTS (SELECT 1 FROM itinerary_legs AS il WHERE il.itinerary_id = i.id)`,
   );
+}
+
+/**
+ * Upserts the places along the legs' lines that need a forecast of their own, once for all
+ * legs of a record, links them to their legs (`legIds`, in the order of `dayLegs`) and deletes
+ * the source's other ones.
+ */
+async function writeRoutePoints(
+  db: Db,
+  source: TourSource,
+  dayLegs: readonly DayLeg[],
+  legIds: readonly number[],
+  now: Date,
+): Promise<void> {
+  const places = new Map<string, RoutePoint>();
+  const links: { legId: number; externalId: string }[] = [];
+  dayLegs.forEach((leg, i) => {
+    const legId = legIds[i];
+    const waypoints = [...leg.accessPoints, ...leg.points];
+    const start = waypoints.find((place) => place.externalId === leg.waypointOrder?.externalIds[0]) ?? waypoints[0];
+    if (!leg.line || !start || legId === undefined) {
+      return;
+    }
+    const positions = waypoints.map((place) => place.position);
+    for (const place of routePoints(leg.line, positions, start.position)) {
+      const externalId = `${leg.record.kind}-${leg.record.externalId}-km-${place.km}`;
+      places.set(externalId, place);
+      links.push({ legId, externalId });
+    }
+  });
+  const nodeOf = new Map<string, number>();
+  for (const chunk of chunks([...places])) {
+    const rows = await db
+      .insert(nodes)
+      .values(
+        chunk.map(([externalId, { km, position, elevationM }]) => ({
+          kind: "route-point" as const,
+          name: String(km),
+          elevationM: round(elevationM),
+          position: point(position.lon, position.lat),
+          source,
+          externalId,
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [nodes.source, nodes.externalId],
+        set: {
+          name: excluded("name"),
+          elevationM: excluded("elevation_m"),
+          position: excluded("position"),
+          updatedAt: excluded("updated_at"),
+        },
+      })
+      .returning({ id: nodes.id, externalId: nodes.externalId });
+    rows.forEach((row) => nodeOf.set(row.externalId, row.id));
+  }
+  await db
+    .delete(nodes)
+    .where(and(eq(nodes.source, source), eq(nodes.kind, "route-point"), notInArray(nodes.id, [...nodeOf.values()])));
+  for (const chunk of chunks(legIds)) {
+    await db.delete(legRoutePoints).where(inArray(legRoutePoints.legId, chunk));
+  }
+  const rows = links.flatMap(({ legId, externalId }) => {
+    const nodeId = nodeOf.get(externalId);
+    return nodeId === undefined ? [] : [{ legId, nodeId }];
+  });
+  for (const chunk of chunks(rows)) {
+    await db.insert(legRoutePoints).values(chunk);
+  }
 }
 
 function camel(column: string): string {
