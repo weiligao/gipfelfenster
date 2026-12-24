@@ -26,7 +26,7 @@ Every filter but the day is remembered in your browser; the search itself lives 
 
 ### What you get
 
-- **The tours that fit,** sortable by every column, 20 at a time
+- **The tours that fit,** sortable by every column, 20 at a time, or all of them on swisstopo's map with each route
 - **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
 - **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start, the passes, the huts, the crags and the summit, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
 - **Measured snow depth** at a nearby SLF or MeteoSwiss station (within 15 km and 300 m of elevation), next to the forecast on ski and snowshoe tours; shown, not rated
@@ -41,6 +41,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
 - **Weather and forecast snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0
+- **Map:** [swisstopo](https://www.swisstopo.admin.ch) national map, open government data
 - **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
 - **Avalanche danger and measured snow depth:** [SLF](https://www.slf.ch) avalanche bulletin and measurement API, CC BY 4.0; measured snow depth also from [MeteoSwiss](https://www.meteoswiss.admin.ch) stations, open data, CC BY 4.0
 - **Recent reports:** [Camptocamp](https://www.camptocamp.org) outings, CC BY-NC-ND 3.0, shown and linked only

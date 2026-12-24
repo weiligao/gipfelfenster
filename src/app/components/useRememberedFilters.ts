@@ -5,11 +5,15 @@ import { useEffect, useRef } from "react";
 /** The `localStorage` key; the privacy page names it. */
 const FILTERS_KEY = "filters";
 
-/** The query without the day and the page: those aren't remembered. */
+/**
+ * The query without the day, the page and the view: those aren't remembered. The map loads its
+ * tiles from swisstopo, so it only opens when the visitor asks for it.
+ */
 function remembered(query: string): string {
   const params = new URLSearchParams(query);
   params.delete("date");
   params.delete("page");
+  params.delete("view");
   return params.toString();
 }
 

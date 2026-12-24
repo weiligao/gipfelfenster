@@ -68,6 +68,13 @@ describe("useFilterState", () => {
     expect(apply).toHaveBeenLastCalledWith(expect.stringContaining("reports=recent"), STEP);
   });
 
+  it("stays on the map when a filter changes", async () => {
+    window.history.replaceState(null, "", "/?activity=ski-tour&view=map");
+    await show({ activity: "ski-tour", view: "map" });
+    await change(() => filters.update({ withReports: true }));
+    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&reports=recent&view=map", STEP);
+  });
+
   it("adds no step after Back, however long the results take", async () => {
     window.history.replaceState(null, "", "/?reports=recent&sort=name");
     await show({ reports: "recent", sort: "name" });

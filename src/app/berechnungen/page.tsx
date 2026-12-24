@@ -294,6 +294,10 @@ export default function CalculationsPage() {
           Verhältnisse zählen nur die Wegpunkte.
         </p>
         <p>
+          Auf der Karte hat jede Tour nur ein Symbol: Es zeigt die schlechtere der beiden Bewertungen, Wetter oder
+          Verhältnisse. Fehlt eine davon, zeigt es die andere. Wählst du eine Tour, siehst du beide.
+        </p>
+        <p>
           Die Grenzwerte sind Faustregeln (Heuristiken): Gipfelfenster hat sie nach Angaben von Wetterdiensten, dem SLF
           und Bergsportquellen festgelegt. Sie sind nicht wissenschaftlich überprüft und passen nicht für jede Tour,
           jede Person und jeden Tag.

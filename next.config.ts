@@ -8,7 +8,7 @@ const isProduction = process.env.VERCEL_ENV === "production";
 // 'unsafe-inline' on script-src/style-src is required by the App Router's inline
 // hydration scripts and Tailwind's runtime styles. 'unsafe-eval' is development only.
 // The Vercel preview toolbar needs vercel.live outside production.
-// Map tiles (swisstopo) and other third-party hosts are added with the feature that uses them.
+// The map fetches its tiles from swisstopo; its worker is a file of this site, started from a blob.
 // Vercel Analytics and Speed Insights load their script from and send to /_vercel/* on
 // this site, so 'self' covers them. In development they load a debug script (console
 // logging only, nothing sent) from va.vercel-scripts.com instead.
@@ -20,8 +20,9 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: blob:",
-  `connect-src 'self'${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
+  `connect-src 'self' https://wmts.geo.admin.ch${!isProduction ? ` ${VERCEL_PREVIEW_HOSTS}` : ""}`,
   `frame-src ${!isProduction ? "https://vercel.live" : "'none'"}`,
+  "worker-src 'self' blob:",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

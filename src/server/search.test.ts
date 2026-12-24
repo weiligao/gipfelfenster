@@ -15,6 +15,7 @@ import type {
   findStations as FindStationsFn,
   searchDay as SearchDayFn,
   searchMarkers as SearchMarkersFn,
+  searchTour as SearchTourFn,
 } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -182,11 +183,12 @@ beforeEach(() => {
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
 let searchDay: SearchDay;
 let searchMarkers: typeof SearchMarkersFn;
+let searchTour: typeof SearchTourFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
-  ({ searchDay, searchMarkers, findStations } = await import("./search"));
+  ({ searchDay, searchMarkers, searchTour, findStations } = await import("./search"));
 });
 
 afterEach(() => {
@@ -221,6 +223,18 @@ describe("searchMarkers", () => {
   it("has every page's tours", async () => {
     vi.mocked(loadTours).mockResolvedValue(Array.from({ length: 45 }, (_, i) => ({ ...TOUR, id: i + 1 })));
     expect(await searchMarkers(parseTourSearch({ page: "2" }), "2026-12-14")).toHaveLength(45);
+  });
+});
+
+describe("searchTour", () => {
+  it("has the values the list shows for the tour", async () => {
+    const { results } = await searchDay(parseTourSearch({}), "2026-12-14");
+    expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual(results.tours[0]);
+  });
+
+  it("is null for a tour the search doesn't find", async () => {
+    expect(await searchTour(2, parseTourSearch({}), "2026-12-14")).toBeNull();
+    expect(await searchTour(1, parseTourSearch({ type: "traverse" }), "2026-12-14")).toBeNull();
   });
 });
 

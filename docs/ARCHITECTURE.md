@@ -24,7 +24,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: travel time per tour, ratings, activity profiles, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
 - `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration).
-- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map` and `api/tours/<id>/geometry`), `api/stops` and `api/health`.
+- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map`, `api/tours/<id>` and `api/tours/<id>/geometry`), `api/stops` and `api/health`.
 - `pipelines/`: jobs that run only in GitHub Actions. They write data; they never change the schema.
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
@@ -40,7 +40,9 @@ flowchart LR
   U[Browser: filters, list] -->|search in the URL| P[Home page, rendered on Vercel]
   U -->|show more| A[/api/tours/]
   U -->|station field| S[/api/stops/]
-  P & A & S --> M[Memory and data cache]
+  U -->|map| K[/api/tours/map/]
+  U -->|map tiles| T[swisstopo]
+  P & A & S & K --> M[Memory and data cache]
   M -. new version .-> C[(Postgres: tours, travel_rows, weather_days)]
 ```
 
@@ -70,6 +72,11 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Notes:** a filter's title can carry a short note, with a link to the calculations page, in a toggletip that opens on click, tap or Enter, never on hover, so mouse, touch, keyboard and screen readers get the same.
   - **Back and forward:** every change is a step in the browser's history, so Back undoes the last one; moving the same slider several times in a row is one step. Sorting and restoring the remembered filters replace the current step.
 - **Remembered filters** (`src/app/components/useRememberedFilters.ts`): every filter except the day is kept in the browser's `localStorage` and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
+- **Map** (`src/app/components/map/`, MapLibre GL JS): the same tours as the list, all of them at once; the switch above the results puts `view=map` in the URL.
+  - **Loaded on demand:** the library (about 415 KB compressed) and swisstopo's tiles load only when the map opens, since the tiles show swisstopo the visitor's IP address and the area in view. So the view isn't among the remembered filters.
+  - **Markers:** one per tour at its highest waypoint, with the worse of its two ratings (`worse.ts`), or the only one it has. Close ones are grouped (`src/lib/tours/clusters.ts`): choosing a group zooms in, or lists its tours when they share one place. They are buttons of the page, not drawings on the map, so they work by keyboard and for screen readers.
+  - **Chosen tour:** its line and waypoints from `/api/tours/<id>/geometry`, and a card with its values from `/api/tours/<id>`. A tour without a line shows its waypoints only, and the card says so.
+  - **Without WebGL or JavaScript:** a note points to the list, which has the same tours.
 - **Sorting** isn't a filter. From sm up each column head sorts by its column and a second click reverses the order (`aria-sort`); on phones a column choice and an order button sit above the list (`src/app/components/TourSort.tsx`). Unknown values come last; without travel times for the day, the list is sorted by name.
 - **Table:** route type (icon), title (linked to its source), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations.
   - **Narrow screens:** on phones a row shows only the title; below 900 px descent and highest point move into the details, so the table fits a tablet in portrait.
@@ -366,6 +373,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Signposted mountain bike routes | ASTRA, [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052), GeoPackage (`ch.astra.mountainbikeland` on data.geo.admin.ch) | Mountainbikeland import, monthly, 100 MB | Free open government data, no key | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Stops, travel times | [opentransportdata.swiss](https://opentransportdata.swiss) GTFS | Camptocamp import (stops), weekly; travel times, nightly | Free, no key (dataset permalink) | Credit opentransportdata.swiss |
 | Weather and snow depth | [MeteoSwiss](https://opendatadocs.meteoswiss.ch/e-forecast-data/e2-e3-numerical-weather-forecasting-model) ICON-CH1/CH2, open data (GRIB2 through the STAC API of data.geo.admin.ch) | Weather pipeline, four times a day, about 2 GB | Free open government data, no key; files kept 24 hours | CC BY 4.0, credit MeteoSwiss |
+| Background map | swisstopo, national map and its winter version (WMTS `ch.swisstopo.pixelkarte-farbe`, `…-winter`, JPEG tiles in Web Mercator) | The visitor's browser, only while the map is open | Free open government data | Credit "© swisstopo" on the map |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
@@ -418,6 +426,7 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 |---|---|---|
 | `GET /api/tours` | Public | One page of the home page's results, for "show more"; answered from memory and the data cache, no third-party API |
 | `GET /api/tours/map` | Public | Every tour of the same search as a marker for the map: its title, highest waypoint and two ratings (`searchMarkers`); answered like `/api/tours` |
+| `GET /api/tours/<id>` | Public | One tour of the same search with its values for the day, for the map's card; 404 when the search doesn't find it. Answered like `/api/tours` |
 | `GET /api/tours/<id>/geometry` | Public | One tour's line, if its source has one, and its waypoints, as a `Sourced<T>` (`src/server/tours/geometry.ts`); one database read, then cached by the CDN for a day |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Background jobs"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
