@@ -163,13 +163,14 @@ test("rates weather and conditions, and shows only good days by default", async 
   if (!isMobile) {
     await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();
-    // The rating opens a note with its main reason, on click and not on hover.
+    // The rating opens a note with all its reasons, on click and not on hover.
     const rating = traverse.getByRole("button", { name: "Schlecht" });
     const note = page.getByRole("dialog", { name: "Wetter" });
     await rating.hover();
     await expect(note).toBeHidden();
     await rating.click();
-    await expect(note).toContainText(/^Schlecht: Böen 78 km\/h/);
+    await expect(note).toContainText(/^Schlecht/);
+    await expect(note.getByRole("listitem")).toHaveText([/^Böen 78 km\/h/, /^Windchill -22 °C/]);
     await rating.click();
     await expect(note).toBeHidden();
   }
@@ -201,18 +202,11 @@ test("rates weather and conditions, and shows only good days by default", async 
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
-  // The stormy gust is marked poor, read out and explained in a note on click or tap, without a hover text.
+  // The stormy gust is marked poor and read out; the reason is in the rating's note only.
   const poorGust = table.getByRole("cell", { name: "78 (Schlecht)" }).first();
   await expect(poorGust).toBeVisible();
   await expect(poorGust).not.toHaveAttribute("title");
-  await poorGust.getByRole("button").click();
-  await expect(page.getByRole("dialog", { name: "Böen in km/h" })).toContainText(/^Schlecht: Böen 78 km\/h/);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  // The column icons in words, in the legend.
-  await details.getByRole("button", { name: "Legende" }).click();
-  await expect(page.getByRole("dialog", { name: "Legende" })).toContainText("Böen in km/h");
-  await page.keyboard.press("Escape");
+  await expect(table.getByRole("button")).toHaveCount(0);
   // The measured snow depth first, the forecast one next to it.
   const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
   const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();

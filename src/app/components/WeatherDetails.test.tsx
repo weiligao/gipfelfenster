@@ -20,11 +20,11 @@ const day = (afternoon: Partial<PointDay["halves"][number]>, snowDepthCm = 80): 
   iceDays: null,
 });
 
-/** The cells the table marks, as "rating: note", in the wide table (rendered first). */
+/** The cells the table marks, as "rating: what is read out", in the wide table (rendered first). */
 function marked(html: string) {
   const wide = html.slice(0, html.indexOf("</table>"));
-  return [...wide.matchAll(/data-rating="(\w+)".*?role="dialog".*?<\/button>([^<]*)<\/div>/g)].map(
-    ([, rating, note]) => `${rating}: ${note}`,
+  return [...wide.matchAll(/<td data-rating="(\w+)"[^>]*>(.*?)<\/td>/g)].map(
+    ([, rating, content]) => `${rating}: ${content?.replace(/<[^>]*>/g, "")}`,
   );
 }
 
@@ -65,20 +65,13 @@ describe("WaypointTable", () => {
     );
     const marks = marked(html);
     expect(marks).toHaveLength(2);
-    expect(marks[0]).toMatch(/^fair: Mittel: Niederschlag 0\.2 mm\/h .*Dorf/);
-    expect(marks[1]).toMatch(/^poor: Schlecht: Böen 90 km\/h .*Gipfel/);
-    // Read out, not by color alone.
-    expect(html).toContain("(Schlecht)");
-    expect(html).toContain("(Mittel)");
-    // No hover text on them: the note is the one way to the reason.
-    expect(html).not.toMatch(/title="[^"]*Böen 90/);
-    // The icon column heads, in words in the legend.
-    const legend = html.slice(html.indexOf('aria-label="Legende"'));
-    expect(legend).toContain("<span>Böen in km/h</span>");
-    expect(legend).toContain("<span>Lawinengefahr (Stufe)</span>");
+    expect(marks[0]).toBe("fair: 0.2 (Mittel)");
+    expect(marks[1]).toBe("poor: 90 (Schlecht)");
+    // The reasons are in the rating's note, not on the cells.
+    expect(html).not.toContain("Böen 90");
   });
 
-  it("titles every weather icon with its waypoint, and names fog once", () => {
+  it("titles a weather icon with its waypoint, but not a marked one", () => {
     const tour = {
       aspects: [],
       routeType: "round-trip" as const,
@@ -112,8 +105,8 @@ describe("WaypointTable", () => {
       />,
     );
     const [fog] = marked(html);
-    expect(fog).toMatch(/^fair: Mittel: Nebel \(Gipfel.*\)$/);
-    expect(html).not.toContain("Nebel: Nebel");
+    expect(fog).toBe("fair: Nebel (Mittel)");
+    expect(html).not.toMatch(/title="Nebel/);
     expect(html).toMatch(/title="Sonnig \(Start Dorf/);
   });
 });

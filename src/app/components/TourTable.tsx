@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { Rating } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { sbbLink } from "@/lib/travel/sbb-link";
@@ -16,7 +15,7 @@ import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { SortBar, SortHeader } from "./TourSort";
-import { ratingSummary, RatingValue, WaypointTable } from "./WeatherDetails";
+import { RatingValue, WaypointTable } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
 
 /**
@@ -68,22 +67,22 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
-/** A rating in its column: the icon, which opens a note with its main reason, or with why it is missing. */
+/** A rating in its column: the icon, which opens a note with every reason for it, or with why it is missing. */
 function RatingCell({
   id,
   label,
-  rating,
-  hint,
+  rated,
+  missing,
   messages,
 }: {
   id: string;
   label: string;
-  rating: Rating | null;
-  hint: string;
+  rated: ComponentProps<typeof RatingValue>["rated"];
+  missing: string;
   messages: Messages;
 }) {
-  if (rating === null) {
-    return <Missing id={id} label={label} reason={hint} messages={messages} />;
+  if (!rated) {
+    return <Missing id={id} label={label} reason={missing} messages={messages} />;
   }
   return (
     <Tooltip
@@ -91,9 +90,9 @@ function RatingCell({
       look="icon"
       label={label}
       closeLabel={messages.common.close}
-      trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}
+      trigger={<RatingIcon rating={rated.rating} label={messages.tour.ratings[rated.rating]} />}
     >
-      {hint}
+      <RatingValue rated={rated} missing={missing} messages={messages} />
     </Tooltip>
   );
 }
@@ -265,13 +264,7 @@ function Row({
           )}
           {ratings.map(({ key, label, rated, missing: reason }) => (
             <td key={key} className={`${td} ${wide} text-center`}>
-              <RatingCell
-                id={`${key}-${tour.id}`}
-                label={label}
-                rating={rated?.rating ?? null}
-                hint={rated ? ratingSummary(rated, messages) : reason}
-                messages={messages}
-              />
+              <RatingCell id={`${key}-${tour.id}`} label={label} rated={rated} missing={reason} messages={messages} />
             </td>
           ))}
         </>
@@ -305,7 +298,7 @@ function Row({
                 <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
               </div>
             )}
-            {/* From sm up the row's rating cells show the ratings, and their notes the main reason. */}
+            {/* From sm up the row's rating cells show the ratings, and their notes the reasons. */}
             {ratings.map(({ key, label, rated, missing: reason }) => (
               <div key={key} className="sm:hidden">
                 <dt className="font-medium text-rock-500">{label}</dt>

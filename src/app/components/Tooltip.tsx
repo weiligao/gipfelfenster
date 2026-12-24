@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** How the button looks: a dotted text in a line, an icon in a table row, or a table cell's whole width. */
+/** How the button looks: a text in a line or an icon in a table row, both with a dotted underline. */
 const LOOKS = {
   text: "cursor-pointer underline decoration-rock-400 decoration-dotted underline-offset-4",
   // 24 px to tap, but only one 20 px line high in the row, level with its text.
   icon: "-my-0.5 inline-flex size-6 cursor-pointer items-center justify-center align-top",
-  // Fills the cell, whose padding it takes up, so the row stays as high as without it.
-  cell: "-my-1 flex min-h-6 w-full cursor-pointer items-center justify-center underline decoration-rock-500 decoration-dotted underline-offset-4",
 };
 
 /**
@@ -110,7 +108,12 @@ export function Tooltip({
         onClick={shown ? hide : open}
         className={LOOKS[look]}
       >
-        {trigger}
+        {look === "icon" ? (
+          // A border, as text decoration doesn't reach an icon.
+          <span className="flex border-b border-dotted border-rock-500 pb-0.5">{trigger}</span>
+        ) : (
+          trigger
+        )}
       </button>
       <div
         ref={tip}
