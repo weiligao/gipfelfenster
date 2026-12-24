@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { gradeGroups } from "@/lib/grades";
 import {
   ACTIVITY_SLUG,
@@ -79,6 +79,8 @@ function toSearch(state: FilterState, tomorrow: string, sort: Pick<TourSearch, "
   };
 }
 
+type Slider = "travelHours" | "ascentM";
+
 function parseQuery(query: string): TourSearch {
   const params = new URLSearchParams(query);
   return parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
@@ -86,31 +88,58 @@ function parseQuery(query: string): TourSearch {
 
 /**
  * The filters' state, kept in step with the URL: a change updates the URL shortly after, and
- * back, forward and the remembered filters update the state.
+ * back, forward and the remembered filters update the state. Each change is a step in the
+ * browser's history, so Back undoes it; moving the same slider again changes its step.
  */
 export function useFilterState(search: TourSearch, today: string) {
   const tomorrow = nextDay(today);
   const apply = useApplySearch();
   const [state, setState] = useState(() => fromSearch(search, tomorrow));
+  /** The slider the last step came from, if it was one. */
+  const slider = useRef<Slider | null>(null);
+  const moved = useRef<Slider | null>(null);
+  /** The query asked for, until its results are here. */
+  const asked = useRef<string | null>(null);
   const order = { sort: search.sort, order: search.order };
   const target = tourSearchQuery(toSearch(state, tomorrow, order));
   // The URL's search as the filters would write it: a URL that only spells out defaults (tomorrow's
   // date, the longest travel time) or lists values in another order is no change, and stays as it is.
   // Rewriting it would render the table again and close the tour the user just opened.
-  const current = tourSearchQuery(toSearch(fromSearch(search, tomorrow), tomorrow, order));
+  const asFilters = (other: TourSearch) => tourSearchQuery(toSearch(fromSearch(other, tomorrow), tomorrow, order));
+  const current = asFilters(search);
+
+  const applyChange = () => {
+    // Nothing to do when its results are on the way: asked for already (remembered filters, the
+    // form), or the URL is there first, as after Back. A step then would undo the going back.
+    if (target === current || target === asked.current || target === asFilters(parseQuery(window.location.search))) {
+      return;
+    }
+    asked.current = target;
+    apply(target, { step: moved.current === null || moved.current !== slider.current });
+    slider.current = moved.current;
+  };
+  const latest = useRef(applyChange);
+  useEffect(() => {
+    latest.current = applyChange;
+  });
 
   // Apply a change once the user pauses (sliders change on every step).
   useEffect(() => {
     if (target === current) {
+      asked.current = null;
       return undefined;
     }
-    const timer = setTimeout(() => apply(target), 300);
+    const timer = setTimeout(() => latest.current(), 300);
     return () => clearTimeout(timer);
-  }, [target, current, apply]);
+  }, [target, current]);
 
   // Back and forward change the URL without this component: follow it.
   useEffect(() => {
-    const follow = () => setState(fromSearch(parseQuery(window.location.search), tomorrow));
+    const follow = () => {
+      asked.current = null;
+      slider.current = null;
+      setState(fromSearch(parseQuery(window.location.search), tomorrow));
+    };
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
   }, [tomorrow]);
@@ -122,6 +151,7 @@ export function useFilterState(search: TourSearch, today: string) {
       const parsed = parseQuery(query);
       const normalized = tourSearchQuery(toSearch(restored, tomorrow, { sort: parsed.sort, order: parsed.order }));
       setState(restored);
+      asked.current = normalized;
       apply(normalized);
       return normalized;
     },
@@ -129,14 +159,22 @@ export function useFilterState(search: TourSearch, today: string) {
   );
   useRememberedFilters(target, restore);
 
-  const update = (change: Partial<FilterState>) => setState((previous) => ({ ...previous, ...change }));
+  const update = (change: Partial<FilterState>) => {
+    moved.current = null;
+    setState((previous) => ({ ...previous, ...change }));
+  };
+  /** A slider's change: it comes in many small ones, which together are one step. */
+  const slide = <Key extends Slider>(key: Key, value: FilterState[Key]) => {
+    moved.current = key;
+    setState((previous) => ({ ...previous, [key]: value }));
+  };
   /** Clears every filter except the date, the station and the activity. */
   const reset = () =>
-    setState({
+    update({
       ...fromSearch(parseTourSearch({ activity: ACTIVITY_SLUG[state.activity] }), tomorrow),
       date: state.date,
       from: state.from,
     });
 
-  return { state, update, reset, submit: () => apply(target) };
+  return { state, update, slide, reset, submit: applyChange };
 }

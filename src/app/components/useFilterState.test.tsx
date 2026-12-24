@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { act, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseTourSearch, type TourSearch } from "@/lib/tour-search";
+import { useFilterState } from "./useFilterState";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const apply = vi.hoisted(() => vi.fn());
+vi.mock("./SearchShell", () => ({ useApplySearch: () => apply }));
+
+const TODAY = "2026-12-14";
+let root: Root;
+let filters: ReturnType<typeof useFilterState>;
+
+function Probe({ search }: { search: TourSearch }) {
+  const current = useFilterState(search, TODAY);
+  useEffect(() => {
+    filters = current;
+  });
+  return null;
+}
+
+/** Renders the filters for the results of `query`, as the server does. */
+const show = (query: Record<string, string>) =>
+  act(async () => {
+    root.render(<Probe search={parseTourSearch(query)} />);
+  });
+/** Makes a change and lets the filters' pause pass, twice over. */
+async function change(make: () => void) {
+  await act(async () => {
+    make();
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600);
+  });
+}
+const STEP = { step: true };
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  apply.mockReset();
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  root = createRoot(document.createElement("div"));
+});
+
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+  });
+  vi.useRealTimers();
+});
+
+describe("useFilterState", () => {
+  it("makes each change a step, but a slider's further moves replace its step", async () => {
+    await show({});
+    await change(() => filters.slide("travelHours", 6));
+    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&travel-max=6", STEP);
+    window.history.pushState(null, "", "/?travel-max=6");
+    await show({ "travel-max": "6" });
+    await change(() => filters.slide("travelHours", 5));
+    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&travel-max=5", { step: false });
+    window.history.replaceState(null, "", "/?travel-max=5");
+    await show({ "travel-max": "5" });
+    await change(() => filters.update({ withReports: true }));
+    expect(apply).toHaveBeenLastCalledWith(expect.stringContaining("reports=recent"), STEP);
+  });
+
+  it("adds no step after Back, however long the results take", async () => {
+    window.history.replaceState(null, "", "/?reports=recent&sort=name");
+    await show({ reports: "recent", sort: "name" });
+    // The step before had another order: only the filters count.
+    await change(() => {
+      window.history.replaceState(null, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(filters.state.withReports).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("restores the remembered filters once and without a step, however long the results take", async () => {
+    localStorage.setItem("filters", "reports=recent");
+    await show({});
+    await change(() => {});
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith("?activity=ski-tour&reports=recent");
+  });
+});

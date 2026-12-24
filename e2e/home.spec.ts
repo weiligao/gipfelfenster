@@ -580,3 +580,35 @@ test("Mehr anzeigen adds the next tours below the first ones, each once", async 
   await expect(page).not.toHaveURL(/page=2/);
   await expect(more).toBeHidden();
 });
+
+test("Back undoes the last filter change, and a slider's moves are one step", async ({ page }) => {
+  await page.goto("/");
+  await count(page, 4);
+  const traverse = page.getByRole("checkbox", { name: "Überschreitung" });
+  await advanced(page);
+  await page.getByText("Überschreitung", { exact: true }).first().click();
+  await expect(page).toHaveURL(/type=traverse/);
+  await count(page, 1);
+
+  // Two moves with a pause between them, long enough for each to reach the URL.
+  const slider = page.getByRole("slider", { name: "Reisezeit" });
+  await slider.fill("6");
+  await expect(page).toHaveURL(/travel-max=6/);
+  await slider.fill("5");
+  await expect(page).toHaveURL(/travel-max=5/);
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/travel-max/);
+  await expect(page).toHaveURL(/type=traverse/);
+  await expect(traverse).toBeChecked();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/type=/);
+  await expect(traverse).not.toBeChecked();
+  await count(page, 4);
+  // Going back adds no step of its own, so forward still works after the filters' pause.
+  await page.waitForTimeout(600);
+  await page.goForward();
+  await expect(page).toHaveURL(/type=traverse/);
+  await expect(traverse).toBeChecked();
+  await count(page, 1);
+});
