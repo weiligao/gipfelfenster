@@ -20,11 +20,11 @@ const day = (afternoon: Partial<PointDay["halves"][number]>, snowDepthCm = 80): 
   iceDays: null,
 });
 
-/** The cells the table marks, as "rating: title", in the wide table (rendered first). */
+/** The cells the table marks, as "rating: note", in the wide table (rendered first). */
 function marked(html: string) {
   const wide = html.slice(0, html.indexOf("</table>"));
-  return [...wide.matchAll(/<td title="([^"]*)" data-rating="(\w+)"/g)].map(
-    ([, title, rating]) => `${rating}: ${title}`,
+  return [...wide.matchAll(/data-rating="(\w+)".*?role="dialog".*?<\/button>([^<]*)<\/div>/g)].map(
+    ([, rating, note]) => `${rating}: ${note}`,
   );
 }
 
@@ -65,13 +65,15 @@ describe("WaypointTable", () => {
     );
     const marks = marked(html);
     expect(marks).toHaveLength(2);
-    expect(marks[0]).toMatch(/^fair: Niederschlag 0\.2 mm\/h .*Dorf/);
-    expect(marks[1]).toMatch(/^poor: Böen 90 km\/h .*Gipfel/);
+    expect(marks[0]).toMatch(/^fair: Mittel: Niederschlag 0\.2 mm\/h .*Dorf/);
+    expect(marks[1]).toMatch(/^poor: Schlecht: Böen 90 km\/h .*Gipfel/);
     // Read out, not by color alone.
     expect(html).toContain("(Schlecht)");
     expect(html).toContain("(Mittel)");
-    // The icon column heads, in words below the table.
-    const legend = html.slice(html.indexOf('aria-label="Spalten"'));
+    // No hover text on them: the note is the one way to the reason.
+    expect(html).not.toMatch(/title="[^"]*Böen 90/);
+    // The icon column heads, in words in the legend.
+    const legend = html.slice(html.indexOf('aria-label="Legende"'));
     expect(legend).toContain("<span>Böen in km/h</span>");
     expect(legend).toContain("<span>Lawinengefahr (Stufe)</span>");
   });
@@ -110,7 +112,7 @@ describe("WaypointTable", () => {
       />,
     );
     const [fog] = marked(html);
-    expect(fog).toMatch(/^fair: Nebel \(Gipfel.*\)$/);
+    expect(fog).toMatch(/^fair: Mittel: Nebel \(Gipfel.*\)$/);
     expect(html).not.toContain("Nebel: Nebel");
     expect(html).toMatch(/title="Sonnig \(Start Dorf/);
   });

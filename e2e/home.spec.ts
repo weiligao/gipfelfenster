@@ -101,10 +101,6 @@ test("shows the journeys behind the travel time", async ({ page, isMobile }) => 
     await expect(details).toContainText("WS+");
     await expect(details).toContainText("Rundtour");
   }
-  // On every width: the ratings with their reasons, and the column icons in words.
-  await expect(details.getByRole("term").filter({ hasText: /^Wetter$/ })).toBeVisible();
-  await expect(details.getByRole("term").filter({ hasText: /^Verhältnisse$/ })).toBeVisible();
-  await expect(details.getByRole("list", { name: "Spalten" })).toContainText("Böen in km/h");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
   await expect(details).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
@@ -167,9 +163,15 @@ test("rates weather and conditions, and shows only good days by default", async 
   if (!isMobile) {
     await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();
-    // The cell's hint: the rating and its main reason, no links.
-    await traverse.getByRole("img", { name: "Schlecht" }).hover();
-    await expect(page.getByRole("tooltip")).toContainText(/^Schlecht: Böen 78 km\/h/);
+    // The rating opens a note with its main reason, on click and not on hover.
+    const rating = traverse.getByRole("button", { name: "Schlecht" });
+    const note = page.getByRole("dialog", { name: "Wetter" });
+    await rating.hover();
+    await expect(note).toBeHidden();
+    await rating.click();
+    await expect(note).toContainText(/^Schlecht: Böen 78 km\/h/);
+    await rating.click();
+    await expect(note).toBeHidden();
   }
   await traverse.getByRole("button", { name: /Details zu/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
@@ -186,21 +188,31 @@ test("rates weather and conditions, and shows only good days by default", async 
     }
   }
   await expect(details.locator("summary")).toHaveCount(0);
-  // The ratings with their reasons, above the waypoints, on every width: the row's rating
-  // cells give only the main reason, in a hint.
+  // The ratings only on phones, where the row has no rating cells: values like the route type, above the waypoints.
   const weatherValue = details.locator("dt", { hasText: /^Wetter$/ }).locator("+ dd");
-  await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
-  await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
-  const ratingBox = await weatherValue.boundingBox();
-  expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
+  await expect(weatherValue).toBeVisible({ visible: isMobile });
+  if (isMobile) {
+    await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
+    await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
+    const ratingBox = await weatherValue.boundingBox();
+    expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
+  }
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
-  // The stormy gust is marked poor, read out and explained on hover.
+  // The stormy gust is marked poor, read out and explained in a note on click or tap, without a hover text.
   const poorGust = table.getByRole("cell", { name: "78 (Schlecht)" }).first();
   await expect(poorGust).toBeVisible();
-  await expect(poorGust).toHaveAttribute("title", /^Böen 78 km\/h/);
+  await expect(poorGust).not.toHaveAttribute("title");
+  await poorGust.getByRole("button").click();
+  await expect(page.getByRole("dialog", { name: "Böen in km/h" })).toContainText(/^Schlecht: Böen 78 km\/h/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The column icons in words, in the legend.
+  await details.getByRole("button", { name: "Legende" }).click();
+  await expect(page.getByRole("dialog", { name: "Legende" })).toContainText("Böen in km/h");
+  await page.keyboard.press("Escape");
   // The measured snow depth first, the forecast one next to it.
   const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
   const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();

@@ -72,7 +72,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Sorting** isn't a filter. From sm up each column head sorts by its column and a second click reverses the order (`aria-sort`); on phones a column choice and an order button sit above the list (`src/app/components/TourSort.tsx`). Unknown values come last; without travel times for the day, the list is sorted by name.
 - **Table:** route type (icon), title (linked to Camptocamp), grade, ascent, descent, highest point, travel time, weather and conditions. No stops and no durations.
   - **Narrow screens:** on phones a row shows only the title; below 900 px descent and highest point move into the details, so the table fits a tablet in portrait.
-  - **Rating cells:** an icon whose shape tells the rating apart without color, with a short hint (the rating and its main reason). Hints hold no links and keep the normal pointer, so nothing clickable sits in a hover tooltip, and a dotted underline always means a note that opens on click.
+  - **Rating cells:** an icon whose shape tells the rating apart without color, which opens a note with the rating and its main reason. It opens like a filter's note, on click, tap or Enter and never on hover, as does the gray icon of a missing value.
   - **Without travel times** for the chosen day, the list shows without them and says why.
 - **Row details:** every row ends in a chevron that opens them.
   - **Travel:** the two journeys the travel time adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
@@ -278,7 +278,7 @@ Each rating is the worst over its values, points and halves. An activity leaves 
   - **Cold spell:** the ice days in a row before the window at the tour's waterfalls and crags, where the climbing is (a summit is often hundreds of meters above the ice, an access point below it). A count marked "at least" rates only once it reaches the profile's `goodFromDays`. Without a waterfall or crag, or without a count, `unrated` says so too.
   - **Not rated:** Camptocamp has no glacier waypoints, so the overnight refreeze on alpine tours isn't rated. Fresh snow over 24 hours and the measured snow depth (see "Measured snow"), on ski and snowshoe tours only, and the reports (see "Recent reports") are shown, not rated.
 - **Filters:** weather and conditions (any, fair, good: at least this good), "good" by default; on days without a forecast they don't apply.
-- **Shown:** as icons in the row (see "The page"); the row's details give all reasons and the values per waypoint. Without a rating (no forecast for the day or the tour's points, no snow depth) the cell shows a gray icon whose hint says why.
+- **Shown:** as icons in the row (see "The page"); the row's details give the values per waypoint. Each value that is fair or poor by its limit is tinted there, with a dotted underline, and opens a note with its reason; a legend under the table, also a note, explains the column icons. Without a rating (no forecast for the day or the tour's points, no snow depth) the cell shows a gray icon whose note says why.
 
 ## Tours
 

@@ -225,7 +225,7 @@ export const de = {
     },
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
     forecastLink: "Prognose {place}",
-    legend: "Spalten",
+    legend: "Legende",
     forecastSource: "Prognose MeteoSwiss vom {time}",
     /** Under a waypoint: the station whose snow depth the table shows; its page says when it measured. */
     measuredLink: "Messstation {name}",

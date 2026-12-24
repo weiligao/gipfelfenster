@@ -37,6 +37,9 @@ test("an expanded row with weather and conditions has no WCAG 2.2 AA violations"
   date.setUTCDate(date.getUTCDate() + 2);
   await page.goto(`/?date=${date.toISOString().slice(0, 10)}&weather=any&conditions=any`);
   await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  // With a tinted value's note open.
+  await page.getByRole("button", { name: "78 (Schlecht)" }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

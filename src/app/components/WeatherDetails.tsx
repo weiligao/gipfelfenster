@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useId, type ReactNode } from "react";
 import type { ActivityProfile } from "@/lib/activities";
 import type { PointDanger } from "@/lib/avalanche/bulletin";
 import { isClimbPoint, wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
@@ -16,6 +16,7 @@ import { sky } from "@/lib/weather/summary";
 import { MAX_ICE_DAYS, type PointDay, type WeatherPointDay } from "@/lib/weather/day";
 import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
+import { Tooltip } from "./Tooltip";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
 /**
@@ -155,7 +156,7 @@ const CAUSE_COLUMNS: Record<Cause, readonly string[]> = {
   iceDays: ["iceDays"],
 };
 
-type Mark = { rating: Exclude<Rating, "good">; title: string };
+type Mark = { rating: Exclude<Rating, "good">; reason: string };
 const pointKey = (point: Point) => `${point.kind}-${point.name}-${point.elevationM}`;
 const cellKey = (point: Point, half: 0 | 1 | null, column: string) => `${pointKey(point)}|${half}|${column}`;
 
@@ -171,7 +172,7 @@ function marksOf(weather: TourWeather, messages: Messages): Map<string, Mark> {
       const key = cellKey(reason.point, reason.half, column);
       const known = marks.get(key);
       if (!known || (known.rating === "fair" && reason.rating === "poor")) {
-        marks.set(key, { rating: reason.rating, title: reasonText(reason, messages) });
+        marks.set(key, { rating: reason.rating, reason: reasonText(reason, messages) });
       }
     }
   }
@@ -184,29 +185,51 @@ const MARK_STYLE: Record<Mark["rating"], string> = {
   poor: "bg-poor/15 font-semibold text-rock-900",
 };
 
-/** A value cell, marked when its value is fair or poor: tint, weight, the rating read out, and why as its title. */
+/**
+ * A value cell, marked when its value is fair or poor: tint, weight, the rating read out, and a
+ * dotted line, as the value then opens a note that says why.
+ */
 function ValueCell({
+  label,
   mark,
   messages,
   className,
   rowSpan,
   children,
 }: {
+  /** The column's name, which names the note. */
+  label: string;
   mark: Mark | undefined;
   messages: Messages;
   className: string;
   rowSpan?: number;
   children: ReactNode;
 }) {
+  const id = useId();
+  if (!mark) {
+    return (
+      <td rowSpan={rowSpan} className={className}>
+        {children}
+      </td>
+    );
+  }
+  const rating = messages.tour.ratings[mark.rating];
   return (
-    <td
-      rowSpan={rowSpan}
-      title={mark?.title}
-      data-rating={mark?.rating}
-      className={`${className} ${mark ? MARK_STYLE[mark.rating] : ""}`}
-    >
-      {children}
-      {mark && <span className="sr-only"> ({messages.tour.ratings[mark.rating]})</span>}
+    <td rowSpan={rowSpan} data-rating={mark.rating} className={`${className} ${MARK_STYLE[mark.rating]}`}>
+      <Tooltip
+        id={id}
+        look="cell"
+        label={label}
+        closeLabel={messages.common.close}
+        trigger={
+          <>
+            {children}
+            <span className="sr-only"> ({rating})</span>
+          </>
+        }
+      >
+        {`${rating}: ${mark.reason}`}
+      </Tooltip>
     </td>
   );
 }
@@ -300,6 +323,28 @@ function ColumnHeading({
   );
 }
 
+/** What the icons in the column heads mean, in a note, so it takes no room until asked for. */
+function Legend({ columns, messages }: { columns: readonly Column[]; messages: Messages }) {
+  const text = messages.tour;
+  return (
+    // Not a paragraph: the note is a div, which HTML doesn't allow in one.
+    <div>
+      <Tooltip id={useId()} label={text.legend} closeLabel={messages.common.close} align="start" trigger={text.legend}>
+        <ul className="space-y-1">
+          {columns.map(({ key, icon, label }) =>
+            icon === "sky" ? null : (
+              <li key={key} className="flex items-start gap-1.5">
+                <ValueIcon kind={icon} />
+                <span>{label}</span>
+              </li>
+            ),
+          )}
+        </ul>
+      </Tooltip>
+    </div>
+  );
+}
+
 /** The links under a waypoint's name: one per line, each at least 24 px high (WCAG 2.5.8), as they sit right below each other. */
 const WAYPOINT_LINK =
   "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
@@ -372,8 +417,8 @@ function WaypointName({
 }
 
 /**
- * The weather icon, titled like a marked value: "Nebel (Pass Oberalppass, 2'044 m)". A mark's
- * reason (fog, thunderstorm) already names the weather, so it stands alone.
+ * The weather icon, titled "Sonnig (Pass Oberalppass, 2'044 m)". A marked one has no title: its
+ * note (fog, thunderstorm) already names the weather and the place.
  */
 function SkyCell({
   code,
@@ -393,10 +438,15 @@ function SkyCell({
   const pointSky = sky(code);
   const label = messages.tour.sky[pointSky];
   return (
-    <ValueCell mark={mark} messages={messages} className={`${wide ? wideCell : cell} ${className}`}>
+    <ValueCell
+      label={messages.tour.columns.sky}
+      mark={mark}
+      messages={messages}
+      className={`${wide ? wideCell : cell} ${className}`}
+    >
       {/* A block flex box: an inline one sits on the text baseline, a little above the numbers' middle. */}
       <span
-        className="flex items-center justify-center"
+        className={`flex items-center justify-center ${mark ? "border-b border-dotted border-rock-500" : ""}`}
         title={mark ? undefined : fill(messages.tour.at, { what: label, point: pointName(point, messages) })}
       >
         <SkyIcon sky={pointSky} />
@@ -518,6 +568,7 @@ export function WaypointTable({
                     {halfColumns.map((column) => (
                       <ValueCell
                         key={column.key}
+                        label={column.label}
                         mark={markAt(point, half, column.key)}
                         messages={messages}
                         className={wideCell}
@@ -531,6 +582,7 @@ export function WaypointTable({
               {dayColumns.map((column, index) => (
                 <ValueCell
                   key={column.key}
+                  label={column.label}
                   mark={markAt(point, null, column.key)}
                   messages={messages}
                   className={`${wideCell} ${index === 0 ? groupStart : ""}`}
@@ -578,6 +630,7 @@ export function WaypointTable({
                   {halfColumns.map((column) => (
                     <ValueCell
                       key={column.key}
+                      label={column.label}
                       mark={markAt(point, half, column.key)}
                       messages={messages}
                       className={cell}
@@ -589,6 +642,7 @@ export function WaypointTable({
                     dayColumns.map((column, columnIndex) => (
                       <ValueCell
                         key={column.key}
+                        label={column.label}
                         mark={markAt(point, null, column.key)}
                         messages={messages}
                         rowSpan={2}
@@ -603,17 +657,7 @@ export function WaypointTable({
           </tbody>
         ))}
       </table>
-      {/* The column heads are icons; their meaning in words, for touch and keyboard as well as for mice (title). */}
-      <ul aria-label={text.legend} className="grid gap-x-6 gap-y-1 text-rock-600 sm:grid-cols-2">
-        {[...halfColumns, ...dayColumns].map(({ key: columnKey, icon, label }) =>
-          icon === "sky" ? null : (
-            <li key={columnKey} className="flex items-start gap-1.5">
-              <ValueIcon kind={icon} />
-              <span>{label}</span>
-            </li>
-          ),
-        )}
-      </ul>
+      <Legend columns={[...halfColumns, ...dayColumns]} messages={messages} />
       <div className="text-rock-500 sm:text-right">
         <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
         {profile.avalanche && (

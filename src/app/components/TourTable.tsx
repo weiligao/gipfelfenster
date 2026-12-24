@@ -23,7 +23,7 @@ import { MissingIcon, RatingIcon } from "./WeatherIcons";
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
  * phones only the title. Every row's chevron opens its details: the two journeys the travel
  * time adds up, and the weather and conditions per waypoint (collapsed on phones, where the
- * details also hold the values the columns show from sm up). The cells only have short hints. "Mehr anzeigen" appends the next
+ * details also hold the values the columns show from sm up). A rating or missing value opens a short note. "Mehr anzeigen" appends the next
  * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
@@ -36,10 +36,16 @@ const wide = "hidden sm:table-cell";
 const wider = "hidden min-[900px]:table-cell";
 const widerKeys = new Set(["descent", "highest"]);
 
-/** A missing value in its column: the gray icon, with why it is missing in a tooltip. */
-function Missing({ id, reason, messages }: { id: string; reason: string; messages: Messages }) {
+/** A missing value in its column: the gray icon, which opens a note on why it is missing. */
+function Missing({ id, label, reason, messages }: { id: string; label: string; reason: string; messages: Messages }) {
   return (
-    <Tooltip id={id} trigger={<MissingIcon label={messages.tour.missing} />}>
+    <Tooltip
+      id={id}
+      look="icon"
+      label={label}
+      closeLabel={messages.common.close}
+      trigger={<MissingIcon label={messages.tour.missing} />}
+    >
       {reason}
     </Tooltip>
   );
@@ -62,23 +68,31 @@ function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }
   );
 }
 
-/** A rating in its column: the icon, with its main reason in a hint, or why it is missing. */
+/** A rating in its column: the icon, which opens a note with its main reason, or with why it is missing. */
 function RatingCell({
   id,
+  label,
   rating,
   hint,
   messages,
 }: {
   id: string;
+  label: string;
   rating: Rating | null;
   hint: string;
   messages: Messages;
 }) {
   if (rating === null) {
-    return <Missing id={id} reason={hint} messages={messages} />;
+    return <Missing id={id} label={label} reason={hint} messages={messages} />;
   }
   return (
-    <Tooltip id={id} trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}>
+    <Tooltip
+      id={id}
+      look="icon"
+      label={label}
+      closeLabel={messages.common.close}
+      trigger={<RatingIcon rating={rating} label={messages.tour.ratings[rating]} />}
+    >
       {hint}
     </Tooltip>
   );
@@ -237,18 +251,23 @@ function Row({
               key={label}
               className={`${td} ${widerKeys.has(key) ? wider : wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}
             >
-              {value ?? <Missing id={`${key}-${tour.id}`} reason={text.noCamptocampValue} messages={messages} />}
+              {value ?? (
+                <Missing id={`${key}-${tour.id}`} label={label} reason={text.noCamptocampValue} messages={messages} />
+              )}
             </td>
           ))}
           {withTravel && (
             <td className={`${td} ${wide} ${numeric}`}>
-              {travelTime ?? <Missing id={`travel-${tour.id}`} reason={text.noConnection} messages={messages} />}
+              {travelTime ?? (
+                <Missing id={`travel-${tour.id}`} label={text.travel} reason={text.noConnection} messages={messages} />
+              )}
             </td>
           )}
-          {ratings.map(({ key, rated, missing: reason }) => (
+          {ratings.map(({ key, label, rated, missing: reason }) => (
             <td key={key} className={`${td} ${wide} text-center`}>
               <RatingCell
                 id={`${key}-${tour.id}`}
+                label={label}
                 rating={rated?.rating ?? null}
                 hint={rated ? ratingSummary(rated, messages) : reason}
                 messages={messages}
@@ -262,8 +281,8 @@ function Row({
           className={`grid gap-y-6 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
           {/* From xl up waypoints and travel sit side by side with the reports below the waypoints; below xl waypoints, travel and reports follow each other. The values are for narrow screens only. */}
-          {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px; the ratings with every reason at every width. */}
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 xl:col-span-2">
+          {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 min-[900px]:hidden">
             <div className="sm:hidden">
               <dt className="font-medium text-rock-500">{text.routeType}</dt>
               <dd className="flex items-center gap-1 text-rock-800">
@@ -274,7 +293,7 @@ function Row({
             {values.map(([key, label, value]) => (
               <div
                 key={label}
-                className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "min-[900px]:hidden" : "sm:hidden"}`}
+                className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "" : "sm:hidden"}`}
               >
                 <dt className="font-medium text-rock-500">{label}</dt>
                 <dd className="text-rock-800 tabular-nums">{value ?? text.noCamptocampValue}</dd>
@@ -286,9 +305,9 @@ function Row({
                 <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
               </div>
             )}
-            {/* The row's rating cells give the main reason in a hint; here every reason, for touch and keyboard too. */}
+            {/* From sm up the row's rating cells show the ratings, and their notes the main reason. */}
             {ratings.map(({ key, label, rated, missing: reason }) => (
-              <div key={key}>
+              <div key={key} className="sm:hidden">
                 <dt className="font-medium text-rock-500">{label}</dt>
                 <dd className="text-rock-800">
                   <RatingValue rated={rated} missing={reason} messages={messages} />
