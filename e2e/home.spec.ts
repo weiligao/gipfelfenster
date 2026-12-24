@@ -580,3 +580,15 @@ test("Mehr anzeigen adds the next tours below the first ones, each once", async 
   await expect(page).not.toHaveURL(/page=2/);
   await expect(more).toBeHidden();
 });
+
+test("filter chips are high enough for a thumb on phones", async ({ page, isMobile }) => {
+  await page.goto("/?weather=any");
+  const chips = [
+    page.locator("label").filter({ hasText: /^Skitour$/ }),
+    page.getByRole("button", { name: "Wetter: beliebig entfernen" }),
+  ];
+  for (const chip of chips) {
+    const box = await chip.boundingBox();
+    expect(Math.round(box?.height ?? 0)).toBe(isMobile ? 32 : 26);
+  }
+});
