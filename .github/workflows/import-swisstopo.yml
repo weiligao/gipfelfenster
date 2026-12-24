@@ -1,0 +1,52 @@
+name: "Import: swisstopo"
+
+# Imports the ski and snowshoe routes of swisstopo and the SAC into the production database.
+# The stops come from the Camptocamp import.
+on:
+  schedule:
+    - cron: "47 3 4 * *" # The 4th of each month, 03:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-swisstopo
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import swisstopo (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the routes and the elevation model
+        run: |
+          cd "$RUNNER_TEMP"
+          data=https://data.geo.admin.ch
+          curl -fsSL --retry 3 -o ski.zip "$data/ch.swisstopo-karto.skitouren/skitouren/skitouren_2056.gpkg.zip"
+          curl -fsSL --retry 3 -o snowshoe.zip \
+            "$data/ch.swisstopo-karto.schneeschuhrouten/schneeschuhrouten/schneeschuhrouten_2056.gpkg.zip"
+          curl -fsSL --retry 3 -o elevation.zip https://cms.geo.admin.ch/ogd/topography/DHM25_MM_ASCII_GRID.zip
+          unzip -p ski.zip ski_routes_2056.gpkg > ski.gpkg
+          unzip -p snowshoe.zip snowshoe_routes_2056.gpkg > snowshoe.gpkg
+          unzip -p elevation.zip ASCII_GRID_1part/dhm25_grid_raster.asc > elevation.asc
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npm run import:swisstopo -- --ski "$RUNNER_TEMP/ski.gpkg" --snowshoe "$RUNNER_TEMP/snowshoe.gpkg" \
+            --elevation "$RUNNER_TEMP/elevation.asc"

@@ -9,7 +9,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { lineBlob } from "@/lib/sources/astra-routes/fixtures/line-blob";
+import { lineBlob } from "@/lib/sources/line-blob";
 import type { AstraSource } from "@/lib/sources/astra-routes/stage";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import { queryRows, type Db } from "@/server/db/query";

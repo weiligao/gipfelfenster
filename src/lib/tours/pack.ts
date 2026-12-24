@@ -70,11 +70,12 @@ const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4, "high-po
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
-/** What every link of a source starts with (they are built by its mapping, e.g. mapRoute in src/lib/sources/camptocamp/route.ts and mapStage in src/lib/sources/astra-routes/stage.ts). */
+/** What every link of a source starts with (they are built by its mapping, e.g. mapRoute in src/lib/sources/camptocamp/route.ts mapStage in src/lib/sources/astra-routes/stage.ts and mapTour in src/lib/sources/swisstopo-routes/tour.ts). */
 const LINKS: Record<TourSource, string> = {
   camptocamp: "https://www.camptocamp.org/routes/",
   mountainbikeland: "https://schweizmobil.ch/de/mountainbikeland/route-",
   wanderland: "https://schweizmobil.ch/de/wanderland/route-",
+  swisstopo: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/",
 };
 
 const ASPECT_BITS: readonly string[] = ASPECTS;

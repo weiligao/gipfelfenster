@@ -48,8 +48,8 @@ describe("parseTourSearch", () => {
       from: "8509000",
       activity: "snowshoeing",
       grades: [
-        { label: "WT1", ranks: [1] },
-        { label: "WT3", ranks: [3] },
+        { label: "WT1", ranks: [0.75, 1, 1.25] },
+        { label: "WT3", ranks: [2.75, 3, 3.25] },
       ],
       routeTypes: ["round-trip", "traverse"],
       ascentM: { min: 500, max: 1200 },

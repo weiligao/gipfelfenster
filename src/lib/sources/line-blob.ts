@@ -1,4 +1,4 @@
-/** A GeoPackage geometry as ASTRA's file has it: a MultiLineString Z in LV95, one array of vertices per part. */
+/** For tests: a GeoPackage geometry as ASTRA's and swisstopo's files have it: a MultiLineString Z in LV95, one array of vertices per part. */
 export function lineBlob(...parts: [east: number, north: number, elevationM: number][][]): Uint8Array {
   const blob = new DataView(new ArrayBuffer(17 + parts.reduce((bytes, part) => bytes + 9 + part.length * 24, 0)));
   let at = 0;

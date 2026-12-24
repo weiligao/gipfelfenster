@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MIN_ABOVE_M, MIN_CLIMB_M } from "@/lib/tours/high-points";
-import { MAX_ENDS_KM, MIN_SHARED, NEAR_KM } from "@/lib/tours/same-tour";
+import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -349,9 +349,10 @@ export default function CalculationsPage() {
       <section>
         <h2>Schwierigkeit</h2>
         <p>
-          Die Schwierigkeit stammt aus der Quelle der Tour. Bei Wanderungen zeigt Gipfelfenster sie auf der Wanderskala
-          des SAC (T1 bis T6), bei Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Verwendet eine Quelle eine
-          andere Skala, rechnet Gipfelfenster ihre Angaben um:
+          Die Schwierigkeit stammt aus der Quelle der Tour. Ski- und Schneeschuhtouren zeigt Gipfelfenster auf den
+          Skalen des SAC, die swisstopo und der SAC selbst verwenden. Bei Wanderungen zeigt Gipfelfenster sie auf der
+          Wanderskala des SAC (T1 bis T6), bei Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Verwendet eine
+          Quelle eine andere Skala, rechnet Gipfelfenster ihre Angaben um:
         </p>
         <ul>
           <li>
@@ -385,9 +386,10 @@ export default function CalculationsPage() {
       <section>
         <h2>Dieselbe Tour in mehreren Quellen</h2>
         <p>
-          Manche Touren gibt es bei Camptocamp und bei SchweizMobil, und manche Wege gehören zu mehreren signalisierten
-          Routen. Gipfelfenster zeigt eine solche Tour nur einmal und verlinkt die anderen Einträge in den Details, mit
-          ihrer Schwierigkeit, wenn sie abweicht. Gibt es die Tour bei Camptocamp, stammen die Werte von dort.
+          Manche Touren gibt es bei Camptocamp und auch bei SchweizMobil oder im SAC-Tourenportal, und manche Wege
+          gehören zu mehreren signalisierten Routen. Gipfelfenster zeigt eine solche Tour nur einmal und verlinkt die
+          anderen Einträge in den Details, mit ihrer Schwierigkeit, wenn sie abweicht. Gibt es die Tour bei Camptocamp,
+          stammen die Werte von dort.
         </p>
         <More>
           <p>
@@ -396,6 +398,12 @@ export default function CalculationsPage() {
             Überschreitung dürfen zudem die beiden Startorte und die beiden Zielorte je höchstens{" "}
             {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne eingezeichnete Route lassen sich
             nicht vergleichen und können darum doppelt vorkommen.
+          </p>
+          <p>
+            Bei Ski- und Schneeschuhtouren müssen beide Einträge auf denselben Gipfel führen. Spuren im Schnee weichen
+            stärker voneinander ab als Wege. Darum genügt es dort auch, wenn die Routen auf mindestens{" "}
+            {MIN_SHARED_WIDE * 100} % ihrer Länge höchstens {WIDE_KM * 1000} m auseinanderliegen und Start, Aufstieg und
+            Schwierigkeit ungefähr übereinstimmen.
           </p>
         </More>
       </section>
@@ -421,6 +429,12 @@ export default function CalculationsPage() {
             mindestens {MIN_ABOVE_M} m über allen anderen Wegpunkten liegt. Die Kilometerangabe, etwa bei «Scheitelpunkt
             km 17», ist die Distanz vom Start. Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem
             Höhenprofil.
+          </p>
+          <p>
+            Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Wo
+            es auf der Route liegt, in welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet
+            Gipfelfenster mit dem Höhenmodell DHM25 von swisstopo. Passt eine Route nicht zu den angegebenen
+            Höhenmetern, fehlt die Tour in Gipfelfenster.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu die gemessene Schneehöhe und

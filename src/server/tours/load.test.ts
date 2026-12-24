@@ -121,7 +121,7 @@ describe("loadTours", () => {
   });
 
   it("names every import, the key its cache is kept under", async () => {
-    expect((await liveVersions(db)).tours).toBe(Array(3).fill(NOW.toISOString()).join("|"));
+    expect((await liveVersions(db)).tours).toBe(Array(4).fill(NOW.toISOString()).join("|"));
   });
 });
 

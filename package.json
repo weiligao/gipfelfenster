@@ -31,6 +31,7 @@
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
     "import:camptocamp": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-camptocamp/main.ts",
     "import:mountainbikeland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source mountainbikeland",
+    "import:swisstopo": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-swisstopo/main.ts",
     "import:wanderland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source wanderland",
     "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts",
     "avalanche": "NODE_OPTIONS=--conditions=react-server tsx pipelines/avalanche/main.ts",

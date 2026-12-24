@@ -1,12 +1,7 @@
 import "server-only";
-import { and, eq, notInArray } from "drizzle-orm";
 import { mapStages, type AstraSource } from "@/lib/sources/astra-routes/stage";
-import { withStops } from "@/lib/tours/imported";
-import { chunks, excluded } from "@/server/db/batch";
-import { setMeta } from "@/server/db/meta";
 import type { Db } from "@/server/db/query";
-import { sourceRecords } from "@/server/db/schema";
-import { writeLegs, writePlaces } from "@/server/tours/store";
+import { replaceTours } from "@/server/tours/replace";
 
 export interface AstraResult {
   importedAt: string;
@@ -38,44 +33,9 @@ export async function runAstraImport({
     // The two tables no longer share their route numbers: every tour would be deleted.
     throw new Error("No stage belongs to a route; nothing was changed.");
   }
-  return db.transaction(async (tx) => {
-    for (const chunk of chunks(mapped)) {
-      await tx
-        .insert(sourceRecords)
-        .values(
-          chunk.map(({ leg, attributes }) => ({
-            source,
-            kind: leg.record.kind,
-            externalId: leg.record.externalId,
-            // The source has no versions.
-            version: 1,
-            payload: attributes,
-            fetchedAt: at,
-          })),
-        )
-        .onConflictDoUpdate({
-          target: [sourceRecords.source, sourceRecords.kind, sourceRecords.externalId],
-          set: { payload: excluded("payload"), fetchedAt: excluded("fetched_at") },
-        });
-    }
-    await tx.delete(sourceRecords).where(
-      and(
-        eq(sourceRecords.source, source),
-        notInArray(
-          sourceRecords.externalId,
-          mapped.map(({ leg }) => leg.record.externalId),
-        ),
-      ),
-    );
-    const legs = mapped.map(({ leg }) => leg);
-    const stopOf = await writePlaces(tx, source, legs, at);
-    const dayLegs = legs.flatMap((leg) => {
-      const result = withStops(leg, stopOf);
-      return result.ok ? [result.leg] : [];
-    });
-    await writeLegs(tx, source, dayLegs, at);
-    const result = { importedAt: at.toISOString(), stages: mapped.length, tours: dayLegs.length };
-    await setMeta(tx, source, result, at);
-    return result;
-  });
+  return replaceTours(db, source, mapped, at, (tours) => ({
+    importedAt: at.toISOString(),
+    stages: mapped.length,
+    tours,
+  }));
 }

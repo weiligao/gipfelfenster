@@ -56,8 +56,8 @@ export default function LegalPage() {
         <h2>Keine Verbindung zu Datenquellen</h2>
         <p>
           Gipfelfenster ist ein unabhängiges Projekt. Es ist <strong>nicht</strong> mit Camptocamp, dem ASTRA,
-          SchweizMobil, opentransportdata.swiss, MeteoSchweiz, dem SLF, swisstopo oder anderen verwendeten Datenquellen
-          verbunden, von diesen unterstützt oder offiziell anerkannt.
+          SchweizMobil, dem SAC, opentransportdata.swiss, MeteoSchweiz, dem SLF, swisstopo oder anderen verwendeten
+          Datenquellen verbunden, von diesen unterstützt oder offiziell anerkannt.
         </p>
       </section>
 
@@ -119,7 +119,9 @@ export default function LegalPage() {
               Bundesamt für Landestopografie{" "}
               <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
             </strong>{" "}
-            Landeskarte (Sommer und Winter) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
+            SAC-Tourenportal), Höhenmodell DHM25, Landeskarte (Sommer und Winter) und Amtliches Ortschaftenverzeichnis
+            für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

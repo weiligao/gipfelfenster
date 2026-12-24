@@ -8,6 +8,8 @@ import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
 import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
+import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
+import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import { nextDay } from "@/lib/tour-search";
@@ -22,6 +24,7 @@ import type { WeatherNode } from "@/lib/weather/points";
 import { saveWeatherDays, waypointNodes, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
+import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
 import { regionAt } from "@/lib/avalanche/regions";
@@ -260,6 +263,12 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
       now: () => now,
     });
   }
+  await runSwisstopoImport({
+    db,
+    routes: parseRoutes("snowshoe", [{ ...moleson.row, geom: Buffer.from(moleson.geom, "base64") }]),
+    elevationsOf: () => Promise.resolve(moleson.elevations),
+    now: () => now,
+  });
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
   // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;

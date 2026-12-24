@@ -8,6 +8,8 @@ import {
   mtbGrade,
   rockGrade,
   skiGrade,
+  sacSkiGrade,
+  sacSnowshoeGrade,
   snowshoeGrade,
   viaFerrataGrade,
   wanderlandGrade,
@@ -78,6 +80,24 @@ describe("snowshoeGrade", () => {
   });
 });
 
+describe("grades already on the SAC's scales", () => {
+  it("ranks ski grades like Camptocamp's and keeps the original", () => {
+    expect(sacSkiGrade("WS+")).toEqual({ ...skiGrade("PD+"), original: "WS+" });
+    expect(sacSkiGrade("L")).toMatchObject({ label: "L", rank: 1 });
+  });
+
+  it("ranks a snowshoe grade's steps between the grades", () => {
+    const ranks = ["WT2", "WT2+", "WT3-", "WT3"].map((original) => sacSnowshoeGrade(original)?.rank);
+    expect(ranks).toEqual([2, 2.25, 2.75, 3]);
+    expect(sacSnowshoeGrade("WT3-")).toMatchObject({ label: "WT3-", original: "WT3-" });
+  });
+
+  it("returns null for an unknown grade", () => {
+    expect(["PD", "", "X+"].map(sacSkiGrade)).toEqual([null, null, null]);
+    expect(["WT7", "R3", ""].map(sacSnowshoeGrade)).toEqual([null, null, null]);
+  });
+});
+
 describe("gradeGroups", () => {
   it("groups each SAC ski grade with its - and + steps", () => {
     const groups = gradeGroups("sac-ski");
@@ -98,12 +118,18 @@ describe("gradeGroups", () => {
   it("lists WT1 to WT6 for snowshoe tours, WT1 to WT5 matching Camptocamp's R1 to R5", () => {
     const groups = gradeGroups("sac-snowshoe");
     expect(groups.map((group) => group.label)).toEqual(["WT1", "WT2", "WT3", "WT4", "WT5", "WT6"]);
-    expect(groups.slice(0, 5)).toEqual(
-      ["R1", "R2", "R3", "R4", "R5"].map((original) => {
-        const grade = snowshoeGrade(original);
-        return { label: grade?.label, ranks: [grade?.rank] };
-      }),
-    );
+    const groupsOf = (rank: number | undefined) =>
+      groups.flatMap(({ label, ranks }) => (rank !== undefined && ranks.includes(rank) ? [label] : []));
+    for (const original of ["R1", "R2", "R3", "R4", "R5"]) {
+      const grade = snowshoeGrade(original);
+      expect(groupsOf(grade?.rank)).toEqual([grade?.label]);
+    }
+    // "-" and "+" belong to their grade.
+    expect(["WT3-", "WT3", "WT3+"].map((original) => groupsOf(sacSnowshoeGrade(original)?.rank))).toEqual([
+      ["WT3"],
+      ["WT3"],
+      ["WT3"],
+    ]);
   });
 });
 
