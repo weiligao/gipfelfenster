@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
@@ -22,9 +23,9 @@ const day = (afternoon: Partial<PointDay["halves"][number]>, snowDepthCm = 80): 
 
 /** The cells the table marks, as "rating: what is read out", in the wide table (rendered first). */
 function marked(html: string) {
-  const wide = html.slice(0, html.indexOf("</table>"));
-  return [...wide.matchAll(/<td data-rating="(\w+)"[^>]*>(.*?)<\/td>/g)].map(
-    ([, rating, content]) => `${rating}: ${content?.replace(/<[^>]*>/g, "")}`,
+  const wide = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+  return [...(wide?.querySelectorAll<HTMLElement>("td[data-rating]") ?? [])].map(
+    (cell) => `${cell.dataset.rating}: ${cell.textContent}`,
   );
 }
 
