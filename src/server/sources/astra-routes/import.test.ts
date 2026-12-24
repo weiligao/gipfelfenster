@@ -9,19 +9,20 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { lineBlob } from "@/lib/sources/mountainbikeland/fixtures/line-blob";
+import { lineBlob } from "@/lib/sources/astra-routes/fixtures/line-blob";
+import type { AstraSource } from "@/lib/sources/astra-routes/stage";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { loadTours } from "@/server/tours/load";
 import { seedSample } from "@/server/tours/sample";
 import { liveVersions } from "@/server/versions";
-import { readMountainbikeland } from "./geopackage";
-import { runMountainbikelandImport } from "./import";
+import { readAstraRoutes } from "./geopackage";
+import { runAstraImport } from "./import";
 
 let client: PGlite;
 let db: Db;
-const folder = mkdtempSync(join(tmpdir(), "mountainbikeland-"));
+const folder = mkdtempSync(join(tmpdir(), "astra-routes-"));
 
 const SEEDED = new Date("2026-12-14T03:00:00Z");
 const LATER = new Date("2027-01-02T03:47:00Z");
@@ -40,11 +41,13 @@ const FAR = lineBlob([
 function geopackage(name: string, stages: { route: string; geom: Uint8Array }[]): string {
   const path = join(folder, name);
   const file = new DatabaseSync(path);
-  file.exec(`CREATE TABLE Route (fid INTEGER PRIMARY KEY, NrR TEXT, NameR TEXT, Richtung TEXT);
+  file.exec(`CREATE TABLE Route (fid INTEGER PRIMARY KEY, NrR TEXT, NameR TEXT, Typ_TR TEXT, Richtung TEXT);
     CREATE TABLE Etappe (fid INTEGER PRIMARY KEY, NrR TEXT, NrEtappe INTEGER, Abwicklung TEXT, HoeheAufE REAL,
       HoeheAbE REAL, NameS TEXT, NameZ TEXT, TechnikE TEXT, geom BLOB)`);
   for (const { route, geom } of stages) {
-    file.prepare("INSERT INTO Route (NrR, NameR, Richtung) VALUES (?, ?, 'beide')").run(route, `Bike ${route}`);
+    file
+      .prepare("INSERT INTO Route (NrR, NameR, Typ_TR, Richtung) VALUES (?, ?, 'local', 'beide')")
+      .run(route, `Bike ${route}`);
     file
       .prepare(
         `INSERT INTO Etappe (NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, NameS, NameZ, TechnikE, geom)
@@ -56,7 +59,8 @@ function geopackage(name: string, stages: { route: string; geom: Uint8Array }[])
   return path;
 }
 
-const run = (path: string) => runMountainbikelandImport({ db, data: readMountainbikeland(path), now: () => LATER });
+const run = (path: string, source: AstraSource = "mountainbikeland") =>
+  runAstraImport({ db, source, data: readAstraRoutes(path), now: () => LATER });
 const records = () =>
   queryRows<{ id: string }>(
     db,
@@ -76,7 +80,7 @@ afterAll(async () => {
   rmSync(folder, { recursive: true });
 });
 
-describe("runMountainbikelandImport", () => {
+describe("runAstraImport", () => {
   it("replaces the source's tours with the file's and leaves Camptocamp's alone", async () => {
     const skiTours = await loadTours(db, "skitouring");
     const before = await liveVersions(db);
@@ -114,9 +118,24 @@ describe("runMountainbikelandImport", () => {
     expect(await records()).toEqual([{ id: "1-0-out" }]);
   });
 
+  it("imports Wanderland's hikes next to the rides, each source replacing only its own", async () => {
+    const rides = await loadTours(db, "mountain_biking");
+    const others = (await loadTours(db, "hiking")).filter((tour) => tour.sources[0].source !== "wanderland");
+    // The same route number in both files.
+    await run(geopackage("hikes.gpkg", [{ route: "1", geom: TRAVERSE }]), "wanderland");
+    const hikes = await loadTours(db, "hiking");
+    expect(hikes.filter((tour) => tour.sources[0].source !== "wanderland")).toEqual(others);
+    const added = hikes.filter((tour) => tour.sources[0].source === "wanderland");
+    expect(added).toMatchObject([
+      { title: "Bike 1", grade: { label: "T1" }, sources: [{ url: "https://schweizmobil.ch/de/wanderland/route-1" }] },
+    ]);
+    expect(unpackTours(packTours("hiking", hikes))).toEqual(hikes);
+    expect(await loadTours(db, "mountain_biking")).toEqual(rides);
+  });
+
   it("changes nothing when no stage belongs to a route", async () => {
-    const { stages } = readMountainbikeland(join(folder, "again.gpkg"));
-    await expect(runMountainbikelandImport({ db, data: { routes: [], stages } })).rejects.toThrow(
+    const { stages } = readAstraRoutes(join(folder, "again.gpkg"));
+    await expect(runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages } })).rejects.toThrow(
       "nothing was changed",
     );
     expect(await loadTours(db, "mountain_biking")).toHaveLength(1);

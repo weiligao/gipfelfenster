@@ -102,8 +102,8 @@ describe("loadTours", () => {
     }
   });
 
-  it("names both imports, the key its cache is kept under", async () => {
-    expect((await liveVersions(db)).tours).toBe(`${NOW.toISOString()}|${NOW.toISOString()}`);
+  it("names every import, the key its cache is kept under", async () => {
+    expect((await liveVersions(db)).tours).toBe(Array(3).fill(NOW.toISOString()).join("|"));
   });
 });
 

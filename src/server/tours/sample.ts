@@ -6,7 +6,8 @@ import route1489451 from "@/lib/sources/camptocamp/fixtures/route-1489451.json";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
-import furkaBike from "@/lib/sources/mountainbikeland/fixtures/stage-409.json";
+import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
+import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import { nextDay } from "@/lib/tour-search";
@@ -20,7 +21,7 @@ import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
 import { saveWeatherDays, waypointNodes, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
-import { runMountainbikelandImport } from "@/server/sources/mountainbikeland/import";
+import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
 import { regionAt } from "@/lib/avalanche/regions";
@@ -239,12 +240,17 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
   const mappings = routes.map((raw) => mapRoute(raw, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
-  const { route, stage } = furkaBike;
-  await runMountainbikelandImport({
-    db,
-    data: { routes: [route], stages: [{ ...stage, geom: Buffer.from(stage.geom, "base64") }] },
-    now: () => now,
-  });
+  for (const [source, { route, stage }] of [
+    ["mountainbikeland", furkaBike],
+    ["wanderland", pazolastock],
+  ] as const) {
+    await runAstraImport({
+      db,
+      source,
+      data: { routes: [route], stages: [{ ...stage, geom: Buffer.from(stage.geom, "base64") }] },
+      now: () => now,
+    });
+  }
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
   // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;

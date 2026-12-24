@@ -1,6 +1,6 @@
 /**
  * Prepares the database for the browser tests: applies the migrations and loads the
- * sample tours (`src/server/tours/sample.ts`), with 21 copies of the hike, so the hikes fill
+ * sample tours (`src/server/tours/sample.ts`), with 20 copies of the hike, so the hikes fill
  * two pages (`e2e/home.spec.ts`, "Mehr anzeigen"). It replaces the tours, so it
  * only runs against a database on this machine: `E2E_DATABASE_URL`, e.g. the PostGIS
  * container of the CI job. Run with `npm run e2e:db`.
@@ -24,7 +24,7 @@ async function main(url: string) {
   const { db, close } = createDb(url);
   try {
     await migrate(db, { migrationsFolder: "drizzle" });
-    await seedSample(db, new Date("2026-12-14T03:00:00Z"), swissDate(new Date()), { hikeCopies: 21 });
+    await seedSample(db, new Date("2026-12-14T03:00:00Z"), swissDate(new Date()), { hikeCopies: 20 });
     process.stdout.write("Sample tours loaded.\n");
   } finally {
     await close();

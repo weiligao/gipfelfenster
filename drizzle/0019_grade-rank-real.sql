@@ -1,0 +1,1 @@
+ALTER TABLE "legs" ALTER COLUMN "grade_rank" SET DATA TYPE real;

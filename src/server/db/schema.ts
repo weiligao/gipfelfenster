@@ -18,6 +18,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  real,
   serial,
   smallint,
   text,
@@ -151,7 +152,7 @@ export const legs = pgTable(
     gradeScale: text("grade_scale", { enum: GRADE_SCALES }),
     gradeLabel: text("grade_label"),
     gradeOriginal: text("grade_original"),
-    gradeRank: smallint("grade_rank"),
+    gradeRank: real("grade_rank"),
     /**
      * Its access points' and points' nodes in the order one does the tour, and how that was
      * found: along the source's line, or estimated by distance. Null when neither works (then

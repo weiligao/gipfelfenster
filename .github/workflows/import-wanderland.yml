@@ -1,0 +1,43 @@
+name: Wanderland import
+
+# Imports ASTRA's signposted hiking routes ("Wanderland Schweiz") into the production
+# database. The data changes a few times a year; the stops come from the Camptocamp import.
+on:
+  schedule:
+    - cron: "47 3 3 * *" # The 3rd of each month, 03:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-wanderland
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import Wanderland (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the GeoPackage
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/wanderland.gpkg" \
+            "https://data.geo.admin.ch/ch.astra.wanderland/wanderland/wanderland_2056.gpkg"
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run import:wanderland -- --geopackage "$RUNNER_TEMP/wanderland.gpkg"

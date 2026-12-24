@@ -19,6 +19,15 @@ export const TOUR_SOURCES = {
     },
     highestPoint: "calculated",
   },
+  wanderland: {
+    name: "Wanderland Schweiz (ASTRA)",
+    site: "SchweizMobil",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://opendata.swiss/en/terms-of-use#terms_by",
+    },
+    highestPoint: "calculated",
+  },
 } as const;
 
 export type TourSource = keyof typeof TOUR_SOURCES;

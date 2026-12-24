@@ -102,6 +102,23 @@ export function hikingGrade(original: string): Grade | null {
   return numbered(original, /^T([1-6])$/, "sac-hiking", "T");
 }
 
+const WANDERLAND_GRADES = {
+  easy: { label: "T1", rank: 1 },
+  medium: { label: "T2–T3", rank: 2.5 },
+  difficult: { label: "T4–T5", rank: 4.5 },
+} as const;
+
+const HIKING_SPANS = Object.values(WANDERLAND_GRADES).flatMap(({ rank }) => (Number.isInteger(rank) ? [] : [rank]));
+
+/**
+ * The technique of ASTRA's Wanderland on the SAC hiking scale, from SchweizMobil's manual
+ * "Schwierigkeitsgrade Langsamverkehr" (2020, page 3): easy is a yellow trail, up to T1; medium a
+ * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far).
+ */
+export function wanderlandGrade(original: keyof typeof WANDERLAND_GRADES): Grade {
+  return { scale: "sac-hiking", ...WANDERLAND_GRADES[original], original };
+}
+
 /** The via ferrata grade (K1 … K6), or null if unknown. */
 export function viaFerrataGrade(original: string): Grade | null {
   return numbered(original, /^K([1-6])$/, "via-ferrata", "K");
@@ -184,7 +201,11 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
       // WT6 too, though Camptocamp's grades stop at R5 (WT5).
       return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `WT${level}`, ranks: [level] }));
     case "sac-hiking":
-      return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `T${level}`, ranks: [level] }));
+      // A grade that spans two counts as both.
+      return [1, 2, 3, 4, 5, 6].map((level) => ({
+        label: `T${level}`,
+        ranks: [level, ...HIKING_SPANS.filter((rank) => Math.abs(rank - level) < 1)],
+      }));
     case "via-ferrata":
       return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `K${level}`, ranks: [level] }));
     case "french-rock":

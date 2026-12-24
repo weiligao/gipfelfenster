@@ -109,7 +109,7 @@ export default function PrivacyPage() {
         <h2>Datenquellen und Links</h2>
         <p>
           Die Touren stammen von <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink> und vom
-          Bundesamt für Strassen (ASTRA, Mountainbikeland Schweiz), die Haltestellen von{" "}
+          Bundesamt für Strassen (ASTRA, Mountainbikeland und Wanderland Schweiz), die Haltestellen von{" "}
           <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink>, die
           Wetterprognose von MeteoSchweiz, das Lawinenbulletin vom SLF und die gemessene Schneehöhe von Messstationen
           des SLF und von MeteoSchweiz. Gipfelfenster lädt diese Daten regelmässig auf eigenen Servern; dein Browser

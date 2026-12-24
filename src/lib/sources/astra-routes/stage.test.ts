@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { lineBlob } from "./fixtures/line-blob";
-import furka from "./fixtures/stage-409.json";
-import { mapStages } from "./stage";
+import furka from "./fixtures/mountainbikeland-409.json";
+import pazolastock from "./fixtures/wanderland-676.json";
+import { mapStages, type AstraSource } from "./stage";
 
 const AS_OF = "2026-12-24T03:47:00.000Z";
-const route = { NrR: "7", NameR: "Test Bike", Richtung: "beide" };
+const route = { NrR: "7", NameR: "Test Bike", Typ_TR: "regional", Richtung: "beide" };
 /** Over a pass, 10 km from west to east. */
 const stage = {
   NrR: "7",
@@ -21,7 +22,8 @@ const stage = {
     [2_610_000, 1_200_000, 800],
   ]),
 };
-const map = (routes: unknown[], stages: unknown[]) => mapStages(routes, stages, AS_OF).map(({ leg }) => leg);
+const map = (routes: unknown[], stages: unknown[], source: AstraSource = "mountainbikeland") =>
+  mapStages(source, routes, stages, AS_OF).map(({ leg }) => leg);
 
 describe("mapStages", () => {
   it("maps a real loop: one start, its high point, the grade and the page", () => {
@@ -40,6 +42,35 @@ describe("mapStages", () => {
     expect(leg?.points.map((point) => point.kind)).toEqual(["high-point"]);
     expect(leg?.points[0]?.elevationM).toBe(leg?.highestPointM);
     expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start", "409-0-out-high-1"]);
+  });
+
+  it("maps a real hike of Wanderland, with its own page and grade", () => {
+    const stage = { ...pazolastock.stage, geom: Buffer.from(pazolastock.stage.geom, "base64") };
+    const [leg] = map([pazolastock.route], [stage], "wanderland");
+    expect(leg).toMatchObject({
+      source: "wanderland",
+      activity: "hiking",
+      title: "Pazolastock-Rheinquelle-Weg",
+      url: "https://schweizmobil.ch/de/wanderland/route-676",
+      routeType: "round-trip",
+      grade: { value: { label: "T2–T3", original: "medium" }, source: { name: "Wanderland Schweiz (ASTRA)" } },
+    });
+  });
+
+  it("grades a barrier-free trail T1: its level is for wheelchairs", () => {
+    const trail = { ...route, Typ_TR: "handicap" };
+    const [leg] = map([trail], [{ ...stage, TechnikE: "difficult" }], "wanderland");
+    expect(leg?.grade?.value.label).toBe("T1");
+  });
+
+  it("takes ends less than 1 km apart for a loop only in the same place", () => {
+    const geom = lineBlob([
+      [2_600_000, 1_200_000, 600],
+      [2_605_000, 1_200_000, 1500],
+      [2_600_900, 1_200_000, 620],
+    ]);
+    expect(map([route], [{ ...stage, geom }])[0]?.routeType).toBe("traverse");
+    expect(map([route], [{ ...stage, geom, NameZ: stage.NameS }])[0]?.routeType).toBe("round-trip");
   });
 
   it("maps a stage of a longer route, from its start to its end only", () => {

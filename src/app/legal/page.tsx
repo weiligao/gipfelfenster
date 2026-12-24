@@ -82,7 +82,11 @@ export default function LegalPage() {
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052">
               Mountainbikeland Schweiz
             </ExternalLink>
-            , die signalisierten Mountainbikerouten (Daten von ASTRA und Kantonen); Open Government Data,{" "}
+            und{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c">
+              Wanderland Schweiz
+            </ExternalLink>
+            , die signalisierten Mountainbike- und Wanderrouten (Daten von ASTRA und Kantonen); Open Government Data,{" "}
             <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
               freie Nutzung mit Quellenangabe
             </ExternalLink>
