@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Tour } from "@/lib/tours/filter";
+import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
@@ -175,6 +175,7 @@ let searchDay: SearchDay;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
+  cacheKeys.length = 0;
   ({ searchDay, findStations } = await import("./search"));
 });
 
@@ -185,6 +186,13 @@ afterEach(() => {
 describe("searchDay", () => {
   it("keys the cached tours by their form, so a deployment never reads an older one", () => {
     expect(cacheKeys).toContainEqual(["tours", String(PACK_FORMAT)]);
+  });
+
+  it("names every cached loader differently, so none reads another's entries", () => {
+    // Loaders share one function, so without a name their keys would differ only by arguments.
+    const names = cacheKeys.map((key) => key?.[0]);
+    expect(names).not.toContain(undefined);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("searches tomorrow by default, with that day's travel times", async () => {

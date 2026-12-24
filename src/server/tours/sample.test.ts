@@ -32,7 +32,9 @@ describe("seedSample with copies of the hike, as the browser tests load it", () 
     expect(hikes).toHaveLength(22);
     expect(new Set(hikes.map((tour) => tour.title)).size).toBe(22);
     const search = parseTourSearch({ activity: "hike" });
-    expect(filterTours(hikes, search, null, null).pages).toBe(2);
+    expect(
+      filterTours(hikes, search, { travel: null, weather: null, avalanche: null, snow: null, reports: null }).pages,
+    ).toBe(2);
   });
 
   it("leaves the other tour types as they are", async () => {

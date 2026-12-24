@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "@/lib/tours/tour";
+import { useState } from "react";
+import type { TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
 import { fill, type Messages } from "@/lib/i18n";
@@ -16,23 +15,20 @@ import {
   GRADE_SCALE,
   MIN_RATINGS,
   nextDay,
-  parseTourSearch,
   RANGE_PARAMS,
   TRAVEL_PARAM,
   ROUTE_TYPES,
-  tourSearchQuery,
   TRAVEL_BOUNDS,
-  type MinRating,
-  type RangeBounds,
   type TourSearch,
 } from "@/lib/tour-search";
-import { Tooltip } from "./Tooltip";
-import { CALCULATIONS_PATH } from "./WeatherDetails";
+import { advancedChips, rangeSummary } from "./filters/chips";
+import { FilterRow } from "./filters/FilterRow";
+import { NoteTitle } from "./filters/NoteTitle";
+import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { StationField } from "./StationField";
-import { useApplySearch } from "./SearchShell";
-import { useRememberedFilters } from "./useRememberedFilters";
+import { useFilterState } from "./useFilterState";
 
 /**
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
@@ -41,74 +37,6 @@ import { useRememberedFilters } from "./useRememberedFilters";
  * Filter". A change updates the URL shortly after (the server renders the results);
  * without JavaScript it is a plain GET form.
  */
-
-type Span = { min: number; max: number };
-
-interface State {
-  date: string;
-  /** The station travel starts from; null for the default. */
-  from: string | null;
-  activity: TourActivity;
-  grades: Record<TourActivity, string[]>;
-  routeTypes: RouteType[];
-  /** The travel slider; its top end means no limit. */
-  travelHours: number;
-  ascentM: Span;
-  hideUnknown: boolean;
-  withReports: boolean;
-  minWeather: MinRating;
-  minConditions: MinRating;
-}
-
-function fromSearch(search: TourSearch, tomorrow: string): State {
-  return {
-    date: search.date ?? tomorrow,
-    from: search.from,
-    activity: search.activity,
-    grades: Object.fromEntries(
-      TOUR_ACTIVITIES.map((activity) => [
-        activity,
-        activity === search.activity ? search.grades.map((grade) => grade.label) : [],
-      ]),
-    ) as Record<TourActivity, string[]>,
-    routeTypes: search.routeTypes,
-    travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
-    ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
-    hideUnknown: search.hideUnknown,
-    withReports: search.withReports,
-    minWeather: search.minWeather,
-    minConditions: search.minConditions,
-  };
-}
-
-/** The search the filters ask for; the table header sets the order (`sort`). */
-function toSearch(state: State, tomorrow: string, sort: Pick<TourSearch, "sort" | "order">): TourSearch {
-  const chosen = new Set(state.grades[state.activity]);
-  return {
-    date: state.date === tomorrow ? null : state.date,
-    from: state.from,
-    activity: state.activity,
-    grades: gradeGroups(GRADE_SCALE[state.activity]).filter((group) => chosen.has(group.label)),
-    routeTypes: ROUTE_TYPES.filter((type) => state.routeTypes.includes(type)),
-    travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
-    ascentM: {
-      min: state.ascentM.min > ASCENT_BOUNDS.min ? state.ascentM.min : null,
-      max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
-    },
-    hideUnknown: state.hideUnknown,
-    withReports: state.withReports,
-    minWeather: state.minWeather,
-    minConditions: state.minConditions,
-    sort: sort.sort,
-    order: sort.order,
-    page: 1,
-  };
-}
-
-function parseQuery(query: string): TourSearch {
-  const params = new URLSearchParams(query);
-  return parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
-}
 
 const chip =
   "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600";
@@ -146,95 +74,6 @@ function Chevron({ className = "" }: { className?: string }) {
   );
 }
 
-/** An on/off switch named by its visible text (WCAG 2.5.3), as in UtoTouren. */
-function Switch({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full text-sm text-rock-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-glacier-500 focus-visible:ring-offset-2"
-    >
-      <span
-        aria-hidden="true"
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${checked ? "bg-accent" : "bg-rock-300"}`}
-      >
-        <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`}
-        />
-      </span>
-      <span>{children}</span>
-    </button>
-  );
-}
-
-/** A label on the left and its controls on the right, as UtoTouren's FilterRow. */
-function FilterRow({
-  id,
-  label,
-  extra,
-  children,
-}: {
-  id: string;
-  label: ReactNode;
-  extra?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      role="group"
-      aria-labelledby={id}
-      className="grid grid-cols-1 items-start gap-x-4 gap-y-1.5 sm:grid-cols-[130px_1fr]"
-    >
-      <div className="flex items-center gap-1.5 sm:pt-1">
-        <span id={id} className="text-[13px] font-semibold text-rock-700">
-          {label}
-        </span>
-        {extra}
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5 px-1 py-1">{children}</div>
-    </div>
-  );
-}
-
-/** A filter's title with a short note on what it measures, and a link to the details. */
-function NoteTitle({ id, title, note, messages }: { id: string; title: string; note: string; messages: Messages }) {
-  return (
-    <Tooltip id={id} interactive label={title} closeLabel={messages.common.close} align="start" trigger={title}>
-      <p>{note}</p>
-      <p className="mt-1">
-        <Link href={CALCULATIONS_PATH} className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
-          {messages.filters.moreInfo}
-        </Link>
-      </p>
-    </Tooltip>
-  );
-}
-
-function rangeSummary(value: Span, bounds: RangeBounds, format: (n: number) => string, text: Messages["filters"]) {
-  const low = value.min > bounds.min;
-  const high = value.max < bounds.max;
-  if (low && high) {
-    return fill(text.between, { min: format(value.min), max: format(value.max) });
-  }
-  if (low) {
-    return fill(text.atLeast, { value: format(value.min) });
-  }
-  if (high) {
-    return fill(text.atMost, { value: format(value.max) });
-  }
-  return text.any;
-}
-
 export function Filters({
   search,
   origin,
@@ -257,8 +96,7 @@ export function Filters({
   const text = messages.filters;
   const results = messages.results;
   const tomorrow = nextDay(today);
-  const apply = useApplySearch();
-  const [state, setState] = useState(() => fromSearch(search, tomorrow));
+  const { state, update, reset, submit } = useFilterState(search, today);
   const [open, setOpen] = useState(true);
   // Erweiterte Filter start open when something in them is set.
   const [advancedOpen, setAdvancedOpen] = useState(
@@ -269,44 +107,6 @@ export function Filters({
       !search.hideUnknown ||
       search.withReports,
   );
-  const order = { sort: search.sort, order: search.order };
-  const target = tourSearchQuery(toSearch(state, tomorrow, order));
-  // The URL's search as the filters would write it: a URL that only spells out defaults (tomorrow's
-  // date, the longest travel time) or lists values in another order is no change, and stays as it is.
-  // Rewriting it would render the table again and close the tour the user just opened.
-  const current = tourSearchQuery(toSearch(fromSearch(search, tomorrow), tomorrow, order));
-
-  // Apply a change once the user pauses (sliders change on every step).
-  useEffect(() => {
-    if (target === current) {
-      return undefined;
-    }
-    const timer = setTimeout(() => apply(target), 300);
-    return () => clearTimeout(timer);
-  }, [target, current, apply]);
-
-  // Back and forward change the URL without this component: follow it.
-  useEffect(() => {
-    const follow = () => setState(fromSearch(parseQuery(window.location.search), tomorrow));
-    window.addEventListener("popstate", follow);
-    return () => window.removeEventListener("popstate", follow);
-  }, [tomorrow]);
-
-  const restore = useCallback(
-    (query: string) => {
-      // Stored filters may hold parameters that no longer exist: keep what still parses.
-      const restored = fromSearch(parseQuery(query), tomorrow);
-      const parsed = parseQuery(query);
-      const normalized = tourSearchQuery(toSearch(restored, tomorrow, { sort: parsed.sort, order: parsed.order }));
-      setState(restored);
-      apply(normalized);
-      return normalized;
-    },
-    [apply, tomorrow],
-  );
-  useRememberedFilters(target, restore);
-
-  const update = (change: Partial<State>) => setState((previous) => ({ ...previous, ...change }));
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
   const meters = (value: number) => fill(text.metersUnit, { value: number(value) });
@@ -319,39 +119,7 @@ export function Filters({
     return date === tomorrow ? `${text.tomorrow}, ${day}` : day;
   };
 
-  // What is set behind "Erweiterte Filter", each with the change that clears it.
-  const advanced: { label: string; clear: Partial<State> }[] = [];
-  for (const type of state.routeTypes) {
-    advanced.push({
-      label: messages.tour.routeTypes[type],
-      clear: { routeTypes: state.routeTypes.filter((other) => other !== type) },
-    });
-  }
-  if (state.ascentM.min > ASCENT_BOUNDS.min || state.ascentM.max < ASCENT_BOUNDS.max) {
-    advanced.push({
-      label: `${text.ascent} ${rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}`,
-      clear: { ascentM: { min: ASCENT_BOUNDS.min, max: ASCENT_BOUNDS.max } },
-    });
-  }
-  if (!state.hideUnknown) {
-    advanced.push({ label: text.showUnknown, clear: { hideUnknown: true } });
-  }
-  if (state.withReports) {
-    advanced.push({ label: text.withReports, clear: { withReports: false } });
-  }
-  // "Gut" is the default: only a looser limit counts as set.
-  if (state.minWeather !== "good") {
-    advanced.push({
-      label: fill(text.chip, { label: messages.tour.weather, value: text.minRatings[state.minWeather] }),
-      clear: { minWeather: "good" },
-    });
-  }
-  if (state.minConditions !== "good") {
-    advanced.push({
-      label: fill(text.chip, { label: messages.tour.conditions, value: text.minRatings[state.minConditions] }),
-      clear: { minConditions: "good" },
-    });
-  }
+  const advanced = advancedChips(state, messages);
   const active =
     advanced.length +
     (state.grades[state.activity].length > 0 ? 1 : 0) +
@@ -407,7 +175,7 @@ export function Filters({
         aria-label={text.title}
         onSubmit={(event) => {
           event.preventDefault();
-          apply(target);
+          submit();
         }}
         className="group"
       >
@@ -636,13 +404,7 @@ export function Filters({
             ))}
             <button
               type="button"
-              onClick={() =>
-                setState({
-                  ...fromSearch(parseTourSearch({ activity: ACTIVITY_SLUG[state.activity] }), tomorrow),
-                  date: state.date,
-                  from: state.from,
-                })
-              }
+              onClick={reset}
               className="min-h-6 cursor-pointer px-1 text-sm font-medium text-glacier-600 underline-offset-4 hover:underline"
             >
               {text.reset}

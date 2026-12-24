@@ -13,7 +13,7 @@ Take an existing source as the model: SLF (`src/lib/sources/slf/`, `src/server/s
 
 - **`src/lib/sources/<source>/`:** parsing the source's format into the app's types; pure, tested against saved fixtures in `fixtures/`.
 - **`src/server/sources/<source>/`:** the client. Fetch with `getWithRetry` (`src/server/sources/http.ts`: timeout and retries), never with a bare `fetch`.
-- **`src/server/<data>/`:** `run.ts` (fetch, compute, save) and `store.ts` (write a new version and switch `meta.<key>` to it in one transaction, delete older versions). Open the database connection only to read and to save, not while computing.
+- **`src/server/<data>/`:** `run.ts` (fetch, compute, save) and `store.ts` (`saveVersion` in `src/server/db/versioned.ts` writes a new version, switches `meta.<key>` to it in one transaction and deletes older ones). Open the database connection only to read and to save, not while computing.
 - **`pipelines/<data>/main.ts`:** the entry point: parses arguments, calls `run`, exits non-zero on failure.
 - **Tours from a new source:** map them to `ImportedLeg` (`src/lib/tours/imported.ts`), keep the raw record in `source_records`, and link it in `leg_links`. `src/lib/tours/` stays independent of any source.
 

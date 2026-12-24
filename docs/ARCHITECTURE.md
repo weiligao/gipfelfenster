@@ -30,7 +30,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
 
 - **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, stores its records in `source_records`, maps them to `ImportedLeg` (`src/lib/tours/imported.ts`) and writes them with `src/server/tours/store.ts`, like Camptocamp does.
-- **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), the legs an import hands over and the stop rule (`src/lib/tours/imported.ts`), writing them (`src/server/tours/store.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
+- **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), a tour as loaded from the database (`src/lib/tours/loaded.ts`), the legs an import hands over and the stop rule (`src/lib/tours/imported.ts`), writing them (`src/server/tours/store.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
 - **`travel/`:** travel times, from the GTFS timetable.
 
 ## Request flow
@@ -63,7 +63,7 @@ The CDN can't help the page itself: every filter combination is its own URL, ren
 
 Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 
-- **Filters** (`src/app/components/Filters.tsx`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
+- **Filters** (`src/app/components/Filters.tsx`, their state and the URL in `useFilterState.ts`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
   - **Always visible:** at most four, the ones most people change per search: date, activity, travel time there and back, grade. A new filter goes behind "advanced filters" unless it is used more than one of these.
   - **Advanced filters:** route type, ascent, minimum weather and conditions, show tours with missing values, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run). Tours with a missing value the search filters on are hidden by default.
   - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Parameters the app no longer has are ignored.

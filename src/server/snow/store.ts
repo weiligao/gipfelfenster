@@ -1,37 +1,26 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { MeasuredSnow } from "@/lib/snow/stations";
-import { setMeta } from "@/server/db/meta";
 import type { Db } from "@/server/db/query";
-import { meta, snowMeasurements } from "@/server/db/schema";
+import { snowMeasurements } from "@/server/db/schema";
+import { readVersion, saveVersion, type VersionMeta } from "@/server/db/versioned";
 
 /** What `meta.snow` holds: the version of `snow_measurements` in use. */
-export interface SnowMeta {
-  version: number;
-  computedAt: string;
+export type SnowMeta = VersionMeta;
+
+export function snowMeta(db: Db): Promise<SnowMeta | null> {
+  return readVersion(db, "snow");
 }
 
-export async function snowMeta(db: Db): Promise<SnowMeta | null> {
-  const rows = await db
-    .select({ value: meta.value })
-    .from(meta)
-    .where(sql`${meta.key} = 'snow'`);
-  return (rows[0]?.value as SnowMeta | undefined) ?? null;
-}
-
-/**
- * Stores a run's measurements under a new version and switches to it in one transaction, then
- * removes the versions before the previous one, as `saveAvalancheDays` (src/server/avalanche/store.ts) does.
- */
+/** Stores a run's measurements as the new live version. */
 export async function saveMeasuredSnow(db: Db, data: MeasuredSnow, now: Date): Promise<number> {
-  return db.transaction(async (tx) => {
-    const version = ((await snowMeta(tx))?.version ?? 0) + 1;
-    await tx.insert(snowMeasurements).values({ version, data });
-    const value: SnowMeta = { version, computedAt: now.toISOString() };
-    await setMeta(tx, "snow", value, now);
-    await tx.delete(snowMeasurements).where(sql`${snowMeasurements.version} < ${version - 1}`);
-    return version;
-  });
+  return saveVersion(
+    db,
+    { key: "snow", table: snowMeasurements, lastVersion: snowMeasurements.version, covered: {}, now },
+    async (tx, version) => {
+      await tx.insert(snowMeasurements).values({ version, data });
+    },
+  );
 }
 
 export async function loadMeasuredSnow(db: Db, version: number): Promise<MeasuredSnow | null> {

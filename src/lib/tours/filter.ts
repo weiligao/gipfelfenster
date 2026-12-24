@@ -1,71 +1,20 @@
 import { ACTIVITY_PROFILES } from "../activities";
-import type { LonLat } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
 import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
-import type { TravelStop } from "../travel/stop";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
-import type { ForecastPage } from "../weather/day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
-import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE, type TourSource } from "./sources";
-import type { RouteType, TourActivity } from "./tour";
+import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import type { Tour } from "./loaded";
 import type { TourResults, TourSummary } from "./summary";
 
 /**
  * Filtering, sorting and paging of the day tours, in memory: the server loads (and
  * caches) every tour of an activity once, so a search costs no database read.
  */
-
-export interface TourSourceLink {
-  source: TourSource;
-  url: string;
-  fetchedAt: string;
-}
-
-/** One day tour as the server loads it: plain values, so it can be cached as JSON. */
-export interface Tour {
-  id: number;
-  activity: TourActivity;
-  title: string;
-  /**
-   * Where it comes from, the primary source first: its values are the ones shown. Each with
-   * the tour's page there and when the record was read (ISO).
-   */
-  sources: [TourSourceLink, ...TourSourceLink[]];
-  routeType: RouteType;
-  grade: { label: string; original: string; rank: number } | null;
-  ascentM: number | null;
-  descentM: number | null;
-  highestPointM: number | null;
-  /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
-  aspects: string[];
-  /** The node IDs of its access points and points in the order one does the tour; null when not known. */
-  waypointOrder: number[] | null;
-  /**
-   * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, its
-   * local forecast page: its own, or its locality's.
-   */
-  accessPoints: {
-    id: number;
-    name: string;
-    elevationM: number | null;
-    position: LonLat;
-    forecastPage: ForecastPage | null;
-    stops: TravelStop[];
-  }[];
-  /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
-  points: {
-    id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
-    name: string;
-    elevationM: number | null;
-    /** Only the waypoint's own: a village's forecast would be for the valley. */
-    forecastPage: ForecastPage | null;
-  }[];
-}
 
 /** `value` within `range` (null ends open); an unknown value passes unless hidden. */
 function within(value: number | null, range: Range, hideUnknown: boolean): boolean {
@@ -95,10 +44,20 @@ function weatherOf(
 }
 
 /** The reports run's data, when it was stored, and today (YYYY-MM-DD, Swiss time). */
-export interface ReportsToday {
+interface ReportsToday {
   data: RecentReports;
   asOf: string;
   today: string;
+}
+
+/** What is known for the day searched, beside the tours; each null when there is none for it. */
+export interface DayData {
+  travel: TravelDay | null;
+  weather: WeatherDay | null;
+  avalanche: AvalancheDay | null;
+  /** The snow measured near each waypoint; it doesn't change a rating. */
+  snow: MeasuredSnow | null;
+  reports: ReportsToday | null;
 }
 
 function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["reports"] {
@@ -195,18 +154,14 @@ function sorter(sort: TourSort, order: SortOrder) {
  * The tours of `tours` (one activity) matching `search`, one page of them. With `travel`,
  * each tour gets its travel that day, tours without a way there and back drop out, and
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
- * day, and the minimum weather and conditions apply; `snow` adds the snow measured near each
- * waypoint, which doesn't change a rating. `reports` adds each tour's recent reports, which
- * change neither a rating nor the order; with `withReports` only tours that have one are listed.
+ * day, and the minimum weather and conditions apply. `reports` adds each tour's recent
+ * reports, which change neither a rating nor the order; with `withReports` only tours that
+ * have one are listed.
  */
 export function filterTours(
   tours: readonly Tour[],
   search: TourSearch,
-  travel: TravelDay | null,
-  weather: WeatherDay | null,
-  avalanche: AvalancheDay | null = null,
-  snow: MeasuredSnow | null = null,
-  reports: ReportsToday | null = null,
+  { travel, weather, avalanche, snow, reports }: DayData,
 ): TourResults {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);

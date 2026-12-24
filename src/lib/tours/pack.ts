@@ -1,7 +1,7 @@
 import { ASPECTS } from "../avalanche/bulletin";
 import { TOUR_SOURCES, type TourSource } from "./sources";
+import type { Tour, TourSourceLink } from "./loaded";
 import type { TourActivity } from "./tour";
-import type { Tour, TourSourceLink } from "./filter";
 
 /**
  * The cached form of one activity's tours. Next's data cache bills reads per 8 KB and keeps
