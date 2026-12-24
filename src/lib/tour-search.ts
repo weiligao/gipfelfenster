@@ -31,6 +31,8 @@ export interface TourSearch {
   /** The column the list is sorted by, and which way; unknown values always come last. */
   sort: TourSort;
   order: SortOrder;
+  /** The matching tours as a list (the default) or on the map. */
+  view: ResultView;
   /** The page of PAGE_SIZE tours, from 1. "Mehr anzeigen" adds the next one below. */
   page: number;
 }
@@ -49,6 +51,7 @@ export const SORTS: readonly TourSort[] = [
   "conditions",
 ];
 export type SortOrder = "asc" | "desc";
+export type ResultView = "list" | "map";
 export type MinRating = "any" | "fair" | "good";
 export const MIN_RATINGS: readonly MinRating[] = ["any", "fair", "good"];
 export const ROUTE_TYPES: readonly RouteType[] = ["round-trip", "traverse"];
@@ -223,6 +226,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     minConditions: minRating(first(params, "conditions")),
     sort: sort ?? "travel",
     order: first(params, "order") === "desc" ? "desc" : "asc",
+    view: first(params, "view") === "map" ? "map" : "list",
     // Past the last page, the results show the last one (filterTours).
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
   };
@@ -271,6 +275,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.order === "desc") {
     params.set("order", "desc");
+  }
+  if (search.view === "map") {
+    params.set("view", "map");
   }
   if (page > 1) {
     params.set("page", String(page));

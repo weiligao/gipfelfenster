@@ -1,0 +1,189 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { formatHoursMinutes, formatMeters } from "@/lib/format";
+import { fill, type Messages } from "@/lib/i18n";
+import type { Sourced } from "@/lib/sourced";
+import type { TourMarker, TourSummary } from "@/lib/tours/summary";
+import { RouteTypeIcon } from "../RouteTypeIcon";
+import { TourTitle } from "../TourTitle";
+import { RatingValue } from "../WeatherDetails";
+import { MissingIcon, RatingIcon } from "../WeatherIcons";
+import { useJson } from "./useJson";
+import { worse } from "./worse";
+
+/** The panel over the map; opening it moves the focus there, and Escape closes it. */
+function Panel({
+  heading,
+  onClose,
+  messages,
+  children,
+}: {
+  heading: ReactNode;
+  onClose: () => void;
+  messages: Messages;
+  children: ReactNode;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => panel.current?.focus(), []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <section
+      ref={panel}
+      tabIndex={-1}
+      aria-label={messages.map.card}
+      className="absolute inset-x-2 bottom-2 z-10 max-h-[65%] overflow-y-auto rounded-lg border border-rock-200 bg-surface p-4 text-sm text-rock-800 shadow-lg sm:right-auto sm:bottom-3 sm:left-3 sm:max-h-[80%] sm:w-80"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="min-w-0 font-medium">{heading}</h2>
+        <button
+          type="button"
+          aria-label={messages.common.close}
+          onClick={onClose}
+          className="-mt-1 -mr-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-rock-600 hover:bg-rock-100"
+        >
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4" stroke="currentColor" strokeWidth="1.75">
+            <path d="m3 3 10 10M13 3 3 13" />
+          </svg>
+        </button>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The tours at one place, which no zooming in would part: a list to choose from. */
+export function PlaceCard({
+  markers,
+  onChoose,
+  onClose,
+  messages,
+}: {
+  markers: readonly TourMarker[];
+  onChoose: (id: number) => void;
+  onClose: () => void;
+  messages: Messages;
+}) {
+  return (
+    <Panel heading={fill(messages.map.samePlace, { count: markers.length })} onClose={onClose} messages={messages}>
+      <ul className="mt-2 space-y-1">
+        {markers.map((marker) => {
+          const rating = worse(marker);
+          return (
+            <li key={marker.id}>
+              <button
+                type="button"
+                onClick={() => onChoose(marker.id)}
+                className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded text-left text-glacier-600 hover:underline"
+              >
+                {rating ? (
+                  <RatingIcon rating={rating} label={messages.tour.ratings[rating]} />
+                ) : (
+                  <MissingIcon label={messages.map.unrated} />
+                )}
+                <span>{marker.title}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+/** The tour chosen on the map, with the values its row in the list has. */
+export function TourCard({
+  marker,
+  query,
+  routeNote,
+  withTravel,
+  withWeather,
+  onClose,
+  messages,
+}: {
+  marker: TourMarker;
+  /** The page's search, for the values of its day. */
+  query: string;
+  /** What to know about the route drawn, e.g. that the source has none. */
+  routeNote: string | null;
+  withTravel: boolean;
+  withWeather: boolean;
+  onClose: () => void;
+  messages: Messages;
+}) {
+  const text = messages.tour;
+  const url = `/api/tours/${marker.id}${query}`;
+  const answer = useJson<TourSummary>(url);
+  const failed = answer?.url === url && answer.data === null;
+  const tour = answer?.data ?? null;
+  const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
+  const missing = withWeather ? text.noForecastTour : text.noForecastDay;
+  return (
+    <Panel
+      heading={tour ? <TourTitle tour={tour} messages={messages} /> : marker.title}
+      onClose={onClose}
+      messages={messages}
+    >
+      {failed && (
+        <p role="alert" className="mt-2">
+          {messages.map.tourError}
+        </p>
+      )}
+      {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
+      {tour && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div>
+            <dt className="font-medium text-rock-500">{text.routeType}</dt>
+            <dd className="flex items-center gap-1">
+              <RouteTypeIcon type={tour.routeType} />
+              {text.routeTypes[tour.routeType]}
+            </dd>
+          </div>
+          {[
+            { label: text.grade, value: tour.grade?.value.label ?? null },
+            { label: text.ascent, value: meters(tour.ascentM) },
+            { label: text.highestPoint, value: meters(tour.highestPointM) },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <dt className="font-medium text-rock-500">{label}</dt>
+              <dd className="tabular-nums">{value ?? fill(text.noSourceValue, { source: tour.site })}</dd>
+            </div>
+          ))}
+          {withTravel && (
+            <div className="col-span-2">
+              <dt className="font-medium text-rock-500">{text.travel}</dt>
+              <dd className="tabular-nums">
+                {tour.travel ? formatHoursMinutes(tour.travel.minutes) : text.noConnection}
+              </dd>
+            </div>
+          )}
+          <div className="col-span-2">
+            <dt className="font-medium text-rock-500">{text.weather}</dt>
+            <dd>
+              <RatingValue rated={tour.weather?.value.weather ?? null} missing={missing} messages={messages} />
+            </dd>
+          </div>
+          <div className="col-span-2">
+            <dt className="font-medium text-rock-500">{text.conditions}</dt>
+            <dd>
+              <RatingValue
+                rated={tour.weather?.value.conditions ?? null}
+                missing={tour.weather ? text.noSnowDepth : missing}
+                messages={messages}
+              />
+            </dd>
+          </div>
+        </dl>
+      )}
+      {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
+    </Panel>
+  );
+}

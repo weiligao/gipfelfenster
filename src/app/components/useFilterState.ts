@@ -55,8 +55,11 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
   };
 }
 
-/** The search the filters ask for; the table header sets the order (`sort`). */
-function toSearch(state: FilterState, tomorrow: string, sort: Pick<TourSearch, "sort" | "order">): TourSearch {
+/** What of the search isn't a filter: the table header sets the order, the switch above it the view. */
+type Display = Pick<TourSearch, "sort" | "order" | "view">;
+
+/** The search the filters ask for. */
+function toSearch(state: FilterState, tomorrow: string, display: Display): TourSearch {
   const chosen = new Set(state.grades[state.activity]);
   return {
     date: state.date === tomorrow ? null : state.date,
@@ -73,8 +76,9 @@ function toSearch(state: FilterState, tomorrow: string, sort: Pick<TourSearch, "
     withReports: state.withReports,
     minWeather: state.minWeather,
     minConditions: state.minConditions,
-    sort: sort.sort,
-    order: sort.order,
+    sort: display.sort,
+    order: display.order,
+    view: display.view,
     page: 1,
   };
 }
@@ -100,12 +104,12 @@ export function useFilterState(search: TourSearch, today: string) {
   const moved = useRef<Slider | null>(null);
   /** The query asked for, until its results are here. */
   const asked = useRef<string | null>(null);
-  const order = { sort: search.sort, order: search.order };
-  const target = tourSearchQuery(toSearch(state, tomorrow, order));
+  const display = { sort: search.sort, order: search.order, view: search.view };
+  const target = tourSearchQuery(toSearch(state, tomorrow, display));
   // The URL's search as the filters would write it: a URL that only spells out defaults (tomorrow's
   // date, the longest travel time) or lists values in another order is no change, and stays as it is.
   // Rewriting it would render the table again and close the tour the user just opened.
-  const asFilters = (other: TourSearch) => tourSearchQuery(toSearch(fromSearch(other, tomorrow), tomorrow, order));
+  const asFilters = (other: TourSearch) => tourSearchQuery(toSearch(fromSearch(other, tomorrow), tomorrow, display));
   const current = asFilters(search);
 
   const applyChange = () => {
@@ -149,7 +153,7 @@ export function useFilterState(search: TourSearch, today: string) {
       // Stored filters may hold parameters that no longer exist: keep what still parses.
       const restored = fromSearch(parseQuery(query), tomorrow);
       const parsed = parseQuery(query);
-      const normalized = tourSearchQuery(toSearch(restored, tomorrow, { sort: parsed.sort, order: parsed.order }));
+      const normalized = tourSearchQuery(toSearch(restored, tomorrow, parsed));
       setState(restored);
       asked.current = normalized;
       apply(normalized);

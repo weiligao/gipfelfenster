@@ -1,0 +1,22 @@
+import { NextResponse, type NextRequest } from "next/server";
+import type { TourSummary } from "@/lib/tours/summary";
+import { parseTourSearch, swissDate } from "@/lib/tour-search";
+import { searchTour } from "@/server/search";
+
+/**
+ * One tour of the page's search with its values for the day, for the map's card: the same
+ * parameters as the page's URL. Answered like `/api/tours`; 404 when the search doesn't find it.
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+): Promise<NextResponse<TourSummary | { error: string }>> {
+  const { id } = await params;
+  const query = request.nextUrl.searchParams;
+  const search = parseTourSearch(Object.fromEntries([...query.keys()].map((key) => [key, query.getAll(key)])));
+  const tour = await searchTour(Number(id), search, swissDate(new Date()));
+  const headers = { "Cache-Control": "private, no-store" };
+  return tour === null
+    ? NextResponse.json({ error: "No such tour" }, { status: 404, headers })
+    : NextResponse.json(tour, { headers });
+}

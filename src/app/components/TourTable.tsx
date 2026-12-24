@@ -14,6 +14,7 @@ import { ExternalLink } from "./ExternalLink";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
+import { TourTitle } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
@@ -52,19 +53,6 @@ function Missing({ id, label, reason, messages }: { id: string; label: string; r
 
 function meters(value: Sourced<number> | null, messages: Messages) {
   return value ? formatMeters(value.value, messages.intlLocale) : null;
-}
-
-function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
-  return (
-    <ExternalLink
-      href={tour.url}
-      hint={fill(messages.tour.onSource, { source: tour.site })}
-      messages={messages}
-      className="font-medium text-glacier-600 hover:underline"
-    >
-      {tour.title}
-    </ExternalLink>
-  );
 }
 
 /** A rating in its column: the icon, which opens a note with every reason for it, or with why it is missing. */

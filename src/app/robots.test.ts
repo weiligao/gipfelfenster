@@ -27,12 +27,13 @@ describe("robots", () => {
     expect(robots().sitemap).toBe(`${APP_URL}/sitemap.xml`);
   });
 
-  it("keeps them off the API and off the sort and page links of a search", () => {
+  it("keeps them off the API and off the sort, page and map links of a search", () => {
     const search = parseTourSearch({ activity: "hike" });
     expect(disallowed("/api/tours?activity=hike")).toBe(true);
     expect(disallowed(`/${tourSearchQuery({ ...search, sort: "name" }, 1)}`)).toBe(true);
     expect(disallowed(`/${tourSearchQuery({ ...search, order: "desc" }, 1)}`)).toBe(true);
     expect(disallowed(`/${tourSearchQuery(search, 2)}`)).toBe(true);
+    expect(disallowed(`/${tourSearchQuery({ ...search, view: "map" })}`)).toBe(true);
     expect(disallowed(`/${tourSearchQuery(search, 1)}`)).toBe(false);
   });
 });

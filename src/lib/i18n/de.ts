@@ -117,6 +117,28 @@ export const de = {
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
     loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
   },
+  map: {
+    /** The switch between the list and the map. */
+    view: "Ansicht",
+    views: { list: "Liste", map: "Karte" },
+    /** The map's name for screen readers. */
+    title: "Karte mit den passenden Touren",
+    zoomIn: "Vergrössern",
+    zoomOut: "Verkleinern",
+    /** A tour's marker: the worse of its two ratings. */
+    marker: "{title}, Bewertung: {rating}",
+    unrated: "keine",
+    group: "{count} Touren, Karte vergrössern",
+    samePlace: "{count} Touren an diesem Ort",
+    card: "Gewählte Tour",
+    noLine: "{source} hat für diese Tour keine Route. Eingezeichnet sind nur ihre Wegpunkte.",
+    shown: "{count} Touren auf der Karte.",
+    loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
+    tourError: "Die Angaben zu dieser Tour konnten nicht geladen werden.",
+    routeError: "Die Route konnte nicht geladen werden.",
+    unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
+    needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",
+  },
   tour: {
     title: "Tour",
     grade: "Schwierigkeit",

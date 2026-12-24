@@ -20,12 +20,11 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
   - **Start and end:** the data names the target, not the start. It has to come from the line's ends.
 - **Search at this size:** measure the cached size per activity. Below about 10,000 tours per activity (about 1.5 MB compact), filtering in memory stays. Above that, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
-### 2. On the map
+### 2. More on the map
 
-- **Value:** results on a swisstopo map, colored by rating, with the slopes over 30° and the hiking trail network as layers; list and map stay in sync. The map always has the list as its accessible equivalent.
-- **Built with:** MapLibre GL JS, with the credit "© swisstopo" on the map itself. Route lines are already stored (`leg_lines`).
-- **Data:** in place, not used by a page yet: `/api/tours/map` has a marker for every matching tour, `/api/tours/<id>/geometry` one tour's line and waypoints.
-- **Acceptance:** Playwright on desktop and phone with axe; list and map show the same tours; no horizontal scrolling.
+- **Layers:** the slopes over 30° and the hiking trail network (both swisstopo WMTS), switched on by the visitor.
+- **All routes in view:** the lines of the tours in view once zoomed in, not only the chosen tour's.
+- **Journeys and waypoints in the card:** the details the list's rows have.
 
 ### 3. Notices along the route
 

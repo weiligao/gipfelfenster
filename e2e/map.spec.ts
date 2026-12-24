@@ -1,0 +1,103 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// The map with swisstopo's tiles mocked: the tests make no request to a third party.
+
+const TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** Answers every tile request with one gray pixel, and collects their URLs. */
+async function mockTiles(page: Page): Promise<string[]> {
+  const urls: string[] = [];
+  await page.route("https://wmts.geo.admin.ch/**", (route) => {
+    urls.push(route.request().url());
+    return route.fulfill({
+      contentType: "image/png",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: TILE,
+    });
+  });
+  return urls;
+}
+
+const view = (page: Page, name: "Liste" | "Karte") => page.getByRole("link", { name, exact: true });
+const groups = (page: Page) => page.getByRole("button", { name: /Touren, Karte vergrössern/ });
+const pins = (page: Page) => page.getByRole("button", { name: /, Bewertung: / });
+const card = (page: Page) => page.getByRole("region", { name: "Gewählte Tour" });
+
+test("switches between the list and the map, and loads tiles only for the map", async ({ page }) => {
+  const tiles = await mockTiles(page);
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
+  await expect(page.getByRole("link", { name: /Furka Bike/ })).toBeVisible();
+  expect(tiles).toEqual([]);
+  await view(page, "Karte").click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(pins(page)).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /© swisstopo/ })).toBeVisible();
+  expect(tiles.length).toBeGreaterThan(0);
+  expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe/"))).toBe(true);
+  await page.goBack();
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any&view=map");
+  const geometry = page.waitForResponse(/\/api\/tours\/\d+\/geometry$/);
+  await pins(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(card(page)).toBeFocused();
+  await expect(card(page).getByRole("link", { name: /Furka Bike auf SchweizMobil/ })).toHaveAttribute(
+    "href",
+    "https://schweizmobil.ch/de/mountainbikeland/route-409",
+  );
+  await expect(card(page)).toContainText("1'300 m");
+  const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
+  expect(value.line.length).toBeGreaterThan(1);
+  await expect(card(page)).not.toContainText("Eingezeichnet sind nur ihre Wegpunkte");
+  await page.keyboard.press("Escape");
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("has the list's tours on the winter map: groups open, and a tour without a line says so", async ({ page }) => {
+  const tiles = await mockTiles(page);
+  await page.goto("/?activity=ski-tour&view=map");
+  await expect(page.getByText("4 Touren auf der Karte.")).toBeAttached();
+  await groups(page).first().click();
+  await expect(pins(page).first()).toBeVisible();
+  await page.getByRole("button", { name: /Rügge Tälti, Bewertung: Gut/ }).click();
+  await expect(card(page)).toContainText("Eingezeichnet sind nur ihre Wegpunkte.");
+  expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe-winter/"))).toBe(true);
+});
+
+test("a changed filter changes the map, and the view stays", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=ski-tour&view=map");
+  await expect(page.getByText("4 Touren auf der Karte.")).toBeAttached();
+  await page.getByText("Wandern", { exact: true }).click();
+  await expect(page).toHaveURL(/activity=hike.*view=map/);
+  await expect(page.getByText("4 Touren auf der Karte.")).toHaveCount(0);
+  await expect(page.getByText(/Touren auf der Karte\./)).toBeAttached();
+});
+
+test("says so when the tours can't be loaded", async ({ page }) => {
+  await mockTiles(page);
+  await page.route("**/api/tours/map?**", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.goto("/?activity=ski-tour&view=map");
+  await expect(page.getByText(/Die Touren konnten nicht geladen werden/)).toBeVisible();
+});
+
+test("the map and its card have no WCAG 2.2 AA violations and no horizontal scroll", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any&view=map");
+  await pins(page).click();
+  await expect(card(page).getByText("1'300 m")).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -119,7 +119,7 @@ export default function LegalPage() {
               Bundesamt für Landestopografie{" "}
               <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
             </strong>{" "}
-            Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            Landeskarte (Sommer und Winter) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

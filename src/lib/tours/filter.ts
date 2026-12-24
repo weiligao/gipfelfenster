@@ -231,6 +231,12 @@ export function tourMarkers(tours: readonly Tour[], search: TourSearch, data: Da
   });
 }
 
+/** One tour as the list has it, or null when it isn't in `tours` or doesn't match `search`. */
+export function tourSummary(tours: readonly Tour[], id: number, search: TourSearch, data: DayData): TourSummary | null {
+  const tour = tours.filter((candidate) => candidate.id === id);
+  return matchingTours(tour, search, data)[0]?.summary ?? null;
+}
+
 /** One page of the tours matching `search`, sorted. */
 export function filterTours(tours: readonly Tour[], search: TourSearch, data: DayData): TourResults {
   const matching = matchingTours(tours, search, data).map((match) => match.summary);

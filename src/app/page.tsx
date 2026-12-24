@@ -7,6 +7,8 @@ import { Filters } from "./components/Filters";
 import { SearchShell } from "./components/SearchShell";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { TourTable } from "./components/TourTable";
+import { ViewSwitch } from "./components/ViewSwitch";
+import { MapLoader } from "./components/map/MapLoader";
 import { WarningIcon } from "./components/WarningIcon";
 
 export default async function HomePage({
@@ -48,17 +50,27 @@ export default async function HomePage({
                 {fill(messages.results.noTravel, { date: formatDay(day.date, messages.intlLocale) })}
               </p>
             )}
-            <TourTable
-              // A new search starts a new list: drop the rows "Mehr anzeigen" appended.
-              key={tourSearchQuery(search, results.page)}
-              results={results}
-              search={search}
-              messages={messages}
-              origin={origin}
-              date={day.date}
-              withTravel={day.withTravel}
-              withWeather={day.withWeather}
-            />
+            <ViewSwitch search={search} messages={messages} />
+            {search.view === "map" ? (
+              <MapLoader
+                search={search}
+                withTravel={day.withTravel}
+                withWeather={day.withWeather}
+                messages={messages}
+              />
+            ) : (
+              <TourTable
+                // A new search starts a new list: drop the rows "Mehr anzeigen" appended.
+                key={tourSearchQuery(search, results.page)}
+                results={results}
+                search={search}
+                messages={messages}
+                origin={origin}
+                date={day.date}
+                withTravel={day.withTravel}
+                withWeather={day.withWeather}
+              />
+            )}
           </SearchShell>
         </section>
       </main>

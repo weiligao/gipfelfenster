@@ -1,10 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import type { TourActivity } from "@/lib/tours/tour";
-import { filterTours, tourMarkers, type DayData } from "@/lib/tours/filter";
+import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
-import type { TourMarker, TourResults } from "@/lib/tours/summary";
+import type { TourMarker, TourResults, TourSummary } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
@@ -272,4 +272,10 @@ export async function searchDay(search: TourSearch, today: string): Promise<DayS
 export async function searchMarkers(search: TourSearch, today: string): Promise<TourMarker[]> {
   const { all, data } = await dayOf(search, today);
   return tourMarkers(all, search, data);
+}
+
+/** One tour of the same search with its values for the day, or null when the search doesn't find it. */
+export async function searchTour(id: number, search: TourSearch, today: string): Promise<TourSummary | null> {
+  const { all, data } = await dayOf(search, today);
+  return tourSummary(all, id, search, data);
 }
