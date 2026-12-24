@@ -144,25 +144,6 @@ describe("loadTours with a source the app doesn't know yet", () => {
   });
 });
 
-describe("loadTours with a source the app doesn't know yet", () => {
-  it("leaves its tours out instead of failing", async () => {
-    const setSource = (from: string, to: string) =>
-      db.transaction(async (tx) => {
-        await tx.execute(sql`UPDATE source_records SET source = ${to} WHERE source = ${from}`);
-        await tx.execute(sql`UPDATE leg_links SET source = ${to} WHERE source = ${from}`);
-      });
-    await setSource("mountainbikeland", "newer-source");
-    try {
-      const tours = await loadTours(db, "mountain_biking");
-      expect(tours).toEqual([]);
-      expect(packTours("mountain_biking", tours).tours).toEqual([]);
-    } finally {
-      await setSource("newer-source", "mountainbikeland");
-    }
-    expect(await loadTours(db, "mountain_biking")).toHaveLength(1);
-  });
-});
-
 describe("filterTours on the sample tours", () => {
   it("lists the tours of an activity with their sourced values", async () => {
     const results = await search({ activity: "ski-tour" });
