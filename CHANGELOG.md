@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.19.0](https://github.com/weiligao/gipfelfenster/compare/v1.18.0...v1.19.0) (2026-12-24)
+
+
+### Features
+
+* add the data for the map: markers and tour geometry ([#168](https://github.com/weiligao/gipfelfenster/issues/168)) ([f4b6d93](https://github.com/weiligao/gipfelfenster/commit/f4b6d934b1412dd6fafefa6e8c70655d11727536))
+* import the ski and snowshoe routes of swisstopo and the SAC ([#172](https://github.com/weiligao/gipfelfenster/issues/172)) ([e558a00](https://github.com/weiligao/gipfelfenster/commit/e558a00d3bb9e7988374c2b08423e02b76db6c35))
+* match ski and snowshoe tours by summit and path ([#171](https://github.com/weiligao/gipfelfenster/issues/171)) ([d65eb7a](https://github.com/weiligao/gipfelfenster/commit/d65eb7a92ce435d2250ab39de33c2694119f538c))
+* show the matching tours on a map ([#170](https://github.com/weiligao/gipfelfenster/issues/170)) ([d4b720e](https://github.com/weiligao/gipfelfenster/commit/d4b720e505dda422740b50c0e49a8926367107ad))
+
 ## [1.18.0](https://github.com/weiligao/gipfelfenster/compare/v1.17.0...v1.18.0) (2026-12-24)
 
 
