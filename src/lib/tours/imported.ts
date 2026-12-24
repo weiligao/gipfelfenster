@@ -1,6 +1,7 @@
 import type { LonLat } from "../geo";
 import type { Grade } from "../grades";
 import type { Sourced } from "../sourced";
+import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
 
@@ -52,6 +53,8 @@ export interface ImportedLeg {
    * null when neither works.
    */
   waypointOrder: { externalIds: string[]; method: WaypointOrderMethod } | null;
+  /** The source's line, as precise as the source has it; null without one. */
+  line: LinePoint[] | null;
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;

@@ -1,10 +1,11 @@
 import "server-only";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { MAX_STOP_DISTANCE_M, type DayLeg, type ImportedLeg, type NearestStop } from "@/lib/tours/imported";
+import { simplifyLine } from "@/lib/tours/line";
 import type { TourSource } from "@/lib/tours/sources";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
-import { legAccessPoints, legLinks, legPoints, legs, nodes, stops } from "@/server/db/schema";
+import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops } from "@/server/db/schema";
 
 /**
  * Writes one source's legs and places, whichever source it is. An import calls `writePlaces`
@@ -132,7 +133,7 @@ function waypointOrderOf(order: DayLeg["waypointOrder"], nodeOf: ReadonlyMap<str
 
 /**
  * Upserts `dayLegs` as the source's day tours (with the nodes `writePlaces` wrote), with
- * their links to the source's records, where they start and end and which points they pass,
+ * their links to the source's records, their lines, where they start and end and which points they pass,
  * and one itinerary per leg; deletes the source's other legs.
  */
 export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly DayLeg[], now: Date): Promise<void> {
@@ -144,6 +145,7 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
 
   const legIds: number[] = [];
   const linkRows: (typeof legLinks.$inferInsert)[] = [];
+  const lineRows: (typeof legLines.$inferInsert)[] = [];
   const accessRows: { legId: number; nodeId: number }[] = [];
   const pointRows: { legId: number; nodeId: number }[] = [];
   for (const chunk of chunks(dayLegs)) {
@@ -186,6 +188,14 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
       }
       legIds.push(row.id);
       linkRows.push({ legId: row.id, source, kind: leg.record.kind, externalId: leg.record.externalId, url: leg.url });
+      if (leg.line) {
+        lineRows.push({
+          legId: row.id,
+          source,
+          line: simplifyLine(leg.line),
+          hasElevation: leg.line.every((vertex) => vertex.elevationM !== null),
+        });
+      }
       for (const place of leg.accessPoints) {
         const nodeId = nodeOf.get(place.externalId);
         if (nodeId !== undefined) {
@@ -202,15 +212,19 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
   }
   await db.delete(legs).where(and(eq(legs.source, source), notInArray(legs.id, legIds)));
 
-  // The links, starts and ends, and points of the legs kept, written anew. Links of other
-  // sources to these legs stay.
+  // The links, lines, starts and ends, and points of the legs kept, written anew. Links and
+  // lines of other sources to these legs stay.
   for (const chunk of chunks(legIds)) {
     await db.delete(legLinks).where(and(inArray(legLinks.legId, chunk), eq(legLinks.source, source)));
+    await db.delete(legLines).where(and(inArray(legLines.legId, chunk), eq(legLines.source, source)));
     await db.delete(legAccessPoints).where(inArray(legAccessPoints.legId, chunk));
     await db.delete(legPoints).where(inArray(legPoints.legId, chunk));
   }
   for (const chunk of chunks(linkRows)) {
     await db.insert(legLinks).values(chunk);
+  }
+  for (const chunk of chunks(lineRows)) {
+    await db.insert(legLines).values(chunk);
   }
   for (const chunk of chunks(accessRows)) {
     await db.insert(legAccessPoints).values(chunk);

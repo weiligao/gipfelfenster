@@ -672,6 +672,13 @@ export default function CalculationsPage() {
             mit einem Link zu ihren Messwerten; dort steht auch, wann.
           </p>
           <p>
+            Gibt es zur Route eine Linie mit Höhenangaben, sucht Gipfelfenster auch entlang der Linie, mit denselben
+            Grenzen. Unter der Tabelle stehen diese weiteren Stationen, die nächsten zuerst gewählt und nur solche, die
+            mehr als {MAX_ELEVATION_M} m höher oder tiefer liegen als die schon gezeigten. Die Distanz ist berechnet:
+            Luftlinie von der Station zur nächsten Stelle der Route, die höchstens {MAX_ELEVATION_M} m höher oder tiefer
+            liegt.
+          </p>
+          <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
             einmal am Morgen; MeteoSchweiz veröffentlicht diese Werte ein bis zwei Tage später. Die Messung gilt am Ort
             der Station, auf einem flachen, geschützten Messfeld, und nicht für den Tag, den du suchst. Der Neuschnee

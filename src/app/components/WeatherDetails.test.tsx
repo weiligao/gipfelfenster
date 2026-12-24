@@ -32,6 +32,7 @@ function marked(html: string) {
 describe("WaypointTable", () => {
   it("marks every fair and poor value, below the rating's level too, and no good one", () => {
     const tour = {
+      id: 7,
       aspects: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
@@ -74,6 +75,7 @@ describe("WaypointTable", () => {
 
   it("titles a weather icon with its waypoint, but not a marked one", () => {
     const tour = {
+      id: 7,
       aspects: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
@@ -109,5 +111,52 @@ describe("WaypointTable", () => {
     expect(fog).toBe("fair: Nebel (Mittel)");
     expect(html).not.toMatch(/title="Nebel/);
     expect(html).toMatch(/title="Sonnig \(Start Dorf/);
+  });
+
+  it("lists the snow stations along the route below the table, with their distance from it", () => {
+    const tour = {
+      id: 7,
+      routeType: "round-trip" as const,
+      waypointOrder: null,
+      accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],
+      points: [],
+    };
+    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[1, day({})]]) };
+    const station = {
+      network: "slf-imis" as const,
+      code: "GOS2",
+      name: "Hinterbach",
+      elevationM: 2116,
+      depthCm: 85,
+      measuredAt: "2026-12-14T06:00:00.000Z",
+    };
+    const render = (legId: string) => {
+      const value = tourWeather(tour, weather, SKI, null, {
+        stations: { "slf-imis:GOS2": station },
+        nodeStations: {},
+        legStations: { [legId]: [{ key: "slf-imis:GOS2", distanceKm: 1.2 }] },
+      });
+      if (!value) {
+        throw new Error("no weather");
+      }
+      const html = renderToStaticMarkup(
+        <WaypointTable
+          weather={{
+            value,
+            source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
+            license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+            asOf: weather.asOf,
+            method: "calculated",
+          }}
+          profile={SKI}
+          messages={de}
+        />,
+      );
+      return new DOMParser().parseFromString(html, "text/html");
+    };
+    const item = render("7").querySelector("li");
+    expect(item?.textContent).toMatch(/^Messstation Hinterbach.*, 2.116 m: 85 cm .* 1\.2 km von der Route$/);
+    expect(item?.querySelector("a")?.href).toContain("GOS2");
+    expect(render("8").body.textContent).not.toContain(de.tour.routeStations);
   });
 });

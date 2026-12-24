@@ -238,4 +238,38 @@ describe("Camptocamp store", () => {
       gradeRank: null,
     });
   });
+
+  it("stores each leg's line simplified, says whether it has elevations, and replaces it on the next import", async () => {
+    await replaceStops(db, STOPS, T3);
+    /** Route 48889 with a line of these vertices (Web Mercator meters, elevation where given). */
+    const withLine = (coordinates: number[][] | null) => ({
+      ...route48889,
+      geometry: { geom_detail: coordinates && JSON.stringify({ type: "LineString", coordinates }) },
+    });
+    const lines = () =>
+      queryRows<{ source: string; vertices: number; first: number; last: number; has_elevation: boolean }>(
+        db,
+        sql`SELECT source, ST_NPoints(line) AS vertices, ST_Z(ST_StartPoint(line)) AS first,
+              ST_Z(ST_EndPoint(line)) AS last, has_elevation FROM leg_lines`,
+      );
+    const [x, y] = [833_000, 5_862_000];
+
+    // The second vertex lies on the way between its neighbors.
+    const climb = [
+      [x, y, 1000],
+      [x, y + 500, 1100],
+      [x, y + 1000, 1200],
+      [x + 1000, y + 1000, 1500],
+    ];
+    await writeDayTours(db, [map(withLine(climb))], T3);
+    expect(await lines()).toEqual([
+      { source: "camptocamp", vertices: 3, first: 1000, last: 1500, has_elevation: true },
+    ]);
+
+    await writeDayTours(db, [map(withLine(climb.map((vertex) => vertex.slice(0, 2))))], T3);
+    expect(await lines()).toEqual([{ source: "camptocamp", vertices: 3, first: 0, last: 0, has_elevation: false }]);
+
+    await writeDayTours(db, [map(withLine(null))], T3);
+    expect(await lines()).toEqual([]);
+  });
 });

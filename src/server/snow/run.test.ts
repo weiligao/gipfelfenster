@@ -1,9 +1,11 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { webMercatorToLonLat } from "@/lib/geo";
 import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route1489451 from "@/lib/sources/camptocamp/fixtures/route-1489451.json";
@@ -12,7 +14,7 @@ import imisStations from "@/lib/sources/slf/fixtures/imis-stations-2026-12-16.js
 import studyPlotMeasurements from "@/lib/sources/slf/fixtures/study-plot-measurements-2026-12-16.json";
 import studyPlotStations from "@/lib/sources/slf/fixtures/study-plot-stations-2026-12-16.json";
 import type { WithDb } from "@/server/db/client";
-import type { Db } from "@/server/db/query";
+import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { MeteoSwissStationClient } from "@/server/sources/meteoswiss/stations";
@@ -119,6 +121,42 @@ describe("runSnow", () => {
     expect(stationOf(2928)).toBeUndefined();
     // Le Niremont (1,514 m): the nearest station at its elevation, Chenau, is 7 km away.
     expect(stationOf(1514)).toBeUndefined();
+  });
+
+  it("asks for and lists stations along the line of a tour that needs snow, not of the hike", async () => {
+    // The hike and snowshoe tour near Semsales with a made-up line that climbs to 2,200 m, far above its
+    // waypoints (up to 1,514 m), and a made-up MeteoSwiss station beside its top.
+    const [x, y] = [774_798, 5_863_872];
+    const line = {
+      type: "LineString",
+      coordinates: [
+        [x, y, 1000],
+        [x + 3000, y, 2200],
+      ],
+    };
+    const withLine = { ...route1489451, geometry: { geom_detail: JSON.stringify(line) } };
+    await writeDayTours(
+      db,
+      [route157754, withLine].map((raw) => mapRoute(raw, T1.toISOString())),
+      T1,
+    );
+    const top = webMercatorToLonLat([x + 3000, y]);
+    const meteoswiss: MeteoSwissStationClient = {
+      ...fakeMeteoSwiss(),
+      stationList: () => Promise.resolve(`${STATIONS}\nTOP;Oben;2150.0;${top.lat};${top.lon}`),
+      inventory: () => Promise.resolve(`${INVENTORY}\nTOP;htoauts0;1;01.01.2010 00:00;;MeteoSchweiz`),
+    };
+
+    const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
+    expect(result).toMatchObject({ lines: 1, linesMatched: 1 });
+    const data = await loadMeasuredSnow(db, result.version);
+    const [snowshoeTour] = await queryRows<{ id: number }>(db, sql`SELECT id FROM legs WHERE activity = 'snowshoeing'`);
+    expect(Object.keys(data?.legStations ?? {})).toEqual([String(snowshoeTour?.id)]);
+    expect(data?.legStations?.[String(snowshoeTour?.id)]).toContainEqual({
+      key: "meteoswiss-automatic:TOP",
+      distanceKm: 0,
+    });
+    expect(data?.stations["meteoswiss-automatic:TOP"]).toMatchObject({ name: "Oben", elevationM: 2150, depthCm: 47 });
   });
 
   it("leaves out measurements older than 3 days", async () => {

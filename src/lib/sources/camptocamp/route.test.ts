@@ -144,6 +144,27 @@ describe("mapRoute", () => {
     ]);
   });
 
+  it("passes the route's line on with its elevations, a missing one (0) filled from its neighbors", () => {
+    const line = (coordinates: number[][]) => {
+      const raw = { ...skiTour, geometry: { geom_detail: JSON.stringify({ type: "LineString", coordinates }) } };
+      return tours(mapRoute(raw, AS_OF))[0]?.line?.map((vertex) => vertex.elevationM && Math.round(vertex.elevationM));
+    };
+    expect(
+      line([
+        [833_000, 5_862_000, 1000],
+        [833_000, 5_862_500, 0],
+        [833_000, 5_863_000, 1200],
+      ]),
+    ).toEqual([1000, 1100, 1200]);
+    expect(
+      line([
+        [833_000, 5_862_000],
+        [833_000, 5_862_500],
+      ]),
+    ).toEqual([null, null]);
+    expect(tours(mapRoute(skiTour, AS_OF))[0]?.line).toBeNull();
+  });
+
   it("estimates the order of a route whose line can't be read", () => {
     const broken = { ...hike, geometry: { ...hike.geometry, geom_detail: "not json" } };
     expect(tours(mapRoute(broken, AS_OF))[0]?.waypointOrder?.method).toBe("distance");
