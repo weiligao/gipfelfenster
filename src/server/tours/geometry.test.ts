@@ -1,0 +1,75 @@
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { queryRows, type Db } from "@/server/db/query";
+import * as schema from "@/server/db/schema";
+import { loadTourGeometry } from "./geometry";
+import { seedSample } from "./sample";
+
+let client: PGlite;
+let db: Db;
+
+const NOW = new Date("2026-12-14T03:00:00Z");
+
+beforeAll(async () => {
+  client = await PGlite.create({ extensions: { postgis, pg_trgm } });
+  const pglite = drizzle(client, { schema });
+  await migrate(pglite, { migrationsFolder: "drizzle" });
+  db = pglite;
+  await seedSample(db, NOW, "2026-12-14");
+}, 60_000);
+
+afterAll(async () => {
+  await client.close();
+});
+
+async function idOf(source: string, externalId: string): Promise<number> {
+  const rows = await queryRows<{ leg_id: number }>(
+    db,
+    sql`SELECT leg_id FROM leg_links WHERE source = ${source} AND external_id = ${externalId} ORDER BY leg_id LIMIT 1`,
+  );
+  return rows[0]?.leg_id ?? -1;
+}
+
+describe("loadTourGeometry", () => {
+  it("has a tour's line and waypoints, credited to its source", async () => {
+    const geometry = await loadTourGeometry(db, await idOf("mountainbikeland", "409-0-out"));
+    expect(geometry).toMatchObject({
+      source: {
+        name: "Mountainbikeland Schweiz (ASTRA)",
+        url: "https://schweizmobil.ch/de/mountainbikeland/route-409",
+      },
+      asOf: NOW.toISOString(),
+      method: "stated",
+    });
+    const { line, waypoints } = geometry?.value ?? {};
+    expect(line?.length).toBeGreaterThan(1);
+    // Longitude first, as GeoJSON has it, and no elevation.
+    for (const vertex of line ?? []) {
+      expect(vertex).toHaveLength(2);
+      expect(vertex[0]).toBeCloseTo(8.5, 0);
+      expect(vertex[1]).toBeCloseTo(46.6, 0);
+    }
+    expect(waypoints?.map((waypoint) => waypoint.kind)).toContain("access-point");
+    expect(waypoints?.map((waypoint) => waypoint.kind)).toContain("high-point");
+  });
+
+  it("has only the waypoints when the source has no line", async () => {
+    const geometry = await loadTourGeometry(db, await idOf("camptocamp", "157754"));
+    expect(geometry?.value.line).toBeNull();
+    expect(geometry?.value.waypoints).toContainEqual({
+      name: "Six Madun / Badus",
+      kind: "summit",
+      elevationM: 2928,
+      position: { lon: expect.closeTo(8.66, 1), lat: expect.closeTo(46.62, 1) },
+    });
+  });
+
+  it("is null for a tour that doesn't exist", async () => {
+    expect(await loadTourGeometry(db, 999_999)).toBeNull();
+  });
+});

@@ -24,7 +24,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: travel time per tour, ratings, activity profiles, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
 - `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration).
-- `src/app/`: pages and the API routes `api/tours`, `api/stops` and `api/health`.
+- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map` and `api/tours/<id>/geometry`), `api/stops` and `api/health`.
 - `pipelines/`: jobs that run only in GitHub Actions. They write data; they never change the schema.
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
@@ -54,7 +54,7 @@ The search lives in the URL (`src/lib/tour-search.ts`), and the server renders t
 **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
 
 1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
-2. **Next's data cache**, shared by all instances and kept across deployments, read when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 1,000,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, about 120 bytes per tour, about 500 KB for the ski tours) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes, all from one read of the `meta` table (`src/server/versions.ts`).
+2. **Next's data cache**, shared by all instances and kept across deployments, read when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 1,000,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, under 200 bytes per tour, plus one table each of the stops and of the waypoints they share) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes, all from one read of the `meta` table (`src/server/versions.ts`).
 3. **The database**: read once per tour import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
 The CDN can't help the page itself: every filter combination is its own URL, rendered per request. So `src/app/robots.ts` keeps crawlers off the sort and page links (`sort=`, `order=`, `page=`) and off `/api/`.
@@ -417,6 +417,8 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | Endpoint | Access | What it does |
 |---|---|---|
 | `GET /api/tours` | Public | One page of the home page's results, for "show more"; answered from memory and the data cache, no third-party API |
+| `GET /api/tours/map` | Public | Every tour of the same search as a marker for the map: its title, highest waypoint and two ratings (`searchMarkers`); answered like `/api/tours` |
+| `GET /api/tours/<id>/geometry` | Public | One tour's line, if its source has one, and its waypoints, as a `Sourced<T>` (`src/server/tours/geometry.ts`); one database read, then cached by the CDN for a day |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Background jobs"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
 

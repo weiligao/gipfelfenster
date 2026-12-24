@@ -58,6 +58,7 @@ export interface Tour {
     kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
     name: string;
     elevationM: number | null;
+    position: LonLat;
     /** Only the waypoint's own: a village's forecast would be for the valley. */
     forecastPage: ForecastPage | null;
   }[];

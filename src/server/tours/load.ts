@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
+import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
@@ -52,6 +53,8 @@ interface Row {
     name: string;
     elevation_m: number | null;
     forecast_place: string | null;
+    lon: number;
+    lat: number;
   }[];
   route_points: { id: number; name: string; elevation_m: number | null }[];
 }
@@ -60,8 +63,9 @@ const toLink = (link: LinkRow) => ({ source: link.source, url: link.url, fetched
 const forecastPage = (place: string | null, locality: string | null) => (place === null ? null : { place, locality });
 
 const iso = (value: string | Date) => new Date(value).toISOString();
-/** Two decimals, about 1 km: enough for the sunset, and short in the cached form. */
-const round2 = (value: number) => Math.round(value * 100) / 100;
+/** Four decimals, about 10 m: enough for a marker on the map, and short in the cached form. */
+const round4 = (value: number) => Math.round(value * 10_000) / 10_000;
+const position = ({ lon, lat }: LonLat): LonLat => ({ lon: round4(lon), lat: round4(lat) });
 
 function toTour(row: Row): Tour {
   const oneWay = row.one_way && row.route_type === "traverse";
@@ -92,7 +96,7 @@ function toTour(row: Row): Tour {
       id: point.id,
       name: point.name,
       elevationM: point.elevation_m,
-      position: { lon: round2(point.lon), lat: round2(point.lat) },
+      position: position(point),
       forecastPage: forecastPage(point.forecast_place, point.locality_name),
       stops: point.stops,
     })),
@@ -101,6 +105,7 @@ function toTour(row: Row): Tour {
       kind: point.kind,
       name: point.name,
       elevationM: point.elevation_m,
+      position: position(point),
       forecastPage: forecastPage(point.forecast_place, null),
     })),
     routePoints: row.route_points.map((point) => ({
@@ -140,6 +145,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
       ), '[]'::json) AS access_points,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'kind', n.kind, 'name', n.name, 'elevation_m', n.elevation_m,
+          'lon', ST_X(n.position), 'lat', ST_Y(n.position),
           'forecast_place', CASE WHEN n.forecast_page_exists AND n.locality_name IS NULL THEN n.forecast_place END)
           ORDER BY n.elevation_m DESC NULLS LAST, n.id)
         FROM leg_points lp

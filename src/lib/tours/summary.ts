@@ -1,7 +1,10 @@
+import type { LonLat } from "../geo";
+import type { Rating } from "../ratings";
 import type { Report } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
+import type { Tour } from "./loaded";
 import type { RouteType, TourActivity } from "./tour";
 
 /** One tour in the result list. Unknown values are null. */
@@ -43,4 +46,28 @@ export interface TourResults {
   pages: number;
   /** The tours on this page. */
   tours: TourSummary[];
+}
+
+/** One matching tour as a marker on the map. */
+export interface TourMarker {
+  id: number;
+  title: string;
+  /** Its highest waypoint, or its first access point when it has no other. */
+  position: LonLat;
+  /** Null without a forecast for the day, or when nothing is known to rate. */
+  weather: Rating | null;
+  conditions: Rating | null;
+}
+
+/** Where a tour goes, to draw it on the map. */
+export interface TourGeometry {
+  /** Its line from start to end, as GeoJSON coordinates; null when the source has none. */
+  line: [lon: number, lat: number][] | null;
+  /** Its access points and its summits, passes, huts, crags, waterfalls and high points. */
+  waypoints: {
+    name: string;
+    kind: "access-point" | Tour["points"][number]["kind"];
+    elevationM: number | null;
+    position: LonLat;
+  }[];
 }

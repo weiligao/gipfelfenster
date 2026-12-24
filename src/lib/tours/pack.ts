@@ -7,7 +7,7 @@ import type { TourActivity } from "./tour";
  * The cached form of one activity's tours. Next's data cache bills reads per 8 KB and keeps
  * at most 2 MB per entry, so the cached form drops what repeats or can be derived: stop and
  * place names sit in one table each, a link keeps only its end after the source's prefix,
- * and timestamps are whole seconds. About 150 bytes per tour as JSON.
+ * and timestamps are whole seconds. Under 200 bytes per tour as JSON, beside the tables.
  */
 export interface PackedTours {
   activity: TourActivity;
@@ -15,11 +15,18 @@ export interface PackedTours {
   stops: Record<string, string>;
   /**
    * Node id (access point, summit, pass, hut) → name, elevation, MeteoSwiss forecast place and the
-   * locality it is for (null: the waypoint's own page).
+   * locality it is for (null: the waypoint's own page), and its position.
    */
   nodes: Record<
     string,
-    [name: string, elevationM: number | null, forecastPlace: string | null, forecastLocality: string | null]
+    [
+      name: string,
+      elevationM: number | null,
+      forecastPlace: string | null,
+      forecastLocality: string | null,
+      lon: number,
+      lat: number,
+    ]
   >;
   tours: PackedTour[];
 }
@@ -27,7 +34,7 @@ export interface PackedTours {
 /**
  * One tour: id, title, its sources [index in `SOURCES`, the link's end after `LINKS` (for
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
- * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node, position and the ids of
+ * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
  * its stops, per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
  * 4 waterfall, 5 high point), the nodes in the order one does the tour (null when not known), and the places along its
  * line with a forecast of their own, each with its distance from the start in kilometers and its elevation. Last, where else the same tour is: its source as above, its title and its grade.
@@ -42,7 +49,7 @@ type PackedTour = [
   descentM: number | null,
   highestPointM: number | null,
   aspects: number,
-  accessPoints: [nodeId: number, lon: number, lat: number, stopIds: string[]][],
+  accessPoints: [nodeId: number, stopIds: string[]][],
   points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4 | 5][],
   waypointOrder: number[] | null,
   routePoints: [nodeId: number, km: number, elevationM: number | null][],
@@ -56,7 +63,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 12;
+export const PACK_FORMAT = 13;
 
 const KINDS = ["summit", "pass", "hut", "crag", "waterfall", "high-point"] as const;
 const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4, "high-point": 5 } as const;
@@ -102,11 +109,11 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
         point.elevationM,
         point.forecastPage?.place ?? null,
         point.forecastPage?.locality ?? null,
+        point.position.lon,
+        point.position.lat,
       ];
       return [
         point.id,
-        point.position.lon,
-        point.position.lat,
         point.stops.map((stop) => {
           stops[stop.id] = stop.name;
           return stop.id;
@@ -116,7 +123,14 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
     const points = tour.points.map((point): PackedTour[10][number] => {
       // A node that is also an access point keeps its forecast page.
       if (!(point.id in nodes)) {
-        nodes[point.id] = [point.name, point.elevationM, point.forecastPage?.place ?? null, null];
+        nodes[point.id] = [
+          point.name,
+          point.elevationM,
+          point.forecastPage?.place ?? null,
+          null,
+          point.position.lon,
+          point.position.lat,
+        ];
       }
       return [point.id, KIND_CODES[point.kind]];
     });
@@ -153,7 +167,7 @@ const unpackSameTour = ([source, link, fetchedAt, title, gradeLabel]: PackedTour
 });
 
 export function unpackTours(packed: PackedTours): Tour[] {
-  const node = (id: number) => packed.nodes[id] ?? ["", null, null, null];
+  const node = (id: number) => packed.nodes[id] ?? ["", null, null, null, 0, 0];
   return packed.tours.map(
     ([
       id,
@@ -185,8 +199,8 @@ export function unpackTours(packed: PackedTours): Tour[] {
       aspects: unpackAspects(aspects),
       waypointOrder,
       routePoints: routePoints.map(([nodeId, km, elevationM]) => ({ id: nodeId, km, elevationM })),
-      accessPoints: accessPoints.map(([nodeId, lon, lat, stops]) => {
-        const [name, elevationM, place, locality] = node(nodeId);
+      accessPoints: accessPoints.map(([nodeId, stops]) => {
+        const [name, elevationM, place, locality, lon, lat] = node(nodeId);
         return {
           id: nodeId,
           name,
@@ -197,12 +211,13 @@ export function unpackTours(packed: PackedTours): Tour[] {
         };
       }),
       points: points.map(([nodeId, kind]) => {
-        const [name, elevationM, place, locality] = node(nodeId);
+        const [name, elevationM, place, locality, lon, lat] = node(nodeId);
         return {
           id: nodeId,
           kind: KINDS[kind],
           name,
           elevationM,
+          position: { lon, lat },
           // A summit, pass or hut links only its own page, never a village's.
           forecastPage: place === null || locality !== null ? null : { place, locality: null },
         };
