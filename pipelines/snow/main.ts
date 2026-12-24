@@ -31,6 +31,7 @@ async function main(url: string) {
     `## Measured snow (version ${result.version})`,
     "",
     `${result.measuring} stations with a current snow depth; ${result.used} of them stand for ${result.matched} of ${result.nodes} weather points.`,
+    `${result.linesMatched} of ${result.lines} ski and snowshoe tours with a line have further stations along it.`,
     "",
   ].join("\n");
   log(summary);

@@ -14,7 +14,7 @@ import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import { MAX_ICE_DAYS, type PointDay, type WeatherPointDay } from "@/lib/weather/day";
-import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
+import type { RegionReport, RouteStationSnow, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
@@ -24,7 +24,8 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * morning and the afternoon, the conditions for the day) with when the forecast and the
  * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
  * village nearby, to its region's avalanche bulletin, and to the station whose snow depth is
- * shown as measured; below it, what the conditions rate but couldn't for the tour. The table
+ * shown as measured; below it, on ski and snowshoe tours, further snow stations along the route, and
+ * what the conditions rate but couldn't for the tour. The table
  * has a column for each value the tour type's rating uses, and on ski and snowshoe tours the
  * measured and fresh snow next to the forecast depth.
  */
@@ -359,6 +360,33 @@ function WaypointName({
   );
 }
 
+/** Snow measured near the route between its waypoints: each station with its depth and distance. */
+function RouteStations({ stations, messages }: { stations: readonly RouteStationSnow[]; messages: Messages }) {
+  const text = messages.tour;
+  const locale = messages.intlLocale;
+  const language = locale.startsWith("de") ? "de" : "en";
+  return (
+    <div className="text-rock-700">
+      <h4 className="font-medium text-rock-800">{text.routeStations}</h4>
+      <ul>
+        {stations.map(({ station: { value: station }, distanceKm }) => (
+          <li key={`${station.network}-${station.code}`}>
+            <ExternalLink href={stationUrl(station, language)} messages={messages} className={WAYPOINT_LINK}>
+              {fill(text.measuredLink, { name: station.name })}
+            </ExternalLink>
+            {", "}
+            {fill(text.routeStation, {
+              elevation: formatMeters(station.elevationM, locale),
+              depth: formatNumber(station.depthCm, locale),
+              distance: formatNumber(distanceKm, locale),
+            })}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The weather icon, titled "Sonnig (Pass Oberalppass, 2'044 m)"; like the other marked cells, a marked one has no title. */
 function SkyCell({
   code,
@@ -588,6 +616,9 @@ export function WaypointTable({
           </tbody>
         ))}
       </table>
+      {weather.value.routeStations.length > 0 && (
+        <RouteStations stations={weather.value.routeStations} messages={messages} />
+      )}
       <div className="text-rock-500 sm:text-right">
         <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
         {profile.avalanche && (

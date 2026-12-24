@@ -4,6 +4,7 @@ import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports } from "@/lib/reports/recent";
 import type { MeasuredSnow } from "@/lib/snow/stations";
+import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import {
   boolean,
@@ -34,6 +35,12 @@ import {
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 const position = geometry("position", { type: "point", mode: "xy", srid: 4326 });
+/** A line in WGS84 with elevations; Drizzle's `geometry` writes only points. Read it with ST_AsGeoJSON. */
+const lineStringZ = customType<{ data: LinePoint[]; driverData: string }>({
+  dataType: () => "geometry(LineStringZ, 4326)",
+  toDriver: (line) =>
+    `SRID=4326;LINESTRING Z(${line.map(({ lon, lat, elevationM }) => `${lon} ${lat} ${elevationM ?? 0}`).join(",")})`,
+});
 /** Binary data; Drizzle has no built-in `bytea` column. */
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => "bytea" });
 
@@ -176,6 +183,23 @@ export const legLinks = pgTable(
     primaryKey({ columns: [t.legId, t.source, t.kind, t.externalId] }),
     index("leg_links_record_idx").on(t.source, t.kind, t.externalId),
   ],
+);
+
+/**
+ * A leg's line from each source that has one, simplified to a few meters (`simplifyLine` in
+ * src/lib/tours/line.ts). Without elevations (`has_elevation` false) every elevation is 0.
+ */
+export const legLines = pgTable(
+  "leg_lines",
+  {
+    legId: integer("leg_id")
+      .notNull()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["camptocamp"] }).notNull(),
+    line: lineStringZ("line").notNull(),
+    hasElevation: boolean("has_elevation").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.legId, t.source] })],
 );
 
 /**

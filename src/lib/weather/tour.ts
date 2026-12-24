@@ -32,12 +32,21 @@ export type TourPoint = ConditionsPoint & {
   measured: Sourced<StationSnow> | null;
 };
 
+/** A station near the route between its waypoints. */
+export interface RouteStationSnow {
+  station: Sourced<StationSnow>;
+  /** Calculated: straight line to where the route passes at about the station's elevation. */
+  distanceKm: number;
+}
+
 export interface TourWeather {
   /**
    * The tour's points with a forecast that day, each with the avalanche danger where a bulletin
    * covers it and the snow measured nearby.
    */
   points: TourPoint[];
+  /** Snow measured along the route, where no waypoint shows it; never rated. */
+  routeStations: RouteStationSnow[];
   /** The weather during the tour, rated by the activity's limits. */
   weather: Rated<WeatherCause>;
   /** The snow on the ground and the avalanche danger; null when no point has a snow depth. */
@@ -47,6 +56,7 @@ export interface TourWeather {
 }
 
 interface WeatherPlaces {
+  id: number;
   routeType: RouteType;
   /** The node IDs in the order one does the tour; null when not known. */
   waypointOrder: readonly number[] | null;
@@ -80,8 +90,7 @@ function inTourOrder(tour: WeatherPlaces) {
   return [...(first ? [first] : []), ...(traverse ? [] : others), ...byElevation, ...(traverse ? others : [])];
 }
 
-function measuredAt(id: number, snow: MeasuredSnow | null): Sourced<StationSnow> | null {
-  const key = snow?.nodeStations[String(id)];
+function measured(key: string | undefined, snow: MeasuredSnow | null): Sourced<StationSnow> | null {
   const station = key === undefined ? undefined : snow?.stations[key];
   if (!station) {
     return null;
@@ -94,6 +103,16 @@ function measuredAt(id: number, snow: MeasuredSnow | null): Sourced<StationSnow>
     asOf: station.measuredAt,
     method: "stated",
   };
+}
+
+/** The stations along the tour's line that no waypoint shows, from low to high. */
+function alongRoute(legId: number, snow: MeasuredSnow | null): RouteStationSnow[] {
+  return (snow?.legStations?.[String(legId)] ?? [])
+    .flatMap(({ key, distanceKm }) => {
+      const station = measured(key, snow);
+      return station ? [{ station, distanceKm }] : [];
+    })
+    .sort((a, b) => a.station.value.elevationM - b.station.value.elevationM);
 }
 
 function report(id: string, avalanche: AvalancheDay): RegionReport | null {
@@ -115,6 +134,8 @@ export function tourWeather(
   const places = inTourOrder(tour);
   // Only for activities the danger applies to.
   const bulletin = profile.avalanche ? avalanche : null;
+  // The measured snow is shown next to the forecast where the tour needs snow, nowhere else.
+  const shown = profile.snow?.kind === "need" ? snow : null;
   const points = places.flatMap(({ id, kind, name, elevationM, forecastPage }): TourPoint[] => {
     const day = weather.points.get(id);
     if (!day) {
@@ -124,9 +145,9 @@ export function tourWeather(
     const region = regionId === undefined ? undefined : bulletin?.regions[regionId];
     const danger: PointDanger | null =
       regionId !== undefined && region ? { regionId, level: region.level, subdivision: region.subdivision } : null;
-    // The measured snow is shown next to the forecast where the tour needs snow, nowhere else.
-    const measured = profile.snow?.kind === "need" ? measuredAt(id, snow) : null;
-    return [{ kind, name, elevationM, forecastPage, day, danger, measured }];
+    return [
+      { kind, name, elevationM, forecastPage, day, danger, measured: measured(shown?.nodeStations[String(id)], shown) },
+    ];
   });
   if (points.length === 0) {
     return null;
@@ -135,6 +156,7 @@ export function tourWeather(
   const reports = bulletin ? regionIds.flatMap((id) => report(id, bulletin) ?? []) : [];
   return {
     points,
+    routeStations: alongRoute(tour.id, shown),
     weather: rateWeather(points, profile.weatherLimits),
     conditions: rateConditions(points, profile),
     avalanche:

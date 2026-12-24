@@ -225,6 +225,8 @@ export const en: Messages = {
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
     measuredLink: "Station {name}",
+    routeStations: "Snow stations along the route",
+    routeStation: "{elevation}: {depth} cm of snow measured, {distance} km from the route in a straight line",
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

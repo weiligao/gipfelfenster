@@ -20,6 +20,7 @@ const day = (snowDepthCm: number): PointDay => ({
 });
 
 const TOUR = {
+  id: 7,
   aspects: ["N"],
   routeType: "round-trip" as const,
   waypointOrder: null,
@@ -110,6 +111,40 @@ describe("tourWeather", () => {
       const other = tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow);
       expect(other?.points.map((point) => point.measured)).toEqual([null, null]);
     }
+  });
+
+  it("lists the stations along the tour's line from low to high, only where the tour needs snow", () => {
+    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[2, day(30)]]) };
+    const station = (code: string, elevationM: number) => ({
+      network: "slf-imis" as const,
+      code,
+      name: code,
+      elevationM,
+      depthCm: 60,
+      measuredAt: "2026-12-14T06:00:00.000Z",
+    });
+    const stored = {
+      stations: { "slf-imis:HIGH": station("HIGH", 2400), "slf-imis:LOW": station("LOW", 1900) },
+      nodeStations: {},
+    };
+    const snow: MeasuredSnow = {
+      ...stored,
+      legStations: {
+        [TOUR.id]: [
+          { key: "slf-imis:HIGH", distanceKm: 0.4 },
+          { key: "slf-imis:LOW", distanceKm: 2 },
+        ],
+      },
+    };
+    const result = tourWeather(TOUR, weather, SKI, null, snow);
+    expect(result?.routeStations.map(({ station, distanceKm }) => [station.value.code, distanceKm])).toEqual([
+      ["LOW", 2],
+      ["HIGH", 0.4],
+    ]);
+    expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
+    expect(tourWeather(TOUR, weather, ACTIVITY_PROFILES.hiking, null, snow)?.routeStations).toEqual([]);
+    // A version stored before lines were searched.
+    expect(tourWeather(TOUR, weather, SKI, null, stored)?.routeStations).toEqual([]);
   });
 
   it("is null when none of the tour's points has a forecast", () => {
@@ -211,6 +246,7 @@ describe("tourWeather", () => {
 
 describe("tourWeather: the order of the points", () => {
   const places = {
+    id: 7,
     aspects: [],
     accessPoints: [
       { id: 1, name: "Bahnhof", elevationM: 900, forecastPage: null },

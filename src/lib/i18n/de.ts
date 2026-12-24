@@ -228,6 +228,9 @@ export const de = {
     forecastSource: "Prognose MeteoSwiss vom {time}",
     /** Under a waypoint: the station whose snow depth the table shows; its page says when it measured. */
     measuredLink: "Messstation {name}",
+    /** Under the waypoints: further stations near the route, each with its distance from it in a straight line. */
+    routeStations: "Schneestationen entlang der Route",
+    routeStation: "{elevation}: {depth} cm Schnee gemessen, Luftlinie {distance} km von der Route",
     avalanche: {
       levels: { 1: "Gering", 2: "Mässig", 3: "Erheblich", 4: "Gross", 5: "Sehr gross" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

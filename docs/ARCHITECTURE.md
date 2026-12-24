@@ -183,6 +183,8 @@ With the avalanche run, at 07:15 and 16:15 UTC, after the observers' morning rea
 2. **Match** (`src/lib/snow/stations.ts`): each weather point gets the nearest station with a measurement at most 3 days old, within 15 km and 300 m of elevation, ranked by distance plus elevation difference (100 m counting as 1 km). A point without an elevation gets none.
 3. **Store:** one row in `snow_measurements` under a new version named in `meta.snow`: the used stations with their latest snow depth and when it was measured, and each weather point's station.
 
+**Along the route:** for each ski and snowshoe tour whose line in `leg_lines` has elevations, the run also looks every 250 m along the line, within the same limits (`stationsAlong`). It stores up to three further stations per tour, the nearest first, each more than 300 m higher or lower than those already shown, with the straight-line distance to where the route passes at about the station's elevation. The page lists them under the waypoint table; they aren't waypoints, so they get no forecast.
+
 On ski and snowshoe tours, which need snow, the page shows the measurement as the station reports it, next to the forecast, whatever day is searched, and links the station's snow depth at its source: MeteoSwiss's measured values (`messwerte.html`, the snow parameter of its network), SLF's White Risk (`whiterisk.ch/<lang>/conditions/measurements/station/<IMIS|BEOB>/<code>`). It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
 
 ### Recent reports
@@ -314,6 +316,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
   - **Shortest way** (`orderByDistance`, method `distance`), otherwise: on a traverse from the first access point to the last, on a round trip back to the start, with ties broken by the least climb wasted (down before the top, up after it).
 - `leg_links`: the source records a leg comes from (source, kind and ID in `source_records`), each with the leg's page there. One per leg so far; a second source's record that is the same leg will link to it, so the leg keeps its ID. `loadTours` reads a tour's sources and their fetch times from here.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
+- `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
 - `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.

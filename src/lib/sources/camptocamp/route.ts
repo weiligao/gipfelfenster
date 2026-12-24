@@ -13,6 +13,7 @@ import {
 } from "../../grades";
 import type { Sourced } from "../../sourced";
 import type { HorizontalKm, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import { fillElevations } from "../../tours/line";
 import { orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -101,8 +102,9 @@ const pointSchema = z
 
 /**
  * A route's line as Camptocamp sends it: a JSON string in EPSG:3857, a LineString or a
- * MultiLineString (its parts in order), with the elevation as a third coordinate. A line that
- * can't be read is left out, not the route.
+ * MultiLineString (its parts in order), with the elevation as a third coordinate. About half the
+ * lines have no elevations, and some have a gap; Camptocamp then leaves out the coordinate or
+ * sends 0. A line that can't be read is left out, not the route.
  */
 const lineSchema = z
   .string()
@@ -121,8 +123,11 @@ const lineSchema = z
     ]),
   )
   .transform((line) =>
-    (line.type === "LineString" ? line.coordinates : line.coordinates.flat()).map(([x = 0, y = 0]) =>
-      webMercatorToLonLat([x, y]),
+    fillElevations(
+      (line.type === "LineString" ? line.coordinates : line.coordinates.flat()).map(([x = 0, y = 0, z = 0]) => ({
+        ...webMercatorToLonLat([x, y]),
+        elevationM: z > 0 ? z : null,
+      })),
     ),
   );
 
@@ -233,6 +238,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       accessPoints,
       points,
       waypointOrder,
+      line: line && line.length > 1 ? line : null,
       ascentM,
       descentM,
       highestPointM: route.elevation_max ?? null,

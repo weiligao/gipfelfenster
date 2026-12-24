@@ -6,7 +6,7 @@ import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activ
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
+import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM, MAX_ROUTE_STATIONS } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
@@ -670,6 +670,13 @@ export default function CalculationsPage() {
             {MAX_ELEVATION_M} m höher oder tiefer; dabei zählen {METERS_PER_KM} Höhenmeter wie 1 km Distanz. Messungen,
             die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem Wegpunkt steht, welche Station gemessen hat,
             mit einem Link zu ihren Messwerten; dort steht auch, wann.
+          </p>
+          <p>
+            Gibt es zur Route eine Linie mit Höhenangaben, sucht Gipfelfenster auch entlang der Linie, mit denselben
+            Grenzen. Unter der Tabelle stehen bis zu {MAX_ROUTE_STATIONS} weitere Stationen, die nächsten zuerst gewählt
+            und nur solche, die mehr als {MAX_ELEVATION_M} m höher oder tiefer liegen als die schon gezeigten. Die
+            Distanz ist berechnet: Luftlinie von der Station zur nächsten Stelle der Route, die höchstens{" "}
+            {MAX_ELEVATION_M} m höher oder tiefer liegt.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
