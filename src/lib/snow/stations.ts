@@ -37,8 +37,11 @@ export interface MeasuredSnow {
   nodeStations: Record<string, string>;
 }
 
-/** How far a station may be from a waypoint, and how much higher or lower, to stand for it. */
-export const MAX_KM = 15;
+/**
+ * How far a station may be from a waypoint, and how much higher or lower, to stand for it. Close on
+ * purpose: snow differs from valley to valley, so rather no measurement than one from the next valley.
+ */
+export const MAX_KM = 5;
 export const MAX_ELEVATION_M = 300;
 /** A measurement older than this doesn't count: MeteoSwiss's manual stations publish a day or two late. */
 export const MAX_AGE_DAYS = 3;
@@ -67,7 +70,7 @@ export function withinReach(position: LonLat, elevationM: number, station: SnowS
 }
 
 /**
- * The station for a waypoint: within 15 km and 300 m of elevation, the one with the least
+ * The station for a waypoint: within 5 km and 300 m of elevation, the one with the least
  * distance plus elevation difference (100 m counting as 1 km). Null without one, and for a
  * waypoint without an elevation, which can't be compared.
  */

@@ -92,7 +92,7 @@ describe("runSnow", () => {
   it("gives each weather point the nearest station with a current measurement, and stores it as measured", async () => {
     const meteoswiss = fakeMeteoSwiss();
     const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
-    expect(result).toMatchObject({ nodes: 8, matched: 4, used: 4 });
+    expect(result).toMatchObject({ nodes: 8, matched: 3, used: 3 });
     // Only stations near a waypoint are asked for their data: Gütsch, not Arosa.
     expect(meteoswiss.stationData).toHaveBeenCalledTimes(2);
     expect(meteoswiss.stationData).not.toHaveBeenCalledWith(expect.anything(), "ARO");
@@ -117,10 +117,12 @@ describe("runSnow", () => {
     // The summits (2,743 and 2,928 m): no station within 300 m of their elevation.
     expect(stationOf(2743)).toBeUndefined();
     expect(stationOf(2928)).toBeUndefined();
+    // Le Niremont (1,514 m): the nearest station at its elevation, Chenau, is 7 km away.
+    expect(stationOf(1514)).toBeUndefined();
   });
 
   it("leaves out measurements older than 3 days", async () => {
-    // Without SLF's values, the Oberalppass (2,043 m) and the col at 2,314 m get Gütsch's automatic station;
+    // Without SLF's values, the Oberalppass (2,043 m) gets Gütsch's automatic station, 4 km away;
     // its manual reading, a week old, doesn't count.
     const silent: SlfMeasurementClient = { ...slf, measurements: () => Promise.resolve([]) };
     const result = await runSnow({ withDb, slf: silent, meteoswiss: fakeMeteoSwiss(), now: () => T1 });
@@ -130,6 +132,6 @@ describe("runSnow", () => {
       depthCm: 47,
       measuredAt: "2026-12-16T07:30:00.000Z",
     });
-    expect(result.matched).toBe(2);
+    expect(result.matched).toBe(1);
   });
 });
