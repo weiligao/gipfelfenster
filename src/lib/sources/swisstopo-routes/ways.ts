@@ -20,7 +20,7 @@ const distance = (a: Vertex, b: Vertex) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /**
  * The ways from a free end to `target`, a vertex of the line, and those that go on from there to a free
  * end, also back to the same one another way. Each is listed in one direction. A line in one part is its
- * own only way; one with a gap, for example where a lift is taken, has none.
+ * own only way; one with a gap has none.
  */
 export function waysThrough(parts: readonly (readonly Vertex[])[], target: Vertex): Vertex[][] {
   const [only, ...others] = parts;
