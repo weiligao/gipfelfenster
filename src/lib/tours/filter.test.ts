@@ -5,6 +5,7 @@ import type { TravelDay } from "../travel/tour-day";
 import { filterTours, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import { packTours, unpackTours } from "./pack";
+import { SAC_PAGES } from "./sac";
 
 type End = Tour["accessPoints"][number];
 
@@ -159,6 +160,24 @@ describe("filterTours for the data check", () => {
     expect(checked({ check: "descent" })).toEqual(["Täschhütte ab Täsch"]);
     expect(checked({ check: "line" })).toEqual(["Zusammengeführt"]);
     expect(checked({ check: ["ascent", "descent"] })).toEqual(["Abfahrt vom Gipfel", "Täschhütte ab Täsch"]);
+  });
+
+  it("finds the tours that link each other as routes to the same target", () => {
+    const sac = (title: string, target: number, rest: Partial<Tour> = {}) =>
+      tour(title, {
+        sources: [{ ...link, source: "swisstopo", url: `${SAC_PAGES}${target}/skitouren/${title.length}` }],
+        ...rest,
+      });
+    const tours = [
+      ...TOURS,
+      sac("Gipfel: Von Norden", 7),
+      sac("Gipfel: Von Süden her", 7),
+      sac("Allein", 8),
+      sac("Schneeschuh", 8, { activity: "snowshoeing" }),
+    ];
+    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
+    expect(found.map(({ title }) => title)).toEqual(["Gipfel: Von Norden", "Gipfel: Von Süden her"]);
+    expect(found.every(({ moreRoutes }) => moreRoutes.length === 1)).toBe(true);
   });
 
   it("finds merged tours, and the tours of a source also where another's entry is shown", () => {

@@ -103,6 +103,7 @@ export const en: Messages = {
       descent: "No descent",
       line: "No route line",
       merged: "Merged",
+      variants: "Several variants",
     },
     source: "Source",
     sources: {
