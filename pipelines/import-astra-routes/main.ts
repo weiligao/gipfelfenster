@@ -13,6 +13,7 @@ import { parseArgs } from "node:util";
 import { ASTRA_SOURCES, type AstraSource } from "@/lib/sources/astra-routes/stage";
 import { TOUR_SOURCES } from "@/lib/tours/sources";
 import { createDb } from "@/server/db/client";
+import { databaseSize } from "@/server/db/size";
 import { readAstraRoutes } from "@/server/sources/astra-routes/geopackage";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
@@ -38,7 +39,8 @@ async function main(source: AstraSource, url: string, files: { geopackage: strin
     const summary = [
       `## Import of ${TOUR_SOURCES[source].name}`,
       "",
-      `${result.stages} stages and one-stage routes; ${result.tours} have a stop near their ends and are listed.`,
+      `${result.tours} stages and one-stage routes; ${result.withStops} have a stop near their ends.`,
+      await databaseSize(db),
       "",
     ].join("\n");
     process.stdout.write(`${summary}\n`);

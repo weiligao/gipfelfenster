@@ -9,7 +9,7 @@ import type { Tour } from "@/lib/tours/loaded";
 import { queryRows, type Db } from "@/server/db/query";
 
 /**
- * Every day tour of an activity, with its access points and their stops, for
+ * Every tour of an activity, with its access points and their stops, for
  * `filterTours` (`src/lib/tours/filter.ts`). The page caches the result per
  * import, in a compact form (`src/server/search.ts`), so searching costs no
  * database read.
@@ -44,6 +44,7 @@ interface Row {
   along: [id: number, share: number][];
   route_type: RouteType;
   one_way: boolean;
+  days: number[];
   grade_label: string | null;
   grade_original: string | null;
   grade_rank: number | null;
@@ -61,6 +62,8 @@ interface Row {
     lon: number;
     lat: number;
     stops: { id: string; name: string }[];
+    kind: "hut" | "summit" | "pass" | null;
+    nearest_stop_m: number | null;
   }[];
   points: PointRow[];
   route_points: { id: number; name: string; elevation_m: number | null }[];
@@ -109,6 +112,7 @@ function toTour(row: Row): Tour {
     routeType: row.route_type,
     // A loop can be started anywhere, so its direction doesn't matter.
     oneWay,
+    days: row.days,
     grade:
       row.grade_label === null || row.grade_original === null || row.grade_rank === null
         ? null
@@ -126,6 +130,7 @@ function toTour(row: Row): Tour {
       position: position(point),
       forecastPage: forecastPage(point.forecast_place, point.locality_name),
       stops: point.stops,
+      remote: point.stops.length > 0 ? null : { kind: point.kind, stopM: point.nearest_stop_m },
     })),
     points: waypoints.points,
     routePoints: row.route_points.map((point) => ({
@@ -159,17 +164,19 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, links.sources, same.also_at, same.borrowed, same.along, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
+    SELECT l.id, l.activity, l.title, links.sources, same.also_at, same.borrowed, same.along, l.route_type, l.one_way, l.days, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,
           'locality_name', n.locality_name,
-          'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'stops', json_build_array(
-          json_build_object('id', st.id, 'name', st.name))) ORDER BY n.id)
+          'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'nearest_stop_m', n.nearest_stop_m,
+          'kind', CASE WHEN n.kind IN ('hut', 'summit', 'pass') THEN n.kind ELSE n.place_kind END,
+          'stops', CASE WHEN st.id IS NULL THEN '[]'::json
+            ELSE json_build_array(json_build_object('id', st.id, 'name', st.name)) END) ORDER BY n.id)
         FROM leg_access_points lap
         JOIN nodes n ON n.id = lap.node_id
-        JOIN stops st ON st.id = n.stop_id
+        LEFT JOIN stops st ON st.id = n.stop_id
         WHERE lap.leg_id = l.id
       ), '[]'::json) AS access_points,
       coalesce((

@@ -33,6 +33,8 @@ export interface Tour {
   routeType: RouteType;
   /** Only from the first access point to the last. */
   oneWay: boolean;
+  /** In how many days it can be done, e.g. [1, 2]. */
+  days: number[];
   grade: { label: string; original: string; rank: number } | null;
   ascentM: number | null;
   descentM: number | null;
@@ -43,7 +45,8 @@ export interface Tour {
   waypointOrder: number[] | null;
   /**
    * Where it starts or ends, each with the stops near it and, if MeteoSwiss has one, its
-   * local forecast page: its own, or its locality's.
+   * local forecast page: its own, or its locality's. None when the start isn't known, and only one of a
+   * traverse's when its other end isn't. One can also be among the points (a hut).
    */
   accessPoints: {
     id: number;
@@ -52,8 +55,10 @@ export interface Tour {
     position: LonLat;
     forecastPage: ForecastPage | null;
     stops: TravelStop[];
+    /** Without a stop near it: what is there, and how far the nearest stop is in a straight line. */
+    remote: { kind: "hut" | "summit" | "pass" | null; stopM: number | null } | null;
   }[];
-  /** Its summits, passes, huts, crags, waterfalls and high points, where the weather is checked too. */
+  /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
   points: {
     id: number;
     kind: "summit" | "pass" | "hut" | "crag" | "waterfall";

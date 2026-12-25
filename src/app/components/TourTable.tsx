@@ -15,6 +15,7 @@ import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { hasSources, MoreRoutes, Sources } from "./TourLinks";
+import { endNotes } from "./tour-texts";
 import { TourTitle } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
@@ -174,24 +175,28 @@ function Row({
     ["highest", text.highestPoint, meters(tour.highestPointM, messages)],
   ];
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
-  const journeys: Journey[] = travel
-    ? [
-        {
-          label: text.outbound,
-          from: origin,
-          to: travel.startStop,
-          leg: travel.out,
-          others: others(travel.earlierOut, text.earliest, text.earlier),
-        },
-        {
-          label: text.return,
-          from: travel.endStop,
-          to: origin,
-          leg: travel.back,
-          others: others(travel.laterBack, text.latest, text.later),
-        },
-      ]
-    : [];
+  const journeys: Journey[] = [];
+  if (travel?.startStop && travel.out) {
+    journeys.push({
+      label: text.outbound,
+      from: origin,
+      to: travel.startStop,
+      leg: travel.out,
+      others: others(travel.earlierOut, text.earliest, text.earlier),
+    });
+  }
+  if (travel?.endStop && travel.back) {
+    journeys.push({
+      label: text.return,
+      from: travel.endStop,
+      to: origin,
+      leg: travel.back,
+      others: others(travel.laterBack, text.latest, text.later),
+    });
+  }
+  const ends = endNotes(tour, messages);
+  // Without a stop near any of its ends, the notes on them say why there is no travel time.
+  const noTravel = tour.hasStop ? text.noConnection : ends.join(", ");
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
   const weather = tour.weather;
   // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
@@ -248,7 +253,7 @@ function Row({
           {withTravel && (
             <td className={`${td} ${wide} ${numeric}`}>
               {travelTime ?? (
-                <Missing id={`travel-${tour.id}`} label={text.travel} reason={text.noConnection} messages={messages} />
+                <Missing id={`travel-${tour.id}`} label={text.travel} reason={noTravel} messages={messages} />
               )}
             </td>
           )}
@@ -261,7 +266,7 @@ function Row({
       }
       details={
         <div
-          className={`grid gap-y-6 text-xs sm:gap-y-4 ${withTravel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
+          className={`grid gap-y-6 text-xs sm:gap-y-4 ${(withTravel || ends.length > 0) && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
           {/* From xl up waypoints and travel sit side by side with the reports below the waypoints; below xl waypoints, travel and reports follow each other. The values are for narrow screens only. */}
           {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
@@ -285,7 +290,7 @@ function Row({
             {withTravel && (
               <div className={`${travelTime === null ? "col-span-2" : ""} sm:hidden`}>
                 <dt className="font-medium text-rock-500">{text.travel}</dt>
-                <dd className="text-rock-800 tabular-nums">{travelTime ?? text.noConnection}</dd>
+                <dd className="text-rock-800 tabular-nums">{travelTime ?? noTravel}</dd>
               </div>
             )}
             {/* From sm up the row's rating cells show the ratings, and their notes the reasons. */}
@@ -303,13 +308,15 @@ function Row({
               <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
             </Section>
           )}
-          {withTravel && (
+          {(withTravel || ends.length > 0) && (
             <Section heading={text.sections.travel}>
-              {travel ? (
-                <Journeys journeys={journeys} date={date} messages={messages} />
-              ) : (
-                <p className="text-rock-700">{text.noConnection}</p>
-              )}
+              {travel && <Journeys journeys={journeys} date={date} messages={messages} />}
+              {withTravel && !travel && tour.hasStop && <p className="text-rock-700">{text.noConnection}</p>}
+              {ends.map((note) => (
+                <p key={note} className="mt-1 text-rock-700">
+                  {note}
+                </p>
+              ))}
             </Section>
           )}
           {tour.reports && (

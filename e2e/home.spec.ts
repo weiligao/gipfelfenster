@@ -40,7 +40,7 @@ test("lists ski tours with a link to Camptocamp, without durations or stops", as
   );
   // No stop in the visible row; it only appears in the journeys, behind the travel time.
   expect(await row.innerText()).not.toContain("Gruebe");
-  await expect(page.getByText(/Dauer|Puffer|SBB/)).toHaveCount(0);
+  await expect(page.getByRole("table").getByText(/Dauer|Puffer|SBB/)).toHaveCount(0);
   if (!isMobile) {
     await expect(row).toContainText("WS+");
     await expect(row.getByRole("img", { name: "Rundtour" })).toBeVisible();
@@ -439,16 +439,24 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await count(page, 4);
 });
 
-test("hides tours with missing values unless asked", async ({ page }) => {
+test("has a chip for tours without a grade", async ({ page }) => {
   await page.goto("/?grade=L&grade=WS&grade=ZS&grade=S&grade=SS&grade=AS&grade=EX");
-  await count(page, 3);
-  await advanced(page);
-  const unknown = page.getByRole("switch", { name: "Touren ohne Angabe anzeigen" });
-  await expect(unknown).toHaveAttribute("aria-checked", "false");
-  await unknown.click();
-  await expect(unknown).toHaveAttribute("aria-checked", "true");
-  await expect(page).toHaveURL(/unknown=show/);
+  await count(page, 3, 4);
+  await page.getByRole("group", { name: "Schwierigkeit" }).getByText("unbekannt", { exact: true }).click();
+  await expect(page).toHaveURL(/grade=unknown/);
   await count(page, 4);
+});
+
+test("lists day tours by public transport until other kinds are chosen", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
+  await count(page, 3, 4);
+  await advanced(page);
+  await page.getByText("Ohne ÖV oder unbekannt", { exact: true }).click();
+  await expect(page).toHaveURL(/kind=day&kind=other/);
+  await count(page, 4);
+  await page.getByRole("button", { name: /^Tour: .* entfernen$/ }).click();
+  await expect(page).not.toHaveURL(/kind=/);
+  await count(page, 3, 4);
 });
 
 test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route portal", async ({ page }) => {
@@ -467,7 +475,7 @@ test("filters snowshoe tours by grade chips", async ({ page }) => {
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoe-tour&grade=WT1/);
-  await count(page, 1, 3);
+  await count(page, 1, 4);
 });
 
 test("shows the grade chips of each tour type, with and without JavaScript", async ({ page, browser }) => {
@@ -518,7 +526,7 @@ test.describe("without JavaScript", () => {
     await page.getByText("WT2", { exact: true }).click();
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/grade=WT2/);
-    await count(page, 1, 3);
+    await count(page, 1, 4);
   });
 });
 
@@ -588,7 +596,7 @@ test("the calculations page shows each value's limits side by side and opens its
 
 test("Mehr anzeigen adds the next tours below the first ones, each once", async ({ page }) => {
   // The 22 hikes, with every rating shown: 20 at first, then the other 2.
-  await page.goto("/?activity=hike&weather=any&conditions=any&unknown=show");
+  await page.goto("/?activity=hike&weather=any&conditions=any");
   const tourLinks = page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil)/ });
   await expect(tourLinks).toHaveCount(20);
   const more = page.getByRole("link", { name: "Mehr anzeigen (20 von 22)" });

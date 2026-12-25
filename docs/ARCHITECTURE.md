@@ -56,7 +56,7 @@ The search lives in the URL (`src/lib/tour-search.ts`), and the server renders t
 **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
 
 1. **Memory of the function instance** (`src/server/memo.ts`): the decoded tours of each activity for the current import, and the decoded travel rows per nightly version, origin and date. With Fluid compute one instance serves many requests, so a warm instance answers from here. The versions are rechecked every minute.
-2. **Next's data cache**, shared by all instances and kept across deployments, read when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 1,000,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`, under 200 bytes per tour, plus one table each of the stops and of the waypoints they share) and the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes, all from one read of the `meta` table (`src/server/versions.ts`).
+2. **Next's data cache**, shared by all instances and kept across deployments, read when an instance starts cold or a version changes. Vercel bills it per 8 KB read (Hobby: 1,000,000 reads and 10 GB a month) and skips entries over 2 MB, so the tours are cached in a compact form (`src/lib/tours/pack.ts`), and they and the weather points are compressed: about 8,300 ski tours, the largest type once swisstopo's are in, took 3.6 MB as JSON and 1.3 MB compressed in a test in December 2026. Also cached are the travel rows in their binary form, base64-encoded. The versions are rechecked here every 5 minutes, all from one read of the `meta` table (`src/server/versions.ts`).
 3. **The database**: read once per tour import and activity, and once per nightly version, origin and date (Neon's free plan allows 5 GB of transfer a month).
 
 The CDN can't help the page itself: every filter combination is its own URL, rendered per request. So `src/app/robots.ts` keeps crawlers off the sort and page links (`sort=`, `order=`, `page=`) and off `/api/`.
@@ -67,7 +67,8 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 - **Filters** (`src/app/components/Filters.tsx`, their state and the URL in `useFilterState.ts`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
   - **Always visible:** at most four, the ones most people change per search: date, activity, travel time there and back, grade. A new filter goes behind "advanced filters" unless it is used more than one of these.
-  - **Advanced filters:** route type, ascent, minimum weather and conditions, show tours with missing values, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run). Tours with a missing value the search filters on are hidden by default.
+  - **Advanced filters:** tour kind and number of days (see "Tour kind"), route type, ascent, minimum weather and conditions, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run).
+  - **Missing values:** a tour without a value passes a filter that is open and no other: any ascent, any rating. Tours without a grade have a chip of their own. The travel time limits only tours with a connection.
   - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Parameters the app no longer has are ignored.
   - **Notes:** a filter's title can carry a short note, with a link to the calculations page, in a toggletip that opens on click, tap or Enter, never on hover, so mouse, touch, keyboard and screen readers get the same.
   - **Back and forward:** every change is a step in the browser's history, so Back undoes the last one; moving the same slider several times in a row is one step. Sorting and restoring the remembered filters replace the current step.
@@ -93,7 +94,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **More routes:** on the SAC's tours, its other routes to the same target (the number in the page's address, `src/lib/tours/sac.ts`), the nearest start first, at most six. They open on the map here, because most of the SAC's pages need a login.
   - **Sources:** when a tour has more than one page, all of them, with the grade there if it differs and a note where the page may need a login (the data doesn't say which do): the SAC's, except those of routes to huts (sampled in December 2026: 6 of 6 of huts were free, 2 of 18 others). swisstopo's map with the SAC's routes is the free page next to them.
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left with the reports below them, and below xl waypoints, travel and reports follow each other. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
-- **JavaScript:** the controls use it (the filter toggles, the switch for missing values, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
+- **JavaScript:** the controls use it (the filter toggles, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
 
 ## Background jobs
 
@@ -138,7 +139,7 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
    - **Stops:** access points get their nearest stop within 2 km (PostGIS).
    - **Weather points:** the summits, passes, huts, crags and waterfalls Camptocamp links to the route (a crag, or for an ice climb its frozen waterfall, is where the climbing is, often well above the access point), without checking that they lie on it (in a sample of 80 routes, every hut on a route with a track lay on it, 4–21 m away).
    - **Waypoint order:** along the route line, or estimated (see `legs`).
-   - **Report:** the job summary reports "X of N routes usable", the tours per type and the exclusions by reason. `meta.tours` records when the tours were last imported; the page's cache is keyed by it and by `meta.mountainbikeland`, `meta.wanderland` and `meta.swisstopo`.
+   - **Report:** the job summary reports "X of N routes usable", the tours per type, what they lack and what was left out. `meta.tours` records when the tours were last imported; the page's cache is keyed by it and by `meta.mountainbikeland`, `meta.wanderland` and `meta.swisstopo`.
 5. **Forecast pages:**
    - **Own page:** each waypoint that is one of MeteoSwiss's local forecast points (the nearest within 300 m and 150 m of elevation, `src/lib/sources/meteoswiss/points.ts`) gets that point's page.
    - **Village page:** other access points get the page of the nearest locality in swisstopo's directory (`src/lib/sources/swisstopo-localities/`); other summits, passes, huts, crags and waterfalls get none, since a village's forecast is for the valley.
@@ -167,7 +168,7 @@ On the 4th of each month and on demand (`.github/workflows/import-swisstopo.yml`
    - **On past the target:** a line that goes on and ends elsewhere is a traverse also with the same up as down (11 routes, for example snowshoe tours over a pass).
    - **One way to the target:** at a hut the tour ends. Elsewhere it has a start but no end, because the way down isn't drawn (238 routes, such as the Kronberg from the Schwägalp).
    - **Target not reached:** where the line stays more than 100 m from the target's elevation, the tour has no waypoint for it: where it lies isn't known.
-5. **Left out,** counted by reason in the job summary; in December 2026: a line with a gap (3) and outside the elevation model (5, all partly in Italy). Of the 3,444 others, about 2,350 had a stop within 2 km of their ends. The rest mostly start or end at a hut, or are descents from a summit; those with an unknown end are left out too.
+5. **Without a course:** a line with a gap (3 routes) or partly outside the elevation model (5, all partly in Italy) can't be placed. Those tours keep their stated values and the end of the line that is known, and their target is the named place at its elevation, if there is one. About 2,500 of the 3,452 routes have a stop within 2 km of their ends (December 2026). The rest mostly start or end at a hut, or are descents from a summit.
 6. **Map** (`tour.ts`): title "target: route", linked to its page in the portal. The SAC numbers its huts from 2147000000; another target is a pass or a summit by the named place there. The data doesn't name the ends, so they are called after the hut, summit, pass or stop there, otherwise "Start" and "Ziel". Walking times aren't imported (see "No durations").
 7. **Save:** as for ASTRA's routes, in one transaction.
 
@@ -339,7 +340,19 @@ No source links routes to stops. Those of ASTRA's routes are the ends of their l
 
 - **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point.
 - **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so both directions are tried and the shorter travel time counts. Most Mountainbikeland rides may be ridden only one way (`legs.one_way`): for those only the way from the first to the last access point counts.
-- **Left out:** a traverse with a single access point (the other end is a hut or unknown), a route without an access point (it usually starts at a hut) and a multi-day route aren't day tours. The import counts them by reason; their raw records stay in `source_records` for hut tours later.
+- **Missing access point:** the end of the route's line stands in, else the hut it starts at, and for climbs the crag or waterfall. Otherwise the start or end isn't known, and the page says so. The title is never read. The job summary counts what tours lack.
+
+### Tour kind
+
+Every tour of a source is imported; the filters decide what is listed. The kind (`src/lib/tours/kind.ts`) is worked out per search, the first that applies:
+
+- **Stage:** it starts or ends at a hut or on a summit without a stop within 2 km. Its travel time is that of the end with a stop.
+- **Day tour by public transport** (the default filter): a stop within 2 km of the start, on a one-way tour of both ends, and a connection that day; on a day without travel times the stops are enough. Where the way down isn't drawn, the start is enough and only the way there is shown.
+- **No public transport or unknown:** the rest.
+
+The page names each end without a stop, with the distance to the nearest one (`nodes.nearest_stop_m`).
+
+A source's number of days (`legs.days`, e.g. 1 and 2) is a filter of its own, one day by default; none stated counts as one. A longer tour is rated for the chosen day only, and its travel there and back is on that day too.
 
 ### Grades
 
@@ -359,8 +372,8 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 
 ### Data model
 
-- `nodes`: access point, hut, summit, pass, crag, waterfall, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags and waterfalls with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
-- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
+- `nodes`: access point, hut, summit, pass, crag, waterfall, car park; access points with the nearest stop within 2 km and its distance, how far the nearest stop is at all, and whether a hut, summit or pass is there (`place_kind`); access points, summits, passes, huts, crags and waterfalls with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), whether it goes one way only, in how many days it can be done, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
   - **Along the line** (`orderAlongLine`, method `line`), where the route has one.
   - **Shortest way** (`orderByDistance`, method `distance`), otherwise: on a traverse from the first access point to the last, on a round trip back to the start, with ties broken by the least climb wasted (down before the top, up after it).
 - `leg_links`: the source records a leg comes from (source, kind and ID in `source_records`), each with the leg's page there. One per leg. `loadTours` reads a tour's sources and their fetch times from here.
@@ -368,9 +381,9 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
   - **Shown:** the leg of the first source in `TOUR_SOURCES` (`src/lib/tours/sources.ts`): the official ones before Camptocamp, and on SchweizMobil national before regional and local routes. It gives title, type, values and grade; `loadTours` adds the summits, passes and huts Camptocamp names (`src/lib/tours/borrowed-points.ts`) and its reports.
   - **Same tour:** same activity and route type, each line at least 80 % within 50 m of the other, and a traverse's ends within 1.5 km. A one-way leg never hides the other direction. Camptocamp doesn't say which way a traverse goes, so its traverses may match either way. Legs without a line (about two thirds of Camptocamp's hikes) can't be compared.
   - **Ski and snowshoe tours:** the summit must be the same too: the highest waypoints within 15 m of elevation, and each within 150 m of the other's line. Lines at least 75 % within 100 m of each other are then also enough, if the starts are within 1 km, the ascents within 15 % and the grades within one step, because tracks in snow vary more than paths. Two routes of one source stay apart. Nothing is matched without a line: by start, summit, ascent and grade alone, 20 of 66 matches in a test took another route. In December 2026, 70 of 770 Camptocamp ski tours with a line had a match, and 7 of 98 snowshoe tours, all of which were the same tour by name.
-  - **Shown:** Camptocamp's leg, for its exact grade, named waypoints and reports; within a source the lowest route number. Two of Camptocamp's routes stay apart, since each has its own reports.
+  - **Within a source:** the lowest route number is shown. Two of Camptocamp's routes stay apart, since each has its own reports.
   - **No chains:** a leg is compared only with those shown, so two tours that differ aren't joined through a third.
-- `leg_access_points`: where a leg can start and end (see "Start and end").
+- `leg_access_points`: where a leg can start and end (see "Start and end"); none when neither is known.
 - `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
 - `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
 - `leg_route_points`: the places along a leg's line that get a forecast of their own: nodes of the kind `route-point`, named by their distance from the start in kilometers. They count in the weather rating, but only one above every waypoint counts in the conditions, and they aren't waypoints.
@@ -433,7 +446,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
 
 - **Routes in Switzerland** (December 2026; one route can have several activities): ski tours 5,048, hiking 2,462, mountain climbing 856, high tours (`snow_ice_mixed`) 792, snowshoe 541, via ferrata 63.
-- **Durations:** no duration in hours. `durations` is the list of possible lengths in days (`"1"` … `"10"`, `"10+"`); a route without `"1"` (and a non-empty list) is a multi-day tour. `calculated_duration` is in days and only on routes saved recently (14 of 75 sampled).
+- **Durations:** no duration in hours. `durations` is the list of possible lengths in days (`"1"` … `"10"`, `"10+"`); the import keeps them as `legs.days`. `calculated_duration` is in days and only on routes saved recently (14 of 75 sampled).
 - **Geometries:** GeoJSON strings in Web Mercator (EPSG:3857), converted to WGS84 on import.
 - **`route_types`:** `return_same_way`, `loop`, `loop_hut`, `traverse`, `raid`, `expedition` (several possible).
 - **Coverage, sample of 75 Swiss ski and snowshoe routes:** 64 have an access waypoint, 72 have `height_diff_up`; 88 % of ski tours have `labande_global_rating`, 94 % of snowshoe tours `snowshoe_rating`. `public_transportation_rating` is "unknown service" on every one, so the stop is derived from the access point.

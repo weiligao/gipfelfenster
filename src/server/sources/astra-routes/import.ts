@@ -7,9 +7,9 @@ import { replaceTours } from "@/server/tours/replace";
 export interface AstraResult {
   importedAt: string;
   /** Stages and one-stage routes in the file. */
-  stages: number;
-  /** Those with a stop near their ends: the tours. */
   tours: number;
+  /** Those with a stop near their ends. */
+  withStops: number;
 }
 
 /**
@@ -37,9 +37,5 @@ export async function runAstraImport({
     // The two tables no longer share their route numbers: every tour would be deleted.
     throw new Error("No stage belongs to a route; nothing was changed.");
   }
-  return replaceTours(db, source, mapped, at, (tours) => ({
-    importedAt: at.toISOString(),
-    stages: mapped.length,
-    tours,
-  }));
+  return replaceTours(db, source, mapped, at, (counts) => ({ importedAt: at.toISOString(), ...counts }));
 }

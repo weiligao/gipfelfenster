@@ -11,6 +11,7 @@ import { MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
 import { HIGH_POINT_KM, ON_ROUTE_KM } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
+import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -292,9 +293,9 @@ export default function CalculationsPage() {
           Beim Wetter zählt auch die Strecke dazwischen, wenn es zur Route eine Linie gibt: Gipfelfenster liest die
           Prognose an so vielen zusätzlichen Stellen, dass kein Ort der Route mehr als rund {MAX_FORECAST_KM} km
           Luftlinie von einer Prognose entfernt ist, und an ihrem höchsten Punkt. Diese Stellen stehen nicht in der
-          Tabelle. Entscheidet eine davon die Bewertung, nennt der Grund die Distanz vom Start entlang der Linie, zum
-          Beispiel «Route km 7». Eine Tour mit Linie wird so an mehr Orten geprüft als eine ohne und kann darum
-          schlechter bewertet sein. Für die Verhältnisse zählen nur die Wegpunkte und der höchste Punkt der Route.
+          Tabelle; entscheidet eine davon die Bewertung, nennt der Grund ihre Distanz vom Start, zum Beispiel «Route km
+          7». Eine Tour mit Linie wird so an mehr Orten geprüft und kann darum schlechter bewertet sein. Für die
+          Verhältnisse zählen nur die Wegpunkte und der höchste Punkt der Route.
         </p>
         <p>
           Auf der Karte hat jede Tour nur ein Symbol: Es zeigt die schlechtere der beiden Bewertungen, Wetter oder
@@ -310,6 +311,35 @@ export default function CalculationsPage() {
           nicht über das Gelände, die Steilheit der Hänge, die Schwierigkeit der Route, deine Erfahrung oder die
           Verhältnisse vor Ort. Prognosen können falsch sein. Du entscheidest, ob und wie du eine Tour machst; die Stufe
           ersetzt keine eigene Planung und keine Beurteilung vor Ort.
+        </p>
+      </section>
+
+      <section>
+        <h2>Welche Touren du siehst</h2>
+        <p>
+          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du Tagestouren mit ÖV; die übrigen
+          findest du unter «{de.filters.advanced}»:
+        </p>
+        <ul>
+          <li>
+            <strong>{de.tour.kinds.day}:</strong> höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
+            und vom Ziel liegt eine Haltestelle, und es gibt an diesem Tag eine Verbindung.
+          </li>
+          <li>
+            <strong>{de.tour.kinds.stage}:</strong> Die Tour beginnt oder endet ohne Haltestelle bei einer Hütte oder
+            auf einem Gipfel.
+          </li>
+          <li>
+            <strong>{de.tour.kinds.other}:</strong> alle anderen, zum Beispiel ab einem abgelegenen Parkplatz.
+          </li>
+        </ul>
+        <p>
+          Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Dann
+          genügt die Haltestelle am Start. Touren über mehrere Tage bewertet Gipfelfenster nur für den gewählten Tag.
+        </p>
+        <p>
+          Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Touren ohne
+          Schwierigkeit findest du unter «{de.filters.unknownGrade}».
         </p>
       </section>
 
@@ -330,8 +360,8 @@ export default function CalculationsPage() {
           </li>
         </ul>
         <p>
-          Eine Tour ohne passende Hin- oder Rückfahrt erscheint für diesen Tag nicht. Wie lange die Tour selbst dauert,
-          schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
+          Hat nur ein Ende der Tour eine Haltestelle, zählt nur die Fahrt dorthin oder von dort. Wie lange die Tour
+          selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
         <More>
           <p>

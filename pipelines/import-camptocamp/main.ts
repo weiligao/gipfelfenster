@@ -14,6 +14,7 @@ import { coverageMarkdown } from "@/lib/sources/camptocamp/day-tours";
 import { createCamptocampClient } from "@/server/sources/camptocamp/client";
 import { runCamptocampImport } from "@/server/sources/camptocamp/import";
 import { createDb } from "@/server/db/client";
+import { databaseSize } from "@/server/db/size";
 import { createForecastPageCheck } from "@/server/sources/meteoswiss/forecast-page";
 
 const { values } = parseArgs({
@@ -57,6 +58,7 @@ async function main(url: string, stops: string, localities: string, forecastPoin
       "",
       coverageMarkdown(result.coverage),
       `${result.forecastPages.waypoints} waypoints, ${result.forecastPages.ownPages} with their own MeteoSwiss page; ${result.forecastPages.checked} pages checked, ${result.forecastPages.found} found.`,
+      await databaseSize(db),
       "",
       ...(result.failed.length > 0 ? [`Failed (tried again next run): ${result.failed.join(", ")}`, ""] : []),
     ].join("\n");

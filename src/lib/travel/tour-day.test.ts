@@ -153,10 +153,21 @@ describe("tourTravel", () => {
     expect(tourTravel(tour(A, B), travel)).toMatchObject({ startStop: A, endStop: B });
   });
 
-  it("never pairs an access point with itself on a traverse", () => {
-    expect(
-      tourTravel({ routeType: "traverse", oneWay: false, accessPoints: [{ position: AT, stops: [A, B] }] }, travel),
-    ).toBeNull();
+  it("has only the way there or back when only one end of a traverse has a stop", () => {
+    const stop = { position: AT, stops: [B] };
+    const hut = { position: AT, stops: [] };
+    const there = { startStop: B, endStop: null, minutes: 120, back: null };
+    expect(tourTravel({ routeType: "traverse", oneWay: true, accessPoints: [stop, hut] }, travel)).toMatchObject(there);
+    // The descent isn't drawn, so its end isn't known.
+    expect(tourTravel({ routeType: "traverse", oneWay: true, accessPoints: [stop] }, travel)).toMatchObject(there);
+    const back = { startStop: null, endStop: B, minutes: 120, out: null };
+    expect(tourTravel({ routeType: "traverse", oneWay: true, accessPoints: [hut, stop] }, travel)).toMatchObject(back);
+    // In either direction: the way there, whichever end has the stop.
+    expect(tourTravel({ routeType: "traverse", oneWay: false, accessPoints: [hut, stop] }, travel)).toMatchObject(
+      there,
+    );
+    expect(tourTravel({ routeType: "traverse", oneWay: true, accessPoints: [hut, hut] }, travel)).toBeNull();
+    expect(tourTravel({ routeType: "round-trip", oneWay: false, accessPoints: [] }, travel)).toBeNull();
   });
 
   it("counts the way back only until 30 minutes after sunset at the end", () => {

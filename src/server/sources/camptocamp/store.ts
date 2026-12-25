@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { RouteMapping } from "@/lib/sources/camptocamp/route";
-import { coverageOf, routeOutcome, type Coverage } from "@/lib/sources/camptocamp/day-tours";
+import { coverageOf, type Coverage } from "@/lib/sources/camptocamp/day-tours";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import type { StoredVersion } from "@/lib/sources/camptocamp/plan";
 import { chunks, excluded, point } from "@/server/db/batch";
@@ -94,20 +94,14 @@ export async function activeRoutes(db: Db): Promise<{ payload: unknown; fetchedA
 }
 
 /**
- * Rebuilds the day tours from the mapped routes, in one transaction (`src/server/tours/store.ts`):
- * their places with the nearest stops, then the legs whose access points keep enough stops.
+ * Rebuilds the tours from the mapped routes, in one transaction (`src/server/tours/store.ts`):
+ * their places with the nearest stops, then the legs.
  */
 export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], now: Date): Promise<Coverage> {
   return db.transaction(async (tx) => {
     const mapped = mappings.flatMap((mapping) => (mapping.ok ? mapping.tours : []));
-    const stopOf = await writePlaces(tx, SOURCE, mapped, now);
-    const outcomes = mappings.map((mapping) => routeOutcome(mapping, stopOf));
-    await writeLegs(
-      tx,
-      SOURCE,
-      outcomes.flatMap((outcome) => (outcome.ok ? outcome.tours : [])),
-      now,
-    );
-    return coverageOf(outcomes);
+    const hasStop = await writePlaces(tx, SOURCE, mapped, now);
+    await writeLegs(tx, SOURCE, mapped, hasStop, now);
+    return coverageOf(mappings, hasStop);
   });
 }

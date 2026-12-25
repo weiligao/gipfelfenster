@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, notInArray } from "drizzle-orm";
-import { withStops, type ImportedLeg } from "@/lib/tours/imported";
+import { hasTransport, type ImportedLeg } from "@/lib/tours/imported";
 import type { TourSource } from "@/lib/tours/sources";
 import { chunks, excluded } from "@/server/db/batch";
 import { setMeta } from "@/server/db/meta";
@@ -16,7 +16,7 @@ export interface FileTour {
 
 /**
  * Replaces a source's records and tours with those of its file, in one transaction, and writes what
- * `result` makes of the number of tours listed (those with a stop near their ends) to the
+ * `result` makes of the number of tours and of those with stops at their ends to the
  * source's `meta` row. The stops come from the Camptocamp import.
  */
 export async function replaceTours<Result>(
@@ -24,7 +24,7 @@ export async function replaceTours<Result>(
   source: TourSource,
   mapped: readonly FileTour[],
   at: Date,
-  result: (tours: number) => Result,
+  result: (counts: { tours: number; withStops: number }) => Result,
 ): Promise<Result> {
   return db.transaction(async (tx) => {
     for (const chunk of chunks(mapped)) {
@@ -56,13 +56,10 @@ export async function replaceTours<Result>(
       ),
     );
     const legs = mapped.map(({ leg }) => leg);
-    const stopOf = await writePlaces(tx, source, legs, at);
-    const dayLegs = legs.flatMap((leg) => {
-      const reachable = withStops(leg, stopOf);
-      return reachable.ok ? [reachable.leg] : [];
-    });
-    await writeLegs(tx, source, dayLegs, at);
-    const value = result(dayLegs.length);
+    const hasStop = await writePlaces(tx, source, legs, at);
+    await writeLegs(tx, source, legs, hasStop, at);
+    const withStops = legs.filter((leg) => hasTransport(leg, hasStop)).length;
+    const value = result({ tours: legs.length, withStops });
     await setMeta(tx, source, value, at);
     return value;
   });

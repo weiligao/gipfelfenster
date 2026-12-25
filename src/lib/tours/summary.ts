@@ -4,6 +4,7 @@ import type { Report } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
+import type { TourKind, UnknownEnd } from "./kind";
 import type { Tour } from "./loaded";
 import type { RouteType, TourActivity } from "./tour";
 
@@ -25,7 +26,15 @@ export interface TourSummary {
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   highestPointM: Sourced<number> | null;
-  /** The tour's travel that day; null without travel times for the date. */
+  kind: TourKind;
+  /** In how many days it can be done. */
+  days: number[];
+  /** Whether a stop is near at least one of its starts and ends. */
+  hasStop: boolean;
+  /** Its starts and ends without a stop near them; the distance is in a straight line, in meters. */
+  remoteEnds: { name: string; stopM: number | null }[];
+  unknownEnd: UnknownEnd | null;
+  /** The tour's travel that day; null without travel times for the date, a stop or a connection. */
   travel: TourTravel | null;
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
@@ -60,6 +69,8 @@ export interface OtherRoute {
 }
 
 export interface TourResults {
+  /** The numbers of days the activity's tours take, for the filter. */
+  dayChoices: number[];
   /** Tours matching the search. */
   total: number;
   /** All tours of the chosen activity, with or without the filters. */
@@ -87,7 +98,7 @@ export interface TourMarker {
 export interface TourGeometry {
   /** Its line from start to end, as GeoJSON coordinates; null when the source has none. */
   line: [lon: number, lat: number][] | null;
-  /** Its access points and its summits, passes, huts, crags, waterfalls and high points. */
+  /** Its access points and its summits, passes, huts, crags and waterfalls. */
   waypoints: {
     name: string;
     kind: "access-point" | Tour["points"][number]["kind"];

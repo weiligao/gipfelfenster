@@ -1,6 +1,7 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { ASCENT_BOUNDS, type RangeBounds } from "@/lib/tour-search";
+import { ASCENT_BOUNDS, DEFAULT_DAYS, DEFAULT_KINDS, isDefault, type RangeBounds } from "@/lib/tour-search";
+import { daysLabel } from "../tour-texts";
 import type { FilterState, Span } from "../useFilterState";
 
 export function rangeSummary(
@@ -28,6 +29,25 @@ export function advancedChips(state: FilterState, messages: Messages) {
   const text = messages.filters;
   const meters = (value: number) => fill(text.metersUnit, { value: formatNumber(value, messages.intlLocale) });
   const advanced: { label: string; clear: Partial<FilterState> }[] = [];
+  // Only a choice other than the default counts as set.
+  if (!isDefault(state.kinds, DEFAULT_KINDS)) {
+    advanced.push({
+      label: fill(text.chip, {
+        label: text.kind,
+        value: state.kinds.map((kind) => messages.tour.kinds[kind]).join(", ") || text.any,
+      }),
+      clear: { kinds: [...DEFAULT_KINDS] },
+    });
+  }
+  if (!isDefault(state.days, DEFAULT_DAYS)) {
+    advanced.push({
+      label: fill(text.chip, {
+        label: text.days,
+        value: state.days.map((count) => daysLabel([count], messages)).join(", ") || text.any,
+      }),
+      clear: { days: [...DEFAULT_DAYS] },
+    });
+  }
   for (const type of state.routeTypes) {
     advanced.push({
       label: messages.tour.routeTypes[type],
@@ -39,9 +59,6 @@ export function advancedChips(state: FilterState, messages: Messages) {
       label: `${text.ascent} ${rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}`,
       clear: { ascentM: { min: ASCENT_BOUNDS.min, max: ASCENT_BOUNDS.max } },
     });
-  }
-  if (!state.hideUnknown) {
-    advanced.push({ label: text.showUnknown, clear: { hideUnknown: true } });
   }
   if (state.withReports) {
     advanced.push({ label: text.withReports, clear: { withReports: false } });

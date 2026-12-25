@@ -6,7 +6,7 @@ import { GET } from "./route";
 
 vi.mock("@/server/search", () => ({ searchDay: vi.fn() }));
 
-const RESULTS: TourResults = { total: 45, available: 120, page: 2, pages: 3, tours: [] };
+const RESULTS: TourResults = { dayChoices: [1], total: 45, available: 120, page: 2, pages: 3, tours: [] };
 
 beforeEach(() => {
   vi.mocked(searchDay).mockReset();

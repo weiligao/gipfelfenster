@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
-import { MAX_STOP_DISTANCE_M, type DayLeg, type ImportedLeg, type NearestStop } from "@/lib/tours/imported";
+import { and, eq, inArray, isNotNull, ne, notInArray, sql } from "drizzle-orm";
+import { MAX_STOP_DISTANCE_M, preferStops, type ImportedEnd, type ImportedLeg } from "@/lib/tours/imported";
 import { simplifyLine } from "@/lib/tours/line";
 import { routePoints, type RoutePoint } from "@/lib/tours/route-points";
 import type { TourSource } from "@/lib/tours/sources";
@@ -11,29 +11,29 @@ import { legAccessPoints, legLines, legLinks, legPoints, legRoutePoints, legs, n
 
 /**
  * Writes one source's legs and places, whichever source it is. An import calls `writePlaces`
- * with every leg it mapped, keeps the legs that pass its rules with the stops it returns
- * (`withStops` in src/lib/tours/imported.ts), then calls `writeLegs` with those, all in one
+ * with every leg it mapped, then `writeLegs` with the same and what it returned, all in one
  * transaction (pass it as `db`). IDs of legs and nodes that are still there stay the same; the
  * rest of that source's are deleted.
  */
 
 /**
- * Upserts the access points, summits, passes, huts, crags, waterfalls and high points of `mapped`, once each,
- * deletes the source's other nodes (but not those along a line, which `writeLegs` keeps), and finds each access point's nearest stop. Returns the stop
- * of each access point by its external ID, null where none is within `MAX_STOP_DISTANCE_M`.
+ * Upserts the access points, summits, passes, huts, crags and waterfalls of `mapped`, once each,
+ * deletes the source's other nodes (but not those along a line, which `writeLegs` keeps), and finds each place's nearest stop. Returns whether
+ * a place, by its external ID, has one within `MAX_STOP_DISTANCE_M`.
  */
 export async function writePlaces(
   db: Db,
   source: TourSource,
   mapped: readonly ImportedLeg[],
   now: Date,
-): Promise<(externalId: string) => NearestStop | null> {
-  type Place = Omit<ImportedLeg["points"][number], "kind"> & { kind: (typeof nodes.$inferInsert)["kind"] };
+): Promise<(externalId: string) => boolean> {
+  type Place = ImportedEnd & { kind: (typeof nodes.$inferInsert)["kind"] };
   const places = new Map<string, Place>();
   for (const leg of mapped) {
     for (const place of leg.accessPoints) {
       places.set(place.externalId, { ...place, kind: "access-point" });
     }
+    // After its ends: one that is also a point stays a hut or summit.
     for (const place of leg.points) {
       places.set(place.externalId, place);
     }
@@ -50,6 +50,7 @@ export async function writePlaces(
           position: point(place.position.lon, place.position.lat),
           source,
           externalId: place.externalId,
+          placeKind: place.placeKind ?? null,
           updatedAt: now,
         })),
       )
@@ -57,6 +58,7 @@ export async function writePlaces(
         target: [nodes.source, nodes.externalId],
         set: {
           kind: excluded("kind"),
+          placeKind: excluded("place_kind"),
           name: excluded("name"),
           elevationM: excluded("elevation_m"),
           position: excluded("position"),
@@ -70,11 +72,13 @@ export async function writePlaces(
     .delete(nodes)
     .where(and(eq(nodes.source, source), ne(nodes.kind, "route-point"), notInArray(nodes.id, nodeIds)));
 
-  // Nearest stop of each access point: the closest of the 8 nearest by the index, measured on
-  // the ellipsoid, if within the limit.
+  // Nearest stop of each place: the closest of the 8 nearest by the index, measured on the
+  // ellipsoid. Of points too, since a tour can start at one.
   await db.execute(sql`
     UPDATE ${nodes} AS n
-    SET stop_id = near.id, stop_distance_m = near.distance
+    SET nearest_stop_m = near.distance,
+      stop_id = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.id END,
+      stop_distance_m = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.distance END
     FROM ${nodes} AS n2
     LEFT JOIN LATERAL (
       SELECT candidate.id, candidate.distance FROM (
@@ -83,24 +87,17 @@ export async function writePlaces(
         ORDER BY s.position <-> n2.position
         LIMIT 8
       ) AS candidate
-      WHERE candidate.distance <= ${MAX_STOP_DISTANCE_M}
       ORDER BY candidate.distance
       LIMIT 1
     ) AS near ON true
-    WHERE n.id = n2.id AND n.source = ${source} AND n.kind = 'access-point'
+    WHERE n.id = n2.id AND n.source = ${source} AND n.kind <> 'route-point'
   `);
   const rows = await db
-    .select({ externalId: nodes.externalId, stopId: nodes.stopId, distanceM: nodes.stopDistanceM })
+    .select({ externalId: nodes.externalId })
     .from(nodes)
-    .where(eq(nodes.source, source));
-  const stopOf = new Map(
-    rows.flatMap((row) =>
-      row.stopId !== null && row.distanceM !== null
-        ? [[row.externalId, { stopId: row.stopId, distanceM: row.distanceM }] as const]
-        : [],
-    ),
-  );
-  return (externalId) => stopOf.get(externalId) ?? null;
+    .where(and(eq(nodes.source, source), isNotNull(nodes.stopId)));
+  const withStop = new Set(rows.map(({ externalId }) => externalId));
+  return (externalId) => withStop.has(externalId);
 }
 
 /** The columns an import sets; the rest of a leg's row is the database's. */
@@ -110,6 +107,7 @@ const LEG_COLUMNS = [
   "url",
   "route_type",
   "one_way",
+  "days",
   "ascent_m",
   "descent_m",
   "highest_point_m",
@@ -129,7 +127,7 @@ const LEG_COLUMNS = [
 const round = (value: number | null) => (value === null ? null : Math.round(value));
 
 /** The nodes of a leg's waypoint order and its method; null when it has none or one of its places has no node. */
-function waypointOrderOf(order: DayLeg["waypointOrder"], nodeOf: ReadonlyMap<string, number>) {
+function waypointOrderOf(order: ImportedLeg["waypointOrder"], nodeOf: ReadonlyMap<string, number>) {
   const ids = order?.externalIds.map((externalId) => nodeOf.get(externalId));
   return order && ids?.every((id) => id !== undefined)
     ? { waypointOrder: ids, waypointOrderMethod: order.method }
@@ -137,12 +135,19 @@ function waypointOrderOf(order: DayLeg["waypointOrder"], nodeOf: ReadonlyMap<str
 }
 
 /**
- * Upserts `dayLegs` as the source's day tours (with the nodes `writePlaces` wrote), with
+ * Upserts `mapped` as the source's tours (with the nodes `writePlaces` wrote), with
  * their links to the source's records, their lines, where they start and end and which points they pass,
  * and one itinerary per leg; deletes the source's other legs. Then finds the same tours anew,
  * over all sources.
  */
-export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly DayLeg[], now: Date): Promise<void> {
+export async function writeLegs(
+  db: Db,
+  source: TourSource,
+  mapped: readonly ImportedLeg[],
+  hasStop: (externalId: string) => boolean,
+  now: Date,
+): Promise<void> {
+  const tours = mapped.map((leg) => preferStops(leg, hasStop));
   const nodeRows = await db
     .select({ id: nodes.id, externalId: nodes.externalId })
     .from(nodes)
@@ -154,7 +159,7 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
   const lineRows: (typeof legLines.$inferInsert)[] = [];
   const accessRows: { legId: number; nodeId: number }[] = [];
   const pointRows: { legId: number; nodeId: number }[] = [];
-  for (const chunk of chunks(dayLegs)) {
+  for (const chunk of chunks(tours)) {
     const rows = await db
       .insert(legs)
       .values(
@@ -168,6 +173,7 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
           url: leg.url,
           routeType: leg.routeType,
           oneWay: leg.oneWay,
+          days: leg.days,
           ascentM: round(leg.ascentM),
           descentM: round(leg.descentM),
           highestPointM: round(leg.highestPointM),
@@ -240,7 +246,7 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
     await db.insert(legPoints).values(chunk);
   }
 
-  await writeRoutePoints(db, source, dayLegs, legIds, now);
+  await writeRoutePoints(db, source, tours, legIds, now);
 
   // One itinerary per leg (a day tour); itineraries left without legs go.
   await db.execute(sql`
@@ -262,19 +268,19 @@ export async function writeLegs(db: Db, source: TourSource, dayLegs: readonly Da
 
 /**
  * Upserts the places along the legs' lines that need a forecast of their own, once for all
- * legs of a record, links them to their legs (`legIds`, in the order of `dayLegs`) and deletes
+ * legs of a record, links them to their legs (`legIds`, in the order of `tours`) and deletes
  * the source's other ones.
  */
 async function writeRoutePoints(
   db: Db,
   source: TourSource,
-  dayLegs: readonly DayLeg[],
+  tours: readonly ImportedLeg[],
   legIds: readonly number[],
   now: Date,
 ): Promise<void> {
   const places = new Map<string, RoutePoint>();
   const links: { legId: number; externalId: string }[] = [];
-  dayLegs.forEach((leg, i) => {
+  tours.forEach((leg, i) => {
     const legId = legIds[i];
     const waypoints = [...leg.accessPoints, ...leg.points];
     const start = waypoints.find((place) => place.externalId === leg.waypointOrder?.externalIds[0]) ?? waypoints[0];

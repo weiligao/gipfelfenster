@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { iconForecast } from "@/lib/sources/meteoswiss/icon";
 import type { ForecastPoint } from "@/lib/weather/points";
 import { connectionPerStep } from "@/server/db/client";
+import { databaseSize } from "@/server/db/size";
 import { runWeather } from "@/server/weather/run";
 
 const url = process.env.DATABASE_URL;
@@ -40,9 +41,10 @@ function forecast(points: readonly ForecastPoint[]) {
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(url: string) {
+  // A fresh connection for each database step, closed while the run reads the forecast.
+  const withDb = connectionPerStep(url);
   const result = await runWeather({
-    // A fresh connection for each database step, closed while the run reads the forecast.
-    withDb: connectionPerStep(url),
+    withDb,
     forecast,
     today,
     log,
@@ -52,6 +54,7 @@ async function main(url: string) {
     "",
     `${result.nodes} weather points as ${result.places} places, from MeteoSwiss's ICON-CH1/CH2 files.`,
     `Forecast from ${result.firstDate} to ${result.lastDate}.`,
+    await withDb(databaseSize),
     "",
   ].join("\n");
   log(summary);

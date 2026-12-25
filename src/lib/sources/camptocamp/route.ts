@@ -12,8 +12,8 @@ import {
   type Grade,
 } from "../../grades";
 import type { Sourced } from "../../sourced";
-import type { HorizontalKm, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
-import { fillElevations } from "../../tours/line";
+import type { HorizontalKm, ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import { fillElevations, type LinePoint } from "../../tours/line";
 import { orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -62,17 +62,12 @@ export function tourActivitiesOf(activities: readonly string[]): TourActivity[] 
 export type ExclusionReason =
   /** The record doesn't have the expected shape. */
   | "invalid"
-  /** None of the activities the import lists (e.g. only mountain biking). */
-  | "no-tour-activity"
-  /** Camptocamp gives only durations of two days or more. */
-  | "multi-day"
-  /** No access waypoint with coordinates, so no start stop can be found (often a route from a hut). */
-  | "no-access-point"
-  /** A one-way tour with a single access point: the other end is a hut or unknown. */
-  | "no-end-point";
+  /** None of the activities the import lists (e.g. only paragliding). */
+  | "no-tour-activity";
 
 /**
- * One tour per tour type of the route (`ImportedLeg`). Its access points are the route's;
+ * One tour per tour type of the route (`ImportedLeg`). Its access points are the route's, and where
+ * those are missing, what else tells where it starts or ends (`endsOf`);
  * its points are the summits, passes, huts, crags and waterfalls Camptocamp links to it. A crag,
  * or for an ice climb its frozen waterfall, is where the climbing is, often well above the
  * access point. Huts count like summits: in a sample of 80 routes, every hut on a route with a
@@ -186,17 +181,10 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   if (activities.length === 0) {
     return { ok: false, reason: "no-tour-activity" };
   }
-  if (route.durations && route.durations.length > 0 && !route.durations.includes("1")) {
-    return { ok: false, reason: "multi-day" };
-  }
-  const accessPoints = accessPointsOf(route);
-  if (accessPoints.length === 0) {
-    return { ok: false, reason: "no-access-point" };
-  }
   const routeType = routeTypeOf(route);
-  if (routeType === "traverse" && accessPoints.length < 2) {
-    return { ok: false, reason: "no-end-point" };
-  }
+  const points = pointsOf(route);
+  const line = route.geometry?.geom_detail;
+  const accessPoints = endsOf(route, routeType, points, line ?? []);
 
   const ascentM = route.height_diff_up && route.height_diff_up > 0 ? route.height_diff_up : null;
   // Empty for most out-and-back routes; then the page says so.
@@ -211,12 +199,11 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
     method,
   });
 
-  const points = pointsOf(route);
+  const ends = new Set(accessPoints.map(({ externalId }) => externalId));
   const places = [
     ...accessPoints.map((place) => ({ ...place, access: true })),
-    ...points.map((place) => ({ ...place, access: false })),
+    ...points.filter(({ externalId }) => !ends.has(externalId)).map((place) => ({ ...place, access: false })),
   ];
-  const line = route.geometry?.geom_detail;
   const alongLine = line ? orderAlongLine(places, line) : null;
   const byDistance = alongLine ? null : orderByDistance(places, routeType);
   let waypointOrder: ImportedLeg["waypointOrder"] = null;
@@ -238,6 +225,7 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
       // Camptocamp doesn't say which end is the start.
       oneWay: false,
       accessPoints,
+      days: daysOf(route),
       points,
       waypointOrder,
       line: line && line.length > 1 ? line : null,
@@ -330,6 +318,76 @@ function waypointsOf<T extends string>(route: Route, types: readonly T[]): (Impo
 
 function accessPointsOf(route: Route): ImportedPlace[] {
   return waypointsOf(route, ["access"]).map(({ kind: _, ...point }) => point);
+}
+
+/** Its durations in days ("1", "2", …, "10+"); one day when Camptocamp gives none. */
+function daysOf(route: Route): number[] {
+  const days = (route.durations ?? []).map((duration) => Number.parseInt(duration, 10)).filter((n) => n > 0);
+  return days.length > 0 ? days.toSorted((a, b) => a - b) : [1];
+}
+
+/** An end of the line this near a waypoint is that waypoint. */
+const SAME_PLACE_KM = 0.2;
+/** The line starts at most this far from the route's access point: often at the stop or the parking lot. */
+const MAX_LINE_GAP_KM = 1.5;
+/** Tours that climb at a crag or waterfall, which often is all Camptocamp names. */
+const CLIMBS: readonly TourActivity[] = ["rock_climbing", "ice_climbing", "mountaineering", "via_ferrata"];
+
+/**
+ * Where the route starts and ends: its access points. Where one is missing, the end of its line, else
+ * its only hut, else the crag of a climb. Never from its title; what stays unknown is left out.
+ */
+function endsOf(
+  route: Route,
+  routeType: RouteType,
+  points: readonly ImportedPoint[],
+  line: readonly LinePoint[],
+): ImportedEnd[] {
+  const access = accessPointsOf(route);
+  if (access.length >= (routeType === "traverse" ? 2 : 1)) {
+    return access;
+  }
+  const endAt = (id: string, name: string, { lon, lat, elevationM }: LinePoint): ImportedEnd => {
+    const position = { lon, lat };
+    const [there] = points
+      .filter((point) => point.kind !== "crag" && distanceKm(point.position, position) <= SAME_PLACE_KM)
+      .sort((a, b) => distanceKm(a.position, position) - distanceKm(b.position, position));
+    return there ?? { externalId: `${route.document_id}-${id}`, name, elevationM, position };
+  };
+  const [first, last] = [line[0], line[line.length - 1]];
+  const huts = points.filter((point) => point.kind === "hut");
+  const [known] = access;
+
+  if (routeType === "traverse") {
+    if (first && last && line.length > 1) {
+      const drawn = [endAt("start", "Start", first), endAt("end", "Ziel", last)];
+      if (!known) {
+        return drawn;
+      }
+      const [near, far] = drawn.toSorted(
+        (a, b) => distanceKm(a.position, known.position) - distanceKm(b.position, known.position),
+      );
+      if (near && far && distanceKm(near.position, known.position) <= MAX_LINE_GAP_KM) {
+        // A line back to where it started doesn't show the other end.
+        return distanceKm(far.position, known.position) > MAX_LINE_GAP_KM ? [known, far] : [known];
+      }
+    }
+    return huts.length <= 2 - access.length ? [...access, ...huts] : access;
+  }
+
+  if (first && last && line.length > 1) {
+    // Drawn from the top down: the lower end is the start.
+    const fromTop = first.elevationM !== null && last.elevationM !== null && last.elevationM < first.elevationM;
+    return [endAt("start", "Start", fromTop && distanceKm(first, last) > SAME_PLACE_KM ? last : first)];
+  }
+  const [hut] = huts;
+  const isGoal = points.every((point) => point === hut || (point.elevationM ?? 0) <= (hut?.elevationM ?? 0));
+  if (hut && huts.length === 1 && !isGoal) {
+    return [hut];
+  }
+  return tourActivitiesOf(route.activities).some((activity) => CLIMBS.includes(activity))
+    ? points.filter((point) => point.kind === "crag" || point.kind === "waterfall")
+    : [];
 }
 
 function pointsOf(route: Route): ImportedPoint[] {

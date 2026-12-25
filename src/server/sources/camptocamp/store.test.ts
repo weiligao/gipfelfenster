@@ -82,21 +82,26 @@ describe("Camptocamp store", () => {
     const coverage = await writeDayTours(db, ROUTES.map(map), T1);
     expect(coverage).toEqual({
       routes: 5,
-      usable: 3,
-      tours: { skitouring: 3, snowshoeing: 1 },
-      excluded: { "no-stop-nearby": 1, "no-access-point": 1 },
+      usable: 5,
+      tours: { skitouring: 3, snowshoeing: 3 },
+      excluded: {},
+      lacking: { stop: 1, start: 1 },
     });
     expect(await legRows()).toMatchObject([
       { route: "1190193", activity: "skitouring" },
       { route: "1190193", activity: "snowshoeing" },
+      { route: "1288231", activity: "snowshoeing" },
       { route: "157754", activity: "skitouring" },
+      { route: "1717732", activity: "snowshoeing" },
       { route: "48889", activity: "skitouring" },
     ]);
     // Each leg links its route's record.
     expect(await linkRows()).toEqual([
       { route: "1190193", activity: "skitouring", url: "https://www.camptocamp.org/routes/1190193/fr" },
       { route: "1190193", activity: "snowshoeing", url: "https://www.camptocamp.org/routes/1190193/fr" },
+      { route: "1288231", activity: "snowshoeing", url: "https://www.camptocamp.org/routes/1288231/fr" },
       { route: "157754", activity: "skitouring", url: "https://www.camptocamp.org/routes/157754/fr" },
+      { route: "1717732", activity: "snowshoeing", url: "https://www.camptocamp.org/routes/1717732/fr" },
       { route: "48889", activity: "skitouring", url: "https://www.camptocamp.org/routes/48889/de" },
     ]);
 
@@ -106,6 +111,8 @@ describe("Camptocamp store", () => {
     expect(gruebe?.stopDistanceM).toBeLessThan(350);
     const [diablerets] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "120384"));
     expect(diablerets).toMatchObject({ stopId: null, stopDistanceM: null });
+    // Shown as the nearest one, too far to count.
+    expect(diablerets?.nearestStopM).toBeGreaterThan(3000);
 
     const [leg] = await db.select().from(schema.legs).where(eq(schema.legs.externalId, "48889"));
     expect(leg).toMatchObject({
@@ -148,7 +155,7 @@ describe("Camptocamp store", () => {
       SELECT count(*)::int AS legs, bool_and(i.activity = l.activity) AS same_activity
       FROM itineraries i JOIN itinerary_legs il ON il.itinerary_id = i.id JOIN legs l ON l.id = il.leg_id`,
     );
-    expect(itineraries[0]).toEqual({ legs: 4, same_activity: true });
+    expect(itineraries[0]).toEqual({ legs: 6, same_activity: true });
   });
 
   it("stores the waypoint order as the nodes along the tour, and how it was found", async () => {
@@ -170,7 +177,9 @@ describe("Camptocamp store", () => {
     await writeDayTours(db, [route48889, route1190193].map(map), T2);
     const after = await legRows();
     expect(after.map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
-    expect(after.map((row) => row.id)).toEqual(before.filter((row) => row.route !== "157754").map((row) => row.id));
+    expect(after.map((row) => row.id)).toEqual(
+      before.filter((row) => ["1190193", "48889"].includes(row.route)).map((row) => row.id),
+    );
     // Rewritten once per leg kept; the removed leg's link went with it.
     expect((await linkRows()).map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
     const counts = await queryRows<{ itineraries: number; access_points: number }>(
@@ -184,15 +193,15 @@ describe("Camptocamp store", () => {
     expect(await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "39828"))).toEqual([]);
   });
 
-  it("drops a tour whose stop is gone", async () => {
+  it("keeps a tour whose stop is gone, without the stop", async () => {
     await replaceStops(
       db,
       STOPS.filter((stop) => stop.id !== "8501004"),
       T3,
     );
     const coverage = await writeDayTours(db, [route48889, route1190193].map(map), T3);
-    expect(coverage.excluded).toEqual({ "no-stop-nearby": 1 });
-    expect((await legRows()).map((row) => row.route)).toEqual(["48889"]);
+    expect(coverage.lacking).toEqual({ stop: 1 });
+    expect((await legRows()).map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
   });
 
   it("stores, lists and withdraws route records", async () => {

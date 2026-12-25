@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
-import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
-import { namedEnd, targetKind, type NamedPlaces } from "../../tours/named-places";
+import type { ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import { namedEnd, kmToNamed, targetKind, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
@@ -76,10 +76,11 @@ function densify(line: readonly Vertex[]): Vertex[] {
   });
 }
 
-export type LeftOut = "line-with-gaps" | "no-elevation";
-
-export type MappedRoute =
-  { ok: true; attributes: Record<string, unknown>; leg: ImportedLeg } | { ok: false; reason: LeftOut };
+export interface MappedRoute {
+  /** Its attributes as the source gives them, without the line. */
+  attributes: Record<string, unknown>;
+  leg: ImportedLeg;
+}
 
 const LANGUAGES = ["de", "fr", "it"] as const;
 
@@ -130,56 +131,36 @@ function bestWay(
   return best ?? null;
 }
 
-/** The tour of a route; `elevations` are those of its parts' vertices in turn, null outside the elevation model. */
+/**
+ * The tour of a route; `elevations` are those of its parts' vertices in turn, null outside the elevation
+ * model. Where they are missing or the line has a gap, only the target is known, not where the tour starts.
+ */
 export function mapRoute(
   { file, row, parts }: SwisstopoRoute,
   elevations: readonly (number | null)[],
   places: NamedPlaces,
   asOf: string,
 ): MappedRoute {
-  const known = elevations.filter((elevationM) => elevationM !== null);
-  if (known.length < parts.flat().length) {
-    return { ok: false, reason: "no-elevation" };
-  }
-  const targetM = row.target_altitude;
-  const name = row.name_de ?? row.name;
-  const isHut = isSacHut(sacTarget(row.url_sac_de) ?? 0);
-  const stated = { targetM, isHut, ascentM: row.ascent_altitude, descentM: row.descent_altitude };
-  const best = bestWay(withElevations(parts, known), stated);
-  if (!best) {
-    return { ok: false, reason: "line-with-gaps" };
-  }
-  const { placement } = best;
-  const drawn = best.way.map(([east, north, elevationM]) => ({ east, north, elevationM }));
-  const way = placement.reversed ? drawn.toReversed() : drawn;
-  const [first, last, top] = [way[0], way[way.length - 1], way[placement.targetIndex]];
-  if (!first || !last || !top) {
-    throw new Error(`Route ${row.sacid} has an empty line`);
-  }
-
   const { activity, grade } = SWISSTOPO_FILES[file];
   const externalId = `${file}-${row.sacid}`;
-  const place = (id: string, name: string, { east, north, elevationM }: typeof first): ImportedPlace => ({
-    externalId: `${externalId}-${id}`,
-    name,
-    elevationM,
-    position: lv95ToLonLat([east, north]),
-  });
-  // The data doesn't name the ends.
-  const start = namedEnd(place("start", "Start", first), places);
-  const end = namedEnd(place("end", "Ziel", last), places);
-  const path = way.map(({ east, north, elevationM }) => ({ ...lv95ToLonLat([east, north]), elevationM }));
-  const reached = { ...place("target", row.target_name, top), elevationM: targetM };
-  // None when the line doesn't reach the target: where it is isn't known.
-  const points: ImportedPoint[] = placement.reachesTarget
-    ? [{ ...reached, kind: isHut ? "hut" : targetKind(reached, places) }]
-    : [];
-  const roundTrip = isRoundTrip(placement);
-  const ends = placement.shape === "through" ? [start, end] : [start];
-  const highest = Math.max(...way.map(({ elevationM }) => elevationM));
+  const name = row.name_de ?? row.name;
+  const isHut = isSacHut(sacTarget(row.url_sac_de) ?? 0);
+  const stated = {
+    targetM: row.target_altitude,
+    isHut,
+    ascentM: row.ascent_altitude,
+    descentM: row.descent_altitude,
+  };
+  const known = elevations.filter((elevationM) => elevationM !== null);
+  const vertices = parts.flat();
+  const best = known.length === vertices.length ? bestWay(withElevations(parts, known), stated) : null;
+  const kindOf = (target: ImportedPlace) =>
+    isHut ? "hut" : targetKind({ ...target, elevationM: stated.targetM }, places);
+  const course = best
+    ? courseOf(best, { externalId, targetName: row.target_name, stated, places, kindOf })
+    : targetOnly(vertices, elevations, { externalId, targetName: row.target_name, stated, places, kindOf });
   const parsed = grade(row.difficulty_de);
   return {
-    ok: true,
     attributes: row,
     leg: {
       source: "swisstopo",
@@ -188,19 +169,10 @@ export function mapRoute(
       title: `${row.target_name}: ${name}`,
       lang: LANGUAGES.find((lang) => row[`name_${lang}`] === name) ?? "en",
       url: row.url_sac_de,
-      routeType: roundTrip ? "round-trip" : "traverse",
-      // As much up as down: the line doesn't tell the direction.
-      oneWay: !roundTrip && stated.ascentM !== stated.descentM,
-      accessPoints: ends,
-      points,
-      waypointOrder: {
-        externalIds: [start, ...points, ...ends.slice(1)].map((waypoint) => waypoint.externalId),
-        method: "line",
-      },
-      line: path,
+      ...course,
+      days: [1],
       ascentM: row.ascent_altitude,
       descentM: row.descent_altitude,
-      highestPointM: placement.reachesTarget && highest <= targetM + MAX_ABOVE_TARGET_M ? targetM : highest,
       horizontalKm: null,
       aspects: [],
       grade: parsed && {
@@ -211,5 +183,102 @@ export function mapRoute(
         method: "stated",
       },
     },
+  };
+}
+
+type Course = Pick<
+  ImportedLeg,
+  "routeType" | "oneWay" | "accessPoints" | "points" | "waypointOrder" | "line" | "highestPointM"
+>;
+
+interface CourseOptions {
+  externalId: string;
+  targetName: string;
+  stated: Stated;
+  kindOf: (target: ImportedPlace) => "hut" | "pass" | "summit";
+}
+
+const placeOf = (externalId: string, name: string, [east, north, elevationM]: Vertex): ImportedPlace => ({
+  externalId,
+  name,
+  elevationM,
+  position: lv95ToLonLat([east, north]),
+});
+
+/** An end of the line this close to the target is the target. */
+const AT_TARGET_M = 100;
+
+/** Where the tour goes, along the way found. */
+function courseOf(
+  { way, placement }: { way: readonly Vertex[]; placement: Placement },
+  { externalId, targetName, stated, places, kindOf }: CourseOptions & { places: NamedPlaces },
+): Course {
+  const vertices = placement.reversed ? way.toReversed() : way;
+  const [first, last, top] = [vertices[0], vertices[vertices.length - 1], vertices[placement.targetIndex]];
+  if (!first || !last || !top) {
+    throw new Error(`Route ${externalId} has an empty line`);
+  }
+  const line = vertices.map(([east, north, elevationM]) => ({ ...lv95ToLonLat([east, north]), elevationM }));
+  const reached = { ...placeOf(`${externalId}-target`, targetName, top), elevationM: stated.targetM };
+  // None when the line doesn't reach the target: where it is isn't known.
+  const points: ImportedPoint[] = placement.reachesTarget ? [{ ...reached, kind: kindOf(reached) }] : [];
+  const roundTrip = isRoundTrip(placement);
+  // The data doesn't name the ends. A tour up to a hut ends at its target, a descent starts there.
+  const endAt = (id: string, name: string, vertex: Vertex): ImportedEnd =>
+    !roundTrip && placement.reachesTarget && distance(vertex, top) <= AT_TARGET_M
+      ? reached
+      : namedEnd(placeOf(`${externalId}-${id}`, name, vertex), places);
+  const start = endAt("start", "Start", first);
+  const accessPoints = placement.shape === "through" ? [start, endAt("end", "Ziel", last)] : [start];
+  const highest = Math.max(...elevationsOf(way));
+  return {
+    routeType: roundTrip ? "round-trip" : "traverse",
+    // As much up as down: the line doesn't tell the direction.
+    oneWay: !roundTrip && stated.ascentM !== stated.descentM,
+    accessPoints,
+    points,
+    waypointOrder: {
+      externalIds: [...new Set([start, ...points, ...accessPoints.slice(1)].map((waypoint) => waypoint.externalId))],
+      method: "line",
+    },
+    line,
+    highestPointM: placement.reachesTarget && highest <= stated.targetM + MAX_ABOVE_TARGET_M ? stated.targetM : highest,
+  };
+}
+
+/** Only the target: where the line passes the place of its name, else where it is closest to its elevation. */
+function targetOnly(
+  vertices: readonly Vertex[],
+  elevations: readonly (number | null)[],
+  { externalId, targetName, stated, places, kindOf }: CourseOptions & { places: NamedPlaces },
+): Course {
+  const { targetM, ascentM, descentM } = stated;
+  const [named] = vertices
+    .flatMap((vertex) => {
+      const km = kmToNamed({ name: targetName, position: lv95ToLonLat([vertex[0], vertex[1]]) }, places);
+      return km === null ? [] : [{ vertex, km }];
+    })
+    .toSorted((a, b) => a.km - b.km);
+  const at =
+    named?.vertex ??
+    vertices[
+      closestTo(
+        elevations.map((elevationM) => elevationM ?? -Infinity),
+        targetM,
+      )
+    ];
+  if (!at) {
+    throw new Error(`Route ${externalId} has an empty line`);
+  }
+  const target = { ...placeOf(`${externalId}-target`, targetName, at), elevationM: targetM };
+  const roundTrip = ascentM !== null && (descentM === null || descentM === ascentM);
+  return {
+    routeType: roundTrip ? "round-trip" : "traverse",
+    oneWay: !roundTrip,
+    accessPoints: [],
+    points: [{ ...target, kind: kindOf(target) }],
+    waypointOrder: null,
+    line: null,
+    highestPointM: targetM,
   };
 }

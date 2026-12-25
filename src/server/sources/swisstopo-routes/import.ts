@@ -1,6 +1,6 @@
 import "server-only";
 import type { Vertex } from "@/lib/sources/geopackage";
-import { mapRoute, type LeftOut, type SwisstopoRoute } from "@/lib/sources/swisstopo-routes/tour";
+import { mapRoute, type SwisstopoRoute } from "@/lib/sources/swisstopo-routes/tour";
 import type { NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
@@ -8,10 +8,11 @@ import { replaceTours } from "@/server/tours/replace";
 export interface SwisstopoResult {
   importedAt: string;
   /** Routes with a page in the SAC's route portal. */
-  routes: number;
-  leftOut: Partial<Record<LeftOut, number>>;
-  /** Those with a stop near their ends: the tours. */
   tours: number;
+  /** Those with a stop near their ends, or near their start where the way down isn't drawn. */
+  withStops: number;
+  /** Those of which only the target is known: the line has a gap or leaves the elevation model. */
+  withoutStart: number;
 }
 
 /**
@@ -36,26 +37,21 @@ export async function runSwisstopoImport({
 }): Promise<SwisstopoResult> {
   const at = now();
   const elevations = await elevationsOf(routes.flatMap((route) => route.parts.flat()));
-  const leftOut: SwisstopoResult["leftOut"] = {};
   let from = 0;
-  const mapped = routes.flatMap((route) => {
+  const mapped = routes.map((route) => {
     const to = from + route.parts.flat().length;
-    const result = mapRoute(route, elevations.slice(from, to), places, at.toISOString());
+    const tour = mapRoute(route, elevations.slice(from, to), places, at.toISOString());
     from = to;
-    if (!result.ok) {
-      leftOut[result.reason] = (leftOut[result.reason] ?? 0) + 1;
-      return [];
-    }
-    return [result];
+    return tour;
   });
-  if (mapped.length === 0) {
-    // Lines and elevation model no longer fit together: every tour would be deleted.
-    throw new Error("No route could be mapped; nothing was changed.");
+  const withoutStart = mapped.filter(({ leg }) => leg.accessPoints.length === 0).length;
+  if (withoutStart === mapped.length) {
+    // Lines and elevation model no longer fit together: every tour would lose its start.
+    throw new Error("No route could be placed on its line; nothing was changed.");
   }
-  return replaceTours(db, "swisstopo", mapped, at, (tours) => ({
+  return replaceTours(db, "swisstopo", mapped, at, (counts) => ({
     importedAt: at.toISOString(),
-    routes: routes.length,
-    leftOut,
-    tours,
+    ...counts,
+    withoutStart,
   }));
 }

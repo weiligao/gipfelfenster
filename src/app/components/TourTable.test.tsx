@@ -18,6 +18,11 @@ const tour = (id: number): TourSummary => ({
   sources: [],
   moreRoutes: [],
   routeType: "round-trip",
+  kind: "day",
+  days: [1],
+  hasStop: true,
+  remoteEnds: [],
+  unknownEnd: null,
   grade: null,
   ascentM: null,
   descentM: null,
@@ -28,6 +33,7 @@ const tour = (id: number): TourSummary => ({
 });
 
 const results = (page: number, tours: TourSummary[]): TourResults => ({
+  dayChoices: [1],
   total: 40,
   available: 40,
   page,
@@ -172,6 +178,7 @@ describe("TourTable", () => {
       [tour(2), tour(4)],
     ];
     const at = (page: number): TourResults => ({
+      dayChoices: [1],
       total: 6,
       available: 6,
       page,
@@ -256,6 +263,7 @@ describe("TourTable", () => {
     // Page 2 adds only tour 3; page 3, the last, repeats it.
     const pages = [[tour(1), tour(2)], [tour(1), tour(3)], [tour(3)]];
     const at = (page: number): TourResults => ({
+      dayChoices: [1],
       total: 5,
       available: 5,
       page,

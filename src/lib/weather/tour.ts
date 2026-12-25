@@ -79,7 +79,11 @@ interface WeatherPlaces {
  * places from lowest to highest, and a traverse's other ends last.
  */
 function inTourOrder(tour: WeatherPlaces) {
-  const access = tour.accessPoints.map((point) => ({ ...point, kind: "access-point" as const }));
+  // A tour can start or end at one of its points: listed once, as the hut or summit it is.
+  const pointIds = new Set(tour.points.map(({ id }) => id));
+  const access = tour.accessPoints
+    .filter(({ id }) => !pointIds.has(id))
+    .map((point) => ({ ...point, kind: "access-point" as const }));
   const places = [...access, ...tour.points];
   const order = tour.waypointOrder;
   if (order && places.every((place) => order.includes(place.id))) {

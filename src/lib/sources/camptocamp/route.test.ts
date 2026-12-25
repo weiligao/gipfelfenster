@@ -175,13 +175,51 @@ describe("mapRoute", () => {
     expect(tour?.grade).toBeNull();
   });
 
-  it.each([
-    ["no-access-point", noAccessPoint],
-    // "Arosa to Ramozhütte": one way, ending at a hut (kept for hut tours later).
-    ["no-end-point", traverseToHut],
-    ["multi-day", multiDay],
-  ])("excludes a route with reason %s", (reason, route) => {
-    expect(mapRoute(route, AS_OF)).toEqual({ ok: false, reason });
+  describe("where a route without enough access points starts and ends", () => {
+    const LINE = [
+      [833_000, 5_862_000, 1000],
+      [835_000, 5_864_000, 1600],
+    ];
+    const without = (route: typeof skiTour, type: string, coordinates?: number[][]) => ({
+      ...route,
+      associations: { waypoints: route.associations.waypoints.filter((waypoint) => waypoint.waypoint_type !== type) },
+      geometry: coordinates ? { geom_detail: JSON.stringify({ type: "LineString", coordinates }) } : null,
+    });
+    const endsOf = (route: unknown) => tours(mapRoute(route, AS_OF))[0]?.accessPoints ?? [];
+
+    it("takes the lower end of a round trip's line, whichever way it is drawn", () => {
+      expect(endsOf(without(skiTour, "access", LINE))).toMatchObject([{ name: "Start", elevationM: 1000 }]);
+      expect(endsOf(without(skiTour, "access", LINE.toReversed()))).toMatchObject([{ elevationM: 1000 }]);
+    });
+
+    it("leaves the start open without a line, hut or crag", () => {
+      expect(endsOf(noAccessPoint)).toEqual([]);
+    });
+
+    it("ends a traverse at its hut, which stays a waypoint: Arosa to Ramozhütte", () => {
+      const [tour] = tours(mapRoute(traverseToHut, AS_OF));
+      expect(tour?.accessPoints).toHaveLength(2);
+      const hut = tour?.points.find((point) => point.kind === "hut");
+      expect(tour?.accessPoints.map((point) => point.externalId)).toContain(hut?.externalId);
+      expect(new Set(tour?.waypointOrder?.externalIds).size).toBe(tour?.waypointOrder?.externalIds.length);
+    });
+
+    it("starts a climb at the crag Camptocamp names, but no hike", () => {
+      const [access] = rockClimb.associations.waypoints;
+      const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor" };
+      const climb = { ...rockClimb, geometry: null, associations: { waypoints: [crag] } };
+      expect(endsOf(climb).map((point) => point.externalId)).toEqual(["1"]);
+      expect(endsOf({ ...climb, activities: ["hiking"] })).toEqual([]);
+    });
+  });
+
+  it("keeps the days a route takes, one when Camptocamp gives none", () => {
+    const daysOf = (durations: string[] | null) => tours(mapRoute({ ...skiTour, durations }, AS_OF))[0]?.days;
+    expect(tours(mapRoute(multiDay, AS_OF))[0]?.days).not.toContain(1);
+    expect(daysOf(["2", "1"])).toEqual([1, 2]);
+    expect(daysOf(["10+"])).toEqual([10]);
+    expect(daysOf([])).toEqual([1]);
+    expect(daysOf(null)).toEqual([1]);
   });
 
   it.each([
@@ -268,10 +306,9 @@ describe("mapRoute", () => {
     const waypoints = skiTraverse.associations.waypoints.map((waypoint) =>
       waypoint.document_id === OBERALPPASS ? { ...waypoint, geometry: null } : waypoint,
     );
-    expect(mapRoute({ ...skiTraverse, associations: { waypoints } }, AS_OF)).toEqual({
-      ok: false,
-      reason: "no-end-point",
-    });
+    const [tour] = tours(mapRoute({ ...skiTraverse, associations: { waypoints } }, AS_OF));
+    expect(tour?.accessPoints.map((point) => point.externalId)).not.toContain(String(OBERALPPASS));
+    expect(tour?.accessPoints[0]?.name).toBe("Andermatt");
   });
 
   it("uses the elevation alone when no distance is known", () => {
