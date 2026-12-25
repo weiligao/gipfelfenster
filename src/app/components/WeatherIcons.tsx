@@ -61,7 +61,9 @@ const CLOUD = "M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.6 9.6 4.2 4.2 0 0 0 7 
 const SUN =
   "M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8";
 const SMALL_CLOUD = "M9 20h9a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.3-1.3A3.7 3.7 0 0 0 9 20Z";
-const SMALL_SUN = "M8 4a4 4 0 1 1 0 8M8 1v1.5M2.5 8H1M3.3 3.3l1 1";
+/** Its circle ends where the cloud before it begins. */
+const SMALL_SUN =
+  "M5.73 10.3A3.6 3.6 0 1 1 11.46 6.51M4.04 11.46L3.26 12.24M2.5 7.5L1.5 7.5M4.04 3.54L3.26 2.76M8 2L8 1M11.96 3.54L12.74 2.76";
 
 const SKY_PATHS: Record<Sky, string[]> = {
   clear: [SUN],
@@ -134,12 +136,8 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   crag: ["M3 21h18", "M6 21V9l3-5h6l1 5 2 3v9", "M12 4v12", "M10.5 16h3"],
   // Water falling over a ledge into a pool.
   waterfall: ["M3 6h9v15", "M15 6v8", "M18 6v6", "M3 21h18", "M12 6h8"],
-  // Waves between two shores.
-  lake: [
-    "M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
-    "M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
-    "M7 19c1.7-1.6 3.3-1.6 5 0s3.3 1.6 5 0",
-  ],
+  // Three waves.
+  lake: ["M3 7c2-2 4-2 6 0s4 2 6 0 4-2 6 0", "M3 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0", "M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"],
   // A gondola hanging from a cable: a rounded cabin, wider at the bottom, with two windows.
   lift: [
     "M3 5.5 21 2.5",
