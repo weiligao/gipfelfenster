@@ -62,7 +62,7 @@ export const de = {
     tomorrow: "Morgen",
     travel: "Reisezeit",
     travelLimit: "Reisezeit höchstens",
-    travelAny: "beliebig",
+    travelAny: "Beliebig",
     travelNote:
       "Wie lange du für Hin- und Rückfahrt mit dem ÖV zusammen höchstens unterwegs sein willst. Es zählen die kürzesten Verbindungen des Tages.",
     advanced: "Erweiterte Filter",
@@ -84,15 +84,15 @@ export const de = {
     ascent: "Aufstieg",
     rangeFrom: "{label} von",
     rangeTo: "{label} bis",
-    any: "alle",
-    atLeast: "ab {value}",
-    atMost: "bis {value}",
+    any: "Beliebig",
+    atLeast: "Ab {value}",
+    atMost: "Bis {value}",
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
     kind: "Tour",
     days: "Dauer",
-    unknownGrade: "unbekannt",
+    unknownGrade: "Unbekannt",
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
     check: "Datenprüfung",
     checks: {
@@ -114,7 +114,7 @@ export const de = {
     withReports: "Nur Touren mit Bericht der letzten 14 Tage",
     weather: "Wetter",
     conditions: "Verhältnisse",
-    minRatings: { any: "beliebig", fair: "Mittel", good: "Gut" },
+    minRatings: { any: "Beliebig", fair: "Mittel", good: "Gut" },
     weatherNote:
       "Zeigt nur Touren, deren Wetter mindestens so gut eingestuft ist. Je nach Tourenart zählen Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
     conditionsNote:

@@ -28,7 +28,7 @@ describe("advancedChips", () => {
     });
     const chips = advancedChips(set, de);
     expect(chips).toHaveLength(9);
-    expect(chips.map(({ label }) => label)).toEqual(expect.arrayContaining(["Tour: alle", "Dauer: 1 Tag, 2 Tage"]));
+    expect(chips.map(({ label }) => label)).toEqual(expect.arrayContaining(["Tour: Beliebig", "Dauer: 1 Tag, 2 Tage"]));
     const cleared = chips.reduce<FilterState>((current, chip) => ({ ...current, ...chip.clear }), set);
     expect(cleared).toEqual(state());
   });
