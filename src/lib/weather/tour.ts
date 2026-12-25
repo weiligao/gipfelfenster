@@ -1,7 +1,7 @@
 /**
  * A tour's weather on one day: the forecast at each of its access points, summits, passes and huts,
  * the avalanche danger there where a bulletin covers the day, the latest snow depths measured at
- * stations near the route (shown only, never rated), and its two ratings, weather and conditions.
+ * stations near them (shown only, never rated), and its two ratings, weather and conditions.
  */
 import type { ActivityProfile } from "../activities";
 import type { AvalancheDay, PointDanger } from "../avalanche/bulletin";
@@ -12,7 +12,7 @@ import type { Sourced } from "../sourced";
 import { AVALANCHE_SOURCE, MEASURED_SNOW_SOURCES } from "../tours/sources";
 import type { RouteType } from "../tours/tour";
 import type { ForecastPage, PointDay, WeatherPointDay } from "./day";
-import { rateWeather, type RatedPoint, type WeatherCause } from "./rating";
+import { rateWeather, type WeatherCause } from "./rating";
 import type { PointKind } from "../tours/waypoint-kinds";
 
 /** One day's forecast at the weather points, by node id, and when it was computed. */
@@ -32,19 +32,19 @@ export type TourPoint = WeatherPointDay & {
   danger: PointDanger | null;
 };
 
-/** A station near the route. */
+/** A station near one of the tour's points. */
 export interface RouteStationSnow {
   station: Sourced<StationSnow>;
-  /** Calculated: straight line to where the route passes at about the station's elevation. */
+  /** Calculated: straight line to the nearest point of the tour at about the station's elevation. */
   distanceKm: number;
 }
 
 export interface TourWeather {
   /** The tour's points with a forecast that day, each with the avalanche danger where a bulletin covers it. */
   points: TourPoint[];
-  /** Snow measured near the route, from low to high; never rated. */
+  /** Snow measured near the points, from low to high; never rated. */
   routeStations: RouteStationSnow[];
-  /** The weather during the tour, along the route between its points too, rated by the activity's limits. */
+  /** The weather during the tour at its points, rated by the activity's limits. */
   weather: Rated<WeatherCause>;
   /** The snow on the ground and the avalanche danger; null when no point has a snow depth. */
   conditions: RatedConditions | null;
@@ -65,8 +65,6 @@ interface WeatherPlaces {
     elevationM: number | null;
     forecastPage: ForecastPage | null;
   }[];
-  /** Places along its line far from every waypoint: rated, but not among the points. */
-  routePoints: readonly { id: number; km: number; elevationM: number | null }[];
 }
 
 /**
@@ -105,7 +103,7 @@ function measured(station: StationSnow): Sourced<StationSnow> {
   };
 }
 
-/** The stations near the tour's route, from low to high. */
+/** The stations near the tour's points, from low to high. */
 function stationsNearRoute(legId: number, snow: MeasuredSnow): RouteStationSnow[] {
   return (snow.legStations[String(legId)] ?? [])
     .flatMap(({ key, distanceKm }) => {
@@ -148,28 +146,14 @@ export function tourWeather(
   if (points.length === 0) {
     return null;
   }
-  const highest = Math.max(...places.map(({ elevationM }) => elevationM ?? -Infinity));
-  const alongRoute = tour.routePoints.flatMap(({ id, km, elevationM }): RatedPoint[] => {
-    const day = weather.points.get(id);
-    return day ? [{ kind: "route-point", name: String(km), elevationM, day }] : [];
-  });
   const regionIds = [...new Set(points.flatMap((point) => (point.danger ? [point.danger.regionId] : [])))];
   const reports = bulletin ? regionIds.flatMap((id) => report(id, bulletin) ?? []) : [];
   return {
     points,
     // Measured snow is shown where the tour needs snow, nowhere else.
     routeStations: profile.snow?.kind === "need" && snow ? stationsNearRoute(tour.id, snow) : [],
-    weather: rateWeather([...points, ...alongRoute], profile.weatherLimits),
-    // The route's top counts for the ground too when it has no name and so is no waypoint: most snow lies there.
-    conditions: rateConditions(
-      [
-        ...points,
-        ...alongRoute
-          .filter(({ elevationM }) => (elevationM ?? -Infinity) > highest)
-          .map((point) => ({ ...point, danger: null })),
-      ],
-      profile,
-    ),
+    weather: rateWeather(points, profile.weatherLimits),
+    conditions: rateConditions(points, profile),
     avalanche:
       bulletin && reports.length > 0
         ? {

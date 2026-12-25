@@ -94,7 +94,7 @@ afterAll(async () => {
 });
 
 describe("runSnow", () => {
-  it("lists the stations near a tour's waypoints when it has no line, as measured", async () => {
+  it("lists the stations near a tour's waypoints, as measured", async () => {
     const meteoswiss = fakeMeteoSwiss();
     const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
     // The Oberalp traverse (ski) and the snowshoe tour near Semsales; the hike there isn't searched.
@@ -118,41 +118,6 @@ describe("runSnow", () => {
       depthCm: 40,
       measuredAt: "2026-12-16T06:00:00.000Z",
     });
-  });
-
-  it("asks for and lists stations along the line of a tour that needs snow, not of the hike", async () => {
-    // The hike and snowshoe tour near Semsales with a made-up line that climbs to 2,200 m, far above its
-    // waypoints (up to 1,514 m), and a made-up MeteoSwiss station beside its top.
-    const [x, y] = [774_798, 5_863_872];
-    const line = {
-      type: "LineString",
-      coordinates: [
-        [x, y, 1000],
-        [x + 3000, y, 2200],
-      ],
-    };
-    const withLine = { ...route1489451, geometry: { geom_detail: JSON.stringify(line) } };
-    await writeDayTours(
-      db,
-      [route157754, withLine].map((raw) => mapRoute(raw, NO_NAMES, T1.toISOString())),
-      T1,
-    );
-    const top = webMercatorToLonLat([x + 3000, y]);
-    const meteoswiss: MeteoSwissStationClient = {
-      ...fakeMeteoSwiss(),
-      stationList: () => Promise.resolve(`${STATIONS}\nTOP;Oben;2150.0;${top.lat};${top.lon}`),
-      inventory: () => Promise.resolve(`${INVENTORY}\nTOP;htoauts0;1;01.01.2010 00:00;;MeteoSchweiz`),
-    };
-
-    const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
-    expect(result).toMatchObject({ tours: 2, matched: 2 });
-    const data = await loadMeasuredSnow(db, result.version);
-    const [snowshoeTour] = await queryRows<{ id: number }>(db, sql`SELECT id FROM legs WHERE activity = 'snowshoeing'`);
-    expect(data?.legStations[String(snowshoeTour?.id)]).toContainEqual({
-      key: "meteoswiss-automatic:TOP",
-      distanceKm: 0,
-    });
-    expect(data?.stations["meteoswiss-automatic:TOP"]).toMatchObject({ name: "Oben", elevationM: 2150, depthCm: 47 });
   });
 
   it("counts a station in both of MeteoSwiss's networks once, with the later measurement", async () => {
@@ -183,5 +148,28 @@ describe("runSnow", () => {
       measuredAt: "2026-12-16T07:30:00.000Z",
     });
     expect(result.matched).toBe(1);
+  });
+
+  it("leaves out a station near the line of a tour but far from its waypoints", async () => {
+    // The snowshoe tour near Semsales with a made-up line that runs 14 km west of its waypoints at their
+    // elevation, and a made-up MeteoSwiss station beside the line's end.
+    const [x, y] = [774_798, 5_863_872];
+    const line = {
+      type: "LineString",
+      coordinates: [
+        [x, y, 1400],
+        [x - 20_000, y, 1400],
+      ],
+    };
+    const withLine = { ...route1489451, geometry: { geom_detail: JSON.stringify(line) } };
+    await writeDayTours(db, [mapRoute(withLine, NO_NAMES, T1.toISOString())], T1);
+    const end = webMercatorToLonLat([x - 20_000, y]);
+    const meteoswiss: MeteoSwissStationClient = {
+      ...fakeMeteoSwiss(),
+      stationList: () => Promise.resolve(`${STATIONS}\nEND;Weit;1400.0;${end.lat};${end.lon}`),
+      inventory: () => Promise.resolve(`${INVENTORY}\nEND;htoauts0;1;01.01.2010 00:00;;MeteoSchweiz`),
+    };
+
+    expect(await runSnow({ withDb, slf, meteoswiss, now: () => T1 })).toMatchObject({ tours: 1, matched: 0 });
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Measured snow: snow depth from measuring stations (SLF and MeteoSwiss), listed per tour next to
- * the forecast. A tour gets every station close enough to its route in distance and elevation that
- * has a current measurement; the value is shown as the station reports it, never combined with the
+ * the forecast. A tour gets every station close enough to one of its waypoints in distance and
+ * elevation that has a current measurement; the value is shown as the station reports it, never combined with the
  * forecast and never part of a rating.
  */
 import { distanceKm, type LonLat } from "../geo";
@@ -33,20 +33,20 @@ export interface StationSnow {
 export interface MeasuredSnow {
   /** Station key (`stationKey`) → its latest snow depth; only stations near a tour. */
   stations: Record<string, StationSnow>;
-  /** Tour (leg id) → the stations near its route; tours without any are missing. */
+  /** Tour (leg id) → the stations near its waypoints; tours without any are missing. */
   legStations: Record<string, RouteStation[]>;
   /** Always empty: releases up to 1.19 fail without it, and the job runs before the next release is live. */
   nodeStations: Record<string, never>;
 }
 
-/** A station near a tour's route, and how far the route passes at about its elevation. */
+/** A station near a tour's waypoints, and how far the nearest one at about its elevation is. */
 export interface RouteStation {
   key: string;
   /** Straight-line distance, to 100 m. */
   distanceKm: number;
 }
 
-/** A tour and the places its stations are looked for: along its line, or its waypoints. */
+/** A tour and the places its stations are looked for: its waypoints. */
 export interface SnowTour {
   legId: number;
   places: readonly SnowPlace[];
@@ -63,7 +63,7 @@ export interface StationMeasurement {
 }
 
 /**
- * How far a station may be from the route, and how much higher or lower, to stand for it. Close on
+ * How far a station may be from a waypoint, and how much higher or lower, to stand for it. Close on
  * purpose: snow differs from valley to valley, so rather no measurement than one from the next valley.
  */
 export const MAX_KM = 5;
@@ -71,8 +71,6 @@ export const MAX_ELEVATION_M = 300;
 /** A measurement older than this doesn't count: MeteoSwiss's manual stations publish a day or two late. */
 export const MAX_AGE_DAYS = 3;
 const MAX_AGE_MS = MAX_AGE_DAYS * 86_400_000;
-/** How closely a line is searched: a station's distance is off by less than 100 m from 200 m away. */
-export const SAMPLE_KM = 0.25;
 
 export function stationKey(station: Pick<SnowStation, "network" | "code">): string {
   return `${station.network}:${station.code}`;

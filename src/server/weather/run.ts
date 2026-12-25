@@ -11,7 +11,7 @@ import {
 } from "@/lib/weather/day";
 import { weatherPlaces, type ForecastPoint } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
-import { loadWeatherDay, saveWeatherDays, weatherMeta, weatherNodes, type WeatherDayRecord } from "./store";
+import { loadWeatherDay, saveWeatherDays, waypointNodes, weatherMeta, type WeatherDayRecord } from "./store";
 
 /**
  * The weather run (see docs/ARCHITECTURE.md, "Weather"), four times a day: the forecast at every
@@ -44,7 +44,7 @@ export async function runWeather({
   now = () => new Date(),
   log = () => {},
 }: WeatherOptions): Promise<WeatherResult> {
-  const nodes = await withDb(weatherNodes);
+  const nodes = await withDb(waypointNodes);
   const places = weatherPlaces(nodes);
   log(`${nodes.length} weather points, ${places.length} places`);
 

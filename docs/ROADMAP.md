@@ -13,6 +13,7 @@ Every tour of every source is imported since December 2026, and filters decide w
 - **Database size:** an estimated 320 to 520 MB afterwards, of 1 GB on Neon's free plan; travel times take the most. The summaries of the import and weather jobs show it.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 - **Column to drop:** `legs.climb_method`, once no release reads it.
+- **Table to drop:** `leg_route_points`, with the kind `route-point` of `nodes`, once no release reads it. The next import of each source deletes its rows.
 - **Field to drop:** the empty `nodeStations` in the stored snow measurements, which releases up to 1.19 read.
 - **Data check filter to remove:** once the imports are checked by hand, `src/lib/tours/data-check.ts` goes, with its chips, the URL parameters `check` and `source`, and `Tour.hasLine`.
 

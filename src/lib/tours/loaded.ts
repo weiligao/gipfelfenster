@@ -69,11 +69,6 @@ export interface Tour {
     /** Only the waypoint's own: a village's forecast would be for the valley. */
     forecastPage: ForecastPage | null;
   }[];
-  /**
-   * Places along its line far from every waypoint, `km` from its start: they count in the
-   * weather rating but aren't waypoints.
-   */
-  routePoints: { id: number; km: number; elevationM: number | null }[];
   /** Whether a source has its line; only for the data check (`data-check.ts`). */
   hasLine: boolean;
 }

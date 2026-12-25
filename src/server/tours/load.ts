@@ -67,7 +67,6 @@ interface Row {
     nearest_stop_m: number | null;
   }[];
   points: PointRow[];
-  route_points: { id: number; name: string; elevation_m: number | null }[];
 }
 
 const toLink = (link: LinkRow) => ({ source: link.source, url: link.url, fetchedAt: iso(link.fetched_at) });
@@ -135,11 +134,6 @@ function toTour(row: Row): Tour {
       remote: point.stops.length > 0 ? null : { kind: point.kind, stopM: point.nearest_stop_m },
     })),
     points: waypoints.points,
-    routePoints: row.route_points.map((point) => ({
-      id: point.id,
-      km: Number(point.name),
-      elevationM: point.elevation_m,
-    })),
   };
 }
 
@@ -188,14 +182,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         JOIN nodes n ON n.id = lp.node_id
         -- Imports before December 2026 wrote unnamed tops as waypoints; each source's next one deletes them.
         WHERE lp.leg_id = l.id AND n.kind <> 'high-point'
-      ), '[]'::json) AS points,
-      coalesce((
-        SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m)
-          ORDER BY n.name::int)
-        FROM leg_route_points lrp
-        JOIN nodes n ON n.id = lrp.node_id
-        WHERE lrp.leg_id = l.id
-      ), '[]'::json) AS route_points
+      ), '[]'::json) AS points
     FROM legs l
     CROSS JOIN LATERAL (
       SELECT json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at)

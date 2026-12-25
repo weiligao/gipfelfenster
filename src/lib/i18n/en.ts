@@ -281,11 +281,10 @@ export const en: Messages = {
       stop: "Stop",
       place: "Place",
       top: "Highest point",
-      "route-point": "Route km",
     },
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
-    routeStations: "Snow stations along the route",
+    routeStations: "Snow stations nearby",
     routeStation: "{elevation}: {depth} cm of snow, {distance} km away",
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },

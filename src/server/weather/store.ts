@@ -26,18 +26,6 @@ export async function waypointNodes(db: Db): Promise<WeatherNode[]> {
   );
 }
 
-/** Where the forecast is read: the waypoints, and the places along the tours' lines far from them. */
-export async function weatherNodes(db: Db): Promise<WeatherNode[]> {
-  const along = await queryRows<WeatherNode>(
-    db,
-    sql`SELECT n.id, ST_X(n.position) AS lon, ST_Y(n.position) AS lat, n.elevation_m AS "elevationM"
-        FROM nodes n
-        WHERE EXISTS (SELECT 1 FROM leg_route_points lrp WHERE lrp.node_id = n.id)
-        ORDER BY n.id`,
-  );
-  return [...(await waypointNodes(db)), ...along];
-}
-
 export function weatherMeta(db: Db): Promise<WeatherMeta | null> {
   return readVersion(db, "weather");
 }
