@@ -30,17 +30,16 @@ it("adds the named waypoints in the order along the line", () => {
   expect(order).toEqual([10, 2, 1, 3, 11]);
 });
 
-it("replaces a high point by the named place there, and keeps the tour's own named ones", () => {
+it("keeps the tour's own waypoint where both have one", () => {
   // 0.001° of latitude are 111 m.
-  const own = [point(1, "high-point", 46.5, 2500), point(2, "summit", 46.6, 2700)];
+  const own = [point(2, "summit", 46.6, 2700)];
   const borrowed = [point(3, "pass", 46.501, 2498), point(4, "summit", 46.601, 2701)];
   const { points, order } = withBorrowed(
     own,
     borrowed,
-    [10, 1, 2],
+    [10, 2],
     share([
       [10, 0],
-      [1, 0.4],
       [3, 0.41],
       [2, 0.9],
     ]),

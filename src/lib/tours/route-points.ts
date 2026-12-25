@@ -1,8 +1,10 @@
 import { distanceKm, type LonLat } from "../geo";
-import { samplesAlong, type LinePoint } from "./line";
+import { alongKm, samplesAlong, type LinePoint } from "./line";
 
 /** No place of a route with a line is farther than this from a forecast, in a straight line. */
 export const MAX_FORECAST_KM = 3;
+/** The highest place of a line gets a forecast when it is this much above every waypoint, in meters. */
+const MIN_ABOVE_WAYPOINTS_M = 50;
 /** How closely the line is searched. */
 const STEP_KM = 0.5;
 
@@ -16,23 +18,35 @@ export interface RoutePoint {
 }
 
 /**
- * The places along `line` that need a forecast of their own: the one farthest from every
- * waypoint, then the one farthest from those and the first, until none is more than
- * `MAX_FORECAST_KM` away. The way back over the same ground adds none. In the order of the
- * line, counted from the end nearer to `start`: sources draw some lines from the far end.
+ * The places along `line` that need a forecast of their own: its highest one, if well above every
+ * waypoint (a top without a name), then the place farthest from every waypoint, then the one farthest
+ * from those and the first, until none is more than `MAX_FORECAST_KM` away. The way back over the same
+ * ground adds none. In the order of the line, counted from the end nearer to `start`: sources draw some
+ * lines from the far end.
  */
-export function routePoints(line: readonly LinePoint[], waypoints: readonly LonLat[], start: LonLat): RoutePoint[] {
+export function routePoints(
+  line: readonly LinePoint[],
+  waypoints: readonly (LonLat & { elevationM: number | null })[],
+  start: LonLat,
+): RoutePoint[] {
   const [first, last] = [line[0], line[line.length - 1]];
   if (!first || !last) {
     return [];
   }
   const forward = distanceKm(first, start) <= distanceKm(last, start);
-  const places = samplesAlong(forward ? line : [...line].reverse(), STEP_KM).map((place, i) => ({
+  const way = forward ? line : [...line].reverse();
+  const top = way.reduce((a, b) => ((b.elevationM ?? -Infinity) > (a.elevationM ?? -Infinity) ? b : a));
+  const highest = Math.max(...waypoints.map((waypoint) => waypoint.elevationM ?? -Infinity));
+  const chosen: { place: LinePoint; km: number }[] =
+    top.elevationM !== null && top.elevationM >= highest + MIN_ABOVE_WAYPOINTS_M
+      ? [{ place: top, km: Math.round(alongKm(way)[way.indexOf(top)] ?? 0) }]
+      : [];
+  const covered = [...waypoints, ...chosen.map(({ place }) => place)];
+  const places = samplesAlong(way, STEP_KM).map((place, i) => ({
     place,
     km: Math.round(i * STEP_KM),
-    toForecast: Math.min(...waypoints.map((waypoint) => distanceKm(waypoint, place))),
+    toForecast: Math.min(...covered.map((waypoint) => distanceKm(waypoint, place))),
   }));
-  const chosen: typeof places = [];
   for (;;) {
     const farthest = places.reduce((a, b) => (b.toForecast > a.toForecast ? b : a));
     if (farthest.toForecast <= MAX_FORECAST_KM) {

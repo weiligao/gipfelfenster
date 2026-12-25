@@ -183,9 +183,9 @@ describe("mapRoute", () => {
     });
   });
 
-  it("has a high point instead of a target the line doesn't reach", () => {
+  it("has no waypoint for a target the line doesn't reach", () => {
     expect(legOf(map(row({ target_altitude: 2500 })))).toMatchObject({
-      points: [{ externalId: "ski-4775-high-1", name: "1", kind: "high-point", elevationM: 2000 }],
+      points: [],
       highestPointM: 2000,
     });
   });

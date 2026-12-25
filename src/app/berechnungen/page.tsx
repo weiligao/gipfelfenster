@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MIN_ABOVE_M, MIN_CLIMB_M } from "@/lib/tours/high-points";
+import { MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
 import { HIGH_POINT_KM, ON_ROUTE_KM } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
@@ -291,10 +291,10 @@ export default function CalculationsPage() {
         <p>
           Beim Wetter zählt auch die Strecke dazwischen, wenn es zur Route eine Linie gibt: Gipfelfenster liest die
           Prognose an so vielen zusätzlichen Stellen, dass kein Ort der Route mehr als rund {MAX_FORECAST_KM} km
-          Luftlinie von einer Prognose entfernt ist. Diese Stellen stehen nicht in der Tabelle. Entscheidet eine davon
-          die Bewertung, nennt der Grund die Distanz vom Start entlang der Linie, zum Beispiel «Route km 7». Eine Tour
-          mit Linie wird so an mehr Orten geprüft als eine ohne und kann darum schlechter bewertet sein. Für die
-          Verhältnisse zählen nur die Wegpunkte.
+          Luftlinie von einer Prognose entfernt ist, und an ihrem höchsten Punkt. Diese Stellen stehen nicht in der
+          Tabelle. Entscheidet eine davon die Bewertung, nennt der Grund die Distanz vom Start entlang der Linie, zum
+          Beispiel «Route km 7». Eine Tour mit Linie wird so an mehr Orten geprüft als eine ohne und kann darum
+          schlechter bewertet sein. Für die Verhältnisse zählen nur die Wegpunkte und der höchste Punkt der Route.
         </p>
         <p>
           Auf der Karte hat jede Tour nur ein Symbol: Es zeigt die schlechtere der beiden Bewertungen, Wetter oder
@@ -434,15 +434,12 @@ export default function CalculationsPage() {
           </p>
           <ul>
             <li>
-              <strong>Pässe, Hütten und Gasthäuser:</strong> höchstens {ON_ROUTE_KM * 1000} m neben der Route, Hütten
-              und Gasthäuser ab {number(MIN_HUT_M)} m Höhe.
+              <strong>Gipfel:</strong> höchstens {HIGH_POINT_KM * 1000} m neben dem höchsten Punkt der Route oder eines
+              Anstiegs von mindestens {MIN_CLIMB_M} m.
             </li>
             <li>
-              <strong>Scheitelpunkte:</strong> Punkte, vor denen die Route mindestens {MIN_CLIMB_M} m ansteigt und nach
-              denen sie mindestens {MIN_CLIMB_M} m abfällt, und der höchste Punkt, wenn er mindestens {MIN_ABOVE_M} m
-              über allen anderen Scheitelpunkten liegt. Liegt ein Gipfel, ein Pass oder eine Hütte höchstens{" "}
-              {HIGH_POINT_KM * 1000} m daneben, steht dieser Name, sonst die Distanz vom Start, etwa «Scheitelpunkt km
-              17».
+              <strong>Pässe, Hütten und Gasthäuser:</strong> ebenso, oder höchstens {ON_ROUTE_KM * 1000} m neben der
+              Route; Hütten und Gasthäuser ab {number(MIN_HUT_M)} m Höhe.
             </li>
           </ul>
           <p>Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem Höhenprofil.</p>
@@ -452,8 +449,7 @@ export default function CalculationsPage() {
             Gipfelfenster mit dem Höhenmodell DHM25 von swisstopo. Aufstieg und Abstieg sind immer die angegebenen: Sind
             sie gleich, ist es eine Rundtour, sonst führt die Tour an einen anderen Ort. Ist eine Route mit Varianten
             eingezeichnet, etwa mit zwei Startorten, nimmt Gipfelfenster den Verlauf, der am besten zu den angegebenen
-            Höhenmetern passt. Erreicht die Route das Ziel nicht, steht an seiner Stelle ihr höchster Punkt als
-            Scheitelpunkt.
+            Höhenmetern passt. Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu die gemessene Schneehöhe und

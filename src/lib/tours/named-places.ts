@@ -18,7 +18,7 @@ export interface NamedPlace {
 
 type NamedKind = "summit" | "pass" | "hut" | "stop";
 
-/** A high point is called after a summit, pass or hut this near, if it is about as high. */
+/** A summit, pass or hut this near a high point is a waypoint, if it is about as high. */
 export const HIGH_POINT_KM = 0.2;
 const HIGH_POINT_M = 50;
 /** A route passes a pass or hut this near its line. */
@@ -72,17 +72,25 @@ export class NamedPlaces {
 const STEP_KM = 0.025;
 
 /**
- * The waypoints of a line between its ends, in its order: its high points, under the name of the place
- * there if there is one, and the passes and huts it passes. `idOf` makes a high point's ID.
+ * The waypoints of a line between its ends, in its order: the summits, passes and huts at its high points
+ * and the passes and huts it passes. Only places swisstopo names: a high point without one is none.
  */
 export function waypointsAlong(
   line: readonly LinePoint[],
   highPoints: readonly HighPoint[],
   ends: readonly LonLat[],
   places: NamedPlaces,
-  idOf: (index: number) => string,
 ): ImportedPoint[] {
-  const waypoints = highPoints.map((top, i) => ({ km: top.km, point: namedHighPoint(top, idOf(i), places) }));
+  const waypoints: { km: number; point: ImportedPoint }[] = [];
+  // One ID for all the source's routes that pass a place.
+  const add = (km: number, { id, kind, name, elevationM, position }: NamedPlace & Pick<ImportedPoint, "kind">) =>
+    waypoints.push({ km, point: { externalId: `place-${id}`, kind, name, elevationM, position } });
+  for (const top of highPoints) {
+    const place = placeAt(top, places);
+    if (place && !waypoints.some(({ point }) => point.externalId === `place-${place.id}`)) {
+      add(top.km, place);
+    }
+  }
   const passed = new Map<string, Found<"pass" | "hut"> & { offKm: number }>();
   for (const [i, sample] of samplesAlong(line, STEP_KM).entries()) {
     for (const { place, km: offKm } of places.near(sample, ON_ROUTE_KM, ["pass", "hut"])) {
@@ -106,23 +114,17 @@ export function waypointsAlong(
     );
     if (isNew) {
       taken.push(place);
-      const { id, ...rest } = place;
-      // One ID for all the source's routes that pass it.
-      waypoints.push({ km, point: { ...rest, externalId: `place-${id}` } });
+      add(km, place);
     }
   }
   return waypoints.sort((a, b) => a.km - b.km).map(({ point }) => point);
 }
 
-/** A high point as a waypoint: at its place on the line, named by its kilometer where nothing has a name. */
-function namedHighPoint(top: HighPoint, externalId: string, places: NamedPlaces): ImportedPoint {
-  const found = places
+/** The summit, pass or hut at a high point, if swisstopo names one there. */
+function placeAt(top: HighPoint, places: NamedPlaces): (NamedPlace & { kind: "summit" | "pass" | "hut" }) | undefined {
+  return places
     .near(top.position, HIGH_POINT_KM, ["summit", "pass", "hut"])
     .find(({ place }) => Math.abs(place.elevationM - top.elevationM) <= HIGH_POINT_M)?.place;
-  const { position, elevationM } = top;
-  return found
-    ? { externalId, kind: found.kind, name: found.name, elevationM, position }
-    : { externalId, kind: "high-point", name: String(top.km), elevationM, position };
 }
 
 /** Whether a target that isn't a hut is a pass or a summit, by the place there; a summit without one. */

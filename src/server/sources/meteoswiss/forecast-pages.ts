@@ -21,7 +21,7 @@ const CHUNK = 500;
 
 interface Row {
   id: number;
-  kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
+  kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
   lon: number;
   lat: number;
   elevation_m: number | null;
@@ -49,7 +49,7 @@ export async function assignForecastPages(
     db,
     sql`SELECT id, kind, ST_X(position) AS lon, ST_Y(position) AS lat, elevation_m, forecast_place,
           forecast_page_exists, forecast_page_checked_at
-        FROM nodes WHERE kind IN ('access-point', 'summit', 'pass', 'hut', 'crag', 'waterfall', 'high-point')`,
+        FROM nodes WHERE kind IN ('access-point', 'summit', 'pass', 'hut', 'crag', 'waterfall')`,
   );
   const recheckBefore = now.getTime() - RECHECK_DAYS * 86_400_000;
   const assigned = rows.map((row) => {

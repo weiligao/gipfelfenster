@@ -50,7 +50,7 @@ type PackedTour = [
   highestPointM: number | null,
   aspects: number,
   accessPoints: [nodeId: number, stopIds: string[]][],
-  points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4 | 5][],
+  points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4][],
   waypointOrder: number[] | null,
   routePoints: [nodeId: number, km: number, elevationM: number | null][],
   alsoAt: [...link: PackedLink, title: string, gradeLabel: string | null, id: number][],
@@ -63,10 +63,10 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 16;
+export const PACK_FORMAT = 17;
 
-const KINDS = ["summit", "pass", "hut", "crag", "waterfall", "high-point"] as const;
-const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4, "high-point": 5 } as const;
+const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
+const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];

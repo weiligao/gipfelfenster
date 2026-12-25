@@ -31,7 +31,7 @@ const map = (
 ) => mapStages(source, routes, stages, places, AS_OF).map(({ leg }) => leg);
 
 describe("mapStages", () => {
-  it("maps a real loop: one start, its high point, the grade and the page", () => {
+  it("maps a real loop: one start, the grade and the page", () => {
     const [leg] = map([furka.route], [{ ...furka.stage, geom: Buffer.from(furka.stage.geom, "base64") }]);
     expect(leg).toMatchObject({
       record: { kind: "stage", externalId: "409-0-out" },
@@ -44,9 +44,9 @@ describe("mapStages", () => {
       grade: { value: { label: "S2", original: "difficult" }, method: "parsed", asOf: AS_OF },
     });
     expect(leg?.accessPoints.map((point) => point.name)).toEqual(["Andermatt"]);
-    expect(leg?.points.map((point) => point.kind)).toEqual(["high-point"]);
-    expect(leg?.points[0]?.elevationM).toBe(leg?.highestPointM);
-    expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start", "409-0-out-high-1"]);
+    // Nothing is named there: the test has no places.
+    expect(leg?.points).toEqual([]);
+    expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start"]);
   });
 
   it("maps a real hike of Wanderland, with its own page and grade", () => {

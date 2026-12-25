@@ -6,7 +6,6 @@ import { namedEnd, targetKind, type NamedPlaces } from "../../tours/named-places
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
-import { alongKm } from "../../tours/line";
 import { readParts, type Vertex } from "../geopackage";
 import { closestTo, placeTarget, type Extent, type Placement, type Stated } from "./placement";
 import { waysThrough } from "./ways";
@@ -171,13 +170,10 @@ export function mapRoute(
   const end = namedEnd(place("end", "Ziel", last), places);
   const path = way.map(({ east, north, elevationM }) => ({ ...lv95ToLonLat([east, north]), elevationM }));
   const reached = { ...place("target", row.target_name, top), elevationM: targetM };
-  const target: ImportedPoint = placement.reachesTarget
-    ? { ...reached, kind: isHut ? "hut" : targetKind(reached, places) }
-    : {
-        // Not the target: the line's highest place, named by its kilometer as other high points.
-        ...place("high-1", String(Math.round(alongKm(path)[placement.targetIndex] ?? 0)), top),
-        kind: "high-point",
-      };
+  // None when the line doesn't reach the target: where it is isn't known.
+  const points: ImportedPoint[] = placement.reachesTarget
+    ? [{ ...reached, kind: isHut ? "hut" : targetKind(reached, places) }]
+    : [];
   const roundTrip = isRoundTrip(placement);
   const ends = placement.shape === "through" ? [start, end] : [start];
   const highest = Math.max(...way.map(({ elevationM }) => elevationM));
@@ -196,9 +192,9 @@ export function mapRoute(
       // As much up as down: the line doesn't tell the direction.
       oneWay: !roundTrip && stated.ascentM !== stated.descentM,
       accessPoints: ends,
-      points: [target],
+      points,
       waypointOrder: {
-        externalIds: [start, target, ...ends.slice(1)].map((waypoint) => waypoint.externalId),
+        externalIds: [start, ...points, ...ends.slice(1)].map((waypoint) => waypoint.externalId),
         method: "line",
       },
       line: path,

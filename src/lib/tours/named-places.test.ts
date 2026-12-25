@@ -22,19 +22,18 @@ const line: LinePoint[] = [
 ];
 const top = { km: 5, position: at(5), elevationM: 2000 };
 const waypoints = (...places: NamedPlace[]) =>
-  waypointsAlong(line, [top], [at(0), at(10)], new NamedPlaces(places), (i) => `high-${i + 1}`).map(
+  waypointsAlong(line, [top], [at(0), at(10)], new NamedPlaces(places)).map(
     ({ externalId, kind, name, elevationM }) => [externalId, kind, name, elevationM],
   );
 
 describe("waypointsAlong", () => {
-  it("names a high point after the place there, at the route's own height", () => {
-    expect(waypoints(place("summit", "Gipfel", 5, 0.15, 2040))).toEqual([["high-1", "summit", "Gipfel", 2000]]);
+  it("has the summit at a high point, as swisstopo gives it", () => {
+    expect(waypoints(place("summit", "Gipfel", 5, 0.15, 2040))).toEqual([["place-Gipfel", "summit", "Gipfel", 2040]]);
   });
 
-  it("keeps the kilometer where the place is too far or much higher", () => {
-    const high = [["high-1", "high-point", "5", 2000]];
-    expect(waypoints(place("summit", "Fern", 5, 0.25, 2000))).toEqual(high);
-    expect(waypoints(place("summit", "Darüber", 5, 0.15, 2100))).toEqual(high);
+  it("has no waypoint at a high point where the place is too far or much higher", () => {
+    expect(waypoints(place("summit", "Fern", 5, 0.25, 2000))).toEqual([]);
+    expect(waypoints(place("summit", "Darüber", 5, 0.15, 2100))).toEqual([]);
   });
 
   it("adds the passes and huts on the line, in its order, but no summit or stop next to it", () => {
@@ -48,7 +47,6 @@ describe("waypointsAlong", () => {
       ),
     ).toEqual([
       ["place-Pass", "pass", "Pass", 1400],
-      ["high-1", "high-point", "5", 2000],
       ["place-Hütte", "hut", "Hütte", 1400],
     ]);
   });
@@ -60,7 +58,7 @@ describe("waypointsAlong", () => {
         place("pass", "Pass", 2.1, 0, 1420),
         place("hut", "Startwirt", 0.1, 0, 1000),
       ).map(([, , name]) => name),
-    ).toEqual(["Pass", "5"]);
+    ).toEqual(["Pass"]);
   });
 
   it("has a place once that is in the data twice", () => {
@@ -68,8 +66,8 @@ describe("waypointsAlong", () => {
       waypoints(place("pass", "Pass", 2, 0, 1400), { ...place("pass", "Pass", x, 0, 1400), id: "2" }).map(
         ([, , name]) => name,
       );
-    expect(names(2.5)).toEqual(["Pass", "5"]);
-    expect(names(3.5)).toEqual(["Pass", "Pass", "5"]);
+    expect(names(2.5)).toEqual(["Pass"]);
+    expect(names(3.5)).toEqual(["Pass", "Pass"]);
   });
 });
 

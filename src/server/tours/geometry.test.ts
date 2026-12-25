@@ -55,7 +55,7 @@ describe("loadTourGeometry", () => {
       expect(vertex[1]).toBeCloseTo(46.6, 0);
     }
     expect(waypoints?.map((waypoint) => waypoint.kind)).toContain("access-point");
-    expect(waypoints?.map((waypoint) => waypoint.kind)).toContain("high-point");
+    expect(waypoints?.map((waypoint) => waypoint.kind)).not.toContain("high-point");
   });
 
   it("has only the waypoints when the source has no line", async () => {

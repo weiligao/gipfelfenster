@@ -123,13 +123,7 @@ function mapStage(
   const loop = distanceKm(first, last) < (from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM);
   const start = place("start", from, first);
   const end = place("end", to, last);
-  const points = waypointsAlong(
-    line,
-    highPoints(line),
-    [start.position, end.position],
-    places,
-    (i) => `${externalId}-high-${i + 1}`,
-  );
+  const points = waypointsAlong(line, highPoints(line), [start.position, end.position], places);
   const accessPoints = loop ? [start] : [start, end];
   return {
     attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },

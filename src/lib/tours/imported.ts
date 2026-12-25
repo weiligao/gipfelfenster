@@ -24,8 +24,7 @@ type WaypointOrderMethod = "line" | "distance";
 
 /** Where the weather is checked besides the access points. */
 export interface ImportedPoint extends ImportedPlace {
-  /** "high-point": the top of a climb, found on the line (`high-points.ts`) and named by its kilometer. */
-  kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
+  kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
 }
 
 /** Horizontal distance up to the top and down to the end, in kilometers. */

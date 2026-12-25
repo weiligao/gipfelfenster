@@ -151,8 +151,7 @@ On the 2nd and the 3rd of each month and on demand (`.github/workflows/import-mo
 1. **Read:** the workflow downloads the GeoPackage (100 and 130 MB), an SQLite file, and Node's own `node:sqlite` reads its tables `Route` and `Etappe`. A missing column or an unknown value fails the run. It also downloads the named places (see "Named places").
 2. **Map** (`stage.ts`): one tour per stage of a long route and per route done in one go: 430 rides and 982 hikes in December 2026. A route with another way back has a tour for each direction. In Mountainbikeland, 73 rows without a route are short feeders to a station or lift and are left out.
    - **Start and end:** the line's ends, named by the stage. They make a round trip when less than 200 m apart, or less than 1 km in the same place. 420 of the rides and 912 of the hikes had a stop within 2 km of their ends.
-   - **High points** (`src/lib/tours/high-points.ts`): the sources have no waypoints, so these are read from the line's elevations: the tops with at least 200 m of climb before and descent after them, and the highest place when it is at least 50 m above those and both ends. A high point is called after the summit, pass or hut there, otherwise by its distance from the start. A route that only goes down has none.
-   - **Waypoints between start and end:** the high points and the passes and huts on the line, in its order.
+   - **Waypoints between start and end:** the summits, passes and huts swisstopo names at the high points, and the passes and huts on the line, in its order, with their own position and elevation. The sources have no waypoints, so the high points (`src/lib/tours/high-points.ts`) are read from the line's elevations: the tops with at least 200 m of climb before and descent after them, and the highest place when it is at least 50 m above those and both ends. A high point without a named place is no waypoint; the route's highest place still gets a forecast (see "Weather").
    - **Highest point:** the line's, marked calculated. Ascent and descent are the source's. Wanderland's walking times aren't imported (see "No durations").
 3. **Save:** in one transaction, so a failed run changes nothing. The source's tours, records and links are replaced by the file's; the other sources' stay. The stops come from the Camptocamp import, which also gives the new places their forecast pages on its next run.
 
@@ -167,7 +166,7 @@ On the 4th of each month and on demand (`.github/workflows/import-swisstopo.yml`
    - **Several parts:** 392 routes are drawn so, for example an approach and a loop, or two starts for one summit. The parts are joined where they touch, and all ways through the target are compared. When several fit, it is a round trip, then the longest.
    - **On past the target:** a line that goes on and ends elsewhere is a traverse also with the same up as down (11 routes, for example snowshoe tours over a pass).
    - **One way to the target:** at a hut the tour ends. Elsewhere it has a start but no end, because the way down isn't drawn (238 routes, such as the Kronberg from the Schwägalp).
-   - **Target not reached:** where the line stays more than 100 m from the target's elevation, its highest place is a high point, in place of the target.
+   - **Target not reached:** where the line stays more than 100 m from the target's elevation, the tour has no waypoint for it: where it lies isn't known.
 5. **Left out,** counted by reason in the job summary; in December 2026: a line with a gap (3) and outside the elevation model (5, all partly in Italy). Of the 3,444 others, about 2,350 had a stop within 2 km of their ends. The rest mostly start or end at a hut, or are descents from a summit; those with an unknown end are left out too.
 6. **Map** (`tour.ts`): title "target: route", linked to its page in the portal. The SAC numbers its huts from 2147000000; another target is a pass or a summit by the named place there. The data doesn't name the ends, so they are called after the hut, summit, pass or stop there, otherwise "Start" and "Ziel". Walking times aren't imported (see "No durations").
 7. **Save:** as for ASTRA's routes, in one transaction.
@@ -177,7 +176,7 @@ On the 4th of each month and on demand (`.github/workflows/import-swisstopo.yml`
 The ASTRA and swisstopo imports download swissNAMES3D (33 MB zipped, one file a year; the year is in the workflows' URL) and look up the summits, passes, huts and stops at places on a route (`src/lib/tours/named-places.ts`, read by `src/server/sources/swissnames/`).
 
 - **Huts:** found by their building use. swisstopo files staffed mountain huts and remote inns under one use, so the page says "hut or inn". Those below 1,000 m are left out.
-- **High points:** a summit, pass or hut within 200 m and 50 m of elevation gives its name. In December 2026, 282 of 697 of Wanderland's got one.
+- **High points:** a summit, pass or hut within 200 m and 50 m of elevation is the waypoint there. In December 2026, 282 of 697 of Wanderland's had one; the others aren't shown.
 - **On the line:** passes and huts within 50 m of it, one per 200 m.
 - **swisstopo's targets:** the place with the target's name within 500 m, otherwise the nearest within 100 m and 30 m of elevation; a summit without one. A pass that isn't in swissNAMES3D is therefore shown as a summit (16 routes).
 
@@ -185,7 +184,7 @@ The ASTRA and swisstopo imports download swissNAMES3D (33 MB zipped, one file a 
 
 At 05:30, 11:30, 17:30 and 23:30 Swiss time, after the ICON-CH2 runs of 00, 06, 12 and 18 UTC are published, and on demand (`.github/workflows/weather.yml`, code in `pipelines/weather`, `src/server/weather/`, `src/lib/weather/` and `src/lib/sources/meteoswiss/icon.ts`):
 
-1. **Points:** every access point, summit, pass, hut, crag and waterfall of a leg of any tour type, snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`); about 4,500 waypoints in December 2026. Also the places along a leg's line that are far from its waypoints (`src/lib/tours/route-points.ts`): the farthest place first, until none is more than 3 km from a forecast in a straight line. The files cost the same for any number of points, so more tours or sources don't touch a limit.
+1. **Points:** every access point, summit, pass, hut, crag and waterfall of a leg of any tour type, snapped to 0.01° and 50 m of elevation, so tours sharing a car park or a summit share a point (`src/lib/weather/points.ts`); about 4,500 waypoints in December 2026. Also the places along a leg's line that are far from its waypoints (`src/lib/tours/route-points.ts`): the highest one, if at least 50 m above every waypoint, then the farthest place first, until none is more than 3 km from a forecast in a straight line. The files cost the same for any number of points, so more tours or sources don't touch a limit.
 2. **Read** (`pipelines/weather/extract/extract.py`, Python, because reading GRIB2 needs MeteoSwiss's eccodes library). The script writes each point's raw hourly values and derives nothing.
    - **Files:** MeteoSwiss's open data of ICON-CH1 (about 1 km, 33 hours ahead, a run every 3 hours) and ICON-CH2 (about 2 km, 5 days, every 6 hours), control run only, 11 fields, found through the STAC API of data.geo.admin.ch; about 2 GB a run.
    - **Hours:** each hour from midnight today, Swiss time, comes from the latest run that covers it, ICON-CH1 where it reaches.
@@ -360,7 +359,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 
 ### Data model
 
-- `nodes`: access point, hut, summit, pass, crag, waterfall, high point, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags, waterfalls and high points with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
+- `nodes`: access point, hut, summit, pass, crag, waterfall, car park; access points with the nearest stop within 2 km and its distance; access points, summits, passes, huts, crags and waterfalls with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
 - `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
   - **Along the line** (`orderAlongLine`, method `line`), where the route has one.
   - **Shortest way** (`orderByDistance`, method `distance`), otherwise: on a traverse from the first access point to the last, on a round trip back to the start, with ties broken by the least climb wasted (down before the top, up after it).
@@ -373,8 +372,8 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
   - **No chains:** a leg is compared only with those shown, so two tours that differ aren't joined through a third.
 - `leg_access_points`: where a leg can start and end (see "Start and end").
 - `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
-- `leg_points`: the summits, passes, huts, crags, waterfalls and high points of a leg; with its access points, they are where the weather and snow are checked.
-- `leg_route_points`: the places along a leg's line that get a forecast of their own: nodes of the kind `route-point`, named by their distance from the start in kilometers. They count in the weather rating, but not in the conditions, and aren't waypoints.
+- `leg_points`: the summits, passes, huts, crags and waterfalls of a leg; with its access points, they are where the weather and snow are checked.
+- `leg_route_points`: the places along a leg's line that get a forecast of their own: nodes of the kind `route-point`, named by their distance from the start in kilometers. They count in the weather rating, but only one above every waypoint counts in the conditions, and they aren't waypoints.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.

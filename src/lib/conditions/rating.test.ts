@@ -15,7 +15,6 @@ const point = (
   kind: name === "Start" ? "access-point" : "summit",
   name,
   elevationM: 1500,
-  forecastPage: null,
   day: {
     halves: [
       { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0, maxLpi: 0 },

@@ -56,7 +56,7 @@ export interface Tour {
   /** Its summits, passes, huts, crags, waterfalls and high points, where the weather is checked too. */
   points: {
     id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
     name: string;
     elevationM: number | null;
     position: LonLat;

@@ -21,8 +21,11 @@ type UnratedCause = "wetGround" | "wetGroundEarlier" | "coldSpell" | "coldSpellN
 
 export type RatedConditions = Rated<ConditionsCause> & { unrated: UnratedCause[] };
 
-/** A point of the tour with its forecast and, where a bulletin covers it, the avalanche danger. */
-export type ConditionsPoint = WeatherPointDay & { danger: PointDanger | null };
+/** A place of the tour with its forecast and, where a bulletin covers it, the avalanche danger. */
+export type ConditionsPoint = Pick<WeatherPointDay, "name" | "elevationM" | "day"> & {
+  kind: RatingReason<ConditionsCause>["point"]["kind"];
+  danger: PointDanger | null;
+};
 
 /**
  * Where the climbing is, so where an icefall's temperature counts: a waterfall, or a crag
