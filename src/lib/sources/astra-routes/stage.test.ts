@@ -92,7 +92,8 @@ describe("mapStages", () => {
 
   it("swaps the names, ascent and descent of another way back", () => {
     const [out, back] = map([route], [stage, { ...stage, Abwicklung: "Rückweg" }]);
-    expect(out?.title).toBe("Test Bike");
+    // One stage, but two tours: their names tell them apart.
+    expect([out?.title, back?.title]).toEqual(["Test Bike: Westdorf – Ostdorf", "Test Bike: Ostdorf – Westdorf"]);
     expect(back).toMatchObject({ record: { externalId: "7-1-back" }, ascentM: 700, descentM: 900, oneWay: true });
     expect(back?.accessPoints.map((point) => point.name)).toEqual(["Ostdorf", "Westdorf"]);
   });

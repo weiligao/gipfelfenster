@@ -169,6 +169,18 @@ describe("filterTours for the data check", () => {
   });
 });
 
+it("links a page once that both directions of a route have", () => {
+  const url = "https://schweizmobil.ch/de/mountainbikeland/route-490";
+  const link = { source: "mountainbikeland" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
+  const alsoAt = [
+    { ...link, url, id: 1, title: "Montfort Bike", gradeLabel: null },
+    { ...link, url: `${url}1`, id: 2, title: "Andere Route", gradeLabel: null },
+  ];
+  const montfort = tour("Montfort Bike", { sources: [{ ...link, url }], alsoAt });
+  const [found] = filterTours([montfort], parseTourSearch(ALL), NO_DATA).tours;
+  expect(found?.sources.map((page) => page.url)).toEqual([url, `${url}1`]);
+});
+
 describe("what a summary says of the ends", () => {
   const byTitle = new Map(search(ALL).tours.map((found) => [found.title, found]));
 
