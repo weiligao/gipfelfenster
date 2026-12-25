@@ -148,7 +148,6 @@ function mapStage(
       line,
       ascentM: back ? stage.HoeheAbE : stage.HoeheAufE,
       descentM: back ? stage.HoeheAufE : stage.HoeheAbE,
-      climbMethod: "stated",
       highestPointM: Math.max(...line.map((vertex) => vertex.elevationM ?? -Infinity)),
       horizontalKm: null,
       aspects: [],

@@ -183,7 +183,6 @@ export function TourCard({
           </div>
         </dl>
       )}
-      {tour?.ascentM?.method === "calculated" && <p className="mt-3 text-xs text-rock-600">{text.climbCalculated}</p>}
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
     </Panel>
   );

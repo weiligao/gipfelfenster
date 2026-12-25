@@ -8,14 +8,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Simple import rules, every tour, clear filters
 
-Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.1 to 1.4 are released.
-
-#### 1.1 Type and values of swisstopo's routes
-
-- **Type from the stated values:** equal ascent and descent, or no descent stated, is a round trip; different values are one way; no ascent stated is one way, down. A loop is always a round trip. Equal values with a line that goes on past the target and ends elsewhere (more than 500 m from the start) are a traverse: 13 routes. Descents with equal values (39 routes) are round trips too.
-- **Values as stated,** never calculated or copied; a missing one is "not stated".
-- **Descent not drawn:** 159 routes state another descent than their line shows (Kronberg from Schwägalp: 520 m up, 980 m down). One way, end unknown, labeled as such.
-- **Nothing from a tour's name:** names are unreliable, so the code that reads them goes.
+Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.2 to 1.4 are released.
 
 #### 1.2 Merging order and links
 
@@ -26,11 +19,12 @@ Decided in December 2026: trust what a source states, import every tour, and let
 
 #### 1.3 Named places on the route
 
-Summits, passes and huts from swissNAMES3D instead of calculated high points, where there is one: 37 % of Wanderland's high points have a named place within 200 m. The SAC numbers its huts from 2147000000, which tells a hut from a summit without reading names.
+Summits, passes and huts from swissNAMES3D instead of calculated high points, where there is one: 37 % of Wanderland's high points have a named place within 200 m. It also tells a pass from a summit, which is still read from the names of swisstopo's targets.
 
 #### 1.4 Every tour, with filters
 
 - **Left out so far:** Camptocamp's routes without an access point (1,548), traverses with one known end (660), routes of two days or more (575) and those without a stop within 2 km (455); 869 of swisstopo's, 73 of Wanderland's and 2 of Mountainbikeland's without a stop; 8 of swisstopo's with a gap in the line or partly outside the elevation model.
+- **Way down not drawn:** 238 of swisstopo's one-way routes end on a summit or pass, with another descent stated than their line shows (Kronberg from the Schwägalp: 520 m up, 980 m down). They have no end point and are left out so far. Listed as one way with an unknown end, labeled as such, with only the way there.
 - **Not tours:** swisstopo's 9,031 lines without a name or values, Mountainbikeland's 73 feeders, Camptocamp's paragliding and slacklining.
 - **Tour kind:** "day tour by public transport" (the default), "stage" (starts or ends at a hut or on a summit without a stop) and "no public transport or unknown".
 - **Other filters:** duration in days, a chip for an unknown grade, and an open ascent or rating filter that includes tours without a value. The switch for tours without a value goes.
@@ -38,6 +32,8 @@ Summits, passes and huts from swissNAMES3D instead of calculated high points, wh
 - **Abroad:** the avalanche bulletin covers only Switzerland and Liechtenstein, so that rating can be missing.
 - **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.4 MB before this change. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 - **Database size:** an estimated 320 to 520 MB afterwards, of 1 GB on Neon's free plan; travel times take the most.
+
+- **Column to drop:** `legs.climb_method`, once no release reads it.
 
 #### 1.5 Data check filter (temporary)
 

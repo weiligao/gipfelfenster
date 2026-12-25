@@ -180,7 +180,6 @@ export const en: Messages = {
     later: "{count} later",
     missing: "No data",
     noSourceValue: "{source} doesn't give this value.",
-    climbCalculated: "Ascent and descent are calculated from the route's line.",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "There is no forecast for this day yet, only up to about 5 days ahead.",
     noForecastTour: "There is no forecast for this tour's points.",

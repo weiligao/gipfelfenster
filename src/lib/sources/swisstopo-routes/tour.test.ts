@@ -3,6 +3,7 @@ import { lineBlob } from "../line-blob";
 import moleson from "./fixtures/snowshoe-4775.json";
 import { mapRoute, parseRoutes } from "./tour";
 
+const HUT_PAGE = "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/2147000061/skitouren/2942";
 const AS_OF = "2027-01-04T03:47:00.000Z";
 const fixture = { ...moleson.row, geom: new Uint8Array(Buffer.from(moleson.geom, "base64")) };
 
@@ -57,7 +58,6 @@ describe("mapRoute", () => {
         points: [{ name: "Crête du Moléson", kind: "summit", elevationM: 1913 }],
         ascentM: 810,
         descentM: 810,
-        climbMethod: "stated",
         highestPointM: 1913,
         grade: { value: { label: "WT3-", rank: 2.75 }, source: { name: "swisstopo / SAC" }, method: "stated" },
       },
@@ -100,8 +100,34 @@ describe("mapRoute", () => {
     expect(leg).toMatchObject({ routeType: "round-trip", oneWay: false, accessPoints: [{ name: "Start" }] });
   });
 
-  it("leaves the descent open when it only counts what goes down on the way up", () => {
-    expect(legOf(map(row({ descent_altitude: 50 })))).toMatchObject({ ascentM: 1000, descentM: null });
+  it("ends at a hut, known by the SAC's number", () => {
+    // Jungfraujoch to the Konkordiahütte: 740 m down the glacier, then 150 m up to the hut.
+    const glacier = (share: number) => (share <= 0.8 ? 3450 - 925 * share : 2710 + 750 * (share - 0.8));
+    const stated = { target_altitude: 2850, ascent_altitude: 150, descent_altitude: 740, url_sac_de: HUT_PAGE };
+    expect(legOf(map(row(stated), glacier))).toMatchObject({
+      routeType: "traverse",
+      oneWay: true,
+      accessPoints: [{ elevationM: 3450 }, { elevationM: 2860 }],
+      points: [{ kind: "hut" }],
+      ascentM: 150,
+      descentM: 740,
+    });
+  });
+
+  it("has no end when the way down goes elsewhere and isn't drawn", () => {
+    expect(legOf(map(row({ descent_altitude: 1700 })))).toMatchObject({
+      routeType: "traverse",
+      oneWay: true,
+      accessPoints: [{ name: "Start", elevationM: 1000 }],
+      waypointOrder: { externalIds: ["ski-4775-start", "ski-4775-target"] },
+      ascentM: 1000,
+      descentM: 1700,
+    });
+  });
+
+  it("goes either way over the target with as much up as down", () => {
+    const over = (share: number) => 2000 - 1000 * Math.abs(2 * share - 1);
+    expect(legOf(map(row(), over))).toMatchObject({ routeType: "traverse", oneWay: false });
   });
 
   it("leaves out what can't be placed, with the reason", () => {
@@ -113,44 +139,30 @@ describe("mapRoute", () => {
     expect(map(row(), (share) => (share === 0 ? null : 1500))).toEqual({ ok: false, reason: "no-elevation" });
   });
 
-  describe("with two starts for one summit", () => {
+  it("goes back to one of two starts for a summit, whatever the name says", () => {
     // 1 km up from the south and 1 km from the north, both from 1000 to 2000 m.
-    const starts = (rest: object) =>
-      row(
-        rest,
-        [
-          [2_690_000, 1_165_000, 0],
-          [2_690_000, 1_166_000, 0],
-        ],
-        [
-          [2_690_000, 1_166_000, 0],
-          [2_690_000, 1_167_000, 0],
-        ],
-      );
-    const over = (share: number) => 2000 - 1000 * Math.abs(2 * share - 1);
-
-    it("goes back to the start it came from", () => {
-      expect(legOf(map(starts({ name_de: "Von Ardez oder von Guarda" }), over))).toMatchObject({
-        routeType: "round-trip",
-        accessPoints: [{ elevationM: 1000 }],
-        climbMethod: "stated",
-      });
-    });
-
-    it("goes over the summit when its name says so", () => {
-      expect(legOf(map(starts({ name_de: "Von Villeret nach Nods" }), over))).toMatchObject({
-        routeType: "traverse",
-        accessPoints: [{ elevationM: 1000 }, { elevationM: 1000 }],
-      });
+    const starts = row(
+      { name_de: "Von Villeret nach Nods" },
+      [
+        [2_690_000, 1_165_000, 0],
+        [2_690_000, 1_166_000, 0],
+      ],
+      [
+        [2_690_000, 1_166_000, 0],
+        [2_690_000, 1_167_000, 0],
+      ],
+    );
+    expect(legOf(map(starts, (share) => 2000 - 1000 * Math.abs(2 * share - 1)))).toMatchObject({
+      routeType: "round-trip",
+      accessPoints: [{ elevationM: 1000 }],
     });
   });
 
-  it("takes ascent and descent from the line when the stated ones don't fit it", () => {
-    expect(legOf(map(row({ ascent_altitude: 600 })))).toMatchObject({
+  it("keeps the stated values when they don't fit the line, and leaves open what isn't stated", () => {
+    expect(legOf(map(row({ ascent_altitude: 600, descent_altitude: null })))).toMatchObject({
       routeType: "round-trip",
-      ascentM: 1000,
-      descentM: 1000,
-      climbMethod: "calculated",
+      ascentM: 600,
+      descentM: null,
     });
   });
 
@@ -159,9 +171,8 @@ describe("mapRoute", () => {
       routeType: "traverse",
       oneWay: true,
       accessPoints: [{ elevationM: 2000 }, { elevationM: 1000 }],
-      ascentM: 0,
+      ascentM: null,
       descentM: 1000,
-      climbMethod: "calculated",
     });
   });
 
@@ -173,8 +184,7 @@ describe("mapRoute", () => {
   });
 
   it.each([
-    ["Kesch-Hütte SAC", "hut"],
-    ["Camona da Maighels CAS", "hut"],
+    ["Stäckhütteghürn", "summit"],
     ["Fallerfurgga / Fuorcla da Faller", "pass"],
     ["Col des Martinets", "pass"],
     ["Schafberg (Jochpass)", "summit"],

@@ -26,8 +26,3 @@ export type TourActivity = (typeof TOUR_ACTIVITIES)[number];
  * the travel-time step tries both directions.
  */
 export type RouteType = "round-trip" | "traverse";
-
-/** How a tour's ascent and descent were obtained: as the source states them, or read from its line. */
-export const CLIMB_METHODS = ["stated", "calculated"] as const;
-
-export type ClimbMethod = (typeof CLIMB_METHODS)[number];
