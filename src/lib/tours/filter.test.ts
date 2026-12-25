@@ -45,6 +45,7 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   waypointOrder: null,
   accessPoints: [end("Dorf")],
   routePoints: [],
+  hasLine: true,
   points: [],
   ...change,
 });
@@ -129,6 +130,42 @@ describe("filterTours by values that can be missing", () => {
     expect(titles({ ...ALL, weather: "fair" }, noForecast)).toEqual([]);
     expect(titles({ ...ALL, conditions: "fair" }, noForecast)).toEqual([]);
     expect(titles(ALL, noForecast)).toHaveLength(TOURS.length);
+  });
+});
+
+describe("filterTours for the data check", () => {
+  const link = { url: "https://www.camptocamp.org/routes/2", fetchedAt: "2026-12-14T03:00:00.000Z" };
+  const merged = tour("Zusammengeführt", {
+    sources: [
+      {
+        ...link,
+        source: "swisstopo",
+        url: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/1/skitouren/2",
+      },
+    ],
+    alsoAt: [{ ...link, source: "camptocamp", id: 1, title: "Même", gradeLabel: null }],
+    hasLine: false,
+  });
+  const checked = (params: Record<string, string | string[]>) =>
+    filterTours([...TOURS, merged], parseTourSearch({ ...ALL, sort: "name", ...params }), NO_DATA).tours.map(
+      (found) => found.title,
+    );
+
+  it("finds the tours that lack a value", () => {
+    expect(checked({ check: "stop" })).toEqual(["Ab Parkplatz", "Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
+    expect(checked({ check: "end" })).toEqual(["Ende unbekannt", "Kronberg ab Schwägalp", "Start unbekannt"]);
+    expect(checked({ check: "grade" })).toEqual(["Start unbekannt"]);
+    expect(checked({ check: "ascent" })).toEqual(["Abfahrt vom Gipfel"]);
+    expect(checked({ check: "descent" })).toEqual(["Täschhütte ab Täsch"]);
+    expect(checked({ check: "line" })).toEqual(["Zusammengeführt"]);
+    expect(checked({ check: ["ascent", "descent"] })).toEqual(["Abfahrt vom Gipfel", "Täschhütte ab Täsch"]);
+  });
+
+  it("finds merged tours, and the tours of a source also where another's entry is shown", () => {
+    expect(checked({ check: "merged" })).toEqual(["Zusammengeführt"]);
+    expect(checked({ source: "swisstopo" })).toEqual(["Zusammengeführt"]);
+    expect(checked({ source: "camptocamp" })).toHaveLength(TOURS.length + 1);
+    expect(checked({ source: "wanderland" })).toEqual([]);
   });
 });
 

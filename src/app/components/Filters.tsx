@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
+import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
 import { TOUR_KINDS } from "@/lib/tours/kind";
 import { fill, type Messages } from "@/lib/i18n";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -34,7 +35,7 @@ import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { StationField } from "./StationField";
 import { daysLabel } from "./tour-texts";
-import { useFilterState } from "./useFilterState";
+import { useFilterState, type FilterState } from "./useFilterState";
 
 /**
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
@@ -86,6 +87,9 @@ function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
   return on ? [...chosen, value] : chosen.filter((other) => other !== value);
 }
 
+/** What the data check opens, so the filters set by default hide none of the tours to check. */
+const OPEN_DEFAULTS: Partial<FilterState> = { kinds: [], days: [], minWeather: "any", minConditions: "any" };
+
 export function Filters({
   search,
   origin,
@@ -121,7 +125,9 @@ export function Filters({
       search.ascentM.max !== null ||
       !isDefault(search.kinds, DEFAULT_KINDS) ||
       !isDefault(search.days, DEFAULT_DAYS) ||
-      search.withReports,
+      search.withReports ||
+      search.checks.length > 0 ||
+      search.sources.length > 0,
   );
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
@@ -429,6 +435,47 @@ export function Filters({
                   </FilterRow>
                 );
               })}
+
+              <FilterRow id="filter-check" label={text.check}>
+                {DATA_CHECKS.map((check) => (
+                  <label key={check} className={chip}>
+                    <input
+                      type="checkbox"
+                      name="check"
+                      value={check}
+                      checked={state.checks.includes(check)}
+                      onChange={(event) =>
+                        update({
+                          ...(event.target.checked ? OPEN_DEFAULTS : {}),
+                          checks: toggled(state.checks, check, event.target.checked),
+                        })
+                      }
+                      className="sr-only"
+                    />
+                    {text.checks[check]}
+                  </label>
+                ))}
+              </FilterRow>
+              <FilterRow id="filter-source" label={text.source}>
+                {CHECK_SOURCES.map((source) => (
+                  <label key={source} className={chip}>
+                    <input
+                      type="checkbox"
+                      name="source"
+                      value={source}
+                      checked={state.sources.includes(source)}
+                      onChange={(event) =>
+                        update({
+                          ...(event.target.checked ? OPEN_DEFAULTS : {}),
+                          sources: toggled(state.sources, source, event.target.checked),
+                        })
+                      }
+                      className="sr-only"
+                    />
+                    {text.sources[source]}
+                  </label>
+                ))}
+              </FilterRow>
             </div>
           </div>
 
