@@ -6,7 +6,7 @@ import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { alongKm } from "../../tours/line";
 import { readParts, type Vertex } from "../geopackage";
-import { closestTo, placeTarget, type Placement, type Stated } from "./placement";
+import { closestTo, placeTarget, type Extent, type Placement, type Stated } from "./placement";
 import { waysThrough } from "./ways";
 
 /**
@@ -27,6 +27,8 @@ export type SwisstopoFile = keyof typeof SWISSTOPO_FILES;
 
 /** The page of every route starts with this, then "<target>/skitouren/<route>" or "…/schneeschuhtouren/…". */
 const PAGES = "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/";
+/** The SAC numbers its huts from here, other targets below: 246 of the targets in December 2026. */
+const FIRST_HUT = 2_147_000_000;
 
 const rowSchema = z.object({
   /** The route's number in the SAC's route portal. */
@@ -85,8 +87,6 @@ export type MappedRoute =
 
 const LANGUAGES = ["de", "fr", "it"] as const;
 
-/** A tour past its target that ends this close to its start is a loop. */
-const MAX_LOOP_GAP_M = 200;
 /** How far above the target the line may seem to go: the elevation model's error. */
 const MAX_ABOVE_TARGET_M = 40;
 
@@ -98,42 +98,37 @@ function withElevations(parts: readonly (readonly Vertex[])[], elevations: reado
   return parts.map((part) => part.map(([east, north]): Vertex => [east, north, elevations[i++] ?? NaN]));
 }
 
-/** A route's name that says it goes on from the target: "Von Binn mit Abfahrt nach Ausserbinn". */
-const GOES_ON = /\bnach\b|abfahrt|travers|überschreit|descente|discesa/i;
+const isRoundTrip = ({ shape }: Placement) => shape === "out-and-back" || shape === "loop";
 
-/** Back to the start: the same way, or around a loop. */
-function isRoundTrip(way: readonly Vertex[], { shape }: Placement): boolean {
+const distance = (a: Vertex, b: Vertex) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+function extentOf(way: readonly Vertex[]): Extent {
   const [first, last] = [way[0], way.at(-1)];
-  return (
-    shape === "out-and-back" ||
-    (first !== undefined && last !== undefined && Math.hypot(last[0] - first[0], last[1] - first[1]) <= MAX_LOOP_GAP_M)
-  );
+  return {
+    lengthM: way.reduce((sum, vertex, i) => sum + distance(way[i - 1] ?? vertex, vertex), 0),
+    gapM: first && last ? distance(first, last) : 0,
+  };
 }
 
 /**
  * The way through the line that fits the stated values best, first of all one that reaches the target.
- * Of those that fit alike, a round trip unless the name says it goes on ("Von Ardez oder von
- * Guarda" has two starts, it isn't a traverse), then the longest, which has most of what is drawn. Null when
- * the line has a gap.
+ * Of those that fit alike, a round trip (two starts for one summit aren't a traverse), then the longest,
+ * which has most of what is drawn. Null when the line has a gap.
  */
 function bestWay(
   parts: readonly (readonly Vertex[])[],
   stated: Stated,
-  name: string,
 ): { way: readonly Vertex[]; placement: Placement } | null {
   const vertices = parts.flat();
   const target = vertices[closestTo(elevationsOf(vertices), stated.targetM)];
   const ways = target ? waysThrough(parts, target) : [];
   const [best] = ways
-    .map((way) => ({
-      way,
-      placement: placeTarget(elevationsOf(way), stated),
-    }))
+    .map((way) => ({ way, placement: placeTarget(elevationsOf(way), extentOf(way), stated) }))
     .toSorted(
       (a, b) =>
         Number(b.placement.reachesTarget) - Number(a.placement.reachesTarget) ||
         a.placement.difference - b.placement.difference ||
-        (GOES_ON.test(name) ? 0 : +isRoundTrip(b.way, b.placement) - +isRoundTrip(a.way, a.placement)) ||
+        Number(isRoundTrip(b.placement)) - Number(isRoundTrip(a.placement)) ||
         b.way.length - a.way.length,
     );
   return best ?? null;
@@ -151,8 +146,9 @@ export function mapRoute(
   }
   const targetM = row.target_altitude;
   const name = row.name_de ?? row.name;
-  const stated = { targetM, ascentM: row.ascent_altitude, descentM: row.descent_altitude };
-  const best = bestWay(withElevations(parts, known), stated, name);
+  const isHut = Number.parseInt(row.url_sac_de.slice(PAGES.length), 10) >= FIRST_HUT;
+  const stated = { targetM, isHut, ascentM: row.ascent_altitude, descentM: row.descent_altitude };
+  const best = bestWay(withElevations(parts, known), stated);
   if (!best) {
     return { ok: false, reason: "line-with-gaps" };
   }
@@ -177,24 +173,19 @@ export function mapRoute(
   const end = place("end", "Ziel", last);
   const path = way.map(({ east, north, elevationM }) => ({ ...lv95ToLonLat([east, north]), elevationM }));
   const target: ImportedPoint = placement.reachesTarget
-    ? { ...place("target", row.target_name, top), elevationM: targetM, kind: targetKind(row.target_name) }
+    ? {
+        ...place("target", row.target_name, top),
+        elevationM: targetM,
+        kind: isHut ? "hut" : targetKind(row.target_name),
+      }
     : {
         // Not the target: the line's highest place, named by its kilometer as other high points.
         ...place("high-1", String(Math.round(alongKm(path)[placement.targetIndex] ?? 0)), top),
         kind: "high-point",
       };
-  const outAndBack = placement.shape === "out-and-back";
-  const roundTrip = isRoundTrip(best.way, placement);
+  const roundTrip = isRoundTrip(placement);
+  const ends = placement.shape === "through" ? [start, end] : [start];
   const highest = Math.max(...way.map(({ elevationM }) => elevationM));
-  const climb: Pick<ImportedLeg, "ascentM" | "descentM" | "climbMethod"> = placement.fits
-    ? {
-        ascentM: row.ascent_altitude,
-        // Out and back, some routes state only what goes down on the way up.
-        descentM:
-          outAndBack && (row.descent_altitude ?? 0) < (row.ascent_altitude ?? 0) / 2 ? null : row.descent_altitude,
-        climbMethod: "stated",
-      }
-    : { ascentM: placement.ascentM, descentM: placement.descentM, climbMethod: "calculated" };
   const parsed = grade(row.difficulty_de);
   return {
     ok: true,
@@ -207,15 +198,17 @@ export function mapRoute(
       lang: LANGUAGES.find((lang) => row[`name_${lang}`] === name) ?? "en",
       url: row.url_sac_de,
       routeType: roundTrip ? "round-trip" : "traverse",
-      oneWay: !roundTrip && placement.directed,
-      accessPoints: roundTrip ? [start] : [start, end],
+      // As much up as down: the line doesn't tell the direction.
+      oneWay: !roundTrip && stated.ascentM !== stated.descentM,
+      accessPoints: ends,
       points: [target],
       waypointOrder: {
-        externalIds: [start, target, ...(roundTrip ? [] : [end])].map((waypoint) => waypoint.externalId),
+        externalIds: [start, target, ...ends.slice(1)].map((waypoint) => waypoint.externalId),
         method: "line",
       },
       line: path,
-      ...climb,
+      ascentM: row.ascent_altitude,
+      descentM: row.descent_altitude,
       highestPointM: placement.reachesTarget && highest <= targetM + MAX_ABOVE_TARGET_M ? targetM : highest,
       horizontalKm: null,
       aspects: [],
@@ -230,16 +223,12 @@ export function mapRoute(
   };
 }
 
-const HUT = /hütte|cabane|capanna|c(ha)?mona|chamanna|biwak|bivacco|bivouac|refuge|rifugio|\b(SAC|CAS)$/i;
 const PASS =
   /(pass|joch|furgg?[aeiu]?|lücke|sattel|limi)\b|^(col|colle|passo|pass|pas|bocchetta|bocca|fuorcla|furcla|fenêtre)\b/i;
 
-/** What a target is: the data doesn't say, so it is read from the name. */
-function targetKind(name: string): "hut" | "pass" | "summit" {
+/** What a target other than a hut is: the data doesn't say, so it is read from the name. */
+function targetKind(name: string): "pass" | "summit" {
   // "Schafberg (Jochpass)" is near the pass, not on it; "Tüfelsjoch / Diavel" has two names.
   const [main = name] = name.split(/ [(/]/);
-  if (HUT.test(main)) {
-    return "hut";
-  }
   return PASS.test(main) ? "pass" : "summit";
 }

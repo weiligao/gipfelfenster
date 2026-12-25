@@ -182,7 +182,6 @@ export const de = {
     later: "noch {count} spätere",
     missing: "Keine Angabe",
     noSourceValue: "{source} gibt diesen Wert nicht an.",
-    climbCalculated: "Aufstieg und Abstieg sind aus der eingezeichneten Route berechnet.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Für diesen Tag gibt es noch keine Prognose, nur bis etwa 5 Tage im Voraus.",
     noForecastTour: "Für die Punkte dieser Tour gibt es keine Prognose.",

@@ -86,7 +86,7 @@ function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["meth
 function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
-  const climb = (value: number | null) => (value === null ? null : sourced(value, tour.climbMethod));
+  const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
   return {
     id: tour.id,
     activity: tour.activity,

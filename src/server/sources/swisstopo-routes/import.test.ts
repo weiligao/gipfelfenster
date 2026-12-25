@@ -114,12 +114,8 @@ describe("runSwisstopoImport", () => {
     const tours = await loadTours(db, "snowshoeing");
     expect((await added()).map((tour) => tour.id)).toContain(before?.id);
     expect(await added()).toHaveLength(3);
-    // The third states 600 m of ascent, but its line climbs about 810 m.
-    expect((await added()).map((tour) => [tour.climbMethod, (tour.ascentM ?? 0) > 700])).toEqual([
-      ["stated", true],
-      ["stated", true],
-      ["calculated", true],
-    ]);
+    // The third states 600 m of ascent; its line climbs about 810 m.
+    expect((await added()).map((tour) => tour.ascentM)).toEqual([810, 810, 600]);
     expect((await added())[0]).toMatchObject({
       title: "Crête du Moléson: Von Les Rosalys",
       accessPoints: [{ name: "Start", stops: [{ name: "Les Paccots" }] }],

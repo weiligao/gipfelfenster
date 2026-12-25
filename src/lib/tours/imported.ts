@@ -3,7 +3,7 @@ import type { Grade } from "../grades";
 import type { Sourced } from "../sourced";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
-import type { ClimbMethod, RouteType, TourActivity } from "./tour";
+import type { RouteType, TourActivity } from "./tour";
 
 /**
  * What an import hands to the shared store (`src/server/tours/store.ts`), whichever source it
@@ -46,7 +46,7 @@ export interface ImportedLeg {
   routeType: RouteType;
   /** Only from the first access point to the last, in the order of `accessPoints`. */
   oneWay: boolean;
-  /** Round trip: where it can start and end. Traverse: its ends (at least two). */
+  /** Round trip: where it can start and end. Traverse: its ends (at least two), or only the start when the end isn't known. */
   accessPoints: ImportedPlace[];
   /** Its summits, passes, huts, crags and waterfalls, in no particular order. */
   points: ImportedPoint[];
@@ -58,10 +58,9 @@ export interface ImportedLeg {
   waypointOrder: { externalIds: string[]; method: WaypointOrderMethod } | null;
   /** The source's line, as precise as the source has it; null without one. */
   line: LinePoint[] | null;
+  /** As the source states them; null when it doesn't. */
   ascentM: number | null;
   descentM: number | null;
-  /** Whether the source states ascent and descent, or they are read from its line. */
-  climbMethod: ClimbMethod;
   highestPointM: number | null;
   horizontalKm: Sourced<HorizontalKm> | null;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */

@@ -1,101 +1,110 @@
 /**
- * Finds out how a tour runs along its line. The data names a tour's target and its elevation, but not
- * where on the line it is, and some lines are drawn from the target down. So the line's ups and downs are
- * compared with the ascent and descent the source states, and the way that fits them best is taken.
- * Where they don't fit, the line decides: it is what the map shows.
+ * Finds out how a tour runs along its line. What kind of tour it is follows from the ascent and descent
+ * the source states, which are trusted: the same up as down is a round trip, different is one way. The
+ * line only tells what the data doesn't: where on it the target is, which way it is drawn, and whether it
+ * shows the way down at all. Of the ways along it, the one that fits the stated values best is taken.
  */
 
 /** How far the line may be from the target's elevation there and still reach it. */
 const MAX_TARGET_M = 100;
 /** How far the elevation model, with its 25 m grid, may be off. */
 const MODEL_ERROR_M = 40;
-/** How far the line's ascent or descent may be from the stated one: the larger of both. */
+/** How far the line's ascent or descent may be from the stated one and still fit: the larger of both. */
 const MAX_CLIMB_DIFFERENCE = 0.15;
 const MAX_CLIMB_DIFFERENCE_M = 60;
 /** Ups and downs smaller than this don't count: they come from the elevation model. */
 const MIN_BUMP_M = 10;
+/** A line that ends this close to its start is a loop; farther apart when the source states as much up as down. */
+const MAX_LOOP_GAP_M = 200;
+const MAX_EVEN_LOOP_GAP_M = 500;
+/** And its ends this close for its length: some lines show only the last few hundred meters. */
+const MAX_LOOP_GAP_SHARE = 0.25;
 
 export interface Stated {
   targetM: number;
+  /** A tour can end at a hut, but not on a summit. */
+  isHut: boolean;
+  /** Null: the route is a descent. */
   ascentM: number | null;
+  /** Null: not stated, back the same way. */
   descentM: number | null;
 }
 
+/**
+ * - `out-and-back`: up to the line's end and back the same way.
+ * - `loop`: along the line, back to its start.
+ * - `through`: along the line, to its other end.
+ * - `way-there`: up to the line's end; the way down goes elsewhere and isn't drawn.
+ */
+type Shape = "out-and-back" | "loop" | "through" | "way-there";
+
 export interface Placement {
-  /** How far the line's ascent and descent are from the stated ones, in meters; 0 when they fit. */
-  difference: number;
+  shape: Shape;
   /** Whether the line is drawn against the way the tour goes. */
   reversed: boolean;
-  /** Up to the line's end and back the same way, or once along the line. */
-  shape: "out-and-back" | "through";
   /** The target's vertex, on the line in the tour's direction; the highest one if the line doesn't reach it. */
   targetIndex: number;
   /** Whether the line comes near the target's elevation. */
   reachesTarget: boolean;
-  /** Whether the tour goes in this direction only: the other one would climb more or less. */
-  directed: boolean;
-  /** The whole tour's ascent and descent along the line, there and back. */
-  ascentM: number;
-  descentM: number;
-  /** Whether the stated ascent and descent fit the line. */
-  fits: boolean;
+  /** How far the line's ascent and descent are from the stated ones, in meters; 0 when they fit. */
+  difference: number;
 }
 
-export function placeTarget(elevations: readonly number[], stated: Stated): Placement {
-  const { targetM, ascentM, descentM } = stated;
+/** A line's length and how far its ends are apart. */
+export interface Extent {
+  lengthM: number;
+  gapM: number;
+}
+
+/** Places the tour on a line with these elevations. */
+export function placeTarget(elevations: readonly number[], { lengthM, gapM }: Extent, stated: Stated): Placement {
+  const { targetM, isHut, ascentM, descentM } = stated;
   const reachesTarget = elevations.some((elevationM) => Math.abs(elevationM - targetM) <= MAX_TARGET_M);
   const goalM = reachesTarget ? targetM : Math.max(...elevations);
-  /** Without a stated ascent, the route is a descent. */
-  const off = (up: number, down: number) =>
-    Math.abs(up - (ascentM ?? 0)) + (descentM === null ? 0 : Math.abs(down - descentM));
+  const isDescent = ascentM === null;
+  const isEven = !isDescent && (descentM === null || descentM === ascentM);
+  const isLoop = gapM <= (isEven ? MAX_EVEN_LOOP_GAP_M : MAX_LOOP_GAP_M) && gapM <= MAX_LOOP_GAP_SHARE * lengthM;
 
-  const ways = [false, true].flatMap((reversed) => {
+  /** How far these meters up and down are from the stated ones. */
+  const off = (up: number, down: number) => {
+    const [offUp, offDown] = [Math.abs(up - (ascentM ?? 0)), descentM === null ? 0 : Math.abs(down - descentM)];
+    const fits = similar(up, ascentM ?? 0) && (descentM === null || similar(down, descentM));
+    return fits ? 0 : offUp + offDown;
+  };
+
+  const ways = [false, true].flatMap((reversed): Placement[] => {
     const profile = reversed ? elevations.toReversed() : elevations;
     const { up, down } = climbs(profile);
-    const total = up + down;
-    const fitsUp = ascentM !== null && similar(up, ascentM);
-    const fitsBackwards = ascentM !== null && descentM !== null && similar(down, ascentM) && similar(up, descentM);
-    const fits = fitsUp && descentM !== null && similar(down, descentM);
-    const once = {
-      difference: fits ? 0 : off(up, down),
-      reversed,
-      shape: "through" as const,
-      targetIndex: closestTo(profile, goalM),
-      reachesTarget,
-      directed: fits ? !fitsBackwards : !similar(up, down),
-      ascentM: up,
-      descentM: down,
-      fits,
-    };
     const fromGoal = (end: number | undefined) => Math.abs((end ?? NaN) - goalM);
     const fromEnd = fromGoal(profile.at(-1));
     // From a lift to a hut, both ends can be near the target's elevation: the closer one is the target.
     const endsAtTarget = fromEnd <= MAX_TARGET_M && (fromEnd <= MODEL_ERROR_M || fromEnd <= fromGoal(profile[0]));
     // Some lines end at their top, though it isn't at the target's elevation.
     const endsAtTop = (profile.at(-1) ?? NaN) >= Math.max(...profile) - MODEL_ERROR_M;
-    if (!endsAtTarget && !endsAtTop) {
+    const once = {
+      shape: isLoop ? ("loop" as const) : ("through" as const),
+      reversed,
+      targetIndex: closestTo(profile, goalM),
+      reachesTarget,
+      difference: off(up, down),
+    };
+    if (isLoop || isDescent || (!endsAtTarget && !endsAtTop)) {
       return [once];
     }
-    const fitsBack =
-      endsAtTarget && fitsUp && (descentM === null || similar(descentM, ascentM) || similar(descentM, down));
-    const outAndBack = {
-      // The source gives the way up, twice or with what goes down on it, or the whole tour.
-      difference: fitsBack ? 0 : Math.min(off(up, up), off(total, total), endsAtTarget ? off(up, down) : Infinity),
-      reversed,
-      shape: "out-and-back" as const,
-      targetIndex: endsAtTarget ? profile.length - 1 : closestTo(profile, goalM),
-      reachesTarget,
-      directed: true,
-      ascentM: total,
-      descentM: total,
-      fits: fitsBack,
-    };
-    return [outAndBack, once];
+    const there = { reversed, targetIndex: endsAtTarget ? profile.length - 1 : once.targetIndex, reachesTarget };
+    if (isEven) {
+      // The source counts the way up twice, or what goes up and down on the whole tour.
+      return [{ ...there, shape: "out-and-back", difference: Math.min(off(up, up), off(up + down, up + down)) }];
+    }
+    if (isHut && endsAtTarget) {
+      return [{ ...once, targetIndex: there.targetIndex }];
+    }
+    // The stated descent is the undrawn way down's, or only what goes down on the way up.
+    return [{ ...there, shape: "way-there", difference: Math.min(off(up, up), off(up, down)) }];
   });
-  // On equal fit out and back, as there is no other way down on the map, and otherwise as drawn.
-  const [best] = ways.toSorted(
-    (a, b) => a.difference - b.difference || Number(b.shape === "out-and-back") - Number(a.shape === "out-and-back"),
-  );
+  // A line that ends at the target isn't a traverse when the source states as much up as down.
+  const back = ways.filter(({ shape }) => shape === "out-and-back");
+  const [best] = (back.length > 0 ? back : ways).toSorted((a, b) => a.difference - b.difference);
   if (!best) {
     throw new Error("No way along the line");
   }

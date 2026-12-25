@@ -2,7 +2,7 @@ import type { LonLat } from "../geo";
 import type { TravelStop } from "../travel/stop";
 import type { ForecastPage } from "../weather/day";
 import type { TourSource } from "./sources";
-import type { ClimbMethod, RouteType, TourActivity } from "./tour";
+import type { RouteType, TourActivity } from "./tour";
 
 export interface TourSourceLink {
   source: TourSource;
@@ -35,8 +35,6 @@ export interface Tour {
   grade: { label: string; original: string; rank: number } | null;
   ascentM: number | null;
   descentM: number | null;
-  /** Whether the source states ascent and descent, or they are read from its line. */
-  climbMethod: ClimbMethod;
   highestPointM: number | null;
   /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
   aspects: string[];
