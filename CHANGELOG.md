@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.1](https://github.com/weiligao/gipfelfenster/compare/v1.20.0...v1.20.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* import tours that start and end at one place ([#186](https://github.com/weiligao/gipfelfenster/issues/186)) ([1269c65](https://github.com/weiligao/gipfelfenster/commit/1269c65cc26ea690175c3ff83f54f71623b2f44f))
+
 ## [1.20.0](https://github.com/weiligao/gipfelfenster/compare/v1.19.0...v1.20.0) (2026-12-25)
 
 
