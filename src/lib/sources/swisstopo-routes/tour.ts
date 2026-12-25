@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
-import type { ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import {
+  distinctEnds,
+  type ImportedEnd,
+  type ImportedLeg,
+  type ImportedPlace,
+  type ImportedPoint,
+} from "../../tours/imported";
 import { alongKm } from "../../tours/line";
 import { namedEnd, kmToNamed, targetKind, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
@@ -230,7 +236,7 @@ function courseOf(
       ? reached
       : namedEnd(placeOf(`${externalId}-${id}`, name, vertex), places);
   const start = endAt("start", "Start", first);
-  const accessPoints = placement.shape === "through" ? [start, endAt("end", "Ziel", last)] : [start];
+  const accessPoints = placement.shape === "through" ? distinctEnds([start, endAt("end", "Ziel", last)]) : [start];
   const targetKm = alongKm(line)[placement.targetIndex] ?? 0;
   const inOrder = [
     ...target.map((point) => ({ km: targetKm, point })),

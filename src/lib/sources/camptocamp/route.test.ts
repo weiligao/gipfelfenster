@@ -210,6 +210,13 @@ describe("mapRoute", () => {
       expect(new Set(tour?.waypointOrder?.externalIds).size).toBe(tour?.waypointOrder?.externalIds.length);
     });
 
+    it("has one end when a traverse's line comes back to the summit it started at", () => {
+      const summit = skiTour.associations.waypoints.find((waypoint) => waypoint.waypoint_type === "summit");
+      const { coordinates } = JSON.parse(summit?.geometry.geom ?? "") as { coordinates: number[] };
+      const loop = without({ ...skiTour, route_types: ["traverse"] }, "access", [coordinates, ...LINE, coordinates]);
+      expect(endsOf(loop).map((end) => end.externalId)).toEqual([String(summit?.document_id)]);
+    });
+
     it("starts a climb at the crag Camptocamp names, but no hike", () => {
       const [access] = rockClimb.associations.waypoints;
       const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor" };
