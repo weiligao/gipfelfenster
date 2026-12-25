@@ -35,8 +35,8 @@ afterEach(async () => {
 });
 
 describe("useRememberedFilters", () => {
-  it("stores every change, without the day, the page and the view", async () => {
-    await render("?activity=hike&date=2026-12-24&page=2&view=map");
+  it("stores every change, without the day, the page, the view and the tour", async () => {
+    await render("?activity=hike&date=2026-12-24&page=2&view=map&tour=7");
     expect(localStorage.getItem("filters")).toBe("activity=hike");
     await render("?activity=hike&travel-max=3");
     expect(localStorage.getItem("filters")).toBe("activity=hike&travel-max=3");

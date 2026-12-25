@@ -4,8 +4,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
+import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
+import { hasSources, MoreRoutes, Sources } from "../TourLinks";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
@@ -99,28 +101,39 @@ export function PlaceCard({
   );
 }
 
+function LinkList({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <div className="mt-3 text-xs">
+      <h3 className="mb-1 font-medium text-rock-500">{heading}</h3>
+      {children}
+    </div>
+  );
+}
+
 /** The tour chosen on the map, with the values its row in the list has. */
 export function TourCard({
   marker,
-  query,
+  search,
   routeNote,
   withTravel,
   withWeather,
+  onChoose,
   onClose,
   messages,
 }: {
   marker: TourMarker;
   /** The page's search, for the values of its day. */
-  query: string;
+  search: TourSearch;
   /** What to know about the route drawn, e.g. that the source has none. */
   routeNote: string | null;
   withTravel: boolean;
   withWeather: boolean;
+  onChoose: (id: number) => void;
   onClose: () => void;
   messages: Messages;
 }) {
   const text = messages.tour;
-  const url = `/api/tours/${marker.id}${query}`;
+  const url = `/api/tours/${marker.id}${tourSearchQuery({ ...search, view: "list" })}`;
   const answer = useJson<TourSummary>(url);
   const failed = answer?.url === url && answer.data === null;
   const tour = answer?.data ?? null;
@@ -184,6 +197,16 @@ export function TourCard({
         </dl>
       )}
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
+      {tour && tour.moreRoutes.length > 0 && (
+        <LinkList heading={text.sections.moreRoutes}>
+          <MoreRoutes tour={tour} search={search} onChoose={onChoose} messages={messages} />
+        </LinkList>
+      )}
+      {tour && hasSources(tour) && (
+        <LinkList heading={text.sections.sources}>
+          <Sources tour={tour} messages={messages} />
+        </LinkList>
+      )}
     </Panel>
   );
 }

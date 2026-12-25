@@ -50,10 +50,10 @@ export function byNewest(a: Report, b: Report): number {
   return b.date.localeCompare(a.date) || b.id - a.id;
 }
 
-/** The tour's reports from the last `REPORT_DAYS` days before `today`, newest first, at most `MAX_REPORTS`. */
-export function recentReports(data: RecentReports, tourId: number, today: string): Report[] {
+/** The reports of a tour's entries from the last `REPORT_DAYS` days before `today`, newest first, at most `MAX_REPORTS`. */
+export function recentReports(data: RecentReports, tourIds: readonly number[], today: string): Report[] {
   const from = daysBefore(today, REPORT_DAYS);
-  return (data.tours[tourId] ?? [])
+  return [...new Set(tourIds.flatMap((tourId) => data.tours[tourId] ?? []))]
     .map((id) => data.reports[id])
     .filter((report): report is StoredReport => report !== undefined && report.date >= from && report.date <= today)
     .sort(byNewest)

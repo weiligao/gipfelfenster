@@ -229,9 +229,9 @@ describe("mapRoute", () => {
     });
   });
 
-  it("assumes the descent equals the ascent when Camptocamp leaves it empty", () => {
+  it("leaves the descent unknown when Camptocamp leaves it empty", () => {
     const [tour] = tours(mapRoute({ ...skiTour, height_diff_down: null }, AS_OF));
-    expect(tour?.descentM).toBe(1250);
+    expect(tour).toMatchObject({ ascentM: 1250, descentM: null });
   });
 
   it("fills gaps in optional fields", () => {

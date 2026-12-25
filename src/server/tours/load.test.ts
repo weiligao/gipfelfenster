@@ -5,8 +5,10 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { filterTours, type DayData } from "@/lib/tours/filter";
+import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
+import type { Tour } from "@/lib/tours/loaded";
 import { packTours, unpackTours } from "@/lib/tours/pack";
+import { SAC_PAGES } from "@/lib/tours/sac";
 import type { TourSummary } from "@/lib/tours/summary";
 import { parseTourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
@@ -108,11 +110,13 @@ describe("loadTours", () => {
       {
         title: "Pazolastock-Rheinquelle-Weg",
         grade: { value: { label: "T2–T3" } },
-        alsoAt: [
+        sources: [
+          { title: null, grade: null, login: false },
           {
             title: "Rheinquelle-Rundweg",
             url: "https://schweizmobil.ch/de/wanderland/route-9676",
             site: "SchweizMobil",
+            login: false,
             grade: { value: "T1", source: { name: "Wanderland Schweiz (ASTRA)" }, asOf: NOW.toISOString() },
           },
         ],
@@ -230,6 +234,61 @@ describe("filterTours on the sample tours", () => {
     const { tours, total } = await search({ activity: "snowshoe-tour", grade: ["WT1", "WT2"] });
     expect(total).toBe(2);
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
+  });
+
+  it("links the SAC's other routes to the same target, the nearest start first, and a free map", async () => {
+    const [moleson] = (await loadTours(db, "snowshoeing")).filter((tour) => tour.sources[0].source === "swisstopo");
+    if (!moleson) {
+      throw new Error("no sample tour of swisstopo");
+    }
+    const [start] = moleson.accessPoints;
+    const route = (id: number, target: number, north: number): Tour => ({
+      ...moleson,
+      id,
+      title: `Crête du Moléson: Route ${id}`,
+      sources: [{ ...moleson.sources[0], url: `${SAC_PAGES}${target}/schneeschuhtouren/${id}` }],
+      accessPoints: start ? [{ ...start, position: { ...start.position, lat: start.position.lat + north } }] : [],
+    });
+    const tours = [moleson, route(9001, 9172, 0.1), route(9002, 9172, 0.01), route(9003, 1, 0)];
+    // Also those the filters leave out.
+    const parsed = parseTourSearch({ activity: "snowshoe-tour", grade: "WT1" });
+    expect(filterTours(tours, parsed, NO_DATA).total).toBe(0);
+    const tour = tourSummary(tours, moleson.id, parsed, NO_DATA);
+    expect(tour?.moreRoutes).toMatchObject([
+      { id: 9002, title: "Route 9002", ascentM: { value: 810 }, grade: { value: "WT3-" } },
+      { id: 9001, title: "Route 9001" },
+    ]);
+    expect(tour?.sources).toMatchObject([
+      { site: "SAC-Tourenportal", login: true },
+      { site: "swisstopo", login: false, url: expect.stringContaining("layers=ch.swisstopo-karto.schneeschuhrouten") },
+    ]);
+    expect(tourMarkers(tours, parsed, NO_DATA)).toEqual([]);
+    expect(tourMarkers(tours, { ...parsed, tour: 9001 }, NO_DATA)).toMatchObject([{ id: 9001 }]);
+  });
+
+  it("shows the reports of the Camptocamp entry merged into a tour", async () => {
+    const [ride] = await loadTours(db, "mountain_biking");
+    if (!ride) {
+      throw new Error("no sample ride");
+    }
+    const link = {
+      source: "camptocamp",
+      url: "https://www.camptocamp.org/routes/5/fr",
+      fetchedAt: NOW.toISOString(),
+    } as const;
+    const merged: Tour = { ...ride, alsoAt: [{ ...link, id: 77, title: "Furka", gradeLabel: null }] };
+    const report = { id: 1, date: "2026-12-10", rating: "good", snowFromM: null };
+    const reports = {
+      data: { reports: { 1: report }, tours: { 77: [1] } },
+      today: "2026-12-14",
+      asOf: NOW.toISOString(),
+    };
+    const parsed = parseTourSearch({ activity: "mountain-bike-tour" });
+    const [tour] = filterTours([merged], parsed, {
+      ...NO_DATA,
+      reports: reports as unknown as DayData["reports"],
+    }).tours;
+    expect(tour?.reports).toMatchObject({ value: [{ id: 1 }], source: { url: link.url } });
   });
 
   it("shows the last page when a link asks for a page past the end", async () => {

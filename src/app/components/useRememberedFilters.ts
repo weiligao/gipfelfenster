@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 const FILTERS_KEY = "filters";
 
 /**
- * The query without the day, the page and the view: those aren't remembered. The map loads its
+ * The query without the day, the page, the view and the chosen tour: those aren't remembered. The map loads its
  * tiles from swisstopo, so it only opens when the visitor asks for it.
  */
 function remembered(query: string): string {
@@ -14,6 +14,7 @@ function remembered(query: string): string {
   params.delete("date");
   params.delete("page");
   params.delete("view");
+  params.delete("tour");
   return params.toString();
 }
 

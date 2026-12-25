@@ -232,9 +232,9 @@ describe("searchTour", () => {
     expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual(results.tours[0]);
   });
 
-  it("is null for a tour the search doesn't find", async () => {
+  it("finds a tour the filters leave out, and is null for an unknown one", async () => {
     expect(await searchTour(2, parseTourSearch({}), "2026-12-14")).toBeNull();
-    expect(await searchTour(1, parseTourSearch({ type: "traverse" }), "2026-12-14")).toBeNull();
+    expect(await searchTour(1, parseTourSearch({ type: "traverse" }), "2026-12-14")).toMatchObject({ id: 1 });
   });
 });
 

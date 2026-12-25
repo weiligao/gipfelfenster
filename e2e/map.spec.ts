@@ -82,6 +82,47 @@ test("a changed filter changes the map, and the view stays", async ({ page }) =>
   await expect(page.getByText(/Touren auf der Karte\./)).toBeAttached();
 });
 
+test("opens with the tour the URL names, also when the filters leave it out", async ({ page }) => {
+  await mockTiles(page);
+  const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  const { tours } = (await answer.json()) as { tours: { id: number }[] };
+  await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
+  await expect(card(page)).toContainText("Crête du Moléson");
+  await expect(card(page).getByRole("listitem").filter({ hasText: "evtl. Login nötig" })).toHaveCount(1);
+  await expect(card(page).getByRole("link", { name: /^swisstopo/ })).toHaveAttribute("href", /map\.geo\.admin\.ch/);
+});
+
+test("the URL's tour goes when its card is closed or another tour is chosen", async ({ page }) => {
+  await mockTiles(page);
+  const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  const { tours } = (await answer.json()) as { tours: { id: number }[] };
+  const linked = `/?activity=snowshoe-tour&grade=WT1&weather=any&conditions=any&view=map&tour=${tours[0]?.id}`;
+  const pin = (title: string) => page.getByRole("button", { name: new RegExp(`^${title}.*Bewertung`) });
+
+  await page.goto(linked);
+  await expect(card(page)).toContainText("Crête du Moléson");
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/tour=/);
+  await expect(card(page)).toHaveCount(0);
+  // The filters leave it out.
+  await expect(pin("Crête du Moléson")).toHaveCount(0);
+
+  // Without its route, the map stays on all of Switzerland, where the two are a group.
+  await page.route("**/geometry", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.goto(linked);
+  await expect(card(page)).toContainText("Crête du Moléson");
+  // Again when the map, still settling after its load, stops the zoom.
+  await expect(async () => {
+    if (await groups(page).isVisible()) {
+      await groups(page).press("Enter");
+    }
+    await expect(pin("Niremont")).toBeVisible({ timeout: 1500 });
+  }).toPass();
+  await pin("Niremont").press("Enter");
+  await expect(page).not.toHaveURL(/tour=/);
+  await expect(card(page)).toContainText("Niremont");
+});
+
 test("says so when the tours can't be loaded", async ({ page }) => {
   await mockTiles(page);
   await page.route("**/api/tours/map?**", (route) => route.fulfill({ status: 500, body: "{}" }));

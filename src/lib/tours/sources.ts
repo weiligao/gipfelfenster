@@ -1,14 +1,18 @@
 /**
  * The sources tours come from, with the name and license every value from them carries, the site a
  * tour links to, and whether the source states the highest point or it is read from the line.
+ * A tour that several have shows the values of the first one here: the official sources, then Camptocamp.
  * Source-independent code reads them here; `src/lib/sources/<source>/` uses them too.
  */
 export const TOUR_SOURCES = {
-  camptocamp: {
-    name: "Camptocamp",
-    site: "Camptocamp",
-    license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
-    highestPoint: "stated",
+  swisstopo: {
+    name: "swisstopo / SAC",
+    site: "SAC-Tourenportal",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+    },
+    highestPoint: "calculated",
   },
   mountainbikeland: {
     name: "Mountainbikeland Schweiz (ASTRA)",
@@ -28,14 +32,11 @@ export const TOUR_SOURCES = {
     },
     highestPoint: "calculated",
   },
-  swisstopo: {
-    name: "swisstopo / SAC",
-    site: "SAC-Tourenportal",
-    license: {
-      name: "Open use. Must provide the source.",
-      url: "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
-    },
-    highestPoint: "calculated",
+  camptocamp: {
+    name: "Camptocamp",
+    site: "Camptocamp",
+    license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
+    highestPoint: "stated",
   },
 } as const;
 

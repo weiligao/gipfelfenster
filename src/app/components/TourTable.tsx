@@ -14,6 +14,7 @@ import { ExternalLink } from "./ExternalLink";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
+import { hasSources, MoreRoutes, Sources } from "./TourLinks";
 import { TourTitle } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
@@ -146,6 +147,7 @@ function Section({ heading, children, className = "" }: { heading: string; child
 
 function Row({
   tour,
+  search,
   withTravel,
   withWeather,
   origin,
@@ -153,6 +155,7 @@ function Row({
   messages,
 }: {
   tour: TourSummary;
+  search: TourSearch;
   withTravel: boolean;
   withWeather: boolean;
   origin: TravelStop;
@@ -314,19 +317,14 @@ function Row({
               <RecentReports reports={tour.reports} messages={messages} />
             </Section>
           )}
-          {tour.alsoAt.length > 0 && (
-            <Section heading={text.sections.sameTour}>
-              <ul className="space-y-1 text-rock-800">
-                {tour.alsoAt.map(({ url, title, site, grade }) => (
-                  <li key={url}>
-                    <ExternalLink href={url} messages={messages}>
-                      {title}
-                    </ExternalLink>
-                    {` ${fill(text.onSource, { source: site })}`}
-                    {grade && ` · ${text.grade} ${grade.value}`}
-                  </li>
-                ))}
-              </ul>
+          {tour.moreRoutes.length > 0 && (
+            <Section heading={text.sections.moreRoutes}>
+              <MoreRoutes tour={tour} search={search} messages={messages} />
+            </Section>
+          )}
+          {hasSources(tour) && (
+            <Section heading={text.sections.sources}>
+              <Sources tour={tour} messages={messages} />
             </Section>
           )}
         </div>
@@ -480,6 +478,7 @@ export function TourTable({
               <Row
                 key={tour.id}
                 tour={tour}
+                search={search}
                 withTravel={withTravel}
                 withWeather={withWeather}
                 origin={origin}

@@ -16,8 +16,10 @@ export interface TourSummary {
   url: string;
   /** The site `url` is on. */
   site: string;
-  /** The same tour elsewhere, with its grade there if that differs. */
-  alsoAt: { title: string; url: string; site: string; grade: Sourced<string> | null }[];
+  /** Every page about the tour, the primary source's first. */
+  sources: TourPage[];
+  /** The SAC's other routes to the same target, the nearest start first. */
+  moreRoutes: OtherRoute[];
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
@@ -33,6 +35,28 @@ export interface TourSummary {
    * Camptocamp, where reports come from.
    */
   reports: Sourced<Report[]> | null;
+}
+
+/** A tour's page at one of its sources. */
+export interface TourPage {
+  site: string;
+  url: string;
+  /** Its title there; null when it is the tour's own. */
+  title: string | null;
+  /** Its grade there, if that differs. */
+  grade: Sourced<string> | null;
+  /** Whether the page may be only for members. */
+  login: boolean;
+}
+
+/** Another tour of the list, as a link to it. */
+export interface OtherRoute {
+  id: number;
+  /** The route alone, without its target. */
+  title: string;
+  ascentM: Sourced<number> | null;
+  descentM: Sourced<number> | null;
+  grade: Sourced<string> | null;
 }
 
 export interface TourResults {

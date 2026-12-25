@@ -199,8 +199,8 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   }
 
   const ascentM = route.height_diff_up && route.height_diff_up > 0 ? route.height_diff_up : null;
-  // Camptocamp leaves the descent empty for most out-and-back routes.
-  const descentM = route.height_diff_down ?? ascentM;
+  // Empty for most out-and-back routes; then the page says so.
+  const descentM = route.height_diff_down ?? null;
   const url = `https://www.camptocamp.org/routes/${route.document_id}/${locale.lang}`;
   const horizontal = horizontalKmOf(route, routeType, accessPoints);
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({

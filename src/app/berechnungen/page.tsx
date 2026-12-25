@@ -5,6 +5,7 @@ import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activities";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
+import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MIN_ABOVE_M, MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
@@ -386,10 +387,9 @@ export default function CalculationsPage() {
       <section>
         <h2>Dieselbe Tour in mehreren Quellen</h2>
         <p>
-          Manche Touren gibt es bei Camptocamp und auch bei SchweizMobil oder im SAC-Tourenportal, und manche Wege
-          gehören zu mehreren signalisierten Routen. Gipfelfenster zeigt eine solche Tour nur einmal und verlinkt die
-          anderen Einträge in den Details, mit ihrer Schwierigkeit, wenn sie abweicht. Gibt es die Tour bei Camptocamp,
-          stammen die Werte von dort.
+          Gibt es eine Tour in mehreren Quellen, zeigt Gipfelfenster sie nur einmal, mit den Werten der offiziellen
+          Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die benannten Wegpunkte und die Berichte
+          dazu. Alle Quellen sind in den Details verlinkt.
         </p>
         <More>
           <p>
@@ -404,6 +404,10 @@ export default function CalculationsPage() {
             stärker voneinander ab als Wege. Darum genügt es dort auch, wenn die Routen auf mindestens{" "}
             {MIN_SHARED_WIDE * 100} % ihrer Länge höchstens {WIDE_KM * 1000} m auseinanderliegen und Start, Aufstieg und
             Schwierigkeit ungefähr übereinstimmen.
+          </p>
+          <p>
+            Eine andere Route auf denselben Gipfel ist eine eigene Tour. Bei Touren des SAC stehen solche Routen in den
+            Details unter «{de.tour.sections.moreRoutes}».
           </p>
         </More>
       </section>

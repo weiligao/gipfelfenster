@@ -1,4 +1,5 @@
 import { ACTIVITY_PROFILES } from "../activities";
+import { distanceKm, lonLatToLv95 } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
 import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
@@ -9,7 +10,8 @@ import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { Tour, TourSourceLink } from "./loaded";
-import type { TourMarker, TourResults, TourSummary } from "./summary";
+import { mayNeedSacLogin, sacTarget } from "./sac";
+import type { OtherRoute, TourMarker, TourPage, TourResults, TourSummary } from "./summary";
 
 /**
  * Filtering, sorting and paging of the day tours, in memory: the server loads (and
@@ -64,14 +66,22 @@ function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["repor
   if (!reports) {
     return null;
   }
-  // Reports are Camptocamp outings, linked from the tour's Camptocamp page.
-  const camptocamp = tour.sources.find(({ source }) => source === "camptocamp");
-  if (!camptocamp) {
+  // Reports are Camptocamp outings: they belong to the tour's Camptocamp entries, also when another
+  // source's is the one shown.
+  const camptocamp = [...tour.sources.map((link) => ({ ...link, id: tour.id })), ...tour.alsoAt].filter(
+    ({ source }) => source === "camptocamp",
+  );
+  const [page] = camptocamp;
+  if (!page) {
     return null;
   }
   return {
-    value: recentReports(reports.data, tour.id, reports.today),
-    source: { name: REPORT_SOURCE.name, url: camptocamp.url },
+    value: recentReports(
+      reports.data,
+      camptocamp.map(({ id }) => id),
+      reports.today,
+    ),
+    source: { name: REPORT_SOURCE.name, url: page.url },
     license: REPORT_SOURCE.license,
     asOf: reports.asOf,
     method: "stated",
@@ -83,7 +93,80 @@ function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["meth
   return { value, source: { name, url: link.url }, license, asOf: link.fetchedAt, method };
 }
 
-function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"> {
+/** swisstopo's map with its routes of an activity, at the tour's highest waypoint: free, unlike the SAC's pages. */
+function swisstopoMap({ activity, points }: Tour): TourPage[] {
+  const layer = SWISSTOPO_LAYERS[activity];
+  if (!layer || !points[0]) {
+    return [];
+  }
+  const center = lonLatToLv95(points[0].position).map(Math.round).join(",");
+  const url = `https://map.geo.admin.ch/#/map?lang=de&center=${center}&z=7&bgLayer=ch.swisstopo.pixelkarte-farbe&layers=${layer}`;
+  return [{ site: "swisstopo", url, title: null, grade: null, login: false }];
+}
+const SWISSTOPO_LAYERS: Partial<Record<Tour["activity"], string>> = {
+  skitouring: "ch.swisstopo-karto.skitouren",
+  snowshoeing: "ch.swisstopo-karto.schneeschuhrouten",
+};
+
+function pagesOf(tour: Tour): TourPage[] {
+  const pageOf = ({ source, url }: TourSourceLink) => ({
+    site: TOUR_SOURCES[source].site,
+    url,
+    login: mayNeedSacLogin(url),
+  });
+  return [
+    ...tour.sources.map((link) => ({ ...pageOf(link), title: null, grade: null })),
+    ...(tour.sources.some(({ source }) => source === "swisstopo") ? swisstopoMap(tour) : []),
+    ...tour.alsoAt.map((link) => ({
+      ...pageOf(link),
+      title: link.title,
+      grade:
+        link.gradeLabel === null || link.gradeLabel === tour.grade?.label
+          ? null
+          : sourcedFrom(link, link.gradeLabel, "parsed"),
+    })),
+  ];
+}
+
+/** The most other routes listed with a tour; no target had more in December 2026. */
+const MAX_OTHER_ROUTES = 6;
+
+/** The SAC's other routes to the tour's target. */
+function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
+  const target = sacTarget(tour.sources[0].url);
+  if (target === null) {
+    return [];
+  }
+  const start = tour.accessPoints[0]?.position;
+  const away = ({ accessPoints: [first] }: Tour) =>
+    start && first ? distanceKm(start, first.position) : Number.MAX_VALUE;
+  return tours
+    .filter(
+      (other) => other.id !== tour.id && other.activity === tour.activity && sacTarget(other.sources[0].url) === target,
+    )
+    .sort((a, b) => away(a) - away(b) || a.id - b.id)
+    .slice(0, MAX_OTHER_ROUTES)
+    .map((other) => {
+      const { title, ascentM, descentM, grade } = summary(other);
+      return {
+        id: other.id,
+        // "Target: route"; the target is the same.
+        title: title.slice(title.indexOf(": ") + 2),
+        ascentM,
+        descentM,
+        grade: grade && { ...grade, value: grade.value.label },
+      };
+    });
+}
+
+type Matching = Omit<TourSummary, "moreRoutes">;
+
+const complete = (tour: Tour, matching: Matching, tours: readonly Tour[]): TourSummary => ({
+  ...matching,
+  moreRoutes: otherRoutes(tour, tours),
+});
+
+function summary(tour: Tour): Omit<Matching, "travel" | "weather" | "reports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
@@ -93,15 +176,7 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"
     title: tour.title,
     url: primary.url,
     site: TOUR_SOURCES[primary.source].site,
-    alsoAt: tour.alsoAt.map((link) => ({
-      title: link.title,
-      url: link.url,
-      site: TOUR_SOURCES[link.source].site,
-      grade:
-        link.gradeLabel === null || link.gradeLabel === tour.grade?.label
-          ? null
-          : sourcedFrom(link, link.gradeLabel, "parsed"),
-    })),
+    sources: pagesOf(tour),
     routeType: tour.routeType,
     grade:
       tour.grade &&
@@ -113,9 +188,9 @@ function summary(tour: Tour): Omit<TourSummary, "travel" | "weather" | "reports"
   };
 }
 
-const byTitle = (a: TourSummary, b: TourSummary) => a.title.localeCompare(b.title, "de") || a.id - b.id;
+const byTitle = (a: Matching, b: Matching) => a.title.localeCompare(b.title, "de") || a.id - b.id;
 
-const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number | null> = {
+const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: Matching) => number | null> = {
   // Round trips first.
   type: (tour) => (tour.routeType === "traverse" ? 1 : 0),
   grade: (tour) => tour.grade?.value.rank ?? null,
@@ -146,10 +221,10 @@ function atLeast(rating: Rating | null, min: MinRating, hideUnknown: boolean): b
 function sorter(sort: TourSort, order: SortOrder) {
   const sign = order === "desc" ? -1 : 1;
   if (sort === "name") {
-    return (a: TourSummary, b: TourSummary) => sign * byTitle(a, b);
+    return (a: Matching, b: Matching) => sign * byTitle(a, b);
   }
   const key = SORT_KEYS[sort];
-  return (a: TourSummary, b: TourSummary): number => {
+  return (a: Matching, b: Matching): number => {
     const ka = key(a);
     const kb = key(b);
     if (ka === kb) {
@@ -168,48 +243,50 @@ function sorter(sort: TourSort, order: SortOrder) {
  * the travel limit applies. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply. `reports` adds each tour's recent
  * reports, which change neither a rating nor the order; with `withReports` only tours that
- * have one are listed.
+ * have one are listed. The tour the search names (`search.tour`) is there whatever the filters say.
  */
 function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
   { travel, weather, avalanche, snow, reports }: DayData,
-): { tour: Tour; summary: TourSummary }[] {
+): { tour: Tour; summary: Matching }[] {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
-  const matching: { tour: Tour; summary: TourSummary }[] = [];
+  const matching: { tour: Tour; summary: Matching }[] = [];
   for (const tour of tours) {
+    if (tour.activity !== search.activity) {
+      continue;
+    }
+    const chosen = tour.id === search.tour;
     if (
-      tour.activity !== search.activity ||
-      (types.size > 0 && !types.has(tour.routeType)) ||
-      (ranks.size > 0 && (tour.grade ? !ranks.has(tour.grade.rank) : search.hideUnknown)) ||
-      !within(tour.ascentM, search.ascentM, search.hideUnknown)
+      !chosen &&
+      ((types.size > 0 && !types.has(tour.routeType)) ||
+        (ranks.size > 0 && (tour.grade ? !ranks.has(tour.grade.rank) : search.hideUnknown)) ||
+        !within(tour.ascentM, search.ascentM, search.hideUnknown))
     ) {
       continue;
     }
     const recent = reportsOf(tour, reports);
     // Only once there are reports: before the first run no tour would pass.
-    if (search.withReports && reports !== null && !recent?.value.length) {
+    if (!chosen && search.withReports && reports !== null && !recent?.value.length) {
       continue;
     }
     // Weather limits apply only on days with a forecast.
     const forecast = weatherOf(tour, weather, avalanche, snow);
     if (
+      !chosen &&
       weather !== null &&
       (!atLeast(forecast?.value.weather.rating ?? null, search.minWeather, search.hideUnknown) ||
         !atLeast(forecast?.value.conditions?.rating ?? null, search.minConditions, search.hideUnknown))
     ) {
       continue;
     }
-    if (travel === null) {
-      matching.push({ tour, summary: { ...summary(tour), travel: null, weather: forecast, reports: recent } });
-      continue;
+    const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
+    const reachable =
+      travel === null || (day !== null && (search.travelHours === null || day.minutes <= search.travelHours * 60));
+    if (chosen || reachable) {
+      matching.push({ tour, summary: { ...summary(tour), travel: day, weather: forecast, reports: recent } });
     }
-    const day = tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
-    if (day === null || (search.travelHours !== null && day.minutes > search.travelHours * 60)) {
-      continue;
-    }
-    matching.push({ tour, summary: { ...summary(tour), travel: day, weather: forecast, reports: recent } });
   }
   return matching;
 }
@@ -231,18 +308,20 @@ export function tourMarkers(tours: readonly Tour[], search: TourSearch, data: Da
   });
 }
 
-/** One tour as the list has it, or null when it isn't in `tours` or doesn't match `search`. */
+/** One tour as the list has it, also when the filters leave it out; null when it isn't in `tours`. */
 export function tourSummary(tours: readonly Tour[], id: number, search: TourSearch, data: DayData): TourSummary | null {
   const tour = tours.filter((candidate) => candidate.id === id);
-  return matchingTours(tour, search, data)[0]?.summary ?? null;
+  const [match] = matchingTours(tour, { ...search, tour: id }, data);
+  return match ? complete(match.tour, match.summary, tours) : null;
 }
 
 /** One page of the tours matching `search`, sorted. */
 export function filterTours(tours: readonly Tour[], search: TourSearch, data: DayData): TourResults {
-  const matching = matchingTours(tours, search, data).map((match) => match.summary);
+  const matching = matchingTours(tours, { ...search, tour: null }, data);
   // Without travel times for the day, a list sorted by them is sorted by name.
   const sort = search.sort === "travel" && data.travel === null ? "name" : search.sort;
-  matching.sort(sorter(sort, search.order));
+  const inOrder = sorter(sort, search.order);
+  matching.sort((a, b) => inOrder(a.summary, b.summary));
 
   const total = matching.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -253,6 +332,8 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, data: Da
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,
     pages,
-    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    tours: matching
+      .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+      .map((match) => complete(match.tour, match.summary, tours)),
   };
 }

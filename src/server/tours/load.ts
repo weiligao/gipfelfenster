@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { LonLat } from "@/lib/geo";
+import { withBorrowed } from "@/lib/tours/borrowed-points";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
@@ -20,13 +21,27 @@ interface LinkRow {
   fetched_at: string;
 }
 
+interface PointRow {
+  id: number;
+  kind: Tour["points"][number]["kind"];
+  name: string;
+  elevation_m: number | null;
+  forecast_place: string | null;
+  lon: number;
+  lat: number;
+}
+
 interface Row {
   id: number;
   activity: TourActivity;
   title: string;
   /** At least one: legs without a link aren't loaded. */
   sources: LinkRow[];
-  also_at: (LinkRow & { title: string; grade_label: string | null })[];
+  also_at: (LinkRow & { id: number; title: string; grade_label: string | null })[];
+  /** The waypoints of the same tour on Camptocamp. */
+  borrowed: PointRow[];
+  /** Where along the leg's line the waypoints are, with borrowed ones only: node ID and share of its length. */
+  along: [id: number, share: number][];
   route_type: RouteType;
   one_way: boolean;
   grade_label: string | null;
@@ -47,15 +62,7 @@ interface Row {
     lat: number;
     stops: { id: string; name: string }[];
   }[];
-  points: {
-    id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
-    name: string;
-    elevation_m: number | null;
-    forecast_place: string | null;
-    lon: number;
-    lat: number;
-  }[];
+  points: PointRow[];
   route_points: { id: number; name: string; elevation_m: number | null }[];
 }
 
@@ -67,7 +74,22 @@ const iso = (value: string | Date) => new Date(value).toISOString();
 const round4 = (value: number) => Math.round(value * 10_000) / 10_000;
 const position = ({ lon, lat }: LonLat): LonLat => ({ lon: round4(lon), lat: round4(lat) });
 
+const toPoint = (point: PointRow): Tour["points"][number] => ({
+  id: point.id,
+  kind: point.kind,
+  name: point.name,
+  elevationM: point.elevation_m,
+  position: position(point),
+  forecastPage: forecastPage(point.forecast_place, null),
+});
+
 function toTour(row: Row): Tour {
+  const waypoints = withBorrowed(
+    row.points.map(toPoint),
+    row.borrowed.map(toPoint),
+    row.waypoint_order,
+    new Map(row.along),
+  );
   const oneWay = row.one_way && row.route_type === "traverse";
   const order = row.waypoint_order ?? [];
   const accessPoints = oneWay
@@ -78,7 +100,12 @@ function toTour(row: Row): Tour {
     activity: row.activity,
     title: row.title,
     sources: row.sources.map(toLink) as Tour["sources"],
-    alsoAt: row.also_at.map((link) => ({ ...toLink(link), title: link.title, gradeLabel: link.grade_label })),
+    alsoAt: row.also_at.map((link) => ({
+      ...toLink(link),
+      id: link.id,
+      title: link.title,
+      gradeLabel: link.grade_label,
+    })),
     routeType: row.route_type,
     // A loop can be started anywhere, so its direction doesn't matter.
     oneWay,
@@ -91,7 +118,7 @@ function toTour(row: Row): Tour {
     highestPointM: row.highest_point_m,
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
-    waypointOrder: row.waypoint_order,
+    waypointOrder: waypoints.order,
     accessPoints: accessPoints.map((point) => ({
       id: point.id,
       name: point.name,
@@ -100,14 +127,7 @@ function toTour(row: Row): Tour {
       forecastPage: forecastPage(point.forecast_place, point.locality_name),
       stops: point.stops,
     })),
-    points: row.points.map((point) => ({
-      id: point.id,
-      kind: point.kind,
-      name: point.name,
-      elevationM: point.elevation_m,
-      position: position(point),
-      forecastPage: forecastPage(point.forecast_place, null),
-    })),
+    points: waypoints.points,
     routePoints: row.route_points.map((point) => ({
       id: point.id,
       km: Number(point.name),
@@ -125,12 +145,21 @@ const KNOWN_SOURCES = sql.join(
   sql`, `,
 );
 
+/** A summit, pass, hut, … as `PointRow`; `n` is its node. */
+const POINT = sql`json_build_object('id', n.id, 'kind', n.kind, 'name', n.name, 'elevation_m', n.elevation_m,
+  'lon', ST_X(n.position), 'lat', ST_Y(n.position),
+  'forecast_place', CASE WHEN n.forecast_page_exists AND n.locality_name IS NULL THEN n.forecast_place END)`;
+
+/** The waypoints of the Camptocamp legs that are the same tour as the leg `l`. */
+const BORROWED = sql`SELECT lp.node_id FROM leg_points lp JOIN legs c ON c.id = lp.leg_id
+  WHERE c.same_as = l.id AND c.source = 'camptocamp'`;
+
 /** The tours listed: those that are the same as another one come with it, in `alsoAt`. */
 export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]> {
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
+    SELECT l.id, l.activity, l.title, links.sources, same.also_at, same.borrowed, same.along, l.route_type, l.one_way, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
@@ -144,10 +173,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         WHERE lap.leg_id = l.id
       ), '[]'::json) AS access_points,
       coalesce((
-        SELECT json_agg(json_build_object('id', n.id, 'kind', n.kind, 'name', n.name, 'elevation_m', n.elevation_m,
-          'lon', ST_X(n.position), 'lat', ST_Y(n.position),
-          'forecast_place', CASE WHEN n.forecast_page_exists AND n.locality_name IS NULL THEN n.forecast_place END)
-          ORDER BY n.elevation_m DESC NULLS LAST, n.id)
+        SELECT json_agg(${POINT} ORDER BY n.elevation_m DESC NULLS LAST, n.id)
         FROM leg_points lp
         JOIN nodes n ON n.id = lp.node_id
         WHERE lp.leg_id = l.id
@@ -169,7 +195,15 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     ) AS links
     CROSS JOIN LATERAL (
       SELECT coalesce(json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at,
-        'title', other.title, 'grade_label', other.grade_label) ORDER BY ll.source, other.id), '[]'::json) AS also_at
+        'id', other.id, 'title', other.title, 'grade_label', other.grade_label) ORDER BY ll.source, other.id), '[]'::json) AS also_at,
+        coalesce((
+          SELECT json_agg(${POINT}) FROM nodes n WHERE n.id IN (${BORROWED})
+        ), '[]'::json) AS borrowed,
+        coalesce((
+          SELECT json_agg(json_build_array(n.id, ST_LineLocatePoint(ST_Force2D(line.line), n.position)))
+          FROM nodes n JOIN leg_lines line ON line.leg_id = l.id AND line.source = l.source
+          WHERE EXISTS (${BORROWED}) AND (n.id = ANY(l.waypoint_order) OR n.id IN (${BORROWED}))
+        ), '[]'::json) AS along
       FROM legs other
       JOIN leg_links ll ON ll.leg_id = other.id
       JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id
