@@ -6,6 +6,7 @@ import { withBorrowed } from "@/lib/tours/borrowed-points";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
+import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { queryRows, type Db } from "@/server/db/query";
 
 /**
@@ -63,7 +64,7 @@ interface Row {
     lon: number;
     lat: number;
     stops: { id: string; name: string }[];
-    kind: "hut" | "summit" | "pass" | null;
+    kind: PointKind | null;
     nearest_stop_m: number | null;
   }[];
   points: PointRow[];
@@ -131,7 +132,8 @@ function toTour(row: Row): Tour {
       position: position(point),
       forecastPage: forecastPage(point.forecast_place, point.locality_name),
       stops: point.stops,
-      remote: point.stops.length > 0 ? null : { kind: point.kind, stopM: point.nearest_stop_m },
+      kind: point.kind,
+      remote: point.stops.length > 0 ? null : { stopM: point.nearest_stop_m },
     })),
     points: waypoints.points,
   };
@@ -168,7 +170,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,
           'locality_name', n.locality_name,
           'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'nearest_stop_m', n.nearest_stop_m,
-          'kind', CASE WHEN n.kind IN ('hut', 'summit', 'pass') THEN n.kind ELSE n.place_kind END,
+          'kind', CASE WHEN n.kind = 'access-point' THEN n.place_kind ELSE n.kind END,
           'stops', CASE WHEN st.id IS NULL THEN '[]'::json
             ELSE json_build_array(json_build_object('id', st.id, 'name', st.name)) END) ORDER BY n.id)
         FROM leg_access_points lap

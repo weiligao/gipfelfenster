@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports } from "@/lib/reports/recent";
-import { POINT_KINDS } from "@/lib/tours/waypoint-kinds";
+import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
@@ -104,8 +104,8 @@ export const nodes = pgTable(
     stopDistanceM: integer("stop_distance_m"),
     /** Straight-line distance to the nearest stop, however far. */
     nearestStopM: integer("nearest_stop_m"),
-    /** Access points: the kind of place there, if it has a name; a hut or summit makes the tour a stage. */
-    placeKind: text("place_kind", { enum: ["hut", "summit", "pass"] }),
+    /** Access points: the kind of place there, if swisstopo names one; a hut or summit without a stop makes the tour a stage. */
+    placeKind: text("place_kind", { enum: NAMED_KINDS }),
     /** Access points: the nearest locality (swisstopo's directory), e.g. "Andermatt". */
     localityName: text("locality_name"),
     /** Its MeteoSwiss local forecast page, e.g. "andermatt/6490" (src/lib/sources/meteoswiss/forecast-page.ts). */

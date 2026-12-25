@@ -36,7 +36,7 @@ describe("WaypointTable", () => {
       aspects: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
-      accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],
+      accessPoints: [{ id: 1, kind: "stop" as const, name: "Dorf", elevationM: 1450, forecastPage: null }],
       points: [{ id: 2, kind: "summit" as const, name: "Gipfel", elevationM: 2900, forecastPage: null }],
     };
     const weather = {
@@ -79,7 +79,7 @@ describe("WaypointTable", () => {
       aspects: [],
       routeType: "round-trip" as const,
       waypointOrder: null,
-      accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],
+      accessPoints: [{ id: 1, kind: "stop" as const, name: "Dorf", elevationM: 1450, forecastPage: null }],
       points: [{ id: 2, kind: "summit" as const, name: "Gipfel", elevationM: 2900, forecastPage: null }],
     };
     const weather = {
@@ -110,7 +110,7 @@ describe("WaypointTable", () => {
     const [fog] = marked(html);
     expect(fog).toBe("fair: Nebel (Mittel)");
     expect(html).not.toMatch(/title="Nebel/);
-    expect(html).toMatch(/title="Sonnig \(Start Dorf/);
+    expect(html).toMatch(/title="Sonnig \(Haltestelle Dorf/);
   });
 
   it("lists a snow station under its nearest waypoint, with its depth, elevation and distance", () => {
@@ -118,7 +118,7 @@ describe("WaypointTable", () => {
       id: 7,
       routeType: "round-trip" as const,
       waypointOrder: null,
-      accessPoints: [{ id: 1, name: "Dorf", elevationM: 1450, forecastPage: null }],
+      accessPoints: [{ id: 1, kind: "stop" as const, name: "Dorf", elevationM: 1450, forecastPage: null }],
       points: [],
     };
     const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[1, day({})]]) };

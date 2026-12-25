@@ -57,7 +57,13 @@ interface WeatherPlaces {
   routeType: RouteType;
   /** The node IDs in the order one does the tour; null when not known. */
   waypointOrder: readonly number[] | null;
-  accessPoints: readonly { id: number; name: string; elevationM: number | null; forecastPage: ForecastPage | null }[];
+  accessPoints: readonly {
+    id: number;
+    kind: PointKind | null;
+    name: string;
+    elevationM: number | null;
+    forecastPage: ForecastPage | null;
+  }[];
   points: readonly {
     id: number;
     kind: PointKind;
@@ -77,7 +83,7 @@ function inTourOrder(tour: WeatherPlaces) {
   const pointIds = new Set(tour.points.map(({ id }) => id));
   const access = tour.accessPoints
     .filter(({ id }) => !pointIds.has(id))
-    .map((point) => ({ ...point, kind: "access-point" as const }));
+    .map((point) => ({ ...point, kind: point.kind ?? ("access-point" as const) }));
   const places = [...access, ...tour.points];
   const order = tour.waypointOrder;
   if (order && places.every((place) => order.includes(place.id))) {

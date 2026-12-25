@@ -25,8 +25,14 @@ const TOUR = {
   routeType: "round-trip" as const,
   waypointOrder: null,
   accessPoints: [
-    { id: 1, name: "Parkplatz", elevationM: 1400, forecastPage: null },
-    { id: 2, name: "Dorf", elevationM: 1450, forecastPage: { place: "andermatt/6490", locality: "Andermatt" } },
+    { id: 1, kind: null, name: "Parkplatz", elevationM: 1400, forecastPage: null },
+    {
+      id: 2,
+      kind: "stop" as const,
+      name: "Dorf",
+      elevationM: 1450,
+      forecastPage: { place: "andermatt/6490", locality: "Andermatt" },
+    },
   ],
   points: [
     {
@@ -51,7 +57,7 @@ describe("tourWeather", () => {
     expect(tourWeather(TOUR, weather, SKI, null)).toMatchObject({
       points: [
         {
-          kind: "access-point",
+          kind: "stop",
           name: "Dorf",
           elevationM: 1450,
           forecastPage: { place: "andermatt/6490", locality: "Andermatt" },
@@ -134,6 +140,15 @@ describe("tourWeather", () => {
     }
     expect(rating({ ...TOUR, accessPoints: [valley, { ...start, elevationM: 2500 }] }, 2)).toBe("poor");
     expect(rating({ ...TOUR, accessPoints: [] }, 3)).toBe("poor");
+  });
+
+  it("gives a start or end the kind of the place there, else none of its own", () => {
+    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([1, 2, 3].map((id) => [id, day(80)])) };
+    expect(tourWeather(TOUR, weather, SKI, null)?.points.map(({ kind, name }) => [kind, name])).toEqual([
+      ["access-point", "Parkplatz"],
+      ["stop", "Dorf"],
+      ["summit", "Gipfel"],
+    ]);
   });
 
   it("is null when none of the tour's points has a forecast", () => {
@@ -238,8 +253,8 @@ describe("tourWeather: the order of the points", () => {
     id: 7,
     aspects: [],
     accessPoints: [
-      { id: 1, name: "Bahnhof", elevationM: 900, forecastPage: null },
-      { id: 2, name: "Passhöhe", elevationM: 1600, forecastPage: null },
+      { id: 1, kind: "stop" as const, name: "Bahnhof", elevationM: 900, forecastPage: null },
+      { id: 2, kind: null, name: "Passhöhe", elevationM: 1600, forecastPage: null },
     ],
     points: [
       { id: 3, kind: "summit" as const, name: "Gipfel", elevationM: 2400, forecastPage: null },

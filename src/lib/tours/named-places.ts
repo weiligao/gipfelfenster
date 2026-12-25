@@ -1,7 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
 import { alongKm, samplesAlong, type LinePoint } from "./line";
-import type { PointKind } from "./waypoint-kinds";
+import type { NamedKind } from "./waypoint-kinds";
 
 /**
  * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
@@ -15,9 +15,6 @@ export interface NamedPlace {
   position: LonLat;
   elevationM: number;
 }
-
-/** `place`: a local name (Flurname). */
-export type NamedKind = Exclude<PointKind, "crag" | "waterfall" | "lake" | "top">;
 
 /** A route passes a point this near its line; a local name may be farther. */
 export const ON_ROUTE_KM = 0.1;
@@ -316,7 +313,7 @@ export function targetKind(
 }
 
 /**
- * An end of a route under swisstopo's name for it: of the hut, summit or pass there, else the stop or
+ * An end of a route under swisstopo's name and kind for it: of the hut, summit or pass there, else the stop or
  * lift station, else the local name; one that shares the source's name (`end.name`) comes first. As it is without any.
  */
 export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
@@ -335,6 +332,6 @@ export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
   if (!place) {
     return end;
   }
-  const { name, kind } = place;
-  return kind === "hut" || kind === "summit" || kind === "pass" ? { ...end, name, placeKind: kind } : { ...end, name };
+  // Abroad the elevation model has no elevation for it, but the place has.
+  return { ...end, name: place.name, placeKind: place.kind, elevationM: end.elevationM ?? place.elevationM };
 }
