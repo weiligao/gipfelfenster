@@ -245,7 +245,7 @@ export const en: Messages = {
       "access-point": "Start",
       summit: "Summit",
       pass: "Pass",
-      hut: "Hut",
+      hut: "Hut or inn",
       crag: "Crag",
       waterfall: "Waterfall",
       "route-point": "Route km",

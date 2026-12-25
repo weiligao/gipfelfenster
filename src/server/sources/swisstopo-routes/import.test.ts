@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
+import { NamedPlaces } from "@/lib/tours/named-places";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
@@ -98,6 +99,7 @@ describe("runSwisstopoImport", () => {
         Promise.resolve(
           places.map((_, i) => (outside ? null : (moleson.elevations[i % moleson.elevations.length] ?? null))),
         ),
+      places: new NamedPlaces([]),
       now: () => LATER,
     });
   const added = async () => (await loadTours(db, "snowshoeing")).filter((t) => t.sources[0].source === "swisstopo");

@@ -9,6 +9,8 @@ import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MIN_ABOVE_M, MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
+import { HIGH_POINT_KM, ON_ROUTE_KM } from "@/lib/tours/named-places";
+import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -427,13 +429,23 @@ export default function CalculationsPage() {
             nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
           </p>
           <p>
-            Die Daten von Wanderland und Mountainbikeland Schweiz enthalten keine Wegpunkte. Gipfelfenster bestimmt
-            darum Scheitelpunkte aus dem Höhenprofil: Punkte, vor denen die Route mindestens {MIN_CLIMB_M} m ansteigt
-            und nach denen sie mindestens {MIN_CLIMB_M} m abfällt. Dazu kommt der höchste Punkt der Route, wenn er
-            mindestens {MIN_ABOVE_M} m über allen anderen Wegpunkten liegt. Die Kilometerangabe, etwa bei «Scheitelpunkt
-            km 17», ist die Distanz vom Start. Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem
-            Höhenprofil.
+            Die Daten von Wanderland und Mountainbikeland Schweiz enthalten keine Wegpunkte. Gipfelfenster bestimmt sie
+            aus der Route und den Namen auf der Landeskarte:
           </p>
+          <ul>
+            <li>
+              <strong>Pässe, Hütten und Gasthäuser:</strong> höchstens {ON_ROUTE_KM * 1000} m neben der Route, Hütten
+              und Gasthäuser ab {number(MIN_HUT_M)} m Höhe.
+            </li>
+            <li>
+              <strong>Scheitelpunkte:</strong> Punkte, vor denen die Route mindestens {MIN_CLIMB_M} m ansteigt und nach
+              denen sie mindestens {MIN_CLIMB_M} m abfällt, und der höchste Punkt, wenn er mindestens {MIN_ABOVE_M} m
+              über allen anderen Scheitelpunkten liegt. Liegt ein Gipfel, ein Pass oder eine Hütte höchstens{" "}
+              {HIGH_POINT_KM * 1000} m daneben, steht dieser Name, sonst die Distanz vom Start, etwa «Scheitelpunkt km
+              17».
+            </li>
+          </ul>
+          <p>Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem Höhenprofil.</p>
           <p>
             Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Wo
             es auf der Route liegt, in welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet

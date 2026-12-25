@@ -11,6 +11,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lineBlob } from "@/lib/sources/line-blob";
 import type { AstraSource } from "@/lib/sources/astra-routes/stage";
+import { NamedPlaces } from "@/lib/tours/named-places";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
@@ -24,6 +25,7 @@ let client: PGlite;
 let db: Db;
 const folder = mkdtempSync(join(tmpdir(), "astra-routes-"));
 
+const PLACES = new NamedPlaces([]);
 const SEEDED = new Date("2026-12-14T03:00:00Z");
 const LATER = new Date("2027-01-02T03:47:00Z");
 
@@ -60,7 +62,7 @@ function geopackage(name: string, stages: { route: string; geom: Uint8Array }[])
 }
 
 const run = (path: string, source: AstraSource = "mountainbikeland") =>
-  runAstraImport({ db, source, data: readAstraRoutes(path), now: () => LATER });
+  runAstraImport({ db, source, data: readAstraRoutes(path), places: PLACES, now: () => LATER });
 const records = () =>
   queryRows<{ id: string }>(
     db,
@@ -167,9 +169,9 @@ describe("runAstraImport", () => {
 
   it("changes nothing when no stage belongs to a route", async () => {
     const { stages } = readAstraRoutes(join(folder, "again.gpkg"));
-    await expect(runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages } })).rejects.toThrow(
-      "nothing was changed",
-    );
+    await expect(
+      runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages }, places: PLACES }),
+    ).rejects.toThrow("nothing was changed");
     expect(await loadTours(db, "mountain_biking")).toHaveLength(1);
   });
 });

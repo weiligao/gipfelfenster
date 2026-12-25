@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lineBlob } from "../line-blob";
 import furka from "./fixtures/mountainbikeland-409.json";
 import pazolastock from "./fixtures/wanderland-676.json";
+import { NamedPlaces } from "../../tours/named-places";
 import { mapStages, type AstraSource } from "./stage";
 
 const AS_OF = "2026-12-24T03:47:00.000Z";
@@ -22,8 +23,12 @@ const stage = {
     [2_610_000, 1_200_000, 800],
   ]),
 };
-const map = (routes: unknown[], stages: unknown[], source: AstraSource = "mountainbikeland") =>
-  mapStages(source, routes, stages, AS_OF).map(({ leg }) => leg);
+const map = (
+  routes: unknown[],
+  stages: unknown[],
+  source: AstraSource = "mountainbikeland",
+  places = new NamedPlaces([]),
+) => mapStages(source, routes, stages, places, AS_OF).map(({ leg }) => leg);
 
 describe("mapStages", () => {
   it("maps a real loop: one start, its high point, the grade and the page", () => {

@@ -24,6 +24,7 @@ import type { WeatherNode } from "@/lib/weather/points";
 import { saveWeatherDays, waypointNodes, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
+import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
@@ -43,6 +44,9 @@ import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
 import { daysBefore, type RecentReports } from "@/lib/reports/recent";
 import { saveRecentReports } from "@/server/reports/store";
+
+/** Some lines of swissNAMES3D, read like the real file. */
+const NAMES = "src/lib/sources/swissnames/fixtures/places.csv";
 
 /**
  * A few tours from the test fixtures, for the query tests and the browser tests
@@ -243,6 +247,7 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
   const mappings = routes.map((raw) => mapRoute(raw, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
+  const places = await readNamedPlaces(NAMES);
   // The hike belongs to a second, made-up route with another grade, so it is listed with that link.
   const { route, stage } = pazolastock;
   const second = {
@@ -260,6 +265,7 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
         routes: routes.map((entry) => entry.route),
         stages: routes.map((entry) => ({ ...entry.stage, geom: Buffer.from(entry.stage.geom, "base64") })),
       },
+      places,
       now: () => now,
     });
   }
@@ -267,6 +273,7 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
     db,
     routes: parseRoutes("snowshoe", [{ ...moleson.row, geom: Buffer.from(moleson.geom, "base64") }]),
     elevationsOf: () => Promise.resolve(moleson.elevations),
+    places,
     now: () => now,
   });
   const travel = sampleTravel(today);

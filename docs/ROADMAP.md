@@ -8,11 +8,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Simple import rules, every tour, clear filters
 
-Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.3 and 1.4 are released.
-
-#### 1.3 Named places on the route
-
-Summits, passes and huts from swissNAMES3D instead of calculated high points, where there is one: 37 % of Wanderland's high points have a named place within 200 m. It also tells a pass from a summit, which is still read from the names of swisstopo's targets.
+Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.4 is released.
 
 #### 1.4 Every tour, with filters
 
@@ -99,7 +95,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Names of summits, passes and huts | swisstopo, swissNAMES3D (`ch.swisstopo.swissnames3d`) | CSV, 33 MB, yearly | Open use, credit swisstopo | 1.3 |
 | Base map, slopes over 30° | swisstopo, WMTS (`ch.swisstopo.hangneigung-ueber_30`) | Free, no key | Credit swisstopo | 2 |
 | Hiking trail network | swisstopo, `ch.swisstopo.swisstlm3d-wanderwege` | WMTS, GeoPackage | Credit swisstopo | 2 |
 | Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API; no file found | Open use, credit ASTRA and the cantons | 3 |

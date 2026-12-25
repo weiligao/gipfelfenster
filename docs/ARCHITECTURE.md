@@ -148,10 +148,11 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
 
 On the 2nd and the 3rd of each month and on demand (`.github/workflows/import-mountainbikeland.yml` and `import-wanderland.yml`, code in `pipelines/import-astra-routes`, `src/server/sources/astra-routes/` and `src/lib/sources/astra-routes/`): ASTRA's signposted mountain bike and hiking routes, the ones on SchweizMobil. They are two sources with a file each in the same format, so they share their code; what differs is in `ASTRA_SOURCES` (`stage.ts`).
 
-1. **Read:** the workflow downloads the GeoPackage (100 and 130 MB), an SQLite file, and Node's own `node:sqlite` reads its tables `Route` and `Etappe`. A missing column or an unknown value fails the run.
+1. **Read:** the workflow downloads the GeoPackage (100 and 130 MB), an SQLite file, and Node's own `node:sqlite` reads its tables `Route` and `Etappe`. A missing column or an unknown value fails the run. It also downloads the named places (see "Named places").
 2. **Map** (`stage.ts`): one tour per stage of a long route and per route done in one go: 430 rides and 982 hikes in December 2026. A route with another way back has a tour for each direction. In Mountainbikeland, 73 rows without a route are short feeders to a station or lift and are left out.
    - **Start and end:** the line's ends, named by the stage. They make a round trip when less than 200 m apart, or less than 1 km in the same place. 420 of the rides and 912 of the hikes had a stop within 2 km of their ends.
-   - **High points** (`src/lib/tours/high-points.ts`): the sources have no waypoints, so these are read from the line's elevations: the tops with at least 200 m of climb before and descent after them, and the highest place when it is at least 50 m above those and both ends. They are the waypoints between start and end, named by their distance from the start. A route that only goes down has none.
+   - **High points** (`src/lib/tours/high-points.ts`): the sources have no waypoints, so these are read from the line's elevations: the tops with at least 200 m of climb before and descent after them, and the highest place when it is at least 50 m above those and both ends. A high point is called after the summit, pass or hut there, otherwise by its distance from the start. A route that only goes down has none.
+   - **Waypoints between start and end:** the high points and the passes and huts on the line, in its order.
    - **Highest point:** the line's, marked calculated. Ascent and descent are the source's. Wanderland's walking times aren't imported (see "No durations").
 3. **Save:** in one transaction, so a failed run changes nothing. The source's tours, records and links are replaced by the file's; the other sources' stay. The stops come from the Camptocamp import, which also gives the new places their forecast pages on its next run.
 
@@ -168,8 +169,17 @@ On the 4th of each month and on demand (`.github/workflows/import-swisstopo.yml`
    - **One way to the target:** at a hut the tour ends. Elsewhere it has a start but no end, because the way down isn't drawn (238 routes, such as the Kronberg from the Schwägalp).
    - **Target not reached:** where the line stays more than 100 m from the target's elevation, its highest place is a high point, in place of the target.
 5. **Left out,** counted by reason in the job summary; in December 2026: a line with a gap (3) and outside the elevation model (5, all partly in Italy). Of the 3,444 others, about 2,350 had a stop within 2 km of their ends. The rest mostly start or end at a hut, or are descents from a summit; those with an unknown end are left out too.
-6. **Map** (`tour.ts`): title "target: route", linked to its page in the portal. The data doesn't name the ends, so they are called "Start" and "Ziel". The SAC numbers its huts from 2147000000; whether another target is a pass or a summit is read from its name. Walking times aren't imported (see "No durations").
+6. **Map** (`tour.ts`): title "target: route", linked to its page in the portal. The SAC numbers its huts from 2147000000; another target is a pass or a summit by the named place there. The data doesn't name the ends, so they are called after the hut, summit, pass or stop there, otherwise "Start" and "Ziel". Walking times aren't imported (see "No durations").
 7. **Save:** as for ASTRA's routes, in one transaction.
+
+### Named places
+
+The ASTRA and swisstopo imports download swissNAMES3D (33 MB zipped, one file a year; the year is in the workflows' URL) and look up the summits, passes, huts and stops at places on a route (`src/lib/tours/named-places.ts`, read by `src/server/sources/swissnames/`).
+
+- **Huts:** found by their building use. swisstopo files staffed mountain huts and remote inns under one use, so the page says "hut or inn". Those below 1,000 m are left out.
+- **High points:** a summit, pass or hut within 200 m and 50 m of elevation gives its name. In December 2026, 282 of 697 of Wanderland's got one.
+- **On the line:** passes and huts within 50 m of it, one per 200 m.
+- **swisstopo's targets:** the place with the target's name within 500 m, otherwise the nearest within 100 m and 30 m of elevation; a summit without one. A pass that isn't in swissNAMES3D is therefore shown as a summit (16 routes).
 
 ### Weather
 
@@ -397,6 +407,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Background map | swisstopo, national map and its winter version (WMTS `ch.swisstopo.pixelkarte-farbe`, `…-winter`, JPEG tiles in Web Mercator) | The visitor's browser, only while the map is open | Free open government data | Credit "© swisstopo" on the map |
 | Ski and snowshoe routes | swisstopo with the SAC, GeoPackages (`ch.swisstopo-karto.skitouren` and `ch.swisstopo-karto.schneeschuhrouten` on data.geo.admin.ch) | swisstopo import, monthly, 25 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
 | Elevations along those routes | swisstopo, [DHM25](https://www.swisstopo.admin.ch/de/hoehenmodell-dhm25), ASCII grid | swisstopo import, monthly, 270 MB | Free open government data, no key | As above |
+| Names of summits, passes, huts and stops | swisstopo, swissNAMES3D (`ch.swisstopo.swissnames3d`), CSV | ASTRA and swisstopo imports, monthly, 33 MB | Free open government data, no key | As above |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |

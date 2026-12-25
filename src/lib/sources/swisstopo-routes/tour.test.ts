@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { lv95ToLonLat } from "../../geo";
 import { lineBlob } from "../line-blob";
 import moleson from "./fixtures/snowshoe-4775.json";
+import { NamedPlaces } from "../../tours/named-places";
 import { mapRoute, parseRoutes } from "./tour";
 
 const HUT_PAGE = "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/2147000061/skitouren/2942";
@@ -25,7 +27,11 @@ const row = (rest: object = {}, ...parts: [number, number, number][][]) => ({
   ),
   ...rest,
 });
-function map(raw: object, profile: (share: number) => number | null = (share) => 1000 + 1000 * share) {
+function map(
+  raw: object,
+  profile: (share: number) => number | null = (share) => 1000 + 1000 * share,
+  places = new NamedPlaces([]),
+) {
   const [route] = parseRoutes("ski", [{ ...raw, difficulty_de: "WS+" }]);
   if (!route) {
     throw new Error("No route");
@@ -34,6 +40,7 @@ function map(raw: object, profile: (share: number) => number | null = (share) =>
   return mapRoute(
     route,
     Array.from({ length: count }, (_, i) => profile(i / (count - 1))),
+    places,
     AS_OF,
   );
 }
@@ -42,7 +49,7 @@ const legOf = (result: ReturnType<typeof map>) => (result.ok ? result.leg : null
 describe("mapRoute", () => {
   it("maps a snowshoe tour with its page in the SAC's route portal", () => {
     const [route] = parseRoutes("snowshoe", [fixture]);
-    const result = route && mapRoute(route, moleson.elevations, AS_OF);
+    const result = route && mapRoute(route, moleson.elevations, new NamedPlaces([]), AS_OF);
     expect(result).toMatchObject({
       ok: true,
       attributes: { sacid: 4775 },
@@ -183,14 +190,26 @@ describe("mapRoute", () => {
     });
   });
 
-  it.each([
-    ["Stäckhütteghürn", "summit"],
-    ["Fallerfurgga / Fuorcla da Faller", "pass"],
-    ["Col des Martinets", "pass"],
-    ["Schafberg (Jochpass)", "summit"],
-    ["Colmet", "summit"],
-  ])("reads from the name that %s is a %s", (name, kind) => {
-    expect(legOf(map(row({ target_name: name })))?.points[0]?.kind).toBe(kind);
+  it("tells a pass from a summit by the place there, never by the target's name", () => {
+    const kindAt = (kind: "pass" | "summit", name: string) => {
+      const place = { id: "1", kind, name, position: lv95ToLonLat([2_690_050, 1_166_000]), elevationM: 2010 };
+      const leg = legOf(map(row({ target_name: "Col Test" }), undefined, new NamedPlaces([place])));
+      return leg?.points[0]?.kind;
+    };
+    expect(kindAt("pass", "Lücke")).toBe("pass");
+    expect(kindAt("summit", "Gipfel")).toBe("summit");
+    expect(legOf(map(row({ target_name: "Col Test" })))?.points[0]?.kind).toBe("summit");
+  });
+
+  it("names the start after the stop there", () => {
+    const stop = {
+      id: "1",
+      kind: "stop",
+      name: "Dorf, Post",
+      position: lv95ToLonLat([2_690_100, 1_165_000]),
+      elevationM: 1000,
+    } as const;
+    expect(legOf(map(row(), undefined, new NamedPlaces([stop])))?.accessPoints[0]?.name).toBe("Dorf, Post");
   });
 
   it("names the language of a title without a German one", () => {

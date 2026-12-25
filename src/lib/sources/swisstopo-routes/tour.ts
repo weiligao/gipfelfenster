@@ -2,6 +2,7 @@ import { z } from "zod";
 import { lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
 import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import { namedEnd, targetKind, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
@@ -134,6 +135,7 @@ function bestWay(
 export function mapRoute(
   { file, row, parts }: SwisstopoRoute,
   elevations: readonly (number | null)[],
+  places: NamedPlaces,
   asOf: string,
 ): MappedRoute {
   const known = elevations.filter((elevationM) => elevationM !== null);
@@ -165,15 +167,12 @@ export function mapRoute(
     position: lv95ToLonLat([east, north]),
   });
   // The data doesn't name the ends.
-  const start = place("start", "Start", first);
-  const end = place("end", "Ziel", last);
+  const start = namedEnd(place("start", "Start", first), places);
+  const end = namedEnd(place("end", "Ziel", last), places);
   const path = way.map(({ east, north, elevationM }) => ({ ...lv95ToLonLat([east, north]), elevationM }));
+  const reached = { ...place("target", row.target_name, top), elevationM: targetM };
   const target: ImportedPoint = placement.reachesTarget
-    ? {
-        ...place("target", row.target_name, top),
-        elevationM: targetM,
-        kind: isHut ? "hut" : targetKind(row.target_name),
-      }
+    ? { ...reached, kind: isHut ? "hut" : targetKind(reached, places) }
     : {
         // Not the target: the line's highest place, named by its kilometer as other high points.
         ...place("high-1", String(Math.round(alongKm(path)[placement.targetIndex] ?? 0)), top),
@@ -217,14 +216,4 @@ export function mapRoute(
       },
     },
   };
-}
-
-const PASS =
-  /(pass|joch|furgg?[aeiu]?|lücke|sattel|limi)\b|^(col|colle|passo|pass|pas|bocchetta|bocca|fuorcla|furcla|fenêtre)\b/i;
-
-/** What a target other than a hut is: the data doesn't say, so it is read from the name. */
-function targetKind(name: string): "pass" | "summit" {
-  // "Schafberg (Jochpass)" is near the pass, not on it; "Tüfelsjoch / Diavel" has two names.
-  const [main = name] = name.split(/ [(/]/);
-  return PASS.test(main) ? "pass" : "summit";
 }
