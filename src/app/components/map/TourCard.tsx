@@ -8,7 +8,7 @@ import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
 import { hasSources, MoreRoutes, Sources } from "../TourLinks";
-import { endNotes } from "../tour-texts";
+import { noTravelReason } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
@@ -139,7 +139,6 @@ export function TourCard({
   const failed = answer?.url === url && answer.data === null;
   const tour = answer?.data ?? null;
   const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
-  const ends = tour ? endNotes(tour, messages) : [];
   const missing = withWeather ? text.noForecastTour : text.noForecastDay;
   return (
     <Panel
@@ -172,17 +171,12 @@ export function TourCard({
               <dd className="tabular-nums">{value ?? fill(text.noSourceValue, { source: tour.site })}</dd>
             </div>
           ))}
-          {(withTravel || ends.length > 0) && (
+          {withTravel && (
             <div className="col-span-2">
               <dt className="font-medium text-rock-500">{text.travel}</dt>
-              {withTravel && (tour.travel !== null || tour.hasStop) && (
-                <dd className="tabular-nums">
-                  {tour.travel ? formatHoursMinutes(tour.travel.minutes) : text.noConnection}
-                </dd>
-              )}
-              {ends.map((note) => (
-                <dd key={note}>{note}</dd>
-              ))}
+              <dd className="tabular-nums">
+                {tour.travel ? formatHoursMinutes(tour.travel.minutes) : noTravelReason(tour, messages)}
+              </dd>
             </div>
           )}
           <div className="col-span-2">

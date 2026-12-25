@@ -23,10 +23,10 @@ export function unknownEnd({ routeType, oneWay, accessPoints }: Ends): UnknownEn
   return oneWay ? "descent" : "end";
 }
 
-/** Whether there is a stop near every end one needs: the start alone where the descent isn't drawn. */
+/** Whether its start and its end are known and have a stop near them. */
 function hasStops(tour: Ends): boolean {
   const near = tour.accessPoints.filter((end) => end.stops.length > 0).length;
-  return near >= (tour.routeType === "round-trip" || unknownEnd(tour) === "descent" ? 1 : 2);
+  return near >= (tour.routeType === "round-trip" ? 1 : 2);
 }
 
 /** `connected`: whether there is a connection that day; true on a day without travel times. */

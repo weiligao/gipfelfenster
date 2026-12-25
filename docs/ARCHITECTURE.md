@@ -85,7 +85,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Rating cells:** an icon whose shape tells the rating apart without color, with a dotted underline, which opens a note with the rating and every reason for it: each cause at the rating's level, where it is worst. It opens like a filter's note, on click, tap or Enter and never on hover, as does the gray icon of a missing value.
   - **Without travel times** for the chosen day, the list shows without them and says why.
 - **Row details:** every row ends in a chevron that opens them.
-  - **Travel:** the two journeys the travel time adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
+  - **Travel,** only with a travel time: the two journeys it adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
   - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`).
     - **Order:** the order one does the tour: the stored order, along the route's line or estimated as the shortest way (see `legs`); for a tour without one, the start, the other waypoints from lowest to highest, and a traverse's other end last.
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours also the fresh snow next to the forecast depth.
@@ -350,11 +350,11 @@ No source links routes to stops. Those of ASTRA's routes are the ends of their l
 
 Every tour of a source is imported; the filters decide what is listed. The kind (`src/lib/tours/kind.ts`) is worked out per search, the first that applies:
 
-- **Stage:** it starts or ends at a hut or on a summit without a stop within 2 km. Its travel time is that of the end with a stop.
-- **Day tour by public transport** (the default filter): a stop within 2 km of the start, on a one-way tour of both ends, and a connection that day; on a day without travel times the stops are enough. Where the way down isn't drawn, the start is enough and only the way there is shown.
-- **No public transport or unknown:** the rest.
+- **Stage:** it starts or ends at a hut or on a summit without a stop within 2 km.
+- **Day tour by public transport** (the default filter): a stop within 2 km of the start, on a one-way tour of both ends, and a connection there and back that day; on a day without travel times the stops are enough.
+- **No public transport or unknown:** the rest, also where an end isn't known or the way down isn't drawn.
 
-The page names each end without a stop, with the distance to the nearest one (`nodes.nearest_stop_m`).
+A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value (on phones the details) names each such end, with the distance to the nearest stop (`nodes.nearest_stop_m`).
 
 A source's number of days (`legs.days`, e.g. 1 and 2) is a filter of its own, one day by default; none stated counts as one. A longer tour is rated for the chosen day only, and its travel there and back is on that day too.
 

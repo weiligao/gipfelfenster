@@ -29,12 +29,10 @@ export interface TourSummary {
   kind: TourKind;
   /** In how many days it can be done. */
   days: number[];
-  /** Whether a stop is near at least one of its starts and ends. */
-  hasStop: boolean;
   /** Its starts and ends without a stop near them; the distance is in a straight line, in meters. */
   remoteEnds: { name: string; stopM: number | null }[];
   unknownEnd: UnknownEnd | null;
-  /** The tour's travel that day; null without travel times for the date, a stop or a connection. */
+  /** The tour's travel that day; null without travel times for the date, a stop at both ends or a connection. */
   travel: TourTravel | null;
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
