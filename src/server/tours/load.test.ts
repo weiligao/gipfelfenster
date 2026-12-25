@@ -110,13 +110,11 @@ describe("loadTours", () => {
       {
         title: "Pazolastock-Rheinquelle-Weg",
         grade: { value: { label: "T2–T3" } },
-        sources: [
-          { title: null, grade: null, login: false },
+        similar: [
           {
             title: "Rheinquelle-Rundweg",
             url: "https://schweizmobil.ch/de/wanderland/route-9676",
             site: "SchweizMobil",
-            login: false,
             grade: { value: "T1", source: { name: "Wanderland Schweiz (ASTRA)" }, asOf: NOW.toISOString() },
           },
         ],
@@ -259,10 +257,8 @@ describe("filterTours on the sample tours", () => {
       { id: 9002, title: "Route 9002", ascentM: { value: 810 }, grade: { value: "WT3-" } },
       { id: 9001, title: "Route 9001" },
     ]);
-    expect(tour?.sources).toMatchObject([
-      { site: "SAC-Tourenportal", login: true },
-      { site: "swisstopo", login: false, url: expect.stringContaining("layers=ch.swisstopo-karto.schneeschuhrouten") },
-    ]);
+    // Its own page is the title's link alone.
+    expect(tour).toMatchObject({ site: "SAC-Tourenportal", similar: [] });
     expect(tourMarkers(tours, parsed, NO_DATA)).toEqual([]);
     expect(tourMarkers(tours, { ...parsed, tour: 9001 }, NO_DATA)).toMatchObject([{ id: 9001 }]);
   });

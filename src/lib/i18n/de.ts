@@ -187,12 +187,11 @@ export const de = {
     onSbbLabel: "{label} auf sbb.ch",
     via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
-    login: "evtl. Login nötig",
     sections: {
       travel: "Reise",
       waypoints: "Wegpunkte",
       reports: "Berichte",
-      sources: "Quellen",
+      similar: "Ähnliche Touren",
       moreRoutes: "Weitere Routen",
     },
     reports: {

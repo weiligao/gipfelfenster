@@ -7,7 +7,7 @@ import type { Sourced } from "@/lib/sourced";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
-import { hasSources, MoreRoutes, Sources } from "../TourLinks";
+import { MoreRoutes, SimilarTours } from "../TourLinks";
 import { endNotes } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
@@ -209,9 +209,9 @@ export function TourCard({
           <MoreRoutes tour={tour} search={search} onChoose={onChoose} messages={messages} />
         </LinkList>
       )}
-      {tour && hasSources(tour) && (
-        <LinkList heading={text.sections.sources}>
-          <Sources tour={tour} messages={messages} />
+      {tour && tour.similar.length > 0 && (
+        <LinkList heading={text.sections.similar}>
+          <SimilarTours tour={tour} messages={messages} />
         </LinkList>
       )}
     </Panel>

@@ -14,7 +14,7 @@ import { ExternalLink } from "./ExternalLink";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
-import { hasSources, MoreRoutes, Sources } from "./TourLinks";
+import { MoreRoutes, SimilarTours } from "./TourLinks";
 import { endNotes } from "./tour-texts";
 import { TourTitle } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
@@ -329,9 +329,9 @@ function Row({
               <MoreRoutes tour={tour} search={search} messages={messages} />
             </Section>
           )}
-          {hasSources(tour) && (
-            <Section heading={text.sections.sources}>
-              <Sources tour={tour} messages={messages} />
+          {tour.similar.length > 0 && (
+            <Section heading={text.sections.similar}>
+              <SimilarTours tour={tour} messages={messages} />
             </Section>
           )}
         </div>

@@ -408,19 +408,19 @@ export default function CalculationsPage() {
       </section>
 
       <section>
-        <h2>Dieselbe Tour in mehreren Quellen</h2>
+        <h2>Ähnliche Touren aus mehreren Quellen</h2>
         <p>
           Gibt es eine Tour in mehreren Quellen, zeigt Gipfelfenster sie nur einmal, mit den Werten der offiziellen
           Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die benannten Wegpunkte und die Berichte
-          dazu. Alle Quellen sind in den Details verlinkt.
+          dazu. Die Einträge der anderen Quellen findest du in den Details unter «{de.tour.sections.similar}».
         </p>
         <More>
           <p>
-            Ob zwei Einträge dieselbe Tour sind, berechnet Gipfelfenster aus den eingezeichneten Routen: Beide müssen
-            auf mindestens {MIN_SHARED * 100} % ihrer Länge höchstens {NEAR_KM * 1000} m auseinanderliegen. Bei einer
-            Überschreitung dürfen zudem die beiden Startorte und die beiden Zielorte je höchstens{" "}
-            {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne eingezeichnete Route lassen sich
-            nicht vergleichen und können darum doppelt vorkommen.
+            Ob zwei Einträge dieselbe Tour sind, sagen die Quellen nicht. Gipfelfenster berechnet es aus den
+            eingezeichneten Routen: Beide müssen auf mindestens {MIN_SHARED * 100} % ihrer Länge höchstens{" "}
+            {NEAR_KM * 1000} m auseinanderliegen. Bei einer Überschreitung dürfen zudem die beiden Startorte und die
+            beiden Zielorte je höchstens {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne
+            eingezeichnete Route lassen sich nicht vergleichen und können darum doppelt vorkommen.
           </p>
           <p>
             Bei Ski- und Schneeschuhtouren müssen beide Einträge auf denselben Gipfel führen. Spuren im Schnee weichen

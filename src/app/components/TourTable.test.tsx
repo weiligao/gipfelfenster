@@ -15,7 +15,7 @@ const tour = (id: number): TourSummary => ({
   title: `Tour ${id}`,
   url: `https://www.camptocamp.org/routes/${id}`,
   site: "camptocamp.org",
-  sources: [],
+  similar: [],
   moreRoutes: [],
   routeType: "round-trip",
   kind: "day",
@@ -86,10 +86,9 @@ describe("TourTable", () => {
     });
   });
 
-  it("links every source and the other routes to the same target", async () => {
+  it("links similar tours of other sources and the other routes to the same target", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
-    const url = "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/1/skitouren/2";
     const other = "https://www.camptocamp.org/routes/9";
     const sourced = <T,>(value: T) => ({
       value,
@@ -100,10 +99,7 @@ describe("TourTable", () => {
     });
     const linked: TourSummary = {
       ...tour(1),
-      sources: [
-        { site: "SAC-Tourenportal", url, title: null, grade: null, login: true },
-        { site: "Camptocamp", url: other, title: "Le Sommet", grade: sourced("ZS"), login: false },
-      ],
+      similar: [{ site: "Camptocamp", url: other, title: "Le Sommet", grade: sourced("ZS") }],
       moreRoutes: [{ id: 7, title: "Von Süden", ascentM: sourced(900), descentM: null, grade: sourced("WS") }],
     };
     await act(async () => {
@@ -120,14 +116,13 @@ describe("TourTable", () => {
       );
     });
     const item = (href: string) => container.querySelector(`li:has(> a[href="${href}"])`)?.textContent;
-    expect(item(url)).toContain(" · evtl. Login nötig");
-    expect(item(other)).toContain(" · Le Sommet · Schwierigkeit ZS");
+    expect(item(other)).toMatch(/^Le Sommet.* · Camptocamp · Schwierigkeit ZS$/);
     expect(item("/?activity=ski-tour&view=map&tour=7")).toMatch(/^Von Süden · Aufstieg 900\sm · WS$/);
     // Tour 2 has neither list.
     const count = (heading: string) =>
       [...container.querySelectorAll("h3")].filter((h) => h.textContent === heading).length;
-    expect(count("Quellen")).toBe(container.querySelectorAll(`li > a[href="${url}"]`).length);
-    expect(count("Weitere Routen")).toBe(count("Quellen"));
+    expect(count("Ähnliche Touren")).toBe(container.querySelectorAll(`li > a[href="${other}"]`).length);
+    expect(count("Weitere Routen")).toBe(count("Ähnliche Touren"));
     await act(async () => {
       root.unmount();
     });

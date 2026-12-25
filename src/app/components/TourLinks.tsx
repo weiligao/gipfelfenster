@@ -20,18 +20,15 @@ function Entry({ children, facts }: { children: ReactNode; facts: (string | null
   );
 }
 
-/** Whether a tour has more pages than the one its title links to. */
-export const hasSources = ({ sources }: TourSummary) => sources.length > 1;
-
-/** Every page about the tour. */
-export function Sources({ tour, messages }: { tour: TourSummary; messages: Messages }) {
+/** The other sources' entries of the tour; its own page is the one its title links to. */
+export function SimilarTours({ tour, messages }: { tour: TourSummary; messages: Messages }) {
   const text = messages.tour;
   return (
     <ul className="space-y-1 text-rock-800">
-      {tour.sources.map(({ url, site, title, grade, login }) => (
-        <Entry key={url} facts={[title, grade && `${text.grade} ${grade.value}`, login ? text.login : null]}>
+      {tour.similar.map(({ url, site, title, grade }) => (
+        <Entry key={url} facts={[site, grade && `${text.grade} ${grade.value}`]}>
           <ExternalLink href={url} messages={messages} className={linkClass}>
-            {site}
+            {title}
           </ExternalLink>
         </Entry>
       ))}
