@@ -8,9 +8,8 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. More of the ski and snowshoe routes from swisstopo and the SAC
 
-- **Branched lines:** 392 ski and snowshoe routes are left out because their line has several parts, for example an ascent with two starts. Each needs one way from a start to the target.
 - **Listed twice:** the rule for the same tour needs a line, and Camptocamp has none for about 4 in 5 of its ski tours. An estimated few hundred tours therefore appear twice. Their details could link the other entry as "same summit".
-- **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.25 MB with swisstopo's. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
+- **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.4 MB with swisstopo's. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
 ### 2. More on the map
 

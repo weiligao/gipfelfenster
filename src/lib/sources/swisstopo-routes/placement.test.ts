@@ -7,6 +7,7 @@ describe("placeTarget", () => {
   it("goes up to the target and back, whichever way the line is drawn", () => {
     const stated = { targetM: 2010, ascentM: 1000, descentM: 1000 };
     expect(placeTarget(UP, stated)).toEqual({
+      difference: 0,
       reversed: false,
       shape: "out-and-back",
       targetIndex: 3,
@@ -29,6 +30,7 @@ describe("placeTarget", () => {
   it("goes on past the target when ascent and descent fit the whole line", () => {
     const over = [1000, 2000, 700];
     expect(placeTarget(over, { targetM: 2000, ascentM: 1000, descentM: 1300 })).toEqual({
+      difference: 0,
       reversed: false,
       shape: "through",
       targetIndex: 1,
