@@ -46,6 +46,13 @@ Write code and tests for what can happen in this setup. Before adding a guard, f
 - **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the German-only content pages (privacy, legal, calculations) write theirs inline.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
 
+## Roadmap
+
+`docs/ROADMAP.md` holds only what is planned, with the decisions and findings a later change needs (numbers with their date, sources, terms). Keep it current in the same PR as the change:
+
+- **Shipped:** delete the item; how it works goes to ARCHITECTURE.md.
+- **Decided, found or postponed on the way:** add it. What is agreed for later in a conversation goes into the next PR, or into a docs PR if there is none.
+
 ## Writing
 
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", also on the privacy and legal pages.
