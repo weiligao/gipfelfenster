@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.20.0](https://github.com/weiligao/gipfelfenster/compare/v1.19.0...v1.20.0) (2026-12-25)
+
+
+### Features
+
+* add a temporary filter to check the imported tours ([#182](https://github.com/weiligao/gipfelfenster/issues/182)) ([b25abd8](https://github.com/weiligao/gipfelfenster/commit/b25abd83c306e46dc761a676cf6c051e06a1b5d5))
+* import every tour and filter by kind and duration ([#181](https://github.com/weiligao/gipfelfenster/issues/181)) ([98e0e79](https://github.com/weiligao/gipfelfenster/commit/98e0e793e76dbb805b86337d662dfa564fb6e41d))
+* import the swisstopo routes drawn in several parts ([#176](https://github.com/weiligao/gipfelfenster/issues/176)) ([a3b54f0](https://github.com/weiligao/gipfelfenster/commit/a3b54f0737983add152ed1be72d7a8f194bdeecf))
+* import the swisstopo routes that contradict their stated values ([#173](https://github.com/weiligao/gipfelfenster/issues/173)) ([114f462](https://github.com/weiligao/gipfelfenster/commit/114f462e0dc22fa9c3c12664dea434bdeb54df7e))
+* list every snow station near a tour in one place ([#183](https://github.com/weiligao/gipfelfenster/issues/183)) ([97b2cdf](https://github.com/weiligao/gipfelfenster/commit/97b2cdf175e6a1135a4c977e6494af4ea77daeee))
+* name the summits, passes and huts on a route ([#180](https://github.com/weiligao/gipfelfenster/issues/180)) ([c8f9e5d](https://github.com/weiligao/gipfelfenster/commit/c8f9e5d0766140c0e6ce831e942eea26b8153540))
+* name waypoints by swisstopo's official places for every source ([#184](https://github.com/weiligao/gipfelfenster/issues/184)) ([b462ac0](https://github.com/weiligao/gipfelfenster/commit/b462ac0bf02ea723ac611fadbe1b80f05ffd8559))
+* rate a tour only by the waypoints it shows ([#185](https://github.com/weiligao/gipfelfenster/issues/185)) ([764c969](https://github.com/weiligao/gipfelfenster/commit/764c9699c3d01023a071b091af846fac7fe8dc56))
+* show the official source first and link every source and route ([#179](https://github.com/weiligao/gipfelfenster/issues/179)) ([a3ebfd7](https://github.com/weiligao/gipfelfenster/commit/a3ebfd7fefa8626883774283245c873669eca637))
+* trust the ascent and descent the SAC states for swisstopo's routes ([#178](https://github.com/weiligao/gipfelfenster/issues/178)) ([f93f225](https://github.com/weiligao/gipfelfenster/commit/f93f22534276a92080065a4ea532f43f15300501))
+
 ## [1.19.0](https://github.com/weiligao/gipfelfenster/compare/v1.18.0...v1.19.0) (2026-12-24)
 
 
