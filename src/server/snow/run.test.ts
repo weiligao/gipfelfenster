@@ -19,7 +19,6 @@ import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { MeteoSwissStationClient } from "@/server/sources/meteoswiss/stations";
 import type { SlfMeasurementClient } from "@/server/sources/slf/measurements";
-import { waypointNodes } from "@/server/weather/store";
 import { runSnow } from "./run";
 import { loadMeasuredSnow, snowMeta } from "./store";
 
@@ -91,24 +90,23 @@ afterAll(async () => {
 });
 
 describe("runSnow", () => {
-  it("gives each weather point the nearest station with a current measurement, and stores it as measured", async () => {
+  it("lists the stations near a tour's waypoints when it has no line, as measured", async () => {
     const meteoswiss = fakeMeteoSwiss();
     const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
-    expect(result).toMatchObject({ nodes: 8, matched: 3, used: 3 });
-    // Only stations near a waypoint are asked for their data: Gütsch, not Arosa.
+    // The Oberalp traverse (ski) and the snowshoe tour near Semsales; the hike there isn't searched.
+    expect(result).toMatchObject({ tours: 2, matched: 1 });
+    // Only stations near a tour are asked for their data: Gütsch, not Arosa.
     expect(meteoswiss.stationData).toHaveBeenCalledTimes(2);
     expect(meteoswiss.stationData).not.toHaveBeenCalledWith(expect.anything(), "ARO");
 
     expect(await snowMeta(db)).toEqual({ version: result.version, computedAt: T1.toISOString() });
     const data = await loadMeasuredSnow(db, result.version);
-    const nodes = await waypointNodes(db);
-    const stationOf = (elevationM: number) => {
-      const node = nodes.find((candidate) => candidate.elevationM === elevationM);
-      const key = node && data?.nodeStations[String(node.id)];
-      return key ? data.stations[key] : undefined;
-    };
+    const tours = await queryRows<{ id: number; activity: string }>(db, sql`SELECT id, activity FROM legs`);
+    const idOf = (activity: string) => String(tours.find((tour) => tour.activity === activity)?.id);
+    expect(Object.keys(data?.legStations ?? {})).toEqual([idOf("skitouring")]);
     // Andermatt (1,436 m): SLF's manual station there, read at 07:00 Swiss time.
-    expect(stationOf(1436)).toEqual({
+    expect(data?.legStations[idOf("skitouring")]?.map(({ key }) => key)).toContain("slf-manual:2AN0");
+    expect(data?.stations["slf-manual:2AN0"]).toEqual({
       network: "slf-manual",
       code: "2AN0",
       name: "Andermatt",
@@ -116,11 +114,6 @@ describe("runSnow", () => {
       depthCm: 40,
       measuredAt: "2026-12-16T06:00:00.000Z",
     });
-    // The summits (2,743 and 2,928 m): no station within 300 m of their elevation.
-    expect(stationOf(2743)).toBeUndefined();
-    expect(stationOf(2928)).toBeUndefined();
-    // Le Niremont (1,514 m): the nearest station at its elevation, Chenau, is 7 km away.
-    expect(stationOf(1514)).toBeUndefined();
   });
 
   it("asks for and lists stations along the line of a tour that needs snow, not of the hike", async () => {
@@ -148,15 +141,30 @@ describe("runSnow", () => {
     };
 
     const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
-    expect(result).toMatchObject({ lines: 1, linesMatched: 1 });
+    expect(result).toMatchObject({ tours: 2, matched: 2 });
     const data = await loadMeasuredSnow(db, result.version);
     const [snowshoeTour] = await queryRows<{ id: number }>(db, sql`SELECT id FROM legs WHERE activity = 'snowshoeing'`);
-    expect(Object.keys(data?.legStations ?? {})).toEqual([String(snowshoeTour?.id)]);
-    expect(data?.legStations?.[String(snowshoeTour?.id)]).toContainEqual({
+    expect(data?.legStations[String(snowshoeTour?.id)]).toContainEqual({
       key: "meteoswiss-automatic:TOP",
       distanceKm: 0,
     });
     expect(data?.stations["meteoswiss-automatic:TOP"]).toMatchObject({ name: "Oben", elevationM: 2150, depthCm: 47 });
+  });
+
+  it("counts a station in both of MeteoSwiss's networks once, with the later measurement", async () => {
+    const meteoswiss: MeteoSwissStationClient = {
+      ...fakeMeteoSwiss(),
+      stationData: (network) =>
+        Promise.resolve(
+          network === "meteoswiss-automatic"
+            ? "station_abbr;reference_timestamp;htoauts0\nGUE;16.12.2026 07:30;47\n"
+            : "station_abbr;reference_timestamp;hto000d0\nGUE;15.12.2026 00:00;30\n",
+        ),
+    };
+    const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
+    const data = await loadMeasuredSnow(db, result.version);
+    expect(data?.stations["meteoswiss-automatic:GUE"]?.depthCm).toBe(47);
+    expect(data?.stations["meteoswiss-manual:GUE"]).toBeUndefined();
   });
 
   it("leaves out measurements older than 3 days", async () => {

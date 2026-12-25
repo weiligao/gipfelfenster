@@ -263,7 +263,6 @@ export const en: Messages = {
         "Lightning potential in J/kg, the highest within 5 km: above 0 a thunderstorm is possible, from 1 likely",
       snowDepth: "Forecast snow depth in cm",
       rainBefore: "Rain in the last 48 hours in mm (the day before counts half)",
-      measuredSnow: "Measured snow depth in cm",
       freshSnow: "Fresh snow in the last 24 hours in cm",
       avalanche: "Avalanche danger (level)",
       iceDays: "Ice days in a row before the tour: 24 hours entirely below 0 °C, counted up to 7",
@@ -281,9 +280,8 @@ export const en: Messages = {
     },
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
-    measuredLink: "Station {name}",
     routeStations: "Snow stations along the route",
-    routeStation: "{elevation}: {depth} cm of snow measured, {distance} km from the route in a straight line",
+    routeStation: "{elevation}: {depth} cm of snow, {distance} km away",
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

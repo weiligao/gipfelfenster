@@ -73,48 +73,7 @@ describe("tourWeather", () => {
     });
   });
 
-  it("adds the snow measured near a waypoint, with its station as source, and rates by the forecast alone", () => {
-    const weather = {
-      asOf: "2026-12-14T04:40:00Z",
-      points: new Map([
-        [2, day(30)],
-        [3, day(80)],
-      ]),
-    };
-    const snow: MeasuredSnow = {
-      stations: {
-        "slf-manual:2AN0": {
-          network: "slf-manual",
-          code: "2AN0",
-          name: "Andermatt",
-          elevationM: 1440,
-          depthCm: 5,
-          measuredAt: "2026-12-14T06:00:00.000Z",
-        },
-      },
-      nodeStations: { "2": "slf-manual:2AN0" },
-    };
-    const result = tourWeather(TOUR, weather, SKI, null, snow);
-    expect(result?.points.map((point) => point.measured)).toEqual([
-      {
-        value: snow.stations["slf-manual:2AN0"],
-        source: { name: "SLF", url: expect.stringContaining("slf.ch") },
-        license: { name: "CC BY 4.0", url: expect.any(String) },
-        asOf: "2026-12-14T06:00:00.000Z",
-        method: "stated",
-      },
-      null,
-    ]);
-    // 5 cm measured, but the forecast's 30 cm is what is rated.
-    expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
-    // Only tours that need snow show it.
-    for (const activity of ["hiking", "ice_climbing", "mountaineering"] as const) {
-      const other = tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow);
-      expect(other?.points.map((point) => point.measured)).toEqual([null, null]);
-    }
-  });
-
-  it("lists the stations along the tour's line from low to high, only where the tour needs snow", () => {
+  it("lists the stations near the route from low to high, with their source and unrated, only where the tour needs snow", () => {
     const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[2, day(30)]]) };
     const station = (code: string, elevationM: number) => ({
       network: "slf-imis" as const,
@@ -124,12 +83,9 @@ describe("tourWeather", () => {
       depthCm: 60,
       measuredAt: "2026-12-14T06:00:00.000Z",
     });
-    const stored = {
+    const snow: MeasuredSnow = {
       stations: { "slf-imis:HIGH": station("HIGH", 2400), "slf-imis:LOW": station("LOW", 1900) },
       nodeStations: {},
-    };
-    const snow: MeasuredSnow = {
-      ...stored,
       legStations: {
         [TOUR.id]: [
           { key: "slf-imis:HIGH", distanceKm: 0.4 },
@@ -142,10 +98,18 @@ describe("tourWeather", () => {
       ["LOW", 2],
       ["HIGH", 0.4],
     ]);
+    expect(result?.routeStations[0]?.station).toEqual({
+      value: snow.stations["slf-imis:LOW"],
+      source: { name: "SLF", url: expect.stringContaining("slf.ch") },
+      license: { name: "CC BY 4.0", url: expect.any(String) },
+      asOf: "2026-12-14T06:00:00.000Z",
+      method: "stated",
+    });
+    // 60 cm measured, but the forecast's 30 cm is what is rated.
     expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
-    expect(tourWeather(TOUR, weather, ACTIVITY_PROFILES.hiking, null, snow)?.routeStations).toEqual([]);
-    // A version stored before lines were searched.
-    expect(tourWeather(TOUR, weather, SKI, null, stored)?.routeStations).toEqual([]);
+    for (const activity of ["hiking", "ice_climbing", "mountaineering"] as const) {
+      expect(tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow)?.routeStations).toEqual([]);
+    }
   });
 
   it("rates the weather along the route between the waypoints too, without listing it as a waypoint", () => {

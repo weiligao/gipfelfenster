@@ -30,8 +30,8 @@ async function main(url: string) {
   const summary = [
     `## Measured snow (version ${result.version})`,
     "",
-    `${result.measuring} stations with a current snow depth; ${result.used} of them stand for ${result.matched} of ${result.nodes} weather points.`,
-    `${result.linesMatched} of ${result.lines} ski and snowshoe tours with a line have further stations along it.`,
+    `${result.measuring} stations with a current snow depth, ${result.used} of them near a tour.`,
+    `${result.matched} of ${result.tours} ski and snowshoe tours have a station nearby.`,
     "",
   ].join("\n");
   log(summary);

@@ -372,7 +372,7 @@ export const avalancheDays = pgTable(
 
 /**
  * Measured snow per run, under a version like `avalanche_days`: each used station's latest snow
- * depth and each weather point's station (`MeasuredSnow` in src/lib/snow/stations.ts).
+ * depth and each ski and snowshoe tour's stations (`MeasuredSnow` in src/lib/snow/stations.ts).
  * `meta.snow` names the version in use.
  */
 export const snowMeasurements = pgTable("snow_measurements", {

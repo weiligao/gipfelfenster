@@ -5,23 +5,19 @@ import {
   isCurrent,
   matchStations,
   nearAny,
-  snowSamples,
-  stationKey,
+  provider,
   type SnowStation,
   type StationMeasurement,
 } from "@/lib/snow/stations";
 import type { WithDb } from "@/server/db/client";
 import type { MeteoSwissStationClient } from "@/server/sources/meteoswiss/stations";
 import type { SlfMeasurementClient } from "@/server/sources/slf/measurements";
-import { waypointNodes } from "@/server/weather/store";
-import { saveMeasuredSnow, snowLines } from "./store";
+import { saveMeasuredSnow, snowTours } from "./store";
 
 /**
  * The snow run (see docs/ARCHITECTURE.md, "Measured snow"), twice a day with the avalanche run:
- * the latest snow depth of SLF's and MeteoSwiss's stations, and for every weather point the
- * nearest station with a current measurement, and for every ski and snowshoe tour with a line the
- * further stations along it, stored under a new version. Values are stored as
- * the stations report them.
+ * the latest snow depth of SLF's and MeteoSwiss's stations, and for every ski and snowshoe tour the
+ * stations near its route, stored under a new version. Values are stored as the stations report them.
  */
 
 export interface SnowOptions {
@@ -34,13 +30,10 @@ export interface SnowOptions {
 
 export interface SnowResult {
   version: number;
-  nodes: number;
-  /** Weather points with a station. */
+  /** Ski and snowshoe tours, and those with a station nearby. */
+  tours: number;
   matched: number;
-  /** Tours with a line that is searched for stations, and those with one its waypoints don't show. */
-  lines: number;
-  linesMatched: number;
-  /** Stations with a current measurement, and how many of them a weather point or a line uses. */
+  /** Stations with a current measurement, and how many of them are near a tour. */
   measuring: number;
   used: number;
 }
@@ -55,14 +48,17 @@ export async function runSnow({
   log = () => {},
 }: SnowOptions): Promise<SnowResult> {
   const at = now();
-  const nodes = await withDb(waypointNodes);
-  const lines = await withDb(snowLines);
-  const samples = lines.flatMap(({ line }) => snowSamples(line));
-  /** Stations with a current measurement, by key. */
+  const tours = await withDb(snowTours);
+  /**
+   * Stations with a current measurement, by provider and code: about 35 of MeteoSwiss's stations are
+   * in both its networks under one code, at the same place, and count once, with the later measurement.
+   */
   const measuring = new Map<string, StationMeasurement>();
   const add = (station: SnowStation, depth: Depth | null | undefined) => {
-    if (depth && isCurrent(depth.measuredAt, at)) {
-      measuring.set(stationKey(station), { station, ...depth });
+    const key = `${provider(station.network)}:${station.code}`;
+    const other = measuring.get(key);
+    if (depth && isCurrent(depth.measuredAt, at) && !(other && other.measuredAt > depth.measuredAt)) {
+      measuring.set(key, { station, ...depth });
     }
   };
 
@@ -79,23 +75,21 @@ export async function runSnow({
       await meteoswiss.inventory(network),
       network,
     );
-    // One file per station: only those a waypoint or a line could use.
-    const near = stations.filter((station) => nearAny(nodes, station) || nearAny(samples, station));
+    // One file per station: only those near a tour.
+    const near = stations.filter((station) => tours.some(({ places }) => nearAny(places, station)));
     for (const station of near) {
       const csv = await meteoswiss.stationData(network, station.code);
       add(station, csv === null ? null : latestMeteoSwissDepth(csv, network));
     }
-    log(`${network}: ${stations.length} stations measure snow depth, ${near.length} near a waypoint or a line`);
+    log(`${network}: ${stations.length} stations measure snow depth, ${near.length} near a tour`);
   }
 
-  const data = matchStations(nodes, lines, [...measuring.values()]);
+  const data = matchStations(tours, [...measuring.values()]);
   const version = await withDb((db) => saveMeasuredSnow(db, data, at));
   return {
     version,
-    nodes: nodes.length,
-    matched: Object.keys(data.nodeStations).length,
-    lines: lines.length,
-    linesMatched: Object.keys(data.legStations ?? {}).length,
+    tours: tours.length,
+    matched: Object.keys(data.legStations).length,
     measuring: measuring.size,
     used: Object.keys(data.stations).length,
   };

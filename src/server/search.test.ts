@@ -102,7 +102,7 @@ const AVALANCHE = {
   nodeRegions: { "10": "2224", "11": "2224" },
 };
 
-/** Gruebe (1,650 m) has a station nearby; the summit has none. */
+/** The tour has a station nearby. */
 const SNOW = {
   stations: {
     "slf-imis:GAD2": {
@@ -114,7 +114,8 @@ const SNOW = {
       measuredAt: "2026-12-14T06:30:00.000Z",
     },
   },
-  nodeStations: { "10": "slf-imis:GAD2" },
+  legStations: { [TOUR.id]: [{ key: "slf-imis:GAD2", distanceKm: 1.2 }] },
+  nodeStations: {},
 };
 
 /** Two reports of the tour: one from three days before today, one from three weeks before. */
@@ -458,7 +459,7 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({ date: "2026-12-17" }), "2026-12-14");
     expect(loadMeasuredSnow).toHaveBeenCalledWith({}, 4);
     const weather = day.results.tours[0]?.weather?.value;
-    expect(weather?.points.map((point) => point.measured?.value.depthCm ?? null)).toEqual([25, null]);
+    expect(weather?.routeStations.map(({ station }) => station.value.depthCm)).toEqual([25]);
     // 25 cm measured, 60 cm forecast: the forecast is rated.
     expect(weather?.conditions?.rating).toBe("good");
   });

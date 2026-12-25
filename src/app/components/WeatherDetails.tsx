@@ -23,11 +23,10 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * rating with its reasons, and one table of the values at each waypoint (weather for the
  * morning and the afternoon, the conditions for the day) with when the forecast and the
  * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
- * village nearby, to its region's avalanche bulletin, and to the station whose snow depth is
- * shown as measured; below it, on ski and snowshoe tours, further snow stations along the route, and
- * what the conditions rate but couldn't for the tour. The table
- * has a column for each value the tour type's rating uses, and on ski and snowshoe tours the
- * measured and fresh snow next to the forecast depth.
+ * village nearby, and to its region's avalanche bulletin; below it, on ski and snowshoe tours, the
+ * snow measured at stations near the route, and what the conditions rate but couldn't for the tour.
+ * The table has a column for each value the tour type's rating uses, and on ski and snowshoe tours
+ * the fresh snow next to the forecast depth.
  */
 
 /** The page that explains travel time and ratings. */
@@ -202,7 +201,7 @@ function ValueCell({
 
 /**
  * The table's columns for a tour type: those of the values its rating uses, and where the tour
- * needs snow, the measured and fresh snow that help judge the forecast depth.
+ * needs snow, the fresh snow that helps judge the forecast depth.
  */
 function columnsOf(profile: ActivityProfile, messages: Messages) {
   const labels = messages.tour.columns;
@@ -227,12 +226,6 @@ function columnsOf(profile: ActivityProfile, messages: Messages) {
     }),
   ];
   const dayColumns: DayColumn[] = [
-    ...show<DayColumn>(needsSnow, {
-      key: "measuredSnow",
-      icon: "measuredSnow",
-      label: labels.measuredSnow,
-      value: (point) => number(point.measured?.value.depthCm ?? null, messages),
-    }),
     ...show<DayColumn>(profile.snow !== null, {
       key: "snowDepth",
       icon: "snowDepth",
@@ -301,8 +294,8 @@ function stationUrl(station: StationSnow, language: "de" | "en") {
 }
 
 /**
- * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast, to
- * its region's avalanche bulletin and to the station whose snow depth the table shows.
+ * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast and to
+ * its region's avalanche bulletin.
  */
 function WaypointName({
   point,
@@ -344,23 +337,12 @@ function WaypointName({
             </ExternalLink>
           </span>
         )}
-        {point.measured && (
-          <span className="block">
-            <ExternalLink
-              href={stationUrl(point.measured.value, language)}
-              messages={messages}
-              className={WAYPOINT_LINK}
-            >
-              {fill(text.measuredLink, { name: point.measured.value.name })}
-            </ExternalLink>
-          </span>
-        )}
       </span>
     </span>
   );
 }
 
-/** Snow measured near the route between its waypoints: each station with its depth and distance. */
+/** Snow measured near the route: each station with its depth and distance. */
 function RouteStations({ stations, messages }: { stations: readonly RouteStationSnow[]; messages: Messages }) {
   const text = messages.tour;
   const locale = messages.intlLocale;
@@ -372,7 +354,7 @@ function RouteStations({ stations, messages }: { stations: readonly RouteStation
         {stations.map(({ station: { value: station }, distanceKm }) => (
           <li key={`${station.network}-${station.code}`}>
             <ExternalLink href={stationUrl(station, language)} messages={messages} className={WAYPOINT_LINK}>
-              {fill(text.measuredLink, { name: station.name })}
+              {station.name}
             </ExternalLink>
             {", "}
             {fill(text.routeStation, {

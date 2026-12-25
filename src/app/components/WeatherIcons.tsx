@@ -149,7 +149,6 @@ export type ValueKind =
   | "chill"
   | "temperature"
   | "snowDepth"
-  | "measuredSnow"
   | "freshSnow"
   | "rainBefore"
   | "avalanche"
@@ -208,10 +207,8 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
     "M15 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
     "M19.5 5c-1.2 1.5 1.2 3 0 4.5s1.2 3 0 4.5",
   ],
-  // The snow stake of the measured depth, with a cloud: the forecast's.
+  // A snow stake with its marks, standing in the snow, below a cloud: the depth is a forecast.
   snowDepth: [...SNOW_STAKE, SNOW_CLOUD],
-  // A snow stake with its marks, standing in the snow, beside a snowflake.
-  measuredSnow: [...SNOW_STAKE, ...flake(8, 8, 4.5)],
   // A snowflake.
   freshSnow: flake(12, 12, 9.5),
   // Three drops fallen onto the ground: the rain of the days before.

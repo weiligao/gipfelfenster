@@ -37,8 +37,8 @@ import imisStations from "@/lib/sources/slf/fixtures/imis-stations-2026-12-16.js
 import imisMeasurements from "@/lib/sources/slf/fixtures/imis-measurements-2026-12-16.json";
 import studyPlotStations from "@/lib/sources/slf/fixtures/study-plot-stations-2026-12-16.json";
 import studyPlotMeasurements from "@/lib/sources/slf/fixtures/study-plot-measurements-2026-12-16.json";
-import { matchStations, type MeasuredSnow, type SnowLine } from "@/lib/snow/stations";
-import { saveMeasuredSnow, snowLines } from "@/server/snow/store";
+import { matchStations, type MeasuredSnow, type SnowTour } from "@/lib/snow/stations";
+import { saveMeasuredSnow, snowTours } from "@/server/snow/store";
 import outing1864292 from "@/lib/sources/camptocamp/fixtures/outing-1864292.json";
 import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json";
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
@@ -174,10 +174,10 @@ function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date
 
 /**
  * SLF's stations near the sample tours and their snow depth on the morning of 16 December 2026,
- * matched to the weather points and lines as the snow run does; measured an hour before `now`, so they
+ * matched to the tours as the snow run does; measured an hour before `now`, so they
  * count as current whenever the browser tests run.
  */
-function sampleSnow(nodes: readonly WeatherNode[], lines: readonly SnowLine[], now: Date): MeasuredSnow {
+function sampleSnow(tours: readonly SnowTour[], now: Date): MeasuredSnow {
   const measuredAt = new Date(now.getTime() - 3_600_000).toISOString();
   const networks = [
     { stations: parseSlfStations(imisStations, "slf-imis"), depths: latestSlfDepths(imisMeasurements) },
@@ -189,7 +189,7 @@ function sampleSnow(nodes: readonly WeatherNode[], lines: readonly SnowLine[], n
       return depth ? [{ station, depthCm: depth.depthCm, measuredAt }] : [];
     }),
   );
-  return matchStations(nodes, lines, measurements);
+  return matchStations(tours, measurements);
 }
 
 /**
@@ -292,6 +292,6 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
   const nodes = await waypointNodes(db);
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
-  await saveMeasuredSnow(db, sampleSnow(nodes, await snowLines(db), now), now);
+  await saveMeasuredSnow(db, sampleSnow(await snowTours(db), now), now);
   await saveRecentReports(db, await sampleReports(db, today), now);
 }
