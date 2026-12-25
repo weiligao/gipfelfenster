@@ -39,13 +39,16 @@ function elevation(point: Point, messages: Messages) {
   return point.elevationM === null ? "" : formatMeters(point.elevationM, messages.intlLocale);
 }
 
+/** «Pass Hohtürli, 2'778 m»; the highest place may have no name and any point no elevation. */
 function pointName(point: Point, messages: Messages) {
   const text = messages.tour;
   return fill(text.point, {
     kind: text.pointKinds[point.kind],
     name: point.name,
     elevation: elevation(point, messages),
-  }).replace(/, $/, "");
+  })
+    .replace(" ,", ",")
+    .replace(/, $/, "");
 }
 
 function reasonText(reason: RatingReason<Cause>, messages: Messages) {
@@ -316,7 +319,7 @@ function WaypointName({
       </span>
       <span>
         <span className="block font-medium">
-          {point.name}
+          {point.name || text.pointKinds[point.kind]}
           {point.elevationM !== null && (
             <>
               , <span className="whitespace-nowrap">{elevation(point, messages)}</span>

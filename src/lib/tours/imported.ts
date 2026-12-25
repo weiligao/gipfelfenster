@@ -4,6 +4,7 @@ import type { Sourced } from "../sourced";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
+import type { PointKind } from "./waypoint-kinds";
 
 /**
  * What an import hands to the shared store (`src/server/tours/store.ts`), whichever source it
@@ -30,7 +31,7 @@ type WaypointOrderMethod = "line" | "distance";
 
 /** Where the weather is checked besides the access points. */
 export interface ImportedPoint extends ImportedPlace {
-  kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+  kind: PointKind;
 }
 
 /** Horizontal distance up to the top and down to the end, in kilometers. */

@@ -103,6 +103,12 @@ describe("rateConditions", () => {
     expect(rateConditions([point("Start", 10)], ACTIVITY_PROFILES.hiking)?.rating).toBe("poor");
   });
 
+  it("rates thin snow at a stop, lift station or local name fair at worst too, but not at a hut", () => {
+    const at = (kind: "stop" | "lift" | "place" | "hut") =>
+      rateConditions([{ ...point("Unterwegs", 0), kind }, point("Gipfel", 120)], ACTIVITY_PROFILES.skitouring)?.rating;
+    expect([at("stop"), at("lift"), at("place"), at("hut")]).toEqual(["fair", "fair", "fair", "poor"]);
+  });
+
   it("goes by the thinnest snow over the points, thinnest first", () => {
     const result = rateConditions(
       [point("Start", 80), point("Gipfel", 22), point("Pass", 20)],

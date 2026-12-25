@@ -8,6 +8,7 @@
  * day the forecast doesn't cover fully has no values.
  */
 import type { ActivityProfile } from "../activities";
+import type { PointKind } from "../tours/waypoint-kinds";
 
 /**
  * From this lightning potential index (J/kg) a thunderstorm is likely; above 0 it is possible
@@ -104,7 +105,7 @@ export interface ForecastPage {
 
 /** A point of a tour (access point, summit, pass or hut) with its forecast that day. */
 export interface WeatherPointDay {
-  kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
+  kind: "access-point" | PointKind;
   name: string;
   elevationM: number | null;
   forecastPage: ForecastPage | null;

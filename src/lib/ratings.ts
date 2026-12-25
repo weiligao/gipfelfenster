@@ -1,3 +1,5 @@
+import type { PointKind } from "./tours/waypoint-kinds";
+
 /** A rating of the weather or the conditions for a tour on one day. */
 export type Rating = "good" | "fair" | "poor";
 
@@ -14,7 +16,7 @@ export interface RatingReason<Cause extends string> {
   value: number | null;
   point: {
     /** "route-point": along the route between the waypoints, named by its distance from the start in km. */
-    kind: "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall" | "route-point";
+    kind: "access-point" | PointKind | "route-point";
     name: string;
     elevationM: number | null;
   };

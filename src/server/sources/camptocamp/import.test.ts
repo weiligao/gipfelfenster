@@ -11,6 +11,7 @@ import * as schema from "@/server/db/schema";
 import type { CamptocampClient } from "./client";
 import { runCamptocampImport } from "./import";
 import { queryRows, type Db } from "@/server/db/query";
+import { NamedPlaces } from "@/lib/tours/named-places";
 
 let pglite: PGlite;
 let db: Db;
@@ -73,6 +74,7 @@ const SOURCES = {
     "781;3;;;Six Madun;Point of Interest;Point of Interest;Point of Interest;Point of Interest;2928.0;2693824.0;1164205.0;46.622506;8.663675",
   ].join("\r\n"),
   checkForecastPage: () => Promise.resolve(true),
+  places: new NamedPlaces([]),
 };
 
 describe("runCamptocampImport", () => {

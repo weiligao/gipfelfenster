@@ -16,6 +16,10 @@ import type { SlfClient } from "@/server/sources/slf/client";
 import { waypointNodes } from "@/server/weather/store";
 import { runAvalanche } from "./run";
 import { avalancheMeta, loadAvalancheDay } from "./store";
+import { NamedPlaces } from "@/lib/tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 let client: PGlite;
 let db: Db;
@@ -58,7 +62,7 @@ beforeAll(async () => {
   );
   await writeDayTours(
     db,
-    [route157754, route1489451].map((raw) => mapRoute(raw, T1.toISOString())),
+    [route157754, route1489451].map((raw) => mapRoute(raw, NO_NAMES, T1.toISOString())),
     T1,
   );
 }, 60_000);

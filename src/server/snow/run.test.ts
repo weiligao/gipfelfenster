@@ -21,6 +21,10 @@ import type { MeteoSwissStationClient } from "@/server/sources/meteoswiss/statio
 import type { SlfMeasurementClient } from "@/server/sources/slf/measurements";
 import { runSnow } from "./run";
 import { loadMeasuredSnow, snowMeta } from "./store";
+import { NamedPlaces } from "@/lib/tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 let client: PGlite;
 let db: Db;
@@ -80,7 +84,7 @@ beforeAll(async () => {
   );
   await writeDayTours(
     db,
-    [route157754, route1489451].map((raw) => mapRoute(raw, T1.toISOString())),
+    [route157754, route1489451].map((raw) => mapRoute(raw, NO_NAMES, T1.toISOString())),
     T1,
   );
 }, 60_000);
@@ -130,7 +134,7 @@ describe("runSnow", () => {
     const withLine = { ...route1489451, geometry: { geom_detail: JSON.stringify(line) } };
     await writeDayTours(
       db,
-      [route157754, withLine].map((raw) => mapRoute(raw, T1.toISOString())),
+      [route157754, withLine].map((raw) => mapRoute(raw, NO_NAMES, T1.toISOString())),
       T1,
     );
     const top = webMercatorToLonLat([x + 3000, y]);

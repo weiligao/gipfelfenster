@@ -37,6 +37,9 @@ export function isClimbPoint(point: Pick<ConditionsPoint, "kind">): boolean {
   return point.kind === "waterfall" || point.kind === "crag";
 }
 
+/** Places that can lie in a green valley below the snow. */
+const VALLEY_KINDS: readonly ConditionsPoint["kind"][] = ["access-point", "stop", "lift", "place"];
+
 function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
   if (value >= poorFrom) {
     return "poor";
@@ -46,8 +49,9 @@ function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
 
 /**
  * The rating of a snow depth: thin snow is bad where the tour needs it, deep snow where it's a
- * hazard. Where it's needed, thin snow at an access point is fair at worst: you may carry your
- * skis or snowshoes from a green valley to the snow.
+ * hazard. Where it's needed, thin snow at an access point, or at a stop, lift station or
+ * local name on the way, is fair at worst: you may carry your skis or snowshoes from a green valley to
+ * the snow.
  */
 function snowRating(depth: number, limits: SnowLimits, kind: ConditionsPoint["kind"]): Rating {
   if (limits.kind === "hazard") {
@@ -56,7 +60,7 @@ function snowRating(depth: number, limits: SnowLimits, kind: ConditionsPoint["ki
   if (depth >= limits.goodFromCm) {
     return "good";
   }
-  return depth >= limits.fairFromCm || kind === "access-point" ? "fair" : "poor";
+  return depth >= limits.fairFromCm || VALLEY_KINDS.includes(kind) ? "fair" : "poor";
 }
 
 /** The wet ground a day rates: the rain of the last 24 hours, plus half of the 24 before where known. */

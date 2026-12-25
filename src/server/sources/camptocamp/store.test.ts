@@ -16,6 +16,10 @@ import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { setMeta } from "@/server/db/meta";
 import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
+import { NamedPlaces } from "@/lib/tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 // An in-memory Postgres with PostGIS (PGlite), migrated with the committed migrations.
 let client: PGlite;
@@ -45,7 +49,7 @@ const STOPS: Stop[] = [
   { id: "8501005", name: "Les Diablerets far", lon: 7.155, lat: 46.38 }, // 1288231, ~3.2 km
 ];
 
-const map = (raw: unknown) => mapRoute(raw, T1.toISOString());
+const map = (raw: unknown) => mapRoute(raw, NO_NAMES, T1.toISOString());
 const ROUTES = [route48889, route157754, route1190193, route1288231, route1717732];
 
 async function legRows() {

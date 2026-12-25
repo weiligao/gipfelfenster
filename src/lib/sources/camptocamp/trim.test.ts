@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { mapRoute } from "./route";
 import route48889 from "./fixtures/route-48889.json";
 import { trimRoute } from "./trim";
+import { NamedPlaces } from "../../tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 // A made-up record in the shape Camptocamp returns, with the fields that must never be stored.
 const raw = {
@@ -77,7 +81,9 @@ describe("trimRoute", () => {
 
   it("maps to the same tours as the full record", () => {
     const asOf = "2026-12-13T00:00:00Z";
-    expect(mapRoute(trimRoute(raw), asOf)).toEqual(mapRoute({ ...raw, locales: [raw.locales[0]] }, asOf));
+    expect(mapRoute(trimRoute(raw), NO_NAMES, asOf)).toEqual(
+      mapRoute({ ...raw, locales: [raw.locales[0]] }, NO_NAMES, asOf),
+    );
   });
 
   it("handles missing parts", () => {

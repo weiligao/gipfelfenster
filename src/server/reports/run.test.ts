@@ -15,6 +15,10 @@ import type { CamptocampClient } from "@/server/sources/camptocamp/client";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import { runReports } from "./run";
 import { loadRecentReports, reportsMeta } from "./store";
+import { NamedPlaces } from "@/lib/tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 let client: PGlite;
 let db: Db;
@@ -46,7 +50,7 @@ beforeAll(async () => {
   db = pglite;
   // A route for both activities near Lauenen: one ski tour and one snowshoe tour.
   await replaceStops(db, [{ id: "8501004", name: "Lauenen", lon: 7.3224, lat: 46.44 }], T1);
-  await writeDayTours(db, [mapRoute(route1190193, T1.toISOString())], T1);
+  await writeDayTours(db, [mapRoute(route1190193, NO_NAMES, T1.toISOString())], T1);
   tours = await db.select({ id: schema.legs.id, activity: schema.legs.activity }).from(schema.legs);
 }, 60_000);
 

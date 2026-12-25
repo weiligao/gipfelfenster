@@ -44,9 +44,9 @@ describe("mapStages", () => {
       grade: { value: { label: "S2", original: "difficult" }, method: "parsed", asOf: AS_OF },
     });
     expect(leg?.accessPoints.map((point) => point.name)).toEqual(["Andermatt"]);
-    // Nothing is named there: the test has no places.
-    expect(leg?.points).toEqual([]);
-    expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start"]);
+    // Nothing is named there, as the test has no places: only the highest place is a waypoint.
+    expect(leg?.points).toMatchObject([{ kind: "top", name: "" }]);
+    expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start", leg?.points[0]?.externalId]);
   });
 
   it("maps a real hike of Wanderland, with its own page and grade", () => {

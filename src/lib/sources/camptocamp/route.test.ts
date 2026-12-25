@@ -16,6 +16,10 @@ import iceClimb from "./fixtures/route-1871044.json";
 import rockClimb from "./fixtures/route-1946758.json";
 import hike from "./fixtures/route-1944951.json";
 import mountainBike from "./fixtures/route-1920674.json";
+import { NamedPlaces } from "../../tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 // Fixtures: Camptocamp routes (CC BY-SA 3.0) fetched in December 2026, trimmed to the
 // fields the import reads. They contain no outings, images or author data.
@@ -38,7 +42,7 @@ describe("camptocampActivitiesOf", () => {
 
 describe("mapRoute", () => {
   it("maps a ski tour with its access point, SAC grade, and distance", () => {
-    const [tour, ...rest] = tours(mapRoute(skiTour, AS_OF));
+    const [tour, ...rest] = tours(mapRoute(skiTour, NO_NAMES, AS_OF));
     expect(rest).toEqual([]);
     expect(tour).toMatchObject({
       source: "camptocamp",
@@ -77,7 +81,7 @@ describe("mapRoute", () => {
   });
 
   it("makes one tour per tour type of the route", () => {
-    const [ski, snowshoe, ...rest] = tours(mapRoute(bothActivities, AS_OF));
+    const [ski, snowshoe, ...rest] = tours(mapRoute(bothActivities, NO_NAMES, AS_OF));
     expect(rest).toEqual([]);
     // The title is trimmed: Camptocamp has " par Uf der Flue, Blatti".
     expect(ski).toMatchObject({ activity: "skitouring", title: "Fürflue: par Uf der Flue, Blatti" });
@@ -88,12 +92,12 @@ describe("mapRoute", () => {
   });
 
   it("splits Camptocamp's route length evenly between ascent and descent", () => {
-    const [tour] = tours(mapRoute(snowshoeWithLength, AS_OF));
+    const [tour] = tours(mapRoute(snowshoeWithLength, NO_NAMES, AS_OF));
     expect(tour?.horizontalKm).toMatchObject({ value: { ascent: 2.45, descent: 2.45 }, method: "parsed" });
   });
 
   it("keeps both ends of a traverse and its own descent", () => {
-    const [ski] = tours(mapRoute(skiTraverse, AS_OF));
+    const [ski] = tours(mapRoute(skiTraverse, NO_NAMES, AS_OF));
     expect(ski?.routeType).toBe("traverse");
     expect(ski?.accessPoints.map((point) => point.name)).toEqual(["Oberalppass", "Andermatt"]);
     expect(ski).toMatchObject({ ascentM: 1100, descentM: 1980 });
@@ -109,7 +113,7 @@ describe("mapRoute", () => {
       descent: expect.closeTo(5.604, 2),
     });
 
-    const [snowshoe] = tours(mapRoute(snowshoeTraverse, AS_OF));
+    const [snowshoe] = tours(mapRoute(snowshoeTraverse, NO_NAMES, AS_OF));
     expect(snowshoe?.routeType).toBe("traverse");
   });
 
@@ -117,7 +121,7 @@ describe("mapRoute", () => {
     const name = (leg: ImportedLeg | undefined, id: string) =>
       [...(leg?.accessPoints ?? []), ...(leg?.points ?? [])].find((place) => place.externalId === id)?.name;
     // A traverse: its line starts at the stop, about 1 km from the Les Paccots waypoint.
-    const [traverse] = tours(mapRoute(snowshoeTraverse, AS_OF));
+    const [traverse] = tours(mapRoute(snowshoeTraverse, NO_NAMES, AS_OF));
     expect(traverse?.waypointOrder?.method).toBe("line");
     expect(traverse?.waypointOrder?.externalIds.map((id) => name(traverse, id))).toEqual([
       "Les Paccots",
@@ -125,12 +129,12 @@ describe("mapRoute", () => {
       "Semsales - gare",
     ]);
     // Out and back.
-    const [outAndBack] = tours(mapRoute(hike, AS_OF));
+    const [outAndBack] = tours(mapRoute(hike, NO_NAMES, AS_OF));
     expect(outAndBack?.waypointOrder?.externalIds.map((id) => name(outAndBack, id))).toEqual(["Les Cases", "Corbé"]);
   });
 
   it("estimates the order by distance without a line: Six Madun before Martschalstock, which lies toward Andermatt", () => {
-    const [traverse] = tours(mapRoute(skiTraverse, AS_OF));
+    const [traverse] = tours(mapRoute(skiTraverse, NO_NAMES, AS_OF));
     expect(traverse?.waypointOrder?.method).toBe("distance");
     const names = new Map(
       [...(traverse?.accessPoints ?? []), ...(traverse?.points ?? [])].map((p) => [p.externalId, p.name]),
@@ -147,7 +151,9 @@ describe("mapRoute", () => {
   it("passes the route's line on with its elevations, a missing one (0) filled from its neighbors", () => {
     const line = (coordinates: number[][]) => {
       const raw = { ...skiTour, geometry: { geom_detail: JSON.stringify({ type: "LineString", coordinates }) } };
-      return tours(mapRoute(raw, AS_OF))[0]?.line?.map((vertex) => vertex.elevationM && Math.round(vertex.elevationM));
+      return tours(mapRoute(raw, NO_NAMES, AS_OF))[0]?.line?.map(
+        (vertex) => vertex.elevationM && Math.round(vertex.elevationM),
+      );
     };
     expect(
       line([
@@ -162,16 +168,16 @@ describe("mapRoute", () => {
         [833_000, 5_862_500],
       ]),
     ).toEqual([null, null]);
-    expect(tours(mapRoute(skiTour, AS_OF))[0]?.line).toBeNull();
+    expect(tours(mapRoute(skiTour, NO_NAMES, AS_OF))[0]?.line).toBeNull();
   });
 
   it("estimates the order of a route whose line can't be read", () => {
     const broken = { ...hike, geometry: { ...hike.geometry, geom_detail: "not json" } };
-    expect(tours(mapRoute(broken, AS_OF))[0]?.waypointOrder?.method).toBe("distance");
+    expect(tours(mapRoute(broken, NO_NAMES, AS_OF))[0]?.waypointOrder?.method).toBe("distance");
   });
 
   it("lists a ski tour without a grade", () => {
-    const [tour] = tours(mapRoute(skiWithoutGrade, AS_OF));
+    const [tour] = tours(mapRoute(skiWithoutGrade, NO_NAMES, AS_OF));
     expect(tour?.grade).toBeNull();
   });
 
@@ -185,7 +191,7 @@ describe("mapRoute", () => {
       associations: { waypoints: route.associations.waypoints.filter((waypoint) => waypoint.waypoint_type !== type) },
       geometry: coordinates ? { geom_detail: JSON.stringify({ type: "LineString", coordinates }) } : null,
     });
-    const endsOf = (route: unknown) => tours(mapRoute(route, AS_OF))[0]?.accessPoints ?? [];
+    const endsOf = (route: unknown) => tours(mapRoute(route, NO_NAMES, AS_OF))[0]?.accessPoints ?? [];
 
     it("takes the lower end of a round trip's line, whichever way it is drawn", () => {
       expect(endsOf(without(skiTour, "access", LINE))).toMatchObject([{ name: "Start", elevationM: 1000 }]);
@@ -197,7 +203,7 @@ describe("mapRoute", () => {
     });
 
     it("ends a traverse at its hut, which stays a waypoint: Arosa to Ramozhütte", () => {
-      const [tour] = tours(mapRoute(traverseToHut, AS_OF));
+      const [tour] = tours(mapRoute(traverseToHut, NO_NAMES, AS_OF));
       expect(tour?.accessPoints).toHaveLength(2);
       const hut = tour?.points.find((point) => point.kind === "hut");
       expect(tour?.accessPoints.map((point) => point.externalId)).toContain(hut?.externalId);
@@ -214,8 +220,8 @@ describe("mapRoute", () => {
   });
 
   it("keeps the days a route takes, one when Camptocamp gives none", () => {
-    const daysOf = (durations: string[] | null) => tours(mapRoute({ ...skiTour, durations }, AS_OF))[0]?.days;
-    expect(tours(mapRoute(multiDay, AS_OF))[0]?.days).not.toContain(1);
+    const daysOf = (durations: string[] | null) => tours(mapRoute({ ...skiTour, durations }, NO_NAMES, AS_OF))[0]?.days;
+    expect(tours(mapRoute(multiDay, NO_NAMES, AS_OF))[0]?.days).not.toContain(1);
     expect(daysOf(["2", "1"])).toEqual([1, 2]);
     expect(daysOf(["10+"])).toEqual([10]);
     expect(daysOf([])).toEqual([1]);
@@ -229,7 +235,7 @@ describe("mapRoute", () => {
     ["rock_climbing", rockClimb, { scale: "french-rock", label: "6c+", original: "6c+" }],
     ["ice_climbing", iceClimb, { scale: "wi-ice", label: "WI4+", original: "4+" }],
   ])("maps a %s route with its own grade", (activity, route, grade) => {
-    const [tour, ...rest] = tours(mapRoute(route, AS_OF));
+    const [tour, ...rest] = tours(mapRoute(route, NO_NAMES, AS_OF));
     expect(rest).toEqual([]);
     expect(tour?.activity).toBe(activity);
     expect(tour?.grade).toMatchObject({ value: grade, method: "parsed" });
@@ -237,38 +243,38 @@ describe("mapRoute", () => {
 
   it("makes one alpine tour of a mountain climbing route that is also a snow and ice route", () => {
     expect(alpineTour.activities).toEqual(["snow_ice_mixed", "mountain_climbing"]);
-    expect(tours(mapRoute(alpineTour, AS_OF)).map((tour) => tour.activity)).toEqual(["mountaineering"]);
+    expect(tours(mapRoute(alpineTour, NO_NAMES, AS_OF)).map((tour) => tour.activity)).toEqual(["mountaineering"]);
   });
 
   it("reads each tour's grade from its own field", () => {
     const route = { ...skiTour, activities: ["skitouring", "hiking"], hiking_rating: "T2" };
-    const [ski, hiking] = tours(mapRoute(route, AS_OF));
+    const [ski, hiking] = tours(mapRoute(route, NO_NAMES, AS_OF));
     expect(ski?.grade?.value.scale).toBe("sac-ski");
     expect(hiking?.grade?.value).toMatchObject({ scale: "sac-hiking", label: "T2" });
   });
 
   it("maps a mountain bike tour with its downhill grade", () => {
-    const [tour] = tours(mapRoute(mountainBike, AS_OF));
+    const [tour] = tours(mapRoute(mountainBike, NO_NAMES, AS_OF));
     expect(tour?.activity).toBe("mountain_biking");
     expect(tour?.grade?.value).toEqual({ scale: "mtb-descent", label: "S3", original: "V4", rank: 4 });
   });
 
   it("lists a tour without a grade when its field is empty or unknown", () => {
-    const [empty] = tours(mapRoute({ ...hike, hiking_rating: "" }, AS_OF));
+    const [empty] = tours(mapRoute({ ...hike, hiking_rating: "" }, NO_NAMES, AS_OF));
     expect(empty?.grade).toBeNull();
-    const [unknown] = tours(mapRoute({ ...hike, hiking_rating: "T9" }, AS_OF));
+    const [unknown] = tours(mapRoute({ ...hike, hiking_rating: "T9" }, NO_NAMES, AS_OF));
     expect(unknown?.grade).toBeNull();
   });
 
   it("excludes a route with none of the imported activities", () => {
-    expect(mapRoute({ ...skiTour, activities: ["paragliding", "slacklining"] }, AS_OF)).toEqual({
+    expect(mapRoute({ ...skiTour, activities: ["paragliding", "slacklining"] }, NO_NAMES, AS_OF)).toEqual({
       ok: false,
       reason: "no-tour-activity",
     });
   });
 
   it("leaves the descent unknown when Camptocamp leaves it empty", () => {
-    const [tour] = tours(mapRoute({ ...skiTour, height_diff_down: null }, AS_OF));
+    const [tour] = tours(mapRoute({ ...skiTour, height_diff_down: null }, NO_NAMES, AS_OF));
     expect(tour).toMatchObject({ ascentM: 1250, descentM: null });
   });
 
@@ -283,18 +289,18 @@ describe("mapRoute", () => {
         waypoints: snowshoeWithLength.associations.waypoints.map((waypoint) => ({ ...waypoint, locales: [] })),
       },
     };
-    const [tour] = tours(mapRoute(route, AS_OF));
+    const [tour] = tours(mapRoute(route, NO_NAMES, AS_OF));
     expect(tour).toMatchObject({ title: "Passage par le lac Retaud", highestPointM: null, aspects: [], grade: null });
     expect(tour?.accessPoints.map((point) => point.name)).toEqual([""]);
   });
 
   it("keeps an ice climb's waterfall and a rock climb's crag as weather points", () => {
-    const [ice] = tours(mapRoute(iceClimb, AS_OF));
+    const [ice] = tours(mapRoute(iceClimb, NO_NAMES, AS_OF));
     expect(ice?.points.map((point) => [point.kind, point.externalId])).toEqual([["waterfall", "258975"]]);
 
     const [access] = rockClimb.associations.waypoints;
     const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor", elevation: 1900 };
-    const [rock] = tours(mapRoute({ ...rockClimb, associations: { waypoints: [access, crag] } }, AS_OF));
+    const [rock] = tours(mapRoute({ ...rockClimb, associations: { waypoints: [access, crag] } }, NO_NAMES, AS_OF));
     expect(rock?.points.map((point) => [point.kind, point.externalId, point.elevationM])).toEqual([
       ["crag", "1", 1900],
     ]);
@@ -306,32 +312,36 @@ describe("mapRoute", () => {
     const waypoints = skiTraverse.associations.waypoints.map((waypoint) =>
       waypoint.document_id === OBERALPPASS ? { ...waypoint, geometry: null } : waypoint,
     );
-    const [tour] = tours(mapRoute({ ...skiTraverse, associations: { waypoints } }, AS_OF));
+    const [tour] = tours(mapRoute({ ...skiTraverse, associations: { waypoints } }, NO_NAMES, AS_OF));
     expect(tour?.accessPoints.map((point) => point.externalId)).not.toContain(String(OBERALPPASS));
     expect(tour?.accessPoints[0]?.name).toBe("Andermatt");
   });
 
   it("uses the elevation alone when no distance is known", () => {
     const waypoints = skiTour.associations.waypoints.filter((waypoint) => waypoint.waypoint_type === "access");
-    const [tour] = tours(mapRoute({ ...skiTour, associations: { waypoints } }, AS_OF));
+    const [tour] = tours(mapRoute({ ...skiTour, associations: { waypoints } }, NO_NAMES, AS_OF));
     expect(tour?.horizontalKm).toBeNull();
   });
 
   it("leaves ascent and descent unknown without an ascent", () => {
     for (const heightDiffUp of [null, 0]) {
-      const [tour] = tours(mapRoute({ ...skiTour, height_diff_up: heightDiffUp, height_diff_down: null }, AS_OF));
+      const [tour] = tours(
+        mapRoute({ ...skiTour, height_diff_up: heightDiffUp, height_diff_down: null }, NO_NAMES, AS_OF),
+      );
       expect(tour).toMatchObject({ ascentM: null, descentM: null });
     }
   });
 
   it("counts a route that can also be done as a round trip as a round trip", () => {
     const route = { ...skiTraverse, route_types: ["return_same_way", "traverse"] };
-    expect(tours(mapRoute(route, AS_OF))[0]?.routeType).toBe("round-trip");
+    expect(tours(mapRoute(route, NO_NAMES, AS_OF))[0]?.routeType).toBe("round-trip");
   });
 
   it("assumes a round trip when Camptocamp gives no route type", () => {
     for (const routeTypes of [null, []]) {
-      expect(tours(mapRoute({ ...skiTour, route_types: routeTypes }, AS_OF))[0]?.routeType).toBe("round-trip");
+      expect(tours(mapRoute({ ...skiTour, route_types: routeTypes }, NO_NAMES, AS_OF))[0]?.routeType).toBe(
+        "round-trip",
+      );
     }
   });
 
@@ -344,6 +354,6 @@ describe("mapRoute", () => {
     ],
     ["a missing ID", { ...skiTour, document_id: undefined }],
   ])("reports a record with %s as invalid", (_case, route) => {
-    expect(mapRoute(route, AS_OF)).toEqual({ ok: false, reason: "invalid" });
+    expect(mapRoute(route, NO_NAMES, AS_OF)).toEqual({ ok: false, reason: "invalid" });
   });
 });

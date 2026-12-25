@@ -284,6 +284,11 @@ export const de = {
       hut: "Hütte oder Gasthaus",
       crag: "Klettergebiet",
       waterfall: "Wasserfall",
+      lake: "See",
+      lift: "Bergbahn",
+      stop: "Haltestelle",
+      place: "Ort",
+      top: "Höchster Punkt",
       /** Between the waypoints, with its distance from the start: «Route km 7, 1'850 m». */
       "route-point": "Route km",
     },

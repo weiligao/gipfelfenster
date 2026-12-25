@@ -62,7 +62,7 @@ describe("loadTourGeometry", () => {
     const geometry = await loadTourGeometry(db, await idOf("camptocamp", "157754"));
     expect(geometry?.value.line).toBeNull();
     expect(geometry?.value.waypoints).toContainEqual({
-      name: "Six Madun / Badus",
+      name: "Six Madun",
       kind: "summit",
       elevationM: 2928,
       position: { lon: expect.closeTo(8.66, 1), lat: expect.closeTo(46.62, 1) },

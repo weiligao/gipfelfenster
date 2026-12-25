@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports } from "@/lib/reports/recent";
+import { POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
@@ -90,7 +91,7 @@ export const nodes = pgTable(
   {
     id: serial("id").primaryKey(),
     kind: text("kind", {
-      enum: ["access-point", "hut", "summit", "pass", "crag", "waterfall", "car-park", "route-point"],
+      enum: ["access-point", ...POINT_KINDS, "car-park", "route-point"],
     }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),

@@ -14,6 +14,10 @@ import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { writeDayTours } from "@/server/sources/camptocamp/store";
 import { assignForecastPages } from "./forecast-pages";
+import { NamedPlaces } from "@/lib/tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 let client: PGlite;
 let db: Db;
@@ -42,7 +46,7 @@ beforeAll(async () => {
   db = pglite;
   await writeDayTours(
     db,
-    [route48889, route157754].map((raw) => mapRoute(raw, T1.toISOString())),
+    [route48889, route157754].map((raw) => mapRoute(raw, NO_NAMES, T1.toISOString())),
     T1,
   );
 }, 60_000);

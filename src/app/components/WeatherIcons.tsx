@@ -1,3 +1,4 @@
+import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import type { Rating } from "@/lib/ratings";
 import type { Sky } from "@/lib/weather/summary";
 
@@ -118,7 +119,7 @@ function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; 
   );
 }
 
-export type WaypointKind = "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
+export type WaypointKind = "access-point" | PointKind;
 
 const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   // A signpost.
@@ -131,13 +132,25 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   hut: ["M2 12 12 4l10 8", "M5 10v10h14V10", "M10 20v-5h4v5"],
   // A steep rock face with a rope hanging down it.
   crag: ["M3 21h18", "M6 21V9l3-5h6l1 5 2 3v9", "M12 4v12", "M10.5 16h3"],
-  // A rounded top with an arrow up to it.
   // Water falling over a ledge into a pool.
   waterfall: ["M3 6h9v15", "M15 6v8", "M18 6v6", "M3 21h18", "M12 6h8"],
+  // Waves between two shores.
+  lake: [
+    "M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
+    "M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
+    "M7 19c1.7-1.6 3.3-1.6 5 0s3.3 1.6 5 0",
+  ],
+  // A cabin hanging from a cable.
+  lift: ["M3 6 21 3", "M12 4.5V10", "M6 10h12v9H6Z", "M6 14.5h12", "M12 10v4.5"],
+  // A bus from the front.
+  stop: ["M5 5h14v12H5Z", "M5 12h14", "M8 17v3", "M16 17v3", "M8 14.5h.01", "M16 14.5h.01"],
+  // A pin on a map.
+  place: ["M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11Z", "M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"],
+  // A rounded top with an arrow up to it.
+  top: ["M3 20c3-6 5.5-8 9-8s6 2 9 8", "M12 9V3", "M9.5 5.5 12 3l2.5 2.5"],
 };
 
-/** The kind of a weather point: start, summit, pass, hut, crag or
- * waterfall; `label` names it. */
+/** The kind of a waypoint; `label` names it. */
 export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: string }) {
   return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
 }

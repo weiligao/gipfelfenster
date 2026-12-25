@@ -1,11 +1,11 @@
 import { distanceKm, type LonLat } from "../geo";
-import type { HighPoint } from "./high-points";
 import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
-import { samplesAlong, type LinePoint } from "./line";
+import { alongKm, samplesAlong, type LinePoint } from "./line";
+import type { PointKind } from "./waypoint-kinds";
 
 /**
- * Finds the summits, passes, huts and stops at places on a route, for sources that name none or only
- * their target. The names come from swisstopo (`src/lib/sources/swissnames/`).
+ * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
+ * rule for every source: swisstopo's points first, then its local names, then the source's own name.
  */
 
 export interface NamedPlace {
@@ -16,115 +16,281 @@ export interface NamedPlace {
   elevationM: number;
 }
 
-type NamedKind = "summit" | "pass" | "hut" | "stop";
+/** `place`: a local name (Flurname). */
+export type NamedKind = Exclude<PointKind, "crag" | "waterfall" | "lake" | "top">;
 
-/** A summit, pass or hut this near a high point is a waypoint, if it is about as high. */
-export const HIGH_POINT_KM = 0.2;
-const HIGH_POINT_M = 50;
-/** A route passes a pass or hut this near its line. */
-export const ON_ROUTE_KM = 0.05;
+/** A route passes a point this near its line; a local name may be farther. */
+export const ON_ROUTE_KM = 0.1;
+export const LOCAL_NAME_KM = 0.2;
+/** What is on a route is about as high as it: a peak above the path isn't. */
+const SAME_ELEVATION_M = 50;
 /** Waypoints nearer to each other than this are one. */
 const SAME_WAYPOINT_KM = 0.2;
+/** A source's waypoint is swisstopo's of its kind this near, even if that has another name. */
+const OTHER_NAME_KM = 0.05;
 /** So are places of one name this near: swisstopo has some passes twice, on the road and on the path. */
 const SAME_NAME_KM = 1;
+/** The highest place of a route is a waypoint when it is this much above every other. */
+export const TOP_ABOVE_M = 100;
+/** Stops and local names are waypoints only where a route is this far from every other. */
+export const MAX_GAP_KM = 3;
+/** How far from the middle of such a gap a place may be to fill it. */
+const FILL_KM = 1.5;
 /** A tour's target is the pass or summit this near, if about as high; one with the target's name may be farther. */
 const TARGET_KM = 0.1;
 const TARGET_M = 30;
 const TARGET_BY_NAME_KM = 0.5;
-/** A tour starts at a hut, summit or pass this near, or else at a stop within `END_STOP_KM`. */
-const END_KM = 0.1;
-const END_STOP_KM = 0.2;
+/** A tour starts at a hut, summit or pass this near, or else at a stop or lift station within `END_STOP_KM`. */
+export const END_KM = 0.1;
+export const END_STOP_KM = 0.2;
+
+/** Where several places are one waypoint, the first of these stays. */
+const ORDER = ["summit", "pass", "hut", "lift"] as const satisfies NamedKind[];
+/** Only where nothing else is near: there are too many of them. */
+const FILLERS = ["stop", "place"] as const satisfies NamedKind[];
 
 /** Cells of about 1.1 km by 0.8 km: whatever is within `MAX_KM` of a place lies in its cell or one next to it. */
 const CELL_DEGREES = 0.01;
 const MAX_KM = 0.5;
 
+const cellOf = ({ lon, lat }: LonLat, dx = 0, dy = 0) =>
+  `${Math.floor(lon / CELL_DEGREES) + dx},${Math.floor(lat / CELL_DEGREES) + dy}`;
+
 type Found<Kind extends NamedKind> = { place: NamedPlace & { kind: Kind }; km: number };
+
+const hasKind = <Kind extends NamedKind>(
+  place: NamedPlace,
+  kinds: readonly Kind[],
+): place is NamedPlace & { kind: Kind } => (kinds as readonly NamedKind[]).includes(place.kind);
 
 export class NamedPlaces {
   private readonly cells = new Map<string, NamedPlace[]>();
 
   constructor(places: readonly NamedPlace[]) {
     for (const place of places) {
-      const key = this.key(place.position);
-      this.cells.set(key, [...(this.cells.get(key) ?? []), place]);
+      const key = cellOf(place.position);
+      const cell = this.cells.get(key);
+      if (cell) {
+        cell.push(place);
+      } else {
+        this.cells.set(key, [place]);
+      }
     }
   }
 
   /** The places of these kinds within `km` (at most `MAX_KM`), the nearest first. */
   near<Kind extends NamedKind>(position: LonLat, km: number, kinds: readonly Kind[]): Found<Kind>[] {
-    const wanted = (place: NamedPlace): place is Found<Kind>["place"] =>
-      (kinds as readonly NamedKind[]).includes(place.kind);
-    return [-1, 0, 1]
-      .flatMap((dx) => [-1, 0, 1].flatMap((dy) => this.cells.get(this.key(position, dx, dy)) ?? []))
-      .filter(wanted)
-      .map((place) => ({ place, km: distanceKm(position, place.position) }))
-      .filter((found) => found.km <= Math.min(km, MAX_KM))
-      .sort((a, b) => a.km - b.km);
-  }
-
-  private key({ lon, lat }: LonLat, dx = 0, dy = 0): string {
-    return `${Math.floor(lon / CELL_DEGREES) + dx},${Math.floor(lat / CELL_DEGREES) + dy}`;
+    const found: Found<Kind>[] = [];
+    for (const dx of [-1, 0, 1]) {
+      for (const dy of [-1, 0, 1]) {
+        for (const place of this.cells.get(cellOf(position, dx, dy)) ?? []) {
+          if (!hasKind(place, kinds)) {
+            continue;
+          }
+          const away = distanceKm(position, place.position);
+          if (away <= Math.min(km, MAX_KM)) {
+            found.push({ place, km: away });
+          }
+        }
+      }
+    }
+    return found.sort((a, b) => a.km - b.km);
   }
 }
 
-/** Every how many kilometers a line is checked for places next to it. */
+/** Whether a place is about as high as another; a local name stands for its surroundings, above and below. */
+const fits = (place: NamedPlace, elevationM: number | null) => place.kind === "place" || asHigh(place, elevationM);
+
+const asHigh = (place: { elevationM: number }, elevationM: number | null, within = SAME_ELEVATION_M) =>
+  elevationM === null || Math.abs(place.elevationM - elevationM) <= within;
+
+const toPoint = ({ id, kind, name, elevationM, position }: NamedPlace): ImportedPoint => ({
+  // One ID for all the source's routes that pass a place.
+  externalId: `place-${id}`,
+  kind,
+  name,
+  elevationM,
+  position,
+});
+
+/** A waypoint a route already has: its ends, and the points its source gives. */
+type Known = Pick<ImportedPlace, "name" | "position" | "elevationM">;
+
+/** Every how many kilometers a line is checked for places next to it, and for gaps. */
 const STEP_KM = 0.025;
+const GAP_STEPS = 4;
 
 /**
- * The waypoints of a line between its ends, in its order: the summits, passes and huts at its high points
- * and the passes and huts it passes. Only places swisstopo names: a high point without one is none.
+ * The waypoints swisstopo names along a line, besides those it already has (`known`), with how far
+ * along it they are: the summits, passes, huts and lift stations it passes; its highest
+ * place where it is well above all of them; and stops or else local names where it is far from these.
  */
 export function waypointsAlong(
   line: readonly LinePoint[],
-  highPoints: readonly HighPoint[],
-  ends: readonly LonLat[],
+  known: readonly Known[],
   places: NamedPlaces,
-): ImportedPoint[] {
-  const waypoints: { km: number; point: ImportedPoint }[] = [];
-  // One ID for all the source's routes that pass a place.
-  const add = (km: number, { id, kind, name, elevationM, position }: NamedPlace & Pick<ImportedPoint, "kind">) =>
-    waypoints.push({ km, point: { externalId: `place-${id}`, kind, name, elevationM, position } });
-  for (const top of highPoints) {
-    const place = placeAt(top, places);
-    if (place && !waypoints.some(({ point }) => point.externalId === `place-${place.id}`)) {
-      add(top.km, place);
-    }
-  }
-  const passed = new Map<string, Found<"pass" | "hut"> & { offKm: number }>();
-  for (const [i, sample] of samplesAlong(line, STEP_KM).entries()) {
-    for (const { place, km: offKm } of places.near(sample, ON_ROUTE_KM, ["pass", "hut"])) {
+): { km: number; point: ImportedPoint }[] {
+  const samples = samplesAlong(line, STEP_KM).map((place, i) => ({ place, km: i * STEP_KM }));
+  const passed = new Map<string, { place: NamedPlace; km: number; offKm: number }>();
+  for (const { place: sample, km } of samples) {
+    for (const { place, km: offKm } of places.near(sample, LOCAL_NAME_KM, [...ORDER, ...FILLERS])) {
+      const reach = place.kind === "place" ? LOCAL_NAME_KM : ON_ROUTE_KM;
+      if (offKm > reach || !asHigh(place, sample.elevationM)) {
+        continue;
+      }
       if (offKm < (passed.get(place.id)?.offKm ?? Infinity)) {
-        passed.set(place.id, { place, km: i * STEP_KM, offKm });
+        passed.set(place.id, { place, km, offKm });
       }
     }
   }
-  const taken: { name?: string; position: LonLat }[] = [
-    ...ends.map((position) => ({ position })),
-    ...waypoints.map(({ point }) => point),
-  ];
-  // Passes first: a hut on a pass is the same waypoint.
-  const inOrder = [...passed.values()].sort(
-    (a, b) => Number(a.place.kind === "hut") - Number(b.place.kind === "hut") || a.km - b.km,
-  );
+
+  const taken: Known[] = [...known];
+  const waypoints: { km: number; point: ImportedPoint }[] = [];
+  const add = (km: number, point: ImportedPoint) => {
+    taken.push(point);
+    waypoints.push({ km, point });
+  };
+  const rank = ({ kind }: NamedPlace) => (ORDER as readonly NamedKind[]).indexOf(kind);
+  const inOrder = [...passed.values()]
+    .filter(({ place }) => rank(place) >= 0)
+    .sort((a, b) => rank(a.place) - rank(b.place) || a.km - b.km);
   for (const { place, km } of inOrder) {
     const isNew = taken.every(
       (other) =>
-        distanceKm(other.position, place.position) > (other.name === place.name ? SAME_NAME_KM : SAME_WAYPOINT_KM),
+        distanceKm(other.position, place.position) > (sameName(other, place) ? SAME_NAME_KM : SAME_WAYPOINT_KM),
     );
     if (isNew) {
-      taken.push(place);
-      add(km, place);
+      add(km, toPoint(place));
     }
   }
-  return waypoints.sort((a, b) => a.km - b.km).map(({ point }) => point);
+
+  const top = topOf(line, taken);
+  if (top) {
+    add(top.km, topPoint(top.place, places));
+  }
+
+  const gaps = samples
+    .filter((_, i) => i % GAP_STEPS === 0)
+    .map(({ place }) => ({ place, km: Math.min(...taken.map((other) => distanceKm(other.position, place))) }));
+  const fillers = [...passed.values()].filter(({ place }) => rank(place) < 0);
+  for (;;) {
+    const farthest = gaps.reduce((a, b) => (b.km > a.km ? b : a), { place: gaps[0]?.place, km: 0 });
+    if (!farthest.place || farthest.km <= MAX_GAP_KM) {
+      break;
+    }
+    const middle = farthest.place;
+    const [filler] = fillers
+      .map((found) => ({ ...found, away: distanceKm(found.place.position, middle) }))
+      .filter(({ away }) => away <= FILL_KM)
+      .sort((a, b) => Number(a.place.kind === "place") - Number(b.place.kind === "place") || a.away - b.away);
+    if (filler) {
+      add(filler.km, toPoint(filler.place));
+    }
+    // Without one the gap stays, and the next is looked at.
+    const covered = filler?.place.position ?? middle;
+    for (const gap of gaps) {
+      gap.km = Math.min(gap.km, distanceKm(covered, gap.place));
+    }
+  }
+  return waypoints.sort((a, b) => a.km - b.km);
 }
 
-/** The summit, pass or hut at a high point, if swisstopo names one there. */
-function placeAt(top: HighPoint, places: NamedPlaces): (NamedPlace & { kind: "summit" | "pass" | "hut" }) | undefined {
-  return places
-    .near(top.position, HIGH_POINT_KM, ["summit", "pass", "hut"])
-    .find(({ place }) => Math.abs(place.elevationM - top.elevationM) <= HIGH_POINT_M)?.place;
+/** The highest place of a line, if it is well above every waypoint; null on a line without elevations. */
+function topOf(line: readonly LinePoint[], waypoints: readonly Known[]): { place: LinePoint; km: number } | null {
+  const highest = Math.max(...waypoints.map(({ elevationM }) => elevationM ?? -Infinity));
+  const elevations = line.map(({ elevationM }) => elevationM ?? -Infinity);
+  // Not `Math.max(...elevations)`: a line can have more vertices than a call has room for.
+  const topM = elevations.reduce((a, b) => Math.max(a, b), -Infinity);
+  const index = elevations.indexOf(topM);
+  const place = line[index];
+  return place && topM > highest + TOP_ABOVE_M ? { place, km: alongKm(line)[index] ?? 0 } : null;
+}
+
+/** The waypoint at a route's highest place: swisstopo's point there, else the place itself, with the local name if it has one. */
+function topPoint({ lon, lat, elevationM }: LinePoint, places: NamedPlaces): ImportedPoint {
+  const near = places
+    .near({ lon, lat }, LOCAL_NAME_KM, [...ORDER, ...FILLERS])
+    .filter(({ place }) => fits(place, elevationM))
+    .map(({ place }) => place);
+  const point = near.find(({ kind }) => kind !== "place");
+  if (point) {
+    return toPoint(point);
+  }
+  return {
+    externalId: `top-${lon.toFixed(4)}-${lat.toFixed(4)}`,
+    kind: "top",
+    name: near[0]?.name ?? "",
+    elevationM,
+    position: { lon, lat },
+  };
+}
+
+/** The parts of a name: «Hohtürli / Dündepass», «Elm, Station», «Arosa (Mittelstation)». */
+const partsOf = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[/,()]| [–-] /)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+
+function sameName(a: { name: string }, b: { name: string }): boolean {
+  const others = partsOf(b.name);
+  return partsOf(a.name).some((part) => others.includes(part));
+}
+
+const lettersOf = (name: string) =>
+  name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/\b(sac|cas)\b/g, "")
+    .replace(/[^a-z]/g, "");
+
+/** How many letters have to change to turn one word into the other. */
+function lettersApart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const changed = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      next.push(Math.min(changed, (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1));
+    }
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/** The share of letters two names may differ by and still be one: «Rothore» and «Rothorn», «Cabane des Dix» with its «CAS». */
+const SPELLING = 0.3;
+
+/** Whether two names are spellings of one, or one is part of the other. */
+function alike(a: { name: string }, b: { name: string }): boolean {
+  const spellings = ({ name }: { name: string }) =>
+    [name, ...partsOf(name)].map(lettersOf).filter(({ length }) => length > 2);
+  return spellings(a).some((one) =>
+    spellings(b).some(
+      (other) =>
+        one.includes(other) ||
+        other.includes(one) ||
+        lettersApart(one, other) <= SPELLING * Math.max(one.length, other.length),
+    ),
+  );
+}
+
+/**
+ * The point of swisstopo's that is a source's summit, pass or hut: of the same kind and with its name, however
+ * spelled, or at the same spot under another name. Farther away, another name is most likely a neighbor's.
+ */
+export function officialPoint(point: ImportedPoint, places: NamedPlaces): ImportedPoint | null {
+  const { kind } = point;
+  if (kind !== "summit" && kind !== "pass" && kind !== "hut") {
+    return null;
+  }
+  const near = places.near(point.position, SAME_WAYPOINT_KM, [kind]);
+  const found =
+    near.find(({ place }) => sameName(place, point)) ??
+    near.find(({ place }) => alike(place, point)) ??
+    near.find(({ place, km }) => km <= OTHER_NAME_KM && asHigh(place, point.elevationM));
+  return found ? toPoint(found.place) : null;
 }
 
 /** How far the summit, pass or hut of this name is from a place, if it is near. */
@@ -145,22 +311,30 @@ export function targetKind(
   const names = target.name.split(" / ");
   const found =
     near.find(({ place }) => names.includes(place.name)) ??
-    near.find(({ place, km }) => km <= TARGET_KM && Math.abs(place.elevationM - target.elevationM) <= TARGET_M);
+    near.find(({ place, km }) => km <= TARGET_KM && asHigh(place, target.elevationM, TARGET_M));
   return found?.place.kind === "pass" ? "pass" : "summit";
 }
 
-/** An end of a route under the name of the hut, summit, pass or stop there, with its kind; as it is without one. */
+/**
+ * An end of a route under swisstopo's name for it: of the hut, summit or pass there, else the stop or
+ * lift station, else the local name; one that shares the source's name (`end.name`) comes first. As it is without any.
+ */
 export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
-  const [found] = [
-    ...places.near(end.position, END_KM, ["hut"]),
-    ...places
-      .near(end.position, END_KM, ["summit", "pass"])
-      .filter(({ place }) => end.elevationM !== null && Math.abs(place.elevationM - end.elevationM) <= TARGET_M),
-    ...places.near(end.position, END_STOP_KM, ["stop"]),
+  const near = <Kind extends NamedKind>(km: number, kinds: readonly Kind[]) =>
+    places
+      .near(end.position, km, kinds)
+      .map(({ place }) => place)
+      .filter((place) => fits(place, end.elevationM));
+  const found = [
+    ...near(END_KM, ["hut"]),
+    ...near(END_KM, ["summit", "pass"]),
+    ...near(END_STOP_KM, ["stop", "lift"]),
+    ...near(LOCAL_NAME_KM, ["place"]),
   ];
-  if (!found) {
+  const place = found.find((candidate) => sameName(candidate, end)) ?? found[0];
+  if (!place) {
     return end;
   }
-  const { name, kind } = found.place;
-  return kind === "stop" ? { ...end, name } : { ...end, name, placeKind: kind };
+  const { name, kind } = place;
+  return kind === "hut" || kind === "summit" || kind === "pass" ? { ...end, name, placeKind: kind } : { ...end, name };
 }

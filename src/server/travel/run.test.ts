@@ -19,6 +19,10 @@ import { loadFeed } from "./feed";
 import { decodeCatchments } from "./catchments";
 import { runTravelTimes } from "./run";
 import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta } from "./store";
+import { NamedPlaces } from "@/lib/tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 // A tiny GTFS feed in the Swiss feed's shape, written to a temporary folder.
 const HEADERS = {
@@ -147,7 +151,7 @@ beforeAll(async () => {
   };
   await writeDayTours(
     db,
-    [route157754, hikeFromGuetsch].map((raw) => mapRoute(raw, now.toISOString())),
+    [route157754, hikeFromGuetsch].map((raw) => mapRoute(raw, NO_NAMES, now.toISOString())),
     now,
   );
 }, 60_000);

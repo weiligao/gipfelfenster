@@ -3,7 +3,8 @@ import type { NamedPlace } from "../../tours/named-places";
 
 /**
  * swisstopo's swissNAMES3D, the names of the national map: its table of points, a CSV file with
- * semicolons and no quotes. Read here are the summits, passes, huts and stops.
+ * semicolons and no quotes. Read here are the summits, passes, huts, stops, lift
+ * stations and local names.
  */
 
 const COLUMNS = ["UUID", "NAME", "OBJEKTART", "GEBAEUDENUTZUNG", "E", "N", "Z"] as const;
@@ -22,7 +23,9 @@ const KINDS: Partial<Record<string, NamedPlace["kind"]>> = {
   "Haltestelle Bus": "stop",
   "Haltestelle Schiff": "stop",
   // Cable cars, chairlifts and funiculars.
-  "Uebrige Bahnen": "stop",
+  "Uebrige Bahnen": "lift",
+  "Flurname swisstopo": "place",
+  "Lokalname swisstopo": "place",
 };
 
 /** What mountain huts are used as: a shelter, or like other inns away from settlements. The data doesn't tell those apart. */
