@@ -56,7 +56,10 @@ export function advancedChips(state: FilterState, messages: Messages) {
   }
   if (state.ascentM.min > ASCENT_BOUNDS.min || state.ascentM.max < ASCENT_BOUNDS.max) {
     advanced.push({
-      label: `${text.ascent} ${rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}`,
+      label: fill(text.chip, {
+        label: text.ascent,
+        value: rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text),
+      }),
       clear: { ascentM: { min: ASCENT_BOUNDS.min, max: ASCENT_BOUNDS.max } },
     });
   }
