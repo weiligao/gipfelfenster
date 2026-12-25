@@ -111,12 +111,13 @@ test("the URL's tour goes when its card is closed or another tour is chosen", as
   await page.route("**/geometry", (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.goto(linked);
   await expect(card(page)).toContainText("Crête du Moléson");
-  // Again when the map, still settling after its load, stops the zoom.
+  // Again when the map, still settling after its load, stops the zoom. The group can go away between the
+  // check and the key press, so the press has a limit; a zoom takes over 2 s on a slow machine.
   await expect(async () => {
     if (await groups(page).isVisible()) {
-      await groups(page).press("Enter");
+      await groups(page).press("Enter", { timeout: 1000 });
     }
-    await expect(pin("Niremont")).toBeVisible({ timeout: 1500 });
+    await expect(pin("Niremont")).toBeVisible({ timeout: 4000 });
   }).toPass();
   await pin("Niremont").press("Enter");
   await expect(page).not.toHaveURL(/tour=/);
