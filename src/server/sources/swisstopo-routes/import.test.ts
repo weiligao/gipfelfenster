@@ -104,14 +104,14 @@ describe("runSwisstopoImport", () => {
     });
   const added = async () => (await loadTours(db, "snowshoeing")).filter((t) => t.sources[0].source === "swisstopo");
 
-  it("replaces the source's tours with the file's, reports what it left out, and leaves the others alone", async () => {
+  it("replaces the source's tours with the file's and leaves the others alone", async () => {
     const [before] = await added();
     const others = (await loadTours(db, "snowshoeing")).filter((tour) => tour.sources[0].source !== "swisstopo");
     const versions = await liveVersions(db);
     const result = await run(
       geopackage("routes.gpkg", [{}, { sacid: 1 }, { sacid: 2, ascent_altitude: 600, descent_altitude: 600 }]),
     );
-    expect(result).toMatchObject({ routes: 3, tours: 3, leftOut: {} });
+    expect(result).toMatchObject({ tours: 3, withStops: 3 });
 
     const tours = await loadTours(db, "snowshoeing");
     expect((await added()).map((tour) => tour.id)).toContain(before?.id);

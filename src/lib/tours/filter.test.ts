@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import { gradeGroups } from "../grades";
+import { GRADE_SCALE, parseTourSearch } from "../tour-search";
+import type { TravelDay } from "../travel/tour-day";
+import { filterTours, type DayData } from "./filter";
+import type { Tour } from "./loaded";
+import { packTours, unpackTours } from "./pack";
+
+type End = Tour["accessPoints"][number];
+
+const WS =
+  gradeGroups(GRADE_SCALE.skitouring)
+    .find(({ label }) => label === "WS")
+    ?.ranks.at(1) ?? 0;
+const POSITION = { lon: 8.02, lat: 46.5 };
+let id = 0;
+const end = (name: string, change: Partial<End> = {}): End => ({
+  id: ++id,
+  name,
+  elevationM: 1000,
+  position: POSITION,
+  forecastPage: null,
+  stops: [{ id: name, name }],
+  remote: null,
+  ...change,
+});
+const remote = (name: string, kind: NonNullable<End["remote"]>["kind"], stopM: number | null = 6400) =>
+  end(name, { stops: [], remote: { kind, stopM } });
+const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
+  id: ++id,
+  activity: "skitouring",
+  title,
+  sources: [
+    { source: "camptocamp", url: "https://www.camptocamp.org/routes/1", fetchedAt: "2026-12-14T03:00:00.000Z" },
+  ],
+  alsoAt: [],
+  routeType: "round-trip",
+  oneWay: false,
+  days: [1],
+  grade: { label: "WS", original: "WS", rank: WS },
+  ascentM: 1000,
+  descentM: 1000,
+  highestPointM: 2500,
+  aspects: [],
+  waypointOrder: null,
+  accessPoints: [end("Dorf")],
+  routePoints: [],
+  points: [],
+  ...change,
+});
+const oneWay = { routeType: "traverse", oneWay: true } as const;
+
+const TOURS = [
+  tour("Rundtour"),
+  tour("Täschhütte ab Täsch", { descentM: null }),
+  tour("Jungfraujoch – Konkordiahütte", {
+    ...oneWay,
+    accessPoints: [end("Jungfraujoch"), remote("Konkordiahütte", "hut")],
+    ascentM: 150,
+    descentM: 740,
+  }),
+  tour("Kronberg ab Schwägalp", { ...oneWay, accessPoints: [end("Schwägalp")] }),
+  tour("Abfahrt vom Gipfel", { ...oneWay, accessPoints: [remote("Gipfel", "summit"), end("Tal")], ascentM: null }),
+  tour("Ab Parkplatz", { accessPoints: [remote("Parkplatz", null)] }),
+  tour("Start unbekannt", { accessPoints: [], grade: null }),
+  tour("Ende unbekannt", { routeType: "traverse", accessPoints: [end("Dorf 2")] }),
+  tour("Zweitägig", { days: [1, 2] }),
+  tour("Dreitägig", { days: [3] }),
+];
+
+const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
+const ALL = { kind: "all", days: "all", weather: "any", conditions: "any" };
+const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
+  filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
+const titles = (params: Record<string, string | string[]>, data = NO_DATA) =>
+  search(params, data).tours.map((found) => found.title);
+
+describe("filterTours by kind", () => {
+  it("lists day tours by public transport alone by default, those whose descent isn't drawn too", () => {
+    expect(titles({})).toEqual(["Kronberg ab Schwägalp", "Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
+  });
+
+  it("has stages, which start or end at a hut or on a summit, and the rest", () => {
+    expect(titles({ kind: "stage" })).toEqual(["Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
+    expect(titles({ kind: "other" })).toEqual(["Ab Parkplatz", "Ende unbekannt", "Start unbekannt"]);
+    expect(titles(ALL)).toHaveLength(TOURS.length);
+  });
+
+  it("counts a tour without a connection that day as other, and limits the travel time only of those with one", () => {
+    const journey = (departure: number, arrival: number) => [{ departure, arrival }];
+    const travel: TravelDay = {
+      date: "2026-12-15",
+      out: new Map([
+        ["Dorf", journey(360, 540)],
+        ["Jungfraujoch", journey(360, 600)],
+      ]),
+      back: new Map([["Dorf", journey(900, 1000)]]),
+    };
+    const data = { ...NO_DATA, travel };
+    expect(titles({}, data)).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
+    expect(titles({ kind: "other" }, data)).toContain("Kronberg ab Schwägalp");
+    // Four hours to the Jungfraujoch alone.
+    expect(titles({ kind: "stage" }, data)).toContain("Jungfraujoch – Konkordiahütte");
+    expect(titles({ kind: "stage", "travel-max": "3" }, data)).not.toContain("Jungfraujoch – Konkordiahütte");
+    expect(titles({ kind: "other", "travel-max": "3" }, data)).toContain("Ab Parkplatz");
+  });
+});
+
+describe("filterTours by values that can be missing", () => {
+  it("finds a tour for one or two days under both, and offers the days that exist", () => {
+    expect(titles({ days: "2" })).toEqual(["Zweitägig"]);
+    expect(titles({ days: ["2", "3"] })).toEqual(["Dreitägig", "Zweitägig"]);
+    expect(search({}).dayChoices).toEqual([1, 2, 3]);
+  });
+
+  it("shows a tour without an ascent only while the range is open", () => {
+    expect(titles(ALL)).toContain("Abfahrt vom Gipfel");
+    expect(titles({ ...ALL, "ascent-max": "2000" })).not.toContain("Abfahrt vom Gipfel");
+  });
+
+  it("shows tours without a grade when no grade or the chip for them is chosen", () => {
+    expect(titles({ ...ALL, grade: "WS" })).not.toContain("Start unbekannt");
+    expect(titles({ ...ALL, grade: "unknown" })).toEqual(["Start unbekannt"]);
+    expect(titles({ ...ALL, grade: ["WS", "unknown"] })).toHaveLength(TOURS.length);
+  });
+
+  it("shows tours without a rating only with any rating", () => {
+    const noForecast = { ...NO_DATA, weather: { asOf: "2026-12-14T03:00:00Z", points: new Map() } };
+    expect(titles({ ...ALL, weather: "fair" }, noForecast)).toEqual([]);
+    expect(titles({ ...ALL, conditions: "fair" }, noForecast)).toEqual([]);
+    expect(titles(ALL, noForecast)).toHaveLength(TOURS.length);
+  });
+});
+
+describe("what a summary says of the ends", () => {
+  const byTitle = new Map(search(ALL).tours.map((found) => [found.title, found]));
+
+  it("names the ends without a stop, and says what isn't known", () => {
+    expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
+      kind: "stage",
+      hasStop: true,
+      remoteEnds: [{ name: "Konkordiahütte", stopM: 6400 }],
+      unknownEnd: null,
+    });
+    expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({ kind: "day", remoteEnds: [], unknownEnd: "descent" });
+    expect(byTitle.get("Ende unbekannt")?.unknownEnd).toBe("end");
+    expect(byTitle.get("Start unbekannt")).toMatchObject({ hasStop: false, unknownEnd: "start" });
+    expect(byTitle.get("Täschhütte ab Täsch")).toMatchObject({ descentM: null, unknownEnd: null });
+  });
+});
+
+describe("packTours", () => {
+  it("keeps days and ends without a stop", () => {
+    expect(unpackTours(packTours("skitouring", TOURS))).toEqual(TOURS);
+  });
+});

@@ -5,7 +5,8 @@
  * sunset there (the bounds come from the activity profile, `src/lib/activities.ts`).
  * Taking the shortest, not the earliest or latest, skips night trains and connections
  * with long waits. The user judges whether the tour fits between the two; the app only
- * says the day has both.
+ * says the day has both. Where only one end has a stop (a stage to a hut, a descent that isn't
+ * drawn), it is the way there or back alone.
  */
 import type { ActivityProfile } from "../activities";
 import type { LonLat } from "../geo";
@@ -36,14 +37,15 @@ export interface TravelDay {
 }
 
 export interface TourTravel {
-  startStop: TravelStop;
-  endStop: TravelStop;
-  /** Minutes in trains and buses: the shortest way there plus the shortest way back. */
+  /** Null with `out`, `endStop` with `back`: that end has no stop, or isn't known. */
+  startStop: TravelStop | null;
+  endStop: TravelStop | null;
+  /** Minutes in trains and buses: the shortest way there plus the shortest way back, or the only one of them. */
   minutes: number;
   /** The shortest way there, from the origin to the start stop. */
-  out: Journey;
+  out: Journey | null;
   /** The shortest way back, from the end stop to the origin. */
-  back: Journey;
+  back: Journey | null;
   /** Connections there that arrive earlier than `out` (slower ones). */
   earlierOut: number;
   /** Connections back within the window that leave later than `back` (slower ones). */
@@ -72,50 +74,61 @@ function shortest(journeys: readonly Journey[], tie: "earliest" | "latest"): Jou
   return best;
 }
 
-type StopPair = [start: TravelStop, end: TravelStop, endPoint: AccessPoint];
+/** The stops a tour can be done with and the access point it ends at; one is null where that end has no stop. */
+type StopPair = [start: TravelStop | null, end: { stop: TravelStop; point: AccessPoint } | null];
 
-/** Start and end stop pairs a tour can be done with, and the access point it ends at. */
-function stopPairs(tour: TourAccess): StopPair[] {
-  if (tour.routeType === "round-trip") {
-    return tour.accessPoints.flatMap((point) => point.stops.map((stop): StopPair => [stop, stop, point]));
+const endsAt = (point: AccessPoint) => point.stops.map((stop) => ({ stop, point }));
+
+function stopPairs({ routeType, oneWay, accessPoints }: TourAccess): StopPair[] {
+  if (routeType === "round-trip") {
+    return accessPoints.flatMap(endsAt).map((end): StopPair => [end.stop, end]);
   }
-  return tour.accessPoints.flatMap((start, i) =>
-    tour.accessPoints
-      .filter((_, j) => (tour.oneWay ? j > i : j !== i))
-      .flatMap((end) => start.stops.flatMap((from) => end.stops.map((to): StopPair => [from, to, end]))),
+  const pairs = accessPoints.flatMap((start, i) =>
+    accessPoints
+      .filter((_, j) => (oneWay ? j > i : j !== i))
+      .flatMap((end) => start.stops.flatMap((from) => endsAt(end).map((to): StopPair => [from, to]))),
   );
+  if (pairs.length > 0) {
+    return pairs;
+  }
+  // One end only: the way there, unless a one-way tour has its stop at the end.
+  const there = (oneWay ? accessPoints.slice(0, 1) : accessPoints).flatMap(({ stops }) => stops);
+  return there.length > 0
+    ? there.map((stop): StopPair => [stop, null])
+    : accessPoints
+        .slice(1)
+        .flatMap(endsAt)
+        .map((end): StopPair => [null, end]);
 }
 
 type TravelRules = ActivityProfile["travel"];
 
-function pairTravel(
-  [startStop, endStop, endPoint]: StopPair,
-  travel: TravelDay,
-  rules: TravelRules,
-): TourTravel | null {
+function pairTravel([start, end]: StopPair, travel: TravelDay, rules: TravelRules): TourTravel | null {
   const { arriveBy, leaveFrom, leaveByAfterSunset } = rules;
-  const leaveBy = sunsetMinutes(travel.date, endPoint.position) + leaveByAfterSunset;
-  const out = travel.out.get(startStop.id) ?? [];
-  const back = travel.back.get(endStop.id) ?? [];
-  const outs = out.filter((journey) => journey.arrival <= arriveBy);
-  const backs = back.filter((journey) => journey.departure >= leaveFrom && journey.departure <= leaveBy);
+  const outs = start ? (travel.out.get(start.id) ?? []).filter((journey) => journey.arrival <= arriveBy) : [];
+  const leaveBy = end ? sunsetMinutes(travel.date, end.point.position) + leaveByAfterSunset : 0;
+  const backs = end
+    ? (travel.back.get(end.stop.id) ?? []).filter(
+        (journey) => journey.departure >= leaveFrom && journey.departure <= leaveBy,
+      )
+    : [];
   const there = shortest(outs, "earliest");
   const home = shortest(backs, "latest");
-  if (there === null || home === null) {
+  if ((start && !there) || (end && !home)) {
     return null;
   }
   return {
-    startStop,
-    endStop,
-    minutes: length(there) + length(home),
+    startStop: start,
+    endStop: end?.stop ?? null,
+    minutes: (there ? length(there) : 0) + (home ? length(home) : 0),
     out: there,
     back: home,
-    earlierOut: outs.filter((journey) => journey.arrival < there.arrival).length,
-    laterBack: backs.filter((journey) => journey.departure > home.departure).length,
+    earlierOut: outs.filter((journey) => there && journey.arrival < there.arrival).length,
+    laterBack: backs.filter((journey) => home && journey.departure > home.departure).length,
   };
 }
 
-/** The tour's travel that day with the least time in trains and buses, or null without a way there and back. */
+/** The tour's travel that day with the least time in trains and buses, or null without the ways it needs. */
 export function tourTravel(tour: TourAccess, travel: TravelDay, rules: TravelRules): TourTravel | null {
   let best: TourTravel | null = null;
   for (const pair of stopPairs(tour)) {

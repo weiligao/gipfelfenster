@@ -1,5 +1,6 @@
 import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
+import { TOUR_KINDS, type TourKind } from "./tours/kind";
 import { ORIGINS } from "./travel/origins";
 
 /**
@@ -15,12 +16,16 @@ export interface TourSearch {
   activity: TourActivity;
   /** Main grades to show (any of them); empty for all. */
   grades: GradeGroup[];
+  /** Show tours without a grade: with `grades` set too, or alone. */
+  unknownGrade: boolean;
   /** Round trip, traverse or both (empty: all). */
   routeTypes: RouteType[];
-  /** Ascent in meters; null ends are open. */
+  /** Ascent in meters; null ends are open. A tour without one passes only when both are. */
   ascentM: Range;
-  /** Hide tours where a value the search filters on is unknown (the default). */
-  hideUnknown: boolean;
+  /** Kinds of tour to show (any of them); empty for all. By default only day tours by public transport. */
+  kinds: TourKind[];
+  /** In how many days (any of them); empty for all. By default one. */
+  days: number[];
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
   withReports: boolean;
   /** Most hours in trains and buses, there and back; null for no limit. */
@@ -122,6 +127,14 @@ export const RANGE_PARAMS = {
 /** The travel-time limit's parameter. */
 export const TRAVEL_PARAM = "travel-max";
 
+/** The grade chip for tours without one; no scale has this grade. */
+export const UNKNOWN_GRADE = "unknown";
+
+export const DEFAULT_KINDS: readonly TourKind[] = ["day"];
+export const DEFAULT_DAYS: readonly number[] = [1];
+/** `kind` and `days` for all, since leaving them out means the default. */
+const ALL = "all";
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 function all(params: SearchParams, key: string): string[] {
@@ -207,6 +220,22 @@ function minRating(value: string): MinRating {
   return MIN_RATINGS.find((candidate) => candidate === value) ?? "good";
 }
 
+function kinds(params: SearchParams): TourKind[] {
+  const values = all(params, "kind");
+  const chosen = TOUR_KINDS.filter((kind) => values.includes(kind));
+  return chosen.length > 0 || values.includes(ALL) ? chosen : [...DEFAULT_KINDS];
+}
+
+function dayCounts(params: SearchParams): number[] {
+  const values = all(params, "days");
+  const chosen = [...new Set(values.filter((value) => /^[1-9]\d?$/.test(value)).map(Number))].sort((a, b) => a - b);
+  return chosen.length > 0 || values.includes(ALL) ? chosen : [...DEFAULT_DAYS];
+}
+
+/** Whether `chosen` is the default choice; both are in the order the URL lists them. */
+export const isDefault = <T>(chosen: readonly T[], preset: readonly T[]) =>
+  chosen.length === preset.length && chosen.every((value, i) => value === preset[i]);
+
 export function parseTourSearch(params: SearchParams): TourSearch {
   const slug = first(params, "activity");
   const activity = ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? "skitouring";
@@ -221,9 +250,11 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     from: stop(first(params, "from")),
     activity,
     grades: gradeGroups(GRADE_SCALE[activity]).filter((group) => chosen.has(group.label)),
+    unknownGrade: chosen.has(UNKNOWN_GRADE),
     routeTypes: ROUTE_TYPES.filter((type) => types.has(type)),
     ascentM: range(params, RANGE_PARAMS.ascentM, ASCENT_BOUNDS),
-    hideUnknown: first(params, "unknown") !== "show",
+    kinds: kinds(params),
+    days: dayCounts(params),
     withReports: first(params, "reports") === "recent",
     travelHours: upTo(first(params, TRAVEL_PARAM), TRAVEL_BOUNDS),
     minWeather: minRating(first(params, "weather")),
@@ -250,6 +281,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   for (const grade of search.grades) {
     params.append(GRADE_PARAM, grade.label);
   }
+  if (search.unknownGrade) {
+    params.append(GRADE_PARAM, UNKNOWN_GRADE);
+  }
   for (const type of search.routeTypes) {
     params.append("type", type);
   }
@@ -260,8 +294,15 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (max !== null) {
     params.set(RANGE_PARAMS.ascentM.max, String(max));
   }
-  if (!search.hideUnknown) {
-    params.set("unknown", "show");
+  if (!isDefault(search.kinds, DEFAULT_KINDS)) {
+    for (const kind of search.kinds.length > 0 ? search.kinds : [ALL]) {
+      params.append("kind", kind);
+    }
+  }
+  if (!isDefault(search.days, DEFAULT_DAYS)) {
+    for (const count of search.days.length > 0 ? search.days : [ALL]) {
+      params.append("days", String(count));
+    }
   }
   if (search.withReports) {
     params.set("reports", "recent");

@@ -11,6 +11,7 @@
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { createDb } from "@/server/db/client";
+import { databaseSize } from "@/server/db/size";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { readElevations } from "@/server/sources/swisstopo-routes/elevation";
 import { readSwisstopoRoutes } from "@/server/sources/swisstopo-routes/geopackage";
@@ -47,11 +48,8 @@ async function main(url: string, files: { ski: string; snowshoe: string; elevati
     const summary = [
       "## Import of swisstopo's and the SAC's ski and snowshoe routes",
       "",
-      `${result.routes} routes; ${result.tours} have a stop near their ends and are listed.`,
-      "",
-      "| Left out | Routes |",
-      "|---|---|",
-      ...Object.entries(result.leftOut).map(([reason, count]) => `| ${reason} | ${count} |`),
+      `${result.tours} routes; ${result.withStops} have a stop near their ends, ${result.withoutStart} have no known start.`,
+      await databaseSize(db),
       "",
     ].join("\n");
     process.stdout.write(`${summary}\n`);

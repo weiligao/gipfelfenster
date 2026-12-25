@@ -38,6 +38,7 @@ export default async function HomePage({
               <Filters
                 search={search}
                 origin={origin}
+                dayChoices={results.dayChoices}
                 counts={{ shown: results.total, total: results.available }}
                 messages={messages}
                 today={today}

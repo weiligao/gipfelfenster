@@ -12,7 +12,9 @@ describe("parseTourSearch", () => {
       grades: [],
       routeTypes: [],
       ascentM: OPEN,
-      hideUnknown: true,
+      unknownGrade: false,
+      kinds: ["day"],
+      days: [1],
       withReports: false,
       travelHours: null,
       minWeather: "good",
@@ -29,11 +31,12 @@ describe("parseTourSearch", () => {
     expect(
       parseTourSearch({
         activity: "snowshoe-tour",
-        grade: ["WS", "WT1", "WT3"],
+        grade: ["WS", "WT1", "unknown", "WT3"],
         "ascent-min": "500",
         "ascent-max": "1200",
         type: ["traverse", "round-trip"],
-        unknown: "show",
+        kind: ["other", "stage", "walk"],
+        days: ["2", "0", "1", "2", "x"],
         reports: "recent",
         "travel-max": "4.5",
         weather: "any",
@@ -54,7 +57,9 @@ describe("parseTourSearch", () => {
       ],
       routeTypes: ["round-trip", "traverse"],
       ascentM: { min: 500, max: 1200 },
-      hideUnknown: false,
+      unknownGrade: true,
+      kinds: ["stage", "other"],
+      days: [1, 2],
       withReports: true,
       travelHours: 4.5,
       minWeather: "any",
@@ -166,10 +171,11 @@ describe("tourSearchQuery", () => {
   it("round-trips a search", () => {
     const search = parseTourSearch({
       activity: "ski-tour",
-      grade: ["WS", "ZS"],
+      grade: ["WS", "ZS", "unknown"],
       type: "traverse",
       "ascent-min": "800",
-      unknown: "show",
+      kind: ["day", "stage"],
+      days: "2",
       reports: "recent",
       date: "2027-01-16",
       from: "8509000",
@@ -179,12 +185,18 @@ describe("tourSearchQuery", () => {
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&from=8509000&activity=ski-tour&grade=WS&grade=ZS&type=traverse&ascent-min=800&unknown=show" +
+      "?date=2027-01-16&from=8509000&activity=ski-tour&grade=WS&grade=ZS&grade=unknown&type=traverse&ascent-min=800&kind=day&kind=stage&days=2" +
         "&reports=recent&travel-max=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));
     expect(parseTourSearch(record)).toEqual({ ...search, page: 2 });
+  });
+
+  it("spells out that every kind and duration is shown, since none chosen means the default", () => {
+    const search = parseTourSearch({ kind: "all", days: "all" });
+    expect(search).toMatchObject({ kinds: [], days: [] });
+    expect(tourSearchQuery(search)).toBe("?activity=ski-tour&kind=all&days=all");
   });
 
   it("leaves out defaults", () => {

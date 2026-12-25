@@ -186,13 +186,14 @@ describe("filterTours on the sample tours", () => {
     expect(await mtb({ reports: "recent" })).toEqual([]);
   });
 
-  it("filters by grade on the activity's scale, hiding tours without a grade unless asked", async () => {
-    const all = await titles({ activity: "ski-tour", unknown: "show" });
-    const easy = await titles({ activity: "ski-tour", grade: ["L"], unknown: "show" });
-    expect(easy.length).toBeLessThan(all.length);
+  it("filters by grade on the activity's scale, with tours without one only when asked", async () => {
+    const all = await titles({ activity: "ski-tour" });
     const { tours } = await search({ activity: "ski-tour", grade: ["L"] });
-    expect(tours.length).toBe(easy.length - 1);
+    expect(tours.length).toBeLessThan(all.length);
     expect(tours.every((tour) => tour.grade !== null)).toBe(true);
+    expect(await titles({ activity: "ski-tour", grade: ["L", "unknown"] })).toHaveLength(tours.length + 1);
+    const ungraded = await search({ activity: "ski-tour", grade: ["unknown"] });
+    expect(ungraded.tours.map((tour) => tour.grade)).toEqual([null]);
   });
 
   it("filters by route type", async () => {
@@ -202,7 +203,7 @@ describe("filterTours on the sample tours", () => {
   });
 
   it("sorts by ascent, least first", async () => {
-    const { tours } = await search({ activity: "ski-tour", sort: "ascent", unknown: "show" });
+    const { tours } = await search({ activity: "ski-tour", sort: "ascent" });
     const ascents = tours.flatMap((tour) => (tour.ascentM ? [tour.ascentM.value] : []));
     expect(ascents).toEqual([...ascents].sort((a, b) => a - b));
   });
@@ -330,7 +331,7 @@ describe("filterTours with the sample travel times", () => {
     const all = await withTravel({ activity: "ski-tour" });
     const limited = await withTravel({ activity: "ski-tour", "travel-max": "6" });
     // Lauenen is 250 minutes away: 500 minutes there and back.
-    expect(all.tours.some((tour) => tour.travel?.startStop.name === "Lauenen")).toBe(true);
-    expect(limited.tours.some((tour) => tour.travel?.startStop.name === "Lauenen")).toBe(false);
+    expect(all.tours.some((tour) => tour.travel?.startStop?.name === "Lauenen")).toBe(true);
+    expect(limited.tours.some((tour) => tour.travel?.startStop?.name === "Lauenen")).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { distanceKm, type LonLat } from "../geo";
 import type { HighPoint } from "./high-points";
-import type { ImportedPlace, ImportedPoint } from "./imported";
+import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
 import { samplesAlong, type LinePoint } from "./line";
 
 /**
@@ -127,6 +127,15 @@ function placeAt(top: HighPoint, places: NamedPlaces): (NamedPlace & { kind: "su
     .find(({ place }) => Math.abs(place.elevationM - top.elevationM) <= HIGH_POINT_M)?.place;
 }
 
+/** How far the summit, pass or hut of this name is from a place, if it is near. */
+export function kmToNamed({ name, position }: { name: string; position: LonLat }, places: NamedPlaces): number | null {
+  const names = name.split(" / ");
+  const found = places
+    .near(position, TARGET_BY_NAME_KM, ["summit", "pass", "hut"])
+    .find(({ place }) => names.includes(place.name));
+  return found?.km ?? null;
+}
+
 /** Whether a target that isn't a hut is a pass or a summit, by the place there; a summit without one. */
 export function targetKind(
   target: { name: string; position: LonLat; elevationM: number },
@@ -140,8 +149,8 @@ export function targetKind(
   return found?.place.kind === "pass" ? "pass" : "summit";
 }
 
-/** An end of a route under the name of the hut, summit, pass or stop there; as it is without one. */
-export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedPlace {
+/** An end of a route under the name of the hut, summit, pass or stop there, with its kind; as it is without one. */
+export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
   const [found] = [
     ...places.near(end.position, END_KM, ["hut"]),
     ...places
@@ -149,5 +158,9 @@ export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedPlace
       .filter(({ place }) => end.elevationM !== null && Math.abs(place.elevationM - end.elevationM) <= TARGET_M),
     ...places.near(end.position, END_STOP_KM, ["stop"]),
   ];
-  return found ? { ...end, name: found.place.name } : end;
+  if (!found) {
+    return end;
+  }
+  const { name, kind } = found.place;
+  return kind === "stop" ? { ...end, name } : { ...end, name, placeKind: kind };
 }

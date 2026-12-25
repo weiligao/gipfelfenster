@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { TOUR_KINDS, type TourKind } from "@/lib/tours/kind";
 import { gradeGroups } from "@/lib/grades";
 import {
   ACTIVITY_SLUG,
@@ -9,6 +10,7 @@ import {
   ROUTE_TYPES,
   tourSearchQuery,
   TRAVEL_BOUNDS,
+  UNKNOWN_GRADE,
   type MinRating,
   type TourSearch,
 } from "@/lib/tour-search";
@@ -23,12 +25,14 @@ export interface FilterState {
   /** The station travel starts from; null for the default. */
   from: string | null;
   activity: TourActivity;
+  /** The labels chosen, with UNKNOWN_GRADE for tours without a grade. */
   grades: Record<TourActivity, string[]>;
   routeTypes: RouteType[];
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
-  hideUnknown: boolean;
+  kinds: TourKind[];
+  days: number[];
   withReports: boolean;
   minWeather: MinRating;
   minConditions: MinRating;
@@ -42,13 +46,16 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     grades: Object.fromEntries(
       TOUR_ACTIVITIES.map((activity) => [
         activity,
-        activity === search.activity ? search.grades.map((grade) => grade.label) : [],
+        activity === search.activity
+          ? [...search.grades.map((grade) => grade.label), ...(search.unknownGrade ? [UNKNOWN_GRADE] : [])]
+          : [],
       ]),
     ) as Record<TourActivity, string[]>,
     routeTypes: search.routeTypes,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
-    hideUnknown: search.hideUnknown,
+    kinds: search.kinds,
+    days: search.days,
     withReports: search.withReports,
     minWeather: search.minWeather,
     minConditions: search.minConditions,
@@ -66,13 +73,15 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     from: state.from,
     activity: state.activity,
     grades: gradeGroups(GRADE_SCALE[state.activity]).filter((group) => chosen.has(group.label)),
+    unknownGrade: chosen.has(UNKNOWN_GRADE),
     routeTypes: ROUTE_TYPES.filter((type) => state.routeTypes.includes(type)),
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: {
       min: state.ascentM.min > ASCENT_BOUNDS.min ? state.ascentM.min : null,
       max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
     },
-    hideUnknown: state.hideUnknown,
+    kinds: TOUR_KINDS.filter((kind) => state.kinds.includes(kind)),
+    days: [...state.days].sort((a, b) => a - b),
     withReports: state.withReports,
     minWeather: state.minWeather,
     minConditions: state.minConditions,

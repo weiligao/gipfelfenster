@@ -1,9 +1,10 @@
 import "server-only";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import type { TourActivity } from "@/lib/tours/tour";
 import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
-import { PACK_FORMAT, packTours, unpackTours } from "@/lib/tours/pack";
+import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
 import type { TourMarker, TourResults, TourSummary } from "@/lib/tours/summary";
 import { nextDay, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
@@ -62,9 +63,14 @@ function versions() {
   return versionsInMemory.value;
 }
 
+/** Large entries are compressed: the data cache skips one over 2 MB and bills the rest by size. */
+const compressed = (value: unknown) => gzipSync(JSON.stringify(value)).toString("base64");
+const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(stored, "base64")).toString("utf8")) as T;
+
 /** The import's version and the cached form's are part of the key: either change is read fresh. */
 const cachedTours = unstable_cache(
-  async (activity: TourActivity, _version: string | null) => packTours(activity, await loadTours(appDb(), activity)),
+  async (activity: TourActivity, _version: string | null) =>
+    compressed(packTours(activity, await loadTours(appDb(), activity))),
   ["tours", String(PACK_FORMAT)],
 );
 const toursInMemory = createMemo<Tour[]>();
@@ -73,7 +79,9 @@ function tours(activity: TourActivity, version: string | null) {
   const key = `${activity}|${version ?? ""}`;
   // Only the current import of each activity is kept.
   toursInMemory.retain((known) => !known.startsWith(`${activity}|`) || known === key);
-  return toursInMemory.get(key, async () => unpackTours(await cachedTours(activity, version)));
+  return toursInMemory.get(key, async () =>
+    unpackTours(decompressed<PackedTours>(await cachedTours(activity, version))),
+  );
 }
 
 /**
@@ -119,9 +127,19 @@ const travelDay = versioned("travel-day", loadTravelDay, (rows, _origin, date): 
 const catchments = versioned("catchments", loadCatchments, (data) => decodeCatchments(Buffer.from(data, "base64")));
 /** Node ID → its forecast, by date and window. */
 const weatherPoints = versioned(
-  "weather-day",
-  loadWeatherDay,
-  (data) => new Map(Object.entries(data).map(([id, values]) => [Number(id), unpackPointDay(values)])),
+  // Not "weather-day", whose entries weren't compressed: the data cache outlives a deployment.
+  "weather-day-gzip",
+  async (db, version, date: string, window: string) => {
+    const data = await loadWeatherDay(db, version, date, window);
+    return data && compressed(data);
+  },
+  (stored) =>
+    new Map(
+      Object.entries(decompressed<Record<string, (number | null)[]>>(stored)).map(([id, values]) => [
+        Number(id),
+        unpackPointDay(values),
+      ]),
+    ),
 );
 const avalancheDay = versioned("avalanche-day", loadAvalancheDay, asStored);
 const measuredSnow = versioned("measured-snow", loadMeasuredSnow, asStored);

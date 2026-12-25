@@ -101,6 +101,10 @@ export const nodes = pgTable(
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
     /** Straight-line distance to that stop. */
     stopDistanceM: integer("stop_distance_m"),
+    /** Straight-line distance to the nearest stop, however far. */
+    nearestStopM: integer("nearest_stop_m"),
+    /** Access points: the kind of place there, if it has a name; a hut or summit makes the tour a stage. */
+    placeKind: text("place_kind", { enum: ["hut", "summit", "pass"] }),
     /** Access points: the nearest locality (swisstopo's directory), e.g. "Andermatt". */
     localityName: text("locality_name"),
     /** Its MeteoSwiss local forecast page, e.g. "andermatt/6490" (src/lib/sources/meteoswiss/forecast-page.ts). */
@@ -136,6 +140,11 @@ export const legs = pgTable(
     lang: text("lang").notNull(),
     url: text("url").notNull(),
     routeType: text("route_type", { enum: ["round-trip", "traverse"] }).notNull(),
+    /** In how many days it can be done, e.g. {1,2}. */
+    days: smallint("days")
+      .array()
+      .notNull()
+      .default(sql`'{1}'::smallint[]`),
     /** A traverse only from the first waypoint of `waypoint_order` to the last. */
     oneWay: boolean("one_way").notNull().default(false),
     ascentM: integer("ascent_m"),

@@ -4,21 +4,26 @@ import { useState } from "react";
 import type { TourActivity } from "@/lib/tours/tour";
 import { formatDay, formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
+import { TOUR_KINDS } from "@/lib/tours/kind";
 import { fill, type Messages } from "@/lib/i18n";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
 import {
   ACTIVITIES,
   ASCENT_BOUNDS,
+  DEFAULT_DAYS,
+  DEFAULT_KINDS,
   ACTIVITY_SLUG,
   GRADE_PARAM,
   GRADE_SCALE,
+  isDefault,
   MIN_RATINGS,
   nextDay,
   RANGE_PARAMS,
   TRAVEL_PARAM,
   ROUTE_TYPES,
   TRAVEL_BOUNDS,
+  UNKNOWN_GRADE,
   type TourSearch,
 } from "@/lib/tour-search";
 import { advancedChips, rangeSummary } from "./filters/chips";
@@ -28,6 +33,7 @@ import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { StationField } from "./StationField";
+import { daysLabel } from "./tour-texts";
 import { useFilterState } from "./useFilterState";
 
 /**
@@ -75,10 +81,16 @@ function Chevron({ className = "" }: { className?: string }) {
   );
 }
 
+/** A chip group's choice after one of its chips was switched. */
+function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
+  return on ? [...chosen, value] : chosen.filter((other) => other !== value);
+}
+
 export function Filters({
   search,
   origin,
   counts,
+  dayChoices,
   messages,
   today,
   dates,
@@ -88,6 +100,8 @@ export function Filters({
   origin: TravelStop;
   /** Matching tours, and all tours of the activity. */
   counts: { shown: number; total: number };
+  /** The numbers of days the activity's tours take. */
+  dayChoices: readonly number[];
   messages: Messages;
   /** Today in Switzerland, YYYY-MM-DD. */
   today: string;
@@ -105,7 +119,8 @@ export function Filters({
       search.routeTypes.length > 0 ||
       search.ascentM.min !== null ||
       search.ascentM.max !== null ||
-      !search.hideUnknown ||
+      !isDefault(search.kinds, DEFAULT_KINDS) ||
+      !isDefault(search.days, DEFAULT_DAYS) ||
       search.withReports,
   );
   const number = (value: number) => formatNumber(value, messages.intlLocale);
@@ -260,26 +275,27 @@ export function Filters({
           {ACTIVITIES.map((activity) => (
             <div key={activity} className={GRADE_ROW_CLASS[activity]}>
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
-                {gradeGroups(GRADE_SCALE[activity]).map((group) => (
-                  <label key={group.label} className={chip}>
+                {[
+                  ...gradeGroups(GRADE_SCALE[activity]).map(({ label }) => ({ value: label, label })),
+                  { value: UNKNOWN_GRADE, label: text.unknownGrade },
+                ].map(({ value, label }) => (
+                  <label key={value} className={chip}>
                     <input
                       type="checkbox"
                       name={GRADE_PARAM}
-                      value={group.label}
-                      checked={state.grades[activity].includes(group.label)}
+                      value={value}
+                      checked={state.grades[activity].includes(value)}
                       onChange={(event) =>
                         update({
                           grades: {
                             ...state.grades,
-                            [activity]: event.target.checked
-                              ? [...state.grades[activity], group.label]
-                              : state.grades[activity].filter((label) => label !== group.label),
+                            [activity]: toggled(state.grades[activity], value, event.target.checked),
                           },
                         })
                       }
                       className="sr-only"
                     />
-                    {group.label}
+                    {label}
                   </label>
                 ))}
               </FilterRow>
@@ -310,9 +326,39 @@ export function Filters({
             </button>
 
             <div id="advanced-filters" hidden={!advancedOpen} className="mt-4 flex flex-col gap-4">
-              <Switch checked={!state.hideUnknown} onChange={(on) => update({ hideUnknown: !on })}>
-                {text.showUnknown}
-              </Switch>
+              <FilterRow id="filter-kind" label={text.kind}>
+                {TOUR_KINDS.map((kind) => (
+                  <label key={kind} className={chip}>
+                    <input
+                      type="checkbox"
+                      name="kind"
+                      value={kind}
+                      checked={state.kinds.includes(kind)}
+                      onChange={(event) => update({ kinds: toggled(state.kinds, kind, event.target.checked) })}
+                      className="sr-only"
+                    />
+                    {messages.tour.kinds[kind]}
+                  </label>
+                ))}
+              </FilterRow>
+              <FilterRow id="filter-days" label={text.days}>
+                {/* A chosen number stays, also when no tour of this activity takes so many days. */}
+                {[...new Set([...DEFAULT_DAYS, ...dayChoices, ...state.days])]
+                  .sort((a, b) => a - b)
+                  .map((count) => (
+                    <label key={count} className={chip}>
+                      <input
+                        type="checkbox"
+                        name="days"
+                        value={count}
+                        checked={state.days.includes(count)}
+                        onChange={(event) => update({ days: toggled(state.days, count, event.target.checked) })}
+                        className="sr-only"
+                      />
+                      {daysLabel([count], messages)}
+                    </label>
+                  ))}
+              </FilterRow>
               <Switch checked={state.withReports} onChange={(on) => update({ withReports: on })}>
                 {text.withReports}
               </Switch>
@@ -326,11 +372,7 @@ export function Filters({
                       value={type}
                       checked={state.routeTypes.includes(type)}
                       onChange={(event) =>
-                        update({
-                          routeTypes: event.target.checked
-                            ? [...state.routeTypes, type]
-                            : state.routeTypes.filter((other) => other !== type),
-                        })
+                        update({ routeTypes: toggled(state.routeTypes, type, event.target.checked) })
                       }
                       className="sr-only"
                     />

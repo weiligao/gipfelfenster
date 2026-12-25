@@ -2,8 +2,8 @@ import { z } from "zod";
 import { distanceKm } from "../../geo";
 import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
 import { highPoints } from "../../tours/high-points";
-import type { ImportedLeg, ImportedPlace } from "../../tours/imported";
-import { waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import type { ImportedEnd, ImportedLeg, ImportedPlace } from "../../tours/imported";
+import { namedEnd, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
@@ -121,8 +121,10 @@ function mapStage(
     position: { lon, lat },
   });
   const loop = distanceKm(first, last) < (from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM);
-  const start = place("start", from, first);
-  const end = place("end", to, last);
+  // The source names the ends, but not what is there.
+  const endAt = (end: ImportedPlace): ImportedEnd => ({ ...namedEnd(end, places), name: end.name });
+  const start = endAt(place("start", from, first));
+  const end = endAt(place("end", to, last));
   const points = waypointsAlong(line, highPoints(line), [start.position, end.position], places);
   const accessPoints = loop ? [start] : [start, end];
   return {
@@ -137,6 +139,7 @@ function mapStage(
       routeType: loop ? "round-trip" : "traverse",
       oneWay: stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide",
       accessPoints,
+      days: [1],
       points,
       waypointOrder: {
         externalIds: [start, ...points, ...(loop ? [] : [end])].map((waypoint) => waypoint.externalId),

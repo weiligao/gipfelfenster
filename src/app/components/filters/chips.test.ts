@@ -18,13 +18,15 @@ describe("advancedChips", () => {
     const set = state({
       routeTypes: ["traverse"],
       ascentM: { min: ASCENT_BOUNDS.min, max: 1000 },
-      hideUnknown: false,
+      kinds: [],
+      days: [1, 2],
       withReports: true,
       minWeather: "any",
       minConditions: "any",
     });
     const chips = advancedChips(set, de);
-    expect(chips).toHaveLength(6);
+    expect(chips).toHaveLength(7);
+    expect(chips.map(({ label }) => label)).toEqual(expect.arrayContaining(["Tour: Beliebig", "Dauer: 1 Tag, 2 Tage"]));
     const cleared = chips.reduce<FilterState>((current, chip) => ({ ...current, ...chip.clear }), set);
     expect(cleared).toEqual(state());
   });

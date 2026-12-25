@@ -6,24 +6,15 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ## Open, in this order
 
-### 1. Simple import rules, every tour, clear filters
+### 1. Checking the imported tours
 
-Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.4 is released.
+Every tour of every source is imported since December 2026, and filters decide what is listed. "Import: swisstopo" first runs in production once that is released.
 
-#### 1.4 Every tour, with filters
-
-- **Left out so far:** Camptocamp's routes without an access point (1,548), traverses with one known end (660), routes of two days or more (575) and those without a stop within 2 km (455); 869 of swisstopo's, 73 of Wanderland's and 2 of Mountainbikeland's without a stop; 8 of swisstopo's with a gap in the line or partly outside the elevation model.
-- **Way down not drawn:** 238 of swisstopo's one-way routes end on a summit or pass, with another descent stated than their line shows (Kronberg from the Schwägalp: 520 m up, 980 m down). They have no end point and are left out so far. Listed as one way with an unknown end, labeled as such, with only the way there.
-- **Not tours:** swisstopo's 9,031 lines without a name or values, Mountainbikeland's 73 feeders, Camptocamp's paragliding and slacklining.
-- **Tour kind:** "day tour by public transport" (the default), "stage" (starts or ends at a hut or on a summit without a stop) and "no public transport or unknown".
-- **Other filters:** duration in days, a chip for an unknown grade, and an open ascent or rating filter that includes tours without a value. The switch for tours without a value goes.
-- **Starts:** a missing start or end comes from the line, a hut or the crag's position, never from the title.
-- **Abroad:** the avalanche bulletin covers only Switzerland and Liechtenstein, so that rating can be missing.
-- **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.4 MB before this change. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
-- **Database size:** an estimated 320 to 520 MB afterwards, of 1 GB on Neon's free plan; travel times take the most.
+- **Database size:** an estimated 320 to 520 MB afterwards, of 1 GB on Neon's free plan; travel times take the most. The summaries of the import and weather jobs show it.
+- **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 - **Column to drop:** `legs.climb_method`, once no release reads it.
 
-#### 1.5 Data check filter (temporary)
+#### 1.1 Data check filter (temporary)
 
 To check the imports by hand, and removed when that is done:
 
@@ -31,7 +22,7 @@ To check the imports by hand, and removed when that is done:
 - **Merged tours:** only tours merged from several entries, with a link to each source to compare them.
 - **By source:** only tours from one source.
 
-#### 1.6 One list of snow stations
+#### 1.2 One list of snow stations
 
 Every station within 5 km and 300 m of elevation of the route, without the rule that keeps them 300 m of elevation apart: only 48 of 3,444 ski and snowshoe tours have more than two nearby.
 
@@ -66,7 +57,7 @@ The pages in English, chosen by the visitor. `src/lib/i18n/en.ts` is ready; stil
 
 ### 7. Tours joined from several routes
 
-Many routes are parts of a longer tour. The tour kind "stage" (1.4) marks them.
+Many routes are parts of a longer tour. The tour kind "stage" marks them. Until then a tour of several days is rated for one day only.
 
 - **Two days with a night at a hut:** Täsch – Täschhütte, the summit and back to the hut, then down to Täsch. About 330 of swisstopo's routes start at a hut, and for 216 of them there is a tour up to that hut.
 - **Through a hut:** Jungfraujoch – Konkordiahütte – Fiescheralp. 33 descents start or end at a hut, so the hut can come after the summit too.

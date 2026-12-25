@@ -29,7 +29,7 @@ export function RangeField({
   value: { min: number; max: number };
   onChange: (value: { min: number; max: number }) => void;
   format: (value: number) => string;
-  /** The chosen range in words, e.g. "4 h – 8 h" or "alle". */
+  /** The chosen range in words, e.g. "4 h – 8 h" or "Beliebig". */
   summary: string;
 }) {
   const percent = (n: number) => ((n - bounds.min) / (bounds.max - bounds.min)) * 100;
