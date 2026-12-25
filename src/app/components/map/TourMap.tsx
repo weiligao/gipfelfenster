@@ -17,6 +17,7 @@ import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
 import type { TourGeometry, TourMarker } from "@/lib/tours/summary";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
+import { useApplySearch } from "../SearchShell";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import { MapPin } from "./MapPin";
 import { PlaceCard, TourCard } from "./TourCard";
@@ -209,8 +210,17 @@ export function TourMap({
   const [linked, setLinked] = useState(search.tour);
   if (linked !== search.tour) {
     setLinked(search.tour);
-    setChosen(search.tour === null ? [] : [search.tour]);
+    // Once the URL names none, only that one closes: another one may have been chosen instead.
+    setChosen(search.tour === null ? chosen.filter((id) => id !== linked) : [search.tour]);
   }
+  const apply = useApplySearch();
+  /** Chooses these tours; the URL keeps its tour only while it is one of them. */
+  const pick = (ids: number[]) => {
+    setChosen(ids);
+    if (search.tour !== null && !ids.includes(search.tour)) {
+      apply(tourSearchQuery({ ...search, tour: null }));
+    }
+  };
 
   const clusters = useMemo(
     () => (markers && view ? clusterMarkers(markers, view.zoom, GROUP_PX) : []),
@@ -253,7 +263,7 @@ export function TourMap({
   }
 
   const close = () => {
-    setChosen([]);
+    pick([]);
     // Its button on the map may be gone or grouped by now.
     map?.getCanvas().focus({ preventScroll: true });
   };
@@ -269,7 +279,7 @@ export function TourMap({
       map.fitBounds(box, { padding: 80, maxZoom: MAX_ZOOM });
       return;
     }
-    setChosen(cluster.markers.map((marker) => marker.id));
+    pick(cluster.markers.map((marker) => marker.id));
   };
 
   if (loaded === "failed") {
@@ -348,13 +358,13 @@ export function TourMap({
           routeNote={routeNote}
           withTravel={withTravel}
           withWeather={withWeather}
-          onChoose={(id) => setChosen([id])}
+          onChoose={(id) => pick([id])}
           onClose={close}
           messages={messages}
         />
       )}
       {open.length > 1 && (
-        <PlaceCard markers={open} onChoose={(id) => setChosen([id])} onClose={close} messages={messages} />
+        <PlaceCard markers={open} onChoose={(id) => pick([id])} onClose={close} messages={messages} />
       )}
     </div>
   );
