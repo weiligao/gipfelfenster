@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LinePoint } from "./line";
-import { NamedPlaces, namedEnd, targetKind, waypointsAlong, type NamedPlace } from "./named-places";
+import { NamedPlaces, namedEnd, officialPoint, targetKind, waypointsAlong, type NamedPlace } from "./named-places";
 
 /** A place `x` km east and `y` km north of a point near Andermatt. */
 const at = (x: number, y = 0) => ({
@@ -20,54 +20,102 @@ const line: LinePoint[] = [
   { ...at(5), elevationM: 2000 },
   { ...at(10), elevationM: 1000 },
 ];
-const top = { km: 5, position: at(5), elevationM: 2000 };
+const ends = [
+  { name: "Start", position: at(0), elevationM: 1000 },
+  { name: "Ziel", position: at(10), elevationM: 1000 },
+];
 const waypoints = (...places: NamedPlace[]) =>
-  waypointsAlong(line, [top], [at(0), at(10)], new NamedPlaces(places)).map(
-    ({ externalId, kind, name, elevationM }) => [externalId, kind, name, elevationM],
-  );
+  waypointsAlong(line, ends, new NamedPlaces(places)).map(({ point }) => [point.kind, point.name, point.elevationM]);
+const names = (...places: NamedPlace[]) => waypoints(...places).map(([, name]) => name);
+const summit = place("summit", "Gipfel", 5, 0.05, 2010);
 
 describe("waypointsAlong", () => {
-  it("has the summit at a high point, as swisstopo gives it", () => {
-    expect(waypoints(place("summit", "Gipfel", 5, 0.15, 2040))).toEqual([["place-Gipfel", "summit", "Gipfel", 2040]]);
-  });
-
-  it("has no waypoint at a high point where the place is too far or much higher", () => {
-    expect(waypoints(place("summit", "Fern", 5, 0.25, 2000))).toEqual([]);
-    expect(waypoints(place("summit", "Darüber", 5, 0.15, 2100))).toEqual([]);
-  });
-
-  it("adds the passes and huts on the line, in its order, but no summit or stop next to it", () => {
+  it("has the summits, passes, huts and lift stations on the line, in its order, as swisstopo gives them", () => {
     expect(
       waypoints(
-        place("hut", "Hütte", 8, 0.03, 1400),
+        place("lift", "Bergstation", 8, 0.05, 1410),
+        summit,
+        place("hut", "Hütte", 3.5, 0.09, 1700),
         place("pass", "Pass", 2, 0.03, 1400),
-        place("hut", "Abseits", 3, 0.08, 1500),
-        place("summit", "Gipfel", 3, 0.03, 1600),
-        place("stop", "Halt", 7, 0, 1500),
       ),
     ).toEqual([
-      ["place-Pass", "pass", "Pass", 1400],
-      ["place-Hütte", "hut", "Hütte", 1400],
+      ["pass", "Pass", 1400],
+      ["hut", "Hütte", 1700],
+      ["summit", "Gipfel", 2010],
+      ["lift", "Bergstation", 1410],
+    ]);
+  });
+
+  it("leaves out what is next to the line, or a peak above it", () => {
+    expect(names(summit, place("hut", "Abseits", 3, 0.15, 1600), place("summit", "Darüber", 3, 0.05, 1700))).toEqual([
+      "Gipfel",
     ]);
   });
 
   it("has one waypoint where a pass and a hut lie together, or at the start", () => {
     expect(
-      waypoints(
+      names(
+        summit,
         place("hut", "Passwirt", 2, 0, 1400),
         place("pass", "Pass", 2.1, 0, 1420),
         place("hut", "Startwirt", 0.1, 0, 1000),
-      ).map(([, , name]) => name),
-    ).toEqual(["Pass"]);
+      ),
+    ).toEqual(["Pass", "Gipfel"]);
   });
 
   it("has a place once that is in the data twice", () => {
-    const names = (x: number) =>
-      waypoints(place("pass", "Pass", 2, 0, 1400), { ...place("pass", "Pass", x, 0, 1400), id: "2" }).map(
-        ([, , name]) => name,
-      );
-    expect(names(2.5)).toEqual(["Pass"]);
-    expect(names(3.5)).toEqual(["Pass", "Pass"]);
+    const twice = (x: number, elevationM: number) =>
+      names(summit, place("pass", "Pass", 2, 0, 1400), { ...place("pass", "Pass", x, 0, elevationM), id: "2" });
+    expect(twice(2.5, 1500)).toEqual(["Pass", "Gipfel"]);
+    expect(twice(3.5, 1700)).toEqual(["Pass", "Pass", "Gipfel"]);
+  });
+
+  it("has the highest place where nothing named is about as high, with a local name if there is one", () => {
+    expect(waypoints()).toEqual([["top", "", 2000]]);
+    expect(waypoints(place("place", "Tegia Culm", 5, 0.15, 1900))).toEqual([["top", "Tegia Culm", 2000]]);
+    // 80 m below it is close enough.
+    expect(names(place("pass", "Pass", 4.6, 0, 1920))).toEqual(["Pass"]);
+    expect(names(place("pass", "Pass", 4, 0, 1800))).toEqual(["Pass", ""]);
+  });
+
+  it("fills gaps of more than 3 km with a stop, else a local name, and nothing else with them", () => {
+    const long: LinePoint[] = [
+      { ...at(0), elevationM: 1000 },
+      { ...at(10), elevationM: 1000 },
+    ];
+    const along = (...places: NamedPlace[]) =>
+      waypointsAlong(long, ends, new NamedPlaces(places)).map(({ point }) => point.name);
+    const stop = place("stop", "Halt", 4.2, 0, 1000);
+    const flur = place("place", "Flur", 5, 0, 1000);
+    expect(along(stop, flur)).toEqual(["Halt"]);
+    expect(along(flur)).toEqual(["Flur"]);
+    expect(along()).toEqual([]);
+    expect(along(place("hut", "Hütte", 5, 0, 1000), stop, flur)).toEqual(["Hütte"]);
+  });
+});
+
+describe("officialPoint", () => {
+  const nameFor = (name: string, kind: "summit" | "pass" | "hut" | "crag", ...places: NamedPlace[]) =>
+    officialPoint({ externalId: "1", kind, name, elevationM: 2000, position: at(0) }, new NamedPlaces(places))?.name;
+
+  it("takes the place with the name, however spelled, before a nearer one", () => {
+    const [col, other] = [place("pass", "Grimselpass", 0.15, 0, 2000), place("pass", "Joch", 0.02, 0, 2000)];
+    expect(nameFor("Grimsel Pass", "pass", other, col)).toBe("Grimselpass");
+    expect(nameFor("Rothorn", "summit", place("summit", "Rothore", 0.15, 0, 2000))).toBe("Rothore");
+    expect(nameFor("Cabane des Dix", "hut", place("hut", "Cabane des Dix CAS", 0.1, 0, 2000))).toBe(
+      "Cabane des Dix CAS",
+    );
+  });
+
+  it("takes another name only at the same spot: farther away it is a neighbor", () => {
+    const neighbor = (x: number) => place("summit", "Salbitschijen", x, 0, 2010);
+    expect(nameFor("Zwillingsturm", "summit", neighbor(0.04))).toBe("Salbitschijen");
+    expect(nameFor("Zwillingsturm", "summit", neighbor(0.084))).toBeUndefined();
+  });
+
+  it("never takes another kind of place", () => {
+    expect(nameFor("Hütte", "hut", place("stop", "Hütte", 0, 0, 2000))).toBeUndefined();
+    expect(nameFor("Fels", "crag", place("summit", "Fels", 0, 0, 2000))).toBeUndefined();
   });
 });
 
@@ -99,6 +147,32 @@ describe("namedEnd", () => {
     expect(nameOf(stop, pass, hut)).toBe("Hütte");
     expect(nameOf(stop, pass)).toBe("Pass");
     expect(nameOf(stop)).toBe("Halt");
+  });
+
+  it("keeps the source's name for a place that has it", () => {
+    const [inn, pass] = [
+      place("hut", "Gasthaus Piz Calmot", 0.02, 0, 1500),
+      place("pass", "Oberalppass", 0.09, 0, 1500),
+    ];
+    expect(namedEnd({ ...end, name: "Oberalppass" }, new NamedPlaces([inn, pass])).name).toBe("Oberalppass");
+  });
+
+  it("takes a local name last", () => {
+    const flur = place("place", "Flur", 0.01, 0, 1500);
+    expect(nameOf(flur, place("stop", "Halt", 0.19, 0, 1500))).toBe("Halt");
+    expect(nameOf(flur)).toBe("Flur");
+  });
+
+  it("has the kind of the place it is named after, and its elevation where its own isn't known", () => {
+    for (const kind of ["hut", "summit", "pass", "stop", "lift", "place"] as const) {
+      expect(namedEnd(end, new NamedPlaces([place(kind, "Ort", 0.01, 0, 1510)]))).toMatchObject({
+        placeKind: kind,
+        elevationM: 1500,
+      });
+    }
+    const abroad = { ...end, elevationM: null };
+    expect(namedEnd(abroad, new NamedPlaces([place("stop", "Halt", 0.01, 0, 1510)])).elevationM).toBe(1510);
+    expect(namedEnd(end, new NamedPlaces([]))).not.toHaveProperty("placeKind");
   });
 
   it("stays as it is with nothing near", () => {

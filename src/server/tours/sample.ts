@@ -244,10 +244,10 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
     const payload = trimRoute(raw) as { document_id: number; version?: number };
     await saveRoute(db, { id: payload.document_id, version: payload.version ?? 1, payload, fetchedAt: now });
   }
-  const mappings = routes.map((raw) => mapRoute(raw, now.toISOString()));
+  const places = await readNamedPlaces(NAMES);
+  const mappings = routes.map((raw) => mapRoute(raw, places, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
-  const places = await readNamedPlaces(NAMES);
   // The hike belongs to a second, made-up route with another grade, so it is listed with that link.
   const { route, stage } = pazolastock;
   const second = {

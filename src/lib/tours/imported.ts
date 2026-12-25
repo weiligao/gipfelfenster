@@ -4,6 +4,7 @@ import type { Sourced } from "../sourced";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
+import type { NamedKind, PointKind } from "./waypoint-kinds";
 
 /**
  * What an import hands to the shared store (`src/server/tours/store.ts`), whichever source it
@@ -21,8 +22,8 @@ export interface ImportedPlace {
 
 /** Where a leg starts or ends. It can be one of its points (a hut), under the same ID. */
 export interface ImportedEnd extends ImportedPlace {
-  /** The kind of place there, for an end that isn't one of the leg's points. */
-  placeKind?: "hut" | "summit" | "pass";
+  /** The kind of place there, for an end that isn't one of the leg's points; none when only the source names it. */
+  placeKind?: NamedKind;
 }
 
 /** How a leg's waypoint order was found: along its line, or estimated by distance. */
@@ -30,7 +31,7 @@ type WaypointOrderMethod = "line" | "distance";
 
 /** Where the weather is checked besides the access points. */
 export interface ImportedPoint extends ImportedPlace {
-  kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+  kind: PointKind;
 }
 
 /** Horizontal distance up to the top and down to the end, in kilometers. */

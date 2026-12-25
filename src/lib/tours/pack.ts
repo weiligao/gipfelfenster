@@ -2,6 +2,7 @@ import { ASPECTS } from "../avalanche/bulletin";
 import { TOUR_SOURCES, type TourSource } from "./sources";
 import type { SameTourLink, Tour, TourSourceLink } from "./loaded";
 import type { TourActivity } from "./tour";
+import { POINT_KINDS, type PointKind } from "./waypoint-kinds";
 
 /**
  * The cached form of one activity's tours. Next's data cache bills reads per 8 KB and keeps
@@ -35,8 +36,7 @@ export interface PackedTours {
  * One tour: id, title, its sources [index in `SOURCES`, the link's end after `LINKS` (for
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
  * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
- * its stops, and without one what is there (a kind as below, -1 for none) and how far the nearest is, per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
- * 4 waterfall), the nodes in the order one does the tour (null when not known), and the places along its
+ * its stops, what is there (its index in `POINT_KINDS`, -1 when not known), and without a stop how far the nearest is, per summit, pass, hut, crag or waterfall its node and kind (its index too), the nodes in the order one does the tour (null when not known), and the places along its
  * line with a forecast of their own, each with its distance from the start in kilometers and its elevation. Then where else the same tour is: its source as above, its title, its grade and its ID. Then its days, null for one. Last, 1 with a line, 0 without.
  */
 type PackedTour = [
@@ -49,8 +49,8 @@ type PackedTour = [
   descentM: number | null,
   highestPointM: number | null,
   aspects: number,
-  accessPoints: [nodeId: number, stopIds: string[], kind?: -1 | 0 | 1 | 2, stopM?: number | null][],
-  points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4][],
+  accessPoints: [nodeId: number, stopIds: string[], kind: number, stopM?: number | null][],
+  points: [nodeId: number, kind: number][],
   waypointOrder: number[] | null,
   routePoints: [nodeId: number, km: number, elevationM: number | null][],
   alsoAt: [...link: PackedLink, title: string, gradeLabel: string | null, id: number][],
@@ -65,10 +65,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 19;
-
-const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
-const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
+export const PACK_FORMAT = 21;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -119,10 +116,8 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
         stops[stop.id] = stop.name;
         return stop.id;
       });
-      const { remote } = point;
-      return remote
-        ? [point.id, stopIds, remote.kind === null ? -1 : KIND_CODES[remote.kind], remote.stopM]
-        : [point.id, stopIds];
+      const kind = point.kind === null ? -1 : POINT_KINDS.indexOf(point.kind);
+      return point.remote ? [point.id, stopIds, kind, point.remote.stopM] : [point.id, stopIds, kind];
     });
     const points = tour.points.map((point): PackedTour[10][number] => {
       // A node that is also an access point keeps its forecast page.
@@ -136,7 +131,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
           point.position.lat,
         ];
       }
-      return [point.id, KIND_CODES[point.kind]];
+      return [point.id, POINT_KINDS.indexOf(point.kind)];
     });
     return [
       tour.id,
@@ -219,14 +214,15 @@ export function unpackTours(packed: PackedTours): Tour[] {
           position: { lon, lat },
           forecastPage: place === null ? null : { place, locality },
           stops: stops.map((stopId) => ({ id: stopId, name: packed.stops[stopId] ?? stopId })),
-          remote: kind === undefined ? null : { kind: kind === -1 ? null : KINDS[kind], stopM: stopM ?? null },
+          kind: POINT_KINDS[kind] ?? null,
+          remote: stopM === undefined ? null : { stopM },
         };
       }),
       points: points.map(([nodeId, kind]) => {
         const [name, elevationM, place, locality, lon, lat] = node(nodeId);
         return {
           id: nodeId,
-          kind: KINDS[kind],
+          kind: POINT_KINDS[kind] as PointKind,
           name,
           elevationM,
           position: { lon, lat },

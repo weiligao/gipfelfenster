@@ -1,3 +1,4 @@
+import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import type { Rating } from "@/lib/ratings";
 import type { Sky } from "@/lib/weather/summary";
 
@@ -60,7 +61,9 @@ const CLOUD = "M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.6 9.6 4.2 4.2 0 0 0 7 
 const SUN =
   "M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8";
 const SMALL_CLOUD = "M9 20h9a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.3-1.3A3.7 3.7 0 0 0 9 20Z";
-const SMALL_SUN = "M8 4a4 4 0 1 1 0 8M8 1v1.5M2.5 8H1M3.3 3.3l1 1";
+/** Its circle ends where the cloud before it begins. */
+const SMALL_SUN =
+  "M5.73 10.3A3.6 3.6 0 1 1 11.46 6.51M4.04 11.46L3.26 12.24M2.5 7.5L1.5 7.5M4.04 3.54L3.26 2.76M8 2L8 1M11.96 3.54L12.74 2.76";
 
 const SKY_PATHS: Record<Sky, string[]> = {
   clear: [SUN],
@@ -118,26 +121,64 @@ function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; 
   );
 }
 
-export type WaypointKind = "access-point" | "summit" | "pass" | "hut" | "crag" | "waterfall";
+export type WaypointKind = "access-point" | PointKind;
+
+/** A fir on a slope. */
+const FIR_ON_SLOPE = ["M9 2 5.7 7h1.6l-2.8 4.5h9L10.7 7h1.6Z", "M9 11.5v4", "M2.5 20.5c4-4.5 10-7 19-7"];
 
 const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
-  // A signpost.
-  "access-point": ["M12 3v18", "M12 5h6l2 2.5-2 2.5h-6", "M12 12H6l-2 2.5L6 17h6"],
+  // A start or end of which only the source's name is known: like a local name.
+  "access-point": FIR_ON_SLOPE,
   // A peak with a snowy top.
   summit: ["M3 20 10 6l7 14Z", "M7.5 11h5", "M14 13l2-3 5 10h-4"],
-  // A saddle between two peaks.
-  pass: ["M2 20 7 7l5 7 5-7 5 13", "M12 14v-3"],
-  // A hut: a steep roof over a house with a door.
-  hut: ["M2 12 12 4l10 8", "M5 10v10h14V10", "M10 20v-5h4v5"],
-  // A steep rock face with a rope hanging down it.
-  crag: ["M3 21h18", "M6 21V9l3-5h6l1 5 2 3v9", "M12 4v12", "M10.5 16h3"],
+  // A rounded saddle between two peaks.
+  pass: ["M2 19 6.5 6.5C8.5 11.5 10 14 12 14s3.5-2.5 5.5-7.5L22 19Z"],
+  // A mountain hut: a broad house with a row of windows and a flag on its roof.
+  hut: [
+    "M2.5 12.5 12 6l9.5 6.5",
+    "M5 11v9.5h14V11",
+    "M12 6V1.5l4.5 1.5L12 4.5",
+    "M8.5 14.5V17",
+    "M12 14.5V17",
+    "M15.5 14.5V17",
+  ],
+  // Two steep rock towers with a crack.
+  crag: ["M2.5 20.5h19", "M4 20.5 5.5 11 8 8.5l1-5 3-1l2 5.5", "M12 20.5l.5-9L14.5 8l3 1 1 4.5 1.5 7", "M8.5 12v4"],
+  // Water falling between two rocks into a pool.
+  waterfall: [
+    "M2.5 4H7v12",
+    "M21.5 4H17v12",
+    "M10.3 4v11",
+    "M13.7 4v11",
+    "M3 20.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0",
+  ],
+  // A lake below two peaks.
+  lake: ["M3.5 10.5 9 4l3.5 4L15 5.5l5.5 5", "M12 13.5c5 0 9 1.6 9 3.75S17 21 12 21s-9-1.6-9-3.75 4-3.75 9-3.75Z"],
+  // A gondola hanging from a cable: a rounded cabin, wider at the bottom, with two windows.
+  lift: [
+    "M3 5.5 21 2.5",
+    "M12 4v4.5",
+    "M9 8.5h6a3 3 0 0 1 2.9 2.3l1.2 5.1a3.5 3.5 0 0 1-3.4 4.6H8.3a3.5 3.5 0 0 1-3.4-4.6l1.2-5.1A3 3 0 0 1 9 8.5Z",
+    "M5.2 14.8h13.6",
+    "M12 8.5v6.3",
+  ],
+  // A train from the front, on its track.
+  stop: [
+    "M8.5 3h7A3.5 3.5 0 0 1 19 6.5V15a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.5A3.5 3.5 0 0 1 8.5 3Z",
+    "M5 11h14",
+    "M12 3v8",
+    "M8.5 14.5h.01",
+    "M15.5 14.5h.01",
+    "M8.5 18 6 21.5",
+    "M15.5 18l2.5 3.5",
+  ],
+  // Local names are mostly those of alps, slopes and woods.
+  place: FIR_ON_SLOPE,
   // A rounded top with an arrow up to it.
-  // Water falling over a ledge into a pool.
-  waterfall: ["M3 6h9v15", "M15 6v8", "M18 6v6", "M3 21h18", "M12 6h8"],
+  top: ["M3 20c3-6 5.5-8 9-8s6 2 9 8", "M12 9V3", "M9.5 5.5 12 3l2.5 2.5"],
 };
 
-/** The kind of a weather point: start, summit, pass, hut, crag or
- * waterfall; `label` names it. */
+/** The kind of a waypoint; `label` names it. */
 export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: string }) {
   return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
 }

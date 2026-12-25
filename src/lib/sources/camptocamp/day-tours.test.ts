@@ -4,15 +4,19 @@ import { coverageMarkdown, coverageOf } from "./day-tours";
 import route157754 from "./fixtures/route-157754.json";
 import route1190193 from "./fixtures/route-1190193.json";
 import route1717732 from "./fixtures/route-1717732.json";
+import { NamedPlaces } from "../../tours/named-places";
+
+/** Without swisstopo's names, a route has Camptocamp's waypoints. */
+const NO_NAMES = new NamedPlaces([]);
 
 const ASOF = "2026-12-13T00:00:00Z";
 
 describe("coverage", () => {
   const mappings = [
-    mapRoute(route1190193, ASOF),
-    mapRoute(route157754, ASOF),
-    mapRoute({ ...route1717732, durations: ["2"] }, ASOF),
-    mapRoute({ ...route1190193, activities: ["paragliding"] }, ASOF),
+    mapRoute(route1190193, NO_NAMES, ASOF),
+    mapRoute(route157754, NO_NAMES, ASOF),
+    mapRoute({ ...route1717732, durations: ["2"] }, NO_NAMES, ASOF),
+    mapRoute({ ...route1190193, activities: ["paragliding"] }, NO_NAMES, ASOF),
   ];
   const first = mappings[0]?.ok ? mappings[0].tours[0]?.accessPoints[0]?.externalId : undefined;
   const coverage = coverageOf(mappings, (id) => id === first);

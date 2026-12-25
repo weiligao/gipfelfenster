@@ -14,9 +14,11 @@ import {
 import type { Sourced } from "../../sourced";
 import type { HorizontalKm, ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
 import { fillElevations, type LinePoint } from "../../tours/line";
+import { namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
+import type { PointKind } from "../../tours/waypoint-kinds";
 
 /**
  * Maps a Camptocamp route (`GET https://api.camptocamp.org/routes/<id>?cook=de`) to the
@@ -165,7 +167,7 @@ const routeSchema = z.object({
 
 type Route = z.infer<typeof routeSchema>;
 
-export function mapRoute(raw: unknown, asOf: string): RouteMapping {
+export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): RouteMapping {
   const parsed = routeSchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, reason: "invalid" };
@@ -182,9 +184,13 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
     return { ok: false, reason: "no-tour-activity" };
   }
   const routeType = routeTypeOf(route);
-  const points = pointsOf(route);
+  const own = pointsOf(route, places);
   const line = route.geometry?.geom_detail;
-  const accessPoints = endsOf(route, routeType, points, line ?? []);
+  const accessPoints = endsOf(route, routeType, own, line ?? []).map((end) =>
+    own.some(({ externalId }) => externalId === end.externalId) ? end : namedEnd(end, places),
+  );
+  const along = line && line.length > 1 ? waypointsAlong(line, [...accessPoints, ...own], places) : [];
+  const points = [...own, ...along.map(({ point }) => point)];
 
   const ascentM = route.height_diff_up && route.height_diff_up > 0 ? route.height_diff_up : null;
   // Empty for most out-and-back routes; then the page says so.
@@ -200,12 +206,12 @@ export function mapRoute(raw: unknown, asOf: string): RouteMapping {
   });
 
   const ends = new Set(accessPoints.map(({ externalId }) => externalId));
-  const places = [
+  const waypoints = [
     ...accessPoints.map((place) => ({ ...place, access: true })),
     ...points.filter(({ externalId }) => !ends.has(externalId)).map((place) => ({ ...place, access: false })),
   ];
-  const alongLine = line ? orderAlongLine(places, line) : null;
-  const byDistance = alongLine ? null : orderByDistance(places, routeType);
+  const alongLine = line ? orderAlongLine(waypoints, line) : null;
+  const byDistance = alongLine ? null : orderByDistance(waypoints, routeType);
   let waypointOrder: ImportedLeg["waypointOrder"] = null;
   if (alongLine) {
     waypointOrder = { externalIds: alongLine, method: "line" };
@@ -350,7 +356,10 @@ function endsOf(
   const endAt = (id: string, name: string, { lon, lat, elevationM }: LinePoint): ImportedEnd => {
     const position = { lon, lat };
     const [there] = points
-      .filter((point) => point.kind !== "crag" && distanceKm(point.position, position) <= SAME_PLACE_KM)
+      .filter(
+        (point) =>
+          point.kind !== "crag" && point.kind !== "lake" && distanceKm(point.position, position) <= SAME_PLACE_KM,
+      )
       .sort((a, b) => distanceKm(a.position, position) - distanceKm(b.position, position));
     return there ?? { externalId: `${route.document_id}-${id}`, name, elevationM, position };
   };
@@ -390,11 +399,26 @@ function endsOf(
     : [];
 }
 
-function pointsOf(route: Route): ImportedPoint[] {
-  return waypointsOf(route, ["summit", "pass", "hut", "climbing_outdoor", "waterfall"]).map((point) => ({
-    ...point,
-    kind: point.kind === "climbing_outdoor" ? "crag" : point.kind,
-  }));
+/** Camptocamp's types of waypoints that are listed, and their kinds; the others say little about a tour. */
+const KINDS = {
+  summit: "summit",
+  pass: "pass",
+  hut: "hut",
+  gite: "hut",
+  shelter: "hut",
+  bivouac: "hut",
+  climbing_outdoor: "crag",
+  waterfall: "waterfall",
+  lake: "lake",
+} as const satisfies Record<string, PointKind>;
+
+function pointsOf(route: Route, places: NamedPlaces): ImportedPoint[] {
+  const points = waypointsOf(route, Object.keys(KINDS) as (keyof typeof KINDS)[]).map((waypoint) => {
+    const point = { ...waypoint, kind: KINDS[waypoint.kind] };
+    return officialPoint(point, places) ?? point;
+  });
+  // Two of its waypoints can be one of swisstopo's.
+  return [...new Map(points.map((point) => [point.externalId, point])).values()];
 }
 
 function titleOf(locale: z.infer<typeof localeSchema>): string {

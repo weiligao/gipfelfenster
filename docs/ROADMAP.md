@@ -60,7 +60,14 @@ Many routes are parts of a longer tour. The tour kind "stage" marks them. Until 
 
 Merging needs a line on both sides, and Camptocamp has none for about 4 in 5 of its ski tours, so an estimated 400 to 500 appear twice. Tested in December 2026: no rule without a line is good enough (the best was wrong for 20 of 66 matches). Their details could link the other entry as "same summit" without hiding either.
 
-### 9. Ratings tuned with data (postponed)
+### 9. More about a tour
+
+- **The SAC's times:** swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. They aren't imported yet.
+- **Glaciers:** which glacier a tour crosses, from its line and swissNAMES3D's 760 glacier areas; shown as information only.
+- **The best of several stops:** the travel time goes to the nearest stop, even when one a little farther has better connections. Needs the travel times of a few stops per start, and a rough time for the walk.
+- **Car parks:** for visitors who drive. swisstopo's 862 are mostly those at stations; OpenStreetMap may have those at trailheads.
+
+### 10. Ratings tuned with data (postponed)
 
 - **First the limits:** how many tours are rated good, fair and poor and which value decides, then example days the owner rates without seeing the app's rating, some of them held back to check the new limits.
 - **Then the forecast:** a daily history of forecast and measurement at the stations shows systematic errors, not where a limit belongs. It needs a few months, and past forecasts aren't kept today.

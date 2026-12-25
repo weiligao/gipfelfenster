@@ -67,6 +67,7 @@ const TOUR: Tour = {
       position: { lon: 7.49, lat: 46.52 },
       forecastPage: { place: "andermatt/6490", locality: "Andermatt" },
       stops: [{ id: "8501001", name: "Gruebe" }],
+      kind: null,
       remote: null,
     },
   ],

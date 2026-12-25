@@ -51,3 +51,19 @@ it("keeps the tour's own waypoint where both have one", () => {
 it("leaves the order unknown when it is", () => {
   expect(withBorrowed([], [point(1, "hut", 46.5, 2000)], null, share([])).order).toBeNull();
 });
+
+it("adds a named place next to one that only fills a gap, and a crag next to any", () => {
+  // 0.001° of latitude are 111 m.
+  const added = (own: Point["kind"], borrowed: Point["kind"]) =>
+    withBorrowed([point(1, own, 46.5, 2000)], [point(2, borrowed, 46.501, 2000)], null, share([])).points.length === 2;
+  expect(added("stop", "hut")).toBe(true);
+  expect(added("lift", "hut")).toBe(false);
+  expect(added("summit", "crag")).toBe(true);
+  expect(added("crag", "crag")).toBe(false);
+});
+
+it("doesn't borrow what only fills a gap there", () => {
+  expect(withBorrowed([], [point(1, "top", 46.5, 2000), point(2, "stop", 46.6, 900)], null, share([])).points).toEqual(
+    [],
+  );
+});

@@ -1,5 +1,6 @@
 import "server-only";
 import { camptocampActivitiesOf, mapRoute } from "@/lib/sources/camptocamp/route";
+import type { NamedPlaces } from "@/lib/tours/named-places";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
 import { parseStops } from "@/lib/sources/gtfs/stops";
@@ -41,6 +42,8 @@ export interface ImportOptions {
   /** Contents of MeteoSwiss's list of local forecast points. */
   forecastPointsCsv: string;
   checkForecastPage: ForecastPageCheck;
+  /** swisstopo's names. */
+  places: NamedPlaces;
   /** Fetch every listed route, not only new and changed ones. */
   full: boolean;
   /** Withdraw unlisted routes even beyond `MAX_WITHDRAW_SHARE` (after checking Camptocamp). */
@@ -69,6 +72,7 @@ export async function runCamptocampImport({
   localitiesCsv,
   forecastPointsCsv,
   checkForecastPage,
+  places,
   full,
   allowWithdraw = false,
   now = () => new Date(),
@@ -129,7 +133,7 @@ export async function runCamptocampImport({
   const records = await activeRoutes(db);
   const coverage = await writeDayTours(
     db,
-    records.map((record) => mapRoute(record.payload, record.fetchedAt.toISOString())),
+    records.map((record) => mapRoute(record.payload, places, record.fetchedAt.toISOString())),
     startedAt,
   );
 

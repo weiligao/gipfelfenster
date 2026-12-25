@@ -3,6 +3,7 @@ import type { TravelStop } from "../travel/stop";
 import type { ForecastPage } from "../weather/day";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
+import type { PointKind } from "./waypoint-kinds";
 
 export interface TourSourceLink {
   source: TourSource;
@@ -55,13 +56,15 @@ export interface Tour {
     position: LonLat;
     forecastPage: ForecastPage | null;
     stops: TravelStop[];
-    /** Without a stop near it: what is there, and how far the nearest stop is in a straight line. */
-    remote: { kind: "hut" | "summit" | "pass" | null; stopM: number | null } | null;
+    /** What is there; null when only its source names it. */
+    kind: PointKind | null;
+    /** Without a stop near it: how far the nearest one is in a straight line. */
+    remote: { stopM: number | null } | null;
   }[];
   /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
   points: {
     id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
+    kind: PointKind;
     name: string;
     elevationM: number | null;
     position: LonLat;

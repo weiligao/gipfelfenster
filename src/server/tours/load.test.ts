@@ -74,7 +74,7 @@ describe("loadTours", () => {
       { place: "andermatt/6490", locality: "Andermatt" },
     ]);
     expect(traverse?.points.map((point) => [point.name, point.forecastPage])).toEqual([
-      ["Six Madun / Badus", { place: "six-madun", locality: null }],
+      ["Six Madun", { place: "six-madun", locality: null }],
       ["Martschalstock", null],
       ["Maighels Camona da  CAS", null],
     ]);
@@ -89,7 +89,7 @@ describe("loadTours", () => {
     const skiNames = new Map(
       [...(skiTraverse?.accessPoints ?? []), ...(skiTraverse?.points ?? [])].map((p) => [p.id, p.name]),
     );
-    expect(skiTraverse?.waypointOrder?.map((id) => skiNames.get(id))[0]).toBe("Oberalppass");
+    expect(skiTraverse?.waypointOrder?.map((id) => skiNames.get(id))[0]).toBe("Oberalppass, Bahnhof");
     expect(skiTraverse?.waypointOrder?.map((id) => skiNames.get(id)).at(-1)).toBe("Andermatt");
   });
 

@@ -2,7 +2,8 @@ import { z } from "zod";
 import { lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
 import type { ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
-import { namedEnd, kmToNamed, targetKind, type NamedPlaces } from "../../tours/named-places";
+import { alongKm } from "../../tours/line";
+import { namedEnd, kmToNamed, targetKind, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
@@ -221,7 +222,7 @@ function courseOf(
   const line = vertices.map(([east, north, elevationM]) => ({ ...lv95ToLonLat([east, north]), elevationM }));
   const reached = { ...placeOf(`${externalId}-target`, targetName, top), elevationM: stated.targetM };
   // None when the line doesn't reach the target: where it is isn't known.
-  const points: ImportedPoint[] = placement.reachesTarget ? [{ ...reached, kind: kindOf(reached) }] : [];
+  const target: ImportedPoint[] = placement.reachesTarget ? [{ ...reached, kind: kindOf(reached) }] : [];
   const roundTrip = isRoundTrip(placement);
   // The data doesn't name the ends. A tour up to a hut ends at its target, a descent starts there.
   const endAt = (id: string, name: string, vertex: Vertex): ImportedEnd =>
@@ -230,6 +231,12 @@ function courseOf(
       : namedEnd(placeOf(`${externalId}-${id}`, name, vertex), places);
   const start = endAt("start", "Start", first);
   const accessPoints = placement.shape === "through" ? [start, endAt("end", "Ziel", last)] : [start];
+  const targetKm = alongKm(line)[placement.targetIndex] ?? 0;
+  const inOrder = [
+    ...target.map((point) => ({ km: targetKm, point })),
+    ...waypointsAlong(line, [...accessPoints, ...target], places),
+  ].toSorted((a, b) => a.km - b.km);
+  const points = inOrder.map(({ point }) => point);
   const highest = Math.max(...elevationsOf(way));
   return {
     routeType: roundTrip ? "round-trip" : "traverse",

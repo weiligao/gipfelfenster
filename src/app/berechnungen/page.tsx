@@ -7,9 +7,8 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MIN_CLIMB_M } from "@/lib/tours/high-points";
 import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
-import { HIGH_POINT_KM, ON_ROUTE_KM } from "@/lib/tours/named-places";
+import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
@@ -459,20 +458,36 @@ export default function CalculationsPage() {
             nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
           </p>
           <p>
-            Die Daten von Wanderland und Mountainbikeland Schweiz enthalten keine Wegpunkte. Gipfelfenster bestimmt sie
-            aus der Route und den Namen auf der Landeskarte:
+            Die Wegpunkte stammen aus den Namen der Landeskarte von swisstopo, bei allen Quellen nach denselben Regeln:
           </p>
           <ul>
             <li>
-              <strong>Gipfel:</strong> höchstens {HIGH_POINT_KM * 1000} m neben dem höchsten Punkt der Route oder eines
-              Anstiegs von mindestens {MIN_CLIMB_M} m.
+              <strong>Start und Ziel:</strong> die Hütte, der Gipfel oder der Pass im Umkreis von {END_KM * 1000} m,
+              sonst die Haltestelle oder Bergbahn im Umkreis von {END_STOP_KM * 1000} m, sonst der Flurname. Fehlt auch
+              dieser, gilt der Name der Quelle.
             </li>
             <li>
-              <strong>Pässe, Hütten und Gasthäuser:</strong> ebenso, oder höchstens {ON_ROUTE_KM * 1000} m neben der
-              Route; Hütten und Gasthäuser ab {number(MIN_HUT_M)} m Höhe.
+              <strong>Unterwegs:</strong> Gipfel, Pässe, Hütten, Gasthäuser (ab {number(MIN_HUT_M)} m Höhe) und
+              Bergbahnen, höchstens {ON_ROUTE_KM * 1000} m neben der Route und etwa auf ihrer Höhe.
+            </li>
+            <li>
+              <strong>Höchster Punkt:</strong> wenn die Route mehr als {TOP_ABOVE_M} m über alle anderen Wegpunkte
+              steigt, wenn möglich mit einem Flurnamen im Umkreis von {LOCAL_NAME_KM * 1000} m.
+            </li>
+            <li>
+              <strong>Lücken:</strong> Ist die Route mehr als {MAX_GAP_KM} km von jedem Wegpunkt entfernt, kommt dort
+              eine Haltestelle oder ein Flurname dazu.
             </li>
           </ul>
-          <p>Auch den höchsten Punkt dieser Touren berechnet Gipfelfenster aus dem Höhenprofil.</p>
+          <p>
+            Camptocamp nennt eigene Wegpunkte, auch Klettergebiete, Wasserfälle und Seen. Kennt swisstopo denselben
+            Gipfel, denselben Pass oder dieselbe Hütte, gelten Name und Höhe von swisstopo. Touren ohne eingezeichnete
+            Route haben nur die Wegpunkte von Camptocamp.
+          </p>
+          <p>
+            Den höchsten Punkt der Touren von Wanderland und Mountainbikeland Schweiz berechnet Gipfelfenster aus dem
+            Höhenprofil.
+          </p>
           <p>
             Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Wo
             es auf der Route liegt, in welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet
@@ -494,8 +509,8 @@ export default function CalculationsPage() {
         <p>
           Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, bei Hochtouren ab{" "}
           {hour(ALPINE.weather.from)} Uhr, weil sie in der Nacht beginnen: je am Vormittag (bis {hour(weather.split)}{" "}
-          Uhr) und am Nachmittag, an jedem Start, Pass, Gipfel, jeder Hütte, jedem Klettergebiet und Wasserfall der
-          Tour. Bewölkung allein zählt nicht: Ein grauer, trockener Tag ist gut.
+          Uhr) und am Nachmittag, an jedem Wegpunkt der Tour. Bewölkung allein zählt nicht: Ein grauer, trockener Tag
+          ist gut.
         </p>
         <More>
           <p>

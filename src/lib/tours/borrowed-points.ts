@@ -6,9 +6,15 @@ type Point = Tour["points"][number];
 /** Waypoints this close are the same place. */
 const SAME_PLACE_KM = 0.2;
 
+/** Waypoints that are there for lack of others. */
+const FILLERS: readonly Point["kind"][] = ["stop", "place", "top"];
+
+const isClimbKind = ({ kind }: Point) => kind === "crag" || kind === "waterfall";
+
 /**
- * A tour's waypoints with those of the same tour on Camptocamp, which names summits, passes and huts the
- * official sources don't. Where both have one, the tour's own stays.
+ * A tour's waypoints with those of the same tour on Camptocamp, which names summits, passes and huts
+ * swisstopo doesn't. Where both have one, the tour's own stays, unless it only fills a gap; a crag or
+ * waterfall is added next to any other, as the climbing is there.
  * `along` is how far along the tour's line each waypoint is (0 to 1), by node ID.
  */
 export function withBorrowed(
@@ -18,7 +24,14 @@ export function withBorrowed(
   along: ReadonlyMap<number, number>,
 ): { points: Point[]; order: number[] | null } {
   const near = (a: Point, b: Point) => distanceKm(a.position, b.position) <= SAME_PLACE_KM;
-  const added = borrowed.filter((point) => !own.some((other) => near(other, point)));
+  const added = borrowed.filter(
+    (point) =>
+      !FILLERS.includes(point.kind) &&
+      !own.some(
+        (other) =>
+          near(other, point) && (isClimbKind(point) ? other.kind === point.kind : !FILLERS.includes(other.kind)),
+      ),
+  );
   const place = (id: number) => along.get(id) ?? 0;
   const points = [...own, ...added].sort(
     (a, b) => (b.elevationM ?? -Infinity) - (a.elevationM ?? -Infinity) || a.id - b.id,

@@ -201,9 +201,9 @@ describe("mapRoute", () => {
     });
   });
 
-  it("has no waypoint for a target the line doesn't reach", () => {
+  it("has the highest place instead of a target the line doesn't reach", () => {
     expect(legOf(map(row({ target_altitude: 2500 })))).toMatchObject({
-      points: [],
+      points: [{ kind: "top", elevationM: 2000 }],
       highestPointM: 2000,
     });
   });
