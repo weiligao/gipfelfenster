@@ -21,7 +21,6 @@ const day = (snowDepthCm: number): PointDay => ({
 
 const TOUR = {
   id: 7,
-  routePoints: [],
   aspects: ["N"],
   routeType: "round-trip" as const,
   waypointOrder: null,
@@ -79,8 +78,14 @@ describe("tourWeather", () => {
     });
   });
 
-  it("lists the stations near the route from low to high, with their source and unrated, only where the tour needs snow", () => {
-    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[2, day(30)]]) };
+  it("lists the stations at their nearest waypoint from low to high, with their source and unrated, only where the tour needs snow", () => {
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [2, day(30)],
+        [3, day(80)],
+      ]),
+    };
     const station = (code: string, elevationM: number) => ({
       network: "slf-imis" as const,
       code,
@@ -94,17 +99,19 @@ describe("tourWeather", () => {
       nodeStations: {},
       legStations: {
         [TOUR.id]: [
-          { key: "slf-imis:HIGH", distanceKm: 0.4 },
-          { key: "slf-imis:LOW", distanceKm: 2 },
+          { key: "slf-imis:HIGH", nodeId: 2, distanceKm: 0.4 },
+          { key: "slf-imis:LOW", nodeId: 2, distanceKm: 2 },
         ],
       },
     };
     const result = tourWeather(TOUR, weather, SKI, null, snow);
-    expect(result?.routeStations.map(({ station, distanceKm }) => [station.value.code, distanceKm])).toEqual([
+    const [start, summit] = result?.points ?? [];
+    expect(start?.stations.map(({ station, distanceKm }) => [station.value.code, distanceKm])).toEqual([
       ["LOW", 2],
       ["HIGH", 0.4],
     ]);
-    expect(result?.routeStations[0]?.station).toEqual({
+    expect(summit?.stations).toEqual([]);
+    expect(start?.stations[0]?.station).toEqual({
       value: snow.stations["slf-imis:LOW"],
       source: { name: "SLF", url: expect.stringContaining("slf.ch") },
       license: { name: "CC BY 4.0", url: expect.any(String) },
@@ -114,60 +121,25 @@ describe("tourWeather", () => {
     // 60 cm measured, but the forecast's 30 cm is what is rated.
     expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
     for (const activity of ["hiking", "ice_climbing", "mountaineering"] as const) {
-      expect(tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow)?.routeStations).toEqual([]);
+      const others = tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow)?.points;
+      expect(others?.flatMap(({ stations }) => stations)).toEqual([]);
     }
   });
 
-  it("rates the weather along the route between the waypoints too, without listing it as a waypoint", () => {
-    const wet = day(80);
-    wet.halves[1].rainMmH = 9;
-    const tour = {
-      ...TOUR,
-      routePoints: [
-        { id: 20, km: 5, elevationM: 1850 },
-        { id: 21, km: 9, elevationM: null },
-      ],
+  it("rates bare ground low on the tour fair at worst, and in full high up or when the tour has no start", () => {
+    const rating = (tour: Parameters<typeof tourWeather>[0], bare: number) => {
+      const points = new Map([1, 2, 3].map((id) => [id, day(id === bare ? 0 : 80)]));
+      return tourWeather(tour, { asOf: "2026-12-14T04:40:00Z", points }, SKI, null)?.conditions?.rating;
     };
-    // 21 has no forecast: a run before the import that added it.
-    const weather = {
-      asOf: "2026-12-14T04:40:00Z",
-      points: new Map([
-        [2, day(80)],
-        [3, day(80)],
-        [20, wet],
-      ]),
-    };
-    const result = tourWeather(tour, weather, SKI, null);
-    expect(tourWeather(TOUR, weather, SKI, null)?.weather.rating).toBe("good");
-    expect(result?.weather).toMatchObject({
-      rating: "poor",
-      reasons: [
-        { cause: "precipitation", value: 9, half: 1, point: { kind: "route-point", name: "5", elevationM: 1850 } },
-      ],
-    });
-    expect(result?.points).toHaveLength(2);
-    // Below the summit, the ground along the route isn't rated.
-    expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
-  });
-
-  it("rates the ground at the route's top too where no waypoint is as high", () => {
-    const at = (elevationM: number) => ({ ...TOUR, routePoints: [{ id: 20, km: 5, elevationM }] });
-    const weather = {
-      asOf: "2026-12-14T04:40:00Z",
-      points: new Map([
-        [2, day(0)],
-        [3, day(0)],
-        [20, day(80)],
-      ]),
-    };
-    const hiking = ACTIVITY_PROFILES.hiking;
-    const result = tourWeather(at(9000), weather, hiking, null);
-    expect(result?.conditions).toMatchObject({
-      rating: "poor",
-      reasons: [{ cause: "snow", value: 80, point: { kind: "route-point", name: "5" } }],
-    });
-    expect(result?.points).toHaveLength(2);
-    expect(tourWeather(at(1000), weather, hiking, null)?.conditions?.rating).toBe("good");
+    expect(rating(TOUR, 2)).toBe("fair");
+    expect(rating(TOUR, 3)).toBe("poor");
+    // Down from a lift at 2,500 m into the valley.
+    const [valley, start] = TOUR.accessPoints;
+    if (!valley || !start) {
+      throw new Error("no access points");
+    }
+    expect(rating({ ...TOUR, accessPoints: [valley, { ...start, elevationM: 2500 }] }, 2)).toBe("poor");
+    expect(rating({ ...TOUR, accessPoints: [] }, 3)).toBe("poor");
   });
 
   it("gives a start or end the kind of the place there, else none of its own", () => {
@@ -279,7 +251,6 @@ describe("tourWeather", () => {
 describe("tourWeather: the order of the points", () => {
   const places = {
     id: 7,
-    routePoints: [],
     aspects: [],
     accessPoints: [
       { id: 1, kind: "stop" as const, name: "Bahnhof", elevationM: 900, forecastPage: null },

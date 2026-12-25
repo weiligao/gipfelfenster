@@ -14,7 +14,7 @@ import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import { MAX_ICE_DAYS, type PointDay } from "@/lib/weather/day";
-import type { RegionReport, RouteStationSnow, TourPoint, TourWeather } from "@/lib/weather/tour";
+import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
@@ -297,8 +297,8 @@ function stationUrl(station: StationSnow, language: "de" | "en") {
 }
 
 /**
- * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast and to
- * its region's avalanche bulletin.
+ * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast, to
+ * its region's avalanche bulletin and to the snow stations nearest to it, with their measured depth.
  */
 function WaypointName({
   point,
@@ -340,35 +340,22 @@ function WaypointName({
             </ExternalLink>
           </span>
         )}
+        {point.stations.map(({ station: { value: station }, distanceKm }) => (
+          <span key={`${station.network}-${station.code}`} className="block">
+            <ExternalLink href={stationUrl(station, language)} messages={messages} className={WAYPOINT_LINK}>
+              {fill(text.snowStation, { name: station.name })}
+            </ExternalLink>
+            <span className="block pb-0.5 text-rock-700">
+              {fill(text.snowStationDepth, {
+                depth: formatNumber(station.depthCm, messages.intlLocale),
+                elevation: formatMeters(station.elevationM, messages.intlLocale),
+                distance: formatNumber(distanceKm, messages.intlLocale),
+              })}
+            </span>
+          </span>
+        ))}
       </span>
     </span>
-  );
-}
-
-/** Snow measured near the route: each station with its depth and distance. */
-function RouteStations({ stations, messages }: { stations: readonly RouteStationSnow[]; messages: Messages }) {
-  const text = messages.tour;
-  const locale = messages.intlLocale;
-  const language = locale.startsWith("de") ? "de" : "en";
-  return (
-    <div className="text-rock-700">
-      <h4 className="font-medium text-rock-800">{text.routeStations}</h4>
-      <ul>
-        {stations.map(({ station: { value: station }, distanceKm }) => (
-          <li key={`${station.network}-${station.code}`}>
-            <ExternalLink href={stationUrl(station, language)} messages={messages} className={WAYPOINT_LINK}>
-              {station.name}
-            </ExternalLink>
-            {", "}
-            {fill(text.routeStation, {
-              elevation: formatMeters(station.elevationM, locale),
-              depth: formatNumber(station.depthCm, locale),
-              distance: formatNumber(distanceKm, locale),
-            })}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -601,9 +588,6 @@ export function WaypointTable({
           </tbody>
         ))}
       </table>
-      {weather.value.routeStations.length > 0 && (
-        <RouteStations stations={weather.value.routeStations} messages={messages} />
-      )}
       <div className="text-rock-500 sm:text-right">
         <p>{fill(text.forecastSource, { time: formatAsOf(weather.asOf, messages.intlLocale) })}</p>
         {profile.avalanche && (

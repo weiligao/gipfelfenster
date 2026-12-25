@@ -21,7 +21,7 @@ import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
-import { saveWeatherDays, waypointNodes, weatherNodes, type WeatherDayRecord } from "@/server/weather/store";
+import { saveWeatherDays, waypointNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
@@ -288,7 +288,7 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
     sql`UPDATE nodes SET locality_name = NULL, forecast_place = 'six-madun', forecast_page_exists = true
         WHERE kind = 'summit' AND name LIKE 'Six Madun%'`,
   );
-  const weather = sampleWeather(await weatherNodes(db), today);
+  const weather = sampleWeather(await waypointNodes(db), today);
   const nodes = await waypointNodes(db);
   await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);

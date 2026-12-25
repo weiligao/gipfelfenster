@@ -85,7 +85,7 @@ export const sourceRecords = pgTable(
   (t) => [primaryKey({ columns: [t.source, t.kind, t.externalId] })],
 );
 
-/** Places tours start, end or pass: access points, and summits, passes, huts and places along the line for the weather. */
+/** Places tours start, end or pass: access points, and the waypoints between them. */
 export const nodes = pgTable(
   "nodes",
   {
@@ -260,10 +260,8 @@ export const legPoints = pgTable(
 );
 
 /**
- * Places along a leg's line that need a forecast of their own, far from its waypoints
- * (src/lib/tours/route-points.ts): nodes of the kind "route-point", named by their distance from
- * the start in kilometers. Apart from `leg_points`, because they aren't waypoints: they
- * count in the weather rating only.
+ * No longer written or read: until December 2026, places along a leg's line that had a forecast of
+ * their own (nodes of the kind "route-point"). To drop once no release reads it (docs/ROADMAP.md).
  */
 export const legRoutePoints = pgTable(
   "leg_route_points",

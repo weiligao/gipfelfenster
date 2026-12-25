@@ -3,6 +3,7 @@ import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activities";
+import { CARRY_M } from "@/lib/conditions/rating";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
@@ -11,7 +12,6 @@ import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/li
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
-import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -289,14 +289,6 @@ export default function CalculationsPage() {
           sind.
         </p>
         <p>
-          Beim Wetter zählt auch die Strecke dazwischen, wenn es zur Route eine Linie gibt: Gipfelfenster liest die
-          Prognose an so vielen zusätzlichen Stellen, dass kein Ort der Route mehr als rund {MAX_FORECAST_KM} km
-          Luftlinie von einer Prognose entfernt ist, und an ihrem höchsten Punkt. Diese Stellen stehen nicht in der
-          Tabelle; entscheidet eine davon die Bewertung, nennt der Grund ihre Distanz vom Start, zum Beispiel «Route km
-          7». Eine Tour mit Linie wird so an mehr Orten geprüft und kann darum schlechter bewertet sein. Für die
-          Verhältnisse zählen nur die Wegpunkte und der höchste Punkt der Route.
-        </p>
-        <p>
           Auf der Karte hat jede Tour nur ein Symbol: Es zeigt die schlechtere der beiden Bewertungen, Wetter oder
           Verhältnisse. Fehlt eine davon, zeigt es die andere. Wählst du eine Tour, siehst du beide.
         </p>
@@ -497,8 +489,8 @@ export default function CalculationsPage() {
             Höhenmetern passt. Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
           </p>
           <p>
-            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee, und darunter
-            stehen gemessene Schneehöhen, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
+            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee und gemessene
+            Schneehöhen, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
             <a href="#gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</a>).
           </p>
         </More>
@@ -643,9 +635,9 @@ export default function CalculationsPage() {
         <h3 id="schneehoehe">Schneehöhe</h3>
         <p>
           Es zählt die Schneehöhe laut Prognose am Morgen ({hour(weather.from)} Uhr) an jedem Punkt der Tour. Bei{" "}
-          {where((profile) => profile.snow?.kind === "need")} braucht es Schnee: Es zählt die dünnste Stelle, am Start
-          höchstens mittel. Bei {where((profile) => profile.snow?.kind === "hazard")} ist Schnee ein Hindernis: Es zählt
-          die tiefste Stelle.
+          {where((profile) => profile.snow?.kind === "need")} braucht es Schnee: Es zählt die dünnste Stelle, weit unten
+          auf der Tour höchstens mittel. Bei {where((profile) => profile.snow?.kind === "hazard")} ist Schnee ein
+          Hindernis: Es zählt die tiefste Stelle.
         </p>
         <Scale
           value="Schneehöhe"
@@ -660,10 +652,11 @@ export default function CalculationsPage() {
         <Limits of={SNOW_LIMITS} />
         <More>
           <p>
-            Die dünnste Stelle ist oft ein abgeblasener Gipfel. Am Start macht zu wenig Schnee die Verhältnisse
-            höchstens mittel, nie schlecht: Oft trägst du die Ski oder Schneeschuhe ein Stück, bis der Schnee beginnt.
-            Bei {where((profile) => profile.snow === null)} wird die Schneehöhe nicht bewertet: Gletscher und Firnfelder
-            haben immer Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
+            Die dünnste Stelle ist oft ein abgeblasener Gipfel. Bis {CARRY_M} m über dem tiefsten Wegpunkt macht zu
+            wenig Schnee die Verhältnisse höchstens mittel, nie schlecht: Oft trägst du die Ski oder Schneeschuhe ein
+            Stück, bis der Schnee beginnt. Weiter oben zählt er voll, auch an einer Bergstation. Ist kein Start bekannt,
+            zählt er überall voll. Bei {where((profile) => profile.snow === null)} wird die Schneehöhe nicht bewertet:
+            Gletscher und Firnfelder haben immer Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
           </p>
         </More>
 
@@ -788,18 +781,17 @@ export default function CalculationsPage() {
 
         <h3 id="gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</h3>
         <p>
-          Bei {where((profile) => profile.snow?.kind === "need")} stehen unter der Tabelle die zuletzt gemessenen
-          Schneehöhen der Messstationen von SLF und MeteoSchweiz entlang der Route. Die Tabelle zeigt neben der Prognose
-          den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die Prognose
-          prüfen.
+          Bei {where((profile) => profile.snow?.kind === "need")} stehen in der Tabelle unter den Wegpunkten die zuletzt
+          gemessenen Schneehöhen der Messstationen von SLF und MeteoSchweiz in der Nähe. Die Tabelle zeigt neben der
+          Prognose den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die
+          Prognose prüfen.
         </p>
         <More>
           <p>
-            Zu jeder Tour stehen alle Stationen, die höchstens {MAX_KM} km von der Route entfernt und höchstens{" "}
-            {MAX_ELEVATION_M} m höher oder tiefer liegen als die Route dort. Ohne Linie mit Höhenangaben zählen statt
-            der Route die Wegpunkte. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Die Distanz ist
-            berechnet: Luftlinie zur nächsten Stelle der Route in dieser Höhenlage. Wann gemessen wurde, steht auf der
-            verlinkten Seite der Station.
+            Zu jeder Tour stehen alle Stationen, die höchstens {MAX_KM} km von einem Wegpunkt entfernt und höchstens{" "}
+            {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren Wegpunkten, steht
+            sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Die Distanz ist
+            berechnet: Luftlinie zum Wegpunkt. Wann gemessen wurde, steht auf der verlinkten Seite der Station.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen

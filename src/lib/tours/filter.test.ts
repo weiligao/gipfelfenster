@@ -45,7 +45,6 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   aspects: [],
   waypointOrder: null,
   accessPoints: [end("Dorf")],
-  routePoints: [],
   hasLine: true,
   points: [],
   ...change,

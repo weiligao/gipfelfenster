@@ -1,8 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { SAMPLE_KM, type MeasuredSnow, type SnowPlace, type SnowTour } from "@/lib/snow/stations";
-import { samplesAlong } from "@/lib/tours/line";
+import type { MeasuredSnow, SnowTour } from "@/lib/snow/stations";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
 import { snowMeasurements } from "@/server/db/schema";
@@ -15,32 +14,21 @@ export function snowMeta(db: Db): Promise<SnowMeta | null> {
   return readVersion(db, "snow");
 }
 
-/**
- * The tours that show measured snow, each with the places its stations are looked for: along its
- * line, or its waypoints when it has no line or one without elevations.
- */
+/** The tours that show measured snow, each with its waypoints, near which its stations are looked for. */
 export async function snowTours(db: Db): Promise<SnowTour[]> {
   const activities = TOUR_ACTIVITIES.filter((activity) => ACTIVITY_PROFILES[activity].snow?.kind === "need");
-  const rows = await queryRows<{ legId: number; line: string | null; waypoints: SnowPlace[] }>(
+  return queryRows<SnowTour>(
     db,
-    sql`SELECT l.id AS "legId", ST_AsGeoJSON(ll.line, 5) AS line,
+    sql`SELECT l.id AS "legId",
           (SELECT coalesce(json_agg(json_build_object(
-                    'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'elevationM', n.elevation_m)), '[]')
+                    'id', n.id, 'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'elevationM', n.elevation_m)), '[]')
            FROM nodes n
            WHERE n.id IN (SELECT node_id FROM leg_access_points WHERE leg_id = l.id
-                          UNION SELECT node_id FROM leg_points WHERE leg_id = l.id)) AS waypoints
-        FROM legs l LEFT JOIN leg_lines ll ON ll.leg_id = l.id AND ll.has_elevation
+                          UNION SELECT node_id FROM leg_points WHERE leg_id = l.id)) AS places
+        FROM legs l
         WHERE l.activity IN ${activities}
         ORDER BY l.id`,
   );
-  return rows.map(({ legId, line, waypoints }) => {
-    if (line === null) {
-      return { legId, places: waypoints };
-    }
-    const { coordinates } = JSON.parse(line) as { coordinates: [number, number, number][] };
-    const points = coordinates.map(([lon, lat, elevationM]) => ({ lon, lat, elevationM }));
-    return { legId, places: samplesAlong(points, SAMPLE_KM) };
-  });
 }
 
 /** Stores a run's measurements as the new live version. */

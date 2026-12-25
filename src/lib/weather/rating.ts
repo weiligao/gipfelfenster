@@ -23,7 +23,7 @@ const below = (value: number, limit: Limit | null): Rating | null => {
   return value <= limit.fair ? "fair" : null;
 };
 
-/** Where the weather is rated: a waypoint, or a place along the route between them. */
+/** Where the weather is rated: a waypoint. */
 export type RatedPoint = RatingReason<WeatherCause>["point"] & { day: PointDay };
 
 /**
