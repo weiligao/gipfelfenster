@@ -153,7 +153,7 @@ export const en: Messages = {
     onSbbLabel: "{label} on sbb.ch",
     via: "Calculated with a change at {hub}.",
     details: "Details",
-    login: "Login required",
+    login: "may need a login",
     sections: {
       travel: "Travel",
       waypoints: "Waypoints",

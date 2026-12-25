@@ -45,7 +45,7 @@ export interface TourPage {
   title: string | null;
   /** Its grade there, if that differs. */
   grade: Sourced<string> | null;
-  /** Whether the page is only for members. */
+  /** Whether the page may be only for members. */
   login: boolean;
 }
 

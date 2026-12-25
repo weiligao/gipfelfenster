@@ -13,10 +13,10 @@ export function sacTarget(url: string): number | null {
 export const isSacHut = (target: number) => target >= FIRST_HUT;
 
 /**
- * Whether a page is mostly for members: in December 2026, all of 6 sampled pages of routes to huts were
- * free, and 2 of 18 of the others.
+ * Whether a page may be for members only. The data doesn't say which are: in December 2026, all of 6
+ * sampled pages of routes to huts were free, and 2 of 18 of the others.
  */
-export function needsSacLogin(url: string): boolean {
+export function mayNeedSacLogin(url: string): boolean {
   const target = sacTarget(url);
   return target !== null && !isSacHut(target);
 }

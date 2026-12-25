@@ -10,7 +10,7 @@ import { recentReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import type { Tour, TourSourceLink } from "./loaded";
-import { needsSacLogin, sacTarget } from "./sac";
+import { mayNeedSacLogin, sacTarget } from "./sac";
 import type { OtherRoute, TourMarker, TourPage, TourResults, TourSummary } from "./summary";
 
 /**
@@ -112,7 +112,7 @@ function pagesOf(tour: Tour): TourPage[] {
   const pageOf = ({ source, url }: TourSourceLink) => ({
     site: TOUR_SOURCES[source].site,
     url,
-    login: needsSacLogin(url),
+    login: mayNeedSacLogin(url),
   });
   return [
     ...tour.sources.map((link) => ({ ...pageOf(link), title: null, grade: null })),

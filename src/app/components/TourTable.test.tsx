@@ -114,7 +114,7 @@ describe("TourTable", () => {
       );
     });
     const item = (href: string) => container.querySelector(`li:has(> a[href="${href}"])`)?.textContent;
-    expect(item(url)).toContain(" · Login nötig");
+    expect(item(url)).toContain(" · evtl. Login nötig");
     expect(item(other)).toContain(" · Le Sommet · Schwierigkeit ZS");
     expect(item("/?activity=ski-tour&view=map&tour=7")).toMatch(/^Von Süden · Aufstieg 900\sm · WS$/);
     // Tour 2 has neither list.
