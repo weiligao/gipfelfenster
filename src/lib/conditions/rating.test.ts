@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "../activities";
 import type { PointDanger } from "../avalanche/bulletin";
 import type { IceDays } from "../weather/day";
-import { rateConditions, type ConditionsPoint } from "./rating";
+import { CARRY_M, rateConditions as rate, type ConditionsPoint } from "./rating";
+
+/** Without a known lowest waypoint, unless given. */
+const rateConditions = (
+  points: Parameters<typeof rate>[0],
+  limits: Parameters<typeof rate>[1],
+  lowestM: number | null = null,
+) => rate(points, limits, lowestM);
 
 /** "Start" is the access point, every other name a summit. */
 const point = (
@@ -93,20 +100,23 @@ describe("rateConditions", () => {
     expect(rateConditions([point("Gipfel", depth)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
   });
 
-  it("rates thin snow at the access point fair at worst, where the tour needs snow", () => {
-    const green = rateConditions([point("Start", 0), point("Gipfel", 120)], ACTIVITY_PROFILES.skitouring);
-    expect(green).toMatchObject({ rating: "fair", reasons: [{ cause: "snow", value: 0, point: { name: "Start" } }] });
-    const thin = rateConditions([point("Start", 0), point("Gipfel", 20)], ACTIVITY_PROFILES.skitouring);
-    expect(thin?.rating).toBe("poor");
-    expect(thin?.reasons.map((reason) => reason.point.name)).toEqual(["Gipfel"]);
-    // Where snow is a hazard, the access point counts in full.
-    expect(rateConditions([point("Start", 10)], ACTIVITY_PROFILES.hiking)?.rating).toBe("poor");
+  it("rates thin snow up to 300 m above the lowest waypoint fair at worst, whatever its kind", () => {
+    const ski = ACTIVITY_PROFILES.skitouring;
+    const at = (elevationM: number | null, kind: ConditionsPoint["kind"]) =>
+      rateConditions([{ ...point("Unterwegs", 0), elevationM, kind }, point("Gipfel", 120)], ski, 1500)?.rating;
+    const kinds = ["access-point", "stop", "lift", "place", "hut"] as const;
+    expect(kinds.map((kind) => at(1500 + CARRY_M, kind))).toEqual(kinds.map(() => "fair"));
+    expect(kinds.map((kind) => at(1501 + CARRY_M, kind))).toEqual(kinds.map(() => "poor"));
   });
 
-  it("rates thin snow at a stop, lift station or local name fair at worst too, but not at a hut", () => {
-    const at = (kind: "stop" | "lift" | "place" | "hut") =>
-      rateConditions([{ ...point("Unterwegs", 0), kind }, point("Gipfel", 120)], ACTIVITY_PROFILES.skitouring)?.rating;
-    expect([at("stop"), at("lift"), at("place"), at("hut")]).toEqual(["fair", "fair", "fair", "poor"]);
+  it("counts thin snow in full when the lowest waypoint isn't known, but not at a start without an elevation", () => {
+    const ski = ACTIVITY_PROFILES.skitouring;
+    expect(rateConditions([point("Gipfel", 0)], ski)?.rating).toBe("poor");
+    expect(rateConditions([{ ...point("Start", 0), elevationM: null }], ski)?.rating).toBe("fair");
+  });
+
+  it("counts snow in full at the lowest waypoint too where it is a hazard", () => {
+    expect(rateConditions([point("Start", 10)], ACTIVITY_PROFILES.hiking, 1500)?.rating).toBe("poor");
   });
 
   it("goes by the thinnest snow over the points, thinnest first", () => {

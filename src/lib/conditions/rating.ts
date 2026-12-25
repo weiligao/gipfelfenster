@@ -37,8 +37,22 @@ export function isClimbPoint(point: Pick<ConditionsPoint, "kind">): boolean {
   return point.kind === "waterfall" || point.kind === "crag";
 }
 
-/** Places that can lie in a green valley below the snow. */
-const VALLEY_KINDS: readonly ConditionsPoint["kind"][] = ["access-point", "stop", "lift", "place"];
+/**
+ * How far above the tour's lowest waypoint thin snow is fair at worst, in meters: about an hour of
+ * carrying skis or snowshoes from a green valley up to the snow (an estimate).
+ */
+export const CARRY_M = 300;
+
+/**
+ * Whether thin snow at a point only means carrying the skis a bit. Without `lowestM` that isn't
+ * known, except at a start without an elevation (it can lie abroad, outside the elevation model).
+ */
+function isCarry({ kind, elevationM }: Pick<ConditionsPoint, "kind" | "elevationM">, lowestM: number | null): boolean {
+  if (elevationM === null) {
+    return kind === "access-point";
+  }
+  return lowestM !== null && elevationM <= lowestM + CARRY_M;
+}
 
 function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
   if (value >= poorFrom) {
@@ -49,18 +63,16 @@ function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
 
 /**
  * The rating of a snow depth: thin snow is bad where the tour needs it, deep snow where it's a
- * hazard. Where it's needed, thin snow at an access point, or at a stop, lift station or
- * local name on the way, is fair at worst: you may carry your skis or snowshoes from a green valley to
- * the snow.
+ * hazard. Where it's needed, thin snow low on the tour (`isCarry`) is fair at worst.
  */
-function snowRating(depth: number, limits: SnowLimits, kind: ConditionsPoint["kind"]): Rating {
+function snowRating(depth: number, limits: SnowLimits, carry: boolean): Rating {
   if (limits.kind === "hazard") {
     return byLimits(depth, limits.fairFromCm, limits.poorFromCm);
   }
   if (depth >= limits.goodFromCm) {
     return "good";
   }
-  return depth >= limits.fairFromCm || VALLEY_KINDS.includes(kind) ? "fair" : "poor";
+  return depth >= limits.fairFromCm || carry ? "fair" : "poor";
 }
 
 /** The wet ground a day rates: the rain of the last 24 hours, plus half of the 24 before where known. */
@@ -79,7 +91,8 @@ export function wetness(day: ConditionsPoint["day"]): { cause: ConditionsCause; 
  * where the tour needs snow, on a wind-blown summit as in the valley; the deepest where it's a
  * hazard), and so do the highest avalanche danger and the most rain before the tour (wet
  * ground). The cold spell is rated where the climbing is: at the tour's waterfalls and crags. Null when
- * nothing can be rated: where the tour needs snow, when no point has a snow depth.
+ * nothing can be rated: where the tour needs snow, when no point has a snow depth. `lowestM` is the
+ * elevation of the tour's lowest waypoint, null when it isn't known.
  */
 export function rateConditions(
   points: readonly ConditionsPoint[],
@@ -89,6 +102,7 @@ export function rateConditions(
     wetGround: WetGroundLimits | null;
     coldSpell: ColdSpellLimits | null;
   },
+  lowestM: number | null,
 ): RatedConditions | null {
   const snowLimits = limits.snow;
   const known = points.filter((point) => point.day.snowDepthCm !== null);
@@ -100,7 +114,7 @@ export function rateConditions(
         const depth = day.snowDepthCm ?? 0;
         return {
           cause: "snow",
-          rating: snowRating(depth, snowLimits, kind),
+          rating: snowRating(depth, snowLimits, isCarry({ kind, elevationM }, lowestM)),
           value: depth,
           point: { kind, name, elevationM },
           half: null,

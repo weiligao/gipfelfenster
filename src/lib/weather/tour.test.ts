@@ -120,6 +120,22 @@ describe("tourWeather", () => {
     }
   });
 
+  it("rates bare ground low on the tour fair at worst, and in full high up or when the tour has no start", () => {
+    const rating = (tour: Parameters<typeof tourWeather>[0], bare: number) => {
+      const points = new Map([1, 2, 3].map((id) => [id, day(id === bare ? 0 : 80)]));
+      return tourWeather(tour, { asOf: "2026-12-14T04:40:00Z", points }, SKI, null)?.conditions?.rating;
+    };
+    expect(rating(TOUR, 2)).toBe("fair");
+    expect(rating(TOUR, 3)).toBe("poor");
+    // Down from a lift at 2,500 m into the valley.
+    const [valley, start] = TOUR.accessPoints;
+    if (!valley || !start) {
+      throw new Error("no access points");
+    }
+    expect(rating({ ...TOUR, accessPoints: [valley, { ...start, elevationM: 2500 }] }, 2)).toBe("poor");
+    expect(rating({ ...TOUR, accessPoints: [] }, 3)).toBe("poor");
+  });
+
   it("is null when none of the tour's points has a forecast", () => {
     expect(tourWeather(TOUR, { asOf: "2026-12-14T04:40:00Z", points: new Map([[9, day(30)]]) }, SKI, null)).toBeNull();
   });

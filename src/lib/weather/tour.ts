@@ -91,6 +91,17 @@ function inTourOrder(tour: WeatherPlaces) {
   return [...(first ? [first] : []), ...(traverse ? [] : others), ...byElevation, ...(traverse ? others : [])];
 }
 
+/**
+ * The elevation of the tour's lowest waypoint; null when it isn't known: a tour without a start (some of
+ * Camptocamp's name only the summit), or a start without an elevation.
+ */
+function lowestElevation({ accessPoints, points }: WeatherPlaces): number | null {
+  if (accessPoints.length === 0 || accessPoints.some(({ elevationM }) => elevationM === null)) {
+    return null;
+  }
+  return Math.min(...[...accessPoints, ...points].flatMap(({ elevationM }) => elevationM ?? []));
+}
+
 /** A station's snow depth with its source. */
 function measured(station: StationSnow): Sourced<StationSnow> {
   const source = MEASURED_SNOW_SOURCES[provider(station.network)];
@@ -154,7 +165,7 @@ export function tourWeather(
   return {
     points,
     weather: rateWeather(points, profile.weatherLimits),
-    conditions: rateConditions(points, profile),
+    conditions: rateConditions(points, profile, lowestElevation(tour)),
     avalanche:
       bulletin && reports.length > 0
         ? {

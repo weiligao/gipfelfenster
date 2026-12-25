@@ -3,6 +3,7 @@ import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activities";
+import { CARRY_M } from "@/lib/conditions/rating";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
@@ -634,9 +635,9 @@ export default function CalculationsPage() {
         <h3 id="schneehoehe">Schneehöhe</h3>
         <p>
           Es zählt die Schneehöhe laut Prognose am Morgen ({hour(weather.from)} Uhr) an jedem Punkt der Tour. Bei{" "}
-          {where((profile) => profile.snow?.kind === "need")} braucht es Schnee: Es zählt die dünnste Stelle, am Start
-          höchstens mittel. Bei {where((profile) => profile.snow?.kind === "hazard")} ist Schnee ein Hindernis: Es zählt
-          die tiefste Stelle.
+          {where((profile) => profile.snow?.kind === "need")} braucht es Schnee: Es zählt die dünnste Stelle, weit unten
+          auf der Tour höchstens mittel. Bei {where((profile) => profile.snow?.kind === "hazard")} ist Schnee ein
+          Hindernis: Es zählt die tiefste Stelle.
         </p>
         <Scale
           value="Schneehöhe"
@@ -651,10 +652,11 @@ export default function CalculationsPage() {
         <Limits of={SNOW_LIMITS} />
         <More>
           <p>
-            Die dünnste Stelle ist oft ein abgeblasener Gipfel. Am Start macht zu wenig Schnee die Verhältnisse
-            höchstens mittel, nie schlecht: Oft trägst du die Ski oder Schneeschuhe ein Stück, bis der Schnee beginnt.
-            Bei {where((profile) => profile.snow === null)} wird die Schneehöhe nicht bewertet: Gletscher und Firnfelder
-            haben immer Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
+            Die dünnste Stelle ist oft ein abgeblasener Gipfel. Bis {CARRY_M} m über dem tiefsten Wegpunkt macht zu
+            wenig Schnee die Verhältnisse höchstens mittel, nie schlecht: Oft trägst du die Ski oder Schneeschuhe ein
+            Stück, bis der Schnee beginnt. Weiter oben zählt er voll, auch an einer Bergstation. Ist kein Start bekannt,
+            zählt er überall voll. Bei {where((profile) => profile.snow === null)} wird die Schneehöhe nicht bewertet:
+            Gletscher und Firnfelder haben immer Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
           </p>
         </More>
 
