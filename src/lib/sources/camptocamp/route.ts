@@ -12,7 +12,14 @@ import {
   type Grade,
 } from "../../grades";
 import type { Sourced } from "../../sourced";
-import type { HorizontalKm, ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import {
+  distinctEnds,
+  type HorizontalKm,
+  type ImportedEnd,
+  type ImportedLeg,
+  type ImportedPlace,
+  type ImportedPoint,
+} from "../../tours/imported";
 import { fillElevations, type LinePoint } from "../../tours/line";
 import { namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { orderAlongLine, orderByDistance } from "../../tours/route-order";
@@ -371,7 +378,7 @@ function endsOf(
     if (first && last && line.length > 1) {
       const drawn = [endAt("start", "Start", first), endAt("end", "Ziel", last)];
       if (!known) {
-        return drawn;
+        return distinctEnds(drawn);
       }
       const [near, far] = drawn.toSorted(
         (a, b) => distanceKm(a.position, known.position) - distanceKm(b.position, known.position),

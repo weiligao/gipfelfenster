@@ -79,6 +79,11 @@ export interface ImportedLeg {
   grade: Sourced<Grade> | null;
 }
 
+/** The ends of a leg, once each: where both are one place (a line back to its hut), the other end isn't known. */
+export function distinctEnds(ends: readonly ImportedEnd[]): ImportedEnd[] {
+  return [...new Map(ends.map((end) => [end.externalId, end])).values()];
+}
+
 /** How far an access point may be from its stop, in a straight line. */
 export const MAX_STOP_DISTANCE_M = 2000;
 

@@ -164,6 +164,17 @@ describe("mapRoute", () => {
     expect(from.accessPoints[0]?.externalId).toBe("ski-4775-target");
   });
 
+  it("starts at a hut of which only the last meters are drawn, and leaves the end open: Brunnihütte from the lift", () => {
+    const fromLift: [number, number, number][] = [
+      [2_690_000, 1_165_000, 0],
+      [2_690_000, 1_165_060, 0],
+    ];
+    const stated = { url_sac_de: HUT_PAGE, ascent_altitude: 10, descent_altitude: 860, target_altitude: 1860 };
+    const leg = legOf(map(row(stated, fromLift), (share) => 1857 + 2 * share));
+    expect(leg.accessPoints.map((end) => end.externalId)).toEqual(["ski-4775-target"]);
+    expect(leg).toMatchObject({ routeType: "traverse", oneWay: true, ascentM: 10, descentM: 860 });
+  });
+
   it("goes back to one of two starts for a summit, whatever the name says", () => {
     // 1 km up from the south and 1 km from the north, both from 1000 to 2000 m.
     const starts = row(
