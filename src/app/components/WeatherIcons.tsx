@@ -123,21 +123,43 @@ function LineIcon({ paths, label, className = "" }: { paths: readonly string[]; 
 
 export type WaypointKind = "access-point" | PointKind;
 
+/** A fir on a slope. */
+const FIR_ON_SLOPE = ["M9 2 5.7 7h1.6l-2.8 4.5h9L10.7 7h1.6Z", "M9 11.5v4", "M2.5 20.5c4-4.5 10-7 19-7"];
+
 const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
-  // A signpost.
-  "access-point": ["M12 3v18", "M12 5h6l2 2.5-2 2.5h-6", "M12 12H6l-2 2.5L6 17h6"],
+  // A start or end of which only the source's name is known: like a local name.
+  "access-point": FIR_ON_SLOPE,
   // A peak with a snowy top.
   summit: ["M3 20 10 6l7 14Z", "M7.5 11h5", "M14 13l2-3 5 10h-4"],
-  // A saddle between two peaks.
-  pass: ["M2 20 7 7l5 7 5-7 5 13", "M12 14v-3"],
-  // A hut: a steep roof over a house with a door.
-  hut: ["M2 12 12 4l10 8", "M5 10v10h14V10", "M10 20v-5h4v5"],
-  // A steep rock face with a rope hanging down it.
-  crag: ["M3 21h18", "M6 21V9l3-5h6l1 5 2 3v9", "M12 4v12", "M10.5 16h3"],
-  // Water falling over a ledge into a pool.
-  waterfall: ["M3 6h9v15", "M15 6v8", "M18 6v6", "M3 21h18", "M12 6h8"],
-  // Three waves.
-  lake: ["M3 7c2-2 4-2 6 0s4 2 6 0 4-2 6 0", "M3 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0", "M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"],
+  // A rounded saddle between two peaks.
+  pass: ["M2 19 6.5 6.5C8.5 11.5 10 14 12 14s3.5-2.5 5.5-7.5L22 19Z"],
+  // A mountain hut: a broad house with a row of windows and a flag on its roof.
+  hut: [
+    "M2.5 12.5 12 6l9.5 6.5",
+    "M5 11v9.5h14V11",
+    "M12 6V1.5l4.5 1.5L12 4.5",
+    "M8.5 14.5V17",
+    "M12 14.5V17",
+    "M15.5 14.5V17",
+  ],
+  // A climber on a rock face.
+  crag: [
+    "M20 2.5l-2 5 1.5 4-2.5 4.5 1.5 5.5",
+    "M10.5 5.5a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z",
+    "M16 6l-4 3-3 .5-1.5 5 4 1.5-.5 5",
+    "M9 9.5l5 3.5h2.5",
+    "M7.5 14.5 4 18",
+  ],
+  // Water falling between two rocks into a pool.
+  waterfall: [
+    "M2.5 4H7v12",
+    "M21.5 4H17v12",
+    "M10.3 4v11",
+    "M13.7 4v11",
+    "M3 20.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0",
+  ],
+  // A lake below two peaks.
+  lake: ["M3.5 10.5 9 4l3.5 4L15 5.5l5.5 5", "M12 13.5c5 0 9 1.6 9 3.75S17 21 12 21s-9-1.6-9-3.75 4-3.75 9-3.75Z"],
   // A gondola hanging from a cable: a rounded cabin, wider at the bottom, with two windows.
   lift: [
     "M3 5.5 21 2.5",
@@ -146,19 +168,18 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
     "M5.2 14.8h13.6",
     "M12 8.5v6.3",
   ],
-  // A bus from the front, with rounded corners, a windscreen, lights, mirrors and wheels.
+  // A train from the front, on its track.
   stop: [
-    "M8.5 3h7A3.5 3.5 0 0 1 19 6.5V16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6.5A3.5 3.5 0 0 1 8.5 3Z",
-    "M5 11.5c4.5 1.3 9.5 1.3 14 0",
-    "M8.3 15h.01",
-    "M15.7 15h.01",
-    "M2.5 7.5v2.5",
-    "M21.5 7.5v2.5",
-    "M8 18v2.5",
-    "M16 18v2.5",
+    "M8.5 3h7A3.5 3.5 0 0 1 19 6.5V15a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.5A3.5 3.5 0 0 1 8.5 3Z",
+    "M5 11h14",
+    "M12 3v8",
+    "M8.5 14.5h.01",
+    "M15.5 14.5h.01",
+    "M8.5 18 6 21.5",
+    "M15.5 18l2.5 3.5",
   ],
-  // A pin on a map.
-  place: ["M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11Z", "M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"],
+  // Local names are mostly those of alps, slopes and woods.
+  place: FIR_ON_SLOPE,
   // A rounded top with an arrow up to it.
   top: ["M3 20c3-6 5.5-8 9-8s6 2 9 8", "M12 9V3", "M9.5 5.5 12 3l2.5 2.5"],
 };

@@ -18,3 +18,8 @@ export const POINT_KINDS = [
 ] as const;
 
 export type PointKind = (typeof POINT_KINDS)[number];
+
+/** The kinds swisstopo's names give, so what a start or end can be. */
+export const NAMED_KINDS = ["hut", "summit", "pass", "stop", "lift", "place"] as const satisfies PointKind[];
+
+export type NamedKind = (typeof NAMED_KINDS)[number];

@@ -21,11 +21,12 @@ const end = (name: string, change: Partial<End> = {}): End => ({
   position: POSITION,
   forecastPage: null,
   stops: [{ id: name, name }],
+  kind: "stop",
   remote: null,
   ...change,
 });
-const remote = (name: string, kind: NonNullable<End["remote"]>["kind"], stopM: number | null = 6400) =>
-  end(name, { stops: [], remote: { kind, stopM } });
+const remote = (name: string, kind: End["kind"], stopM: number | null = 6400) =>
+  end(name, { stops: [], kind, remote: { stopM } });
 const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   id: ++id,
   activity: "skitouring",

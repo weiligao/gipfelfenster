@@ -163,6 +163,18 @@ describe("namedEnd", () => {
     expect(nameOf(flur)).toBe("Flur");
   });
 
+  it("has the kind of the place it is named after, and its elevation where its own isn't known", () => {
+    for (const kind of ["hut", "summit", "pass", "stop", "lift", "place"] as const) {
+      expect(namedEnd(end, new NamedPlaces([place(kind, "Ort", 0.01, 0, 1510)]))).toMatchObject({
+        placeKind: kind,
+        elevationM: 1500,
+      });
+    }
+    const abroad = { ...end, elevationM: null };
+    expect(namedEnd(abroad, new NamedPlaces([place("stop", "Halt", 0.01, 0, 1510)])).elevationM).toBe(1510);
+    expect(namedEnd(end, new NamedPlaces([]))).not.toHaveProperty("placeKind");
+  });
+
   it("stays as it is with nothing near", () => {
     expect(nameOf(place("stop", "Halt", 0.25, 0, 1500), place("hut", "Hütte", 0.15, 0, 1500))).toBe("Start");
   });

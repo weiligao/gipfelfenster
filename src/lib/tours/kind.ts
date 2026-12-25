@@ -34,7 +34,7 @@ export function tourKind(tour: Ends, connected: boolean): TourKind {
   if (hasStops(tour)) {
     return connected ? "day" : "other";
   }
-  return tour.accessPoints.some(({ remote }) => remote?.kind === "hut" || remote?.kind === "summit")
+  return tour.accessPoints.some(({ remote, kind }) => remote !== null && (kind === "hut" || kind === "summit"))
     ? "stage"
     : "other";
 }
