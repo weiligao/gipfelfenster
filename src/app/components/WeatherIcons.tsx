@@ -140,10 +140,25 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
     "M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
     "M7 19c1.7-1.6 3.3-1.6 5 0s3.3 1.6 5 0",
   ],
-  // A cabin hanging from a cable.
-  lift: ["M3 6 21 3", "M12 4.5V10", "M6 10h12v9H6Z", "M6 14.5h12", "M12 10v4.5"],
-  // A bus from the front.
-  stop: ["M5 5h14v12H5Z", "M5 12h14", "M8 17v3", "M16 17v3", "M8 14.5h.01", "M16 14.5h.01"],
+  // A gondola hanging from a cable: a rounded cabin, wider at the bottom, with two windows.
+  lift: [
+    "M3 5.5 21 2.5",
+    "M12 4v4.5",
+    "M9 8.5h6a3 3 0 0 1 2.9 2.3l1.2 5.1a3.5 3.5 0 0 1-3.4 4.6H8.3a3.5 3.5 0 0 1-3.4-4.6l1.2-5.1A3 3 0 0 1 9 8.5Z",
+    "M5.2 14.8h13.6",
+    "M12 8.5v6.3",
+  ],
+  // A bus from the front, with rounded corners, a windscreen, lights, mirrors and wheels.
+  stop: [
+    "M8.5 3h7A3.5 3.5 0 0 1 19 6.5V16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6.5A3.5 3.5 0 0 1 8.5 3Z",
+    "M5 11.5c4.5 1.3 9.5 1.3 14 0",
+    "M8.3 15h.01",
+    "M15.7 15h.01",
+    "M2.5 7.5v2.5",
+    "M21.5 7.5v2.5",
+    "M8 18v2.5",
+    "M16 18v2.5",
+  ],
   // A pin on a map.
   place: ["M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11Z", "M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"],
   // A rounded top with an arrow up to it.
