@@ -32,12 +32,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Download the GeoPackage
+      - name: Download the routes and the names
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/wanderland.gpkg" \
-            "https://data.geo.admin.ch/ch.astra.wanderland/wanderland/wanderland_2056.gpkg"
+          cd "$RUNNER_TEMP"
+          data=https://data.geo.admin.ch
+          curl -fsSL --retry 3 -o wanderland.gpkg "$data/ch.astra.wanderland/wanderland/wanderland_2056.gpkg"
+          curl -fsSL --retry 3 -o names.zip \
+            "$data/ch.swisstopo.swissnames3d/swissnames3d_2026/swissnames3d_2026_2056.csv.zip"
+          unzip -p names.zip swissNAMES3D_PKT.csv > names.csv
 
       - name: Import
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run import:wanderland -- --geopackage "$RUNNER_TEMP/wanderland.gpkg"
+        run: |
+          npm run import:wanderland -- --geopackage "$RUNNER_TEMP/wanderland.gpkg" --names "$RUNNER_TEMP/names.csv"

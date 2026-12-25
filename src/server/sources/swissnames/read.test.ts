@@ -1,0 +1,24 @@
+import { expect, it } from "vitest";
+import { placeReader } from "@/lib/sources/swissnames/place";
+import { lv95ToLonLat } from "@/lib/geo";
+import { readNamedPlaces } from "./read";
+
+const FIXTURE = "src/lib/sources/swissnames/fixtures/places.csv";
+
+it("reads summits, passes, huts and stops, each once under its first name", async () => {
+  const places = await readNamedPlaces(FIXTURE);
+  const near = (east: number, north: number) =>
+    places
+      .near(lv95ToLonLat([east, north]), 0.05, ["summit", "pass", "hut", "stop"])
+      .map(({ place }) => [place.kind, place.name, place.elevationM]);
+  expect(near(2_693_824, 1_164_205)).toEqual([["summit", "Six Madun", 2928]]);
+  expect(near(2_674_958, 1_158_317)).toEqual([["pass", "Furkapass", 2424]]);
+  expect(near(2_694_161, 1_165_773)).toEqual([["hut", "Badushütte", 2507]]);
+  expect(near(2_563_238, 1_152_059)).toEqual([["stop", "Les Paccots, Les Rosalys", 1105]]);
+  // An inn at 506 m isn't a hut.
+  expect(near(2_662_952, 1_270_837)).toEqual([]);
+});
+
+it("throws when a column is missing, so a changed format fails the import", () => {
+  expect(() => placeReader("UUID;NAME;OBJEKTART;E;N;Z")).toThrow("GEBAEUDENUTZUNG");
+});

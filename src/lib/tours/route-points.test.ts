@@ -41,4 +41,12 @@ describe("routePoints", () => {
     const flat = [at(0), at(10)].map((point) => ({ ...point, elevationM: null }));
     expect(routePoints(flat, flat, at(0)).map((point) => point.elevationM)).toEqual([null]);
   });
+
+  it("adds the highest place where it is well above every waypoint", () => {
+    const over = [at(0), { ...at(2), elevationM: 1600 }, at(4)];
+    const ends = [at(0), at(4)];
+    expect(routePoints(over, ends, at(0)).map(({ km, elevationM }) => [km, elevationM])).toEqual([[2, 1600]]);
+    // A summit at about its height has the forecast already.
+    expect(routePoints(over, [...ends, { ...at(2), elevationM: 1580 }], at(0))).toEqual([]);
+  });
 });

@@ -35,7 +35,7 @@ export async function loadTourGeometry(db: Db, id: number): Promise<Sourced<Tour
         WHERE n.id IN (
           SELECT node_id FROM leg_access_points WHERE leg_id = l.id
           UNION SELECT node_id FROM leg_points WHERE leg_id = l.id
-        )) AS waypoints
+        ) AND n.kind <> 'high-point') AS waypoints
     FROM legs l
     JOIN leg_links ll ON ll.leg_id = l.id AND ll.source = l.source
     JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id

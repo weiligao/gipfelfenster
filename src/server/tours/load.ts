@@ -176,7 +176,8 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         SELECT json_agg(${POINT} ORDER BY n.elevation_m DESC NULLS LAST, n.id)
         FROM leg_points lp
         JOIN nodes n ON n.id = lp.node_id
-        WHERE lp.leg_id = l.id
+        -- Imports before December 2026 wrote unnamed tops as waypoints; each source's next one deletes them.
+        WHERE lp.leg_id = l.id AND n.kind <> 'high-point'
       ), '[]'::json) AS points,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m)

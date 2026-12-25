@@ -227,7 +227,7 @@ test("rates weather and conditions, and shows only good days by default", async 
   }
   await expect(table).toContainText("78");
   // The hut on the way is a waypoint too, with its own icon.
-  await expect(table.getByRole("img", { name: "Hütte" })).toBeVisible();
+  await expect(table.getByRole("img", { name: "Hütte oder Gasthaus" })).toBeVisible();
   await expect(table).toContainText("Maighels Camona da");
   // Every waypoint with a MeteoSwiss page links it the same way: its own, or its village's.
   await expect(table.getByRole("link", { name: /^Prognose Six Madun/ })).toHaveAttribute(

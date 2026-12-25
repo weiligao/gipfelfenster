@@ -281,7 +281,7 @@ async function writeRoutePoints(
     if (!leg.line || !start || legId === undefined) {
       return;
     }
-    const positions = waypoints.map((place) => place.position);
+    const positions = waypoints.map(({ position, elevationM }) => ({ ...position, elevationM }));
     for (const place of routePoints(leg.line, positions, start.position)) {
       const externalId = `${leg.record.kind}-${leg.record.externalId}-km-${place.km}`;
       places.set(externalId, place);

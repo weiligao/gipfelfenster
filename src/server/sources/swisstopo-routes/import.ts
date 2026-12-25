@@ -1,6 +1,7 @@
 import "server-only";
 import type { Vertex } from "@/lib/sources/geopackage";
 import { mapRoute, type LeftOut, type SwisstopoRoute } from "@/lib/sources/swisstopo-routes/tour";
+import type { NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
 
@@ -22,12 +23,15 @@ export async function runSwisstopoImport({
   db,
   routes,
   elevationsOf,
+  places,
   now = () => new Date(),
 }: {
   db: Db;
   routes: readonly SwisstopoRoute[];
   /** The elevations of places, from the elevation model. */
   elevationsOf: (places: readonly Vertex[]) => Promise<(number | null)[]>;
+  /** The summits, passes, huts and stops that name places on the routes. */
+  places: NamedPlaces;
   now?: () => Date;
 }): Promise<SwisstopoResult> {
   const at = now();
@@ -36,7 +40,7 @@ export async function runSwisstopoImport({
   let from = 0;
   const mapped = routes.flatMap((route) => {
     const to = from + route.parts.flat().length;
-    const result = mapRoute(route, elevations.slice(from, to), at.toISOString());
+    const result = mapRoute(route, elevations.slice(from, to), places, at.toISOString());
     from = to;
     if (!result.ok) {
       leftOut[result.reason] = (leftOut[result.reason] ?? 0) + 1;

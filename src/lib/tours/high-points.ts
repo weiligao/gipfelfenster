@@ -4,7 +4,7 @@ import { alongKm, type LinePoint } from "./line";
 /** A high point has at least this much climb before it and descent after it, in meters. */
 export const MIN_CLIMB_M = 200;
 /** The highest place counts too when it is at least this much above both ends and every high point, in meters. */
-export const MIN_ABOVE_M = 50;
+const MIN_ABOVE_M = 50;
 
 export interface HighPoint {
   /** Distance along the line from its start, in whole kilometers. */

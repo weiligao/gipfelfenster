@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lineBlob } from "../line-blob";
 import furka from "./fixtures/mountainbikeland-409.json";
 import pazolastock from "./fixtures/wanderland-676.json";
+import { NamedPlaces } from "../../tours/named-places";
 import { mapStages, type AstraSource } from "./stage";
 
 const AS_OF = "2026-12-24T03:47:00.000Z";
@@ -22,11 +23,15 @@ const stage = {
     [2_610_000, 1_200_000, 800],
   ]),
 };
-const map = (routes: unknown[], stages: unknown[], source: AstraSource = "mountainbikeland") =>
-  mapStages(source, routes, stages, AS_OF).map(({ leg }) => leg);
+const map = (
+  routes: unknown[],
+  stages: unknown[],
+  source: AstraSource = "mountainbikeland",
+  places = new NamedPlaces([]),
+) => mapStages(source, routes, stages, places, AS_OF).map(({ leg }) => leg);
 
 describe("mapStages", () => {
-  it("maps a real loop: one start, its high point, the grade and the page", () => {
+  it("maps a real loop: one start, the grade and the page", () => {
     const [leg] = map([furka.route], [{ ...furka.stage, geom: Buffer.from(furka.stage.geom, "base64") }]);
     expect(leg).toMatchObject({
       record: { kind: "stage", externalId: "409-0-out" },
@@ -39,9 +44,9 @@ describe("mapStages", () => {
       grade: { value: { label: "S2", original: "difficult" }, method: "parsed", asOf: AS_OF },
     });
     expect(leg?.accessPoints.map((point) => point.name)).toEqual(["Andermatt"]);
-    expect(leg?.points.map((point) => point.kind)).toEqual(["high-point"]);
-    expect(leg?.points[0]?.elevationM).toBe(leg?.highestPointM);
-    expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start", "409-0-out-high-1"]);
+    // Nothing is named there: the test has no places.
+    expect(leg?.points).toEqual([]);
+    expect(leg?.waypointOrder?.externalIds).toEqual(["409-0-out-start"]);
   });
 
   it("maps a real hike of Wanderland, with its own page and grade", () => {

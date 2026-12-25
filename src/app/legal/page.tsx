@@ -120,8 +120,8 @@ export default function LegalPage() {
               <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
             </strong>{" "}
             Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
-            SAC-Tourenportal), Höhenmodell DHM25, Landeskarte (Sommer und Winter) und Amtliches Ortschaftenverzeichnis
-            für die Lokalprognose (
+            SAC-Tourenportal), Höhenmodell DHM25, Namen von Gipfeln, Pässen und Hütten (swissNAMES3D), Landeskarte
+            (Sommer und Winter) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

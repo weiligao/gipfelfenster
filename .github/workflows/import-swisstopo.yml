@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Download the routes and the elevation model
+      - name: Download the routes, the elevation model and the names
         run: |
           cd "$RUNNER_TEMP"
           data=https://data.geo.admin.ch
@@ -40,13 +40,16 @@ jobs:
           curl -fsSL --retry 3 -o snowshoe.zip \
             "$data/ch.swisstopo-karto.schneeschuhrouten/schneeschuhrouten/schneeschuhrouten_2056.gpkg.zip"
           curl -fsSL --retry 3 -o elevation.zip https://cms.geo.admin.ch/ogd/topography/DHM25_MM_ASCII_GRID.zip
+          curl -fsSL --retry 3 -o names.zip \
+            "$data/ch.swisstopo.swissnames3d/swissnames3d_2026/swissnames3d_2026_2056.csv.zip"
           unzip -p ski.zip ski_routes_2056.gpkg > ski.gpkg
           unzip -p snowshoe.zip snowshoe_routes_2056.gpkg > snowshoe.gpkg
           unzip -p elevation.zip ASCII_GRID_1part/dhm25_grid_raster.asc > elevation.asc
+          unzip -p names.zip swissNAMES3D_PKT.csv > names.csv
 
       - name: Import
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           npm run import:swisstopo -- --ski "$RUNNER_TEMP/ski.gpkg" --snowshoe "$RUNNER_TEMP/snowshoe.gpkg" \
-            --elevation "$RUNNER_TEMP/elevation.asc"
+            --elevation "$RUNNER_TEMP/elevation.asc" --names "$RUNNER_TEMP/names.csv"

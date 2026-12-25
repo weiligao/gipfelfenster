@@ -176,8 +176,28 @@ describe("tourWeather", () => {
       ],
     });
     expect(result?.points).toHaveLength(2);
-    // The ground along the route isn't rated.
+    // Below the summit, the ground along the route isn't rated.
     expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
+  });
+
+  it("rates the ground at the route's top too where no waypoint is as high", () => {
+    const at = (elevationM: number) => ({ ...TOUR, routePoints: [{ id: 20, km: 5, elevationM }] });
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [2, day(0)],
+        [3, day(0)],
+        [20, day(80)],
+      ]),
+    };
+    const hiking = ACTIVITY_PROFILES.hiking;
+    const result = tourWeather(at(9000), weather, hiking, null);
+    expect(result?.conditions).toMatchObject({
+      rating: "poor",
+      reasons: [{ cause: "snow", value: 80, point: { kind: "route-point", name: "5" } }],
+    });
+    expect(result?.points).toHaveLength(2);
+    expect(tourWeather(at(1000), weather, hiking, null)?.conditions?.rating).toBe("good");
   });
 
   it("is null when none of the tour's points has a forecast", () => {

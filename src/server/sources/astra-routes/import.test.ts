@@ -11,6 +11,8 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lineBlob } from "@/lib/sources/line-blob";
 import type { AstraSource } from "@/lib/sources/astra-routes/stage";
+import { lv95ToLonLat } from "@/lib/geo";
+import { NamedPlaces } from "@/lib/tours/named-places";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
@@ -24,6 +26,9 @@ let client: PGlite;
 let db: Db;
 const folder = mkdtempSync(join(tmpdir(), "astra-routes-"));
 
+const PLACES = new NamedPlaces([
+  { id: "top", kind: "summit", name: "Gipfel", position: lv95ToLonLat([2_690_000, 1_166_500]), elevationM: 2310 },
+]);
 const SEEDED = new Date("2026-12-14T03:00:00Z");
 const LATER = new Date("2027-01-02T03:47:00Z");
 
@@ -60,7 +65,7 @@ function geopackage(name: string, stages: { route: string; geom: Uint8Array }[])
 }
 
 const run = (path: string, source: AstraSource = "mountainbikeland") =>
-  runAstraImport({ db, source, data: readAstraRoutes(path), now: () => LATER });
+  runAstraImport({ db, source, data: readAstraRoutes(path), places: PLACES, now: () => LATER });
 const records = () =>
   queryRows<{ id: string }>(
     db,
@@ -102,7 +107,7 @@ describe("runAstraImport", () => {
       sources: [{ source: "mountainbikeland", fetchedAt: LATER.toISOString() }],
     });
     expect(tours[0]?.accessPoints.map((point) => point.stops[0]?.name)).toEqual(["Andermatt", "Oberalppass"]);
-    expect(tours[0]?.points.map((point) => [point.kind, point.elevationM])).toEqual([["high-point", 2300]]);
+    expect(tours[0]?.points.map((point) => [point.kind, point.name])).toEqual([["summit", "Gipfel"]]);
     expect(unpackTours(packTours("mountain_biking", tours))).toEqual(tours);
 
     expect(await records()).toEqual([{ id: "1-0-out" }, { id: "2-0-out" }]);
@@ -167,9 +172,9 @@ describe("runAstraImport", () => {
 
   it("changes nothing when no stage belongs to a route", async () => {
     const { stages } = readAstraRoutes(join(folder, "again.gpkg"));
-    await expect(runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages } })).rejects.toThrow(
-      "nothing was changed",
-    );
+    await expect(
+      runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages }, places: PLACES }),
+    ).rejects.toThrow("nothing was changed");
     expect(await loadTours(db, "mountain_biking")).toHaveLength(1);
   });
 });

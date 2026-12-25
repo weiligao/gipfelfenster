@@ -5,13 +5,13 @@
  */
 import type { ActivityProfile } from "../activities";
 import type { AvalancheDay, PointDanger } from "../avalanche/bulletin";
-import { rateConditions, type ConditionsPoint, type RatedConditions } from "../conditions/rating";
+import { rateConditions, type RatedConditions } from "../conditions/rating";
 import type { Rated } from "../ratings";
 import { provider, type MeasuredSnow, type StationSnow } from "../snow/stations";
 import type { Sourced } from "../sourced";
 import { AVALANCHE_SOURCE, MEASURED_SNOW_SOURCES } from "../tours/sources";
 import type { RouteType } from "../tours/tour";
-import type { ForecastPage, PointDay } from "./day";
+import type { ForecastPage, PointDay, WeatherPointDay } from "./day";
 import { rateWeather, type RatedPoint, type WeatherCause } from "./rating";
 
 /** One day's forecast at the weather points, by node id, and when it was computed. */
@@ -27,7 +27,8 @@ export interface RegionReport {
 }
 
 /** A point of the tour with its forecast, avalanche danger and measured snow. */
-export type TourPoint = ConditionsPoint & {
+export type TourPoint = WeatherPointDay & {
+  danger: PointDanger | null;
   /** The latest snow depth at the waypoint's station; null without a station close enough. */
   measured: Sourced<StationSnow> | null;
 };
@@ -63,7 +64,7 @@ interface WeatherPlaces {
   accessPoints: readonly { id: number; name: string; elevationM: number | null; forecastPage: ForecastPage | null }[];
   points: readonly {
     id: number;
-    kind: "summit" | "pass" | "hut" | "crag" | "waterfall" | "high-point";
+    kind: "summit" | "pass" | "hut" | "crag" | "waterfall";
     name: string;
     elevationM: number | null;
     forecastPage: ForecastPage | null;
@@ -154,6 +155,7 @@ export function tourWeather(
   if (points.length === 0) {
     return null;
   }
+  const highest = Math.max(...places.map(({ elevationM }) => elevationM ?? -Infinity));
   const alongRoute = tour.routePoints.flatMap(({ id, km, elevationM }): RatedPoint[] => {
     const day = weather.points.get(id);
     return day ? [{ kind: "route-point", name: String(km), elevationM, day }] : [];
@@ -164,7 +166,16 @@ export function tourWeather(
     points,
     routeStations: stationsOnRoute(tour.id, shown),
     weather: rateWeather([...points, ...alongRoute], profile.weatherLimits),
-    conditions: rateConditions(points, profile),
+    // The route's top counts for the ground too when it has no name and so is no waypoint: most snow lies there.
+    conditions: rateConditions(
+      [
+        ...points,
+        ...alongRoute
+          .filter(({ elevationM }) => (elevationM ?? -Infinity) > highest)
+          .map((point) => ({ ...point, danger: null })),
+      ],
+      profile,
+    ),
     avalanche:
       bulletin && reports.length > 0
         ? {

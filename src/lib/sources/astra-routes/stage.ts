@@ -2,7 +2,8 @@ import { z } from "zod";
 import { distanceKm } from "../../geo";
 import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
 import { highPoints } from "../../tours/high-points";
-import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import type { ImportedLeg, ImportedPlace } from "../../tours/imported";
+import { waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
@@ -76,6 +77,7 @@ export function mapStages(
   source: AstraSource,
   routes: readonly unknown[],
   stages: readonly unknown[],
+  places: NamedPlaces,
   asOf: string,
 ): MappedStage[] {
   // A route with another way back has a row per direction, with the same name and rule.
@@ -88,7 +90,7 @@ export function mapStages(
   }
   return parsed.flatMap((stage) => {
     const route = routeOf.get(stage.NrR);
-    return route ? [mapStage(source, route, stage, (numbers.get(stage.NrR)?.size ?? 0) > 1, asOf)] : [];
+    return route ? [mapStage(source, route, stage, (numbers.get(stage.NrR)?.size ?? 0) > 1, places, asOf)] : [];
   });
 }
 
@@ -97,6 +99,7 @@ function mapStage(
   route: z.infer<typeof routeSchema>,
   stage: z.infer<typeof stageSchema>,
   severalStages: boolean,
+  places: NamedPlaces,
   asOf: string,
 ): MappedStage {
   const { activity, page, grade } = ASTRA_SOURCES[source];
@@ -120,13 +123,7 @@ function mapStage(
   const loop = distanceKm(first, last) < (from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM);
   const start = place("start", from, first);
   const end = place("end", to, last);
-  const points = highPoints(line).map(({ km, position, elevationM }, i): ImportedPoint => ({
-    externalId: `${externalId}-high-${i + 1}`,
-    kind: "high-point",
-    name: String(km),
-    elevationM,
-    position,
-  }));
+  const points = waypointsAlong(line, highPoints(line), [start.position, end.position], places);
   const accessPoints = loop ? [start] : [start, end];
   return {
     attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },
