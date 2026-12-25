@@ -77,6 +77,31 @@ export function orderAlongLine(places: readonly Place[], line: readonly LonLat[]
   return forward.map(({ place }) => place.externalId);
 }
 
+/** How far the difference between a tour's ends may be from the one its ascent and descent state: the larger of both. */
+const MAX_RISE_DIFFERENCE_M = 150;
+const MAX_RISE_DIFFERENCE = 0.4;
+
+/**
+ * Whether a traverse goes the other way than `order`: its last place is as much higher than its first as
+ * its stated ascent is less than its descent. Camptocamp's lines are drawn, and its access points listed,
+ * from either end: of 550 traverses that tell it, 170 were the wrong way round (December 2026).
+ */
+export function isBackwards(
+  order: readonly string[],
+  places: readonly Place[],
+  { ascentM, descentM }: { ascentM: number | null; descentM: number | null },
+): boolean {
+  const elevationOf = (id: string | undefined) =>
+    places.find(({ externalId }) => externalId === id)?.elevationM ?? null;
+  const [first, last] = [elevationOf(order[0]), elevationOf(order.at(-1))];
+  if (first === null || last === null || ascentM === null || descentM === null) {
+    return false;
+  }
+  const [rise, stated] = [last - first, ascentM - descentM];
+  const within = Math.max(MAX_RISE_DIFFERENCE_M, MAX_RISE_DIFFERENCE * Math.abs(stated));
+  return Math.abs(rise - stated) > within && Math.abs(-rise - stated) <= within;
+}
+
 /** Above this many waypoints between the ends, trying every order takes too long: nearest first. */
 const MAX_PERMUTED = 7;
 /** Orders this close to the shortest count as equally short: elevation decides between them. */

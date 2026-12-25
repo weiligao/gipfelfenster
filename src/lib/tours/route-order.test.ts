@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderAlongLine, orderByDistance } from "./route-order";
+import { isBackwards, orderAlongLine, orderByDistance } from "./route-order";
 
 /** About 111 m per 0.001° of latitude; the line runs north from (8, 46). */
 const at = (north: number, east = 0) => ({ lon: 8 + east / 1000, lat: 46 + north / 1000 });
@@ -37,6 +37,24 @@ describe("orderAlongLine", () => {
     expect(orderAlongLine([place("start", 0, true), place("summit", 20, false, 8)], line(0, 20))).toBeNull();
     expect(orderAlongLine([place("start", 0, true), place("summit", 20)], [at(0)])).toBeNull();
     expect(orderAlongLine([place("start", 0, true)], line(0, 20))).toBeNull();
+  });
+});
+
+describe("isBackwards", () => {
+  // Bordierhütte (2886 m) down to Gasenried (1659 m).
+  const places = [place("village", 0, true, 0, 1659), place("hut", 20, true, 0, 2886)];
+  const down = { ascentM: 910, descentM: 2100 };
+
+  it("tells from the stated ascent and descent which way a traverse goes", () => {
+    expect(isBackwards(["village", "hut"], places, down)).toBe(true);
+    expect(isBackwards(["hut", "village"], places, down)).toBe(false);
+  });
+
+  it("keeps the order when the values fit neither way, or both, or one is missing", () => {
+    expect(isBackwards(["village", "hut"], places, { ascentM: 500, descentM: 1000 })).toBe(false);
+    expect(isBackwards(["village", "hut"], places, { ascentM: 910, descentM: null })).toBe(false);
+    const level = [place("a", 0, true, 0, 1000), place("b", 20, true, 0, 1060)];
+    expect(isBackwards(["a", "b"], level, { ascentM: 500, descentM: 560 })).toBe(false);
   });
 });
 

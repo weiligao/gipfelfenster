@@ -22,7 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, type LinePoint } from "../../tours/line";
 import { namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
-import { orderAlongLine, orderByDistance } from "../../tours/route-order";
+import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
 import type { PointKind } from "../../tours/waypoint-kinds";
@@ -224,6 +224,15 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     waypointOrder = { externalIds: alongLine, method: "line" };
   } else if (byDistance) {
     waypointOrder = { externalIds: byDistance, method: "distance" };
+  }
+  if (
+    routeType === "traverse" &&
+    waypointOrder &&
+    isBackwards(waypointOrder.externalIds, waypoints, { ascentM, descentM })
+  ) {
+    const { method, externalIds } = waypointOrder;
+    const reversed = method === "distance" ? orderByDistance(waypoints.toReversed(), routeType) : null;
+    waypointOrder = { externalIds: reversed ?? externalIds.toReversed(), method };
   }
   const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);

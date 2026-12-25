@@ -133,6 +133,15 @@ describe("mapRoute", () => {
     expect(outAndBack?.waypointOrder?.externalIds.map((id) => name(outAndBack, id))).toEqual(["Les Cases", "Corbé"]);
   });
 
+  it("goes the way the stated ascent and descent say, whichever end is listed first", () => {
+    const { associations } = skiTraverse;
+    const listed = { ...associations, waypoints: associations.waypoints.toReversed() };
+    const [traverse] = tours(mapRoute({ ...skiTraverse, associations: listed }, NO_NAMES, AS_OF));
+    const ends = new Map(traverse?.accessPoints.map(({ externalId, name }) => [externalId, name]));
+    const order = traverse?.waypointOrder?.externalIds ?? [];
+    expect([ends.get(order[0] ?? ""), ends.get(order.at(-1) ?? "")]).toEqual(["Oberalppass", "Andermatt"]);
+  });
+
   it("estimates the order by distance without a line: Six Madun before Martschalstock, which lies toward Andermatt", () => {
     const [traverse] = tours(mapRoute(skiTraverse, NO_NAMES, AS_OF));
     expect(traverse?.waypointOrder?.method).toBe("distance");
