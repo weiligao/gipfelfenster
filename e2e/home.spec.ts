@@ -152,13 +152,13 @@ test("rates weather and conditions, and shows only good days by default", async 
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Rügge Tälti"));
 
   await advanced(page);
-  await page.getByRole("group", { name: "Wetter", exact: true }).getByText("beliebig").click();
+  await page.getByRole("group", { name: "Wetter", exact: true }).getByText("Beliebig").click();
   await expect(page).toHaveURL(/weather=any/);
   await count(page, 3);
   await page.getByRole("group", { name: "Verhältnisse", exact: true }).getByText("Mittel").click();
   await expect(page).toHaveURL(/conditions=fair/);
   await count(page, 4);
-  await expect(page.getByRole("button", { name: "Wetter: beliebig entfernen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wetter: Beliebig entfernen" })).toBeVisible();
 
   const traverse = page.getByRole("row").filter({ hasText: "Maighels" });
   if (!isMobile) {
@@ -395,7 +395,7 @@ test("filter chips are high and wide enough for a thumb on phones", async ({ pag
   await page.goto("/?weather=any");
   const chips = [
     page.locator("label").filter({ hasText: /^Skitour$/ }),
-    page.getByRole("button", { name: "Wetter: beliebig entfernen" }),
+    page.getByRole("button", { name: "Wetter: Beliebig entfernen" }),
   ];
   for (const chip of chips) {
     const box = await chip.boundingBox();
@@ -419,7 +419,7 @@ test("filters by ascent with the slider", async ({ page }) => {
   await page.getByRole("slider", { name: "Aufstieg bis" }).fill("1100");
   await expect(page).toHaveURL(/ascent-max=1100/);
   await count(page, 3);
-  await expect(page.getByRole("button", { name: /Aufstieg bis 1.100 m entfernen/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Aufstieg: Bis 1.100 m entfernen/ })).toBeVisible();
 });
 
 test("shows only tours with a recent report when asked", async ({ page }) => {
@@ -442,7 +442,7 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
 test("has a chip for tours without a grade", async ({ page }) => {
   await page.goto("/?grade=L&grade=WS&grade=ZS&grade=S&grade=SS&grade=AS&grade=EX");
   await count(page, 3, 4);
-  await page.getByRole("group", { name: "Schwierigkeit" }).getByText("unbekannt", { exact: true }).click();
+  await page.getByRole("group", { name: "Schwierigkeit" }).getByText("Unbekannt", { exact: true }).click();
   await expect(page).toHaveURL(/grade=unknown/);
   await count(page, 4);
 });
