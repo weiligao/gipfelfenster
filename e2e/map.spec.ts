@@ -88,7 +88,7 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
-  await expect(card(page).getByRole("listitem").filter({ hasText: "Login nötig" })).toHaveCount(1);
+  await expect(card(page).getByRole("listitem").filter({ hasText: "evtl. Login nötig" })).toHaveCount(1);
   await expect(card(page).getByRole("link", { name: /^swisstopo/ })).toHaveAttribute("href", /map\.geo\.admin\.ch/);
 });
 

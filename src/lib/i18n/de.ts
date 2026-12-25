@@ -155,7 +155,7 @@ export const de = {
     onSbbLabel: "{label} auf sbb.ch",
     via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
-    login: "Login nötig",
+    login: "evtl. Login nötig",
     sections: {
       travel: "Reise",
       waypoints: "Wegpunkte",
