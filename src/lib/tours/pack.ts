@@ -37,7 +37,7 @@ export interface PackedTours {
  * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
  * its stops, and without one what is there (a kind as below, -1 for none) and how far the nearest is, per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
  * 4 waterfall), the nodes in the order one does the tour (null when not known), and the places along its
- * line with a forecast of their own, each with its distance from the start in kilometers and its elevation. Then where else the same tour is: its source as above, its title, its grade and its ID. Last, its days, null for one.
+ * line with a forecast of their own, each with its distance from the start in kilometers and its elevation. Then where else the same tour is: its source as above, its title, its grade and its ID. Then its days, null for one. Last, 1 with a line, 0 without.
  */
 type PackedTour = [
   id: number,
@@ -55,6 +55,7 @@ type PackedTour = [
   routePoints: [nodeId: number, km: number, elevationM: number | null][],
   alsoAt: [...link: PackedLink, title: string, gradeLabel: string | null, id: number][],
   days: number[] | null,
+  hasLine: 0 | 1,
 ];
 
 type PackedLink = [source: number, link: string, fetchedAt: number];
@@ -64,7 +65,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 18;
+export const PACK_FORMAT = 19;
 
 const KINDS = ["summit", "pass", "hut", "crag", "waterfall"] as const;
 const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4 } as const;
@@ -153,6 +154,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       tour.routePoints.map(({ id, km, elevationM }) => [id, km, elevationM]),
       tour.alsoAt.map((link) => [...packLink(link), link.title, link.gradeLabel, link.id]),
       tour.days.length === 1 && tour.days[0] === 1 ? null : tour.days,
+      tour.hasLine ? 1 : 0,
     ];
   });
   return { activity, stops, nodes, tours: packed };
@@ -190,6 +192,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       routePoints,
       alsoAt,
       days,
+      hasLine,
     ]) => ({
       id,
       activity: packed.activity,
@@ -199,6 +202,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       routeType: routeType === 0 ? "round-trip" : "traverse",
       oneWay: routeType === 2,
       days: days ?? [1],
+      hasLine: hasLine === 1,
       grade: grade && { label: grade[0], original: grade[1], rank: grade[2] },
       ascentM,
       descentM,

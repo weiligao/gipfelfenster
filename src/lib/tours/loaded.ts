@@ -73,4 +73,6 @@ export interface Tour {
    * weather rating but aren't waypoints.
    */
   routePoints: { id: number; km: number; elevationM: number | null }[];
+  /** Whether a source has its line; only for the data check (`data-check.ts`). */
+  hasLine: boolean;
 }
