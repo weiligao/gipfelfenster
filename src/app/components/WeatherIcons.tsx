@@ -142,14 +142,8 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
     "M12 14.5V17",
     "M15.5 14.5V17",
   ],
-  // A climber on a rock face.
-  crag: [
-    "M20 2.5l-2 5 1.5 4-2.5 4.5 1.5 5.5",
-    "M10.5 5.5a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z",
-    "M16 6l-4 3-3 .5-1.5 5 4 1.5-.5 5",
-    "M9 9.5l5 3.5h2.5",
-    "M7.5 14.5 4 18",
-  ],
+  // Two steep rock towers with a crack.
+  crag: ["M2.5 20.5h19", "M4 20.5 5.5 11 8 8.5l1-5 3-1l2 5.5", "M12 20.5l.5-9L14.5 8l3 1 1 4.5 1.5 7", "M8.5 12v4"],
   // Water falling between two rocks into a pool.
   waterfall: [
     "M2.5 4H7v12",
