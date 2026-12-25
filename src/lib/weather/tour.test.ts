@@ -72,8 +72,14 @@ describe("tourWeather", () => {
     });
   });
 
-  it("lists the stations near the route from low to high, with their source and unrated, only where the tour needs snow", () => {
-    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[2, day(30)]]) };
+  it("lists the stations at their nearest waypoint from low to high, with their source and unrated, only where the tour needs snow", () => {
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [2, day(30)],
+        [3, day(80)],
+      ]),
+    };
     const station = (code: string, elevationM: number) => ({
       network: "slf-imis" as const,
       code,
@@ -87,17 +93,19 @@ describe("tourWeather", () => {
       nodeStations: {},
       legStations: {
         [TOUR.id]: [
-          { key: "slf-imis:HIGH", distanceKm: 0.4 },
-          { key: "slf-imis:LOW", distanceKm: 2 },
+          { key: "slf-imis:HIGH", nodeId: 2, distanceKm: 0.4 },
+          { key: "slf-imis:LOW", nodeId: 2, distanceKm: 2 },
         ],
       },
     };
     const result = tourWeather(TOUR, weather, SKI, null, snow);
-    expect(result?.routeStations.map(({ station, distanceKm }) => [station.value.code, distanceKm])).toEqual([
+    const [start, summit] = result?.points ?? [];
+    expect(start?.stations.map(({ station, distanceKm }) => [station.value.code, distanceKm])).toEqual([
       ["LOW", 2],
       ["HIGH", 0.4],
     ]);
-    expect(result?.routeStations[0]?.station).toEqual({
+    expect(summit?.stations).toEqual([]);
+    expect(start?.stations[0]?.station).toEqual({
       value: snow.stations["slf-imis:LOW"],
       source: { name: "SLF", url: expect.stringContaining("slf.ch") },
       license: { name: "CC BY 4.0", url: expect.any(String) },
@@ -107,7 +115,8 @@ describe("tourWeather", () => {
     // 60 cm measured, but the forecast's 30 cm is what is rated.
     expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
     for (const activity of ["hiking", "ice_climbing", "mountaineering"] as const) {
-      expect(tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow)?.routeStations).toEqual([]);
+      const others = tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow)?.points;
+      expect(others?.flatMap(({ stations }) => stations)).toEqual([]);
     }
   });
 

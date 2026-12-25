@@ -110,6 +110,9 @@ describe("runSnow", () => {
     expect(Object.keys(data?.legStations ?? {})).toEqual([idOf("skitouring")]);
     // Andermatt (1,436 m): SLF's manual station there, read at 07:00 Swiss time.
     expect(data?.legStations[idOf("skitouring")]?.map(({ key }) => key)).toContain("slf-manual:2AN0");
+    const waypoints = await queryRows<{ id: number; name: string }>(db, sql`SELECT id, name FROM nodes`);
+    const nearest = data?.legStations[idOf("skitouring")]?.find(({ key }) => key === "slf-manual:2AN0")?.nodeId;
+    expect(waypoints.find(({ id }) => id === nearest)?.name).toBe("Andermatt");
     expect(data?.stations["slf-manual:2AN0"]).toEqual({
       network: "slf-manual",
       code: "2AN0",

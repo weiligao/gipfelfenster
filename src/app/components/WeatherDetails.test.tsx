@@ -113,7 +113,7 @@ describe("WaypointTable", () => {
     expect(html).toMatch(/title="Sonnig \(Start Dorf/);
   });
 
-  it("lists the snow stations near the waypoints below the table, with their distance", () => {
+  it("lists a snow station under its nearest waypoint, with its depth, elevation and distance", () => {
     const tour = {
       id: 7,
       routeType: "round-trip" as const,
@@ -134,7 +134,7 @@ describe("WaypointTable", () => {
       const value = tourWeather(tour, weather, SKI, null, {
         stations: { "slf-imis:GOS2": station },
         nodeStations: {},
-        legStations: { [legId]: [{ key: "slf-imis:GOS2", distanceKm: 1.2 }] },
+        legStations: { [legId]: [{ key: "slf-imis:GOS2", nodeId: 1, distanceKm: 1.2 }] },
       });
       if (!value) {
         throw new Error("no weather");
@@ -154,9 +154,11 @@ describe("WaypointTable", () => {
       );
       return new DOMParser().parseFromString(html, "text/html");
     };
-    const item = render("7").querySelector("li");
-    expect(item?.textContent).toMatch(/^Hinterbach.*, 2.116 m: 85 cm Schnee, 1\.2 km entfernt$/);
-    expect(item?.querySelector("a")?.href).toContain("GOS2");
-    expect(render("8").body.textContent).not.toContain(de.tour.routeStations);
+    const name = render("7").querySelector("th[scope=row]");
+    expect(name?.textContent).toMatch(
+      /^.*Dorf, 1.450 m.*Schneestation Hinterbach.*85 cm auf 2.116 m, 1\.2 km entfernt$/,
+    );
+    expect(name?.querySelector("a")?.href).toContain("GOS2");
+    expect(render("8").body.textContent).not.toContain("Schneestation");
   });
 });

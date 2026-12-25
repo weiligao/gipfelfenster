@@ -488,8 +488,8 @@ export default function CalculationsPage() {
             Höhenmetern passt. Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
           </p>
           <p>
-            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee, und darunter
-            stehen gemessene Schneehöhen, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
+            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee und gemessene
+            Schneehöhen, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
             <a href="#gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</a>).
           </p>
         </More>
@@ -779,17 +779,17 @@ export default function CalculationsPage() {
 
         <h3 id="gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</h3>
         <p>
-          Bei {where((profile) => profile.snow?.kind === "need")} stehen unter der Tabelle die zuletzt gemessenen
-          Schneehöhen der Messstationen von SLF und MeteoSchweiz in der Nähe der Wegpunkte. Die Tabelle zeigt neben der
+          Bei {where((profile) => profile.snow?.kind === "need")} stehen in der Tabelle unter den Wegpunkten die zuletzt
+          gemessenen Schneehöhen der Messstationen von SLF und MeteoSchweiz in der Nähe. Die Tabelle zeigt neben der
           Prognose den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die
           Prognose prüfen.
         </p>
         <More>
           <p>
             Zu jeder Tour stehen alle Stationen, die höchstens {MAX_KM} km von einem Wegpunkt entfernt und höchstens{" "}
-            {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Messungen, die älter als {MAX_AGE_DAYS} Tage sind,
-            zählen nicht. Die Distanz ist berechnet: Luftlinie zum nächsten Wegpunkt in dieser Höhenlage. Wann gemessen
-            wurde, steht auf der verlinkten Seite der Station.
+            {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren Wegpunkten, steht
+            sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Die Distanz ist
+            berechnet: Luftlinie zum Wegpunkt. Wann gemessen wurde, steht auf der verlinkten Seite der Station.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen

@@ -21,7 +21,7 @@ export async function snowTours(db: Db): Promise<SnowTour[]> {
     db,
     sql`SELECT l.id AS "legId",
           (SELECT coalesce(json_agg(json_build_object(
-                    'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'elevationM', n.elevation_m)), '[]')
+                    'id', n.id, 'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'elevationM', n.elevation_m)), '[]')
            FROM nodes n
            WHERE n.id IN (SELECT node_id FROM leg_access_points WHERE leg_id = l.id
                           UNION SELECT node_id FROM leg_points WHERE leg_id = l.id)) AS places

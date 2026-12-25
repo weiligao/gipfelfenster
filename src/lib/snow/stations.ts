@@ -34,14 +34,16 @@ export interface MeasuredSnow {
   /** Station key (`stationKey`) → its latest snow depth; only stations near a tour. */
   stations: Record<string, StationSnow>;
   /** Tour (leg id) → the stations near its waypoints; tours without any are missing. */
-  legStations: Record<string, RouteStation[]>;
+  legStations: Record<string, NearbyStation[]>;
   /** Always empty: releases up to 1.19 fail without it, and the job runs before the next release is live. */
   nodeStations: Record<string, never>;
 }
 
-/** A station near a tour's waypoints, and how far the nearest one at about its elevation is. */
-export interface RouteStation {
+/** A station near a tour's waypoints, and the nearest one at about its elevation. */
+export interface NearbyStation {
   key: string;
+  /** The waypoint's node ID. */
+  nodeId: number;
   /** Straight-line distance, to 100 m. */
   distanceKm: number;
 }
@@ -52,8 +54,8 @@ export interface SnowTour {
   places: readonly SnowPlace[];
 }
 
-/** A place on a tour; without an elevation a station's can't be compared, so it has none. */
-export type SnowPlace = LonLat & { elevationM: number | null };
+/** A waypoint of a tour; without an elevation a station's can't be compared, so it has none. */
+export type SnowPlace = LonLat & { id: number; elevationM: number | null };
 
 /** A station with its current measurement. */
 export interface StationMeasurement {
@@ -99,14 +101,21 @@ export function nearAny(places: readonly SnowPlace[], station: SnowStation): boo
   return places.some((place) => withinReach(place, station));
 }
 
-/** Every station close enough to one of these places, with its distance to the nearest such place. */
-export function stationsNear(places: readonly SnowPlace[], stations: readonly SnowStation[]): RouteStation[] {
+/** Every station close enough to one of these places, with the nearest such place and its distance. */
+export function stationsNear(places: readonly SnowPlace[], stations: readonly SnowStation[]): NearbyStation[] {
   return stations.flatMap((station) => {
-    const distances = places.flatMap((place) =>
-      withinReach(place, station) ? [distanceKm(place, station.position)] : [],
-    );
-    return distances.length > 0
-      ? [{ key: stationKey(station), distanceKm: Math.round(Math.min(...distances) * 10) / 10 }]
+    const [nearest] = places
+      .filter((place) => withinReach(place, station))
+      .map((place) => ({ nodeId: place.id, distanceKm: distanceKm(place, station.position) }))
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+    return nearest
+      ? [
+          {
+            key: stationKey(station),
+            nodeId: nearest.nodeId,
+            distanceKm: Math.round(nearest.distanceKm * 10) / 10,
+          },
+        ]
       : [];
   });
 }

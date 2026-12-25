@@ -15,34 +15,37 @@ function station(code: string, elevationM: number, dLatKm: number): SnowStation 
 }
 
 describe("stationsNear", () => {
-  /** North from the pass, climbing evenly from 1,000 m to 3,000 m over 10 km. */
-  const route = Array.from({ length: 41 }, (_, i) => i / 4).map((km) => ({
-    lon: PASS.lon,
-    lat: PASS.lat + km / 111.2,
-    elevationM: 1000 + km * 200,
-  }));
+  /** A start at 1,400 m and a hut at 2,000 m, 3 km further north. */
+  const start = { ...PASS, id: 1, elevationM: 1400 };
+  const hut = { lon: PASS.lon, lat: PASS.lat + 3 / 111.2, id: 2, elevationM: 2000 };
 
-  it("finds a station anywhere on the route, with its distance from the route at its elevation", () => {
-    // At 2,000 m the route is 5 km from the start.
-    expect(stationsNear(route, [station("BETWEEN", 2000, 5)])).toEqual([{ key: "slf-imis:BETWEEN", distanceKm: 0 }]);
-    // Beside the start, but at an elevation the route reaches only from 3.5 km on (within 300 m).
-    expect(stationsNear(route, [station("ABOVE", 2000, 0)])).toEqual([{ key: "slf-imis:ABOVE", distanceKm: 3.5 }]);
+  it("gives a station to the nearest waypoint at about its elevation, once", () => {
+    // Both are in reach at 1,700 m; the start is nearer.
+    expect(stationsNear([hut, start], [station("BOTH", 1700, 1)])).toEqual([
+      { key: "slf-imis:BOTH", nodeId: 1, distanceKm: 1 },
+    ]);
+    // Beside the start, but 600 m above it.
+    expect(stationsNear([start, hut], [station("ABOVE", 2000, 0)])).toEqual([
+      { key: "slf-imis:ABOVE", nodeId: 2, distanceKm: 3 },
+    ]);
   });
 
   it("takes every station in reach, also two at the same elevation", () => {
-    const stations = [station("A", 2000, 5), station("B", 2050, 5.5), station("C", 2300, 6.5)];
-    expect(stationsNear(route, stations).map(({ key }) => key)).toEqual(["slf-imis:A", "slf-imis:B", "slf-imis:C"]);
+    const stations = [station("A", 2000, 3), station("B", 2050, 3.5), station("C", 2300, 4.5)];
+    expect(stationsNear([hut], stations).map(({ key }) => key)).toEqual(["slf-imis:A", "slf-imis:B", "slf-imis:C"]);
   });
 
   it("leaves out stations more than 5 km away or 300 m higher or lower", () => {
-    const pass = [{ ...PASS, elevationM: 2044 }];
+    const pass = [{ ...PASS, id: 1, elevationM: 2044 }];
     expect(stationsNear(pass, [station("FAR", 2044, MAX_KM + 0.5)])).toEqual([]);
     expect(stationsNear(pass, [station("HIGH", 2345, 1), station("LOW", 1743, 1)])).toEqual([]);
-    expect(stationsNear(pass, [station("EDGE", 2344, 4.9)])).toEqual([{ key: "slf-imis:EDGE", distanceKm: 4.9 }]);
+    expect(stationsNear(pass, [station("EDGE", 2344, 4.9)])).toEqual([
+      { key: "slf-imis:EDGE", nodeId: 1, distanceKm: 4.9 },
+    ]);
   });
 
   it("finds none for a waypoint without an elevation", () => {
-    expect(stationsNear([{ ...PASS, elevationM: null }], [station("SAME", 2044, 0)])).toEqual([]);
+    expect(stationsNear([{ ...PASS, id: 1, elevationM: null }], [station("SAME", 2044, 0)])).toEqual([]);
   });
 });
 
@@ -55,14 +58,14 @@ describe("matchStations", () => {
     }));
     const result = matchStations(
       [
-        { legId: 7, places: [1000, 2000].map((elevationM) => ({ ...PASS, elevationM })) },
-        { legId: 8, places: [{ ...PASS, elevationM: 2000 }] },
-        { legId: 9, places: [{ ...PASS, elevationM: 2600 }] },
+        { legId: 7, places: [1000, 2000].map((elevationM) => ({ ...PASS, id: elevationM, elevationM })) },
+        { legId: 8, places: [{ ...PASS, id: 2000, elevationM: 2000 }] },
+        { legId: 9, places: [{ ...PASS, id: 2600, elevationM: 2600 }] },
       ],
       measured,
     );
-    const at = (code: string) => ({ key: `slf-imis:${code}`, distanceKm: 0 });
-    expect(result.legStations).toEqual({ "7": [at("LOW"), at("HIGH")], "8": [at("HIGH")] });
+    const at = (code: string, nodeId: number) => ({ key: `slf-imis:${code}`, nodeId, distanceKm: 0 });
+    expect(result.legStations).toEqual({ "7": [at("LOW", 1000), at("HIGH", 2000)], "8": [at("HIGH", 2000)] });
     expect(Object.keys(result.stations).sort()).toEqual(["slf-imis:HIGH", "slf-imis:LOW"]);
     expect(result.stations["slf-imis:LOW"]).not.toHaveProperty("position");
     // Releases up to 1.19 read it.
