@@ -13,7 +13,7 @@ import { HIGH_POINT_KM, ON_ROUTE_KM } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
 import { MAX_FORECAST_KM } from "@/lib/tours/route-points";
-import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM, METERS_PER_KM } from "@/lib/snow/stations";
+import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
 import { clockTime } from "@/lib/travel/stop";
@@ -482,8 +482,8 @@ export default function CalculationsPage() {
             Höhenmetern passt. Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
           </p>
           <p>
-            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu die gemessene Schneehöhe und
-            den Neuschnee, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
+            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee, und darunter
+            stehen gemessene Schneehöhen, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
             <a href="#gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</a>).
           </p>
         </More>
@@ -773,23 +773,18 @@ export default function CalculationsPage() {
 
         <h3 id="gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</h3>
         <p>
-          Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle neben der Prognose die zuletzt
-          gemessene Schneehöhe einer Messstation des SLF oder von MeteoSchweiz und den Neuschnee der letzten 24 Stunden.
-          Bewertet werden die beiden nicht; mit ihnen kannst du die Prognose prüfen.
+          Bei {where((profile) => profile.snow?.kind === "need")} stehen unter der Tabelle die zuletzt gemessenen
+          Schneehöhen der Messstationen von SLF und MeteoSchweiz entlang der Route. Die Tabelle zeigt neben der Prognose
+          den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die Prognose
+          prüfen.
         </p>
         <More>
           <p>
-            Jeder Wegpunkt bekommt die nächste Station, die höchstens {MAX_KM} km entfernt liegt und höchstens{" "}
-            {MAX_ELEVATION_M} m höher oder tiefer; dabei zählen {METERS_PER_KM} Höhenmeter wie 1 km Distanz. Messungen,
-            die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Unter dem Wegpunkt steht, welche Station gemessen hat,
-            mit einem Link zu ihren Messwerten; dort steht auch, wann.
-          </p>
-          <p>
-            Gibt es zur Route eine Linie mit Höhenangaben, sucht Gipfelfenster auch entlang der Linie, mit denselben
-            Grenzen. Unter der Tabelle stehen diese weiteren Stationen, die nächsten zuerst gewählt und nur solche, die
-            mehr als {MAX_ELEVATION_M} m höher oder tiefer liegen als die schon gezeigten. Die Distanz ist berechnet:
-            Luftlinie von der Station zur nächsten Stelle der Route, die höchstens {MAX_ELEVATION_M} m höher oder tiefer
-            liegt.
+            Zu jeder Tour stehen alle Stationen, die höchstens {MAX_KM} km von der Route entfernt und höchstens{" "}
+            {MAX_ELEVATION_M} m höher oder tiefer liegen als die Route dort. Ohne Linie mit Höhenangaben zählen statt
+            der Route die Wegpunkte. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Die Distanz ist
+            berechnet: Luftlinie zur nächsten Stelle der Route in dieser Höhenlage. Wann gemessen wurde, steht auf der
+            verlinkten Seite der Station.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen

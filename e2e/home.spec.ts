@@ -208,10 +208,7 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(poorGust).toBeVisible();
   await expect(poorGust).not.toHaveAttribute("title");
   await expect(table.getByRole("button")).toHaveCount(0);
-  // The measured snow depth first, the forecast one next to it.
-  const measuredBox = await table.getByRole("columnheader", { name: "Gemessene Schneehöhe in cm" }).boundingBox();
-  const forecastBox = await table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" }).boundingBox();
-  expect(measuredBox && forecastBox && measuredBox.x < forecastBox.x).toBe(true);
+  await expect(table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" })).toBeVisible();
   // Only what a ski tour's rating uses, and the snow that helps judge the forecast: no heat, no rain before.
   await expect(table.getByRole("columnheader", { name: "Neuschnee der letzten 24 Stunden in cm" })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Wärmste Stunde in °C" })).toHaveCount(0);
@@ -244,13 +241,14 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(source.getByRole("link")).toHaveCount(0);
   await expect(details).toContainText("Kein Lawinenbulletin");
   await expect(table.getByRole("link", { name: /^Lawinenbulletin/ })).toHaveCount(0);
-  // Measured snow: Andermatt has SLF's observer station, named and linked to its values on White Risk,
-  // without a time or a source line under the table.
-  await expect(table.getByRole("link", { name: /^Messstation Andermatt \(/ }).first()).toHaveAttribute(
+  // Measured snow, listed below the table: Andermatt has SLF's observer station, named and linked to its
+  // values on White Risk.
+  const station = details.getByRole("listitem").filter({ hasText: /^Andermatt.* cm Schnee/ });
+  await expect(station).toContainText(/\d+ cm Schnee, [\d.]+ km entfernt/);
+  await expect(station.getByRole("link")).toHaveAttribute(
     "href",
     "https://whiterisk.ch/de/conditions/measurements/station/BEOB/2AN0",
   );
-  await expect(details.getByText(/^Gemessene Schneehöhe:/)).toHaveCount(0);
 });
 
 test("shows the recent reports of a tour, each linked to Camptocamp", async ({ page }) => {

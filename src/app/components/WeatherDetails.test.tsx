@@ -158,7 +158,7 @@ describe("WaypointTable", () => {
       return new DOMParser().parseFromString(html, "text/html");
     };
     const item = render("7").querySelector("li");
-    expect(item?.textContent).toMatch(/^Messstation Hinterbach.*, 2.116 m: 85 cm .* 1\.2 km von der Route$/);
+    expect(item?.textContent).toMatch(/^Hinterbach.*, 2.116 m: 85 cm Schnee, 1\.2 km entfernt$/);
     expect(item?.querySelector("a")?.href).toContain("GOS2");
     expect(render("8").body.textContent).not.toContain(de.tour.routeStations);
   });
