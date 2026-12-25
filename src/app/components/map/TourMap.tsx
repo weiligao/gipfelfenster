@@ -198,13 +198,19 @@ export function TourMap({
   const loaded = useMapLibre(container, search.activity, messages);
   const map = loaded === "failed" ? null : loaded;
   const view = useView(map);
-  const query = tourSearchQuery({ ...search, view: "list" });
-  const url = `/api/tours/map${query}`;
+  // With the tour chosen by the URL, which the filters may leave out.
+  const url = `/api/tours/map${tourSearchQuery(search)}`;
   const answer = useJson<{ tours: TourMarker[] }>(url);
   const markers = answer?.data?.tours;
   const failed = answer?.url === url && answer.data === null;
   /** The tours chosen: one opens its card, several at one place a list of them. */
-  const [chosen, setChosen] = useState<number[]>([]);
+  const [chosen, setChosen] = useState<number[]>(search.tour === null ? [] : [search.tour]);
+  // Also after Back, or a link to another tour.
+  const [linked, setLinked] = useState(search.tour);
+  if (linked !== search.tour) {
+    setLinked(search.tour);
+    setChosen(search.tour === null ? [] : [search.tour]);
+  }
 
   const clusters = useMemo(
     () => (markers && view ? clusterMarkers(markers, view.zoom, GROUP_PX) : []),
@@ -338,10 +344,11 @@ export function TourMap({
         <TourCard
           key={selected.id}
           marker={selected}
-          query={query}
+          search={search}
           routeNote={routeNote}
           withTravel={withTravel}
           withWeather={withWeather}
+          onChoose={(id) => setChosen([id])}
           onClose={close}
           messages={messages}
         />

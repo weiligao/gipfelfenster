@@ -37,7 +37,7 @@ export interface PackedTours {
  * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
  * its stops, per summit, pass, hut, crag or waterfall its node and kind (0 summit, 1 pass, 2 hut, 3 crag,
  * 4 waterfall, 5 high point), the nodes in the order one does the tour (null when not known), and the places along its
- * line with a forecast of their own, each with its distance from the start in kilometers and its elevation. Last, where else the same tour is: its source as above, its title and its grade.
+ * line with a forecast of their own, each with its distance from the start in kilometers and its elevation. Last, where else the same tour is: its source as above, its title, its grade and its ID.
  */
 type PackedTour = [
   id: number,
@@ -53,7 +53,7 @@ type PackedTour = [
   points: [nodeId: number, kind: 0 | 1 | 2 | 3 | 4 | 5][],
   waypointOrder: number[] | null,
   routePoints: [nodeId: number, km: number, elevationM: number | null][],
-  alsoAt: [...link: PackedLink, title: string, gradeLabel: string | null][],
+  alsoAt: [...link: PackedLink, title: string, gradeLabel: string | null, id: number][],
 ];
 
 type PackedLink = [source: number, link: string, fetchedAt: number];
@@ -63,7 +63,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 15;
+export const PACK_FORMAT = 16;
 
 const KINDS = ["summit", "pass", "hut", "crag", "waterfall", "high-point"] as const;
 const KIND_CODES = { summit: 0, pass: 1, hut: 2, crag: 3, waterfall: 4, "high-point": 5 } as const;
@@ -149,7 +149,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       points,
       tour.waypointOrder,
       tour.routePoints.map(({ id, km, elevationM }) => [id, km, elevationM]),
-      tour.alsoAt.map((link) => [...packLink(link), link.title, link.gradeLabel]),
+      tour.alsoAt.map((link) => [...packLink(link), link.title, link.gradeLabel, link.id]),
     ];
   });
   return { activity, stops, nodes, tours: packed };
@@ -161,7 +161,8 @@ function unpackLink([index, link, fetchedAt]: PackedLink): TourSourceLink {
   return { source, url: LINKS[source] + link, fetchedAt: iso(fetchedAt) };
 }
 
-const unpackSameTour = ([source, link, fetchedAt, title, gradeLabel]: PackedTour[13][number]): SameTourLink => ({
+const unpackSameTour = ([source, link, fetchedAt, title, gradeLabel, id]: PackedTour[13][number]): SameTourLink => ({
+  id,
   ...unpackLink([source, link, fetchedAt]),
   title,
   gradeLabel,

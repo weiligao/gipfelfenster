@@ -144,14 +144,25 @@ describe("runAstraImport", () => {
       SELECT ${other?.id}, 'camptocamp', line, has_elevation FROM leg_lines WHERE leg_id = ${hike?.id}`);
     const file = geopackage("same.gpkg", [{ route: "1", geom: TRAVERSE }]);
     await run(file, "wanderland");
-    expect(await shown()).toEqual([]);
-    const merged = (await loadTours(db, "hiking")).find((tour) => tour.id === other?.id);
-    expect(merged?.sources.map((link) => link.source)).toEqual(["camptocamp"]);
-    expect(merged?.alsoAt).toMatchObject([{ source: "wanderland", title: "Bike 1", gradeLabel: "T1" }]);
+    const hikes = await loadTours(db, "hiking");
+    expect(hikes.find((tour) => tour.id === other?.id)).toBeUndefined();
+    const [merged] = await shown();
+    expect(merged).toMatchObject({
+      id: hike?.id,
+      sources: [{ source: "wanderland" }],
+      alsoAt: [{ id: other?.id, source: "camptocamp", title: other?.title, gradeLabel: other?.grade?.label ?? null }],
+    });
+    // With the summits, passes and huts Camptocamp names.
+    const named = other?.points.map((point) => point.name) ?? [];
+    expect(named.length).toBeGreaterThan(0);
+    expect(merged?.points.map((point) => point.name)).toEqual(expect.arrayContaining(named));
+    expect(merged?.waypointOrder).toHaveLength((merged?.accessPoints.length ?? 0) + (merged?.points.length ?? 0));
+    expect(unpackTours(packTours("hiking", hikes))).toEqual(hikes);
 
     await db.execute(sql`DELETE FROM leg_lines WHERE leg_id = ${other?.id}`);
     await run(file, "wanderland");
-    expect((await shown()).map((tour) => tour.id)).toEqual([hike?.id]);
+    expect(await shown()).toMatchObject([{ id: hike?.id, alsoAt: [] }]);
+    expect((await loadTours(db, "hiking")).some((tour) => tour.id === other?.id)).toBe(true);
   });
 
   it("changes nothing when no stage belongs to a route", async () => {

@@ -20,6 +20,7 @@ describe("parseTourSearch", () => {
       sort: "travel",
       order: "asc",
       view: "list",
+      tour: null,
       page: 1,
     });
   });
@@ -61,6 +62,7 @@ describe("parseTourSearch", () => {
       sort: "ascent",
       order: "desc",
       view: "list",
+      tour: null,
       page: 3,
     });
   });
@@ -71,6 +73,15 @@ describe("parseTourSearch", () => {
     expect(tourSearchQuery(map)).toBe("?activity=hike&view=map");
     expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=hike");
     expect(parseTourSearch({ view: "globe" }).view).toBe("list");
+  });
+
+  it("keeps the tour chosen on the map in the URL, not in the list's", () => {
+    const map = parseTourSearch({ view: "map", tour: "7" });
+    expect(map.tour).toBe(7);
+    expect(tourSearchQuery(map)).toBe("?activity=ski-tour&view=map&tour=7");
+    expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=ski-tour");
+    expect(parseTourSearch({ tour: "7" }).tour).toBeNull();
+    expect(parseTourSearch({ view: "map", tour: "-1" }).tour).toBeNull();
   });
 
   it("reads a Swiss stop number as the station, and nothing else", () => {

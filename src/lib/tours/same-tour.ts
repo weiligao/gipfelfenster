@@ -59,8 +59,8 @@ const SOURCE_ORDER = Object.keys(TOUR_SOURCES);
 const byNumber = new Intl.Collator("en", { numeric: true });
 
 /**
- * Which leg is shown: Camptocamp's first, for its exact grade, named waypoints and reports; within
- * a source the lowest number, which on SchweizMobil puts national before regional and local routes.
+ * Which leg is shown: by the order of `TOUR_SOURCES`; within a source the lowest number, which on
+ * SchweizMobil puts national before regional and local routes.
  */
 function byPrecedence(a: ComparableLeg, b: ComparableLeg): number {
   return (
@@ -138,6 +138,12 @@ class Grid {
   }
 }
 
+/** A leg with places along its line. */
+interface SampledLeg {
+  leg: ComparableLeg;
+  places: LonLat[];
+}
+
 /** Whether `leg` may be listed as `shown`, apart from their paths. */
 function compatible(leg: ComparableLeg, shown: ComparableLeg): boolean {
   // Two of Camptocamp's routes stay apart: each has its own reports.
@@ -153,22 +159,26 @@ function compatible(leg: ComparableLeg, shown: ComparableLeg): boolean {
     return false;
   }
   const ends = (a: LonLat, b: LonLat) => Math.max(distanceKm(from, a), distanceKm(to, b)) <= MAX_ENDS_KM;
-  if (shown.oneWay) {
+  if (shown.oneWay && leg.source !== "camptocamp") {
     // Hiding a leg that goes both ways, or the other way, would lose that direction.
     return leg.oneWay && ends(shownFrom, shownTo);
   }
+  // Camptocamp doesn't say in which direction a traverse goes.
   return ends(shownFrom, shownTo) || ends(shownTo, shownFrom);
 }
 
-/** Whether two sources' legs go up the same summit; `places` lie along the line of `leg`. */
-function sameSummit(leg: ComparableLeg, places: readonly LonLat[], shown: ComparableLeg): boolean {
-  const summit = shown.summit;
+/** Whether two sources' legs go up the same summit: as high, and each one's on the other's line. */
+function sameSummit(a: SampledLeg, b: SampledLeg): boolean {
+  const reaches = ({ places }: SampledLeg, summit: LonLat) =>
+    places.some((place) => distanceKm(place, summit) <= MAX_SUMMIT_KM);
+  const [summitA, summitB] = [a.leg.summit, b.leg.summit];
   return (
-    leg.source !== shown.source &&
-    leg.summit !== null &&
-    summit !== null &&
-    Math.abs(leg.summit.elevationM - summit.elevationM) <= MAX_SUMMIT_M &&
-    places.some((place) => distanceKm(place, summit) <= MAX_SUMMIT_KM)
+    a.leg.source !== b.leg.source &&
+    summitA !== null &&
+    summitB !== null &&
+    Math.abs(summitA.elevationM - summitB.elevationM) <= MAX_SUMMIT_M &&
+    reaches(a, summitB) &&
+    reaches(b, summitA)
   );
 }
 
@@ -194,7 +204,7 @@ export function sameTours(activity: TourActivity, legs: readonly ComparableLeg[]
   const bySummit = BY_SUMMIT.has(activity);
   const reachKm = bySummit ? WIDE_KM : NEAR_KM;
   const same = new Map<number, number>();
-  const shown = new Map<number, { leg: ComparableLeg; places: LonLat[] }>();
+  const shown = new Map<number, SampledLeg>();
   const grid = new Grid(reachKm);
   for (const leg of [...legs].sort(byPrecedence)) {
     const places = samplesAlong(leg.line, STEP_KM);
@@ -207,7 +217,7 @@ export function sameTours(activity: TourActivity, legs: readonly ComparableLeg[]
         there.wide < MIN_SHARED_WIDE ||
         !other ||
         !compatible(leg, other.leg) ||
-        (bySummit && !sameSummit(leg, places, other.leg))
+        (bySummit && !sameSummit({ leg, places }, other))
       ) {
         continue;
       }

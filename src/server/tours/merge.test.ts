@@ -22,7 +22,7 @@ afterAll(async () => {
 });
 
 /** A ski tour north to a summit at 46.65° N, its line at `lon`. */
-async function skiTour(source: "camptocamp" | "wanderland", lon: number, summitM: number): Promise<number> {
+async function skiTour(source: "camptocamp" | "swisstopo", lon: number, summitM: number): Promise<number> {
   const [leg] = await db
     .insert(schema.legs)
     .values({
@@ -72,9 +72,9 @@ async function skiTour(source: "camptocamp" | "wanderland", lon: number, summitM
 }
 
 it("matches ski tours by their highest waypoint, start, ascent and grade, and undoes it when they change", async () => {
-  const shown = await skiTour("camptocamp", 8.6, 2500);
+  const shown = await skiTour("swisstopo", 8.6, 2500);
   // About 75 m farther east: more than 50 m, so everything else has to agree.
-  const other = await skiTour("wanderland", 8.601, 2510);
+  const other = await skiTour("camptocamp", 8.601, 2510);
   const sameAs = async () =>
     (await db.select({ sameAs: schema.legs.sameAs }).from(schema.legs).where(eq(schema.legs.id, other)))[0]?.sameAs;
 

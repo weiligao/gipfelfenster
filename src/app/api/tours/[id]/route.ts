@@ -5,7 +5,8 @@ import { searchTour } from "@/server/search";
 
 /**
  * One tour of the page's search with its values for the day, for the map's card: the same
- * parameters as the page's URL. Answered like `/api/tours`; 404 when the search doesn't find it.
+ * parameters as the page's URL. Answered like `/api/tours`; also a tour the
+ * filters leave out; 404 when there is none with this ID.
  */
 export async function GET(
   request: NextRequest,

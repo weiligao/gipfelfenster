@@ -79,6 +79,8 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     sort: display.sort,
     order: display.order,
     view: display.view,
+    // A changed filter is a new search: nothing is chosen in it.
+    tour: null,
     page: 1,
   };
 }

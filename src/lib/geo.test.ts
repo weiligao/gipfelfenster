@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, lv95ToLonLat, webMercatorToLonLat } from "./geo";
+import { distanceKm, lonLatToLv95, lv95ToLonLat, webMercatorToLonLat } from "./geo";
 
 describe("webMercatorToLonLat", () => {
   it("maps the origin to 0°, 0°", () => {
@@ -23,6 +23,14 @@ describe("lv95ToLonLat", () => {
     const ticino = lv95ToLonLat([2_700_000, 1_100_000]);
     expect(ticino.lon).toBeCloseTo(8.730499, 4);
     expect(ticino.lat).toBeCloseTo(46.044127, 4);
+  });
+});
+
+describe("lonLatToLv95", () => {
+  it("reverses lv95ToLonLat to a few meters", () => {
+    const [east, north] = lonLatToLv95(lv95ToLonLat([2_780_000, 1_150_000]));
+    expect(Math.abs(east - 2_780_000)).toBeLessThan(5);
+    expect(Math.abs(north - 1_150_000)).toBeLessThan(5);
   });
 });
 

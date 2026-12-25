@@ -26,6 +26,16 @@ export function distanceKm(a: LonLat, b: LonLat): number {
   return 2 * MEAN_EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
+/** The reverse of `lv95ToLonLat`, as precise. */
+export function lonLatToLv95({ lon, lat }: LonLat): [east: number, north: number] {
+  const x = (lat * 3600 - 169_028.66) / 10_000;
+  const y = (lon * 3600 - 26_782.5) / 10_000;
+  return [
+    2_600_072.37 + 211_455.93 * y - 10_938.51 * y * x - 0.36 * y * x ** 2 - 44.54 * y ** 3,
+    1_200_147.07 + 308_807.95 * x + 3745.25 * y ** 2 + 76.63 * x ** 2 - 194.56 * y ** 2 * x + 119.79 * x ** 3,
+  ];
+}
+
 /**
  * Converts Swiss coordinates (LV95, EPSG:2056) to WGS84 degrees with swisstopo's approximate
  * formulas ("Approximate formulas for the transformation between Swiss projection

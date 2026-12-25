@@ -2,6 +2,7 @@ import { z } from "zod";
 import { lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
 import type { ImportedLeg, ImportedPlace, ImportedPoint } from "../../tours/imported";
+import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { alongKm } from "../../tours/line";
@@ -25,11 +26,6 @@ export const SWISSTOPO_FILES = {
 
 export type SwisstopoFile = keyof typeof SWISSTOPO_FILES;
 
-/** The page of every route starts with this, then "<target>/skitouren/<route>" or "…/schneeschuhtouren/…". */
-const PAGES = "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/";
-/** The SAC numbers its huts from here, other targets below: 246 of the targets in December 2026. */
-const FIRST_HUT = 2_147_000_000;
-
 const rowSchema = z.object({
   /** The route's number in the SAC's route portal. */
   sacid: z.number().int(),
@@ -43,7 +39,7 @@ const rowSchema = z.object({
   ascent_altitude: z.number().nullable(),
   descent_altitude: z.number().nullable(),
   difficulty_de: z.string(),
-  url_sac_de: z.string().startsWith(PAGES),
+  url_sac_de: z.string().startsWith(SAC_PAGES),
   geom: z.instanceof(Uint8Array),
 });
 
@@ -146,7 +142,7 @@ export function mapRoute(
   }
   const targetM = row.target_altitude;
   const name = row.name_de ?? row.name;
-  const isHut = Number.parseInt(row.url_sac_de.slice(PAGES.length), 10) >= FIRST_HUT;
+  const isHut = isSacHut(sacTarget(row.url_sac_de) ?? 0);
   const stated = { targetM, isHut, ascentM: row.ascent_altitude, descentM: row.descent_altitude };
   const best = bestWay(withElevations(parts, known), stated);
   if (!best) {

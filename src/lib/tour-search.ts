@@ -33,6 +33,8 @@ export interface TourSearch {
   order: SortOrder;
   /** The matching tours as a list (the default) or on the map. */
   view: ResultView;
+  /** The tour chosen on the map, by ID: shown even when the filters leave it out. Null for none. */
+  tour: number | null;
   /** The page of PAGE_SIZE tours, from 1. "Mehr anzeigen" adds the next one below. */
   page: number;
 }
@@ -212,6 +214,8 @@ export function parseTourSearch(params: SearchParams): TourSearch {
   const types = new Set(all(params, "type"));
   const sort = SORTS.find((candidate) => candidate === first(params, "sort"));
   const page = Number(first(params, "page"));
+  const view = first(params, "view") === "map" ? "map" : "list";
+  const tour = Number(first(params, "tour"));
   return {
     date: date(first(params, "date")),
     from: stop(first(params, "from")),
@@ -226,7 +230,8 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     minConditions: minRating(first(params, "conditions")),
     sort: sort ?? "travel",
     order: first(params, "order") === "desc" ? "desc" : "asc",
-    view: first(params, "view") === "map" ? "map" : "list",
+    view,
+    tour: view === "map" && Number.isSafeInteger(tour) && tour >= 1 ? tour : null,
     // Past the last page, the results show the last one (filterTours).
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
   };
@@ -278,6 +283,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.view === "map") {
     params.set("view", "map");
+    if (search.tour !== null) {
+      params.set("tour", String(search.tour));
+    }
   }
   if (page > 1) {
     params.set("page", String(page));

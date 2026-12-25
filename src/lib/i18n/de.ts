@@ -155,7 +155,14 @@ export const de = {
     onSbbLabel: "{label} auf sbb.ch",
     via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
-    sections: { travel: "Reise", waypoints: "Wegpunkte", reports: "Berichte", sameTour: "Dieselbe Tour" },
+    login: "Login nötig",
+    sections: {
+      travel: "Reise",
+      waypoints: "Wegpunkte",
+      reports: "Berichte",
+      sources: "Quellen",
+      moreRoutes: "Weitere Routen",
+    },
     reports: {
       none: "Kein Bericht in den letzten {days} Tagen.",
       reportLabel: "Bericht vom {date} auf Camptocamp",

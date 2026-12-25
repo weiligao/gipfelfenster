@@ -28,9 +28,9 @@ const LOOP = [at(0), at(3), at(3, 3), at(0, 3), at(0)];
 const LOOP_FROM_ELSEWHERE = [at(3, 3), at(3), at(0), at(0, 3), at(3, 3)];
 
 describe("sameTours", () => {
-  it("lists Camptocamp's tour, and within a source the lowest route number", () => {
+  it("lists the official source's tour, and within a source the lowest route number", () => {
     const line = [at(0), at(10)];
-    expect(pairs(leg(1, line), leg(2, line, { source: "camptocamp" }))).toEqual([[1, 2]]);
+    expect(pairs(leg(1, line, { source: "camptocamp" }), leg(2, line))).toEqual([[1, 2]]);
     expect(pairs(leg(1, line, { externalId: "61-0" }), leg(2, line, { externalId: "7-11" }))).toEqual([[1, 2]]);
   });
 
@@ -71,10 +71,18 @@ describe("sameTours", () => {
     expect(pairs(leg(1, [...there]), leg(2, [...back], oneWay))).toEqual([[2, 1]]);
   });
 
+  it("matches Camptocamp's traverse with a one-way one: Camptocamp doesn't say which way it goes", () => {
+    const camptocamp = leg(2, [at(10), at(0)], { source: "camptocamp" });
+    expect(pairs(leg(1, [at(0), at(10)], { oneWay: true }), camptocamp)).toEqual([[2, 1]]);
+  });
+
   it("keeps two of Camptocamp's routes apart: each has its own reports", () => {
     const line = [at(0), at(10)];
     const source = { source: "camptocamp" } as const;
-    expect(pairs(leg(1, line, source), leg(2, line, source), leg(3, line))).toEqual([[3, 1]]);
+    expect(pairs(leg(1, line, source), leg(2, line, source), leg(3, line, { externalId: "x" }))).toEqual([
+      [1, 3],
+      [2, 3],
+    ]);
   });
 
   it("doesn't join two tours through a third", () => {
@@ -99,19 +107,19 @@ describe("sameTours for ski and snowshoe tours", () => {
   const skiPairs = (...legs: ComparableLeg[]) => [...sameTours("skitouring", legs)];
 
   it("matches lines up to 100 m apart if start, ascent and grade agree", () => {
-    expect(skiPairs(known(), other(0.08))).toEqual([[2, 1]]);
-    expect([...sameTours("snowshoeing", [known(), other(0.08)])]).toEqual([[2, 1]]);
+    expect(skiPairs(known(), other(0.08))).toEqual([[1, 2]]);
+    expect([...sameTours("snowshoeing", [known(), other(0.08)])]).toEqual([[1, 2]]);
     expect(skiPairs(known(), other(0.12))).toEqual([]);
     expect(skiPairs(known(), other(0.08, { accessPoints: [at(0, 1.2)] }))).toEqual([]);
     expect(skiPairs(known(), other(0.08, { ascentM: 1200 }))).toEqual([]);
     expect(skiPairs(known(), other(0.08, { ascentM: null }))).toEqual([]);
     expect(skiPairs(known(), other(0.08, { gradeRank: 6 }))).toEqual([]);
-    expect(skiPairs(known(), other(0.08, { gradeRank: null }))).toEqual([[2, 1]]);
+    expect(skiPairs(known(), other(0.08, { gradeRank: null }))).toEqual([[1, 2]]);
   });
 
   it("needs only the summit besides lines up to 50 m apart", () => {
     const unlike = { accessPoints: [at(0, 1.2)], ascentM: null, gradeRank: 9 };
-    expect(skiPairs(known(), other(0.04, unlike))).toEqual([[2, 1]]);
+    expect(skiPairs(known(), other(0.04, unlike))).toEqual([[1, 2]]);
   });
 
   it("keeps tours to neighboring summits apart, even on the same path", () => {
@@ -126,6 +134,6 @@ describe("sameTours for ski and snowshoe tours", () => {
 
   it("matches hikes neither by the wider distance nor by their summit", () => {
     expect(pairs(known(), other(0.08))).toEqual([]);
-    expect(pairs(known({ summit: null }), other(0.04))).toEqual([[2, 1]]);
+    expect(pairs(known({ summit: null }), other(0.04))).toEqual([[1, 2]]);
   });
 });

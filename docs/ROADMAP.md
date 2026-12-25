@@ -8,14 +8,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Simple import rules, every tour, clear filters
 
-Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.2 to 1.4 are released.
-
-#### 1.2 Merging order and links
-
-- **Camptocamp's missing descent** stays "not stated" instead of being copied from the ascent.
-- **Shown first:** swisstopo before Camptocamp for ski and snowshoe tours, SchweizMobil before Camptocamp for hiking and mountain biking. Camptocamp's recent reports and named waypoints are kept. Only tours with a line on both sides and the same type are merged; another way down is another tour.
-- **"Sources" in the details:** every source of the tour, its grade where it differs, and a note where the page needs a login. Of the SAC's pages sampled in December 2026, those of huts were free (6 of 6), most others not (ski 1 of 12, snowshoe 1 of 6 free).
-- **"More routes" in the details:** the SAC's other routes to the same target (same `sactid` and activity; 838 targets have several, at most 7). They open in Gipfelfenster.
+Decided in December 2026: trust what a source states, import every tour, and let filters decide what is listed. "Import: swisstopo" first runs in production once 1.3 and 1.4 are released.
 
 #### 1.3 Named places on the route
 
@@ -32,7 +25,6 @@ Summits, passes and huts from swissNAMES3D instead of calculated high points, wh
 - **Abroad:** the avalanche bulletin covers only Switzerland and Liechtenstein, so that rating can be missing.
 - **Search at this size:** a tour type's cached tours must stay below 2 MB, the limit of Next's data cache; ski tours, the largest, take an estimated 1.4 MB before this change. Near the limit, the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 - **Database size:** an estimated 320 to 520 MB afterwards, of 1 GB on Neon's free plan; travel times take the most.
-
 - **Column to drop:** `legs.climb_method`, once no release reads it.
 
 #### 1.5 Data check filter (temporary)

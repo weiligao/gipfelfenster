@@ -12,6 +12,7 @@ export interface TourSourceLink {
 
 /** The same tour as another source or route has it: listed with the tour shown, not on its own. */
 export interface SameTourLink extends TourSourceLink {
+  id: number;
   title: string;
   /** The grade as shown, e.g. "T2–T3". */
   gradeLabel: string | null;

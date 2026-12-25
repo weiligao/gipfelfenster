@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { de } from "@/lib/i18n/de";
+import { parseTourSearch } from "@/lib/tour-search";
 import type { TourMarker } from "@/lib/tours/summary";
 import { PlaceCard, TourCard } from "./TourCard";
 
@@ -45,10 +46,11 @@ it("says so when a tour's values can't be loaded", async () => {
     root.render(
       <TourCard
         marker={marker(7)}
-        query="?activity=hike"
+        search={parseTourSearch({ activity: "hike", view: "map" })}
         routeNote={null}
         withTravel
         withWeather
+        onChoose={vi.fn()}
         onClose={vi.fn()}
         messages={de}
       />,
