@@ -12,6 +12,11 @@ const MODEL_ERROR_M = 40;
 /** How far the line's ascent or descent may be from the stated one and still fit: the larger of both. */
 const MAX_CLIMB_DIFFERENCE = 0.15;
 const MAX_CLIMB_DIFFERENCE_M = 60;
+/**
+ * How much worse the way to a hut may fit than the way from it. Of 263 hut tours in December 2026, four that
+ * go there fitted up to 39 m worse; for those that leave it, the way there was at least 1,476 m off.
+ */
+const HUT_MARGIN_M = 100;
 /** Ups and downs smaller than this don't count: they come from the elevation model. */
 const MIN_BUMP_M = 10;
 /** A line that ends this close to its start is a loop; farther apart when the source states as much up as down. */
@@ -28,6 +33,15 @@ export interface Stated {
   ascentM: number | null;
   /** Null: not stated, back the same way. */
   descentM: number | null;
+}
+
+/** Where the target is on the line by its official place, which its elevation alone can miss. */
+export interface OfficialTarget {
+  /** The vertex nearest to it. */
+  index: number;
+  /** Whether the line starts or ends there. */
+  atStart: boolean;
+  atEnd: boolean;
 }
 
 /**
@@ -56,10 +70,16 @@ export interface Extent {
   gapM: number;
 }
 
-/** Places the tour on a line with these elevations. */
-export function placeTarget(elevations: readonly number[], { lengthM, gapM }: Extent, stated: Stated): Placement {
+/** Places the tour on a line with these elevations; the target by its elevation where `official` is null. */
+export function placeTarget(
+  elevations: readonly number[],
+  { lengthM, gapM }: Extent,
+  stated: Stated,
+  official: OfficialTarget | null,
+): Placement {
   const { targetM, isHut, ascentM, descentM } = stated;
-  const reachesTarget = elevations.some((elevationM) => Math.abs(elevationM - targetM) <= MAX_TARGET_M);
+  const reachesTarget =
+    official !== null || elevations.some((elevationM) => Math.abs(elevationM - targetM) <= MAX_TARGET_M);
   const goalM = reachesTarget ? targetM : Math.max(...elevations);
   const isDescent = ascentM === null;
   const isEven = !isDescent && (descentM === null || descentM === ascentM);
@@ -78,13 +98,17 @@ export function placeTarget(elevations: readonly number[], { lengthM, gapM }: Ex
     const fromGoal = (end: number | undefined) => Math.abs((end ?? NaN) - goalM);
     const fromEnd = fromGoal(profile.at(-1));
     // From a lift to a hut, both ends can be near the target's elevation: the closer one is the target.
-    const endsAtTarget = fromEnd <= MAX_TARGET_M && (fromEnd <= MODEL_ERROR_M || fromEnd <= fromGoal(profile[0]));
+    const endsAtTarget = official
+      ? official[reversed ? "atStart" : "atEnd"]
+      : fromEnd <= MAX_TARGET_M && (fromEnd <= MODEL_ERROR_M || fromEnd <= fromGoal(profile[0]));
     // Some lines end at their top, though it isn't at the target's elevation.
-    const endsAtTop = (profile.at(-1) ?? NaN) >= Math.max(...profile) - MODEL_ERROR_M;
+    const officialIndex = official && (reversed ? profile.length - 1 - official.index : official.index);
+    const isTop = (index: number) => (profile[index] ?? NaN) >= Math.max(...profile) - MODEL_ERROR_M;
+    const endsAtTop = isTop(profile.length - 1) && (isEven || officialIndex === null || isTop(officialIndex));
     const once = {
       shape: isLoop ? ("loop" as const) : ("through" as const),
       reversed,
-      targetIndex: closestTo(profile, goalM),
+      targetIndex: officialIndex ?? closestTo(profile, goalM),
       reachesTarget,
       difference: off(up, down),
     };
@@ -104,7 +128,10 @@ export function placeTarget(elevations: readonly number[], { lengthM, gapM }: Ex
   });
   // A line that ends at the target isn't a traverse when the source states as much up as down.
   const back = ways.filter(({ shape }) => shape === "out-and-back");
-  const [best] = (back.length > 0 ? back : ways).toSorted((a, b) => a.difference - b.difference);
+  // A tour to a hut ends there, unless only the way out fits: from another hut both can be about as high.
+  const misfit = ({ difference, targetIndex }: Placement) =>
+    difference - (isHut && targetIndex === elevations.length - 1 ? HUT_MARGIN_M : 0);
+  const [best] = (back.length > 0 ? back : ways).toSorted((a, b) => misfit(a) - misfit(b));
   if (!best) {
     throw new Error("No way along the line");
   }
