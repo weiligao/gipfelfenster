@@ -14,6 +14,8 @@ const API = "https://api.camptocamp.org";
 /** Camptocamp's area ID for Switzerland. */
 const SWITZERLAND = 14067;
 const PAGE_SIZE = 100;
+/** How many of a route's newest outings are read: the newest can be of another activity than the tour's. */
+const ROUTE_OUTINGS = 10;
 const TIMEOUT_MS = 30_000;
 const ATTEMPTS = 3;
 /** Waits before the 2nd and 3rd attempt when the response doesn't say how long to wait. */
@@ -35,6 +37,8 @@ export interface CamptocampClient {
   getRoute(id: number): Promise<unknown>;
   /** IDs of the Swiss outings for the activity from `from` to `to` (YYYY-MM-DD, both included). */
   listOutings(activity: CamptocampActivity, from: string, to: string): Promise<number[]>;
+  /** The listing of a route's newest outings, newest first. */
+  listRouteOutings(routeId: number): Promise<unknown>;
   /** The outing record with its routes, or null when it no longer exists. */
   getOuting(id: number): Promise<unknown>;
 }
@@ -127,6 +131,9 @@ export function createCamptocampClient({
           return ids;
         }
       }
+    },
+    listRouteOutings(routeId) {
+      return get(`/outings?r=${routeId}&limit=${ROUTE_OUTINGS}`);
     },
     getOuting(id) {
       return get(`/outings/${id}`);

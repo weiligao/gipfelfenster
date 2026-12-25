@@ -1,11 +1,11 @@
-import { formatDay, formatMeters } from "@/lib/format";
+import { formatDate, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { REPORT_DAYS, type Report } from "@/lib/reports/recent";
+import type { Report } from "@/lib/reports/recent";
 import type { Sourced } from "@/lib/sourced";
 import { ExternalLink } from "./ExternalLink";
 
 /**
- * A tour's reports of the last days: date, the reporter's rating of the conditions and the snow
+ * A tour's recent reports, or its last one: date, the reporter's rating of the conditions and the snow
  * line, each linked to the report on Camptocamp, where its author's rating stands. Outings are
  * CC BY-NC-ND, so nothing is derived from them: no summary, no score.
  */
@@ -14,11 +14,11 @@ export function RecentReports({ reports, messages }: { reports: Sourced<Report[]
   return (
     <div className="space-y-2 text-rock-800">
       {reports.value.length === 0 ? (
-        <p>{fill(text.none, { days: REPORT_DAYS })}</p>
+        <p>{text.none}</p>
       ) : (
         <ul className="space-y-1">
           {reports.value.map((report) => {
-            const date = formatDay(report.date, messages.intlLocale);
+            const date = formatDate(report.date, messages.intlLocale);
             return (
               <li key={report.id}>
                 <ExternalLink href={report.url} label={fill(text.reportLabel, { date })} messages={messages}>

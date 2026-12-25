@@ -19,17 +19,38 @@ export function parseOutingList(body: unknown): { total: number; ids: number[] }
   return { total: page.total, ids: page.documents.map((outing) => outing.document_id) };
 }
 
-const outingSchema = z.object({
+/** What an outing states in a listing too. */
+const listedSchema = z.object({
   document_id: z.number().int(),
   activities: z.array(z.string()),
   date_end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   condition_rating: z.enum(CONDITION_RATINGS).nullish(),
+});
+
+const outingSchema = listedSchema.extend({
   elevation_up_snow: z.number().int().nullish(),
   associations: z.object({ routes: z.array(z.object({ document_id: z.number().int() })) }),
 });
 
 function outingUrl(id: number): string {
   return `https://www.camptocamp.org/outings/${id}`;
+}
+
+/**
+ * The outings of a listing of one route's, as its reports; the snow line isn't in a listing. Those of
+ * another shape or without an imported activity are left out.
+ */
+export function parseRouteOutings(body: unknown, routeId: number): StoredReport[] {
+  const { documents } = z.object({ documents: z.array(z.unknown()) }).parse(body);
+  return documents.flatMap((document) => {
+    const parsed = listedSchema.safeParse(document);
+    const activities = parsed.success ? tourActivitiesOf(parsed.data.activities) : [];
+    if (!parsed.success || activities.length === 0) {
+      return [];
+    }
+    const { document_id: id, date_end: date, condition_rating: rating } = parsed.data;
+    return [{ id, url: outingUrl(id), date, rating: rating ?? null, snowFromM: null, routeIds: [routeId], activities }];
+  });
 }
 
 /** An outing as a report, or null when it doesn't have the expected shape or no imported activity. */

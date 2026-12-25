@@ -6,7 +6,7 @@ import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch,
 import { tourTravel, type TravelDay } from "../travel/tour-day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
-import { recentReports, type RecentReports } from "../reports/recent";
+import { isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { passesCheck } from "./data-check";
@@ -74,15 +74,18 @@ function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["repor
     ({ source }) => source === "camptocamp",
   );
   const [page] = camptocamp;
-  if (!page) {
-    return null;
-  }
-  return {
-    value: recentReports(
+  const value =
+    page &&
+    shownReports(
       reports.data,
       camptocamp.map(({ id }) => id),
       reports.today,
-    ),
+    );
+  if (!value) {
+    return null;
+  }
+  return {
+    value,
     source: { name: REPORT_SOURCE.name, url: page.url },
     license: REPORT_SOURCE.license,
     asOf: reports.asOf,
@@ -244,9 +247,9 @@ function sorter(sort: TourSort, order: SortOrder) {
  * The tours of `tours` (one activity) matching `search`, in no particular order. With `travel`,
  * each tour gets its travel that day, which with its ends makes its kind (`tourKind`), and the travel
  * limit applies to those with a connection. With `weather`, each tour gets its forecast and ratings for the
- * day, and the minimum weather and conditions apply. `reports` adds each tour's recent
+ * day, and the minimum weather and conditions apply. `reports` adds each tour's
  * reports, which change neither a rating nor the order; with `withReports` only tours that
- * have one are listed. The tour the search names (`search.tour`) is there whatever the filters say.
+ * have a recent one are listed. The tour the search names (`search.tour`) is there whatever the filters say.
  */
 function matchingTours(
   tours: readonly Tour[],
@@ -274,7 +277,12 @@ function matchingTours(
     }
     const recent = reportsOf(tour, reports);
     // Only once there are reports: before the first run no tour would pass.
-    if (!chosen && search.withReports && reports !== null && !recent?.value.length) {
+    if (
+      !chosen &&
+      search.withReports &&
+      reports !== null &&
+      !recent?.value.some((report) => isRecent(report, reports.today))
+    ) {
       continue;
     }
     // Weather limits apply only on days with a forecast.
