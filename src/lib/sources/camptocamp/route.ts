@@ -193,9 +193,16 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   const routeType = routeTypeOf(route);
   const own = pointsOf(route, places);
   const line = route.geometry?.geom_detail;
-  const accessPoints = endsOf(route, routeType, own, line ?? []).map((end) =>
-    own.some(({ externalId }) => externalId === end.externalId) ? end : namedEnd(end, places),
-  );
+  const ends = endsOf(route, routeType, own, line ?? []).map((end): ImportedEnd => {
+    if (own.some(({ externalId }) => externalId === end.externalId)) {
+      return end;
+    }
+    const named = namedEnd(end, places);
+    // Camptocamp lists some huts twice, as the start and as a hut: one waypoint.
+    const listed = own.find(({ kind, name }) => kind === named.placeKind && name === named.name);
+    return listed && distanceKm(listed.position, end.position) <= SAME_PLACE_KM ? listed : named;
+  });
+  const accessPoints = distinctEnds(ends);
   const along = line && line.length > 1 ? waypointsAlong(line, [...accessPoints, ...own], places) : [];
   const points = [...own, ...along.map(({ point }) => point)];
 
@@ -212,10 +219,10 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     method,
   });
 
-  const ends = new Set(accessPoints.map(({ externalId }) => externalId));
+  const endIds = new Set(accessPoints.map(({ externalId }) => externalId));
   const waypoints = [
     ...accessPoints.map((place) => ({ ...place, access: true })),
-    ...points.filter(({ externalId }) => !ends.has(externalId)).map((place) => ({ ...place, access: false })),
+    ...points.filter(({ externalId }) => !endIds.has(externalId)).map((place) => ({ ...place, access: false })),
   ];
   const alongLine = line ? orderAlongLine(waypoints, line) : null;
   const byDistance = alongLine ? null : orderByDistance(waypoints, routeType);
