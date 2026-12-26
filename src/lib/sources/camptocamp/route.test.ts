@@ -249,6 +249,19 @@ describe("mapRoute", () => {
       expect(endsOf(loop).map((end) => end.externalId)).toEqual([String(summit?.document_id)]);
     });
 
+    it("tells a loop listed as a traverse from a tour whose line only comes back", () => {
+      const listed = without({ ...skiTour, route_types: ["traverse"] }, "access", [...LINE, ...LINE.slice(0, 1)]);
+      const stated = (up: number | null, down: number | null) => {
+        const [tour] = tours(mapRoute({ ...listed, height_diff_up: up, height_diff_down: down }, NO_NAMES, AS_OF));
+        return [tour?.routeType, tour?.accessPoints.map(({ name }) => name)];
+      };
+      // The Fronalpstock and the Chlingenstock from Stoos.
+      expect(stated(994, 994)).toEqual(["round-trip", ["Start"]]);
+      expect(stated(null, null)).toEqual(["round-trip", ["Start"]]);
+      // The Ferdenrothorn, down to Leukerbad: the line doesn't show the end.
+      expect(stated(1230, 2490)).toEqual(["traverse", ["Start"]]);
+    });
+
     it("starts a climb at the crag Camptocamp names, but no hike", () => {
       const [access] = rockClimb.associations.waypoints;
       const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor" };

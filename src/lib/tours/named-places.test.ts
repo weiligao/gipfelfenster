@@ -113,6 +113,15 @@ describe("officialPoint", () => {
     expect(nameFor("Zwillingsturm", "summit", neighbor(0.084))).toBeUndefined();
   });
 
+  it("finds a misplaced summit by its name and elevation, not the neighbor there: the Grossi Nadla", () => {
+    const neighbor = place("summit", "Chlyni Nadla", 0.03, 0, 1990);
+    expect(nameFor("Grossi Nadla", "summit", neighbor, place("summit", "Grossi Nadla", 0.3, 0, 2000))).toBe(
+      "Grossi Nadla",
+    );
+    expect(nameFor("Grossi Nadla", "summit", place("summit", "Grossi Nadla", 0.3, 0, 2040))).toBeUndefined();
+    expect(nameFor("Grossi Nadla", "summit", place("summit", "Grossi Nadla", 0.6, 0, 2000))).toBeUndefined();
+  });
+
   it("never takes another kind of place", () => {
     expect(nameFor("Hütte", "hut", place("stop", "Hütte", 0, 0, 2000))).toBeUndefined();
     expect(nameFor("Fels", "crag", place("summit", "Fels", 0, 0, 2000))).toBeUndefined();
