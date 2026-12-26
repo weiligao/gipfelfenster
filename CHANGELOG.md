@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.21.0](https://github.com/weiligao/gipfelfenster/compare/v1.20.1...v1.21.0) (2026-12-26)
+
+
+### Features
+
+* find tours with several variants in the data check ([#195](https://github.com/weiligao/gipfelfenster/issues/195)) ([a87f2ed](https://github.com/weiligao/gipfelfenster/commit/a87f2ede0ec9729f1c98ee3b5ae1c1dab4bead11))
+* link other sources' entries as similar tours ([#194](https://github.com/weiligao/gipfelfenster/issues/194)) ([dd61550](https://github.com/weiligao/gipfelfenster/commit/dd61550fbb8cac50db93d8d96ef2d50e718eb17b))
+* show a tour's last report, however old ([#193](https://github.com/weiligao/gipfelfenster/issues/193)) ([57b2760](https://github.com/weiligao/gipfelfenster/commit/57b27604e85ce18b2da74b7c40485cb3a2bc127f))
+* show a travel time only when both ends have a stop ([#192](https://github.com/weiligao/gipfelfenster/issues/192)) ([6aa657c](https://github.com/weiligao/gipfelfenster/commit/6aa657c51cede9e0ea9d0085bcac02ee9b6ebed0))
+
+
+### Bug Fixes
+
+* find a tour's target by its official place ([#188](https://github.com/weiligao/gipfelfenster/issues/188)) ([5098732](https://github.com/weiligao/gipfelfenster/commit/5098732e79d37aafca727c892994aa2fb94d5dcd))
+* list a hut once that is also the start ([#190](https://github.com/weiligao/gipfelfenster/issues/190)) ([d22d304](https://github.com/weiligao/gipfelfenster/commit/d22d3044eff9e802829e8c770c1df9eccb2e4fab))
+* plan the journey in the direction the tour is described ([#189](https://github.com/weiligao/gipfelfenster/issues/189)) ([f09ff3c](https://github.com/weiligao/gipfelfenster/commit/f09ff3c42c427aa2fd9de077caad4050986b47b3))
+* tell a route's two directions apart and link its page once ([#191](https://github.com/weiligao/gipfelfenster/issues/191)) ([b9957d3](https://github.com/weiligao/gipfelfenster/commit/b9957d3df298fa166674a805a77260aafa5a03e4))
+
 ## [1.20.1](https://github.com/weiligao/gipfelfenster/compare/v1.20.0...v1.20.1) (2026-12-25)
 
 
