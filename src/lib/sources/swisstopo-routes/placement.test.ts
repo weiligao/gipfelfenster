@@ -69,6 +69,18 @@ describe("placeTarget", () => {
       expect(place(over, { ...stated, ascentM: 1300, descentM: 1000 })).toMatchObject({ reversed: true });
     });
 
+    it("goes in the closer direction when both fit: the Eggerhorn from Binn", () => {
+      const over = [1400, 2503, 1296];
+      const stated = { targetM: 2503, ascentM: 1100, descentM: 1200 };
+      expect(place(over, stated)).toMatchObject({ reversed: false, difference: 0 });
+      expect(place(over.toReversed(), stated)).toMatchObject({ reversed: true, difference: 0 });
+      // The Wannehörli from Schönried: 1150 m up, 1120 m down, and the line has more of both.
+      const up = [1230, 2430, 1269];
+      const wannehoerli = { targetM: 2430, ascentM: 1150, descentM: 1120 };
+      expect(place(up, wannehoerli)).toMatchObject({ reversed: false, difference: 0 });
+      expect(place(up.toReversed(), wannehoerli)).toMatchObject({ reversed: true, difference: 0 });
+    });
+
     it("shows only the way there when the way down isn't drawn", () => {
       // The Kronberg from the Schwägalp.
       expect(place([1350, 1660], { targetM: 1662, ascentM: 330, descentM: 980 })).toMatchObject({
