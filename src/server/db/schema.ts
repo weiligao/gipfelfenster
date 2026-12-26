@@ -382,7 +382,7 @@ export const snowMeasurements = pgTable("snow_measurements", {
 
 /**
  * Recent reports per run, under a version like `snow_measurements`: the Camptocamp outings of the
- * last days and each tour's (`RecentReports` in src/lib/reports/recent.ts). Only stated values,
+ * last days, and each tour's or its last one (`RecentReports` in src/lib/reports/recent.ts). Only stated values,
  * never the author, the text or the pictures. `meta.reports` names the version in use.
  */
 export const recentReports = pgTable("recent_reports", {

@@ -196,7 +196,7 @@ export const de = {
       moreRoutes: "Weitere Routen",
     },
     reports: {
-      none: "Kein Bericht in den letzten {days} Tagen.",
+      none: "Noch kein Bericht auf Camptocamp.",
       reportLabel: "Bericht vom {date} auf Camptocamp",
       rating: "Verhältnisse: {rating}",
       noRating: "Verhältnisse nicht bewertet",

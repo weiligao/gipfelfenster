@@ -27,6 +27,7 @@ import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, type TravelM
 import { loadWeatherDay } from "@/server/weather/store";
 import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
+import type { RecentReports } from "@/lib/reports/recent";
 import { loadRecentReports } from "@/server/reports/store";
 import { liveVersions } from "@/server/versions";
 
@@ -143,7 +144,15 @@ const weatherPoints = versioned(
 );
 const avalancheDay = versioned("avalanche-day", loadAvalancheDay, asStored);
 const measuredSnow = versioned("measured-snow", loadMeasuredSnow, asStored);
-const recentReports = versioned("recent-reports", loadRecentReports, asStored);
+const recentReports = versioned(
+  // Not "recent-reports", whose entries weren't compressed.
+  "recent-reports-gzip",
+  async (db, version) => {
+    const data = await loadRecentReports(db, version);
+    return data && compressed(data);
+  },
+  (stored) => decompressed<RecentReports>(stored),
+);
 
 const cachedHubLegs = cached("hub-legs", loadHubLegs);
 /** A home stop's legs to and from a hub: only these are kept, a hub's whole legs take ~1 MB decoded. */

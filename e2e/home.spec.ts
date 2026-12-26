@@ -267,12 +267,14 @@ test("shows the recent reports of a tour, each linked to Camptocamp", async ({ p
   await expect(details.getByText(/Bewertet von den Verfassenden/)).toHaveCount(0);
 });
 
-test("says when a tour has no recent report", async ({ page }) => {
+test("shows a tour's last report when none is recent, and says when there is none", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  await expect(details.getByText("Kein Bericht in den letzten 14 Tagen.")).toBeVisible();
-  await expect(details.getByRole("link", { name: /^Alle Berichte/ })).toHaveCount(0);
+  await expect(details.getByText("Noch kein Bericht auf Camptocamp.")).toBeVisible();
 });
 
 test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {

@@ -26,9 +26,10 @@ async function main(url: string) {
     log,
   });
   const summary = [
-    `## Recent reports (version ${result.version})`,
+    `## Reports (version ${result.version})`,
     "",
     `${result.listed} outings listed, ${result.fetched} of them fetched in this run; ${result.tours} tours with a report.`,
+    `${result.asked} routes asked for their last report, ${result.toAsk} still to ask.`,
     "",
   ].join("\n");
   log(summary);

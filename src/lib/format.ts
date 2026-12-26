@@ -25,6 +25,17 @@ export function formatDay(date: string, locale: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** "Sa., 19.12.2026" in de-CH for a date (YYYY-MM-DD) that can be years ago. */
+export function formatDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** "14.12., 05:40" in de-CH, Swiss time, for when a forecast was computed (an ISO time). */
 export function formatAsOf(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {

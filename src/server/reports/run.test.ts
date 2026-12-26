@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -33,12 +34,17 @@ const SKI = { ...outing1864292, date_end: "2026-12-14" };
 const OLDER = { ...outing1725686, date_end: "2026-12-11" };
 const HIKE = { ...outing1864292, document_id: 3, activities: ["hiking"] };
 
-function fakeCamptocamp(outings: Record<string, unknown[]>): Pick<CamptocampClient, "listOutings" | "getOuting"> {
+/** `outings`: those of the last days by activity; `last`: a route's listing. */
+function fakeCamptocamp(
+  outings: Record<string, unknown[]>,
+  last: unknown[] = [],
+): Pick<CamptocampClient, "listOutings" | "listRouteOutings" | "getOuting"> {
   const all = Object.values(outings).flat() as { document_id: number }[];
   return {
     listOutings: vi.fn(async (activity: string) =>
       (outings[activity] ?? []).map((outing) => (outing as { document_id: number }).document_id),
     ),
+    listRouteOutings: vi.fn(async () => ({ documents: last })),
     getOuting: vi.fn(async (id: number) => all.find((outing) => outing.document_id === id) ?? null),
   };
 }
@@ -78,9 +84,9 @@ describe("runReports", () => {
 
     expect(await reportsMeta(db)).toEqual({ version: result.version, computedAt: T1.toISOString() });
     const data = await loadRecentReports(db, result.version);
-    // Newest first. The snowshoe tour of the same route gets none, and so does the hike: the
-    // route has no hiking tour.
-    expect(data?.tours).toEqual({ [tourId("skitouring")]: [1864292, 1725686] });
+    // Newest first. The snowshoe tour of the same route has none, and the hike belongs to no tour:
+    // the route has no hiking tour.
+    expect(data?.tours).toEqual({ [tourId("skitouring")]: [1864292, 1725686], [tourId("snowshoeing")]: [] });
     expect(Object.keys(data?.reports ?? {})).toEqual(["3", "1725686", "1864292"]);
     expect(data?.reports[1864292]).toMatchObject({ date: "2026-12-14", rating: "good", snowFromM: 1530 });
   });
@@ -97,9 +103,54 @@ describe("runReports", () => {
     expect(Object.keys(data?.reports ?? {})).toEqual(["4", "1864292"]);
   });
 
-  it("stores an empty set when nothing is listed", async () => {
-    const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}), now: () => T1 });
-    expect(result).toMatchObject({ listed: 0, fetched: 0, tours: 0 });
-    expect(await loadRecentReports(db, result.version)).toEqual({ reports: {}, tours: {} });
+  const LISTED = { document_id: 9, activities: ["snowshoeing"], date_end: "2019-03-02", condition_rating: "good" };
+  /** As before the first run. */
+  const start = async () => {
+    await db.delete(schema.meta).where(eq(schema.meta.key, "reports"));
+    await db.delete(schema.recentReports);
+  };
+
+  it("asks once for a route's last report, and shows none where there is none", async () => {
+    await start();
+    const older = { ...LISTED, document_id: 8, date_end: "2015-01-01" };
+    const camptocamp = fakeCamptocamp({}, [LISTED, older, { document_id: 7 }]);
+    const result = await runReports({ withDb, camptocamp, now: () => T1 });
+    expect(result).toMatchObject({ asked: 1, toAsk: 0, tours: 1 });
+    const data = await loadRecentReports(db, result.version);
+    expect(data?.tours).toEqual({ [tourId("skitouring")]: [], [tourId("snowshoeing")]: [9] });
+    expect(Object.keys(data?.reports ?? {})).toEqual(["9"]);
+
+    const again = fakeCamptocamp({});
+    const next = await runReports({ withDb, camptocamp: again, now: () => T1 });
+    expect(again.listRouteOutings).not.toHaveBeenCalled();
+    expect((await loadRecentReports(db, next.version))?.tours).toEqual(data?.tours);
+  });
+
+  it("leaves a tour out until its route was asked for", async () => {
+    await start();
+    const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), maxRoutes: 0, now: () => T1 });
+    expect(result).toMatchObject({ asked: 0, toAsk: 1, tours: 0 });
+    expect(await loadRecentReports(db, result.version)).toEqual({ reports: {}, tours: {}, asked: [] });
+  });
+
+  it("keeps a report as the last one once it is older than 14 days", async () => {
+    await start();
+    await runReports({ withDb, camptocamp: fakeCamptocamp({ skitouring: [SKI, OLDER] }), now: () => T1 });
+    const later = new Date("2027-02-16T17:00:00Z");
+    const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}), now: () => later });
+    const data = await loadRecentReports(db, result.version);
+    expect(data?.tours[tourId("skitouring")]).toEqual([1864292]);
+    expect(data?.reports[1864292]?.snowFromM).toBe(1530);
+  });
+
+  it("asks again when a recent report was deleted", async () => {
+    await start();
+    await runReports({
+      withDb,
+      camptocamp: fakeCamptocamp({ snowshoeing: [{ ...SKI, activities: ["snowshoeing"] }] }),
+      now: () => T1,
+    });
+    const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), now: () => T1 });
+    expect((await loadRecentReports(db, result.version))?.tours[tourId("snowshoeing")]).toEqual([9]);
   });
 });

@@ -91,7 +91,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours also the fresh snow next to the forecast depth.
     - **Sources:** when the forecast was made, and under each name links to MeteoSwiss's forecast and the region's avalanche bulletin.
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
-  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three: the day, the reporter's rating of the conditions and where the snow started, each linked to the report; without one, a line that says so; nothing for a tour that isn't on Camptocamp. See "Recent reports".
+  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three, or else its last one, however old: the day with its year, the reporter's rating of the conditions and where the snow started, each linked to the report; without any, a line that says so; nothing for a tour that isn't on Camptocamp or whose last report wasn't asked for yet. See "Recent reports".
   - **More routes:** on the SAC's tours, its other routes to the same target (the number in the page's address, `src/lib/tours/sac.ts`), the nearest start first, at most six. They open on the map here, because most of the SAC's pages need a login.
   - **Sources:** when a tour has more than one page, all of them, with the grade there if it differs and a note where the page may need a login (the data doesn't say which do): the SAC's, except those of routes to huts (sampled in December 2026: 6 of 6 of huts were free, 2 of 18 others). swisstopo's map with the SAC's routes is the free page next to them.
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, waypoints on the left with the reports below them, and below xl waypoints, travel and reports follow each other. On phones the details start with the values the row hides, the weather and conditions ratings among them (label, then icon, word and reasons), and each waypoint's name has a row of its own above its morning and afternoon.
@@ -108,7 +108,7 @@ flowchart LR
   G -->|four times a day| W[Weather: MeteoSwiss forecast files, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
-  G -->|twice a day| R[Recent reports: Camptocamp outings, last 14 days]
+  G -->|twice a day| R[Reports: Camptocamp outings, last 14 days and each tour's last]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -245,10 +245,11 @@ On ski and snowshoe tours, which need snow, the page lists the measurements unde
 At 05:00 and 17:00 UTC, for the reports of the evening before and of the day, and on demand (`.github/workflows/reports.yml`, code in `pipelines/reports`, `src/server/reports/`, `src/lib/reports/` and `src/lib/sources/camptocamp/outing.ts`). It shares the Camptocamp import's concurrency group, so the two never ask Camptocamp at the same time.
 
 1. **List:** Camptocamp's Swiss outings of every imported activity of the 14 days before today (`/outings?a=14067&act=<activity>&date=<from>,<to>`). The list carries no routes.
-2. **Fetch:** each outing not seen before (`/outings/<id>`), one request a second; about 80 on the first run, a few a day after that. An outing's later edits aren't read; one no longer listed (too old, or deleted) is dropped.
-3. **Keep:** only stated values: the day (its last), the reporter's rating of the conditions (`condition_rating`), where the snow started on the way up (`elevation_up_snow`), its routes and activities. Never the author, the text or the pictures.
-4. **Match:** to the tours of the same route and activity, newest first.
-5. **Store:** one row in `recent_reports` under a new version named in `meta.reports`.
+2. **Fetch:** each outing not seen before (`/outings/<id>`), one request a second; about 80 on the first run, a few a day after that. An outing's later edits aren't read; one of the last 14 days that is no longer listed was deleted and is dropped.
+3. **Last report:** routes with a tour without a recent report are asked once for their 10 newest outings (`/outings?r=<route>&limit=10`), at most 3000 routes a run (about an hour), so all of about 10,000 after four runs and new routes in the next one. From then on step 1 finds every newer report, and a tour's newest is kept however old it gets. A listing has no snow line, so these reports show none. One deleted after more than 14 days isn't noticed.
+4. **Keep:** only stated values: the day (its last), the reporter's rating of the conditions (`condition_rating`), where the snow started on the way up (`elevation_up_snow`), its routes and activities. Never the author, the text or the pictures.
+5. **Match:** to the tours of the same route and activity, newest first.
+6. **Store:** one row in `recent_reports` under a new version named in `meta.reports`.
 
 The page counts the 14 days from today, whatever day is searched. Outings are CC BY-NC-ND, so they are shown and linked, never summarized or scored: the reporter's rating isn't part of a rating, a filter or the order.
 
@@ -397,7 +398,7 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
 - `snow_measurements`: version → JSON with the latest snow depth of each station near a ski or snowshoe tour, and each tour's stations. `meta.snow` names the version in use and when it was fetched.
-- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only) and each tour's outings. `meta.reports` names the version in use and when it was fetched.
+- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's outings or its last one, and the routes asked for it. `meta.reports` names the version in use and when it was fetched.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from the leg's first link in `leg_links` and the as-of time from its record's fetch time.
 
@@ -429,7 +430,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
 | Measured snow depth, SLF | [SLF](https://www.slf.ch) measurement API, public endpoints (`https://measurement-api.slf.ch/public/api`): IMIS and manual stations, last 24 hours | Snow pipeline, twice a day, 4 requests | Free, no key; registration (`data@slf.ch`) recommended to hear of changes; SLF asks not to call it from user requests | CC BY 4.0, visible credit SLF with a link to `www.slf.ch` |
 | Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a ski or snowshoe tour | Free open government data | CC BY 4.0, credit MeteoSwiss |
-| Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists and each new outing | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
+| Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists, each new outing and once each route's last ones | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
 ### Source links
