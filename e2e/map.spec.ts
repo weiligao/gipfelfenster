@@ -93,6 +93,55 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   await expect(card(page).getByRole("heading", { name: "Andere Quellen" })).toHaveCount(0);
 });
 
+test("switches between a tour's variants, in the card and on the map", async ({ page }) => {
+  await mockTiles(page);
+  const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  const { tours } = (await answer.json()) as { tours: { id: number; title: string }[] };
+  const [first, second] = tours.filter(({ title }) => title.startsWith("Crête du Moléson"));
+  if (!first || !second) {
+    throw new Error("The sample has two routes to the Moléson");
+  }
+  // Without the target, which both share.
+  const variant = ({ title }: { title: string }) =>
+    card(page).getByRole("link", { name: title.replace(/^.*?: /, ""), exact: true });
+  // The sample's two share one line: the second is moved aside, so that a click tells them apart.
+  await page.route(`**/api/tours/${second.id}/geometry`, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { value: { line: number[][] } };
+    body.value.line = body.value.line.map(([lon = 0, ...rest]) => [lon + 0.03, ...rest]);
+    await route.fulfill({ json: body });
+  });
+  // WT1 leaves both out: only the URL and the variants lead to them.
+  await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${first.id}`);
+  await expect(card(page).getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
+
+  await variant(second).click();
+  await expect(page).toHaveURL(new RegExp(`tour=${second.id}`));
+  await expect(card(page).getByRole("heading", { level: 2 })).toContainText(second.title);
+  await expect(variant(first)).toBeVisible();
+
+  // Now the first is the thin line. The pointer finds it, wherever the zoom has put it.
+  const canvas = page.locator("canvas.maplibregl-canvas");
+  await expect(async () => {
+    const box = await canvas.boundingBox();
+    if (!box) {
+      throw new Error("The map has no canvas");
+    }
+    for (let y = 20; y < box.height; y += 20) {
+      for (let x = 10; x < box.width; x += 20) {
+        await page.mouse.move(box.x + x, box.y + y);
+        if (await canvas.evaluate((element) => element.style.cursor === "pointer")) {
+          await page.mouse.click(box.x + x, box.y + y);
+          await expect(page).toHaveURL(new RegExp(`tour=${first.id}`), { timeout: 3000 });
+          return;
+        }
+      }
+    }
+    throw new Error("No variant found on the map");
+  }).toPass();
+  await expect(card(page).getByRole("heading", { level: 2 })).toContainText(first.title);
+});
+
 test("the URL's tour goes when its card is closed or another tour is chosen", async ({ page }) => {
   await mockTiles(page);
   const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");

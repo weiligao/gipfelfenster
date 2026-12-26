@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
 import { MoreRoutes, SimilarTours } from "../TourLinks";
@@ -12,7 +12,6 @@ import { noTravelReason } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
-import { useJson } from "../useJson";
 import { worse } from "./worse";
 
 /** The panel over the map; opening it moves the focus there, and Escape closes it. */
@@ -113,39 +112,35 @@ function LinkList({ heading, children }: { heading: string; children: ReactNode 
 
 /** The tour chosen on the map, with the values its row in the list has. */
 export function TourCard({
-  marker,
+  title,
+  tour,
+  failed,
   search,
   routeNote,
   withTravel,
   withWeather,
-  onChoose,
+  onVariant,
   onClose,
   messages,
 }: {
-  marker: TourMarker;
-  /** The page's search, for the values of its day. */
+  title: string;
+  /** Null while its values load, or when they can't be loaded (`failed`). */
+  tour: TourSummary | null;
+  failed: boolean;
   search: TourSearch;
   /** What to know about the route drawn, e.g. that the source has none. */
   routeNote: string | null;
   withTravel: boolean;
   withWeather: boolean;
-  onChoose: (id: number) => void;
+  onVariant: (id: number) => void;
   onClose: () => void;
   messages: Messages;
 }) {
   const text = messages.tour;
-  const url = `/api/tours/${marker.id}${tourSearchQuery({ ...search, view: "list" })}`;
-  const answer = useJson<TourSummary>(url);
-  const failed = answer?.url === url && answer.data === null;
-  const tour = answer?.data ?? null;
   const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
   const missing = withWeather ? text.noForecastTour : text.noForecastDay;
   return (
-    <Panel
-      heading={tour ? <TourTitle tour={tour} messages={messages} /> : marker.title}
-      onClose={onClose}
-      messages={messages}
-    >
+    <Panel heading={tour ? <TourTitle tour={tour} messages={messages} /> : title} onClose={onClose} messages={messages}>
       {failed && (
         <p role="alert" className="mt-2">
           {messages.map.tourError}
@@ -200,7 +195,7 @@ export function TourCard({
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (
         <LinkList heading={text.sections.moreRoutes}>
-          <MoreRoutes tour={tour} search={search} onChoose={onChoose} messages={messages} />
+          <MoreRoutes tour={tour} search={search} onVariant={onVariant} messages={messages} />
         </LinkList>
       )}
       {tour && tour.similar.length > 0 && (

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { parseTourSearch } from "@/lib/tour-search";
 import type { TourMarker } from "@/lib/tours/summary";
@@ -15,10 +15,6 @@ const marker = (id: number): TourMarker => ({
   position: { lon: 8, lat: 46.5 },
   weather: "good",
   conditions: null,
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 it("lists the tours at one place to choose from", async () => {
@@ -36,27 +32,24 @@ it("lists the tours at one place to choose from", async () => {
 });
 
 it("says so when a tour's values can't be loaded", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response("{}", { status: 500 })),
-  );
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
     root.render(
       <TourCard
-        marker={marker(7)}
+        title="Tour 7"
+        tour={null}
+        failed
         search={parseTourSearch({ activity: "hike", view: "map" })}
         routeNote={null}
         withTravel
         withWeather
-        onChoose={vi.fn()}
+        onVariant={vi.fn()}
         onClose={vi.fn()}
         messages={de}
       />,
     );
   });
-  expect(fetch).toHaveBeenCalledWith("/api/tours/7?activity=hike", expect.anything());
   expect(container.textContent).toContain("Tour 7");
   expect(container.querySelector('[role="alert"]')?.textContent).toBe(de.map.tourError);
   await act(async () => root.unmount());

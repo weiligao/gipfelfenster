@@ -55,6 +55,7 @@ export function MapLink({
 }: {
   id: number;
   search: TourSearch;
+  /** On the map itself, instead of opening it. */
   onChoose?: (id: number) => void;
   children: ReactNode;
 }) {
@@ -68,8 +69,11 @@ export function MapLink({
           return;
         }
         event.preventDefault();
-        apply(query, { step: true });
-        onChoose?.(id);
+        if (onChoose) {
+          onChoose(id);
+        } else {
+          apply(query, { step: true });
+        }
       }}
       className={linkClass}
     >
@@ -78,23 +82,23 @@ export function MapLink({
   );
 }
 
-/** The other routes to the target of the tour chosen on the map, each opening there. */
+/** The other routes to the target of the tour chosen on the map, to switch to. */
 export function MoreRoutes({
   tour,
   search,
-  onChoose,
+  onVariant,
   messages,
 }: {
   tour: TourSummary;
   search: TourSearch;
-  onChoose: (id: number) => void;
+  onVariant: (id: number) => void;
   messages: Messages;
 }) {
   return (
     <ul className="space-y-1 text-rock-800">
       {tour.moreRoutes.map((route) => (
         <Entry key={route.id} facts={variantFacts(route, messages)}>
-          <MapLink id={route.id} search={search} onChoose={onChoose}>
+          <MapLink id={route.id} search={search} onChoose={onVariant}>
             {route.title}
           </MapLink>
         </Entry>
