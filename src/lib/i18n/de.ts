@@ -167,7 +167,7 @@ export const de = {
     highestPoint: "Höchster Punkt",
     routeType: "Art",
     routeTypes: { "round-trip": "Rundtour", traverse: "Überschreitung" },
-    /** What a tour is for someone without a car: filter chips, and under the title of all but day tours. */
+    /** What a tour is for someone without a car: filter chips, and "stage" also under the title. */
     kinds: { day: "Tagestour mit ÖV", stage: "Etappe", other: "Ohne ÖV oder unbekannt" },
     oneDay: "1 Tag",
     days: "{days} Tage",
@@ -195,7 +195,7 @@ export const de = {
       moreRoutes: "Weitere Routen",
     },
     reports: {
-      none: "Kein Bericht in den letzten {days} Tagen.",
+      none: "Noch kein Bericht auf Camptocamp.",
       reportLabel: "Bericht vom {date} auf Camptocamp",
       rating: "Verhältnisse: {rating}",
       noRating: "Verhältnisse nicht bewertet",

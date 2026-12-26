@@ -1,14 +1,14 @@
 import type { TourActivity } from "../tours/tour";
 
 /**
- * Recent reports: outings that people did and wrote up, shown with a tour so a visitor can
+ * Reports: outings that people did and wrote up, shown with a tour so a visitor can
  * read how it went. Only what the source states (date, the reporter's rating of the
  * conditions, the snow line), each linked to the report; never part of a rating or a sort.
  */
 
-/** How many days back a report counts, counted from today (not from the day searched). */
+/** How many days back a report counts as recent, counted from today (not from the day searched). */
 export const REPORT_DAYS = 14;
-/** The most reports shown per tour, newest first. */
+/** The most recent reports shown per tour, newest first. */
 export const MAX_REPORTS = 3;
 
 /** The reporter's own rating of the conditions, as Camptocamp asks for it. */
@@ -32,11 +32,13 @@ export interface StoredReport extends Report {
   activities: TourActivity[];
 }
 
-/** What the reports run stores: every report of the window, and the reports of each tour. */
+/** What the reports run stores: the recent reports, and for every other tour its last one. */
 export interface RecentReports {
   reports: Record<number, StoredReport>;
-  /** Tour ID → its report IDs, newest first. */
+  /** Tour ID → its report IDs, newest first; empty when it has none, missing while its route wasn't asked for yet. */
   tours: Record<number, number[]>;
+  /** The Camptocamp routes whose last report was asked for; missing in what was stored before December 2026. */
+  asked?: number[];
 }
 
 /** YYYY-MM-DD, `days` days before `date`. */
@@ -50,13 +52,22 @@ export function byNewest(a: Report, b: Report): number {
   return b.date.localeCompare(a.date) || b.id - a.id;
 }
 
-/** The reports of a tour's entries from the last `REPORT_DAYS` days before `today`, newest first, at most `MAX_REPORTS`. */
-export function recentReports(data: RecentReports, tourIds: readonly number[], today: string): Report[] {
-  const from = daysBefore(today, REPORT_DAYS);
-  return [...new Set(tourIds.flatMap((tourId) => data.tours[tourId] ?? []))]
+/** Whether a report is from the last `REPORT_DAYS` days before `today`. */
+export const isRecent = ({ date }: Pick<Report, "date">, today: string) => date >= daysBefore(today, REPORT_DAYS);
+
+/**
+ * The recent reports of a tour's entries, newest first, at most `MAX_REPORTS`; without any, the last
+ * one, however old. Null where it isn't known yet whether there is one.
+ */
+export function shownReports(data: RecentReports, tourIds: readonly number[], today: string): Report[] | null {
+  const reports = [...new Set(tourIds.flatMap((tourId) => data.tours[tourId] ?? []))]
     .map((id) => data.reports[id])
-    .filter((report): report is StoredReport => report !== undefined && report.date >= from && report.date <= today)
+    .filter((report): report is StoredReport => report !== undefined && report.date <= today)
     .sort(byNewest)
-    .slice(0, MAX_REPORTS)
     .map(({ id, url, date, rating, snowFromM }) => ({ id, url, date, rating, snowFromM }));
+  if (reports.length === 0 && tourIds.some((tourId) => data.tours[tourId] === undefined)) {
+    return null;
+  }
+  const recent = reports.filter((report) => isRecent(report, today));
+  return recent.length > 0 ? recent.slice(0, MAX_REPORTS) : reports.slice(0, 1);
 }

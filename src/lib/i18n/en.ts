@@ -190,7 +190,7 @@ export const en: Messages = {
       moreRoutes: "More routes",
     },
     reports: {
-      none: "No report in the last {days} days.",
+      none: "No report on Camptocamp yet.",
       reportLabel: "Report of {date} on Camptocamp",
       rating: "Conditions: {rating}",
       noRating: "Conditions not rated",

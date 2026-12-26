@@ -194,25 +194,27 @@ function sampleSnow(tours: readonly SnowTour[], now: Date): MeasuredSnow {
 
 /**
  * Two Camptocamp outings of the ski tour from Lauenen (route 1190193), moved to two and five
- * days before `today` so they count as recent whenever the browser tests run. The other tours
- * have none.
+ * days before `today` so they count as recent whenever the browser tests run, and one from 2019 on
+ * the ski tour from the Oberalppass (route 157754). The other tours have none.
  */
 async function sampleReports(db: Db, today: string): Promise<RecentReports> {
   const reports = [
-    { raw: outing1864292, daysAgo: 2 },
-    { raw: outing1725686, daysAgo: 5 },
-  ].flatMap(({ raw, daysAgo }) => {
-    const report = parseOuting({ ...raw, date_end: daysBefore(today, daysAgo) });
-    return report ? [report] : [];
-  });
-  const rows = await queryRows<{ id: number }>(
+    { ...outing1864292, date_end: daysBefore(today, 2) },
+    { ...outing1725686, date_end: daysBefore(today, 5) },
+    { ...outing1725686, document_id: 1, date_end: "2019-03-02" },
+  ].flatMap((raw) => parseOuting(raw) ?? []);
+  const rows = await queryRows<{ id: number; route: string }>(
     db,
-    sql`SELECT l.id FROM legs l JOIN leg_links ll ON ll.leg_id = l.id
-        WHERE ll.source = 'camptocamp' AND ll.external_id = '1190193' AND l.activity = 'skitouring'`,
+    sql`SELECT l.id, CASE WHEN l.activity = 'skitouring' THEN ll.external_id END AS route
+        FROM legs l JOIN leg_links ll ON ll.leg_id = l.id WHERE ll.source = 'camptocamp'`,
   );
+  const ofRoute: Record<string, number[]> = {
+    "1190193": [outing1864292.document_id, outing1725686.document_id],
+    "157754": [1],
+  };
   return {
     reports: Object.fromEntries(reports.map((report) => [report.id, report])),
-    tours: Object.fromEntries(rows.map((row) => [row.id, reports.map((report) => report.id)])),
+    tours: Object.fromEntries(rows.map(({ id, route }) => [id, ofRoute[route] ?? []])),
   };
 }
 

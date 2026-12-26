@@ -87,9 +87,9 @@ export function distinctEnds(ends: readonly ImportedEnd[]): ImportedEnd[] {
 /** How far an access point may be from its stop, in a straight line. */
 export const MAX_STOP_DISTANCE_M = 2000;
 
-/** Whether one can get to a leg's start and home from its end by public transport, or from its start only when its end isn't known. */
+/** Whether one can get to a leg's start and home from its end by public transport. */
 export function hasTransport(leg: ImportedLeg, hasStop: (externalId: string) => boolean): boolean {
-  const needed = leg.routeType === "traverse" && !(leg.oneWay && leg.accessPoints.length === 1) ? 2 : 1;
+  const needed = leg.routeType === "traverse" ? 2 : 1;
   return withStop(leg, hasStop).length >= needed;
 }
 

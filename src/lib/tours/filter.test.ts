@@ -77,17 +77,22 @@ const titles = (params: Record<string, string | string[]>, data = NO_DATA) =>
   search(params, data).tours.map((found) => found.title);
 
 describe("filterTours by kind", () => {
-  it("lists day tours by public transport alone by default, those whose descent isn't drawn too", () => {
-    expect(titles({})).toEqual(["Kronberg ab Schwägalp", "Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
+  it("lists day tours by public transport alone by default, whose start and end have a stop", () => {
+    expect(titles({})).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
   });
 
   it("has stages, which start or end at a hut or on a summit, and the rest", () => {
     expect(titles({ kind: "stage" })).toEqual(["Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
-    expect(titles({ kind: "other" })).toEqual(["Ab Parkplatz", "Ende unbekannt", "Start unbekannt"]);
+    expect(titles({ kind: "other" })).toEqual([
+      "Ab Parkplatz",
+      "Ende unbekannt",
+      "Kronberg ab Schwägalp",
+      "Start unbekannt",
+    ]);
     expect(titles(ALL)).toHaveLength(TOURS.length);
   });
 
-  it("counts a tour without a connection that day as other, and limits the travel time only of those with one", () => {
+  it("counts a tour without a connection that day as other, and limits only a known travel time", () => {
     const journey = (departure: number, arrival: number) => [{ departure, arrival }];
     const travel: TravelDay = {
       date: "2026-12-15",
@@ -99,10 +104,10 @@ describe("filterTours by kind", () => {
     };
     const data = { ...NO_DATA, travel };
     expect(titles({}, data)).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
-    expect(titles({ kind: "other" }, data)).toContain("Kronberg ab Schwägalp");
-    // Four hours to the Jungfraujoch alone.
-    expect(titles({ kind: "stage" }, data)).toContain("Jungfraujoch – Konkordiahütte");
-    expect(titles({ kind: "stage", "travel-max": "3" }, data)).not.toContain("Jungfraujoch – Konkordiahütte");
+    expect(titles({ kind: "other" }, { ...data, travel: { ...travel, back: new Map() } })).toContain("Rundtour");
+    expect(titles({ "travel-max": "3" }, data)).toEqual([]);
+    // There is a journey to the Jungfraujoch, but none back from the hut.
+    expect(titles({ kind: "stage", "travel-max": "3" }, data)).toContain("Jungfraujoch – Konkordiahütte");
     expect(titles({ kind: "other", "travel-max": "3" }, data)).toContain("Ab Parkplatz");
   });
 });
@@ -201,13 +206,16 @@ describe("what a summary says of the ends", () => {
   it("names the ends without a stop, and says what isn't known", () => {
     expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
       kind: "stage",
-      hasStop: true,
       remoteEnds: [{ name: "Konkordiahütte", stopM: 6400 }],
       unknownEnd: null,
     });
-    expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({ kind: "day", remoteEnds: [], unknownEnd: "descent" });
+    expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({
+      kind: "other",
+      remoteEnds: [],
+      unknownEnd: "descent",
+    });
     expect(byTitle.get("Ende unbekannt")?.unknownEnd).toBe("end");
-    expect(byTitle.get("Start unbekannt")).toMatchObject({ hasStop: false, unknownEnd: "start" });
+    expect(byTitle.get("Start unbekannt")).toMatchObject({ unknownEnd: "start" });
     expect(byTitle.get("Täschhütte ab Täsch")).toMatchObject({ descentM: null, unknownEnd: null });
   });
 });

@@ -1,10 +1,10 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { byNewest, daysBefore, REPORT_DAYS, type RecentReports, type StoredReport } from "@/lib/reports/recent";
-import { parseOuting } from "@/lib/sources/camptocamp/outing";
+import { parseOuting, parseRouteOutings } from "@/lib/sources/camptocamp/outing";
 import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/route";
 import { swissDate } from "@/lib/tour-search";
-import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
+import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
 import type { WithDb } from "@/server/db/client";
 import { legLinks, legs } from "@/server/db/schema";
 import type { CamptocampClient } from "@/server/sources/camptocamp/client";
@@ -12,15 +12,20 @@ import { loadRecentReports, reportsMeta, saveRecentReports } from "./store";
 
 /**
  * The reports run (see docs/ARCHITECTURE.md, "Recent reports"), twice a day: the Swiss outings
- * on Camptocamp of the last `REPORT_DAYS` days, of every imported activity, matched to the tours by route
- * and activity, stored under a new version. An outing is fetched once, the first time it is
- * listed; later edits to it aren't read. One that is no longer listed (too old, or deleted) is
- * dropped.
+ * on Camptocamp of the last `REPORT_DAYS` days, of every imported activity, and for a tour without one
+ * its last, matched by route and activity and stored under a new version. An outing is fetched once,
+ * the first time it is listed; later edits to it aren't read. A recent one that is no longer listed was
+ * deleted and is dropped; an older one is kept until a newer one follows.
  */
+
+/** The most routes asked for their last report in one run: about an hour at one request a second. */
+const ROUTES_PER_RUN = 3000;
 
 export interface ReportsOptions {
   withDb: WithDb;
-  camptocamp: Pick<CamptocampClient, "listOutings" | "getOuting">;
+  camptocamp: Pick<CamptocampClient, "listOutings" | "listRouteOutings" | "getOuting">;
+  /** The most routes asked for their last report. */
+  maxRoutes?: number;
   now?: () => Date;
   log?: (line: string) => void;
 }
@@ -30,6 +35,9 @@ export interface ReportsResult {
   /** Outings listed, and how many of them were fetched in this run. */
   listed: number;
   fetched: number;
+  /** Routes asked for their last report in this run, and those still to ask. */
+  asked: number;
+  toAsk: number;
   /** Tours with at least one report. */
   tours: number;
 }
@@ -37,6 +45,7 @@ export interface ReportsResult {
 export async function runReports({
   withDb,
   camptocamp,
+  maxRoutes = ROUTES_PER_RUN,
   now = () => new Date(),
   log = () => {},
 }: ReportsOptions): Promise<ReportsResult> {
@@ -72,34 +81,78 @@ export async function runReports({
     reports[id] = report;
   }
 
-  const routeIds = [...new Set(Object.values(reports).flatMap((report) => report.routeIds))].map(String);
-  const tourRows =
-    routeIds.length === 0
-      ? []
-      : await withDb((db) =>
-          db
-            .select({ id: legs.id, routeId: legLinks.externalId, activity: legs.activity })
-            .from(legLinks)
-            .innerJoin(legs, eq(legs.id, legLinks.legId))
-            .where(
-              and(
-                eq(legLinks.source, "camptocamp"),
-                eq(legLinks.kind, "route"),
-                inArray(legLinks.externalId, routeIds),
-              ),
-            ),
-        );
-  const tours: Record<number, number[]> = {};
-  for (const tour of tourRows) {
-    const matching = Object.values(reports)
-      .filter((report) => report.routeIds.includes(Number(tour.routeId)) && report.activities.includes(tour.activity))
-      .sort(byNewest);
-    if (matching.length > 0) {
-      tours[tour.id] = matching.map((report) => report.id);
+  const tours = await withDb((db) =>
+    db
+      .select({ id: legs.id, routeId: legLinks.externalId, activity: legs.activity })
+      .from(legLinks)
+      .innerJoin(legs, eq(legs.id, legLinks.legId))
+      .where(and(eq(legLinks.source, "camptocamp"), eq(legLinks.kind, "route")))
+      .orderBy(legs.id),
+  ).then((rows) => rows.map((tour) => ({ ...tour, routeId: Number(tour.routeId) })));
+
+  const asked = new Set(previous?.asked);
+  const older: Record<number, StoredReport> = {};
+  for (const report of Object.values(previous?.reports ?? {})) {
+    if (report.date < from) {
+      older[report.id] = report;
+    } else if (!ids.has(report.id)) {
+      // Deleted: the one before it is the routes' last again.
+      report.routeIds.forEach((routeId) => asked.delete(routeId));
     }
   }
 
-  const data: RecentReports = { reports, tours };
+  const recentByRoute = byRoute(reports);
+  const matches = (tour: { routeId: number; activity: TourActivity }, routes: Map<number, StoredReport[]>) =>
+    (routes.get(tour.routeId) ?? []).filter((report) => report.activities.includes(tour.activity)).sort(byNewest);
+  const toAsk = [
+    ...new Set(
+      tours
+        .filter((tour) => !asked.has(tour.routeId) && matches(tour, recentByRoute).length === 0)
+        .map((tour) => tour.routeId),
+    ),
+  ];
+  const asking = toAsk.slice(0, maxRoutes);
+  log(`${asking.length} of ${toAsk.length} routes asked for their last report`);
+  for (const routeId of asking) {
+    for (const report of parseRouteOutings(await camptocamp.listRouteOutings(routeId), routeId)) {
+      if (report.date <= today) {
+        const known = older[report.id];
+        older[report.id] = known ? { ...known, routeIds: [...new Set([...known.routeIds, routeId])] } : report;
+      }
+    }
+    asked.add(routeId);
+  }
+
+  const olderByRoute = byRoute(older);
+  const data: RecentReports = { reports, tours: {}, asked: [...asked] };
+  for (const tour of tours) {
+    const recent = matches(tour, recentByRoute);
+    const [last] = recent.length > 0 ? [] : matches(tour, olderByRoute);
+    if (last) {
+      data.reports[last.id] = last;
+    }
+    if (recent.length > 0 || last || asked.has(tour.routeId)) {
+      data.tours[tour.id] = (last ? [last] : recent).map((report) => report.id);
+    }
+  }
+
   const version = await withDb((db) => saveRecentReports(db, data, at));
-  return { version, listed: ids.size, fetched, tours: Object.keys(tours).length };
+  return {
+    version,
+    listed: ids.size,
+    fetched,
+    asked: asking.length,
+    toAsk: toAsk.length - asking.length,
+    tours: Object.values(data.tours).filter((found) => found.length > 0).length,
+  };
+}
+
+function byRoute(reports: Record<number, StoredReport>): Map<number, StoredReport[]> {
+  const routes = new Map<number, StoredReport[]>();
+  for (const report of Object.values(reports)) {
+    for (const routeId of report.routeIds) {
+      routes.set(routeId, [...(routes.get(routeId) ?? []), report]);
+    }
+  }
+  return routes;
 }

@@ -11,22 +11,22 @@ export function daysLabel(days: readonly number[], messages: Messages): string {
   return fill(messages.tour.days, { days: min === max ? max : `${min}–${max}` });
 }
 
-/** What sets a tour apart from a day tour by public transport, e.g. "Etappe · 2 Tage"; null for one. */
+/** What a title doesn't say: a stage, or several days, e.g. "Etappe · 2 Tage"; null for other tours. */
 export function tourNote({ kind, days }: Pick<TourSummary, "kind" | "days">, messages: Messages): string | null {
   const parts = [
-    ...(kind === "day" ? [] : [messages.tour.kinds[kind]]),
+    ...(kind === "stage" ? [messages.tour.kinds.stage] : []),
     ...(Math.max(...days) === 1 ? [] : [daysLabel(days, messages)]),
   ];
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** One line per start or end without a stop near it, and one for an end that isn't known. */
-export function endNotes(
+/** Why a tour has no travel time: its ends without a stop or that aren't known, else that there is no connection. */
+export function noTravelReason(
   { remoteEnds, unknownEnd }: Pick<TourSummary, "remoteEnds" | "unknownEnd">,
   messages: Messages,
-): string[] {
+): string {
   const text = messages.tour.ends;
-  return [
+  const ends = [
     ...remoteEnds.map(({ name, stopM }) =>
       stopM === null
         ? fill(text.remoteFar, { name })
@@ -34,4 +34,5 @@ export function endNotes(
     ),
     ...(unknownEnd ? [text[unknownEnd]] : []),
   ];
+  return ends.length > 0 ? ends.join("; ") : messages.tour.noConnection;
 }

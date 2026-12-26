@@ -57,6 +57,12 @@ describe("createCamptocampClient", () => {
     ]);
   });
 
+  it("lists a route's newest outings", async () => {
+    const { fetch, api } = client([json({ documents: [] })]);
+    expect(await api.listRouteOutings(7)).toEqual({ documents: [] });
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://api.camptocamp.org/outings?r=7&limit=10");
+  });
+
   it("fetches an outing", async () => {
     const { fetch, api } = client([json({ document_id: 9 })]);
     expect(await api.getOuting(9)).toEqual({ document_id: 9 });

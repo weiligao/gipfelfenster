@@ -30,7 +30,7 @@ Every filter but the day is remembered in your browser; the search itself lives 
 - **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
 - **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start and the waypoints, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
 - **Measured snow depth** at the SLF and MeteoSwiss stations near the route (within 5 km and 300 m of elevation) on ski and snowshoe tours; shown, not rated
-- **Recent reports** from Camptocamp: the day, the reporter's rating of the conditions and where the snow started, linked to the report
+- **Reports** from Camptocamp, the recent ones or the last: the day, the reporter's rating of the conditions and where the snow started, linked to the report
 - **A page that explains** how the travel time and the ratings are calculated
 
 What comes next is in the [roadmap](docs/ROADMAP.md).

@@ -314,19 +314,20 @@ export default function CalculationsPage() {
         <ul>
           <li>
             <strong>{de.tour.kinds.day}:</strong> höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
-            und vom Ziel liegt eine Haltestelle, und es gibt an diesem Tag eine Verbindung.
+            und vom Ziel liegt eine Haltestelle, und es gibt an diesem Tag eine Verbindung hin und zurück.
           </li>
           <li>
             <strong>{de.tour.kinds.stage}:</strong> Die Tour beginnt oder endet ohne Haltestelle bei einer Hütte oder
             auf einem Gipfel.
           </li>
           <li>
-            <strong>{de.tour.kinds.other}:</strong> alle anderen, zum Beispiel ab einem abgelegenen Parkplatz.
+            <strong>{de.tour.kinds.other}:</strong> alle anderen, zum Beispiel ab einem abgelegenen Parkplatz oder wenn
+            die Quelle das Ziel nicht nennt.
           </li>
         </ul>
         <p>
-          Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Dann
-          genügt die Haltestelle am Start. Touren über mehrere Tage bewertet Gipfelfenster nur für den gewählten Tag.
+          Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Das
+          Ziel ist dann nicht bekannt. Touren über mehrere Tage bewertet Gipfelfenster nur für den gewählten Tag.
         </p>
         <p>
           Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Touren ohne
@@ -351,9 +352,9 @@ export default function CalculationsPage() {
           </li>
         </ul>
         <p>
-          Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Hat nur ein
-          Ende der Tour eine Haltestelle, zählt nur die Fahrt dorthin oder von dort. Wie lange die Tour selbst dauert,
-          schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
+          Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Ist Start oder
+          Ziel nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Wie lange die Tour
+          selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
         <More>
           <p>
@@ -805,15 +806,16 @@ export default function CalculationsPage() {
 
         <h3 id="tourenberichte">Tourenberichte</h3>
         <p>
-          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, die
-          neuesten {MAX_REPORTS}, je mit einem Link zum Bericht. Gipfelfenster bewertet nichts daraus.
+          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, höchstens{" "}
+          {MAX_REPORTS}, sonst der letzte, auch wenn er Jahre alt ist. Jeder ist mit dem Bericht verlinkt. Gipfelfenster
+          bewertet nichts daraus.
         </p>
         <More>
           <p>
             Die Berichte erscheinen auch, wenn du einen späteren Tag suchst: das Datum, die Verhältnisse, wie die
             Verfassenden sie bewerten, und wo der Schnee im Aufstieg begann. Gipfelfenster übernimmt diese Angaben, wie
             sie im Bericht stehen; sie zählen weder für die Bewertung noch für die Sortierung. Unter «Erweiterte Filter»
-            kannst du nur Touren mit einem solchen Bericht anzeigen lassen.
+            kannst du nur Touren mit einem Bericht der letzten {REPORT_DAYS} Tage anzeigen lassen.
           </p>
         </More>
       </section>

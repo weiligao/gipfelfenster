@@ -327,7 +327,7 @@ describe("filterTours with the sample travel times", () => {
     const all = await withTravel({ activity: "ski-tour" });
     const limited = await withTravel({ activity: "ski-tour", "travel-max": "6" });
     // Lauenen is 250 minutes away: 500 minutes there and back.
-    expect(all.tours.some((tour) => tour.travel?.startStop?.name === "Lauenen")).toBe(true);
-    expect(limited.tours.some((tour) => tour.travel?.startStop?.name === "Lauenen")).toBe(false);
+    expect(all.tours.some((tour) => tour.travel?.startStop.name === "Lauenen")).toBe(true);
+    expect(limited.tours.some((tour) => tour.travel?.startStop.name === "Lauenen")).toBe(false);
   });
 });
