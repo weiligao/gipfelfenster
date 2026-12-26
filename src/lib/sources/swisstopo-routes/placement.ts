@@ -131,7 +131,12 @@ export function placeTarget(
   // A tour to a hut ends there, unless only the way out fits: from another hut both can be about as high.
   const misfit = ({ difference, targetIndex }: Placement) =>
     difference - (isHut && targetIndex === elevations.length - 1 ? HUT_MARGIN_M : 0);
-  const [best] = (back.length > 0 ? back : ways).toSorted((a, b) => misfit(a) - misfit(b));
+  // Where both directions fit, the tour ends as much higher or lower than it starts as stated.
+  const statedRise = (ascentM ?? 0) - (descentM ?? 0);
+  const drawnRise = (elevations.at(-1) ?? NaN) - (elevations[0] ?? NaN);
+  const offRise = ({ reversed }: Placement) =>
+    isEven ? 0 : Math.abs((reversed ? -drawnRise : drawnRise) - statedRise);
+  const [best] = (back.length > 0 ? back : ways).toSorted((a, b) => misfit(a) - misfit(b) || offRise(a) - offRise(b));
   if (!best) {
     throw new Error("No way along the line");
   }
