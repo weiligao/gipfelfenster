@@ -9,7 +9,7 @@ import type { MeasuredSnow } from "../snow/stations";
 import { isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
-import { passesCheck } from "./data-check";
+import { passesCheck, sharedTargets } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
 import { mayNeedSacLogin, sacTarget } from "./sac";
@@ -262,6 +262,7 @@ function matchingTours(
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
+  const shared = sharedTargets(tours, search.activity);
   const matching: { tour: Tour; summary: Matching }[] = [];
   for (const tour of tours) {
     if (tour.activity !== search.activity) {
@@ -273,7 +274,7 @@ function matchingTours(
       ((types.size > 0 && !types.has(tour.routeType)) ||
         (days.size > 0 && !tour.days.some((count) => days.has(count))) ||
         ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
-        !passesCheck(tour, search.checks, search.sources) ||
+        !passesCheck(tour, search.checks, search.sources, shared) ||
         !within(tour.ascentM, search.ascentM))
     ) {
       continue;

@@ -103,6 +103,7 @@ export const de = {
       descent: "Abstieg fehlt",
       line: "Route fehlt",
       merged: "Zusammengeführt",
+      variants: "Mehrere Varianten",
     },
     source: "Quelle",
     sources: {
