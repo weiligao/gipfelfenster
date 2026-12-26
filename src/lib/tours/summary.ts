@@ -1,6 +1,6 @@
 import type { LonLat } from "../geo";
 import type { Rating } from "../ratings";
-import type { Report } from "../reports/recent";
+import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
@@ -41,7 +41,7 @@ export interface TourSummary {
    * page lists all its reports. Null before the first reports run, and for a tour that isn't on
    * Camptocamp, where reports come from.
    */
-  reports: Sourced<Report[]> | null;
+  reports: Sourced<ShownReport[]> | null;
 }
 
 /**

@@ -254,7 +254,7 @@ test("shows the recent reports of a tour, each linked to Camptocamp", async ({ p
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Uf der Flue.* anzeigen/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  await expect(details.getByRole("heading", { name: "Berichte" })).toBeVisible();
+  await expect(details.getByRole("heading", { name: "Camptocamp-Berichte" })).toBeVisible();
   // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
   const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
   await expect(items).toHaveCount(2);
@@ -272,9 +272,11 @@ test("shows a tour's last report when none is recent, and says when there is non
   await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
   await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
+  // How it was years ago says nothing about today.
+  await expect(details.getByText(/Verhältnisse nicht bewertet|Verhältnisse: /)).toHaveCount(0);
   await page.goto("/");
   await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
-  await expect(details.getByText("Noch kein Bericht auf Camptocamp.")).toBeVisible();
+  await expect(details.getByText("Noch kein Bericht.")).toBeVisible();
 });
 
 test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {

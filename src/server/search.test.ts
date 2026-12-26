@@ -522,7 +522,14 @@ describe("searchDay", () => {
       method: "stated",
     });
     expect(reports?.value).toEqual([
-      { id: 5, url: "https://www.camptocamp.org/outings/5", date: "2026-12-11", rating: "good", snowFromM: 1400 },
+      {
+        id: 5,
+        url: "https://www.camptocamp.org/outings/5",
+        date: "2026-12-11",
+        rating: "good",
+        snowFromM: 1400,
+        recent: true,
+      },
     ]);
   });
 

@@ -186,12 +186,12 @@ export const en: Messages = {
     sections: {
       travel: "Travel",
       waypoints: "Waypoints",
-      reports: "Reports",
-      similar: "Similar tours",
-      moreRoutes: "More routes",
+      reports: "Camptocamp reports",
+      similar: "Other sources",
+      moreRoutes: "More variants",
     },
     reports: {
-      none: "No report on Camptocamp yet.",
+      none: "No report yet.",
       reportLabel: "Report of {date} on Camptocamp",
       rating: "Conditions: {rating}",
       noRating: "Conditions not rated",

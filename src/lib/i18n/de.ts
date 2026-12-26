@@ -191,12 +191,12 @@ export const de = {
     sections: {
       travel: "Reise",
       waypoints: "Wegpunkte",
-      reports: "Berichte",
-      similar: "Ähnliche Touren",
-      moreRoutes: "Weitere Routen",
+      reports: "Camptocamp-Berichte",
+      similar: "Andere Quellen",
+      moreRoutes: "Weitere Varianten",
     },
     reports: {
-      none: "Noch kein Bericht auf Camptocamp.",
+      none: "Noch kein Bericht.",
       reportLabel: "Bericht vom {date} auf Camptocamp",
       rating: "Verhältnisse: {rating}",
       noRating: "Verhältnisse nicht bewertet",

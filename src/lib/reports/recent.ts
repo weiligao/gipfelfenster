@@ -26,6 +26,11 @@ export interface Report {
   snowFromM: number | null;
 }
 
+/** A report as the page shows it: how the conditions were is only of use while it is recent. */
+export interface ShownReport extends Report {
+  recent: boolean;
+}
+
 /** A report with what it's matched by: the routes it was done on, and its activities. */
 export interface StoredReport extends Report {
   routeIds: number[];
@@ -59,15 +64,22 @@ export const isRecent = ({ date }: Pick<Report, "date">, today: string) => date 
  * The recent reports of a tour's entries, newest first, at most `MAX_REPORTS`; without any, the last
  * one, however old. Null where it isn't known yet whether there is one.
  */
-export function shownReports(data: RecentReports, tourIds: readonly number[], today: string): Report[] | null {
+export function shownReports(data: RecentReports, tourIds: readonly number[], today: string): ShownReport[] | null {
   const reports = [...new Set(tourIds.flatMap((tourId) => data.tours[tourId] ?? []))]
     .map((id) => data.reports[id])
     .filter((report): report is StoredReport => report !== undefined && report.date <= today)
     .sort(byNewest)
-    .map(({ id, url, date, rating, snowFromM }) => ({ id, url, date, rating, snowFromM }));
+    .map(({ id, url, date, rating, snowFromM }) => ({
+      id,
+      url,
+      date,
+      rating,
+      snowFromM,
+      recent: isRecent({ date }, today),
+    }));
   if (reports.length === 0 && tourIds.some((tourId) => data.tours[tourId] === undefined)) {
     return null;
   }
-  const recent = reports.filter((report) => isRecent(report, today));
+  const recent = reports.filter((report) => report.recent);
   return recent.length > 0 ? recent.slice(0, MAX_REPORTS) : reports.slice(0, 1);
 }
