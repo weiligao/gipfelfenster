@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.2](https://github.com/weiligao/gipfelfenster/compare/v1.21.1...v1.21.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* don't take two points on the map for a tour's start and end ([#201](https://github.com/weiligao/gipfelfenster/issues/201)) ([5287a04](https://github.com/weiligao/gipfelfenster/commit/5287a04cf66db86f71738ff2cd8f5f00987641f2))
+
 ## [1.21.1](https://github.com/weiligao/gipfelfenster/compare/v1.21.0...v1.21.1) (2026-12-26)
 
 
