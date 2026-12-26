@@ -1,6 +1,7 @@
 import "server-only";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import type { TourActivity } from "@/lib/tours/tour";
 import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
@@ -29,7 +30,7 @@ import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
 import type { RecentReports } from "@/lib/reports/recent";
 import { loadRecentReports } from "@/server/reports/store";
-import { liveVersions } from "@/server/versions";
+import { liveVersions, type Versions } from "@/server/versions";
 
 /**
  * The search behind the home page, with three layers so a search usually reads nothing:
@@ -41,19 +42,46 @@ import { liveVersions } from "@/server/versions";
  *    the catchments and per home stop for its legs), once per weather version, date and window, once per avalanche
  *    version and day, and once per version of the measured snow and of the reports (Neon's free
  *    plan allows 5 GB of transfer a month).
- * The versions are rechecked in memory every minute and in the data cache every 5 minutes.
+ * The versions are rechecked in memory every minute and in the data cache every 5 minutes, or read
+ * from the database when nobody visited for longer.
  */
 
 const VERSIONS_IN_MEMORY_MS = 60_000;
 
-const cachedVersions = unstable_cache(() => liveVersions(appDb()), ["versions"], { revalidate: 300 });
+const cachedVersions = unstable_cache(
+  async () => ({ readAt: Date.now(), versions: await liveVersions(appDb()) }),
+  ["versions-read-at"],
+  { revalidate: 300 },
+);
 
-let versionsInMemory: { at: number; value: ReturnType<typeof cachedVersions> } | null = null;
+/** Longer than the data cache takes to recheck while the site has visitors. */
+const MAX_VERSIONS_AGE_MS = 10 * 60_000;
+
+/**
+ * The data cache answers with an expired entry, however old, and refreshes it only for the next visitor: after a
+ * quiet night the first one would see the evening's forecast. Too old an entry is read from the database instead.
+ */
+async function recentVersions(): Promise<Versions> {
+  const { readAt, versions } = await cachedVersions();
+  if (Date.now() - readAt <= MAX_VERSIONS_AGE_MS) {
+    return versions;
+  }
+  try {
+    return await liveVersions(appDb());
+  } catch (err) {
+    unstable_rethrow(err);
+    // While the database is down, the data cache still has everything of the older versions.
+    console.error("Reading the live versions failed, using older ones", err);
+    return versions;
+  }
+}
+
+let versionsInMemory: { at: number; value: Promise<Versions> } | null = null;
 
 function versions() {
   const now = Date.now();
   if (!versionsInMemory || now - versionsInMemory.at >= VERSIONS_IN_MEMORY_MS) {
-    const value = cachedVersions();
+    const value = recentVersions();
     versionsInMemory = { at: now, value };
     value.catch(() => {
       if (versionsInMemory?.value === value) {

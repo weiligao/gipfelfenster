@@ -22,10 +22,13 @@ type SearchDay = typeof SearchDayFn;
 
 // Next's data cache is tested by Next; here every call goes straight to the database.
 const cacheKeys = vi.hoisted((): (string[] | undefined)[] => []);
+/** What the data cache still has of the versions, however old, as it answers with an expired entry; null: nothing. */
+const cachedVersions = vi.hoisted((): { entry: { readAt: number; versions: unknown } | null } => ({ entry: null }));
 vi.mock("next/cache", () => ({
-  unstable_cache: <T>(fn: T, keyParts?: string[]) => {
+  unstable_cache: (fn: (...args: unknown[]) => Promise<unknown>, keyParts?: string[]) => {
     cacheKeys.push(keyParts);
-    return fn;
+    return async (...args: unknown[]) =>
+      (keyParts?.[0] === "versions-read-at" ? cachedVersions.entry : null) ?? fn(...args);
   },
 }));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
@@ -192,6 +195,7 @@ let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
+  cachedVersions.entry = null;
   ({ searchDay, searchMarkers, searchTour, findStations } = await import("./search"));
 });
 
@@ -384,6 +388,38 @@ describe("searchDay", () => {
     expect(loadTours).toHaveBeenCalledTimes(1);
     expect(loadTravelDay).toHaveBeenCalledTimes(1);
     expect(liveVersions).toHaveBeenCalledTimes(1);
+  });
+
+  describe("when the data cache still has older versions", () => {
+    const older = { ...META, version: 2 };
+    const cachedMinutesAgo = (minutes: number) => {
+      vi.useFakeTimers({ now: new Date("2026-12-14T08:00:00Z") });
+      cachedVersions.entry = { readAt: Date.now() - minutes * 60_000, versions: { ...versions, travel: older } };
+    };
+    const usedVersion = () => vi.mocked(loadTravelDay).mock.calls[0]?.[1];
+
+    it("uses them for a few minutes, without asking the database", async () => {
+      cachedMinutesAgo(9);
+      await searchDay(parseTourSearch({}), "2026-12-14");
+      expect(usedVersion()).toBe(2);
+      expect(liveVersions).not.toHaveBeenCalled();
+    });
+
+    it("reads the live ones for the first visitor after a quiet night", async () => {
+      cachedMinutesAgo(8 * 60);
+      await searchDay(parseTourSearch({}), "2026-12-14");
+      expect(usedVersion()).toBe(3);
+    });
+
+    it("uses them, however old, while the database is down", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      cachedMinutesAgo(8 * 60);
+      vi.mocked(liveVersions).mockRejectedValue(new Error("connection refused"));
+      await searchDay(parseTourSearch({}), "2026-12-14");
+      expect(usedVersion()).toBe(2);
+      expect(log).toHaveBeenCalledOnce();
+      log.mockRestore();
+    });
   });
 
   it("loads again once a minute has passed and the versions changed", async () => {
