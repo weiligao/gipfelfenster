@@ -25,6 +25,9 @@ const SAME_ELEVATION_M = 50;
 const SAME_WAYPOINT_KM = 0.2;
 /** A source's waypoint is swisstopo's of its kind this near, even if that has another name. */
 const OTHER_NAME_KM = 0.05;
+/** With its name and elevation, it is so even here: Camptocamp has some summits a few hundred meters off. */
+const MISPLACED_KM = 0.5;
+const MISPLACED_M = 5;
 /** So are places of one name this near: swisstopo has some passes twice, on the road and on the path. */
 const SAME_NAME_KM = 1;
 /** The highest place of a route is a waypoint when it is this much above every other. */
@@ -276,7 +279,8 @@ function alike(a: { name: string }, b: { name: string }): boolean {
 
 /**
  * The point of swisstopo's that is a source's summit, pass or hut: of the same kind and with its name, however
- * spelled, or at the same spot under another name. Farther away, another name is most likely a neighbor's.
+ * spelled, or at the same spot under another name. Farther away, another name is most likely a neighbor's, and
+ * only the same name at the same elevation is still the same place.
  */
 export function officialPoint(point: ImportedPoint, places: NamedPlaces): ImportedPoint | null {
   const { kind } = point;
@@ -286,6 +290,11 @@ export function officialPoint(point: ImportedPoint, places: NamedPlaces): Import
   const near = places.near(point.position, SAME_WAYPOINT_KM, [kind]);
   const found =
     near.find(({ place }) => sameName(place, point)) ??
+    (point.elevationM === null
+      ? undefined
+      : places
+          .near(point.position, MISPLACED_KM, [kind])
+          .find(({ place }) => sameName(place, point) && asHigh(place, point.elevationM, MISPLACED_M))) ??
     near.find(({ place }) => alike(place, point)) ??
     near.find(({ place, km }) => km <= OTHER_NAME_KM && asHigh(place, point.elevationM));
   return found ? toPoint(found.place) : null;

@@ -190,9 +190,9 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   if (activities.length === 0) {
     return { ok: false, reason: "no-tour-activity" };
   }
-  const routeType = routeTypeOf(route);
-  const own = pointsOf(route, places);
   const line = route.geometry?.geom_detail;
+  const routeType = routeTypeOf(route, line ?? []);
+  const own = pointsOf(route, places);
   const ends = endsOf(route, routeType, own, line ?? []).map((end): ImportedEnd => {
     if (own.some(({ externalId }) => externalId === end.externalId)) {
       return end;
@@ -318,10 +318,26 @@ function topOf(route: Route): LonLat | null {
  * A route that can be done as a round trip counts as one, even if it is also listed as a
  * traverse. Routes without a type are assumed to be round trips, the most common kind.
  */
-function routeTypeOf(route: Route): RouteType {
+function routeTypeOf(route: Route, line: readonly LinePoint[]): RouteType {
   const types = route.route_types ?? [];
   const roundTrip = ["return_same_way", "loop", "loop_hut"].some((type) => types.includes(type));
-  return types.includes("traverse") && !roundTrip ? "traverse" : "round-trip";
+  return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) ? "traverse" : "round-trip";
+}
+
+/** Whether a line comes back to its start, so it doesn't show another end. */
+function isClosed(line: readonly LinePoint[]): boolean {
+  const [first, last] = [line[0], line[line.length - 1]];
+  return first !== undefined && last !== undefined && line.length > 2 && distanceKm(first, last) <= SAME_PLACE_KM;
+}
+
+/** Stated ascent and descent this far apart are those of a tour that ends elsewhere. */
+const MAX_LOOP_DIFFERENCE_M = 100;
+
+/** Some loops are listed as traverses: «Circuit Fronalpstock > Chlingenstock depuis Stoos». */
+function isDrawnLoop(route: Route, line: readonly LinePoint[]): boolean {
+  const { height_diff_up: up, height_diff_down: down } = route;
+  const endsElsewhere = up && down && Math.abs(up - down) > MAX_LOOP_DIFFERENCE_M;
+  return isClosed(line) && !endsElsewhere && accessPointsOf(route).length < 2;
 }
 
 type Waypoint = Route["associations"]["waypoints"][number];
@@ -394,7 +410,7 @@ function endsOf(
     if (first && last && line.length > 1) {
       const drawn = [endAt("start", "Start", first), endAt("end", "Ziel", last)];
       if (!known) {
-        return distinctEnds(drawn);
+        return isClosed(line) ? drawn.slice(0, 1) : distinctEnds(drawn);
       }
       const [near, far] = drawn.toSorted(
         (a, b) => distanceKm(a.position, known.position) - distanceKm(b.position, known.position),
