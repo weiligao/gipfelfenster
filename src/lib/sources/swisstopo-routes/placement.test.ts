@@ -4,7 +4,7 @@ import { placeTarget, type Stated } from "./placement";
 const UP = [1000, 1400, 1800, 2000];
 /** A line whose ends are far apart, unless told otherwise. */
 const place = (elevations: number[], stated: Omit<Stated, "isHut">, gapM = 5000, isHut = false) =>
-  placeTarget(elevations, { lengthM: 8000, gapM }, { ...stated, isHut });
+  placeTarget(elevations, { lengthM: 8000, gapM }, { ...stated, isHut }, null);
 
 describe("placeTarget", () => {
   describe("with as much up as down stated, a round trip", () => {
@@ -90,7 +90,9 @@ describe("placeTarget", () => {
 
   it("doesn't take a short line for a loop", () => {
     const stated = { targetM: 3724, isHut: false, ascentM: 1000, descentM: 1000 };
-    expect(placeTarget([3660, 3709], { lengthM: 420, gapM: 300 }, stated)).toMatchObject({ shape: "out-and-back" });
+    expect(placeTarget([3660, 3709], { lengthM: 420, gapM: 300 }, stated, null)).toMatchObject({
+      shape: "out-and-back",
+    });
   });
 
   it("runs down from the target without a stated ascent", () => {
