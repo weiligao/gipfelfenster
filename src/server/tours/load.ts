@@ -90,6 +90,7 @@ const toPoint = (point: PointRow): Tour["points"][number] => ({
 function toTour(row: Row): Tour {
   const waypoints = withBorrowed(
     row.points.map(toPoint),
+    row.access_points.map((point) => ({ kind: point.kind, position: position(point) })),
     row.borrowed.map(toPoint),
     row.waypoint_order,
     new Map(row.along),

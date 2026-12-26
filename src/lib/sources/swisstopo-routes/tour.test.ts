@@ -230,6 +230,59 @@ describe("mapRoute", () => {
     expect(legOf(map(row({ target_name: "Col Test" }))).points[0]?.kind).toBe("summit");
   });
 
+  /** A place `north` meters up the 1 km line of `row`. */
+  const official = (name: string, kind: "hut" | "summit" | "pass", north: number, elevationM: number) =>
+    new NamedPlaces([{ id: name, name, kind, position: lv95ToLonLat([2_690_000, 1_165_000 + north]), elevationM }]);
+
+  it("ends at the hut's official place, not where the line starts as high: Cabane de Chanrion from Arolla", () => {
+    // Up 500 m from 1995 m and down to the hut, 50 m lower in the elevation model than it is.
+    const over = (share: number) => (share <= 0.5 ? 1995 + 1000 * share : 2495 - 1100 * (share - 0.5));
+    const stated = {
+      target_name: "Cabane de Chanrion CAS",
+      target_altitude: 1995,
+      ascent_altitude: 500,
+      descent_altitude: 510,
+      url_sac_de: HUT_PAGE,
+    };
+    const leg = legOf(map(row(stated), over, official("Cabane de Chanrion", "hut", 1000, 1995)));
+    expect(leg.accessPoints).toMatchObject([{ elevationM: 1995 }, { externalId: "ski-4775-target" }]);
+    const target = leg.points.find(({ externalId }) => externalId === "ski-4775-target");
+    expect(target?.position.lat).toBeCloseTo(lv95ToLonLat([2_690_000, 1_166_000]).lat, 4);
+  });
+
+  it("has a summit where its official place is, though the line passes a higher one", () => {
+    const over = (share: number) => (share <= 0.8 ? 1000 + 1250 * share : 2000 - 4000 * (share - 0.8));
+    const stated = { target_name: "Etscherzapfen (GL)", target_altitude: 1950, descent_altitude: 800 };
+    // Without its place it would be at the highest one, 800 m up the line.
+    expect(legOf(map(row(stated), over)).points[0]?.position.lat).toBeCloseTo(
+      lv95ToLonLat([2_690_000, 1_165_800]).lat,
+      4,
+    );
+    const leg = legOf(map(row(stated), over, official("Etscherzapfen", "summit", 300, 1940)));
+    expect(leg.points[0]?.position.lat).toBeCloseTo(lv95ToLonLat([2_690_000, 1_165_300]).lat, 4);
+  });
+
+  it("reaches a target the elevation model shows too low, by its official place", () => {
+    const low = (share: number) => 800 + 1000 * share;
+    const places = official(moleson.row.target_name, "summit", 1000, 2000);
+    expect(legOf(map(row(), low, places)).points).toMatchObject([{ externalId: "ski-4775-target", elevationM: 2000 }]);
+  });
+
+  it("starts a loop drawn from its summit there, without listing the summit twice", () => {
+    const loop: [number, number, number][] = [
+      [2_690_000, 1_166_000, 0],
+      [2_690_000, 1_165_000, 0],
+      [2_690_100, 1_166_000, 0],
+    ];
+    const profile = (share: number) => 2000 - 2000 * Math.min(share, 1 - share);
+    const leg = legOf(map(row({}, loop), profile, official(moleson.row.target_name, "summit", 1000, 2000)));
+    expect(leg).toMatchObject({
+      routeType: "round-trip",
+      accessPoints: [{ externalId: "ski-4775-target" }],
+      waypointOrder: { externalIds: ["ski-4775-target"] },
+    });
+  });
+
   it("names the start after the stop there", () => {
     const stop = {
       id: "1",

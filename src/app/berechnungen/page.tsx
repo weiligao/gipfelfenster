@@ -483,12 +483,13 @@ export default function CalculationsPage() {
             Höhenprofil.
           </p>
           <p>
-            Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Wo
-            es auf der Route liegt, in welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet
-            Gipfelfenster mit dem Höhenmodell DHM25 von swisstopo. Aufstieg und Abstieg sind immer die angegebenen: Sind
-            sie gleich, ist es eine Rundtour, sonst führt die Tour an einen anderen Ort. Ist eine Route mit Varianten
-            eingezeichnet, etwa mit zwei Startorten, nimmt Gipfelfenster den Verlauf, der am besten zu den angegebenen
-            Höhenmetern passt. Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
+            Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Es
+            liegt dort, wo die Route am offiziellen Ort mit diesem Namen vorbeiführt, sonst dort, wo die Höhe passt. In
+            welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet Gipfelfenster mit dem
+            Höhenmodell DHM25 von swisstopo. Aufstieg und Abstieg sind immer die angegebenen: Sind sie gleich, ist es
+            eine Rundtour, sonst führt die Tour an einen anderen Ort. Ist eine Route mit Varianten eingezeichnet, etwa
+            mit zwei Startorten, nimmt Gipfelfenster den Verlauf, der am besten zu den angegebenen Höhenmetern passt.
+            Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee und gemessene

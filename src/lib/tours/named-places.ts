@@ -37,6 +37,7 @@ const FILL_KM = 1.5;
 const TARGET_KM = 0.1;
 const TARGET_M = 30;
 const TARGET_BY_NAME_KM = 0.5;
+const TARGET_BY_NAME_M = 60;
 /** A tour starts at a hut, summit or pass this near, or else at a stop or lift station within `END_STOP_KM`. */
 export const END_KM = 0.1;
 export const END_STOP_KM = 0.2;
@@ -290,13 +291,30 @@ export function officialPoint(point: ImportedPoint, places: NamedPlaces): Import
   return found ? toPoint(found.place) : null;
 }
 
-/** How far the summit, pass or hut of this name is from a place, if it is near. */
-export function kmToNamed({ name, position }: { name: string; position: LonLat }, places: NamedPlaces): number | null {
-  const names = name.split(" / ");
-  const found = places
-    .near(position, TARGET_BY_NAME_KM, ["summit", "pass", "hut"])
-    .find(({ place }) => names.includes(place.name));
-  return found?.km ?? null;
+/** A name's spellings: «Britanniahütte SAC», and each of «Rauflihore / Rauflihorn (BE)» without what tells it apart. */
+const spellingsOf = (name: string) =>
+  name
+    .replace(/\(.*?\)/g, "")
+    .split("/")
+    .map(lettersOf)
+    .filter((letters) => letters !== "");
+
+/** The summit, pass or hut with a target's name and elevation that is nearest to a line, if one is near. */
+export function namedTarget(
+  target: { name: string; elevationM: number },
+  line: readonly LonLat[],
+  places: NamedPlaces,
+): NamedPlace | null {
+  const names = spellingsOf(target.name);
+  const [nearest] = line
+    .flatMap((position) => places.near(position, TARGET_BY_NAME_KM, ["summit", "pass", "hut"]))
+    .filter(
+      ({ place }) =>
+        asHigh(place, target.elevationM, TARGET_BY_NAME_M) &&
+        spellingsOf(place.name).some((name) => names.includes(name)),
+    )
+    .sort((a, b) => a.km - b.km);
+  return nearest?.place ?? null;
 }
 
 /** Whether a target that isn't a hut is a pass or a summit, by the place there; a summit without one. */
