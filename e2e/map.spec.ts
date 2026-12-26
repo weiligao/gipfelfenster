@@ -88,8 +88,9 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
-  await expect(card(page).getByRole("listitem").filter({ hasText: "evtl. Login nötig" })).toHaveCount(1);
-  await expect(card(page).getByRole("link", { name: /^swisstopo/ })).toHaveAttribute("href", /map\.geo\.admin\.ch/);
+  // Its page at the SAC is linked by the title alone.
+  await expect(card(page).getByRole("link", { name: /auf SAC-Tourenportal/ })).toHaveCount(1);
+  await expect(card(page).getByRole("heading", { name: "Ähnliche Touren" })).toHaveCount(0);
 });
 
 test("the URL's tour goes when its card is closed or another tour is chosen", async ({ page }) => {

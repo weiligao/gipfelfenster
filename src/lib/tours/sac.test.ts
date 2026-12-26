@@ -1,11 +1,9 @@
 import { expect, it } from "vitest";
-import { mayNeedSacLogin, SAC_PAGES, sacTarget } from "./sac";
+import { isSacHut, SAC_PAGES, sacTarget } from "./sac";
 
-it("reads the target from the address and knows which pages are for members", () => {
-  const summit = `${SAC_PAGES}2244/skitouren/4793`;
-  const hut = `${SAC_PAGES}2147000061/skitouren/2942`;
-  expect([sacTarget(summit), sacTarget(hut)]).toEqual([2244, 2_147_000_061]);
-  expect([mayNeedSacLogin(summit), mayNeedSacLogin(hut)]).toEqual([true, false]);
-  const elsewhere = "https://www.camptocamp.org/routes/2244/fr";
-  expect([sacTarget(elsewhere), mayNeedSacLogin(elsewhere)]).toEqual([null, false]);
+it("reads the target from the address and knows which are huts", () => {
+  expect(sacTarget(`${SAC_PAGES}2244/skitouren/4793`)).toBe(2244);
+  expect(sacTarget(`${SAC_PAGES}2147000061/skitouren/2942`)).toBe(2_147_000_061);
+  expect(sacTarget("https://www.camptocamp.org/routes/2244/fr")).toBeNull();
+  expect([isSacHut(2244), isSacHut(2_147_000_061)]).toEqual([false, true]);
 });

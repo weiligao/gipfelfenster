@@ -17,8 +17,8 @@ export interface TourSummary {
   url: string;
   /** The site `url` is on. */
   site: string;
-  /** Every page about the tour, the primary source's first. */
-  sources: TourPage[];
+  /** Entries at other sources that are, by their line, the same tour. */
+  similar: SimilarTour[];
   /** The SAC's other routes to the same target, the nearest start first. */
   moreRoutes: OtherRoute[];
   routeType: RouteType;
@@ -44,16 +44,16 @@ export interface TourSummary {
   reports: Sourced<Report[]> | null;
 }
 
-/** A tour's page at one of its sources. */
-export interface TourPage {
+/**
+ * Another source's entry of a tour. Called similar, not the same: that is worked out from the lines, and
+ * the source doesn't say so.
+ */
+export interface SimilarTour {
   site: string;
   url: string;
-  /** Its title there; null when it is the tour's own. */
-  title: string | null;
+  title: string;
   /** Its grade there, if that differs. */
   grade: Sourced<string> | null;
-  /** Whether the page may be only for members. */
-  login: boolean;
 }
 
 /** Another tour of the list, as a link to it. */

@@ -1,5 +1,5 @@
 import { ACTIVITY_PROFILES } from "../activities";
-import { distanceKm, lonLatToLv95 } from "../geo";
+import { distanceKm } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
 import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
@@ -12,8 +12,8 @@ import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { passesCheck, sharedTargets } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
-import { mayNeedSacLogin, sacTarget } from "./sac";
-import type { OtherRoute, TourMarker, TourPage, TourResults, TourSummary } from "./summary";
+import { sacTarget } from "./sac";
+import type { OtherRoute, TourMarker, SimilarTour, TourResults, TourSummary } from "./summary";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -98,43 +98,20 @@ function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["meth
   return { value, source: { name, url: link.url }, license, asOf: link.fetchedAt, method };
 }
 
-/** swisstopo's map with its routes of an activity, at the tour's highest waypoint: free, unlike the SAC's pages. */
-function swisstopoMap({ activity, points }: Tour): TourPage[] {
-  const layer = SWISSTOPO_LAYERS[activity];
-  if (!layer || !points[0]) {
-    return [];
-  }
-  const center = lonLatToLv95(points[0].position).map(Math.round).join(",");
-  const url = `https://map.geo.admin.ch/#/map?lang=de&center=${center}&z=7&bgLayer=ch.swisstopo.pixelkarte-farbe&layers=${layer}`;
-  return [{ site: "swisstopo", url, title: null, grade: null, login: false }];
-}
-const SWISSTOPO_LAYERS: Partial<Record<Tour["activity"], string>> = {
-  skitouring: "ch.swisstopo-karto.skitouren",
-  snowshoeing: "ch.swisstopo-karto.schneeschuhrouten",
-};
-
-function pagesOf(tour: Tour): TourPage[] {
-  const pageOf = ({ source, url }: TourSourceLink) => ({
-    site: TOUR_SOURCES[source].site,
-    url,
-    login: mayNeedSacLogin(url),
-  });
-  // Both directions of a SchweizMobil route have one page.
-  const own = new Set(tour.sources.map(({ url }) => url));
-  return [
-    ...tour.sources.map((link) => ({ ...pageOf(link), title: null, grade: null })),
-    ...(tour.sources.some(({ source }) => source === "swisstopo") ? swisstopoMap(tour) : []),
-    ...tour.alsoAt
-      .filter(({ url }) => !own.has(url))
-      .map((link) => ({
-        ...pageOf(link),
-        title: link.title,
-        grade:
-          link.gradeLabel === null || link.gradeLabel === tour.grade?.label
-            ? null
-            : sourcedFrom(link, link.gradeLabel, "parsed"),
-      })),
-  ];
+/** The other sources' entries of the tour, each page once and without its own: both directions of a SchweizMobil route have one. */
+function similarTo({ sources, alsoAt, grade }: Tour): SimilarTour[] {
+  const own = new Set(sources.map(({ url }) => url));
+  return alsoAt
+    .filter(({ url }) => !own.has(url))
+    .map((link) => ({
+      site: TOUR_SOURCES[link.source].site,
+      url: link.url,
+      title: link.title,
+      grade:
+        link.gradeLabel === null || link.gradeLabel === grade?.label
+          ? null
+          : sourcedFrom(link, link.gradeLabel, "parsed"),
+    }));
 }
 
 /** The most other routes listed with a tour; no target had more in December 2026. */
@@ -185,7 +162,7 @@ function summary(tour: Tour): Omit<Matching, "kind" | "travel" | "weather" | "re
     title: tour.title,
     url: primary.url,
     site: TOUR_SOURCES[primary.source].site,
-    sources: pagesOf(tour),
+    similar: similarTo(tour),
     routeType: tour.routeType,
     days: tour.days,
     remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, stopM: remote.stopM }] : [])),

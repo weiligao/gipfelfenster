@@ -193,7 +193,7 @@ describe("filterTours for the data check", () => {
   });
 });
 
-it("links a page once that both directions of a route have", () => {
+it("doesn't link the tour's own page as a similar tour", () => {
   const url = "https://schweizmobil.ch/de/mountainbikeland/route-490";
   const link = { source: "mountainbikeland" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
   const alsoAt = [
@@ -202,7 +202,21 @@ it("links a page once that both directions of a route have", () => {
   ];
   const montfort = tour("Montfort Bike", { sources: [{ ...link, url }], alsoAt });
   const [found] = filterTours([montfort], parseTourSearch(ALL), NO_DATA).tours;
-  expect(found?.sources.map((page) => page.url)).toEqual([url, `${url}1`]);
+  expect(found?.similar.map((page) => page.url)).toEqual([`${url}1`]);
+});
+
+it("names the other sources' entries as similar tours, with the grade where it differs", () => {
+  const link = { source: "camptocamp" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
+  const alsoAt = [
+    { ...link, url: "https://www.camptocamp.org/routes/2", id: 2, title: "Même", gradeLabel: "S" },
+    { ...link, url: "https://www.camptocamp.org/routes/3", id: 3, title: "Sans cotation", gradeLabel: null },
+  ];
+  const [found] = filterTours([tour("Tour", { alsoAt })], parseTourSearch(ALL), NO_DATA).tours;
+  expect(found?.similar).toMatchObject([
+    { site: "Camptocamp", title: "Même", grade: { value: "S" } },
+    { site: "Camptocamp", title: "Sans cotation", grade: null },
+  ]);
+  expect(search(ALL).tours.every(({ similar }) => similar.length === 0)).toBe(true);
 });
 
 describe("what a summary says of the ends", () => {
