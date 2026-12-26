@@ -262,6 +262,14 @@ describe("mapRoute", () => {
       expect(stated(1230, 2490)).toEqual(["traverse", ["Start"]]);
     });
 
+    it("knows neither end of a traverse whose line is only a click on the map: the Maisander", () => {
+      const click = [
+        [833_000, 5_862_000, 1000],
+        [833_002, 5_862_003, 1000],
+      ];
+      expect(endsOf(without({ ...skiTour, route_types: ["traverse"] }, "access", click))).toEqual([]);
+    });
+
     it("starts a climb at the crag Camptocamp names, but no hike", () => {
       const [access] = rockClimb.associations.waypoints;
       const crag = { ...access, document_id: 1, waypoint_type: "climbing_outdoor" };

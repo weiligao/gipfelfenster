@@ -324,11 +324,14 @@ function routeTypeOf(route: Route, line: readonly LinePoint[]): RouteType {
   return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) ? "traverse" : "round-trip";
 }
 
-/** Whether a line comes back to its start, so it doesn't show another end. */
-function isClosed(line: readonly LinePoint[]): boolean {
+/** Whether a line ends where it starts, so it doesn't show another end. */
+function endsAtStart(line: readonly LinePoint[]): boolean {
   const [first, last] = [line[0], line[line.length - 1]];
-  return first !== undefined && last !== undefined && line.length > 2 && distanceKm(first, last) <= SAME_PLACE_KM;
+  return first !== undefined && last !== undefined && distanceKm(first, last) <= SAME_PLACE_KM;
 }
+
+/** Two points next to each other are a click on the map, not a line: they show neither start nor end. */
+const isStub = (line: readonly LinePoint[]) => line.length === 2 && endsAtStart(line);
 
 /** Stated ascent and descent this far apart are those of a tour that ends elsewhere. */
 const MAX_LOOP_DIFFERENCE_M = 100;
@@ -337,7 +340,7 @@ const MAX_LOOP_DIFFERENCE_M = 100;
 function isDrawnLoop(route: Route, line: readonly LinePoint[]): boolean {
   const { height_diff_up: up, height_diff_down: down } = route;
   const endsElsewhere = up && down && Math.abs(up - down) > MAX_LOOP_DIFFERENCE_M;
-  return isClosed(line) && !endsElsewhere && accessPointsOf(route).length < 2;
+  return endsAtStart(line) && !isStub(line) && !endsElsewhere && accessPointsOf(route).length < 2;
 }
 
 type Waypoint = Route["associations"]["waypoints"][number];
@@ -407,10 +410,10 @@ function endsOf(
   const [known] = access;
 
   if (routeType === "traverse") {
-    if (first && last && line.length > 1) {
+    if (first && last && line.length > 1 && !isStub(line)) {
       const drawn = [endAt("start", "Start", first), endAt("end", "Ziel", last)];
       if (!known) {
-        return isClosed(line) ? drawn.slice(0, 1) : distinctEnds(drawn);
+        return endsAtStart(line) ? drawn.slice(0, 1) : distinctEnds(drawn);
       }
       const [near, far] = drawn.toSorted(
         (a, b) => distanceKm(a.position, known.position) - distanceKm(b.position, known.position),
