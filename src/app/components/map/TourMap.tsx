@@ -21,7 +21,7 @@ import { useApplySearch } from "../SearchShell";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import { MapPin } from "./MapPin";
 import { PlaceCard, TourCard } from "./TourCard";
-import { useJson } from "./useJson";
+import { useJson } from "../useJson";
 import { worse } from "./worse";
 
 /**

@@ -116,7 +116,22 @@ describe("TourTable", () => {
     });
     const item = (href: string) => container.querySelector(`li:has(> a[href="${href}"])`)?.textContent;
     expect(item(other)).toMatch(/^Le Sommet.* · Camptocamp · Schwierigkeit ZS$/);
-    expect(item("/?activity=ski-tour&view=map&tour=7")).toMatch(/^Von Süden · Aufstieg 900\sm · WS$/);
+    // A variant opens below its title, with the values the API has for it and a link to the map.
+    const variant = [...container.querySelectorAll("button")].find((b) => b.textContent.startsWith("Von Süden"));
+    expect(variant?.textContent).toMatch(/^Von Süden · Aufstieg 900\sm · WS$/);
+    const fetchTour = vi.fn(() => Promise.resolve(Response.json({ ...tour(7), title: "Gipfel: Von Süden" })));
+    vi.stubGlobal("fetch", fetchTour);
+    await act(async () => {
+      variant?.click();
+    });
+    expect(fetchTour).toHaveBeenCalledWith("/api/tours/7?activity=ski-tour", expect.anything());
+    expect(variant?.getAttribute("aria-expanded")).toBe("true");
+    const opened = variant?.nextElementSibling as HTMLElement | null | undefined;
+    expect(opened?.hidden).toBe(false);
+    expect(opened?.textContent).toContain("Gipfel: Von Süden");
+    expect(opened?.querySelector('a[href="/?activity=ski-tour&view=map&tour=7"]')?.textContent).toBe(
+      "Auf Karte anzeigen",
+    );
     // Tour 2 has neither list.
     const count = (heading: string) =>
       [...container.querySelectorAll("h3")].filter((h) => h.textContent === heading).length;

@@ -220,6 +220,15 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
 
 const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
 
+const variantOf = (row: typeof moleson.row) => ({
+  ...row,
+  sacid: 9_004_775,
+  name: "Variante",
+  name_de: "Variante",
+  name_fr: null,
+  url_sac_de: row.url_sac_de.replace(/4775$/, "9004775"),
+});
+
 /**
  * Copies of the hike, as hikes only, under new IDs and numbered titles: enough of them fill
  * more than one page of results, for the browser test of "Mehr anzeigen".
@@ -273,8 +282,12 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
   }
   await runSwisstopoImport({
     db,
-    routes: parseRoutes("snowshoe", [{ ...moleson.row, geom: Buffer.from(moleson.geom, "base64") }]),
-    elevationsOf: () => Promise.resolve(moleson.elevations),
+    // A second route to the same target, made up on the same line, for the browser test of the variants.
+    routes: parseRoutes(
+      "snowshoe",
+      [moleson.row, variantOf(moleson.row)].map((row) => ({ ...row, geom: Buffer.from(moleson.geom, "base64") })),
+    ),
+    elevationsOf: () => Promise.resolve([...moleson.elevations, ...moleson.elevations]),
     places,
     now: () => now,
   });

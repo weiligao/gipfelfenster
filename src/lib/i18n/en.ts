@@ -183,6 +183,7 @@ export const en: Messages = {
     onSbbLabel: "{label} on sbb.ch",
     via: "Calculated with a change at {hub}.",
     details: "Details",
+    showOnMap: "Show on map",
     sections: {
       travel: "Travel",
       waypoints: "Waypoints",
