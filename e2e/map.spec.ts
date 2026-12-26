@@ -90,7 +90,7 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   await expect(card(page)).toContainText("Crête du Moléson");
   // Its page at the SAC is linked by the title alone.
   await expect(card(page).getByRole("link", { name: /auf SAC-Tourenportal/ })).toHaveCount(1);
-  await expect(card(page).getByRole("heading", { name: "Ähnliche Touren" })).toHaveCount(0);
+  await expect(card(page).getByRole("heading", { name: "Andere Quellen" })).toHaveCount(0);
 });
 
 test("the URL's tour goes when its card is closed or another tour is chosen", async ({ page }) => {

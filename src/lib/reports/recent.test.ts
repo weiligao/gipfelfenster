@@ -26,8 +26,22 @@ describe("shownReports", () => {
   it("lists the reports of the last 14 days, newest first, without the matching fields", () => {
     const reports = shownReports(data([report(1, "2026-12-10"), report(2, "2026-12-15")]), [7], "2026-12-16");
     expect(reports).toEqual([
-      { id: 2, url: "https://www.camptocamp.org/outings/2", date: "2026-12-15", rating: "good", snowFromM: null },
-      { id: 1, url: "https://www.camptocamp.org/outings/1", date: "2026-12-10", rating: "good", snowFromM: null },
+      {
+        id: 2,
+        url: "https://www.camptocamp.org/outings/2",
+        date: "2026-12-15",
+        rating: "good",
+        snowFromM: null,
+        recent: true,
+      },
+      {
+        id: 1,
+        url: "https://www.camptocamp.org/outings/1",
+        date: "2026-12-10",
+        rating: "good",
+        snowFromM: null,
+        recent: true,
+      },
     ]);
   });
 
@@ -56,7 +70,7 @@ describe("shownReports", () => {
 
   it("shows only the last one, however old, when none is recent", () => {
     const old = data([report(1, "2011-02-05"), report(2, "2019-03-02")]);
-    expect(shownReports(old, [7], "2026-12-16")?.map((r) => r.id)).toEqual([2]);
+    expect(shownReports(old, [7], "2026-12-16")).toMatchObject([{ id: 2, recent: false }]);
   });
 
   it("is empty for a tour without reports, and null when it isn't known whether it has one", () => {

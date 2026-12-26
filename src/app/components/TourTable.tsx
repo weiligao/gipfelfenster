@@ -194,6 +194,9 @@ function Row({
       ]
     : [];
   const noTravel = noTravelReason(tour, messages);
+  // Waypoints and travel; what follows them spans both columns.
+  const sideBySide = Boolean(tour.travel && tour.weather);
+  const fullWidth = sideBySide ? "xl:col-span-2" : "";
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
   const weather = tour.weather;
   // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
@@ -263,9 +266,9 @@ function Row({
       }
       details={
         <div
-          className={`grid gap-y-6 text-xs sm:gap-y-4 ${travel && weather ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
+          className={`grid gap-y-6 text-xs sm:gap-y-4 ${sideBySide ? "xl:grid-cols-[auto_16rem] xl:justify-center xl:gap-x-16" : ""}`}
         >
-          {/* From xl up waypoints and travel sit side by side with the reports below the waypoints; below xl waypoints, travel and reports follow each other. The values are for narrow screens only. */}
+          {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. The values are for narrow screens only. */}
           {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 min-[900px]:hidden">
             <div className="sm:hidden">
@@ -310,18 +313,18 @@ function Row({
               <Journeys journeys={journeys} date={date} messages={messages} />
             </Section>
           )}
-          {tour.reports && (
-            <Section heading={text.sections.reports}>
-              <RecentReports reports={tour.reports} messages={messages} />
-            </Section>
-          )}
           {tour.moreRoutes.length > 0 && (
-            <Section heading={text.sections.moreRoutes}>
+            <Section heading={text.sections.moreRoutes} className={fullWidth}>
               <MoreRoutes tour={tour} search={search} messages={messages} />
             </Section>
           )}
+          {tour.reports && (
+            <Section heading={text.sections.reports} className={fullWidth}>
+              <RecentReports reports={tour.reports} messages={messages} />
+            </Section>
+          )}
           {tour.similar.length > 0 && (
-            <Section heading={text.sections.similar}>
+            <Section heading={text.sections.similar} className={fullWidth}>
               <SimilarTours tour={tour} messages={messages} />
             </Section>
           )}

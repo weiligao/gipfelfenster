@@ -410,7 +410,7 @@ export default function CalculationsPage() {
       </section>
 
       <section>
-        <h2>Ähnliche Touren aus mehreren Quellen</h2>
+        <h2>Touren aus mehreren Quellen</h2>
         <p>
           Gibt es eine Tour in mehreren Quellen, zeigt Gipfelfenster sie nur einmal, mit den Werten der offiziellen
           Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die benannten Wegpunkte und die Berichte
@@ -806,9 +806,9 @@ export default function CalculationsPage() {
 
         <h3 id="tourenberichte">Tourenberichte</h3>
         <p>
-          Unter «Berichte» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen vor heute, höchstens{" "}
-          {MAX_REPORTS}, sonst der letzte, auch wenn er Jahre alt ist. Jeder ist mit dem Bericht verlinkt. Gipfelfenster
-          bewertet nichts daraus.
+          Unter «{de.tour.sections.reports}» stehen die Berichte zur Route auf Camptocamp aus den {REPORT_DAYS} Tagen
+          vor heute, höchstens {MAX_REPORTS}, sonst nur das Datum des letzten, auch wenn er Jahre alt ist. Jeder ist mit
+          dem Bericht verlinkt. Gipfelfenster bewertet nichts daraus.
         </p>
         <More>
           <p>

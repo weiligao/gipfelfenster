@@ -120,8 +120,8 @@ describe("TourTable", () => {
     // Tour 2 has neither list.
     const count = (heading: string) =>
       [...container.querySelectorAll("h3")].filter((h) => h.textContent === heading).length;
-    expect(count("Ähnliche Touren")).toBe(container.querySelectorAll(`li > a[href="${other}"]`).length);
-    expect(count("Weitere Routen")).toBe(count("Ähnliche Touren"));
+    expect(count("Andere Quellen")).toBe(container.querySelectorAll(`li > a[href="${other}"]`).length);
+    expect(count("Weitere Varianten")).toBe(count("Andere Quellen"));
     await act(async () => {
       root.unmount();
     });
