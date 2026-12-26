@@ -117,6 +117,29 @@ describe("mapRoute", () => {
     expect(snowshoe?.routeType).toBe("traverse");
   });
 
+  it("has a hut that is listed as an end and as a hut once: the Hospice du Grand-Saint-Bernard", () => {
+    const [plain] = tours(mapRoute(skiTraverse, NO_NAMES, AS_OF));
+    const hut = plain?.points.find(({ kind }) => kind === "hut");
+    const { associations } = skiTraverse;
+    // The traverse's end moved to its hut: Camptocamp has the hut and a parking lot next to it.
+    const [, access] = associations.waypoints.filter(({ waypoint_type: type }) => type === "access");
+    const hutWaypoint = associations.waypoints.find(({ waypoint_type: type }) => type === "hut");
+    if (!hut || !access || !hutWaypoint) {
+      throw new Error("The fixture has changed");
+    }
+    const waypoints = associations.waypoints.map((waypoint) =>
+      waypoint === access ? { ...access, geometry: hutWaypoint.geometry, elevation: hutWaypoint.elevation } : waypoint,
+    );
+    const { position } = hut;
+    const names = new NamedPlaces([
+      { id: "maighels", kind: "hut", name: "Camona da Maighels CAS", position, elevationM: hut.elevationM ?? 0 },
+    ]);
+    const [tour] = tours(mapRoute({ ...skiTraverse, associations: { waypoints } }, names, AS_OF));
+    expect(tour?.accessPoints.map(({ externalId }) => externalId)).toContain("place-maighels");
+    const listed = new Map([...(tour?.accessPoints ?? []), ...(tour?.points ?? [])].map((p) => [p.externalId, p.name]));
+    expect([...listed.values()].filter((name) => name === "Camona da Maighels CAS")).toHaveLength(1);
+  });
+
   it("orders the waypoints along the route's line, where it has one", () => {
     const name = (leg: ImportedLeg | undefined, id: string) =>
       [...(leg?.accessPoints ?? []), ...(leg?.points ?? [])].find((place) => place.externalId === id)?.name;
@@ -131,6 +154,15 @@ describe("mapRoute", () => {
     // Out and back.
     const [outAndBack] = tours(mapRoute(hike, NO_NAMES, AS_OF));
     expect(outAndBack?.waypointOrder?.externalIds.map((id) => name(outAndBack, id))).toEqual(["Les Cases", "Corbé"]);
+  });
+
+  it("goes the way the stated ascent and descent say, whichever end is listed first", () => {
+    const { associations } = skiTraverse;
+    const listed = { ...associations, waypoints: associations.waypoints.toReversed() };
+    const [traverse] = tours(mapRoute({ ...skiTraverse, associations: listed }, NO_NAMES, AS_OF));
+    const ends = new Map(traverse?.accessPoints.map(({ externalId, name }) => [externalId, name]));
+    const order = traverse?.waypointOrder?.externalIds ?? [];
+    expect([ends.get(order[0] ?? ""), ends.get(order.at(-1) ?? "")]).toEqual(["Oberalppass", "Andermatt"]);
   });
 
   it("estimates the order by distance without a line: Six Madun before Martschalstock, which lies toward Andermatt", () => {

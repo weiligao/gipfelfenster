@@ -90,15 +90,17 @@ const toPoint = (point: PointRow): Tour["points"][number] => ({
 function toTour(row: Row): Tour {
   const waypoints = withBorrowed(
     row.points.map(toPoint),
+    row.access_points.map((point) => ({ kind: point.kind, position: position(point) })),
     row.borrowed.map(toPoint),
     row.waypoint_order,
     new Map(row.along),
   );
   const oneWay = row.one_way && row.route_type === "traverse";
   const order = row.waypoint_order ?? [];
-  const accessPoints = oneWay
-    ? [...row.access_points].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-    : row.access_points;
+  const accessPoints =
+    row.route_type === "traverse" && row.waypoint_order
+      ? [...row.access_points].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+      : row.access_points;
   return {
     id: row.id,
     activity: row.activity,

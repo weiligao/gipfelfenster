@@ -8,7 +8,8 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes;
 /** Near Andermatt: sunset at about 21:22 on the summer date below, 16:38 on the winter one. */
 const AT = { lon: 8.6, lat: 46.64 };
 const RULES = ACTIVITY_PROFILES.skitouring.travel;
-const tourTravel = (tour: TourAccess, travel: TravelDay) => tourTravelWith(tour, travel, RULES);
+type Access = Omit<TourAccess, "waypointOrder"> & Partial<TourAccess>;
+const tourTravel = (tour: Access, travel: TravelDay) => tourTravelWith({ waypointOrder: null, ...tour }, travel, RULES);
 
 const travel: TravelDay = {
   date: "2027-06-21",
@@ -123,7 +124,22 @@ describe("tourTravel", () => {
     ).toBeNull();
   });
 
-  it("tries a traverse in both directions and keeps the shorter travel", () => {
+  it("goes the way the waypoints are listed, also when the other way is shorter", () => {
+    const tour = (from: typeof A, to: typeof A): Access => ({
+      routeType: "traverse",
+      oneWay: false,
+      waypointOrder: [1, 2],
+      accessPoints: [
+        { position: AT, stops: [from] },
+        { position: AT, stops: [to] },
+      ],
+    });
+    // The shorter way is A to B (see below).
+    expect(tourTravel(tour(B, A), travel)).toMatchObject({ startStop: B, endStop: A });
+    expect(tourTravel(tour(A, B), travel)).toMatchObject({ startStop: A, endStop: B });
+  });
+
+  it("tries a traverse in both directions and keeps the shorter travel, where it isn't known which way it goes", () => {
     // A → B: 2:30 h there, 2 h back. B → A: 2 h there, 3 h back.
     const result = tourTravel(
       {
@@ -140,7 +156,7 @@ describe("tourTravel", () => {
   });
 
   it("goes only from the first access point to the last on a one-way traverse", () => {
-    const tour = (from: typeof A, to: typeof A): TourAccess => ({
+    const tour = (from: typeof A, to: typeof A): Access => ({
       routeType: "traverse",
       oneWay: true,
       accessPoints: [
@@ -187,7 +203,7 @@ describe("tourTravel", () => {
     const winter = { ...travel, date: "2026-12-14" };
     const geneva = { lon: 6.14, lat: 46.2 };
     const late = new Map([[A.id, [{ departure: h(17, 15), arrival: h(19) }]]]);
-    const tour = (end: typeof geneva): TourAccess => ({
+    const tour = (end: typeof geneva): Access => ({
       routeType: "traverse",
       oneWay: false,
       accessPoints: [
