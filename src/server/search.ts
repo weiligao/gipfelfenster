@@ -71,6 +71,7 @@ async function recentVersions(): Promise<Versions> {
   } catch (err) {
     unstable_rethrow(err);
     // While the database is down, the data cache still has everything of the older versions.
+    // eslint-disable-next-line no-console -- otherwise nothing would tell why the data is old.
     console.error("Reading the live versions failed, using older ones", err);
     return versions;
   }
