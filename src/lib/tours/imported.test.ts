@@ -45,8 +45,8 @@ describe("hasTransport", () => {
     expect(hasTransport(leg("round-trip", []), stopAt("a"))).toBe(false);
   });
 
-  it("needs one at the start only where a one-way tour's end isn't known", () => {
-    expect(hasTransport({ ...leg("traverse", ["a"]), oneWay: true }, stopAt("a"))).toBe(true);
+  it("isn't enough at the start where the end isn't known", () => {
+    expect(hasTransport({ ...leg("traverse", ["a"]), oneWay: true }, stopAt("a"))).toBe(false);
     expect(hasTransport(leg("traverse", ["a"]), stopAt("a"))).toBe(false);
   });
 });

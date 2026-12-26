@@ -185,7 +185,6 @@ function summary(tour: Tour): Omit<Matching, "kind" | "travel" | "weather" | "re
     sources: pagesOf(tour),
     routeType: tour.routeType,
     days: tour.days,
-    hasStop: tour.accessPoints.some(({ stops }) => stops.length > 0),
     remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, stopM: remote.stopM }] : [])),
     unknownEnd: unknownEnd(tour),
     grade:
