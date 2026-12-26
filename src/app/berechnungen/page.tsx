@@ -351,8 +351,9 @@ export default function CalculationsPage() {
           </li>
         </ul>
         <p>
-          Hat nur ein Ende der Tour eine Haltestelle, zählt nur die Fahrt dorthin oder von dort. Wie lange die Tour
-          selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
+          Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Hat nur ein
+          Ende der Tour eine Haltestelle, zählt nur die Fahrt dorthin oder von dort. Wie lange die Tour selbst dauert,
+          schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
         <More>
           <p>

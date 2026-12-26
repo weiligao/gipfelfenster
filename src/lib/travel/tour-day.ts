@@ -25,6 +25,8 @@ export interface TourAccess {
   routeType: "round-trip" | "traverse";
   /** A traverse only from the first access point to the last. */
   oneWay: boolean;
+  /** Null when it isn't known which way a traverse goes; else its access points are in that order. */
+  waypointOrder: readonly number[] | null;
   accessPoints: AccessPoint[];
 }
 
@@ -79,20 +81,22 @@ type StopPair = [start: TravelStop | null, end: { stop: TravelStop; point: Acces
 
 const endsAt = (point: AccessPoint) => point.stops.map((stop) => ({ stop, point }));
 
-function stopPairs({ routeType, oneWay, accessPoints }: TourAccess): StopPair[] {
+function stopPairs({ routeType, oneWay, waypointOrder, accessPoints }: TourAccess): StopPair[] {
   if (routeType === "round-trip") {
     return accessPoints.flatMap(endsAt).map((end): StopPair => [end.stop, end]);
   }
+  // The way the title, the waypoints, the ascent and the descent have it, also where it can be done either way.
+  const directed = oneWay || waypointOrder !== null;
   const pairs = accessPoints.flatMap((start, i) =>
     accessPoints
-      .filter((_, j) => (oneWay ? j > i : j !== i))
+      .filter((_, j) => (directed ? j > i : j !== i))
       .flatMap((end) => start.stops.flatMap((from) => endsAt(end).map((to): StopPair => [from, to]))),
   );
   if (pairs.length > 0) {
     return pairs;
   }
-  // One end only: the way there, unless a one-way tour has its stop at the end.
-  const there = (oneWay ? accessPoints.slice(0, 1) : accessPoints).flatMap(({ stops }) => stops);
+  // One end only: the way there, unless the tour has its stop at the end.
+  const there = (directed ? accessPoints.slice(0, 1) : accessPoints).flatMap(({ stops }) => stops);
   return there.length > 0
     ? there.map((stop): StopPair => [stop, null])
     : accessPoints

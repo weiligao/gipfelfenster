@@ -343,7 +343,7 @@ Each rating is the worst over its values, points and halves. An activity leaves 
 No source links routes to stops. Those of ASTRA's routes are the ends of their lines (see "Mountainbikeland and Wanderland imports"), and so are those of swisstopo's (see "swisstopo import"); Camptocamp's come from the route's access waypoints (`src/lib/sources/camptocamp/route.ts`):
 
 - **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point.
-- **Traverse:** it ends at another access point. Camptocamp doesn't say which one is the start, so both directions are tried and the shorter travel time counts. Most Mountainbikeland rides may be ridden only one way (`legs.one_way`): for those only the way from the first to the last access point counts.
+- **Traverse:** it ends at another access point. The journey goes to the first and back from the last, in the order of the waypoints, also where a tour can be done either way: the title, the table, the ascent and the descent are for that direction. Only where the order isn't known are both directions tried, and the shorter travel time counts. Camptocamp doesn't say which end is the start; where its stated ascent and descent only fit the other way, the order is turned around (`isBackwards`, 170 of the 550 traverses that tell it in December 2026).
 - **Missing access point:** the end of the route's line stands in, else the hut it starts at, and for climbs the crag or waterfall. Otherwise the start or end isn't known, and the page says so. The title is never read. The job summary counts what tours lack.
 
 ### Tour kind

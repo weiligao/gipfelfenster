@@ -96,9 +96,10 @@ function toTour(row: Row): Tour {
   );
   const oneWay = row.one_way && row.route_type === "traverse";
   const order = row.waypoint_order ?? [];
-  const accessPoints = oneWay
-    ? [...row.access_points].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-    : row.access_points;
+  const accessPoints =
+    row.route_type === "traverse" && row.waypoint_order
+      ? [...row.access_points].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+      : row.access_points;
   return {
     id: row.id,
     activity: row.activity,
