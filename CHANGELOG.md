@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.21.1](https://github.com/weiligao/gipfelfenster/compare/v1.21.0...v1.21.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* list no place twice among a tour's waypoints ([#199](https://github.com/weiligao/gipfelfenster/issues/199)) ([8271f08](https://github.com/weiligao/gipfelfenster/commit/8271f0876b45a9e733831f359c151b6587e87f9d))
+* run SAC tours in the direction that fits the stated ascent and descent best ([#198](https://github.com/weiligao/gipfelfenster/issues/198)) ([7615ff6](https://github.com/weiligao/gipfelfenster/commit/7615ff680c8502565b1aa3d9beb571971224969b))
+* show the current data to the first visitor after a quiet period ([#197](https://github.com/weiligao/gipfelfenster/issues/197)) ([5a33953](https://github.com/weiligao/gipfelfenster/commit/5a339539e8df0d3e684d9977b9737ad73f2621be))
+
 ## [1.21.0](https://github.com/weiligao/gipfelfenster/compare/v1.20.1...v1.21.0) (2026-12-26)
 
 
