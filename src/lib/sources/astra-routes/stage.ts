@@ -84,20 +84,39 @@ export function mapStages(
   /** The stages of each route, to tell a route with one from those with several. */
   const parsed = stages.map((row) => stageSchema.parse(row));
   const numbers = new Map<string, Set<number>>();
+  /** The rows of each route: more than its stages when one goes back another way. */
+  const rows = new Map<string, number>();
   for (const { NrR, NrEtappe } of parsed) {
     numbers.set(NrR, (numbers.get(NrR) ?? new Set()).add(NrEtappe));
+    rows.set(NrR, (rows.get(NrR) ?? 0) + 1);
   }
+  const partOf = (NrR: string): RoutePart => {
+    if ((numbers.get(NrR)?.size ?? 0) > 1) {
+      return "stage";
+    }
+    return (rows.get(NrR) ?? 0) > 1 ? "direction" : "whole";
+  };
   return parsed.flatMap((stage) => {
     const route = routeOf.get(stage.NrR);
-    return route ? [mapStage(source, route, stage, (numbers.get(stage.NrR)?.size ?? 0) > 1, places, asOf)] : [];
+    return route ? [mapStage(source, route, stage, partOf(stage.NrR), places, asOf)] : [];
   });
+}
+
+/** What a row is of its route: one of several stages, one of two directions with a way each, or all of it. */
+type RoutePart = "stage" | "direction" | "whole";
+
+function titleOf(name: string, part: RoutePart, stage: number, from: string, to: string): string {
+  if (part === "stage") {
+    return `${name}, Etappe ${stage}: ${from} – ${to}`;
+  }
+  return part === "direction" && from !== to ? `${name}: ${from} – ${to}` : name;
 }
 
 function mapStage(
   source: AstraSource,
   route: z.infer<typeof routeSchema>,
   stage: z.infer<typeof stageSchema>,
-  severalStages: boolean,
+  part: RoutePart,
   places: NamedPlaces,
   asOf: string,
 ): MappedStage {
@@ -130,7 +149,7 @@ function mapStage(
       source,
       record: { kind: "stage", externalId },
       activity,
-      title: severalStages ? `${route.NameR}, Etappe ${stage.NrEtappe}: ${from} – ${to}` : route.NameR,
+      title: titleOf(route.NameR, part, stage.NrEtappe, from, to),
       lang: "de",
       url,
       routeType: loop ? "round-trip" : "traverse",

@@ -116,17 +116,21 @@ function pagesOf(tour: Tour): TourPage[] {
     url,
     login: mayNeedSacLogin(url),
   });
+  // Both directions of a SchweizMobil route have one page.
+  const own = new Set(tour.sources.map(({ url }) => url));
   return [
     ...tour.sources.map((link) => ({ ...pageOf(link), title: null, grade: null })),
     ...(tour.sources.some(({ source }) => source === "swisstopo") ? swisstopoMap(tour) : []),
-    ...tour.alsoAt.map((link) => ({
-      ...pageOf(link),
-      title: link.title,
-      grade:
-        link.gradeLabel === null || link.gradeLabel === tour.grade?.label
-          ? null
-          : sourcedFrom(link, link.gradeLabel, "parsed"),
-    })),
+    ...tour.alsoAt
+      .filter(({ url }) => !own.has(url))
+      .map((link) => ({
+        ...pageOf(link),
+        title: link.title,
+        grade:
+          link.gradeLabel === null || link.gradeLabel === tour.grade?.label
+            ? null
+            : sourcedFrom(link, link.gradeLabel, "parsed"),
+      })),
   ];
 }
 
