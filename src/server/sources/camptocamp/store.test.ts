@@ -12,6 +12,7 @@ import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route1717732 from "@/lib/sources/camptocamp/fixtures/route-1717732.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import type { Stop } from "@/lib/sources/gtfs/stops";
+import type { ImportedLeg } from "@/lib/tours/imported";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { setMeta } from "@/server/db/meta";
@@ -206,6 +207,34 @@ describe("Camptocamp store", () => {
     const coverage = await writeDayTours(db, [route48889, route1190193].map(map), T3);
     expect(coverage.lacking).toEqual({ stop: 1 });
     expect((await legRows()).map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
+  });
+
+  it("leaves out another start of a round trip that is a hut too far from its stop", async () => {
+    // Like Niwen (route 222315): from the village, or from the inn far above it.
+    const inn = {
+      externalId: "inn",
+      name: "Inn",
+      elevationM: 1900,
+      position: { lon: 7.4854, lat: 46.505 }, // 1.5 km from Gruebe's stop
+      placeKind: "hut" as const,
+    };
+    const mapping = map(route48889);
+    const [tour] = mapping.ok ? mapping.tours : [];
+    if (!mapping.ok || !tour) {
+      throw new Error("the fixture isn't a tour");
+    }
+    const ends = async (accessPoints: ImportedLeg["accessPoints"]) => {
+      await replaceStops(db, STOPS, T3);
+      await writeDayTours(db, [{ ...mapping, tours: [{ ...tour, accessPoints }] }], T3);
+      const rows = await queryRows<{ name: string }>(
+        db,
+        sql`SELECT n.name FROM leg_access_points lap JOIN nodes n ON n.id = lap.node_id ORDER BY n.name`,
+      );
+      return rows.map(({ name }) => name);
+    };
+    expect(await ends([...tour.accessPoints, inn])).toEqual(["Gruebe (Färmeltal)"]);
+    // Kept when it is the only one.
+    expect(await ends([inn])).toEqual(["Inn"]);
   });
 
   it("stores, lists and withdraws route records", async () => {
