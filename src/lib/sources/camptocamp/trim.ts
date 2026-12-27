@@ -6,6 +6,8 @@
  * what to drop, so a new field in the API is never stored by accident.
  */
 
+import { mentioned } from "./direction";
+
 const ROUTE_FIELDS = [
   "document_id",
   "version",
@@ -55,11 +57,24 @@ function firstLocale(source: Json, fields: readonly string[]): Json[] {
 /** An entry's text below this many characters says next to nothing. */
 const MIN_TEXT = 100;
 
-/** Whether an entry has a text of its own; many approaches only link a page of general information. */
-function isDescribed(source: Json): boolean {
+/** An entry's own text in the language Camptocamp chose. */
+function descriptionOf(source: Json): string {
   const [locale] = Array.isArray(source.locales) ? source.locales : [];
-  const text = isObject(locale) && typeof locale.description === "string" ? locale.description : "";
-  return text.replace(/\[\[.*?\]\]/g, "").trim().length >= MIN_TEXT;
+  return isObject(locale) && typeof locale.description === "string" ? locale.description : "";
+}
+
+/** Whether an entry has a text of its own; many approaches only link a page of general information. */
+const isDescribed = (description: string) => description.replace(/\[\[.*?\]\]/g, "").trim().length >= MIN_TEXT;
+
+/** The waypoints a description mentions, by first mention; links to other routes don't count. */
+function mentionedIn(description: string, waypoints: readonly Json[]): number[] {
+  const named = waypoints.flatMap(({ document_id: id, locales }) => {
+    const [locale] = Array.isArray(locales) ? locales : [];
+    return typeof id === "number" && isObject(locale) && typeof locale.title === "string"
+      ? [{ id, name: locale.title }]
+      : [];
+  });
+  return mentioned(description.replace(/\[\[routes.*?\]\]/g, " "), named);
 }
 
 /** The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). */
@@ -74,12 +89,14 @@ export function trimRoute(raw: unknown): Json | null {
   }
   // With `cook`, the first locale is the one Camptocamp chose for the requested language.
   route.locales = firstLocale(raw, ["lang", "title", "title_prefix"]);
-  // Whether there is a text, not the text.
-  route.described = isDescribed(raw);
+  // What the text tells, not the text.
+  const description = descriptionOf(raw);
+  route.described = isDescribed(description);
   const associations = isObject(raw.associations) ? raw.associations : {};
-  const waypoints = Array.isArray(associations.waypoints) ? associations.waypoints : [];
+  const waypoints = (Array.isArray(associations.waypoints) ? associations.waypoints : []).filter(isObject);
+  route.mentioned = mentionedIn(description, waypoints);
   route.associations = {
-    waypoints: waypoints.filter(isObject).map((waypoint) => ({
+    waypoints: waypoints.map((waypoint) => ({
       ...pick(waypoint, WAYPOINT_FIELDS),
       geometry: isObject(waypoint.geometry) ? pick(waypoint.geometry, ["geom"]) : null,
       locales: firstLocale(waypoint, ["lang", "title"]),

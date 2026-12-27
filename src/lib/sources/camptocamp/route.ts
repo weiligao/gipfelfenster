@@ -22,6 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, type LinePoint } from "../../tours/line";
 import { namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import { isReversed, titleEnds } from "./direction";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -186,6 +187,8 @@ const routeSchema = z.object({
   mtb_down_rating: z.string().nullish(),
   /** Set when the record is stored (`trim.ts`); records stored before December 2026 lack it until they are fetched again. */
   described: z.boolean().optional(),
+  /** Set likewise: the waypoints its description mentions, by first mention. */
+  mentioned: z.array(z.number()).optional(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -261,7 +264,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   if (
     routeType === "traverse" &&
     waypointOrder &&
-    isBackwards(waypointOrder.externalIds, waypoints, { ascentM, descentM })
+    goesBackwards(route, locale.title, waypointOrder.externalIds, waypoints, { ascentM, descentM })
   ) {
     const { method, externalIds } = waypointOrder;
     const reversed = method === "distance" ? orderByDistance(waypoints.toReversed(), routeType) : null;
@@ -295,6 +298,42 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     };
   });
   return { ok: true, tours };
+}
+
+/** How far a waypoint may be from the place of the tour that stands for it: its stop, or swisstopo's point. */
+const SAME_END_KM = 1;
+
+/**
+ * Whether a traverse goes against `order`: as its title says, else as its stated ascent and descent do, else as its
+ * description mentions the waypoints.
+ */
+function goesBackwards(
+  route: Route,
+  title: string,
+  order: readonly string[],
+  places: readonly (ImportedPlace & { access: boolean })[],
+  climb: { ascentM: number | null; descentM: number | null },
+): boolean {
+  const inOrder = order.flatMap((id) => places.find(({ externalId }) => externalId === id) ?? []);
+  const waypoints = route.associations.waypoints.flatMap(({ document_id: id, geometry, locales: [locale] }) => {
+    const at = geometry?.geom && webMercatorToLonLat(geometry.geom.coordinates);
+    return at && locale ? [{ id, name: locale.title, at }] : [];
+  });
+  /** Where along the tour these waypoints lie. */
+  const positions = (ids: readonly number[]) =>
+    ids.flatMap((id) => {
+      const waypoint = waypoints.find((candidate) => candidate.id === id);
+      const [nearest] = inOrder
+        .map(({ position }, index) => ({ index, km: waypoint ? distanceKm(waypoint.at, position) : Infinity }))
+        .sort((a, b) => a.km - b.km);
+      return nearest && nearest.km <= SAME_END_KM ? [nearest.index] : [];
+    });
+  const ends = titleEnds(title, waypoints);
+  const [from, to] = [positions(ends?.from ?? []), positions(ends?.to ?? [])];
+  const byTitle = isReversed(from.flatMap((start) => to.map((end) => end - start)));
+  const inText = positions(route.mentioned ?? []);
+  const byText = isReversed(inText.slice(1).map((at, i) => at - (inText[i] ?? at)));
+  return byTitle ?? isBackwards(order, places, climb) ?? byText ?? false;
 }
 
 const pageOf = (route: Route, { lang }: { lang: string }) =>
