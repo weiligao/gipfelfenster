@@ -227,9 +227,15 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       return end;
     }
     const named = namedEnd(end, places);
-    // Camptocamp lists some huts twice, as the start and as a hut: one waypoint.
-    const listed = own.find(({ kind, name }) => kind === named.placeKind && name === named.name);
-    return listed && distanceKm(listed.position, end.position) <= SAME_PLACE_KM ? listed : named;
+    // Camptocamp lists some places twice, as the start and as a hut or waterfall: one waypoint.
+    const listed = own.find(
+      (point) =>
+        isListedTwice(point, end) ||
+        (point.kind === named.placeKind &&
+          point.name === named.name &&
+          distanceKm(point.position, end.position) <= SAME_PLACE_KM),
+    );
+    return listed ?? named;
   });
   const accessPoints = distinctEnds(ends);
   const along = line && line.length > 1 ? waypointsAlong(line, [...accessPoints, ...own], places) : [];
@@ -524,13 +530,36 @@ const KINDS = {
   lake: "lake",
 } as const satisfies Record<string, PointKind>;
 
+/** Two waypoints with one name and elevation are one place, listed as two types, also some way apart. */
+const LISTED_TWICE = { km: 0.5, elevationM: 5 };
+
+function isListedTwice(a: ImportedPlace, b: ImportedPlace): boolean {
+  return (
+    a.name === b.name &&
+    a.elevationM !== null &&
+    b.elevationM !== null &&
+    Math.abs(a.elevationM - b.elevationM) <= LISTED_TWICE.elevationM &&
+    distanceKm(a.position, b.position) <= LISTED_TWICE.km
+  );
+}
+
+/** Which kind such a place keeps: a climb needs its crag or waterfall. */
+const KEPT_KINDS: readonly PointKind[] = ["hut", "crag", "waterfall", "summit", "pass", "lake"];
+
 function pointsOf(route: Route, places: NamedPlaces): ImportedPoint[] {
   const points = waypointsOf(route, Object.keys(KINDS) as (keyof typeof KINDS)[]).map((waypoint) => {
     const point = { ...waypoint, kind: KINDS[waypoint.kind] };
     return officialPoint(point, places) ?? point;
   });
   // Two of its waypoints can be one of swisstopo's.
-  return [...new Map(points.map((point) => [point.externalId, point])).values()];
+  const distinct = [...new Map(points.map((point) => [point.externalId, point])).values()];
+  const kept: ImportedPoint[] = [];
+  for (const point of distinct.toSorted((a, b) => KEPT_KINDS.indexOf(a.kind) - KEPT_KINDS.indexOf(b.kind))) {
+    if (!kept.some((other) => isListedTwice(other, point))) {
+      kept.push(point);
+    }
+  }
+  return distinct.filter((point) => kept.includes(point));
 }
 
 function titleOf(locale: z.infer<typeof localeSchema>): string {
