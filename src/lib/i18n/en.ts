@@ -194,8 +194,7 @@ export const en: Messages = {
     oneDay: "1 day",
     days: "{days} days",
     ends: {
-      remote: "{name}: nearest stop {distance} km away in a straight line",
-      remoteFar: "{name}: no stop nearby",
+      remote: "{name}: no stop nearby",
       untimed: "Stop {stop}: no timetable data",
       start: "Start not known",
       end: "End not known",

@@ -21,7 +21,7 @@ interface Journey {
 interface Missing {
   label: string;
   reason: string;
-  /** Where to find out more; null when there is just no connection that day. */
+  /** Where to find out more. */
   link: ReactNode;
 }
 
@@ -29,7 +29,7 @@ const LINK = "inline-block py-1 text-glacier-600 underline underline-offset-2 ho
 
 const languageOf = (messages: Messages) => (messages.intlLocale.startsWith("de") ? "de" : "en");
 
-/** SBB's timetable between two stops, one of which our timetable data lacks. */
+/** SBB's timetable between two stops we have no journey for that day. */
 function TimetableLink({
   from,
   to,
@@ -161,12 +161,13 @@ export function TripJourneys({
   messages: Messages;
 }) {
   const text = messages.tour;
-  const linkOf = ({ remote, isKnown, page, date }: TripHalf, isReturn: boolean) => {
-    if (remote?.untimed) {
-      const [from, to] = isReturn ? [remote.untimed, origin] : [origin, remote.untimed];
+  const linkOf = ({ remote, stop, page, date }: TripHalf, isReturn: boolean) => {
+    const there = remote?.untimed ?? stop;
+    if (there) {
+      const [from, to] = isReturn ? [there, origin] : [origin, there];
       return <TimetableLink from={from} to={to} date={date} messages={messages} />;
     }
-    return remote || !isKnown ? <SourceLink page={page} messages={messages} /> : null;
+    return <SourceLink page={page} messages={messages} />;
   };
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
   return (

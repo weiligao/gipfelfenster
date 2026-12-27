@@ -376,7 +376,7 @@ Every tour of a source is imported; the filters decide what is listed. Three que
 
 There is no type "stage": any tour can be part of a longer one (see "A tour put together"), and the numbered stages of signposted routes say so in their titles.
 
-A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value (on phones the details) names each such end, with the distance to the nearest stop (`nodes.nearest_stop_m`), or the stop there without timetable data. The details link that stop's timetable at SBB, otherwise the tour's page at its source, which often says how to get there (e.g. by taxi).
+A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value (on phones the details) names each such end, or the stop there without timetable data. The details link that stop's timetable at SBB, otherwise the tour's page at its source, which often says how to get there (e.g. by taxi). With a stop at both ends but no connection that day, they show the way there and back each on its own, the missing one with a link to SBB's timetable.
 
 ### Grades
 

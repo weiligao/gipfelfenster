@@ -34,11 +34,13 @@ export interface TourSummary {
   highestPointM: Sourced<number> | null;
   /** In how many days it can be done; empty when its source doesn't say. */
   days: number[];
-  /** Its starts and ends without a stop near them; the distance is in a straight line, in meters. */
+  /** Its starts and ends without a stop near them. */
   remoteEnds: RemoteEnd[];
   unknownEnd: UnknownEnd | null;
   /** The tour's travel that day; null without travel times for the date, a stop at both ends or a connection. */
   travel: TourTravel | null;
+  /** With stops at both ends but no travel that day: the way there and back each on its own, one of which may exist. */
+  noConnection: Record<"out" | "back", TripHalf> | null;
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
   /**
@@ -98,8 +100,6 @@ interface NextStage {
 /** A start or end without travel times. */
 export interface RemoteEnd {
   name: string;
-  /** How far the nearest stop with a timetable is in a straight line. */
-  stopM: number | null;
   /** The stop there that the timetable data lacks. */
   untimed: TravelStop | null;
 }
@@ -109,6 +109,8 @@ export interface TripHalf {
   /** YYYY-MM-DD. */
   date: string;
   travel: OneWay | null;
+  /** The stop there; null without one that has a timetable. */
+  stop: TravelStop | null;
   /** The place without a stop near it; null when the stop isn't the reason. */
   remote: RemoteEnd | null;
   /** The page of the tour that starts or ends there, for how to get there. */
@@ -121,7 +123,7 @@ export interface TripHalf {
 
 /** One stage of a tour put together (combined.ts). */
 interface CombinedStage {
-  tour: Omit<TourSummary, "travel" | "reports" | "kind">;
+  tour: Omit<TourSummary, "travel" | "noConnection" | "reports" | "kind">;
   /** Counted from 0, and its date. */
   day: number;
   date: string;

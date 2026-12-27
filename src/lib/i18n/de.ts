@@ -200,8 +200,7 @@ export const de = {
     days: "{days} Tage",
     /** Where a start or end has no stop near it, or isn't known. */
     ends: {
-      remote: "{name}: nächste Haltestelle {distance} km Luftlinie",
-      remoteFar: "{name}: keine Haltestelle in der Nähe",
+      remote: "{name}: keine Haltestelle in der Nähe",
       /** The stop is in the official list, but not in the timetable data. */
       untimed: "Haltestelle {stop}: keine Fahrplandaten",
       start: "Start nicht bekannt",

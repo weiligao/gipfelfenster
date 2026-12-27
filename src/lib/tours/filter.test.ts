@@ -25,8 +25,7 @@ const end = (name: string, change: Partial<End> = {}): End => ({
   remote: null,
   ...change,
 });
-const remote = (name: string, kind: End["kind"], stopM: number | null = 6400) =>
-  end(name, { stops: [], kind, remote: { stopM, untimed: null } });
+const remote = (name: string, kind: End["kind"]) => end(name, { stops: [], kind, remote: { untimed: null } });
 const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   id: ++id,
   activity: "skitouring",
@@ -113,6 +112,19 @@ describe("filterTours by stops and connection", () => {
     expect(titles({ connection: "any" }, notRunning)).toEqual(titles({}));
     expect(titles({ stops: "one" }, notRunning)).toEqual(titles({ stops: "one" }));
     expect(titles({ stops: "none" }, notRunning)).toEqual(titles({ stops: "none" }));
+  });
+
+  it("has the way there and back each on its own, with the stop, when only the connection is missing", () => {
+    const rundtour = (day: DayData) =>
+      search({ connection: "any" }, day).tours.find(({ title }) => title === "Rundtour")?.noConnection;
+    const stop = { id: "Dorf", name: "Dorf" };
+    expect(rundtour(notRunning)).toMatchObject({
+      out: { travel: { stop, leg: { arrival: 540 } } },
+      back: { travel: null, stop, date: "2026-12-15" },
+    });
+    expect(rundtour(data)).toBeNull();
+    expect(rundtour(NO_DATA)).toBeNull();
+    expect(search({ stops: "one" }, notRunning).tours.every(({ noConnection }) => noConnection === null)).toBe(true);
   });
 
   it("limits only a known travel time", () => {
@@ -253,7 +265,7 @@ describe("what a summary says of the ends", () => {
 
   it("names the ends without a stop, and says what isn't known", () => {
     expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
-      remoteEnds: [{ name: "Konkordiahütte", stopM: 6400, untimed: null }],
+      remoteEnds: [{ name: "Konkordiahütte", untimed: null }],
       unknownEnd: null,
     });
     expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({
