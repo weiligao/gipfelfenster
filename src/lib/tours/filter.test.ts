@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gradeGroups } from "../grades";
 import { GRADE_SCALE, parseTourSearch } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
-import { filterTours, type DayData } from "./filter";
+import { filterTours, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import { packTours, unpackTours } from "./pack";
 
@@ -189,6 +189,17 @@ describe("filterTours for the data check", () => {
     const search = parseTourSearch({ ...ALL, activity: "climbing", sort: "name" });
     const [middle] = filterTours(climbs, search, NO_DATA).tours.filter(({ title }) => title === "Wand: Mittel");
     expect(middle?.moreRoutes.map(({ title }) => title)).toEqual(["Leicht", "Schwer", "Ohne Grad"]);
+  });
+
+  it("lists six variants with a tour of a list, and all when one tour is asked for", () => {
+    const summit = { ...end("Gipfel", { kind: null }), kind: "summit" as const };
+    const tours = Array.from({ length: 9 }, (_, i) => tour(`Gipfel: Weg ${i}`, { id: 900 + i, points: [summit] }));
+    const search = parseTourSearch({ ...ALL, sort: "name" });
+    const [listed] = filterTours(tours, search, NO_DATA).tours;
+    expect([listed?.moreRoutes.length, listed?.moreRoutesTotal]).toEqual([6, 8]);
+    const asked = tourSummary(tours, 900, search, NO_DATA);
+    expect(asked?.moreRoutes).toHaveLength(8);
+    expect(asked?.moreRoutes.slice(0, 6)).toEqual(listed?.moreRoutes);
   });
 
   it("links tours that share most of the way, without the target only where it is the same", () => {

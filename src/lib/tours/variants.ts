@@ -8,9 +8,6 @@ const TARGET_KINDS: ReadonlySet<PointKind> = new Set(["summit", "pass", "hut"]);
 /** Climbs also lead to a crag or an icefall. */
 const CLIMB_KINDS: ReadonlySet<PointKind> = new Set([...TARGET_KINDS, "crag", "waterfall"]);
 
-/** The most variants listed with a tour; the map has a color for each (`ROUTE_COLORS`). */
-export const MAX_OTHER_ROUTES = 6;
-
 /** The sources place the same summit up to this far apart. */
 const MAX_TARGET_KM = 0.15;
 const MAX_TARGET_M = 15;

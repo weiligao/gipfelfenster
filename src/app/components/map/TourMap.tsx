@@ -15,7 +15,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
-import type { TourGeometry, TourMarker, TourSummary } from "@/lib/tours/summary";
+import { MAX_OTHER_ROUTES, type TourGeometry, type TourMarker, type TourSummary } from "@/lib/tours/summary";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
 import { useApplySearch } from "../SearchShell";
@@ -296,7 +296,9 @@ export function TourMap({
     chosenId === undefined ? null : `/api/tours/${chosenId}${tourSearchQuery({ ...search, view: "list", tour: null })}`;
   const tourAnswer = useJson<TourSummary>(tourUrl);
   // The last tour loaded: while the next one loads, its variants tell whether that is one of them.
-  const last = tourAnswer?.data ?? null;
+  const answered = tourAnswer?.data ?? null;
+  // The map has a color for each of the first variants only.
+  const last = answered && { ...answered, moreRoutes: answered.moreRoutes.slice(0, MAX_OTHER_ROUTES) };
   const target = last ? [{ id: last.id, title: last.title }, ...last.moreRoutes] : [];
   // A tour the changed filters no longer find is no longer chosen.
   const open = (markers ?? []).filter((marker) => chosen.includes(marker.id));

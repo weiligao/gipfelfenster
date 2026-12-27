@@ -8,7 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MAX_OTHER_ROUTES } from "@/lib/tours/variants";
+import { MAX_OTHER_ROUTES } from "@/lib/tours/summary";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
@@ -433,10 +433,10 @@ export default function CalculationsPage() {
           <p>
             Führen mehrere Touren zum selben Ziel, verweisen sie in den Details unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
-            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Aufgeführt
-            sind die {MAX_OTHER_ROUTES} Varianten mit dem nächstgelegenen Start. Bei Fels- und Eisklettereien stehen
-            unter «{de.tour.sections.moreClimbs}» die {MAX_OTHER_ROUTES} anderen am selben Ort, deren Schwierigkeit am
-            nächsten liegt.
+            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Zuerst stehen
+            die {MAX_OTHER_ROUTES} Varianten mit dem nächstgelegenen Start, die übrigen erscheinen mit «Alle anzeigen».
+            Bei Fels- und Eisklettereien stehen unter «{de.tour.sections.moreClimbs}» die {MAX_OTHER_ROUTES} anderen am
+            selben Ort, deren Schwierigkeit am nächsten liegt.
           </p>
           <p>
             Signalisierte Wanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine Etappe sind und ihr
