@@ -105,7 +105,9 @@ export const nodes = pgTable(
     externalId: text("external_id").notNull(),
     /** Nearest stop with a timetable within the import's limit (2 km), null if there is none. */
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
-    /** Straight-line distance to that stop. */
+    /** The stops to try, nearest first, on a day without a connection there (`MAX_NEXT_STOPS`, `MAX_NEXT_STOP_DISTANCE_M`). */
+    nextStopIds: text("next_stop_ids").array().notNull().default([]),
+    /** Straight-line distance to the nearest stop above. */
     stopDistanceM: integer("stop_distance_m"),
     /** Straight-line distance to the nearest stop, however far. */
     nearestStopM: integer("nearest_stop_m"),
