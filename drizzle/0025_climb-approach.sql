@@ -1,0 +1,1 @@
+ALTER TABLE "legs" ADD COLUMN "approach_url" text;

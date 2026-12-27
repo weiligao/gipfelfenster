@@ -36,7 +36,7 @@ export interface PackedTours {
  * One tour: id, title, its sources [index in `SOURCES`, the link's end after `LINKS` (for
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
  * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
- * its stops, what is there (its index in `POINT_KINDS`, -1 when not known), and without a stop how far the nearest is, per summit, pass, hut, crag or waterfall its node and kind (its index too), and the nodes in the order one does the tour (null when not known). Then where else the same tour is: its source as above, its title, its grade and its ID. Then its days, null for one. Then 1 with a line, 0 without. Last, the IDs of its variants, null without any.
+ * its stops, what is there (its index in `POINT_KINDS`, -1 when not known), and without a stop how far the nearest is, per summit, pass, hut, crag or waterfall its node and kind (its index too), and the nodes in the order one does the tour (null when not known). Then where else the same tour is: its source as above, its title, its grade and its ID. Then its days, null for one. Then 1 with a line, 0 without. Then the IDs of its variants, null without any. Last, the end of the link to its approach on Camptocamp, null without one.
  */
 type PackedTour = [
   id: number,
@@ -55,6 +55,7 @@ type PackedTour = [
   days: number[] | null,
   hasLine: 0 | 1,
   variants: number[] | null,
+  approach: string | null,
 ];
 
 type PackedLink = [source: number, link: string, fetchedAt: number];
@@ -64,7 +65,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 25;
+export const PACK_FORMAT = 27;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -149,6 +150,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       tour.days.length === 1 && tour.days[0] === 1 ? null : tour.days,
       tour.hasLine ? 1 : 0,
       tour.variants.length > 0 ? tour.variants : null,
+      tour.approachUrl?.slice(LINKS.camptocamp.length) ?? null,
     ];
   });
   return { activity, stops, nodes, tours: packed };
@@ -186,6 +188,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       days,
       hasLine,
       variants,
+      approach,
     ]) => ({
       id,
       activity: packed.activity,
@@ -197,6 +200,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       days: days ?? [1],
       hasLine: hasLine === 1,
       variants: variants ?? [],
+      approachUrl: approach === null ? null : LINKS.camptocamp + approach,
       grade: grade && { label: grade[0], original: grade[1], rank: grade[2] },
       ascentM,
       descentM,

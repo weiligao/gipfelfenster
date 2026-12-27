@@ -42,7 +42,7 @@ const raw = {
 describe("trimRoute", () => {
   it("keeps no outings, images, books, authors or user IDs", () => {
     const text = JSON.stringify(trimRoute(raw));
-    for (const word of ["Example", "author", "user_id", "outing", "image", "book", "description"]) {
+    for (const word of ["Example", "author", "user_id", "outing", "image", "book", "Long text"]) {
       expect(text).not.toContain(word);
     }
   });
@@ -68,6 +68,15 @@ describe("trimRoute", () => {
     });
   });
 
+  it("keeps whether there is a text, not the text", () => {
+    const withText = (description: string | null) =>
+      trimRoute({ ...raw, locales: [{ lang: "fr", title: "Accès pédestre", description }] });
+    expect(withText("Depuis le parking, suivre le sentier. ".repeat(4))).toMatchObject({ described: true });
+    // Only a link to a page of general information, whatever its length.
+    expect(withText(`[[articles/822764/fr|${"Info ".repeat(30)}]]`)).toMatchObject({ described: false });
+    expect(withText(null)).toMatchObject({ described: false });
+  });
+
   it("keeps every tour type's grade", () => {
     const grades = {
       hiking_rating: "T3",
@@ -91,6 +100,7 @@ describe("trimRoute", () => {
     expect(trimRoute([1])).toBeNull();
     expect(trimRoute({ document_id: 1, associations: { waypoints: [null, { document_id: 2 }] } })).toEqual({
       document_id: 1,
+      described: false,
       locales: [],
       associations: { waypoints: [{ document_id: 2, geometry: null, locales: [] }] },
     });

@@ -4,6 +4,7 @@ import route1190193 from "@/lib/sources/camptocamp/fixtures/route-1190193.json";
 import route1288231 from "@/lib/sources/camptocamp/fixtures/route-1288231.json";
 import route1489451 from "@/lib/sources/camptocamp/fixtures/route-1489451.json";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
+import route1946758 from "@/lib/sources/camptocamp/fixtures/route-1946758.json";
 import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
@@ -218,7 +219,39 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
   };
 }
 
-const ROUTES: unknown[] = [route48889, route157754, route1190193, route1288231, route1968037, route1489451];
+/** The climb at a made-up crag, and the entry that describes the way there. */
+const [access] = route1946758.associations.waypoints;
+const atCrag = {
+  associations: {
+    waypoints: [
+      access,
+      {
+        ...access,
+        document_id: 900_901,
+        waypoint_type: "climbing_outdoor",
+        locales: [{ lang: "fr", title: "Mauvoisin" }],
+      },
+    ],
+  },
+};
+const CLIMB = { ...route1946758, ...atCrag };
+const APPROACH = {
+  ...CLIMB,
+  document_id: 900_902,
+  activities: ["hiking"],
+  locales: [{ lang: "fr", title: "Accès pédestre", description: "Du barrage, suivre le sentier. ".repeat(5) }],
+};
+
+const ROUTES: unknown[] = [
+  route48889,
+  route157754,
+  route1190193,
+  route1288231,
+  route1968037,
+  route1489451,
+  CLIMB,
+  APPROACH,
+];
 
 const variantOf = (row: typeof moleson.row) => ({
   ...row,
@@ -262,7 +295,7 @@ export async function seedSample(
     await saveRoute(db, { id: payload.document_id, version: payload.version ?? 1, payload, fetchedAt: now });
   }
   const places = await readNamedPlaces(NAMES);
-  const mappings = routes.map((raw) => mapRoute(raw, places, now.toISOString()));
+  const mappings = routes.map((raw) => mapRoute(trimRoute(raw), places, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
   // The hike belongs to a second, made-up route with another grade, so it is listed with that link.

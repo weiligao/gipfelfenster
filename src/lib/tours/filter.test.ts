@@ -47,6 +47,7 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   accessPoints: [end("Dorf")],
   hasLine: true,
   variants: [],
+  approachUrl: null,
   points: [],
   ...change,
 });

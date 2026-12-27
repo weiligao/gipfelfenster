@@ -349,6 +349,20 @@ describe("mapRoute", () => {
     expect(mapRoute(titled("Sentier pédestre"), NO_NAMES, AS_OF).ok).toBe(true);
   });
 
+  it("gives the page of a described walk with its crags", () => {
+    const [waypoint] = hike.associations.waypoints;
+    const walk = {
+      ...hike,
+      described: true,
+      locales: [{ lang: "fr", title: "Accès pédestre" }],
+      associations: { waypoints: [{ ...waypoint, document_id: 7, waypoint_type: "climbing_outdoor" }] },
+    };
+    const approach = { url: `https://www.camptocamp.org/routes/${hike.document_id}/fr`, crags: ["7"] };
+    expect(mapRoute(walk, NO_NAMES, AS_OF)).toEqual({ ok: false, reason: "access-walk", approach });
+    expect(mapRoute({ ...walk, described: false }, NO_NAMES, AS_OF)).not.toHaveProperty("approach");
+    expect(mapRoute({ ...walk, associations: { waypoints: [] } }, NO_NAMES, AS_OF)).not.toHaveProperty("approach");
+  });
+
   it("leaves the descent unknown when Camptocamp leaves it empty", () => {
     const [tour] = tours(mapRoute({ ...skiTour, height_diff_down: null }, NO_NAMES, AS_OF));
     expect(tour).toMatchObject({ ascentM: 1250, descentM: null });

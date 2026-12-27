@@ -73,7 +73,7 @@ export type ExclusionReason =
   | "invalid"
   /** None of the activities the import lists (e.g. only paragliding). */
   | "no-tour-activity"
-  /** Only the walk to a crag, which the crag's own climbs describe. */
+  /** Only the walk to a crag: not a tour, but the crag's climbs link it. */
   | "access-walk";
 
 /**
@@ -90,7 +90,15 @@ export type ExclusionReason =
  * straight line from the access point to the top and back ("calculated", a lower bound). The
  * title is "Summit: route", in the language Camptocamp chose for `cook=de`.
  */
-export type RouteMapping = { ok: true; tours: ImportedLeg[] } | { ok: false; reason: ExclusionReason };
+export type RouteMapping =
+  { ok: true; tours: ImportedLeg[] } | { ok: false; reason: ExclusionReason; approach?: Approach };
+
+/** The page that describes the way to these crags. */
+interface Approach {
+  url: string;
+  /** The external IDs of the crags. */
+  crags: string[];
+}
 
 /** A GeoJSON point as Camptocamp sends it: a JSON string in EPSG:3857. */
 const pointSchema = z
@@ -176,6 +184,8 @@ const routeSchema = z.object({
   rock_free_rating: z.string().nullish(),
   ice_rating: z.string().nullish(),
   mtb_down_rating: z.string().nullish(),
+  /** Set when the record is stored (`trim.ts`); records stored before December 2026 lack it until they are fetched again. */
+  described: z.boolean().optional(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -202,7 +212,9 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     return { ok: false, reason: "no-tour-activity" };
   }
   if (ACCESS_WALK.test(locale.title)) {
-    return { ok: false, reason: "access-walk" };
+    const crags = waypointsOf(route, ["climbing_outdoor"]).map(({ externalId }) => externalId);
+    const isLinked = route.described && crags.length > 0;
+    return { ok: false, reason: "access-walk", ...(isLinked && { approach: { url: pageOf(route, locale), crags } }) };
   }
   const line = route.geometry?.geom_detail;
   const routeType = routeTypeOf(route, line ?? []);
@@ -223,7 +235,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   const ascentM = route.height_diff_up && route.height_diff_up > 0 ? route.height_diff_up : null;
   // Empty for most out-and-back routes; then the page says so.
   const descentM = route.height_diff_down ?? null;
-  const url = `https://www.camptocamp.org/routes/${route.document_id}/${locale.lang}`;
+  const url = pageOf(route, locale);
   const horizontal = horizontalKmOf(route, routeType, accessPoints);
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
@@ -284,6 +296,9 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   });
   return { ok: true, tours };
 }
+
+const pageOf = (route: Route, { lang }: { lang: string }) =>
+  `https://www.camptocamp.org/routes/${route.document_id}/${lang}`;
 
 function horizontalKmOf(
   route: Route,

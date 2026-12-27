@@ -7,6 +7,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import type { TourSummary, TripHalf } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
+import { ExternalLink } from "./ExternalLink";
 import { TripJourneys } from "./Journeys";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
@@ -166,6 +167,13 @@ export function TourDetails({
           </div>
         ))}
       </dl>
+      {tour.approachUrl && (
+        <Section as={Heading} heading={text.sections.approach} className={fullWidth}>
+          <ExternalLink href={tour.approachUrl} messages={messages}>
+            {text.approach}
+          </ExternalLink>
+        </Section>
+      )}
       {otherTours && <div className={`space-y-6 ${fullWidth}`}>{otherTours}</div>}
       {weather && (
         <Section as={Heading} heading={text.sections.waypoints}>
