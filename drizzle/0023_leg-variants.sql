@@ -1,0 +1,1 @@
+ALTER TABLE "legs" ADD COLUMN "variants" integer[] DEFAULT '{}'::integer[] NOT NULL;

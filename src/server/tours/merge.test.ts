@@ -84,4 +84,18 @@ it("matches ski tours by their highest waypoint, and undoes it when that changes
   await db.update(schema.nodes).set({ elevationM: 2530 }).where(eq(schema.nodes.elevationM, 2510));
   await mergeSameTours(db);
   expect(await sameAs()).toBeNull();
+
+  // From the hut on, it is a variant, until the lines no longer match.
+  const variantsOf = async (id: number) =>
+    (await db.select({ variants: schema.legs.variants }).from(schema.legs).where(eq(schema.legs.id, id)))[0]?.variants;
+  const move = (line: string) =>
+    db.execute(sql`UPDATE leg_lines SET line = ST_GeomFromText(${line}, 4326) WHERE leg_id = ${other}`);
+  await db.update(schema.nodes).set({ elevationM: 2510 }).where(eq(schema.nodes.elevationM, 2530));
+  await move("LINESTRING Z(8.601 46.62 0, 8.601 46.65 0)");
+  await mergeSameTours(db);
+  expect(await sameAs()).toBeNull();
+  expect([await variantsOf(shown), await variantsOf(other)]).toEqual([[other], [shown]]);
+  await move("LINESTRING Z(8.7 46.62 0, 8.7 46.65 0)");
+  await mergeSameTours(db);
+  expect([await variantsOf(shown), await variantsOf(other)]).toEqual([[], []]);
 });

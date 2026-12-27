@@ -47,6 +47,7 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   waypointOrder: null,
   accessPoints: [end("Dorf")],
   hasLine: true,
+  variants: [],
   points: [],
   ...change,
 });
@@ -185,6 +186,21 @@ describe("filterTours for the data check", () => {
     expect(found.every(({ moreRoutes }) => moreRoutes.length === 1)).toBe(true);
   });
 
+  it("links tours that share most of the way, without the target only where it is the same", () => {
+    const tours = [
+      tour("Gipfel: Ab Bergstation", { id: 901, variants: [902, 903] }),
+      tour("Gipfel: Ab Tal", { id: 902, variants: [901] }),
+      tour("Höhenweg, Etappe 2: Tal – Gipfel", { id: 903, variants: [901] }),
+      tour("Allein", { id: 904 }),
+    ];
+    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
+    expect(found.map(({ id, moreRoutes }) => [id, moreRoutes.map(({ title }) => title)])).toEqual([
+      [901, ["Ab Tal", "Höhenweg, Etappe 2: Tal – Gipfel"]],
+      [902, ["Ab Bergstation"]],
+      [903, ["Gipfel: Ab Bergstation"]],
+    ]);
+  });
+
   it("finds merged tours, and the tours of a source also where another's entry is shown", () => {
     expect(checked({ check: "merged" })).toEqual(["Zusammengeführt"]);
     expect(checked({ source: "swisstopo" })).toEqual(["Zusammengeführt"]);
@@ -240,7 +256,9 @@ describe("what a summary says of the ends", () => {
 });
 
 describe("packTours", () => {
-  it("keeps days and ends without a stop", () => {
+  it("keeps days, variants and ends without a stop", () => {
     expect(unpackTours(packTours("skitouring", TOURS))).toEqual(TOURS);
+    const linked = [tour("Mit Varianten", { variants: [5, 7] })];
+    expect(unpackTours(packTours("skitouring", linked))).toEqual(linked);
   });
 });

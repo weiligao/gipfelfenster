@@ -19,7 +19,7 @@ export interface TourSummary {
   site: string;
   /** Entries at other sources that are, by their line, the same tour. */
   similar: SimilarTour[];
-  /** The SAC's other routes to the same target, the nearest start first. */
+  /** Its variants: other routes to the same target or along most of the same way, the nearest start first. */
   moreRoutes: OtherRoute[];
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
@@ -59,7 +59,7 @@ export interface SimilarTour {
 /** Another tour of the list, as a link to it. */
 export interface OtherRoute {
   id: number;
-  /** The route alone, without its target. */
+  /** Without the target, if both have the same. */
   title: string;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;

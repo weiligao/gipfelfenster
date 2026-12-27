@@ -114,21 +114,22 @@ function similarTo({ sources, alsoAt, grade }: Tour): SimilarTour[] {
     }));
 }
 
-/** The most other routes listed with a tour; no target had more in December 2026. */
+/** The most other routes listed with a tour; the map has a color for each (`ROUTE_COLORS`). */
 const MAX_OTHER_ROUTES = 6;
 
-/** The SAC's other routes to the tour's target. */
+/** The tour's variants: the SAC's other routes to its target, and tours that share most of the way. */
 function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
   const target = sacTarget(tour.sources[0].url);
-  if (target === null) {
-    return [];
-  }
+  const [heading] = tour.title.split(": ");
   const start = tour.accessPoints[0]?.position;
   const away = ({ accessPoints: [first] }: Tour) =>
     start && first ? distanceKm(start, first.position) : Number.MAX_VALUE;
   return tours
     .filter(
-      (other) => other.id !== tour.id && other.activity === tour.activity && sacTarget(other.sources[0].url) === target,
+      (other) =>
+        other.id !== tour.id &&
+        other.activity === tour.activity &&
+        (tour.variants.includes(other.id) || (target !== null && sacTarget(other.sources[0].url) === target)),
     )
     .sort((a, b) => away(a) - away(b) || a.id - b.id)
     .slice(0, MAX_OTHER_ROUTES)
@@ -136,8 +137,8 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
       const { title, ascentM, descentM, grade } = summary(other);
       return {
         id: other.id,
-        // "Target: route"; the target is the same.
-        title: title.slice(title.indexOf(": ") + 2),
+        // "Target: route", without the target where it is the same.
+        title: title.startsWith(`${heading}: `) ? title.slice(title.indexOf(": ") + 2) : title,
         ascentM,
         descentM,
         grade: grade && { ...grade, value: grade.value.label },
