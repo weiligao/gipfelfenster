@@ -5,10 +5,11 @@ import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
-import type { TourMarker, TourSummary } from "@/lib/tours/summary";
+import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
-import { MoreRoutes, moreRoutesHeading, RouteNumber } from "../TourLinks";
-import { noTravelReason } from "../tour-texts";
+import { MoreRoutes, RouteNumber } from "../TourLinks";
+import { TourPageLink } from "../TourPageLink";
+import { moreRoutesHeading, noTravelReason } from "../tour-texts";
 import { TourSources } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
@@ -127,7 +128,7 @@ export function TourCard({
 }: {
   title: string;
   /** Null while its values load, or when they can't be loaded (`failed`). */
-  tour: TourSummary | null;
+  tour: TourWithRoutes | null;
   failed: boolean;
   search: TourSearch;
   /** What to know about the route drawn, e.g. that the source has none. */
@@ -150,7 +151,9 @@ export function TourCard({
           <RouteNumber mark={mark} isChosen />
         </span>
       )}
-      <span className="min-w-0">{tour.title}</span>
+      <TourPageLink id={tour.id} search={search} className="min-w-0 hover:underline">
+        {tour.title}
+      </TourPageLink>
     </span>
   ) : (
     title
@@ -209,6 +212,18 @@ export function TourCard({
             </dd>
           </div>
         </dl>
+      )}
+      {tour && (
+        <p className="mt-3 text-xs">
+          <TourPageLink
+            id={tour.id}
+            search={search}
+            label={fill(text.allDetailsOf, { title: tour.title })}
+            className="inline-block min-h-6 py-1 text-glacier-600 hover:underline"
+          >
+            {text.allDetails}
+          </TourPageLink>
+        </p>
       )}
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (

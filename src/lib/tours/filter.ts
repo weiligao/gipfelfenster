@@ -13,12 +13,12 @@ import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
 import { isClimb } from "./tour";
 import {
-  MAX_OTHER_ROUTES,
   type OtherRoute,
   type SimilarTour,
   type TourMarker,
   type TourResults,
   type TourSummary,
+  type TourWithRoutes,
 } from "./summary";
 import { areVariants } from "./variants";
 
@@ -145,14 +145,7 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
     });
 }
 
-type Matching = Omit<TourSummary, "moreRoutes" | "moreRoutesTotal">;
-
-function complete(tour: Tour, matching: Matching, tours: readonly Tour[]): TourSummary {
-  const moreRoutes = otherRoutes(tour, tours);
-  return { ...matching, moreRoutes, moreRoutesTotal: moreRoutes.length };
-}
-
-function summary(tour: Tour): Omit<Matching, "kind" | "travel" | "weather" | "reports"> {
+function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "weather" | "reports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
@@ -177,9 +170,9 @@ function summary(tour: Tour): Omit<Matching, "kind" | "travel" | "weather" | "re
   };
 }
 
-const byTitle = (a: Matching, b: Matching) => a.title.localeCompare(b.title, "de") || a.id - b.id;
+const byTitle = (a: TourSummary, b: TourSummary) => a.title.localeCompare(b.title, "de") || a.id - b.id;
 
-const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: Matching) => number | null> = {
+const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number | null> = {
   // Round trips first.
   type: (tour) => (tour.routeType === "traverse" ? 1 : 0),
   grade: (tour) => tour.grade?.value.rank ?? null,
@@ -207,10 +200,10 @@ function atLeast(rating: Rating | null, min: MinRating): boolean {
 function sorter(sort: TourSort, order: SortOrder) {
   const sign = order === "desc" ? -1 : 1;
   if (sort === "name") {
-    return (a: Matching, b: Matching) => sign * byTitle(a, b);
+    return (a: TourSummary, b: TourSummary) => sign * byTitle(a, b);
   }
   const key = SORT_KEYS[sort];
-  return (a: Matching, b: Matching): number => {
+  return (a: TourSummary, b: TourSummary): number => {
     const ka = key(a);
     const kb = key(b);
     if (ka === kb) {
@@ -235,11 +228,11 @@ function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
   { travel, weather, avalanche, snow, reports }: DayData,
-): { tour: Tour; summary: Matching }[] {
+): { tour: Tour; summary: TourSummary }[] {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
-  const matching: { tour: Tour; summary: Matching }[] = [];
+  const matching: { tour: Tour; summary: TourSummary }[] = [];
   for (const tour of tours) {
     if (tour.activity !== search.activity) {
       continue;
@@ -302,10 +295,15 @@ export function tourMarkers(tours: readonly Tour[], search: TourSearch, data: Da
 }
 
 /** One tour as the list has it, with all its variants, also when the filters leave it out; null when it isn't in `tours`. */
-export function tourSummary(tours: readonly Tour[], id: number, search: TourSearch, data: DayData): TourSummary | null {
+export function tourSummary(
+  tours: readonly Tour[],
+  id: number,
+  search: TourSearch,
+  data: DayData,
+): TourWithRoutes | null {
   const tour = tours.filter((candidate) => candidate.id === id);
   const [match] = matchingTours(tour, { ...search, tour: id }, data);
-  return match ? complete(match.tour, match.summary, tours) : null;
+  return match ? { ...match.summary, moreRoutes: otherRoutes(match.tour, tours) } : null;
 }
 
 /** One page of the tours matching `search`, sorted. */
@@ -326,9 +324,6 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, data: Da
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,
     pages,
-    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => {
-      const tour = complete(match.tour, match.summary, tours);
-      return { ...tour, moreRoutes: tour.moreRoutes.slice(0, MAX_OTHER_ROUTES) };
-    }),
+    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => match.summary),
   };
 }

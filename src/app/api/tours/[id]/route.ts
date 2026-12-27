@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { TourSummary } from "@/lib/tours/summary";
+import type { TourWithRoutes } from "@/lib/tours/summary";
 import { parseTourSearch, swissDate } from "@/lib/tour-search";
 import { searchTour } from "@/server/search";
 
@@ -11,7 +11,7 @@ import { searchTour } from "@/server/search";
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-): Promise<NextResponse<TourSummary | { error: string }>> {
+): Promise<NextResponse<TourWithRoutes | { error: string }>> {
   const { id } = await params;
   const query = request.nextUrl.searchParams;
   const search = parseTourSearch(Object.fromEntries([...query.keys()].map((key) => [key, query.getAll(key)])));

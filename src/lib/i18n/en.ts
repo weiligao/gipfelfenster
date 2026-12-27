@@ -139,6 +139,17 @@ export const en: Messages = {
     unsupported: "Your browser can't show the map. The list has the same tours.",
     needsJavaScript: "The map needs JavaScript. The list has the same tours.",
   },
+  tourPage: {
+    back: "Back to the tours",
+    copyLink: "Copy link",
+    copied: "Link copied",
+    copyFailed: "That didn't work. Copy the address from the browser.",
+    source: "Source",
+    noTravel: "There are no connections for this day yet.",
+    map: "Map with the route",
+    mapUnsupported: "Your browser can't show the map.",
+    mapNeedsJavaScript: "The map needs JavaScript.",
+  },
   tour: {
     title: "Tour",
     grade: "Grade",
@@ -165,7 +176,8 @@ export const en: Messages = {
     onSbbLabel: "{label} on sbb.ch",
     via: "Calculated with a change at {hub}.",
     details: "Details",
-    showOnMap: "Show on map",
+    allDetails: "All details",
+    allDetailsOf: "All details: {title}",
     showAll: "Show all ({count})",
     sections: {
       travel: "Travel",

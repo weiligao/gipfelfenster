@@ -1,0 +1,155 @@
+import {
+  Map as MapLibre,
+  NavigationControl,
+  setWorkerUrl,
+  type ExpressionSpecification,
+  type RasterTileSource,
+  type StyleSpecification,
+} from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import type { Messages } from "@/lib/i18n";
+import type { TourActivity } from "@/lib/tours/tour";
+
+/** swisstopo's national map in the browser, with layers for a tour's route and its variants (`useRoutesOnMap.ts`). */
+
+// From this site: the bundler doesn't find the worker next to the library by itself.
+setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
+
+const SWITZERLAND: [number, number, number, number] = [5.9, 45.75, 10.55, 47.85];
+/** What swisstopo's map covers, a little beyond the border. */
+const COVERED: [number, number, number, number] = [5.2, 45.4, 11.4, 48.2];
+export const MAX_ZOOM = 16;
+
+export const NOTHING = { type: "FeatureCollection" as const, features: [] };
+/** Set on each feature: a route and its variants have a color each. */
+const COLOR: ExpressionSpecification = ["get", "color"];
+
+/** The layer that takes the clicks on the variants. */
+export const VARIANT_TARGETS = "variant-targets";
+
+/** swisstopo's winter map, for tours on snow; its summer map for the others. */
+function tilesFor(activity: TourActivity): string {
+  const winter = activity === "skitouring" || activity === "snowshoeing";
+  return `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe${winter ? "-winter" : ""}/default/current/3857/{z}/{x}/{y}.jpeg`;
+}
+
+function styleFor(activity: TourActivity): StyleSpecification {
+  // Tiles have 256 pixels: drawn at half that size on dense screens, they stay sharp.
+  const tileSize = window.devicePixelRatio > 1 ? 128 : 256;
+  return {
+    version: 8,
+    sources: {
+      base: { type: "raster", tiles: [tilesFor(activity)], tileSize, maxzoom: 18, bounds: COVERED },
+      variants: { type: "geojson", data: NOTHING },
+      route: { type: "geojson", data: NOTHING },
+    },
+    layers: [
+      { id: "base", type: "raster", source: "base" },
+      {
+        id: "variants-casing",
+        type: "line",
+        source: "variants",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#ffffff", "line-width": 6 },
+      },
+      {
+        id: "variants",
+        type: "line",
+        source: "variants",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": COLOR, "line-width": 3 },
+      },
+      {
+        // Wide enough for a finger; the thin line above shows where it is.
+        id: VARIANT_TARGETS,
+        type: "line",
+        source: "variants",
+        paint: { "line-width": 24, "line-opacity": 0 },
+      },
+      {
+        id: "route-casing",
+        type: "line",
+        source: "route",
+        filter: ["==", ["geometry-type"], "LineString"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#ffffff", "line-width": 9 },
+      },
+      {
+        id: "route",
+        type: "line",
+        source: "route",
+        filter: ["==", ["geometry-type"], "LineString"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": COLOR, "line-width": 5 },
+      },
+      {
+        id: "waypoints",
+        type: "circle",
+        source: "route",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": 5,
+          "circle-color": "#ffffff",
+          "circle-stroke-color": COLOR,
+          "circle-stroke-width": 3,
+        },
+      },
+    ],
+  };
+}
+
+/** The map in `container`; null until it is ready, "failed" when the browser can't draw it (no WebGL). */
+export function useMapLibre(
+  container: React.RefObject<HTMLDivElement | null>,
+  activity: TourActivity,
+  title: string,
+  messages: Messages,
+) {
+  const [map, setMap] = useState<MapLibre | "failed" | null>(null);
+  // What the map starts with; later changes of the activity change its tiles below.
+  const initial = useRef({ activity, title, text: messages.map });
+  useEffect(() => {
+    if (!container.current) {
+      return undefined;
+    }
+    const { text, title: name } = initial.current;
+    let created: MapLibre;
+    try {
+      created = new MapLibre({
+        container: container.current,
+        style: styleFor(initial.current.activity),
+        bounds: SWITZERLAND,
+        maxBounds: [4.4, 44.9, 12.2, 48.7],
+        maxZoom: MAX_ZOOM,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        // The credit is a link of the page, below.
+        attributionControl: false,
+        locale: {
+          "Map.Title": name,
+          "NavigationControl.ZoomIn": text.zoomIn,
+          "NavigationControl.ZoomOut": text.zoomOut,
+        },
+      });
+    } catch {
+      queueMicrotask(() => setMap("failed"));
+      return undefined;
+    }
+    created.touchZoomRotate.disableRotation();
+    created.keyboard.disableRotation();
+    created.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    void created.once("load").then(() => setMap(created));
+    return () => {
+      setMap(null);
+      created.remove();
+    };
+  }, [container]);
+
+  useEffect(() => {
+    if (map !== null && map !== "failed") {
+      map.getSource<RasterTileSource>("base")?.setTiles([tilesFor(activity)]);
+    }
+  }, [map, activity]);
+  return map;
+}

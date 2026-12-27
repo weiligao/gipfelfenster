@@ -268,6 +268,22 @@ export function parseTourSearch(params: SearchParams): TourSearch {
   };
 }
 
+/**
+ * A tour's own page. Its URL has the day and the station travel starts from, but not the filters: they say which tours
+ * to list, and the page shows one.
+ */
+export function tourPagePath(id: number, { date, from }: Pick<TourSearch, "date" | "from">): string {
+  const params = new URLSearchParams();
+  if (date !== null) {
+    params.set("date", date);
+  }
+  if (from !== null) {
+    params.set("from", from);
+  }
+  const query = params.toString();
+  return `/tour/${id}${query ? `?${query}` : ""}`;
+}
+
 /** The search of a query string. */
 export function parseTourQuery(query: string): TourSearch {
   const params = new URLSearchParams(query);

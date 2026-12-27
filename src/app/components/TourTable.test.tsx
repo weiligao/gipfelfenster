@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { parseTourSearch } from "@/lib/tour-search";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
-import { moreRoutesHeading } from "./TourLinks";
+import { moreRoutesHeading } from "./tour-texts";
 import { TourTable } from "./TourTable";
+import { rememberRows } from "./list-place";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -17,8 +18,6 @@ const tour = (id: number): TourSummary => ({
   url: `https://www.camptocamp.org/routes/${id}`,
   site: "camptocamp.org",
   similar: [],
-  moreRoutes: [],
-  moreRoutesTotal: 0,
   routeType: "round-trip",
   kind: "day",
   days: [1],
@@ -47,6 +46,8 @@ const links = (container: HTMLElement, id: number) =>
   container.querySelectorAll(`a[href="https://www.camptocamp.org/routes/${id}"]`).length;
 
 afterEach(() => {
+  // The rows a test added are kept in memory.
+  rememberRows("", 1, []);
   vi.unstubAllGlobals();
 });
 
@@ -87,24 +88,13 @@ describe("TourTable", () => {
     });
   });
 
-  it("links the tour's page at each source and lists the other routes to the same target", async () => {
+  it("links each tour to its own page and to its page at each source", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     const other = "https://www.camptocamp.org/routes/9";
-    const sourced = <T,>(value: T) => ({
-      value,
-      source: { name: "Camptocamp", url: other },
-      license: { name: "CC BY-SA 3.0", url: other },
-      asOf: "2026-12-14T03:00:00.000Z",
-      method: "stated" as const,
-    });
     const linked: TourSummary = {
       ...tour(1),
       similar: [{ site: "Camptocamp", url: other, title: "Le Sommet" }],
-      moreRoutes: [
-        { id: 7, title: "Von Süden", site: "SAC", ascentM: sourced(900), descentM: null, grade: sourced("WS") },
-      ],
-      moreRoutesTotal: 1,
     };
     await act(async () => {
       root.render(
@@ -122,35 +112,13 @@ describe("TourTable", () => {
     const page = container.querySelector(`a[href="${other}"]`);
     expect(page?.textContent).toMatch(/^Camptocamp/);
     expect(page?.getAttribute("aria-label")).toMatch(/^Camptocamp: Le Sommet /);
-    // The title isn't a link: it opens the details.
-    const title = [...container.querySelectorAll("button")].find((b) => b.textContent === tour(1).title);
-    expect(title?.getAttribute("aria-expanded")).toBe("false");
-    await act(async () => title?.click());
-    expect(title?.getAttribute("aria-expanded")).toBe("true");
-    // Each tour's own details link to it on the map.
-    expect(container.querySelector('a[href="/?activity=ski-tour&view=map&tour=1"]')?.textContent).toBe(
-      "Auf Karte anzeigen",
-    );
-    // A variant opens below its title, with the values the API has for it and a link to the map.
-    const variant = [...container.querySelectorAll("button")].find((b) => b.textContent.startsWith("Von Süden"));
-    expect(variant?.textContent).toMatch(/^Von Süden · SAC · Aufstieg 900\sm · WS$/);
-    const fetchTour = vi.fn(() => Promise.resolve(Response.json({ ...tour(7), title: "Gipfel: Von Süden" })));
-    vi.stubGlobal("fetch", fetchTour);
-    await act(async () => {
-      variant?.click();
-    });
-    expect(fetchTour).toHaveBeenCalledWith("/api/tours/7?activity=ski-tour", expect.anything());
-    expect(variant?.getAttribute("aria-expanded")).toBe("true");
-    const opened = variant?.nextElementSibling as HTMLElement | null | undefined;
-    expect(opened?.hidden).toBe(false);
-    expect(opened?.querySelector('a[aria-label*="Gipfel: Von Süden"]')).not.toBeNull();
-    expect(opened?.querySelector('a[href="/?activity=ski-tour&view=map&tour=7"]')?.textContent).toBe(
-      "Auf Karte anzeigen",
-    );
-    // Tour 2 has none.
-    const count = (heading: string) =>
-      [...container.querySelectorAll("h3")].filter((h) => h.textContent === heading).length;
-    expect(count("Weitere Varianten")).toBe(1);
+    // The title and the details lead to the tour's page; the chevron opens the details.
+    const own = [...container.querySelectorAll('a[href="/tour/1"]')];
+    expect(own.map((link) => link.textContent)).toEqual(["Tour 1", "Alle Angaben"]);
+    const chevron = container.querySelector('button[aria-label^="Details zu"]');
+    expect(chevron?.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => (chevron as HTMLButtonElement).click());
+    expect(chevron?.getAttribute("aria-expanded")).toBe("true");
     await act(async () => {
       root.unmount();
     });
@@ -248,60 +216,42 @@ describe("TourTable", () => {
     container.remove();
   });
 
-  it("loads the variants after the first ones when one asks for them, and focuses the first it added", async () => {
-    const route = (id: number) => ({
-      id,
-      title: `Route ${id}`,
-      site: "SAC",
-      ascentM: null,
-      descentM: null,
-      grade: null,
-    });
-    const first = { ...tour(1), moreRoutes: [route(11), route(12)], moreRoutesTotal: 4 };
-    const fetchAll = vi.fn(() =>
-      Promise.resolve(Response.json({ ...first, moreRoutes: [route(11), route(12), route(13), route(14)] })),
+  it("keeps the rows it added for when one comes back from a tour's page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(results(2, [tour(3), tour(4)]))),
     );
-    vi.stubGlobal("fetch", fetchAll);
-    const container = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(container);
+    // A search of its own, as the rows are kept by search.
+    const search = parseTourSearch({ grade: "WS" });
+    const container = document.createElement("div");
+    const show = async (first: TourSummary[]) => {
+      const root = createRoot(container);
+      await act(async () => {
+        root.render(
+          <TourTable
+            results={results(1, first)}
+            search={search}
+            messages={de}
+            origin={{ id: "8503000", name: "Zürich HB" }}
+            date="2026-12-22"
+            withTravel={false}
+            withWeather={false}
+          />,
+        );
+      });
+      return root;
+    };
+    const titles = () => [...container.querySelectorAll('tr[id^="tour-"] a[href^="/tour/"]')].map((a) => a.textContent);
+    const rows = () => titles().filter((title) => title !== "Alle Angaben");
+    const root = await show([tour(1), tour(2)]);
     await act(async () => {
-      root.render(
-        <TourTable
-          results={results(1, [first])}
-          search={parseTourSearch({})}
-          messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
-          withTravel={false}
-          withWeather={false}
-        />,
-      );
+      [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"))?.click();
     });
-    const buttons = (start: string) =>
-      [...container.querySelectorAll("button")].filter((button) => button.textContent.startsWith(start));
-    expect(buttons("Route")).toHaveLength(2);
-    // Only what is visible takes focus: open the details first.
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('button[aria-label^="Details zu"]')?.click();
-    });
-    const [showAll] = buttons("Alle anzeigen");
-    expect(showAll?.textContent).toBe("Alle anzeigen (4)");
-    await act(async () => {
-      showAll?.click();
-    });
-    expect(fetchAll).toHaveBeenCalledExactlyOnceWith("/api/tours/1?activity=ski-tour", expect.anything());
-    expect(buttons("Route").map((button) => button.textContent)).toEqual([
-      "Route 11 · SAC",
-      "Route 12 · SAC",
-      "Route 13 · SAC",
-      "Route 14 · SAC",
-    ]);
-    expect(buttons("Alle anzeigen")).toEqual([]);
-    expect(document.activeElement).toBe(buttons("Route 13")[0]);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
+    await act(async () => root.unmount());
+    // Tour 3 moved up to the first page meanwhile: it is listed once.
+    const back = await show([tour(1), tour(3)]);
+    expect(rows()).toEqual(["Tour 1", "Tour 3", "Tour 4"]);
+    await act(async () => back.unmount());
   });
 
   it("focuses the last tour when the last page adds nothing new and its link goes away", async () => {

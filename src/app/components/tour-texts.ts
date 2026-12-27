@@ -1,6 +1,7 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourSummary } from "@/lib/tours/summary";
+import { isClimb } from "@/lib/tours/tour";
 
 /** "1 Tag", "2 Tage", "1–2 Tage". */
 export function daysLabel(days: readonly number[], messages: Messages): string {
@@ -35,4 +36,10 @@ export function noTravelReason(
     ...(unknownEnd ? [text[unknownEnd]] : []),
   ];
   return ends.length > 0 ? ends.join("; ") : messages.tour.noConnection;
+}
+
+/** The heading of a tour's variants, or of the other climbs at the same place. */
+export function moreRoutesHeading({ activity }: Pick<TourSummary, "activity">, messages: Messages): string {
+  const { moreRoutes, moreClimbs } = messages.tour.sections;
+  return isClimb(activity) ? moreClimbs : moreRoutes;
 }

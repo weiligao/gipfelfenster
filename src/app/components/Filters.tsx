@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { TourActivity } from "@/lib/tours/tour";
-import { formatDay, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
 import { TOUR_KINDS } from "@/lib/tours/kind";
 import { fill, type Messages } from "@/lib/i18n";
@@ -18,7 +18,6 @@ import {
   GRADE_SCALE,
   isDefault,
   MIN_RATINGS,
-  nextDay,
   RANGE_PARAMS,
   TRAVEL_PARAM,
   ROUTE_TYPES,
@@ -26,6 +25,7 @@ import {
   UNKNOWN_GRADE,
   type TourSearch,
 } from "@/lib/tour-search";
+import { dayLabel } from "./day-label";
 import { advancedChips, rangeSummary } from "./filters/chips";
 import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
@@ -110,7 +110,6 @@ export function Filters({
 }) {
   const text = messages.filters;
   const results = messages.results;
-  const tomorrow = nextDay(today);
   const { state, update, slide, reset, submit } = useFilterState(search, today);
   const [open, setOpen] = useState(true);
   // Erweiterte Filter start open when something in them is set.
@@ -127,13 +126,6 @@ export function Filters({
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
   const meters = (value: number) => fill(text.metersUnit, { value: number(value) });
   const travel = (value: number) => (value < TRAVEL_BOUNDS.max ? hours(value) : text.travelAny);
-  const dayLabel = (date: string) => {
-    const day = formatDay(date, messages.intlLocale);
-    if (date === today) {
-      return `${text.today}, ${day}`;
-    }
-    return date === tomorrow ? `${text.tomorrow}, ${day}` : day;
-  };
 
   const advanced = advancedChips(state, messages);
   const active =
@@ -228,7 +220,7 @@ export function Filters({
             >
               {dates.map((date) => (
                 <option key={date} value={date}>
-                  {dayLabel(date)}
+                  {dayLabel(date, today, messages)}
                 </option>
               ))}
             </select>

@@ -1,0 +1,55 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import type { Messages } from "@/lib/i18n";
+import { tourPagePath } from "@/lib/tour-search";
+
+/** The day of a tour's page: choosing one shows the tour on it; without JavaScript, with the button. */
+export function DateSelect({
+  tour,
+  from,
+  date,
+  dates,
+  messages,
+}: {
+  tour: number;
+  from: string | null;
+  date: string;
+  dates: readonly { date: string; label: string }[];
+  messages: Messages;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  return (
+    <form method="get" className="flex items-center gap-2" aria-busy={pending}>
+      {from !== null && <input type="hidden" name="from" value={from} />}
+      <label htmlFor="tour-date" className="text-sm font-medium text-rock-600">
+        {messages.filters.date}
+      </label>
+      <select
+        id="tour-date"
+        name="date"
+        // A new day renders the page anew, and a chosen one shows at once.
+        key={date}
+        defaultValue={date}
+        onChange={(event) => {
+          const chosen = event.target.value;
+          startTransition(() => router.replace(tourPagePath(tour, { date: chosen, from }), { scroll: false }));
+        }}
+        className={`min-h-8 cursor-pointer rounded-md border border-rock-300 bg-surface px-2 py-1 text-sm text-rock-800 ${pending ? "opacity-60" : ""}`}
+      >
+        {dates.map((choice) => (
+          <option key={choice.date} value={choice.date}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      <noscript>
+        <button type="submit" className="rounded-md border border-rock-300 bg-surface px-3 py-1 text-sm text-rock-700">
+          {messages.filters.apply}
+        </button>
+      </noscript>
+    </form>
+  );
+}

@@ -141,6 +141,18 @@ export const de = {
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
     needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",
   },
+  tourPage: {
+    back: "Zurück zu den Touren",
+    copyLink: "Link kopieren",
+    copied: "Link kopiert",
+    copyFailed: "Das hat nicht geklappt. Kopiere die Adresse aus dem Browser.",
+    source: "Quelle",
+    noTravel: "Für diesen Tag gibt es noch keine Verbindungen.",
+    /** The map's name for screen readers. */
+    map: "Karte mit der Route",
+    mapUnsupported: "Dein Browser kann die Karte nicht anzeigen.",
+    mapNeedsJavaScript: "Die Karte braucht JavaScript.",
+  },
   tour: {
     title: "Tour",
     grade: "Schwierigkeit",
@@ -169,7 +181,9 @@ export const de = {
     onSbbLabel: "{label} auf sbb.ch",
     via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
-    showOnMap: "Auf Karte anzeigen",
+    /** The way from the list and the map to a tour's own page. */
+    allDetails: "Alle Angaben",
+    allDetailsOf: "Alle Angaben: {title}",
     showAll: "Alle anzeigen ({count})",
     sections: {
       travel: "Reise",

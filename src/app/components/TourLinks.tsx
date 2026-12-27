@@ -1,18 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { formatMeters } from "@/lib/format";
 import type { Messages } from "@/lib/i18n";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import { isClimb } from "@/lib/tours/tour";
-import type { OtherRoute, TourSummary } from "@/lib/tours/summary";
+import type { OtherRoute, TourWithRoutes } from "@/lib/tours/summary";
 import type { RouteMark } from "./map/colors";
-import { useApplySearch } from "./SearchShell";
-
-const linkClass = "text-glacier-600 hover:underline";
 
 /** What sets a variant apart: its source, and ascent, descent and grade as far as that gives them. */
-export function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, messages: Messages): string[] {
+function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, messages: Messages): string[] {
   const text = messages.tour;
   const meters = (label: string, value: number | undefined) =>
     value === undefined ? null : `${label} ${formatMeters(value, messages.intlLocale)}`;
@@ -22,42 +17,6 @@ export function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, mes
     meters(text.descent, descentM?.value),
     grade?.value ?? null,
   ].filter((fact) => fact !== null);
-}
-
-/** Opens a tour on the map, without loading the page anew. */
-export function MapLink({
-  id,
-  search,
-  onChoose,
-  children,
-}: {
-  id: number;
-  search: TourSearch;
-  /** On the map itself, instead of opening it. */
-  onChoose?: (id: number) => void;
-  children: ReactNode;
-}) {
-  const apply = useApplySearch();
-  const query = tourSearchQuery({ ...search, view: "map", tour: id });
-  return (
-    <a
-      href={`/${query}`}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey) {
-          return;
-        }
-        event.preventDefault();
-        if (onChoose) {
-          onChoose(id);
-        } else {
-          apply(query, { step: true });
-        }
-      }}
-      className={linkClass}
-    >
-      {children}
-    </a>
-  );
 }
 
 /** A route's number, on its line and before its name in the card; the chosen one's is larger. */
@@ -73,12 +32,6 @@ export function RouteNumber({ mark, isChosen = false }: { mark: RouteMark; isCho
   );
 }
 
-/** The heading of a tour's variants, or of the other climbs at the same place. */
-export function moreRoutesHeading({ activity }: TourSummary, messages: Messages): string {
-  const { moreRoutes, moreClimbs } = messages.tour.sections;
-  return isClimb(activity) ? moreClimbs : moreRoutes;
-}
-
 /** The variants of the tour chosen on the map, to switch to, by their number. */
 export function MoreRoutes({
   tour,
@@ -87,7 +40,7 @@ export function MoreRoutes({
   onVariant,
   messages,
 }: {
-  tour: TourSummary;
+  tour: TourWithRoutes;
   search: TourSearch;
   /** Of the routes on the map, by tour. */
   marks: ReadonlyMap<number, RouteMark>;
@@ -103,9 +56,19 @@ export function MoreRoutes({
         <li key={route.id} className="flex items-start gap-1.5">
           {mark && <RouteNumber mark={mark} />}
           <span className="min-w-0 py-0.5">
-            <MapLink id={route.id} search={search} onChoose={onVariant}>
+            {/* Its address on the map, for a new tab; otherwise the map just switches to it. */}
+            <a
+              href={`/${tourSearchQuery({ ...search, view: "map", tour: route.id })}`}
+              onClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                  event.preventDefault();
+                  onVariant(route.id);
+                }
+              }}
+              className="text-glacier-600 hover:underline"
+            >
               {route.title}
-            </MapLink>
+            </a>
             {variantFacts(route, messages).map((fact) => ` · ${fact}`)}
           </span>
         </li>

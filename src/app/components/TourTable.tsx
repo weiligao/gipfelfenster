@@ -8,6 +8,8 @@ import type { TravelStop } from "@/lib/travel/stop";
 import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
+import { lastRows, rememberRows } from "./list-place";
+import { TourPageLink } from "./TourPageLink";
 import { TourDetails, tourValues, widerKeys } from "./TourDetails";
 import { TourSources } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
@@ -102,7 +104,7 @@ function Row({
         expand: fill(text.expand, { title: tour.title }),
         collapse: fill(text.collapse, { title: tour.title }),
       }}
-      cells={(title) => (
+      cells={
         <>
           <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
             {/* One line high and centered in it, level with the row's text. */}
@@ -111,7 +113,13 @@ function Row({
             </span>
           </td>
           <td className={td}>
-            {title(tour.title)}
+            <TourPageLink
+              id={tour.id}
+              search={search}
+              className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
+            >
+              {tour.title}
+            </TourPageLink>
             <TourSources tour={tour} messages={messages} />
           </td>
           {values.map(([key, label, value], index) => (
@@ -135,11 +143,20 @@ function Row({
             </td>
           ))}
         </>
-      )}
+      }
       details={
         <TourDetails
           tour={tour}
-          search={search}
+          link={
+            <TourPageLink
+              id={tour.id}
+              search={search}
+              label={fill(text.allDetailsOf, { title: tour.title })}
+              className="inline-block min-h-6 py-1 text-glacier-600 hover:underline"
+            >
+              {text.allDetails}
+            </TourPageLink>
+          }
           withTravel={withTravel}
           withWeather={withWeather}
           origin={origin}
@@ -172,25 +189,30 @@ export function TourTable({
   const text = messages.results;
   const columns = messages.tour;
   // Tours appended by "Mehr anzeigen", and the last page loaded.
-  const [more, setMore] = useState<TourSummary[]>([]);
-  const [page, setPage] = useState(results.page);
+  const query = tourSearchQuery(search, results.page);
+  // Still there when one comes back from a tour's page; a new search or a page loaded anew starts without them.
+  const [kept] = useState(() => lastRows(query));
+  const [more, setMore] = useState<TourSummary[]>(kept?.tours ?? []);
+  const [page, setPage] = useState(kept?.page ?? results.page);
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
   // What the status line tells screen readers after "Mehr anzeigen", and the tour to focus.
   const [announcement, setAnnouncement] = useState("");
   // A new object per load, so the effect below runs even when it names the same tour again.
   const [focusTour, setFocusTour] = useState<{ id: number } | null>(null);
   const tbody = useRef<HTMLTableSectionElement>(null);
-  const tours = [...results.tours, ...more];
+  // New data since then may have moved a kept one up to the first page.
+  const first = new Set(results.tours.map(({ id }) => id));
+  const tours = [...results.tours, ...more.filter(({ id }) => !first.has(id))];
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
 
-  // Focus moves to a tour's title, the first button of the row before its details row: the
+  // Focus moves to a tour's title, the first link of the row before its details row: the
   // first added, or the last listed when the last page added none. It would otherwise stay
   // on "Mehr anzeigen", above the new rows, or be lost when the last page removes it.
   useEffect(() => {
     if (focusTour !== null) {
       tbody.current
         ?.querySelector(`[id="tour-details-${focusTour.id}"]`)
-        ?.previousElementSibling?.querySelector("button")
+        ?.previousElementSibling?.querySelector<HTMLElement>("a")
         ?.focus();
     }
   }, [focusTour]);
@@ -210,6 +232,7 @@ export function TourTable({
       const added = next.tours.filter((tour) => !listed.has(tour.id));
       setMore([...more, ...added]);
       setPage(next.page);
+      rememberRows(query, next.page, [...more, ...added]);
       setState("idle");
       // With the running total, so the text changes on every load: a live region announces
       // only a change, and every full page adds the same number.
