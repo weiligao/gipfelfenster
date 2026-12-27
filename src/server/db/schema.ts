@@ -49,7 +49,10 @@ const lineStringZ = customType<{ data: LinePoint[]; driverData: string }>({
 /** Binary data; Drizzle has no built-in `bytea` column. */
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => "bytea" });
 
-/** Public transport stops from the Swiss GTFS feed (`stops.txt`), replaced on each import. */
+/**
+ * Public transport stops from the Swiss GTFS feed (`stops.txt`), and those of the Federal Office of Transport's list
+ * that the feed lacks; replaced on each import.
+ */
 export const stops = pgTable(
   "stops",
   {
@@ -57,6 +60,8 @@ export const stops = pgTable(
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     position: position.notNull(),
+    /** False for a stop the feed lacks: there are no travel times to it. */
+    hasTimetable: boolean("has_timetable").notNull().default(true),
     updatedAt,
   },
   (t) => [index("stops_position_idx").using("gist", t.position)],
@@ -98,12 +103,14 @@ export const nodes = pgTable(
     position: position.notNull(),
     source: text("source", { enum: SOURCES }).notNull(),
     externalId: text("external_id").notNull(),
-    /** Nearest stop within the import's limit (2 km), null if there is none. */
+    /** Nearest stop with a timetable within the import's limit (2 km), null if there is none. */
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
     /** Straight-line distance to that stop. */
     stopDistanceM: integer("stop_distance_m"),
     /** Straight-line distance to the nearest stop, however far. */
     nearestStopM: integer("nearest_stop_m"),
+    /** Nearest stop without a timetable that would serve a tour starting or ending here, null if there is none. */
+    untimedStopId: text("untimed_stop_id").references(() => stops.id, { onDelete: "set null" }),
     /** Access points: the kind of place there, if swisstopo names one; a hut or summit without a stop makes the tour a stage. */
     placeKind: text("place_kind", { enum: NAMED_KINDS }),
     /** Access points: the nearest locality (swisstopo's directory), e.g. "Andermatt". */

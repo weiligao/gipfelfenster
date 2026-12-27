@@ -1,6 +1,6 @@
 import { formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { OtherRoute, TourSummary, TripHalf } from "@/lib/tours/summary";
+import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { isClimb } from "@/lib/tours/tour";
 
 /** "1 Tag", "2 Tage", "1–2 Tage". */
@@ -21,8 +21,11 @@ export function tourNote({ kind, days }: Pick<TourSummary, "kind" | "days">, mes
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function remoteEnd({ name, stopM }: { name: string; stopM: number | null }, messages: Messages): string {
+export function remoteEnd({ name, stopM, untimed }: RemoteEnd, messages: Messages): string {
   const text = messages.tour.ends;
+  if (untimed) {
+    return fill(text.untimed, { stop: untimed.name });
+  }
   return stopM === null
     ? fill(text.remoteFar, { name })
     : fill(text.remote, { name, distance: formatNumber(stopM / 1000, messages.intlLocale) });

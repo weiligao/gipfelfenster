@@ -9,6 +9,7 @@ import type { StageRef, StageWay } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
 import type { RouteType, TourActivity } from "./tour";
+import type { TravelStop } from "../travel/stop";
 
 /** The variants shown with a tour before one asks for all; the map has a color for each (`ROUTE_COLORS`). */
 export const MAX_OTHER_ROUTES = 6;
@@ -35,7 +36,7 @@ export interface TourSummary {
   /** In how many days it can be done. */
   days: number[];
   /** Its starts and ends without a stop near them; the distance is in a straight line, in meters. */
-  remoteEnds: { name: string; stopM: number | null }[];
+  remoteEnds: RemoteEnd[];
   unknownEnd: UnknownEnd | null;
   /** The tour's travel that day; null without travel times for the date, a stop at both ends or a connection. */
   travel: TourTravel | null;
@@ -95,13 +96,24 @@ interface NextStage {
   variants: OtherRoute[];
 }
 
+/** A start or end without travel times. */
+export interface RemoteEnd {
+  name: string;
+  /** How far the nearest stop with a timetable is in a straight line. */
+  stopM: number | null;
+  /** The stop there that the timetable data lacks. */
+  untimed: TravelStop | null;
+}
+
 /** The way to where one starts, or home from where one ends: a journey, or why there is none. */
 export interface TripHalf {
   /** YYYY-MM-DD. */
   date: string;
   travel: OneWay | null;
   /** The place without a stop near it; null when the stop isn't the reason. */
-  remote: { name: string; stopM: number | null } | null;
+  remote: RemoteEnd | null;
+  /** The page of the tour that starts or ends there, for how to get there. */
+  page: Pick<TourSummary, "url" | "site">;
   /** Whether the place is known. */
   isKnown: boolean;
   /** Whether there are travel times for the date. */

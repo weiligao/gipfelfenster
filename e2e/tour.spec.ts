@@ -110,3 +110,15 @@ test("links the way to a climb's crag", async ({ page }) => {
     "https://www.camptocamp.org/routes/900902/fr",
   );
 });
+
+test("links the timetable of a stop we have no travel times to", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&kind=all&weather=any&conditions=any");
+  await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+$/);
+  // Its stop is in the official list, but not in the timetable.
+  await expect(page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Les Diablerets, Isenau auf sbb.ch/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,
+  );
+});

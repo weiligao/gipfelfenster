@@ -198,6 +198,7 @@ export const en: Messages = {
     ends: {
       remote: "{name}: nearest stop {distance} km away in a straight line",
       remoteFar: "{name}: no stop nearby",
+      untimed: "Stop {stop}: no timetable data",
       start: "Start not known",
       end: "End not known",
       descent: "Descent not drawn",
@@ -208,6 +209,7 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
+    gettingThere: "More on getting there on {site}",
     via: "Calculated with a change at {hub}.",
     details: "Details",
     allDetails: "All details",

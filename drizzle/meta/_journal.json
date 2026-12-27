@@ -183,6 +183,13 @@
       "when": 1798383947296,
       "tag": "0025_climb-approach",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798395005613,
+      "tag": "0026_untimed-stops",
+      "breakpoints": true
     }
   ]
 }

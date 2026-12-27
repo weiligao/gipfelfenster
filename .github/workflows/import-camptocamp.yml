@@ -51,6 +51,13 @@ jobs:
           scripts/download-gtfs.sh "$RUNNER_TEMP/feed.zip"
           unzip -p "$RUNNER_TEMP/feed.zip" stops.txt > "$RUNNER_TEMP/stops.txt"
 
+      - name: Download the official list of stops
+        # The Federal Office of Transport's: it has the stops the feed lacks.
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/official-stops.zip" \
+            "https://data.geo.admin.ch/ch.bav.haltestellen-oev/haltestellen-oev/haltestellen-oev_2056_de.csv.zip"
+          unzip -p "$RUNNER_TEMP/official-stops.zip" Betriebspunkt.csv > "$RUNNER_TEMP/official-stops.csv"
+
       - name: Download swisstopo's locality directory
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/localities.zip" \
@@ -75,7 +82,7 @@ jobs:
           ALLOW_WITHDRAW: ${{ inputs.allow_withdraw }}
           EVENT: ${{ github.event_name }}
         run: |
-          args=(--stops "$RUNNER_TEMP/stops.txt" --localities "$RUNNER_TEMP/localities.csv" \
+          args=(--stops "$RUNNER_TEMP/stops.txt" --official-stops "$RUNNER_TEMP/official-stops.csv" --localities "$RUNNER_TEMP/localities.csv" \
             --forecast-points "$RUNNER_TEMP/forecast-points.csv" --names "$RUNNER_TEMP/names.csv")
           # Full on request, and on the first scheduled run of each month.
           if [ "$FULL" = "true" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%-d)" -le 7 ]; }; then

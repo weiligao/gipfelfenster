@@ -1,5 +1,5 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { and, sql } from "drizzle-orm";
 import type { TourActivity } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
 import { stops, travelRows } from "@/server/db/schema";
@@ -140,13 +140,13 @@ export async function loadCatchments(db: Db, version: number, date: string): Pro
 }
 
 /**
- * Every Swiss stop's number and name, from the stops of the last import: about 25,000, under
+ * The number and name of every Swiss stop with a timetable, from the stops of the last import: about 25,000, under
  * 1 MB, read whole so that a stop number in a URL never costs a query of its own.
  */
 export async function loadStopNames(db: Db): Promise<[id: string, name: string][]> {
   const rows = await db
     .select({ id: stops.id, name: stops.name })
     .from(stops)
-    .where(sql`${stops.id} LIKE '85%'`);
+    .where(and(stops.hasTimetable, sql`${stops.id} LIKE '85%'`));
   return rows.map((row) => [row.id, row.name]);
 }

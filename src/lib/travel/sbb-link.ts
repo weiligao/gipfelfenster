@@ -1,5 +1,7 @@
 import { clockTime, type TravelStop } from "./stop";
 
+const stopParam = ({ name, id }: TravelStop) => `${encodeURIComponent(name).replace(/%20/g, "+")}_I${id}`;
+
 /**
  * A link into SBB's timetable that opens one journey: the format sbb.ch itself shares
  * (`stops=Name_I<number>~Name_I<number>&day=YYYY-MM-DD&time=HH_MM&moment=dep`, and
@@ -17,9 +19,8 @@ export function sbbLink(
 ): string {
   const day = new Date(`${date}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() + Math.floor(minutes / 1440));
-  const stop = ({ name, id }: TravelStop) => `${encodeURIComponent(name).replace(/%20/g, "+")}_I${id}`;
   const params = [
-    `stops=${stop(from)}%7E${stop(to)}`,
+    `stops=${stopParam(from)}%7E${stopParam(to)}`,
     `day=${day.toISOString().slice(0, 10)}`,
     `time=${clockTime(minutes).replace(":", "_")}`,
     "moment=dep",
@@ -27,4 +28,9 @@ export function sbbLink(
     "trip=0_0",
   ];
   return `https://www.sbb.ch/${language}?${params.join("&")}`;
+}
+
+/** SBB's timetable between two stops on a day, for a stop we have no travel times to. */
+export function sbbSearchLink(from: TravelStop, to: TravelStop, date: string, language: "de" | "en"): string {
+  return `https://www.sbb.ch/${language}?stops=${stopParam(from)}%7E${stopParam(to)}&day=${date}`;
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { MAX_STOP_DISTANCE_M, preferStops, type ImportedEnd, type ImportedLeg } from "@/lib/tours/imported";
+import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/kind";
 import { simplifyLine } from "@/lib/tours/line";
 import type { TourSource } from "@/lib/tours/sources";
 import { chunks, excluded, point } from "@/server/db/batch";
@@ -75,18 +76,36 @@ export async function writePlaces(
     UPDATE ${nodes} AS n
     SET nearest_stop_m = near.distance,
       stop_id = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.id END,
-      stop_distance_m = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.distance END
+      stop_distance_m = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.distance END,
+      untimed_stop_id = CASE WHEN untimed.distance <= CASE
+        WHEN coalesce(n2.place_kind, n2.kind) IN (${sql.join(
+          [...HIGH_PLACES].map((kind) => sql`${kind}`),
+          sql`, `,
+        )})
+        THEN ${MAX_STOP_AT_HIGH_PLACE_M}::int ELSE ${MAX_STOP_DISTANCE_M}::int END THEN untimed.id END
     FROM ${nodes} AS n2
     LEFT JOIN LATERAL (
       SELECT candidate.id, candidate.distance FROM (
         SELECT s.id, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
         FROM ${stops} AS s
+        WHERE s.has_timetable
         ORDER BY s.position <-> n2.position
         LIMIT 8
       ) AS candidate
       ORDER BY candidate.distance
       LIMIT 1
     ) AS near ON true
+    LEFT JOIN LATERAL (
+      SELECT candidate.id, candidate.distance FROM (
+        SELECT s.id, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
+        FROM ${stops} AS s
+        WHERE NOT s.has_timetable
+        ORDER BY s.position <-> n2.position
+        LIMIT 8
+      ) AS candidate
+      ORDER BY candidate.distance
+      LIMIT 1
+    ) AS untimed ON true
     WHERE n.id = n2.id AND n.source = ${source}
   `);
   const rows = await db

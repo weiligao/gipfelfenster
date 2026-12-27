@@ -66,6 +66,10 @@ const clock = (iso: string) => () => new Date(iso);
 // The locality directory's header and one row; every MeteoSwiss page exists.
 const SOURCES = {
   stopsCsv: STOPS_CSV,
+  officialStopsCsv: [
+    "Name,Nummer,Betriebspunkttyp_Bezeichnung,Verkehrsmittel_Bezeichnung,E,N",
+    '"Zweisimmen, Sparenmoos",8510414,Haltestelle,Bus,2592361,1155523',
+  ].join("\n"),
   localitiesCsv: [
     "Ortschaftsname;PLZ4;Zusatzziffer;ZIP_ID;Gemeindename;BFS-Nr;Kantonskürzel;Adressenanteil;E;N;Sprache;Validity",
     "Andermatt;6490;00;3522;Andermatt;1202;UR;100 %;8.5963;46.6355;de;2008-07-01",
@@ -102,6 +106,7 @@ describe("runCamptocampImport", () => {
       importedAt: "2026-12-14T03:00:00.000Z",
       full: false,
       stops: 3,
+      untimedStops: 1,
       listed: 4,
       fetched: 2,
       failed: [777],

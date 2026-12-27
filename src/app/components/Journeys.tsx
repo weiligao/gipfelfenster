@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { formatHoursMinutes } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { TripHalf } from "@/lib/tours/summary";
-import { sbbLink } from "@/lib/travel/sbb-link";
+import type { TourSummary, TripHalf } from "@/lib/tours/summary";
+import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
-import { missingJourney } from "./tour-texts";
+import { missingJourney, remoteEnd } from "./tour-texts";
 
 interface Journey {
   /** YYYY-MM-DD. */
@@ -20,6 +21,77 @@ interface Journey {
 interface Missing {
   label: string;
   reason: string;
+  /** Where to find out more; null when there is just no connection that day. */
+  link: ReactNode;
+}
+
+const LINK = "inline-block py-1 text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
+
+const languageOf = (messages: Messages) => (messages.intlLocale.startsWith("de") ? "de" : "en");
+
+/** SBB's timetable between two stops, one of which our timetable data lacks. */
+function TimetableLink({
+  from,
+  to,
+  date,
+  messages,
+}: {
+  from: TravelStop;
+  to: TravelStop;
+  date: string;
+  messages: Messages;
+}) {
+  return (
+    <ExternalLink
+      href={sbbSearchLink(from, to, date, languageOf(messages))}
+      label={fill(messages.tour.onSbbLabel, { label: `${from.name} – ${to.name}` })}
+      messages={messages}
+      className={LINK}
+    >
+      {messages.tour.onSbb}
+    </ExternalLink>
+  );
+}
+
+/** The tour's page at its source, which may say how to get there. */
+function SourceLink({ page, messages }: { page: Pick<TourSummary, "url" | "site">; messages: Messages }) {
+  return (
+    <ExternalLink href={page.url} messages={messages} className={LINK}>
+      {fill(messages.tour.gettingThere, { site: page.site })}
+    </ExternalLink>
+  );
+}
+
+/** Why a tour has no travel time at all: each start or end without one, and where to find out more. */
+export function MissingEnds({
+  tour,
+  origin,
+  date,
+  messages,
+}: {
+  tour: Pick<TourSummary, "remoteEnds" | "unknownEnd" | "url" | "site">;
+  origin: TravelStop;
+  date: string;
+  messages: Messages;
+}) {
+  const { remoteEnds, unknownEnd } = tour;
+  return (
+    <div className="space-y-1 text-rock-800">
+      {remoteEnds.map((end) => (
+        <p key={end.name}>
+          {remoteEnd(end, messages)}
+          {end.untimed && (
+            <>
+              {" · "}
+              <TimetableLink from={origin} to={end.untimed} date={date} messages={messages} />
+            </>
+          )}
+        </p>
+      ))}
+      {unknownEnd && <p>{messages.tour.ends[unknownEnd]}</p>}
+      {(unknownEnd ?? remoteEnds.some(({ untimed }) => !untimed)) && <SourceLink page={tour} messages={messages} />}
+    </div>
+  );
 }
 
 /**
@@ -29,7 +101,7 @@ interface Missing {
  */
 function Journeys({ journeys, messages }: { journeys: (Journey | Missing)[]; messages: Messages }) {
   const text = messages.tour;
-  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  const language = languageOf(messages);
   return (
     <div className="grid max-w-xl gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
       {journeys.map((journey) => {
@@ -39,6 +111,7 @@ function Journeys({ journeys, messages }: { journeys: (Journey | Missing)[]; mes
             <div key={label}>
               <p className="font-medium text-rock-500">{label}</p>
               <p className="mt-0.5 text-rock-800">{journey.reason}</p>
+              {journey.link}
             </div>
           );
         }
@@ -64,7 +137,7 @@ function Journeys({ journeys, messages }: { journeys: (Journey | Missing)[]; mes
               href={sbbLink(from, to, date, leg.departure, language)}
               label={fill(text.onSbbLabel, { label })}
               messages={messages}
-              className="inline-block py-1 text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+              className={LINK}
             >
               {text.onSbb}
             </ExternalLink>
@@ -88,6 +161,13 @@ export function TripJourneys({
   messages: Messages;
 }) {
   const text = messages.tour;
+  const linkOf = ({ remote, isKnown, page, date }: TripHalf, isReturn: boolean) => {
+    if (remote?.untimed) {
+      const [from, to] = isReturn ? [remote.untimed, origin] : [origin, remote.untimed];
+      return <TimetableLink from={from} to={to} date={date} messages={messages} />;
+    }
+    return remote || !isKnown ? <SourceLink page={page} messages={messages} /> : null;
+  };
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
   return (
     <Journeys
@@ -101,7 +181,7 @@ export function TripJourneys({
               leg: out.travel.leg,
               others: others(out.travel.others, text.earliest, text.earlier),
             }
-          : { label: text.outbound, reason: missingJourney("start", out, messages) },
+          : { label: text.outbound, reason: missingJourney("start", out, messages), link: linkOf(out, false) },
         back.travel
           ? {
               label: text.return,
@@ -111,7 +191,7 @@ export function TripJourneys({
               leg: back.travel.leg,
               others: others(back.travel.others, text.latest, text.later),
             }
-          : { label: text.return, reason: missingJourney("end", back, messages) },
+          : { label: text.return, reason: missingJourney("end", back, messages), link: linkOf(back, true) },
       ]}
       messages={messages}
     />

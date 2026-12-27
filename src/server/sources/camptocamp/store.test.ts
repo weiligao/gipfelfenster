@@ -176,6 +176,40 @@ describe("Camptocamp store", () => {
     expect(new Set(stored.map((row) => row.method))).toEqual(new Set(["distance"]));
   });
 
+  it("finds the stop at a place that only the official list has, never as a stop with travel times", async () => {
+    const lift = { id: "8531443", name: "Isenau", lon: 7.1555, lat: 46.3535 };
+    expect(await replaceStops(db, STOPS, T1, [lift, { ...lift, id: "8501001" }])).toBe(1);
+    await writeDayTours(db, ROUTES.map(map), T1);
+    const untimedAt = async (placeKind: "hut" | undefined, distanceNorth: number) => {
+      await db
+        .update(schema.stops)
+        .set({ position: { x: 7.155, y: 46.352 + distanceNorth } })
+        .where(eq(schema.stops.id, lift.id));
+      const hut = ROUTES.map(map).map((mapping) =>
+        mapping.ok
+          ? {
+              ...mapping,
+              tours: mapping.tours.map((tour) => ({
+                ...tour,
+                accessPoints: tour.accessPoints.map((end) => ({ ...end, placeKind })),
+              })),
+            }
+          : mapping,
+      );
+      await writeDayTours(db, hut, T1);
+      const [diablerets] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "120384"));
+      expect(diablerets).toMatchObject({ stopId: null });
+      expect(diablerets?.nearestStopM).toBeGreaterThan(3000);
+      return diablerets?.untimedStopId;
+    };
+    // About 330 m and 1.1 km away.
+    expect(await untimedAt(undefined, 0.01)).toBe(lift.id);
+    expect(await untimedAt("hut", 0.003)).toBe(lift.id);
+    expect(await untimedAt("hut", 0.01)).toBeNull();
+    await replaceStops(db, STOPS, T2);
+    await writeDayTours(db, ROUTES.map(map), T1);
+  });
+
   it("keeps IDs of tours still there and removes the rest on the next run", async () => {
     const before = await legRows();
     await writeDayTours(db, [route48889, route1190193].map(map), T2);

@@ -26,7 +26,7 @@ const end = (name: string, change: Partial<End> = {}): End => ({
   ...change,
 });
 const remote = (name: string, kind: End["kind"], stopM: number | null = 6400) =>
-  end(name, { stops: [], kind, remote: { stopM } });
+  end(name, { stops: [], kind, remote: { stopM, untimed: null } });
 const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   id: ++id,
   activity: "skitouring",
@@ -248,7 +248,7 @@ describe("what a summary says of the ends", () => {
   it("names the ends without a stop, and says what isn't known", () => {
     expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
       kind: "stage",
-      remoteEnds: [{ name: "Konkordiahütte", stopM: 6400 }],
+      remoteEnds: [{ name: "Konkordiahütte", stopM: 6400, untimed: null }],
       unknownEnd: null,
     });
     expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({

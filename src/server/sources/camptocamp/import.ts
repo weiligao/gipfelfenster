@@ -3,6 +3,7 @@ import { camptocampActivitiesOf, mapRoute } from "@/lib/sources/camptocamp/route
 import type { NamedPlaces } from "@/lib/tours/named-places";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
+import { parseOfficialStops } from "@/lib/sources/bav/stops";
 import { parseStops } from "@/lib/sources/gtfs/stops";
 import { parseForecastPoints } from "@/lib/sources/meteoswiss/points";
 import { parseLocalities } from "@/lib/sources/swisstopo-localities/localities";
@@ -37,6 +38,8 @@ export interface ImportOptions {
   client: CamptocampClient;
   /** Contents of the GTFS feed's `stops.txt`. */
   stopsCsv: string;
+  /** The Federal Office of Transport's list of stops. */
+  officialStopsCsv: string;
   /** Contents of swisstopo's locality directory (WGS84 CSV). */
   localitiesCsv: string;
   /** Contents of MeteoSwiss's list of local forecast points. */
@@ -56,6 +59,8 @@ export interface ImportResult {
   importedAt: string;
   full: boolean;
   stops: number;
+  /** Those the timetable lacks. */
+  untimedStops: number;
   listed: number;
   fetched: number;
   /** Routes that couldn't be fetched; the next run tries them again. */
@@ -69,6 +74,7 @@ export async function runCamptocampImport({
   db,
   client,
   stopsCsv,
+  officialStopsCsv,
   localitiesCsv,
   forecastPointsCsv,
   checkForecastPage,
@@ -81,8 +87,8 @@ export async function runCamptocampImport({
   const startedAt = now();
 
   const stops = parseStops(stopsCsv);
-  await replaceStops(db, stops, startedAt);
-  log(`Stops: ${stops.length}`);
+  const untimedStops = await replaceStops(db, stops, startedAt, parseOfficialStops(officialStopsCsv));
+  log(`Stops: ${stops.length}, and ${untimedStops} without a timetable`);
 
   const listed = new Map<number, number>();
   for (const activity of camptocampActivitiesOf(TOUR_ACTIVITIES)) {
@@ -151,6 +157,7 @@ export async function runCamptocampImport({
     importedAt: startedAt.toISOString(),
     full,
     stops: stops.length,
+    untimedStops,
     listed: listed.size,
     fetched: plan.fetch.length - failed.length - gone.length,
     failed,

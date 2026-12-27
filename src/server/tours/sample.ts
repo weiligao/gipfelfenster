@@ -66,6 +66,9 @@ const STOPS: Stop[] = [
   { id: "8501008", name: "Semsales", lon: 6.9269, lat: 46.574 }, // 1489451 other end
 ];
 
+/** Made up: a stop at the start of 1288231 that the timetable lacks. */
+const UNTIMED_STOPS: Stop[] = [{ id: "8501009", name: "Les Diablerets, Isenau", lon: 7.1555, lat: 46.3535 }];
+
 /** Minutes by public transport from Zürich HB to each stop (made up); Lauenen is far. */
 const TRAVEL_MINUTES: Record<string, number> = {
   "8501001": 150,
@@ -287,7 +290,7 @@ export async function seedSample(
   today: string,
   { hikeCopies: copies = 0, stages = false } = {},
 ): Promise<void> {
-  await replaceStops(db, STOPS, now);
+  await replaceStops(db, STOPS, now, UNTIMED_STOPS);
   const routes = [...ROUTES, ...hikeCopies(copies)];
   for (const raw of routes) {
     // The fixtures were saved without a version.

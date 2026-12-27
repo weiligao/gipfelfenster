@@ -15,11 +15,12 @@ describe("tourNote", () => {
 describe("noTravelReason", () => {
   it("says how far the nearest stop is, and which end isn't known", () => {
     const remoteEnds = [
-      { name: "Konkordiahütte", stopM: 6420 },
-      { name: "Rifugio", stopM: null },
+      { name: "Konkordiahütte", stopM: 6420, untimed: null },
+      { name: "Rifugio", stopM: null, untimed: null },
+      { name: "Berghaus", stopM: 2400, untimed: { id: "8510414", name: "Zweisimmen, Sparenmoos" } },
     ];
     expect(noTravelReason({ remoteEnds, unknownEnd: "descent" }, de)).toBe(
-      "Konkordiahütte: nächste Haltestelle 6.4 km Luftlinie; Rifugio: keine Haltestelle in der Nähe; Abfahrt nicht eingezeichnet",
+      "Konkordiahütte: nächste Haltestelle 6.4 km Luftlinie; Rifugio: keine Haltestelle in der Nähe; Haltestelle Zweisimmen, Sparenmoos: keine Fahrplandaten; Abfahrt nicht eingezeichnet",
     );
   });
 
