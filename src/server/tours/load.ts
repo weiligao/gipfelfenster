@@ -37,7 +37,7 @@ interface Row {
   title: string;
   /** At least one: legs without a link aren't loaded. */
   sources: LinkRow[];
-  also_at: (LinkRow & { id: number; title: string; grade_label: string | null })[];
+  also_at: (LinkRow & { id: number; title: string })[];
   variants: number[];
   route_type: RouteType;
   one_way: boolean;
@@ -99,7 +99,6 @@ function toTour(row: Row): Tour {
       ...toLink(link),
       id: link.id,
       title: link.title,
-      gradeLabel: link.grade_label,
     })),
     variants: row.variants,
     routeType: row.route_type,
@@ -181,7 +180,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     ) AS links
     CROSS JOIN LATERAL (
       SELECT coalesce(json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at,
-        'id', other.id, 'title', other.title, 'grade_label', other.grade_label) ORDER BY ll.source, other.id), '[]'::json) AS also_at
+        'id', other.id, 'title', other.title) ORDER BY ll.source, other.id), '[]'::json) AS also_at
       FROM legs other
       JOIN leg_links ll ON ll.leg_id = other.id
       JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id

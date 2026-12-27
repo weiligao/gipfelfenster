@@ -107,7 +107,7 @@ function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["meth
 }
 
 /** The other sources' entries of the tour, each page once and without its own: both directions of a SchweizMobil route have one. */
-function similarTo({ sources, alsoAt, grade }: Tour): SimilarTour[] {
+function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
   const own = new Set(sources.map(({ url }) => url));
   return alsoAt
     .filter(({ url }) => !own.has(url))
@@ -115,10 +115,6 @@ function similarTo({ sources, alsoAt, grade }: Tour): SimilarTour[] {
       site: TOUR_SOURCES[link.source].site,
       url: link.url,
       title: link.title,
-      grade:
-        link.gradeLabel === null || link.gradeLabel === grade?.label
-          ? null
-          : sourcedFrom(link, link.gradeLabel, "parsed"),
     }));
 }
 
@@ -137,11 +133,12 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
     .filter((other) => areVariants(tour, other))
     .sort((a, b) => gradesApart(a) - gradesApart(b) || away(a) - away(b) || a.id - b.id)
     .map((other) => {
-      const { title, ascentM, descentM, grade } = summary(other);
+      const { title, site, ascentM, descentM, grade } = summary(other);
       return {
         id: other.id,
         // "Target: route", without the target where it is the same.
         title: title.startsWith(`${heading}: `) ? title.slice(title.indexOf(": ") + 2) : title,
+        site,
         ascentM,
         descentM,
         grade: grade && { ...grade, value: grade.value.label },

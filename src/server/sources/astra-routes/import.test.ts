@@ -159,7 +159,7 @@ describe("runAstraImport", () => {
     expect(merged).toMatchObject({
       id: hike?.id,
       sources: [{ source: "wanderland" }],
-      alsoAt: [{ id: other?.id, source: "camptocamp", title: other?.title, gradeLabel: other?.grade?.label ?? null }],
+      alsoAt: [{ id: other?.id, source: "camptocamp", title: other?.title }],
     });
     // With its own waypoints only.
     expect(other?.points.length).toBeGreaterThan(0);

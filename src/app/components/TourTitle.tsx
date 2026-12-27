@@ -3,20 +3,25 @@ import { fill, type Messages } from "@/lib/i18n";
 import { ExternalLink } from "./ExternalLink";
 import { tourNote } from "./tour-texts";
 
-/** A tour's title, linked to its page at its source, and what sets it apart from a day tour by public transport. */
-export function TourTitle({ tour, messages }: { tour: TourSummary; messages: Messages }) {
+/** The tour's pages, each by its site's name: its own, then the other sources'. What sets it apart from a day tour comes first. */
+export function TourSources({ tour, messages }: { tour: TourSummary; messages: Messages }) {
   const note = tourNote(tour, messages);
   return (
-    <>
-      <ExternalLink
-        href={tour.url}
-        hint={fill(messages.tour.onSource, { source: tour.site })}
-        messages={messages}
-        className="font-medium text-glacier-600 hover:underline"
-      >
-        {tour.title}
-      </ExternalLink>
-      {note && <span className="block text-xs font-normal text-rock-600">{note}</span>}
-    </>
+    <span className="block text-xs font-normal text-rock-600">
+      {note && `${note} · `}
+      {[tour, ...tour.similar].map(({ url, site, title }, index) => (
+        <span key={url}>
+          {index > 0 && " · "}
+          <ExternalLink
+            href={url}
+            label={fill(messages.tour.onSource, { title, source: site })}
+            messages={messages}
+            className="inline-block min-h-6 py-1 text-glacier-600 hover:underline"
+          >
+            {site}
+          </ExternalLink>
+        </span>
+      ))}
+    </span>
   );
 }
