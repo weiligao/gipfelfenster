@@ -242,7 +242,7 @@ With the avalanche run, at 07:15 and 16:15 UTC, after the observers' morning rea
 2. **Match** (`src/lib/snow/stations.ts`): each ski and snowshoe tour gets every station with a measurement at most 3 days old, within 5 km and 300 m of elevation of one of its waypoints. It belongs to the nearest such waypoint, at a distance in a straight line. A MeteoSwiss station that is in both networks (about 35 are) counts once, with the later measurement.
 3. **Store:** one row in `snow_measurements` under a new version named in `meta.snow`: the used stations with their latest snow depth and when it was measured, and each tour's stations with their waypoint and distance.
 
-On ski and snowshoe tours, which need snow, the page lists the measurements under the name of the waypoint they belong to, from low to high and as the stations report them, whatever day is searched, and links the station's snow depth at its source: MeteoSwiss's measured values (`messwerte.html`, the snow parameter of its network), SLF's White Risk (`whiterisk.ch/<lang>/conditions/measurements/station/<IMIS|BEOB>/<code>`). It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
+On ski and snowshoe tours, which need snow, the page names the stations under the waypoint they belong to, from low to high, whatever day is searched, and links each one's snow depth at its source, without repeating the value: MeteoSwiss's measured values (`messwerte.html`, the snow parameter of its network), SLF's White Risk (`whiterisk.ch/<lang>/conditions/measurements/station/<IMIS|BEOB>/<code>`). It is never combined with the forecast and never rated: it is measured at the station, on a flat, sheltered plot, and for today, not the day searched.
 
 ### Recent reports
 
@@ -452,7 +452,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
 | Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
 | Reports | Each report links its outing on Camptocamp |
-| Measured snow | In the list below the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
+| Measured snow | Under the waypoints in the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp

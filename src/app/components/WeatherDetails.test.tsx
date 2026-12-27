@@ -113,7 +113,7 @@ describe("WaypointTable", () => {
     expect(html).toMatch(/title="Sonnig \(Haltestelle Dorf/);
   });
 
-  it("lists a snow station under its nearest waypoint, with its depth, elevation and distance", () => {
+  it("links a snow station under its nearest waypoint, by name only", () => {
     const tour = {
       id: 7,
       routeType: "round-trip" as const,
@@ -155,10 +155,10 @@ describe("WaypointTable", () => {
       return new DOMParser().parseFromString(html, "text/html");
     };
     const name = render("7").querySelector("th[scope=row]");
-    expect(name?.textContent).toMatch(
-      /^.*Dorf, 1.450 m.*Schneestation Hinterbach.*85 cm auf 2.116 m, 1\.2 km entfernt$/,
-    );
-    expect(name?.querySelector("a")?.href).toContain("GOS2");
+    const link = name?.querySelector("a");
+    expect(name?.textContent).toMatch(/^.*Dorf, 1.450 m.*Schneestation Hinterbach/);
+    expect(name?.textContent).not.toMatch(/85 cm|entfernt/);
+    expect(link?.href).toContain("GOS2");
     expect(render("8").body.textContent).not.toContain("Schneestation");
   });
 });

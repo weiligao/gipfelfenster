@@ -496,10 +496,7 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({ date: "2026-12-17" }), "2026-12-14");
     expect(loadMeasuredSnow).toHaveBeenCalledWith({}, 4);
     const weather = day.results.tours[0]?.weather?.value;
-    expect(weather?.points.map(({ stations }) => stations.map(({ station }) => station.value.depthCm))).toEqual([
-      [25],
-      [],
-    ]);
+    expect(weather?.points.map(({ stations }) => stations.map(({ value }) => value.depthCm))).toEqual([[25], []]);
     // 25 cm measured, 60 cm forecast: the forecast is rated.
     expect(weather?.conditions?.rating).toBe("good");
   });

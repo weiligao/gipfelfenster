@@ -23,8 +23,8 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * rating with its reasons, and one table of the values at each waypoint (weather for the
  * morning and the afternoon, the conditions for the day) with when the forecast and the
  * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
- * village nearby, and to its region's avalanche bulletin; below it, on ski and snowshoe tours, the
- * snow measured at stations near the route, and what the conditions rate but couldn't for the tour.
+ * village nearby, to its region's avalanche bulletin and, on ski and snowshoe tours, to the snow
+ * stations nearby; below it what the conditions rate but couldn't for the tour.
  * The table has a column for each value the tour type's rating uses, and on ski and snowshoe tours
  * the fresh snow next to the forecast depth.
  */
@@ -298,7 +298,7 @@ function stationUrl(station: StationSnow, language: "de" | "en") {
 
 /**
  * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast, to
- * its region's avalanche bulletin and to the snow stations nearest to it, with their measured depth.
+ * its region's avalanche bulletin and to the snow stations nearest to it.
  */
 function WaypointName({
   point,
@@ -340,18 +340,11 @@ function WaypointName({
             </ExternalLink>
           </span>
         )}
-        {point.stations.map(({ station: { value: station }, distanceKm }) => (
+        {point.stations.map(({ value: station }) => (
           <span key={`${station.network}-${station.code}`} className="block">
             <ExternalLink href={stationUrl(station, language)} messages={messages} className={WAYPOINT_LINK}>
               {fill(text.snowStation, { name: station.name })}
             </ExternalLink>
-            <span className="block pb-0.5 text-rock-700">
-              {fill(text.snowStationDepth, {
-                depth: formatNumber(station.depthCm, messages.intlLocale),
-                elevation: formatMeters(station.elevationM, messages.intlLocale),
-                distance: formatNumber(distanceKm, messages.intlLocale),
-              })}
-            </span>
           </span>
         ))}
       </span>
