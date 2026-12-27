@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchingForecastPoint, parseForecastPoints } from "./points";
+import { forecastVillage, matchingForecastPoint, parseForecastPoints, parseForecastVillages } from "./points";
 
 // The header and a station, a postcode area and two points of interest, as in the real list
 // (the postcode area's labels, which aren't read, all in German).
@@ -22,6 +22,32 @@ describe("parseForecastPoints", () => {
 
   it("names a missing column", () => {
     expect(() => parseForecastPoints("point_id;point_name\n")).toThrow("point_type_id");
+  });
+});
+
+describe("parseForecastVillages", () => {
+  it("keeps only the postcode areas", () => {
+    expect(parseForecastVillages(CSV)).toEqual([
+      { name: "Andermatt", postcode: "6490", position: { lon: 8.5963, lat: 46.6355 } },
+    ]);
+  });
+});
+
+describe("forecastVillage", () => {
+  const at = (name: string, postcode: string, lat: number) => ({ name, postcode, position: { lon: 8.9, lat } });
+  const villages = [at("Gibswil-Ried", "8498", 47.31), at("Fischenthal", "8497", 47.311), at("Berzona", "6661", 46.2)];
+
+  it("takes MeteoSwiss's village where it names the locality differently", () => {
+    expect(forecastVillage(at("Gibswil", "8498", 47.311), villages).name).toBe("Gibswil-Ried");
+  });
+
+  it("keeps a locality MeteoSwiss lists, even with another village closer", () => {
+    const evolene = [at("Lana (Evolène)", "1983", 46.1), at("Evolène", "1983", 46.11)];
+    expect(forecastVillage(at("Evolène", "1983", 46.101), evolene).name).toBe("Evolène");
+  });
+
+  it("doesn't take another village farther away", () => {
+    expect(forecastVillage(at("Gresso", "6661", 46.24), villages).name).toBe("Gresso");
   });
 });
 

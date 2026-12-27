@@ -15,6 +15,8 @@ describe("forecastPlace", () => {
     ["La Chaux-de-Fonds", "2300", "la-chaux-de-fonds/2300"],
     ["Valeyres-sous-Rances", "1358", "valeyres-sous-rances/1358"],
     ["Echarlens", "1646", "echarlens/1646"],
+    ["Forel (Lavaux)", "1072", "forel-lavaux-/1072"],
+    ["Lana (Evolène)", "1983", "lana-evolene-/1983"],
   ])("%s %s", (name, postcode, place) => {
     expect(forecastPlace(name, postcode)).toBe(place);
   });
@@ -31,6 +33,7 @@ describe("pointPlace", () => {
     ["Oberalppass", "oberalppass"],
     ["Säntis", "saentis"],
     ["Domhütte SAC", "domhuette-sac"],
+    ["Stockhorn (BE)", "stockhorn-be-"],
     ["Hollandiahütte (Lötschenhütte) SAC", "hollandiahuette-loetschenhuette-sac"],
   ])("%s", (name, place) => {
     expect(pointPlace(name)).toBe(place);
