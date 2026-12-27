@@ -55,6 +55,7 @@ export function MapLink({
 }: {
   id: number;
   search: TourSearch;
+  /** On the map itself, instead of opening it. */
   onChoose?: (id: number) => void;
   children: ReactNode;
 }) {
@@ -68,8 +69,11 @@ export function MapLink({
           return;
         }
         event.preventDefault();
-        apply(query, { step: true });
-        onChoose?.(id);
+        if (onChoose) {
+          onChoose(id);
+        } else {
+          apply(query, { step: true });
+        }
       }}
       className={linkClass}
     >
@@ -78,23 +82,43 @@ export function MapLink({
   );
 }
 
-/** The other routes to the target of the tour chosen on the map, each opening there. */
+/** How a route looks on the map, before its name; the chosen one is thicker. */
+export function LineSample({ color, isChosen = false }: { color: string | undefined; isChosen?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 18 10"
+      className="mr-1.5 inline-block h-2.5 w-4.5 rounded-sm bg-white align-baseline"
+      stroke={color}
+      strokeLinecap="round"
+      strokeWidth={isChosen ? 5 : 3}
+    >
+      <path d="M3 5h12" />
+    </svg>
+  );
+}
+
+/** The other routes to the target of the tour chosen on the map, to switch to. */
 export function MoreRoutes({
   tour,
   search,
-  onChoose,
+  colors,
+  onVariant,
   messages,
 }: {
   tour: TourSummary;
   search: TourSearch;
-  onChoose: (id: number) => void;
+  /** Of the lines on the map, by tour. */
+  colors: ReadonlyMap<number, string>;
+  onVariant: (id: number) => void;
   messages: Messages;
 }) {
   return (
     <ul className="space-y-1 text-rock-800">
       {tour.moreRoutes.map((route) => (
         <Entry key={route.id} facts={variantFacts(route, messages)}>
-          <MapLink id={route.id} search={search} onChoose={onChoose}>
+          <LineSample color={colors.get(route.id)} />
+          <MapLink id={route.id} search={search} onChoose={onVariant}>
             {route.title}
           </MapLink>
         </Entry>
