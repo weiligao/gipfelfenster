@@ -275,6 +275,12 @@ export function parseTourSearch(params: SearchParams): TourSearch {
   };
 }
 
+/** The search of a query string. */
+export function parseTourQuery(query: string): TourSearch {
+  const params = new URLSearchParams(query);
+  return parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
+}
+
 /** The query string for a search, without the page unless `page` is given. */
 export function tourSearchQuery(search: TourSearch, page = 1): string {
   const params = new URLSearchParams();

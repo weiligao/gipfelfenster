@@ -1,16 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, use, useCallback, useTransition, type ReactNode } from "react";
+import { createContext, use, useCallback, useOptimistic, useTransition, type ReactNode } from "react";
 
 /** `step` adds a step to the browser's history, so Back undoes it; without it the URL is replaced. */
 type ApplySearch = (query: string, options?: { step: boolean }) => void;
 
 const SearchContext = createContext<ApplySearch>(() => {});
+const UpcomingContext = createContext<string | null>(null);
 
 /** Applies a search: changes the URL, and the server renders the matching tours. */
 export function useApplySearch() {
   return use(SearchContext);
+}
+
+/** The query applied while the server still renders its results; null otherwise. */
+export function useUpcomingQuery() {
+  return use(UpcomingContext);
 }
 
 /**
@@ -20,16 +26,20 @@ export function useApplySearch() {
 export function SearchShell({ filters, children }: { filters: ReactNode; children: ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [upcoming, setUpcoming] = useOptimistic<string | null>(null);
   const apply = useCallback<ApplySearch>(
     (query, { step } = { step: false }) =>
-      startTransition(() => (step ? router.push : router.replace)(`/${query}`, { scroll: false })),
-    [router],
+      startTransition(() => {
+        setUpcoming(query);
+        (step ? router.push : router.replace)(`/${query}`, { scroll: false });
+      }),
+    [router, setUpcoming],
   );
   return (
     <SearchContext value={apply}>
       {filters}
       <div aria-busy={pending} className={`transition-opacity ${pending ? "opacity-60" : ""}`}>
-        {children}
+        <UpcomingContext value={upcoming}>{children}</UpcomingContext>
       </div>
     </SearchContext>
   );

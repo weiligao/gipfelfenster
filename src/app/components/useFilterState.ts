@@ -8,6 +8,7 @@ import {
   ASCENT_BOUNDS,
   GRADE_SCALE,
   nextDay,
+  parseTourQuery,
   parseTourSearch,
   ROUTE_TYPES,
   tourSearchQuery,
@@ -104,11 +105,6 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
 
 type Slider = "travelHours" | "ascentM";
 
-function parseQuery(query: string): TourSearch {
-  const params = new URLSearchParams(query);
-  return parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
-}
-
 /**
  * The filters' state, kept in step with the URL: a change updates the URL shortly after, and
  * back, forward and the remembered filters update the state. Each change is a step in the
@@ -134,7 +130,11 @@ export function useFilterState(search: TourSearch, today: string) {
   const applyChange = () => {
     // Nothing to do when its results are on the way: asked for already (remembered filters, the
     // form), or the URL is there first, as after Back. A step then would undo the going back.
-    if (target === current || target === asked.current || target === asFilters(parseQuery(window.location.search))) {
+    if (
+      target === current ||
+      target === asked.current ||
+      target === asFilters(parseTourQuery(window.location.search))
+    ) {
       return;
     }
     asked.current = target;
@@ -161,7 +161,7 @@ export function useFilterState(search: TourSearch, today: string) {
     const follow = () => {
       asked.current = null;
       slider.current = null;
-      setState(fromSearch(parseQuery(window.location.search), tomorrow));
+      setState(fromSearch(parseTourQuery(window.location.search), tomorrow));
     };
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
@@ -170,8 +170,8 @@ export function useFilterState(search: TourSearch, today: string) {
   const restore = useCallback(
     (query: string) => {
       // Stored filters may hold parameters that no longer exist: keep what still parses.
-      const restored = fromSearch(parseQuery(query), tomorrow);
-      const parsed = parseQuery(query);
+      const restored = fromSearch(parseTourQuery(query), tomorrow);
+      const parsed = parseTourQuery(query);
       const normalized = tourSearchQuery(toSearch(restored, tomorrow, parsed));
       setState(restored);
       asked.current = normalized;
