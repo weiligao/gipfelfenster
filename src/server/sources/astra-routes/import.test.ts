@@ -161,11 +161,10 @@ describe("runAstraImport", () => {
       sources: [{ source: "wanderland" }],
       alsoAt: [{ id: other?.id, source: "camptocamp", title: other?.title, gradeLabel: other?.grade?.label ?? null }],
     });
-    // With the summits, passes and huts Camptocamp names.
-    const named = other?.points.map((point) => point.name) ?? [];
-    expect(named.length).toBeGreaterThan(0);
-    expect(merged?.points.map((point) => point.name)).toEqual(expect.arrayContaining(named));
-    expect(merged?.waypointOrder).toHaveLength((merged?.accessPoints.length ?? 0) + (merged?.points.length ?? 0));
+    // With its own waypoints only.
+    expect(other?.points.length).toBeGreaterThan(0);
+    expect(merged?.points).toEqual(hike?.points);
+    expect(merged?.waypointOrder).toEqual(hike?.waypointOrder);
     expect(unpackTours(packTours("hiking", hikes))).toEqual(hikes);
 
     await db.execute(sql`DELETE FROM leg_lines WHERE leg_id = ${other?.id}`);
