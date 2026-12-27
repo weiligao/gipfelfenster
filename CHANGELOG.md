@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.24.0](https://github.com/weiligao/gipfelfenster/compare/v1.23.0...v1.24.0) (2026-12-27)
+
+
+### Features
+
+* count tours that need another one as stages ([#229](https://github.com/weiligao/gipfelfenster/issues/229)) ([13e2e06](https://github.com/weiligao/gipfelfenster/commit/13e2e06b6f8ae8179dd03a71696ed5c06c5d6337))
+* give every tour a page of its own ([#230](https://github.com/weiligao/gipfelfenster/issues/230)) ([466fcae](https://github.com/weiligao/gipfelfenster/commit/466fcae65e4a749977176995bc330aad0af3e0cb))
+* link climbs to the approach on Camptocamp ([#233](https://github.com/weiligao/gipfelfenster/issues/233)) ([c11c56c](https://github.com/weiligao/gipfelfenster/commit/c11c56c1fd1a7187eed774ddfdb6abf505dda510))
+* name each tour's sources and link them ([#227](https://github.com/weiligao/gipfelfenster/issues/227)) ([cc851b9](https://github.com/weiligao/gipfelfenster/commit/cc851b90c962cf5b9d25095e351b27f4dc213ece))
+* put a tour together from stages ([#232](https://github.com/weiligao/gipfelfenster/issues/232)) ([ebbd518](https://github.com/weiligao/gipfelfenster/commit/ebbd5189b63e0b10f5cf1079869f372d9af3dbaa))
+* show the stages before and after a tour ([#231](https://github.com/weiligao/gipfelfenster/issues/231)) ([6f66496](https://github.com/weiligao/gipfelfenster/commit/6f66496a8756264928716d306abe61d7c2aabc1b))
+
+
+### Performance Improvements
+
+* load only what changes on the map ([#226](https://github.com/weiligao/gipfelfenster/issues/226)) ([dee07be](https://github.com/weiligao/gipfelfenster/commit/dee07bec78d2e37628d4a0f195b63f19a7b0a8bb))
+
 ## [1.23.0](https://github.com/weiligao/gipfelfenster/compare/v1.22.0...v1.23.0) (2026-12-27)
 
 
