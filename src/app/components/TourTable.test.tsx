@@ -87,7 +87,7 @@ describe("TourTable", () => {
     });
   });
 
-  it("links similar tours of other sources and the other routes to the same target", async () => {
+  it("links the tour's page at each source and lists the other routes to the same target", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     const other = "https://www.camptocamp.org/routes/9";
@@ -100,8 +100,10 @@ describe("TourTable", () => {
     });
     const linked: TourSummary = {
       ...tour(1),
-      similar: [{ site: "Camptocamp", url: other, title: "Le Sommet", grade: sourced("ZS") }],
-      moreRoutes: [{ id: 7, title: "Von Süden", ascentM: sourced(900), descentM: null, grade: sourced("WS") }],
+      similar: [{ site: "Camptocamp", url: other, title: "Le Sommet" }],
+      moreRoutes: [
+        { id: 7, title: "Von Süden", site: "SAC", ascentM: sourced(900), descentM: null, grade: sourced("WS") },
+      ],
       moreRoutesTotal: 1,
     };
     await act(async () => {
@@ -117,15 +119,21 @@ describe("TourTable", () => {
         />,
       );
     });
-    const item = (href: string) => container.querySelector(`li:has(> a[href="${href}"])`)?.textContent;
-    expect(item(other)).toMatch(/^Le Sommet.* · Camptocamp · Schwierigkeit ZS$/);
+    const page = container.querySelector(`a[href="${other}"]`);
+    expect(page?.textContent).toMatch(/^Camptocamp/);
+    expect(page?.getAttribute("aria-label")).toMatch(/^Camptocamp: Le Sommet /);
+    // The title isn't a link: it opens the details.
+    const title = [...container.querySelectorAll("button")].find((b) => b.textContent === tour(1).title);
+    expect(title?.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => title?.click());
+    expect(title?.getAttribute("aria-expanded")).toBe("true");
     // Each tour's own details link to it on the map.
     expect(container.querySelector('a[href="/?activity=ski-tour&view=map&tour=1"]')?.textContent).toBe(
       "Auf Karte anzeigen",
     );
     // A variant opens below its title, with the values the API has for it and a link to the map.
     const variant = [...container.querySelectorAll("button")].find((b) => b.textContent.startsWith("Von Süden"));
-    expect(variant?.textContent).toMatch(/^Von Süden · Aufstieg 900\sm · WS$/);
+    expect(variant?.textContent).toMatch(/^Von Süden · SAC · Aufstieg 900\sm · WS$/);
     const fetchTour = vi.fn(() => Promise.resolve(Response.json({ ...tour(7), title: "Gipfel: Von Süden" })));
     vi.stubGlobal("fetch", fetchTour);
     await act(async () => {
@@ -135,15 +143,14 @@ describe("TourTable", () => {
     expect(variant?.getAttribute("aria-expanded")).toBe("true");
     const opened = variant?.nextElementSibling as HTMLElement | null | undefined;
     expect(opened?.hidden).toBe(false);
-    expect(opened?.textContent).toContain("Gipfel: Von Süden");
+    expect(opened?.querySelector('a[aria-label*="Gipfel: Von Süden"]')).not.toBeNull();
     expect(opened?.querySelector('a[href="/?activity=ski-tour&view=map&tour=7"]')?.textContent).toBe(
       "Auf Karte anzeigen",
     );
-    // Tour 2 has neither list.
+    // Tour 2 has none.
     const count = (heading: string) =>
       [...container.querySelectorAll("h3")].filter((h) => h.textContent === heading).length;
-    expect(count("Andere Quellen")).toBe(container.querySelectorAll(`li > a[href="${other}"]`).length);
-    expect(count("Weitere Varianten")).toBe(count("Andere Quellen"));
+    expect(count("Weitere Varianten")).toBe(1);
     await act(async () => {
       root.unmount();
     });
@@ -179,7 +186,7 @@ describe("TourTable", () => {
     });
 
     expect(status?.textContent).toBe("2 weitere Touren geladen, 4 von 40 angezeigt.");
-    expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/3");
+    expect(document.activeElement?.textContent).toBe(tour(3).title);
     await act(async () => {
       root.unmount();
     });
@@ -242,7 +249,14 @@ describe("TourTable", () => {
   });
 
   it("loads the variants after the first ones when one asks for them, and focuses the first it added", async () => {
-    const route = (id: number) => ({ id, title: `Route ${id}`, ascentM: null, descentM: null, grade: null });
+    const route = (id: number) => ({
+      id,
+      title: `Route ${id}`,
+      site: "SAC",
+      ascentM: null,
+      descentM: null,
+      grade: null,
+    });
     const first = { ...tour(1), moreRoutes: [route(11), route(12)], moreRoutesTotal: 4 };
     const fetchAll = vi.fn(() =>
       Promise.resolve(Response.json({ ...first, moreRoutes: [route(11), route(12), route(13), route(14)] })),
@@ -277,10 +291,10 @@ describe("TourTable", () => {
     });
     expect(fetchAll).toHaveBeenCalledExactlyOnceWith("/api/tours/1?activity=ski-tour", expect.anything());
     expect(buttons("Route").map((button) => button.textContent)).toEqual([
-      "Route 11",
-      "Route 12",
-      "Route 13",
-      "Route 14",
+      "Route 11 · SAC",
+      "Route 12 · SAC",
+      "Route 13 · SAC",
+      "Route 14 · SAC",
     ]);
     expect(buttons("Alle anzeigen")).toEqual([]);
     expect(document.activeElement).toBe(buttons("Route 13")[0]);
@@ -317,7 +331,7 @@ describe("TourTable", () => {
     });
 
     expect(container.contains(showMore ?? null)).toBe(false);
-    expect(document.activeElement?.getAttribute("href")).toBe("https://www.camptocamp.org/routes/2");
+    expect(document.activeElement?.textContent).toBe(tour(2).title);
     await act(async () => {
       root.unmount();
     });
@@ -358,8 +372,8 @@ describe("TourTable", () => {
     await act(async () => {
       showMore()?.click();
     });
-    const tour3 = "https://www.camptocamp.org/routes/3";
-    expect(document.activeElement?.getAttribute("href")).toBe(tour3);
+    const tour3 = tour(3).title;
+    expect(document.activeElement?.textContent).toBe(tour3);
     // The next click focuses the link first, as in a browser.
     showMore()?.focus();
     await act(async () => {
@@ -367,7 +381,7 @@ describe("TourTable", () => {
     });
 
     expect(showMore()).toBeUndefined();
-    expect(document.activeElement?.getAttribute("href")).toBe(tour3);
+    expect(document.activeElement?.textContent).toBe(tour3);
     await act(async () => {
       root.unmount();
     });

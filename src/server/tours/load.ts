@@ -5,6 +5,7 @@ import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
+import { servesEnd } from "@/lib/tours/kind";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { queryRows, type Db } from "@/server/db/query";
 
@@ -37,7 +38,7 @@ interface Row {
   title: string;
   /** At least one: legs without a link aren't loaded. */
   sources: LinkRow[];
-  also_at: (LinkRow & { id: number; title: string; grade_label: string | null })[];
+  also_at: (LinkRow & { id: number; title: string })[];
   variants: number[];
   route_type: RouteType;
   one_way: boolean;
@@ -98,7 +99,6 @@ function toTour(row: Row): Tour {
       ...toLink(link),
       id: link.id,
       title: link.title,
-      gradeLabel: link.grade_label,
     })),
     variants: row.variants,
     routeType: row.route_type,
@@ -115,16 +115,19 @@ function toTour(row: Row): Tour {
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
     waypointOrder: row.waypoint_order,
-    accessPoints: accessPoints.map((point) => ({
-      id: point.id,
-      name: point.name,
-      elevationM: point.elevation_m,
-      position: position(point),
-      forecastPage: forecastPage(point.forecast_place, point.locality_name),
-      stops: point.stops,
-      kind: point.kind,
-      remote: point.stops.length > 0 ? null : { stopM: point.nearest_stop_m },
-    })),
+    accessPoints: accessPoints.map((point) => {
+      const stops = servesEnd(point.kind, point.nearest_stop_m) ? point.stops : [];
+      return {
+        id: point.id,
+        name: point.name,
+        elevationM: point.elevation_m,
+        position: position(point),
+        forecastPage: forecastPage(point.forecast_place, point.locality_name),
+        stops,
+        kind: point.kind,
+        remote: stops.length > 0 ? null : { stopM: point.nearest_stop_m },
+      };
+    }),
     points: row.points.map(toPoint),
   };
 }
@@ -178,7 +181,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     ) AS links
     CROSS JOIN LATERAL (
       SELECT coalesce(json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at,
-        'id', other.id, 'title', other.title, 'grade_label', other.grade_label) ORDER BY ll.source, other.id), '[]'::json) AS also_at
+        'id', other.id, 'title', other.title) ORDER BY ll.source, other.id), '[]'::json) AS also_at
       FROM legs other
       JOIN leg_links ll ON ll.leg_id = other.id
       JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id

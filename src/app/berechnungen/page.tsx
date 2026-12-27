@@ -13,6 +13,7 @@ import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
+import { MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/kind";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -315,11 +316,12 @@ export default function CalculationsPage() {
         <ul>
           <li>
             <strong>{de.tour.kinds.day}:</strong> höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
-            und vom Ziel liegt eine Haltestelle, und es gibt an diesem Tag eine Verbindung hin und zurück.
+            und vom Ziel liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
+            {number(MAX_STOP_AT_HIGH_PLACE_M)} m, und es gibt an diesem Tag eine Verbindung hin und zurück.
           </li>
           <li>
-            <strong>{de.tour.kinds.stage}:</strong> Die Tour beginnt oder endet ohne Haltestelle bei einer Hütte oder
-            auf einem Gipfel.
+            <strong>{de.tour.kinds.stage}:</strong> Die Tour beginnt oder endet ohne Haltestelle bei einer Hütte, auf
+            einem Gipfel oder auf einem Pass, oder ihre Abfahrt ist nicht eingezeichnet.
           </li>
           <li>
             <strong>{de.tour.kinds.other}:</strong> alle anderen, zum Beispiel ab einem abgelegenen Parkplatz oder wenn
@@ -414,8 +416,8 @@ export default function CalculationsPage() {
         <h2>Touren aus mehreren Quellen</h2>
         <p>
           Gibt es eine Tour in mehreren Quellen, zeigt Gipfelfenster sie nur einmal, mit den Werten und Wegpunkten der
-          offiziellen Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die Berichte dazu. Die Einträge
-          der anderen Quellen findest du in den Details unter «{de.tour.sections.similar}».
+          offiziellen Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die Berichte dazu. Unter dem
+          Titel stehen die Quellen, jede verlinkt mit ihrer Seite zur Tour.
         </p>
         <More>
           <p>

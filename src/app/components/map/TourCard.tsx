@@ -7,9 +7,9 @@ import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
-import { MoreRoutes, moreRoutesHeading, RouteNumber, SimilarTours } from "../TourLinks";
+import { MoreRoutes, moreRoutesHeading, RouteNumber } from "../TourLinks";
 import { noTravelReason } from "../tour-texts";
-import { TourTitle } from "../TourTitle";
+import { TourSources } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import type { RouteMark } from "./colors";
@@ -150,9 +150,7 @@ export function TourCard({
           <RouteNumber mark={mark} isChosen />
         </span>
       )}
-      <span className="min-w-0">
-        <TourTitle tour={tour} messages={messages} />
-      </span>
+      <span className="min-w-0">{tour.title}</span>
     </span>
   ) : (
     title
@@ -166,6 +164,7 @@ export function TourCard({
         </p>
       )}
       {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
+      {tour && <TourSources tour={tour} messages={messages} />}
       {tour && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div>
@@ -215,11 +214,6 @@ export function TourCard({
       {tour && tour.moreRoutes.length > 0 && (
         <LinkList heading={moreRoutesHeading(tour, messages)}>
           <MoreRoutes tour={tour} search={search} marks={marks} onVariant={onVariant} messages={messages} />
-        </LinkList>
-      )}
-      {tour && tour.similar.length > 0 && (
-        <LinkList heading={text.sections.similar}>
-          <SimilarTours tour={tour} messages={messages} />
         </LinkList>
       )}
     </Panel>

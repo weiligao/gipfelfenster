@@ -15,8 +15,6 @@ export interface TourSourceLink {
 export interface SameTourLink extends TourSourceLink {
   id: number;
   title: string;
-  /** The grade as shown, e.g. "T2–T3". */
-  gradeLabel: string | null;
 }
 
 /** One day tour as the server loads it: plain values, so it can be cached as JSON. */

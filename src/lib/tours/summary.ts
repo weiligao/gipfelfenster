@@ -20,7 +20,7 @@ export interface TourSummary {
   url: string;
   /** The site `url` is on. */
   site: string;
-  /** Entries at other sources that are, by their line, the same tour. */
+  /** Its pages at other sources, whose entries are by their line the same tour. */
   similar: SimilarTour[];
   /**
    * Its variants: other routes to the same target or along most of the same way; for a climb, others at the same place.
@@ -53,15 +53,13 @@ export interface TourSummary {
 }
 
 /**
- * Another source's entry of a tour. Called similar, not the same: that is worked out from the lines, and
+ * Another source's page of a tour. Called similar, not the same: that is worked out from the lines, and
  * the source doesn't say so.
  */
 export interface SimilarTour {
   site: string;
   url: string;
   title: string;
-  /** Its grade there, if that differs. */
-  grade: Sourced<string> | null;
 }
 
 /** Another tour of the list, as a link to it. */
@@ -69,6 +67,8 @@ export interface OtherRoute {
   id: number;
   /** Without the target, if both have the same. */
   title: string;
+  /** The site its own page is on. */
+  site: string;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   grade: Sourced<string> | null;

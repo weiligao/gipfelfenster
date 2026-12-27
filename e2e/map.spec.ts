@@ -49,7 +49,7 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await pins(page).focus();
   await page.keyboard.press("Enter");
   await expect(card(page)).toBeFocused();
-  await expect(card(page).getByRole("link", { name: /Furka Bike auf SchweizMobil/ })).toHaveAttribute(
+  await expect(card(page).getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toHaveAttribute(
     "href",
     "https://schweizmobil.ch/de/mountainbikeland/route-409",
   );
@@ -82,15 +82,28 @@ test("a changed filter changes the map, and the view stays", async ({ page }) =>
   await expect(page.getByText(/Touren auf der Karte\./)).toBeAttached();
 });
 
+test("a changed filter loads the map's tours without waiting for the page", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=ski-tour&view=map");
+  await expect(page.getByText("4 Touren auf der Karte.")).toBeAttached();
+  const markers = page.waitForRequest(/\/api\/tours\/map\?activity=hike/);
+  // The page's answer is held back until the map has asked for its tours.
+  await page.route(/\/\?activity=hike/, async (route) => {
+    await markers;
+    await route.continue();
+  });
+  await page.getByText("Wandern", { exact: true }).click();
+  await expect(page).toHaveURL(/activity=hike.*view=map/);
+});
+
 test("opens with the tour the URL names, also when the filters leave it out", async ({ page }) => {
   await mockTiles(page);
   const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
-  // Its page at the SAC is linked by the title alone.
-  await expect(card(page).getByRole("link", { name: /auf SAC-Tourenportal/ })).toHaveCount(1);
-  await expect(card(page).getByRole("heading", { name: "Andere Quellen" })).toHaveCount(0);
+  await expect(card(page).getByRole("link", { name: /^SAC: Crête du Moléson/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Crête du Moléson.*Bewertung/ })).toHaveCount(1);
 });
 
 test("switches between a tour's variants, in the card and on the map", async ({ page }) => {
@@ -132,12 +145,25 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
   const onMap = page.locator(".maplibregl-marker > span[aria-hidden=true][style]");
   await expect(onMap).toHaveText(["1", "2"]);
 
+  // Neither the page nor the map's other tours change: neither is asked for again.
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname === "/" || pathname === "/api/tours/map") {
+      asked.push(request.url());
+    }
+  });
   await variant(second).click();
   await expect(page).toHaveURL(new RegExp(`tour=${second.id}`));
   await expect(card(page).getByRole("heading", { level: 2 })).toContainText(second.title);
   await expect(variant(first)).toBeVisible();
   expect([await markOf(entry(first)), await markOf(heading)]).toEqual([firstMark, secondMark]);
   await expect(onMap).toHaveText(["1", "2"]);
+  await page.goBack();
+  await expect(card(page).getByRole("heading", { level: 2 })).toContainText(first.title);
+  await page.goForward();
+  await expect(card(page).getByRole("heading", { level: 2 })).toContainText(second.title);
+  expect(asked).toEqual([]);
 
   // Now the first is the thin line. The pointer finds it, wherever the zoom has put it.
   const canvas = page.locator("canvas.maplibregl-canvas");

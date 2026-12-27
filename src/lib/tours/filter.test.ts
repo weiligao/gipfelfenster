@@ -81,14 +81,13 @@ describe("filterTours by kind", () => {
     expect(titles({})).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
   });
 
-  it("has stages, which start or end at a hut or on a summit, and the rest", () => {
-    expect(titles({ kind: "stage" })).toEqual(["Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
-    expect(titles({ kind: "other" })).toEqual([
-      "Ab Parkplatz",
-      "Ende unbekannt",
+  it("has stages, which start or end high up or whose way down isn't drawn, and the rest", () => {
+    expect(titles({ kind: "stage" })).toEqual([
+      "Abfahrt vom Gipfel",
+      "Jungfraujoch – Konkordiahütte",
       "Kronberg ab Schwägalp",
-      "Start unbekannt",
     ]);
+    expect(titles({ kind: "other" })).toEqual(["Ab Parkplatz", "Ende unbekannt", "Start unbekannt"]);
     expect(titles(ALL)).toHaveLength(TOURS.length);
   });
 
@@ -195,24 +194,24 @@ it("doesn't link the tour's own page as a similar tour", () => {
   const url = "https://schweizmobil.ch/de/mountainbikeland/route-490";
   const link = { source: "mountainbikeland" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
   const alsoAt = [
-    { ...link, url, id: 1, title: "Montfort Bike", gradeLabel: null },
-    { ...link, url: `${url}1`, id: 2, title: "Andere Route", gradeLabel: null },
+    { ...link, url, id: 1, title: "Montfort Bike" },
+    { ...link, url: `${url}1`, id: 2, title: "Andere Route" },
   ];
   const montfort = tour("Montfort Bike", { sources: [{ ...link, url }], alsoAt });
   const [found] = filterTours([montfort], parseTourSearch(ALL), NO_DATA).tours;
   expect(found?.similar.map((page) => page.url)).toEqual([`${url}1`]);
 });
 
-it("names the other sources' entries as similar tours, with the grade where it differs", () => {
+it("names the other sources' pages", () => {
   const link = { source: "camptocamp" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
   const alsoAt = [
-    { ...link, url: "https://www.camptocamp.org/routes/2", id: 2, title: "Même", gradeLabel: "S" },
-    { ...link, url: "https://www.camptocamp.org/routes/3", id: 3, title: "Sans cotation", gradeLabel: null },
+    { ...link, url: "https://www.camptocamp.org/routes/2", id: 2, title: "Même" },
+    { ...link, url: "https://www.camptocamp.org/routes/3", id: 3, title: "Sans cotation" },
   ];
   const [found] = filterTours([tour("Tour", { alsoAt })], parseTourSearch(ALL), NO_DATA).tours;
   expect(found?.similar).toMatchObject([
-    { site: "Camptocamp", title: "Même", grade: { value: "S" } },
-    { site: "Camptocamp", title: "Sans cotation", grade: null },
+    { site: "Camptocamp", title: "Même" },
+    { site: "Camptocamp", title: "Sans cotation" },
   ]);
   expect(search(ALL).tours.every(({ similar }) => similar.length === 0)).toBe(true);
 });
@@ -227,7 +226,7 @@ describe("what a summary says of the ends", () => {
       unknownEnd: null,
     });
     expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({
-      kind: "other",
+      kind: "stage",
       remoteEnds: [],
       unknownEnd: "descent",
     });

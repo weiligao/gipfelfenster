@@ -12,9 +12,9 @@ import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
-import { MapLink, moreRoutesHeading, SimilarTours, variantFacts } from "./TourLinks";
+import { MapLink, moreRoutesHeading, variantFacts } from "./TourLinks";
 import { noTravelReason } from "./tour-texts";
-import { TourTitle } from "./TourTitle";
+import { TourSources } from "./TourTitle";
 import { useJson } from "./useJson";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
@@ -166,7 +166,7 @@ function Variant({ route, shared }: { route: TourSummary["moreRoutes"][number]; 
           <path strokeLinecap="round" strokeLinejoin="round" d="m9 5 7 7-7 7" />
         </svg>
         <span>
-          <span className="text-glacier-600 group-hover:underline">{route.title}</span>
+          <span className="font-medium group-hover:underline">{route.title}</span>
           {variantFacts(route, messages).map((fact) => ` · ${fact}`)}
         </span>
       </button>
@@ -175,10 +175,8 @@ function Variant({ route, shared }: { route: TourSummary["moreRoutes"][number]; 
         {!tour && !failed && <p className="text-rock-600">{messages.results.loading}</p>}
         {tour && (
           <>
-            <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1">
-              <span>
-                <TourTitle tour={tour} messages={messages} />
-              </span>
+            <p className="mb-4 flex flex-wrap items-center gap-x-4">
+              <TourSources tour={tour} messages={messages} />
               <MapLink id={tour.id} search={search}>
                 {messages.tour.showOnMap}
               </MapLink>
@@ -323,11 +321,6 @@ export function TourDetails({ tour, variant = false, ...shared }: Shared & { tou
       {tour.reports && (
         <Section heading={text.sections.reports} className={fullWidth}>
           <RecentReports reports={tour.reports} messages={messages} />
-        </Section>
-      )}
-      {tour.similar.length > 0 && (
-        <Section heading={text.sections.similar} className={fullWidth}>
-          <SimilarTours tour={tour} messages={messages} />
         </Section>
       )}
     </div>
