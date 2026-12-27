@@ -794,10 +794,10 @@ export default function CalculationsPage() {
         </p>
         <More>
           <p>
-            Zu jeder Tour stehen alle Stationen, die höchstens {MAX_KM} km von einem Wegpunkt entfernt und höchstens{" "}
-            {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren Wegpunkten, steht
-            sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Die Distanz ist die
-            Luftlinie. Wann gemessen wurde, steht auf der verlinkten Seite der Station.
+            Zu jeder Tour stehen alle Stationen, die in Luftlinie höchstens {MAX_KM} km von einem Wegpunkt entfernt und
+            höchstens {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren
+            Wegpunkten, steht sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Wann
+            gemessen wurde, steht auf der verlinkten Seite der Station.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
