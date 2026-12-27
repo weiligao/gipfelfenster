@@ -3,6 +3,7 @@ import { HIGH_PLACES, unknownEnd } from "./kind";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { areVariants, knownTarget, startsAtTarget } from "./variants";
+import type { PointKind } from "./waypoint-kinds";
 
 /**
  * The tours one can do right before or after another: the stages next to it in its signposted route, and where it
@@ -14,8 +15,9 @@ import { areVariants, knownTarget, startsAtTarget } from "./variants";
 const MAX_PLACE_KM = 0.15;
 const MAX_PLACE_M = 30;
 
-interface Place {
+export interface Place {
   name: string;
+  kind: PointKind | null;
   position: LonLat;
   elevationM: number | null;
 }
@@ -24,6 +26,8 @@ export interface Connection {
   /** "both": the same tours lead there and back; "descent": other ways down from where the tour leads. */
   relation: "before" | "after" | "both" | "descent";
   place: string;
+  /** Whether one can stay there overnight. */
+  isHut: boolean;
   tours: Tour[];
 }
 
@@ -32,7 +36,7 @@ export interface Series {
   stages: { number: number; title: string; tour: Tour }[];
 }
 
-function samePlace(a: Place | null | undefined, b: Place): boolean {
+export function samePlace(a: Place | null | undefined, b: Place): boolean {
   return (
     !!a &&
     (a.elevationM === null || b.elevationM === null || Math.abs(a.elevationM - b.elevationM) <= MAX_PLACE_M) &&
@@ -73,7 +77,7 @@ export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
   const found: Connection[] = [];
   const add = (relation: Connection["relation"], place: Place, there: Tour[]) => {
     if (there.length > 0) {
-      found.push({ relation, place: place.name, tours: there });
+      found.push({ relation, place: place.name, isHut: place.kind === "hut", tours: there });
     }
   };
   const [start, end] = tour.accessPoints;

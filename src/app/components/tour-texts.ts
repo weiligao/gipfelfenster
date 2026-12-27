@@ -1,6 +1,6 @@
 import { formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { OtherRoute, TourSummary } from "@/lib/tours/summary";
+import type { OtherRoute, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { isClimb } from "@/lib/tours/tour";
 
 /** "1 Tag", "2 Tage", "1–2 Tage". */
@@ -21,20 +21,35 @@ export function tourNote({ kind, days }: Pick<TourSummary, "kind" | "days">, mes
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+function remoteEnd({ name, stopM }: { name: string; stopM: number | null }, messages: Messages): string {
+  const text = messages.tour.ends;
+  return stopM === null
+    ? fill(text.remoteFar, { name })
+    : fill(text.remote, { name, distance: formatNumber(stopM / 1000, messages.intlLocale) });
+}
+
+/** Why there is no way to a tour's start, or none home from its end. */
+export function missingJourney(
+  end: "start" | "end",
+  { remote, isKnown, hasTimes }: TripHalf,
+  messages: Messages,
+): string {
+  if (!isKnown) {
+    return messages.tour.ends[end];
+  }
+  if (remote) {
+    return remoteEnd(remote, messages);
+  }
+  return hasTimes ? messages.tour.noConnection : messages.tourPage.noTravel;
+}
+
 /** Why a tour has no travel time: its ends without a stop or that aren't known, else that there is no connection. */
 export function noTravelReason(
   { remoteEnds, unknownEnd }: Pick<TourSummary, "remoteEnds" | "unknownEnd">,
   messages: Messages,
 ): string {
   const text = messages.tour.ends;
-  const ends = [
-    ...remoteEnds.map(({ name, stopM }) =>
-      stopM === null
-        ? fill(text.remoteFar, { name })
-        : fill(text.remote, { name, distance: formatNumber(stopM / 1000, messages.intlLocale) }),
-    ),
-    ...(unknownEnd ? [text[unknownEnd]] : []),
-  ];
+  const ends = [...remoteEnds.map((end) => remoteEnd(end, messages)), ...(unknownEnd ? [text[unknownEnd]] : [])];
   return ends.length > 0 ? ends.join("; ") : messages.tour.noConnection;
 }
 

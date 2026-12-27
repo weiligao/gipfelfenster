@@ -12,10 +12,17 @@ export interface RouteMark {
   color: string;
 }
 
+/** The number and color of each stage of a tour, in this order. */
+export function stageMarks(ids: readonly number[]): ReadonlyMap<number, RouteMark> {
+  return new Map(
+    [...new Set(ids)].map((id, i) => [
+      id,
+      { number: i + 1, color: ROUTE_COLORS[i % ROUTE_COLORS.length] ?? ROUTE_COLORS[0] },
+    ]),
+  );
+}
+
 /** Each route's number and color, the same whichever of them is chosen. */
 export function routeMarks(ids: readonly number[]): ReadonlyMap<number, RouteMark> {
-  const inOrder = ids.toSorted((a, b) => a - b);
-  return new Map(
-    inOrder.map((id, i) => [id, { number: i + 1, color: ROUTE_COLORS[i % ROUTE_COLORS.length] ?? ROUTE_COLORS[0] }]),
-  );
+  return stageMarks(ids.toSorted((a, b) => a - b));
 }

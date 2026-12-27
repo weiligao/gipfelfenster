@@ -3,10 +3,19 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import type { TourActivity } from "@/lib/tours/tour";
-import { filterTours, tourMarkers, tourSummary, tourStages, type DayData } from "@/lib/tours/filter";
+import {
+  combinedTour,
+  filterTours,
+  tourMarkers,
+  tourSummary,
+  tourStages,
+  tourTrip,
+  type DayData,
+} from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import type { TourMarker, TourResults, TourStages, TourWithRoutes } from "@/lib/tours/summary";
+import { stageDays, type StageRef } from "@/lib/tours/combined";
+import type { CombinedTour, TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
 import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
@@ -348,7 +357,11 @@ export async function searchTourPage(
   id: number,
   { date, from }: Pick<TourSearch, "date" | "from">,
   today: string,
-): Promise<(SearchedDay & { tour: TourWithRoutes; stages: TourStages }) | { listedAs: number } | null> {
+): Promise<
+  | (SearchedDay & { tour: TourWithRoutes; stages: TourStages; out: TripHalf; back: TripHalf })
+  | { listedAs: number }
+  | null
+> {
   if (!Number.isInteger(id) || id < 1 || id > MAX_ID) {
     return null;
   }
@@ -363,7 +376,35 @@ export async function searchTourPage(
   const day = await dayOf(search, today);
   const tour = tourSummary(day.all, id, search, day.data);
   const loaded = day.all.find((candidate) => candidate.id === id);
-  return tour && loaded ? { tour, stages: tourStages(loaded, day.all), ...described(day) } : null;
+  return tour && loaded
+    ? { tour, stages: tourStages(loaded, day.all), ...tourTrip(loaded, day), ...described(day) }
+    : null;
+}
+
+/** Tours one after another as one, from `date` on; null when none of them exists. */
+export async function searchCombinedTour(
+  refs: readonly StageRef[],
+  { date, from }: Pick<TourSearch, "date" | "from">,
+  today: string,
+): Promise<(SearchedDay & { combined: CombinedTour; activity: TourActivity }) | null> {
+  const [first] = refs;
+  const { tours: version } = await versions();
+  const place = first && first.id <= MAX_ID ? await cachedTourPlace(first.id, version) : null;
+  if (!place) {
+    return null;
+  }
+  const { activity } = place;
+  const lastDay = stageDays(refs).at(-1) ?? 0;
+  const dates = [date ?? nextDay(today)];
+  while (dates.length <= lastDay) {
+    dates.push(nextDay(dates.at(-1) ?? today));
+  }
+  const days = await Promise.all(
+    dates.map((each) => dayOf({ ...parseTourSearch({}), activity, date: each, from }, today)),
+  );
+  const [start] = days;
+  const combined = start && combinedTour(refs, start.all, days);
+  return combined ? { combined, activity, ...described(start) } : null;
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */

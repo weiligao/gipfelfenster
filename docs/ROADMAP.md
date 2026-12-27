@@ -47,14 +47,12 @@ The pages in English, chosen by the visitor. `src/lib/i18n/en.ts` is ready; stil
 
 ### 7. Tours joined from several routes
 
-Many routes are parts of a longer tour. The tour kind "stage" marks them, and a tour's page lists what one can do before and after it. Until they are joined, a tour of several days is rated for one day only.
+A tour's page lists what one can do before and after it, and the visitor puts stages together on a page of their own (ARCHITECTURE "A tour put together"). The list still rates and filters every stage alone.
 
-- **Two days with a night at a hut:** Täsch – Täschhütte, the summit and back to the hut, then down to Täsch. About 330 of swisstopo's routes start at a hut, and for 216 of them there is a tour up to that hut.
-- **Through a hut:** Jungfraujoch – Konkordiahütte – Fiescheralp. 33 descents start or end at a hut, so the hut can come after the summit too.
-- **Up one way, down another, in a day:** both as one tour, with its own travel time and weather.
-- **What it needs:** routes joined where one ends and the next starts, at a summit or a hut (the tables `itineraries` and `itinerary_legs` exist). Two days also need travel and weather over two dates.
+- **Search for several days:** for example two days with good weather on both. Needs combinations in the list, which no source describes; a stage often has two others at an open end, and up to 12.
+- **From the hut on:** a tour from the valley to a hut doesn't list the tours that start there, only the other way around.
 - **Hints from Camptocamp:** its routes link related ones (`associations.routes`), stages as well as variants, without an order. The import doesn't keep these links yet.
-- **Still to decide:** join only what a source describes as belonging together, or any two routes that meet. There is no public source for hut availability.
+- **Hut availability:** there is no public source for it.
 
 ### 8. More about a tour
 

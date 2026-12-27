@@ -3,7 +3,7 @@ import { distanceKm } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
 import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
-import { tourTravel, type TravelDay } from "../travel/tour-day";
+import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { isRecent, shownReports, type RecentReports } from "../reports/recent";
@@ -12,17 +12,20 @@ import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
-import { isClimb } from "./tour";
+import { isClimb, type TourActivity } from "./tour";
 import {
   type OtherRoute,
   type SimilarTour,
   type TourMarker,
   type TourResults,
+  type CombinedTour,
   type TourStages,
+  type TripHalf,
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
-import { connections, seriesOf, type Series } from "./stages";
+import { combine, gapBetween, openConnections, stageDays, total, type StageRef } from "./combined";
+import { connections, seriesOf, type Connection, type Series } from "./stages";
 import { areVariants, toursWithVariants } from "./variants";
 
 /**
@@ -149,23 +152,110 @@ function asRoute(tour: Tour): OtherRoute {
 
 /** The tours right before and after one, those next to it in its signposted routes with their variants. */
 export function tourStages(tour: Tour, tours: readonly Tour[]): TourStages {
+  return { connections: connections(tour, tours).map(asRoutes), series: seriesAround(tour, tours) };
+}
+
+function asRoutes({ relation, place, isHut, tours }: Connection): TourStages["connections"][number] {
+  return { relation, place, isHut, routes: tours.map(asRoute) };
+}
+
+function seriesAround(tour: Tour, tours: readonly Tour[]): TourStages["series"] {
   const beside = (stage: Series["stages"][number] | undefined) =>
     stage ? { route: asRoute(stage.tour), variants: otherRoutes(stage.tour, tours) } : null;
+  return seriesOf(tour, tours).map(({ name, stages }) => {
+    const own = stages.find((stage) => stage.tour.id === tour.id)?.number ?? 0;
+    return {
+      name,
+      previous: beside(stages.findLast(({ number }) => number < own)),
+      next: beside(stages.find(({ number }) => number > own)),
+      stages: stages.map((stage) => ({ id: stage.tour.id, number: stage.number, title: stage.title })),
+    };
+  });
+}
+
+type Half = "out" | "back";
+
+/** The journey to where a tour starts, or home from where it ends. */
+function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, activity: TourActivity, day: CombinedDay) {
+  const { travel: rules } = ACTIVITY_PROFILES[activity];
+  const travel = day.data.travel;
+  const found =
+    half === "out" ? travel && end && wayThere(end.stops, travel, rules) : travel && end && wayBack(end, travel, rules);
   return {
-    connections: connections(tour, tours).map(({ relation, place, tours: there }) => ({
-      relation,
-      place,
-      routes: there.map(asRoute),
-    })),
-    series: seriesOf(tour, tours).map(({ name, stages }) => {
-      const own = stages.find((stage) => stage.tour.id === tour.id)?.number ?? 0;
+    date: day.date,
+    travel: found,
+    remote: end?.remote ? { name: end.name, stopM: end.remote.stopM } : null,
+    isKnown: end !== null,
+    hasTimes: travel !== null,
+  };
+}
+
+export interface CombinedDay {
+  /** YYYY-MM-DD. */
+  date: string;
+  data: DayData;
+}
+
+/** How one gets to a tour and home, each on its own: for a tour that has only one of them. */
+export function tourTrip(tour: Tour, day: CombinedDay): Record<Half, TripHalf> {
+  const [use] = combine([tour]);
+  return {
+    out: tripHalf("out", use?.start ?? null, tour.activity, day),
+    back: tripHalf("back", use?.end ?? null, tour.activity, day),
+  };
+}
+
+/**
+ * The tours of `refs` one after another. Those not in `tours` are left out; null when none is left. `days` has what is
+ * known for each day, the first first.
+ */
+export function combinedTour(
+  refs: readonly StageRef[],
+  tours: readonly Tour[],
+  days: readonly CombinedDay[],
+): CombinedTour | null {
+  const dayNumbers = stageDays(refs);
+  const chosen = refs.flatMap((ref, i) => {
+    // An entry can have been listed under its own ID when the link was made.
+    const tour = tours.find(({ id, alsoAt }) => id === ref.id || alsoAt.some((other) => other.id === ref.id));
+    const day = dayNumbers[i] ?? 0;
+    const on = days[day];
+    return tour && on ? [{ tour, ref: { ...ref, id: tour.id }, day, on }] : [];
+  });
+  const [first, last] = [chosen[0], chosen.at(-1)];
+  if (!first || !last) {
+    return null;
+  }
+  const uses = combine(chosen.map(({ tour }) => tour));
+  const { activity } = first.tour;
+  const [before, after] = [seriesAround(first.tour, tours), seriesAround(last.tour, tours)];
+  return {
+    refs: chosen.map(({ ref }) => ref),
+    stages: chosen.map(({ tour, day, on }, i) => {
+      const [use, previous] = [uses[i], uses[i - 1]];
       return {
-        name,
-        previous: beside(stages.findLast(({ number }) => number < own)),
-        next: beside(stages.find(({ number }) => number > own)),
-        stages: stages.map((stage) => ({ id: stage.tour.id, number: stage.number, title: stage.title })),
+        tour: { ...summary(tour), weather: weatherOf(tour, on.data.weather, on.data.avalanche, on.data.snow) },
+        day,
+        date: on.date,
+        way: use?.way ?? "whole",
+        ascentM: use?.ascentM ?? null,
+        descentM: use?.descentM ?? null,
+        withWeather: on.data.weather !== null,
+        gap: previous && use ? gapBetween(previous, use) : null,
+        variants: otherRoutes(tour, tours),
       };
     }),
+    ascentM: total(uses.map((use) => use.ascentM)),
+    descentM: total(uses.map((use) => use.descentM)),
+    out: tripHalf("out", uses[0]?.start ?? null, activity, first.on),
+    back: tripHalf("back", uses.at(-1)?.end ?? null, activity, last.on),
+    open: {
+      connections: openConnections(first.tour, last.tour, uses, tours).map(asRoutes),
+      series: [
+        ...before.map((series) => ({ ...series, next: null, stages: [] })),
+        ...after.map((series) => ({ ...series, previous: null, stages: [] })),
+      ].filter(({ previous, next }) => previous !== null || next !== null),
+    },
   };
 }
 

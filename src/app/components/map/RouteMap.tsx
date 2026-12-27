@@ -12,7 +12,8 @@ import { useRoutesOnMap } from "./useRoutesOnMap";
 
 /** What the map of a tour's page shows. */
 export interface ShownTour {
-  id: number;
+  /** Null for a tour put together from stages, which `variantIds` then are, in order. */
+  id: number | null;
   activity: TourActivity;
   /** At most as many as the map has colors for. */
   variantIds: readonly number[];
@@ -31,7 +32,11 @@ export function RouteMap({
   const container = useRef<HTMLDivElement>(null);
   const loaded = useMapLibre(container, tour.activity, messages.tourPage.map, messages);
   const map = loaded === "failed" ? null : loaded;
-  const { geometry, marks, labels } = useRoutesOnMap(map, tour.id, tour.variantIds, { hasCard: false, onVariant });
+  const { geometry, marks, labels } = useRoutesOnMap(map, tour.id, tour.variantIds, {
+    hasCard: false,
+    areStages: tour.id === null,
+    onVariant,
+  });
   if (loaded === "failed") {
     return <p className="p-4 text-sm text-rock-700">{messages.tourPage.mapUnsupported}</p>;
   }

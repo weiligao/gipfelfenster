@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useMemo } from "react";
 import { boundsOf } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
 import type { TourGeometry } from "@/lib/tours/summary";
-import { routeMarks, type RouteMark } from "./colors";
+import { routeMarks, stageMarks, type RouteMark } from "./colors";
 import { useGeometries } from "./useGeometries";
 import { NOTHING, VARIANT_TARGETS } from "./useMapLibre";
 
@@ -62,19 +62,23 @@ function fit(map: MapLibre, box: [number, number, number, number], hasCard: bool
 
 /**
  * Draws a tour's route in bold and its variants as thinner lines, each in its color, and moves the map to them. A
- * click on a variant calls `onVariant`.
+ * click on a variant calls `onVariant`. With `areStages` the lines are the stages of one tour, none of them chosen.
  */
 export function useRoutesOnMap(
   map: MapLibre | null,
   selectedId: number | null,
   variantIds: readonly number[],
-  { hasCard, onVariant: choose }: { hasCard: boolean; onVariant: (id: number) => void },
+  {
+    hasCard,
+    areStages = false,
+    onVariant: choose,
+  }: { hasCard: boolean; areStages?: boolean; onVariant: (id: number) => void },
 ) {
-  const geometries = useGeometries(selectedId === null ? [] : [selectedId, ...variantIds]);
+  const geometries = useGeometries(selectedId === null && !areStages ? [] : [selectedId ?? [], variantIds].flat());
   const geometry = selectedId === null ? undefined : geometries.get(selectedId);
   const variantKey = variantIds.join();
-  const coloredKey = selectedId === null ? "" : [selectedId, ...variantIds].join();
-  const marks = useMemo(() => routeMarks(idsOf(coloredKey)), [coloredKey]);
+  const coloredKey = selectedId === null && !areStages ? "" : [selectedId ?? [], variantIds].flat().join();
+  const marks = useMemo(() => (areStages ? stageMarks : routeMarks)(idsOf(coloredKey)), [coloredKey, areStages]);
   const color = selectedId === null ? undefined : marks.get(selectedId)?.color;
   useEffect(() => {
     const route = geometry?.value;
@@ -94,11 +98,11 @@ export function useRoutesOnMap(
   // Around the route at once, and around its variants too when all are here. The same box for each of them, so
   // the map stays where it is when one switches between them.
   const isComplete = variantIds.length > 0 && variantIds.every((id) => geometries.has(id));
-  const shown = geometry ? [selectedId, ...(isComplete ? variantIds : [])] : [];
+  const shown = geometry || areStages ? [selectedId, ...(isComplete ? variantIds : [])] : [];
   // The numbers stay in place too; a tour without variants needs none.
   const labeledKey =
     isComplete && shown.length > 0
-      ? idsOf(shown.join())
+      ? idsOf(shown.filter((id) => id !== null).join())
           .sort((a, b) => a - b)
           .join()
       : "";

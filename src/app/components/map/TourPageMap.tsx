@@ -24,7 +24,8 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
   const show = (id: number) => {
     if (shown) {
       // At once; its page then says which variants it has itself.
-      setShown({ ...shown, id, variantIds: [shown.id, ...shown.variantIds].filter((other) => other !== id) });
+      const variants = shown.id === null ? [] : [shown.id, ...shown.variantIds];
+      setShown({ ...shown, id, variantIds: variants.filter((other) => other !== id) });
       router.push(tourPagePath(id, shown), { scroll: false });
     }
   };

@@ -16,6 +16,7 @@ import type {
   searchDay as SearchDayFn,
   searchMarkers as SearchMarkersFn,
   searchTour as SearchTourFn,
+  searchCombinedTour as SearchCombinedTourFn,
   searchTourPage as SearchTourPageFn,
 } from "./search";
 
@@ -193,12 +194,14 @@ let searchDay: SearchDay;
 let searchMarkers: typeof SearchMarkersFn;
 let searchTour: typeof SearchTourFn;
 let searchTourPage: typeof SearchTourPageFn;
+let searchCombinedTour: typeof SearchCombinedTourFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
   cachedVersions.entry = null;
-  ({ searchDay, searchMarkers, searchTour, searchTourPage, findStations } = await import("./search"));
+  ({ searchDay, searchMarkers, searchTour, searchTourPage, searchCombinedTour, findStations } =
+    await import("./search"));
 });
 
 afterEach(() => {
@@ -278,6 +281,38 @@ describe("searchTourPage", () => {
       expect(await searchTourPage(id, search, "2026-12-14")).toBeNull();
     }
     expect(findTour).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("searchCombinedTour", () => {
+  const search = { date: "2026-12-14", from: null };
+  const refs = [
+    { id: 1, night: false },
+    { id: 2, night: true },
+  ];
+
+  it("rates each stage on its own day, with the way there on the first and home on the last", async () => {
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(loadTours).mockResolvedValue([TOUR, { ...TOUR, id: 2 }]);
+    const found = await searchCombinedTour(refs, search, "2026-12-14");
+    expect(found?.date).toBe("2026-12-14");
+    expect(found?.combined.stages.map(({ date, withWeather }) => [date, withWeather])).toEqual([
+      ["2026-12-14", true],
+      ["2026-12-15", true],
+    ]);
+    expect(found?.combined).toMatchObject({
+      ascentM: 2000,
+      out: { date: "2026-12-14", travel: { stop: { name: "Gruebe" } } },
+      back: { date: "2026-12-15", travel: { stop: { name: "Gruebe" } } },
+    });
+  });
+
+  it("leaves out a stage that is gone, and is null without any", async () => {
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    const found = await searchCombinedTour(refs, search, "2026-12-14");
+    expect(found?.combined.refs).toEqual([{ id: 1, night: false }]);
+    vi.mocked(findTour).mockResolvedValue(null);
+    expect(await searchCombinedTour([{ id: 99, night: false }], search, "2026-12-14")).toBeNull();
   });
 });
 
