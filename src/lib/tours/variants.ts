@@ -12,7 +12,8 @@ const CLIMB_KINDS: ReadonlySet<PointKind> = new Set([...TARGET_KINDS, "crag", "w
 const MAX_TARGET_KM = 0.15;
 const MAX_TARGET_M = 15;
 
-interface Target {
+export interface Target {
+  name: string;
   position: LonLat;
   elevationM: number | null;
 }
@@ -51,13 +52,25 @@ function targetOf(tour: Tour): Target | null {
 /** Each tour's target, worked out once: a search compares a tour with every other of its activity. */
 const targets = new WeakMap<Tour, Target | null>();
 
-function knownTarget(tour: Tour): Target | null {
+export function knownTarget(tour: Tour): Target | null {
   let target = targets.get(tour);
   if (target === undefined) {
     target = targetOf(tour);
     targets.set(tour, target);
   }
   return target;
+}
+
+/** Whether a tour starts where it leads: a descent, which goes with the ways up instead of being one of them (stages.ts). */
+export function startsAtTarget(tour: Tour): boolean {
+  const target = knownTarget(tour);
+  const [start] = tour.accessPoints;
+  return (
+    tour.routeType === "traverse" &&
+    target !== null &&
+    start !== undefined &&
+    distanceKm(start.position, target.position) <= MAX_TARGET_KM
+  );
 }
 
 function sameTarget(a: Tour, b: Tour): boolean {
@@ -68,7 +81,8 @@ function sameTarget(a: Tour, b: Tour): boolean {
     (target.elevationM === null ||
       other.elevationM === null ||
       Math.abs(target.elevationM - other.elevationM) <= MAX_TARGET_M) &&
-    distanceKm(target.position, other.position) <= MAX_TARGET_KM
+    distanceKm(target.position, other.position) <= MAX_TARGET_KM &&
+    startsAtTarget(a) === startsAtTarget(b)
   );
 }
 

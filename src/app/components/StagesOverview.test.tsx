@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it } from "vitest";
+import { de } from "@/lib/i18n/de";
+import type { OtherRoute, TourStages } from "@/lib/tours/summary";
+import { hasStages, StagesOverview } from "./StagesOverview";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const route = (id: number): OtherRoute => ({
+  id,
+  title: `Tour ${id}`,
+  site: "SAC",
+  ascentM: null,
+  descentM: null,
+  grade: null,
+});
+
+const render = (stages: TourStages) => {
+  const container = document.createElement("div");
+  act(() =>
+    createRoot(container).render(
+      <StagesOverview tourId={2} stages={stages} search={{ date: "2026-12-22", from: null }} messages={de} />,
+    ),
+  );
+  return container;
+};
+const texts = (container: Element, selector: string) =>
+  [...container.querySelectorAll(selector)].map((element) => element.textContent);
+
+it("shows the first tour of each place, and the others when one opens them", () => {
+  const container = render({
+    connections: [
+      { relation: "before", place: "Hütte SAC", routes: [route(5), route(6), route(7)] },
+      { relation: "after", place: "Gipfel", routes: [route(8)] },
+    ],
+    series: [],
+  });
+  expect(texts(container, "dt")).toEqual(["Bis Hütte SAC", "Ab Gipfel"]);
+  expect(texts(container, "summary")).toEqual(["Weitere (2)"]);
+  expect(texts(container, "details a")).toEqual(["Tour 6", "Tour 7"]);
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/tour/5?date=2026-12-22");
+});
+
+it("shows the stages next to one with their variants, and the whole route with the current one marked", () => {
+  const container = render({
+    connections: [],
+    series: [
+      {
+        name: "Via Alpina",
+        previous: { route: route(1), variants: [route(9)] },
+        next: null,
+        stages: [
+          { id: 1, number: 1, title: "Vaduz – Sargans" },
+          { id: 2, number: 2, title: "Sargans – Weisstannen" },
+        ],
+      },
+    ],
+  });
+  expect(texts(container, "h3")).toEqual(["Via Alpina"]);
+  expect(texts(container, "dt")).toEqual(["Vorherige Etappe"]);
+  expect(texts(container, "summary")).toEqual(["Varianten dazu (1)", "Alle 2 Etappen"]);
+  expect(texts(container, "[aria-current]")).toEqual(["Sargans – Weisstannen"]);
+});
+
+it("knows when there is nothing to show", () => {
+  expect(hasStages({ connections: [], series: [] })).toBe(false);
+});

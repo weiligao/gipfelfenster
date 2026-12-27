@@ -19,7 +19,7 @@ beforeAll(async () => {
   const pglite = drizzle(client, { schema });
   await migrate(pglite, { migrationsFolder: "drizzle" });
   db = pglite;
-  await seedSample(db, new Date("2026-12-14T03:00:00Z"), "2026-12-14", { hikeCopies: 20 });
+  await seedSample(db, new Date("2026-12-14T03:00:00Z"), "2026-12-14", { hikeCopies: 19, stages: true });
 }, 60_000);
 
 afterAll(async () => {

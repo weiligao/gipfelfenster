@@ -63,6 +63,16 @@ it("takes the target its title names, though the way crosses a higher pass", () 
   expect(areVariants(tour("Rundtour", [pass, hut]), tour("Hoher Pass: Aus dem Tal", [pass]))).toBe(true);
 });
 
+it("keeps a descent apart from the ways up, but not from another descent", () => {
+  const summit = place("Gipfel", 2500);
+  const from = (title: string, start: Tour["points"][number]) =>
+    tour(title, [summit], { routeType: "traverse", accessPoints: [{ ...start, stops: [], remote: null }] });
+  const up = from("Gipfel: Von Dorf", place("Dorf", 1200, -5, "stop"));
+  const down = from("Gipfel: Abfahrt nach Dorf", summit);
+  expect(both(up, down)).toEqual([false, false]);
+  expect(both(down, from("Gipfel: Abfahrt nach Kies", summit))).toEqual([true, true]);
+});
+
 it("keeps other activities and signposted routes apart", () => {
   const summit = [place("Gipfel", 2500)];
   const pair = (rest: Parameters<typeof tour>[2], other = rest) =>

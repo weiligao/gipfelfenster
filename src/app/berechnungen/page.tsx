@@ -441,6 +441,12 @@ export default function CalculationsPage() {
             selben Ort, deren Schwierigkeit am nächsten liegt.
           </p>
           <p>
+            Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer
+            signalisierten Route. Beginnt oder endet die Tour ohne Haltestelle bei einer Hütte, auf einem Gipfel oder
+            einem Pass, stehen dort auch Touren, die dahin oder von dort weiter führen. Ob sich das an einem Tag machen
+            lässt, entscheidest du.
+          </p>
+          <p>
             Signalisierte Wanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine Etappe sind und ihr
             Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie Varianten, wenn sie einen grossen Teil
             des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation: Die eine muss auf

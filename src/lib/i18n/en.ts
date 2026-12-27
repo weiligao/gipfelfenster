@@ -185,6 +185,18 @@ export const en: Messages = {
       reports: "Camptocamp reports",
       moreRoutes: "More variants",
       moreClimbs: "More routes",
+      stages: "Before and after",
+    },
+    stages: {
+      previous: "Previous stage",
+      next: "Next stage",
+      all: "All {count} stages",
+      variants: "Its variants ({count})",
+      before: "To {place}",
+      after: "From {place}",
+      both: "To and from {place}",
+      descent: "Down from {place}",
+      more: "More ({count})",
     },
     reports: {
       none: "No report yet.",

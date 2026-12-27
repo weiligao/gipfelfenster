@@ -141,7 +141,7 @@ export function TourDetails({
   origin,
   date,
   onPage = false,
-  variants,
+  otherTours,
   link,
   messages,
 }: {
@@ -152,8 +152,8 @@ export function TourDetails({
   origin: TravelStop;
   date: string;
   onPage?: boolean;
-  /** On the page: the tour next to its variants. */
-  variants?: ReactNode;
+  /** On the page: its variants, and the tours before and after it. */
+  otherTours?: ReactNode;
   /** In the list: the way to the page. */
   link?: ReactNode;
   messages: Messages;
@@ -224,7 +224,7 @@ export function TourDetails({
           </div>
         ))}
       </dl>
-      {variants && <div className={fullWidth}>{variants}</div>}
+      {otherTours && <div className={`space-y-6 ${fullWidth}`}>{otherTours}</div>}
       {weather && (
         <Section as={Heading} heading={text.sections.waypoints}>
           <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />

@@ -17,9 +17,11 @@ import {
   type SimilarTour,
   type TourMarker,
   type TourResults,
+  type TourStages,
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
+import { connections, seriesOf, type Series } from "./stages";
 import { areVariants } from "./variants";
 
 /**
@@ -132,17 +134,38 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
     .filter((other) => areVariants(tour, other))
     .sort((a, b) => gradesApart(a) - gradesApart(b) || away(a) - away(b) || a.id - b.id)
     .map((other) => {
-      const { title, site, ascentM, descentM, grade } = summary(other);
-      return {
-        id: other.id,
-        // "Target: route", without the target where it is the same.
-        title: title.startsWith(`${heading}: `) ? title.slice(title.indexOf(": ") + 2) : title,
-        site,
-        ascentM,
-        descentM,
-        grade: grade && { ...grade, value: grade.value.label },
-      };
+      const route = asRoute(other);
+      const { title } = route;
+      // "Target: route", without the target where it is the same.
+      return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
     });
+}
+
+function asRoute(tour: Tour): OtherRoute {
+  const { id, title, site, ascentM, descentM, grade } = summary(tour);
+  return { id, title, site, ascentM, descentM, grade: grade && { ...grade, value: grade.value.label } };
+}
+
+/** The tours right before and after one, those next to it in its signposted routes with their variants. */
+export function tourStages(tour: Tour, tours: readonly Tour[]): TourStages {
+  const beside = (stage: Series["stages"][number] | undefined) =>
+    stage ? { route: asRoute(stage.tour), variants: otherRoutes(stage.tour, tours) } : null;
+  return {
+    connections: connections(tour, tours).map(({ relation, place, tours: there }) => ({
+      relation,
+      place,
+      routes: there.map(asRoute),
+    })),
+    series: seriesOf(tour, tours).map(({ name, stages }) => {
+      const own = stages.find((stage) => stage.tour.id === tour.id)?.number ?? 0;
+      return {
+        name,
+        previous: beside(stages.findLast(({ number }) => number < own)),
+        next: beside(stages.find(({ number }) => number > own)),
+        stages: stages.map((stage) => ({ id: stage.tour.id, number: stage.number, title: stage.title })),
+      };
+    }),
+  };
 }
 
 function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "weather" | "reports"> {

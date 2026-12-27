@@ -56,6 +56,22 @@ test("a tour's page with variants has no WCAG 2.2 AA violations and doesn't scro
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Von Les Rosalys/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
+  // After a click the title comes a moment after the page.
+  await expect(page).toHaveTitle(/Von Les Rosalys/);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("the page of a signposted route's stage has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await page.getByText("Alle 2 Etappen").click();
+  await expect(page).toHaveTitle(/Etappe 2/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
