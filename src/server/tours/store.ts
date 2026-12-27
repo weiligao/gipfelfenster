@@ -1,9 +1,10 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { MAX_STOP_DISTANCE_M, preferStops, type ImportedEnd, type ImportedLeg } from "@/lib/tours/imported";
-import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/kind";
+import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M, servesEnd } from "@/lib/tours/kind";
 import { simplifyLine } from "@/lib/tours/line";
 import type { TourSource } from "@/lib/tours/sources";
+import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
 import { mergeSameTours } from "./merge";
@@ -19,7 +20,7 @@ import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops } fr
 /**
  * Upserts the access points, summits, passes, huts, crags and waterfalls of `mapped`, once each,
  * deletes the source's other nodes, and finds each place's nearest stop. Returns whether
- * a place, by its external ID, has one within `MAX_STOP_DISTANCE_M`.
+ * a place, by its external ID, has one that serves a tour starting or ending there.
  */
 export async function writePlaces(
   db: Db,
@@ -109,10 +110,16 @@ export async function writePlaces(
     WHERE n.id = n2.id AND n.source = ${source}
   `);
   const rows = await db
-    .select({ externalId: nodes.externalId })
+    .select({
+      externalId: nodes.externalId,
+      kind: sql<PointKind | null>`CASE WHEN ${nodes.kind} = 'access-point' THEN ${nodes.placeKind} ELSE ${nodes.kind} END`,
+      distanceM: nodes.stopDistanceM,
+    })
     .from(nodes)
     .where(and(eq(nodes.source, source), isNotNull(nodes.stopId)));
-  const withStop = new Set(rows.map(({ externalId }) => externalId));
+  const withStop = new Set(
+    rows.filter(({ kind, distanceM }) => servesEnd(kind, distanceM)).map(({ externalId }) => externalId),
+  );
   return (externalId) => withStop.has(externalId);
 }
 
