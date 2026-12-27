@@ -1,11 +1,11 @@
 import type { TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { ExternalLink } from "./ExternalLink";
-import { tourNote } from "./tour-texts";
+import { severalDays } from "./tour-texts";
 
-/** The tour's pages, each by its site's name: its own, then the other sources'. What sets it apart from a day tour comes first. */
+/** The tour's pages, each by its site's name: its own, then the other sources'. That it can take several days comes first. */
 export function TourSources({ tour, messages }: { tour: TourSummary; messages: Messages }) {
-  const note = tourNote(tour, messages);
+  const note = severalDays(tour.days, messages);
   return (
     <span className="block text-xs font-normal text-rock-600">
       {note && `${note} · `}

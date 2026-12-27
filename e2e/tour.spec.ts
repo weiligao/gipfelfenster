@@ -101,7 +101,7 @@ test("keeps the tour's page out of search engines, and has none for an unknown t
 });
 
 test("links the way to a climb's crag", async ({ page }) => {
-  await page.goto("/?activity=climbing&kind=all&weather=any&conditions=any");
+  await page.goto("/?activity=climbing&stops=all&weather=any&conditions=any");
   await page.getByRole("link", { name: /nid de blaireaux$/ }).click();
   await expect(title(page)).toHaveText(/Vol au-dessus/);
   await expect(page.getByRole("heading", { name: "Zustieg" })).toBeVisible();
@@ -112,7 +112,7 @@ test("links the way to a climb's crag", async ({ page }) => {
 });
 
 test("links the timetable of a stop we have no travel times to", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&kind=all&weather=any&conditions=any");
+  await page.goto("/?activity=snowshoe-tour&stops=all&weather=any&conditions=any");
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.

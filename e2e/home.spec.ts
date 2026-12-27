@@ -41,7 +41,9 @@ test("lists ski tours with a link to Camptocamp, without durations or stops", as
   );
   // No stop in the visible row; it only appears in the journeys, behind the travel time.
   expect(await row.innerText()).not.toContain("Gruebe");
-  await expect(page.getByRole("table").getByText(/Dauer|Puffer|SBB/)).toHaveCount(0);
+  await expect(page.getByRole("table").getByText(/Puffer|SBB/)).toHaveCount(0);
+  // Days, as the source gives them, are in the details; the list has no column for them, and hours are nowhere.
+  await expect(page.getByRole("columnheader", { name: "Dauer" })).toHaveCount(0);
   if (!isMobile) {
     await expect(row).toContainText("WS+");
     await expect(row.getByRole("img", { name: "Rundtour" })).toBeVisible();
@@ -447,15 +449,15 @@ test("has a chip for tours without a grade", async ({ page }) => {
   await count(page, 4);
 });
 
-test("lists day tours by public transport until other kinds are chosen", async ({ page }) => {
+test("lists tours with a stop at both ends until others are chosen", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
   await count(page, 4, 5);
   await advanced(page);
-  await page.getByText("Ohne ÖV oder unbekannt", { exact: true }).click();
-  await expect(page).toHaveURL(/kind=day&kind=other/);
+  await page.getByText("Keine oder unbekannt", { exact: true }).click();
+  await expect(page).toHaveURL(/stops=both&stops=none/);
   await count(page, 5, 5);
-  await page.getByRole("button", { name: /^Tour: .* entfernen$/ }).click();
-  await expect(page).not.toHaveURL(/kind=/);
+  await page.getByRole("button", { name: /^Haltestelle: .* entfernen$/ }).click();
+  await expect(page).not.toHaveURL(/stops=/);
   await count(page, 4, 5);
 });
 

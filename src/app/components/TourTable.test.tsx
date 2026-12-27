@@ -20,7 +20,6 @@ const tour = (id: number): TourSummary => ({
   similar: [],
   approachUrl: null,
   routeType: "round-trip",
-  kind: "day",
   days: [1],
   remoteEnds: [],
   unknownEnd: null,

@@ -1,5 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
-import { HIGH_PLACES, unknownEnd } from "./kind";
+import { HIGH_PLACES, unknownEnd } from "./ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { areVariants, knownTarget, startsAtTarget } from "./variants";

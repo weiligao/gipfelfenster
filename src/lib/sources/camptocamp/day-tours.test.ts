@@ -13,7 +13,8 @@ const ASOF = "2026-12-13T00:00:00Z";
 
 describe("coverage", () => {
   const mappings = [
-    mapRoute(route1190193, NO_NAMES, ASOF),
+    // Without a duration it isn't known to take several days.
+    mapRoute({ ...route1190193, durations: null }, NO_NAMES, ASOF),
     mapRoute(route157754, NO_NAMES, ASOF),
     mapRoute({ ...route1717732, durations: ["2"] }, NO_NAMES, ASOF),
     mapRoute({ ...route1190193, activities: ["paragliding"] }, NO_NAMES, ASOF),

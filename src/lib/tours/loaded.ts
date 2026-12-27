@@ -36,7 +36,7 @@ export interface Tour {
   routeType: RouteType;
   /** Only from the first access point to the last. */
   oneWay: boolean;
-  /** In how many days it can be done, e.g. [1, 2]. */
+  /** In how many days it can be done, e.g. [1, 2]; empty when its source doesn't say. */
   days: number[];
   grade: { label: string; original: string; rank: number } | null;
   ascentM: number | null;

@@ -1,7 +1,7 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { ASCENT_BOUNDS, DEFAULT_DAYS, DEFAULT_KINDS, isDefault, type RangeBounds } from "@/lib/tour-search";
-import { daysLabel } from "../tour-texts";
+import { ASCENT_BOUNDS, DEFAULT_DAYS, DEFAULT_STOPS, isDefault, type RangeBounds } from "@/lib/tour-search";
+import { daysChoice } from "../tour-texts";
 import type { FilterState, Span } from "../useFilterState";
 
 export function rangeSummary(
@@ -30,20 +30,23 @@ export function advancedChips(state: FilterState, messages: Messages) {
   const meters = (value: number) => fill(text.metersUnit, { value: formatNumber(value, messages.intlLocale) });
   const advanced: { label: string; clear: Partial<FilterState> }[] = [];
   // Only a choice other than the default counts as set.
-  if (!isDefault(state.kinds, DEFAULT_KINDS)) {
+  if (!isDefault(state.stops, DEFAULT_STOPS)) {
     advanced.push({
       label: fill(text.chip, {
-        label: text.kind,
-        value: state.kinds.map((kind) => messages.tour.kinds[kind]).join(", ") || text.any,
+        label: text.stops,
+        value: state.stops.map((ends) => text.stopEnds[ends]).join(", ") || text.any,
       }),
-      clear: { kinds: [...DEFAULT_KINDS] },
+      clear: { stops: [...DEFAULT_STOPS] },
     });
+  }
+  if (state.withoutConnection) {
+    advanced.push({ label: text.withoutConnection, clear: { withoutConnection: false } });
   }
   if (!isDefault(state.days, DEFAULT_DAYS)) {
     advanced.push({
       label: fill(text.chip, {
         label: text.days,
-        value: state.days.map((count) => daysLabel([count], messages)).join(", ") || text.any,
+        value: state.days.map((count) => daysChoice(count, messages)).join(", ") || text.any,
       }),
       clear: { days: [...DEFAULT_DAYS] },
     });

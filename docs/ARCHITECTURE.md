@@ -67,7 +67,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 - **Filters** (`src/app/components/Filters.tsx`, their state and the URL in `useFilterState.ts`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
   - **Always visible:** at most four, the ones most people change per search: date, activity, travel time there and back, grade. A new filter goes behind "advanced filters" unless it is used more than one of these.
-  - **Advanced filters:** tour kind and number of days (see "Tour kind"), route type, ascent, minimum weather and conditions, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run).
+  - **Advanced filters:** stop, tours without a connection and number of days (see "Stops, connection and duration"), route type, ascent, minimum weather and conditions, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run).
   - **Missing values:** a tour without a value passes a filter that is open and no other: any ascent, any rating. Tours without a grade have a chip of their own. The travel time limits only tours with a connection.
   - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Parameters the app no longer has are ignored.
   - **Notes:** a filter's title can carry a short note, with a link to the calculations page, in a toggletip that opens on click, tap or Enter, never on hover, so mouse, touch, keyboard and screen readers get the same.
@@ -365,17 +365,17 @@ No source links routes to stops. Those of ASTRA's routes are the ends of their l
 - **Traverse:** it ends at another access point. The journey goes to the first and back from the last, in the order of the waypoints, also where a tour can be done either way: the title, the table, the ascent and the descent are for that direction. Only where the order isn't known are both directions tried, and the shorter travel time counts. Camptocamp doesn't say which end is the start; where its stated ascent and descent only fit the other way, the order is turned around (`isBackwards`, 170 of the 550 traverses that tell it in December 2026).
 - **Missing access point:** the end of the route's line stands in, else the hut it starts at, and for climbs the crag or waterfall. Otherwise the start or end isn't known, and the page says so. The title is never read. The job summary counts what tours lack.
 
-### Tour kind
+### Stops, connection and duration
 
-Every tour of a source is imported; the filters decide what is listed. The kind (`src/lib/tours/kind.ts`) is worked out per search, the first that applies:
+Every tour of a source is imported; the filters decide what is listed. Three questions, each with its own filter, none depending on another:
 
-- **Stage:** it starts or ends at a hut, on a summit or on a pass without a stop within 500 m, or its way down isn't drawn. A stop farther away is mostly far below: of 300 such ends more than 150 m of elevation from their stop, 297 are farther than 500 m; 50 others that far are about level with it (December 2026). `loadTours` leaves such a stop out, so the tour has no travel time.
-- **Day tour by public transport** (the default filter): a stop within 2 km (500 m of a hut, summit or pass) of the start, on a one-way tour of both ends, and a connection there and back that day; on a day without travel times the stops are enough.
-- **No public transport or unknown:** the rest, also where an end isn't known.
+- **Stop** (`stopEnds` in `src/lib/tours/ends.ts`; both ends by default): at the start and the end, at only one, or at none that is known. A stop counts within 2 km, at a hut, summit or pass within 500 m: a stop farther from those is mostly far below. Of 300 such ends more than 150 m of elevation from their stop, 297 are farther than 500 m; 50 others that far are about level with it (December 2026). `loadTours` leaves such a stop out. A round trip needs one stop. This never depends on the day: a stop served only in summer is still a stop.
+- **Connection:** a tour with a stop at both ends but no connection there and back that day is left out, unless the search wants it (`connection=any`). It doesn't apply on a day without travel times.
+- **Duration** (`legs.days`, e.g. 1 and 2; one day or not stated by default): what the source says, else empty and shown as not stated. Only Camptocamp gives it. It isn't guessed: about 1,000 tours stored as one day pass two or more huts (December 2026). A longer tour is rated for the chosen day only, and its travel there and back is on that day too.
+
+There is no type "stage": any tour can be part of a longer one (see "A tour put together"), and the numbered stages of signposted routes say so in their titles.
 
 A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value (on phones the details) names each such end, with the distance to the nearest stop (`nodes.nearest_stop_m`), or the stop there without timetable data. The details link that stop's timetable at SBB, otherwise the tour's page at its source, which often says how to get there (e.g. by taxi).
-
-A source's number of days (`legs.days`, e.g. 1 and 2) is a filter of its own, one day by default; none stated counts as one. A longer tour is rated for the chosen day only, and its travel there and back is on that day too.
 
 ### Grades
 

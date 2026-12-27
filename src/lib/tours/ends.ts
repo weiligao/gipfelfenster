@@ -1,13 +1,9 @@
 import type { Tour } from "./loaded";
 import type { PointKind } from "./waypoint-kinds";
 
-/**
- * What a tour is for someone without a car: a stage of a longer tour (it starts or ends at a hut, on a summit
- * or on a pass without a stop there, or its way down isn't drawn), a day tour by public transport, or anything
- * else. The first that applies, in this order.
- */
-export const TOUR_KINDS = ["day", "stage", "other"] as const;
-export type TourKind = (typeof TOUR_KINDS)[number];
+/** Where a tour has a stop: at its start and its end, at one of them, or at none that is known. */
+export const STOP_ENDS = ["both", "one", "none"] as const;
+export type StopEnds = (typeof STOP_ENDS)[number];
 
 /** Where a tour can start or end that one reaches on foot, by another tour. */
 export const HIGH_PLACES: ReadonlySet<PointKind | null> = new Set(["summit", "pass", "hut"]);
@@ -38,19 +34,11 @@ export function unknownEnd({ routeType, oneWay, accessPoints }: Ends): UnknownEn
   return oneWay ? "descent" : "end";
 }
 
-/** Whether its start and its end are known and have a stop near them. */
-function hasStops(tour: Ends): boolean {
-  const near = tour.accessPoints.filter((end) => end.stops.length > 0).length;
-  return near >= (tour.routeType === "round-trip" ? 1 : 2);
-}
-
-/** `connected`: whether there is a connection that day; true on a day without travel times. */
-export function tourKind(tour: Ends, connected: boolean): TourKind {
-  if (hasStops(tour)) {
-    return connected ? "day" : "other";
+/** Doesn't depend on the day: a stop counts also when nothing runs that day. */
+export function stopEnds({ routeType, accessPoints }: Ends): StopEnds {
+  const near = accessPoints.filter((end) => end.stops.length > 0).length;
+  if (near === 0) {
+    return "none";
   }
-  const isStage =
-    unknownEnd(tour) === "descent" ||
-    tour.accessPoints.some(({ remote, kind }) => remote !== null && HIGH_PLACES.has(kind));
-  return isStage ? "stage" : "other";
+  return routeType === "round-trip" || near > 1 ? "both" : "one";
 }
