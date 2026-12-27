@@ -35,7 +35,6 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   waypointOrder: null,
   accessPoints,
   points: points.map(({ stops: _stops, remote: _remote, ...point }) => point),
-  hasLine: true,
   ...rest,
 });
 
