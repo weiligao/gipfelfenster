@@ -6,7 +6,8 @@ import type { RouteType, TourActivity } from "./tour";
 /**
  * Finds the legs that are the same tour, by their lines: one that Camptocamp and SchweizMobil both
  * have, or a path that belongs to several signposted routes. Of each group one leg is shown, and the
- * others point to it (`legs.same_as`). Legs without a line can't be compared and stay on their own:
+ * others point to it (`legs.same_as`). Legs that share most of the way are variants, which link each other
+ * (`legs.variants`). Legs without a line can't be compared and stay on their own:
  * matched by start, summit, ascent and grade alone, up to 3 in 10 ski tours took another path.
  */
 
@@ -22,6 +23,12 @@ interface Tolerance {
 export const ON_PATHS: Tolerance = { km: 0.05, share: 0.8 };
 /** Tracks in open snow vary more than a path does. */
 export const ON_SNOW: Tolerance = { km: 0.1, share: 0.75 };
+/**
+ * Two tours are variants when one runs along the other nearly all the way, and the other shares at least half of
+ * its own: one takes the lift where the other walks, or goes on where the other ends. In December 2026 that linked
+ * 195 pairs; at 85 % a tour with a funicular for its first climb was missing.
+ */
+export const VARIANT_SHARE = { shorter: 0.8, longer: 0.5 };
 /** How far apart the ends of two traverses may be: the same place, by another stop or trailhead. */
 export const MAX_ENDS_KM = 1.5;
 
@@ -147,13 +154,23 @@ function compatible(leg: ComparableLeg, shown: ComparableLeg): boolean {
   return ends(shownFrom, shownTo) || ends(shownTo, shownFrom);
 }
 
-/** Whether two sources' legs go up the same summit: as high, and each one's on the other's line. */
+/** Whether two one-way legs go in opposite directions, from end to end. */
+function opposite({ leg: a }: SampledLeg, { leg: b }: SampledLeg): boolean {
+  const [from, to, otherFrom, otherTo] = [a.line[0], a.line.at(-1), b.line[0], b.line.at(-1)];
+  if (!a.oneWay || !b.oneWay || !from || !to || !otherFrom || !otherTo) {
+    return false;
+  }
+  // A degree of longitude is about 0.69 degrees of latitude long.
+  const east = (to.lon - from.lon) * (otherTo.lon - otherFrom.lon) * 0.69 ** 2;
+  return east + (to.lat - from.lat) * (otherTo.lat - otherFrom.lat) < 0;
+}
+
+/** Whether two legs go up the same summit: as high, and each one's on the other's line. */
 function sameSummit(a: SampledLeg, b: SampledLeg): boolean {
   const reaches = ({ places }: SampledLeg, summit: LonLat) =>
     places.some((place) => distanceKm(place, summit) <= MAX_SUMMIT_KM);
   const [summitA, summitB] = [a.leg.summit, b.leg.summit];
   return (
-    a.leg.source !== b.leg.source &&
     summitA !== null &&
     summitB !== null &&
     Math.abs(summitA.elevationM - summitB.elevationM) <= MAX_SUMMIT_M &&
@@ -162,38 +179,61 @@ function sameSummit(a: SampledLeg, b: SampledLeg): boolean {
   );
 }
 
+/** Which legs belong together, by ID. */
+export interface RelatedTours {
+  /** The legs that are the same tour as another one, each with the leg shown for it. */
+  same: Map<number, number>;
+  /** The shown legs with variants, each with all of its own. */
+  variants: Map<number, number[]>;
+}
+
 /**
- * The legs that are the same tour as another one of `legs`, all of `activity`, each with the
- * leg shown for it. A leg is only compared with shown ones, so two tours that differ are never
- * joined through a third.
+ * The legs of `legs`, all of `activity`, that are the same tour or variants of one. A leg is only
+ * compared with shown ones, so two tours that differ are never joined through a third.
  */
-export function sameTours(activity: TourActivity, legs: readonly ComparableLeg[]): Map<number, number> {
+export function relatedTours(activity: TourActivity, legs: readonly ComparableLeg[]): RelatedTours {
   const bySummit = BY_SUMMIT.has(activity);
   const { km, share } = bySummit ? ON_SNOW : ON_PATHS;
   const same = new Map<number, number>();
+  const variants = new Map<number, number[]>();
   const shown = new Map<number, SampledLeg>();
   const grid = new Grid(km);
   for (const leg of [...legs].sort(byPrecedence)) {
     const places = samplesAlong(leg.line, STEP_KM);
     const own = new Grid(km);
     own.add(places, leg.id);
+    const sampled = { leg, places };
     let best: { id: number; shared: number } | null = null;
+    const near: number[] = [];
     for (const [id, there] of grid.shares(places)) {
       const other = shown.get(id);
-      if (there < share || !other || !compatible(leg, other.leg) || (bySummit && !sameSummit({ leg, places }, other))) {
+      if (there < VARIANT_SHARE.longer || !other || (bySummit && !sameSummit(sampled, other))) {
         continue;
       }
-      const shared = Math.min(there, own.shares(other.places).get(leg.id) ?? 0);
-      if (shared >= share && (best === null || shared > best.shared)) {
+      const back = own.shares(other.places).get(leg.id) ?? 0;
+      const shared = Math.min(there, back);
+      const isSame = shared >= share && compatible(leg, other.leg) && !(bySummit && leg.source === other.leg.source);
+      if (isSame && (best === null || shared > best.shared)) {
         best = { id, shared };
+      }
+      if (
+        shared >= VARIANT_SHARE.longer &&
+        Math.max(there, back) >= VARIANT_SHARE.shorter &&
+        !opposite(sampled, other)
+      ) {
+        near.push(id);
       }
     }
     if (best) {
       same.set(leg.id, best.id);
     } else {
-      shown.set(leg.id, { leg, places });
+      for (const id of near) {
+        variants.set(leg.id, [...(variants.get(leg.id) ?? []), id]);
+        variants.set(id, [...(variants.get(id) ?? []), leg.id]);
+      }
+      shown.set(leg.id, sampled);
       grid.add(places, leg.id);
     }
   }
-  return same;
+  return { same, variants };
 }

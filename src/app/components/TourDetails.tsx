@@ -137,7 +137,7 @@ interface Shared {
   messages: Messages;
 }
 
-/** Another route to the same target, whose values load when it is opened and show below it. */
+/** A variant, whose values load when it is opened and show below it. */
 function Variant({ route, shared }: { route: TourSummary["moreRoutes"][number]; shared: Shared }) {
   const { search, messages } = shared;
   const [open, setOpen] = useState(false);

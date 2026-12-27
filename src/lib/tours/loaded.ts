@@ -31,6 +31,8 @@ export interface Tour {
   sources: [TourSourceLink, ...TourSourceLink[]];
   /** Where else the same tour is. */
   alsoAt: SameTourLink[];
+  /** The IDs of other tours that share most of the way (`relatedTours` in same-tour.ts). */
+  variants: number[];
   routeType: RouteType;
   /** Only from the first access point to the last. */
   oneWay: boolean;

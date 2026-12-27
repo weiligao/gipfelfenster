@@ -5,7 +5,7 @@ import { TOUR_SOURCES, type TourSource } from "./sources";
 
 /**
  * A temporary filter for checking the imports by hand: tours that lack a value, tours merged from
- * several entries, and tours with other routes to the same target. Goes with its chips, its URL parameters and `Tour.hasLine` once that is done
+ * several entries, and tours with variants. Goes with its chips, its URL parameters and `Tour.hasLine` once that is done
  * (docs/ROADMAP.md).
  */
 const CHECKS = {
@@ -16,13 +16,13 @@ const CHECKS = {
   descent: (tour) => tour.descentM === null,
   line: (tour) => !tour.hasLine,
   merged: (tour) => tour.alsoAt.length > 0,
-  variants: (tour, shared) => shared.has(targetOf(tour)),
+  variants: (tour, shared) => tour.variants.length > 0 || shared.has(targetOf(tour)),
 } satisfies Record<string, (tour: Tour, shared: SharedTargets) => boolean>;
 
 type SharedTargets = ReadonlySet<number | null>;
 const targetOf = (tour: Tour) => sacTarget(tour.sources[0].url);
 
-/** The SAC's targets that several tours of the activity lead to: these tours link each other as "more routes". */
+/** The SAC's targets that several tours of the activity lead to: these tours link each other as variants. */
 export function sharedTargets(tours: readonly Tour[], activity: Tour["activity"]): SharedTargets {
   const seen = new Set<number>();
   const shared = new Set<number>();

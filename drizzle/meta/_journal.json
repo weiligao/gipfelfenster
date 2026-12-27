@@ -162,6 +162,13 @@
       "when": 1798180662296,
       "tag": "0022_every-tour",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798362823467,
+      "tag": "0023_leg-variants",
+      "breakpoints": true
     }
   ]
 }

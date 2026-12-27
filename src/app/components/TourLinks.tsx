@@ -36,7 +36,7 @@ export function SimilarTours({ tour, messages }: { tour: TourSummary; messages: 
   );
 }
 
-/** What sets a route to the same target apart: ascent, descent and grade, as far as its source gives them. */
+/** What sets a variant apart: ascent, descent and grade, as far as its source gives them. */
 export function variantFacts({ ascentM, descentM, grade }: OtherRoute, messages: Messages): string[] {
   const text = messages.tour;
   const meters = (label: string, value: number | undefined) =>
@@ -98,7 +98,7 @@ export function LineSample({ color, isChosen = false }: { color: string | undefi
   );
 }
 
-/** The other routes to the target of the tour chosen on the map, to switch to. */
+/** The variants of the tour chosen on the map, to switch to. */
 export function MoreRoutes({
   tour,
   search,

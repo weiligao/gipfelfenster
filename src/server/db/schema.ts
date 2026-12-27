@@ -177,6 +177,11 @@ export const legs = pgTable(
     waypointOrderMethod: text("waypoint_order_method", { enum: ["line", "distance"] }),
     /** The leg listed in place of this one, because it is the same tour (`src/server/tours/merge.ts`). */
     sameAs: integer("same_as").references((): AnyPgColumn => legs.id, { onDelete: "set null" }),
+    /** The IDs of the listed legs that share most of the way with this one; worked out with `same_as`. */
+    variants: integer("variants")
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
     createdAt,
     updatedAt,
   },

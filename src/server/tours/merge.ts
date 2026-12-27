@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { LonLat } from "@/lib/geo";
-import { sameTours, type ComparableLeg } from "@/lib/tours/same-tour";
+import { relatedTours, type ComparableLeg } from "@/lib/tours/same-tour";
 import type { TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
@@ -17,8 +17,8 @@ interface LineRow {
 }
 
 /**
- * Finds the legs of all sources that are the same tour (`sameTours`) and points each to the one
- * listed for it (`legs.same_as`). Worked out anew on every import, so a match goes when a line
+ * Finds the legs of all sources that are the same tour (`relatedTours`) and points each to the one
+ * listed for it (`legs.same_as`), and links the variants among those listed (`legs.variants`). Worked out anew on every import, so a match goes when a line
  * changes. Only activities with another source than Camptocamp have any.
  */
 export async function mergeSameTours(db: Db): Promise<void> {
@@ -42,7 +42,7 @@ export async function mergeSameTours(db: Db): Promise<void> {
       JOIN leg_lines ll ON ll.leg_id = l.id AND ll.source = l.source
       WHERE l.activity = ${activity}`,
     );
-    const same = sameTours(
+    const { same, variants } = relatedTours(
       activity,
       rows.map((row): ComparableLeg => ({
         id: row.id,
@@ -54,12 +54,15 @@ export async function mergeSameTours(db: Db): Promise<void> {
         summit: row.summit,
       })),
     );
-    const matches = JSON.stringify([...same].map(([id, shown]) => ({ id, shown })));
+    const related = [
+      ...[...same].map(([id, shown]) => ({ id, shown, variants: [] })),
+      ...[...variants].map(([id, others]) => ({ id, shown: null, variants: others })),
+    ];
     await db.execute(sql`
       UPDATE legs AS l
-      SET same_as = (
-        SELECT m.shown FROM json_to_recordset(${matches}::json) AS m(id int, shown int) WHERE m.id = l.id
-      )
-      WHERE l.activity = ${activity}`);
+      SET same_as = r.shown, variants = coalesce(r.variants, '{}')
+      FROM legs AS leg
+      LEFT JOIN json_to_recordset(${JSON.stringify(related)}::json) AS r(id int, shown int, variants int[]) ON r.id = leg.id
+      WHERE leg.id = l.id AND l.activity = ${activity}`);
   }
 }

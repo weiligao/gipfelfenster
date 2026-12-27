@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LinePoint } from "./line";
-import { sameTours, type ComparableLeg } from "./same-tour";
+import { relatedTours, type ComparableLeg } from "./same-tour";
 
 /** A place `x` km east and `y` km north of a point near Andermatt. */
 const at = (x: number, y = 0): LinePoint => ({
@@ -19,12 +19,12 @@ const leg = (id: number, line: LinePoint[], rest: Partial<ComparableLeg> = {}): 
   summit: null,
   ...rest,
 });
-const pairs = (...legs: ComparableLeg[]) => [...sameTours("hiking", legs)];
+const pairs = (...legs: ComparableLeg[]) => [...relatedTours("hiking", legs).same];
 
 const LOOP = [at(0), at(3), at(3, 3), at(0, 3), at(0)];
 const LOOP_FROM_ELSEWHERE = [at(3, 3), at(3), at(0), at(0, 3), at(3, 3)];
 
-describe("sameTours", () => {
+describe("the same tour", () => {
   it("lists the official source's tour, and within a source the lowest route number", () => {
     const line = [at(0), at(10)];
     expect(pairs(leg(1, line, { source: "camptocamp" }), leg(2, line))).toEqual([[1, 2]]);
@@ -89,7 +89,7 @@ describe("sameTours", () => {
   });
 });
 
-describe("sameTours for ski and snowshoe tours", () => {
+describe("the same tour for ski and snowshoe tours", () => {
   const summit = { ...at(5), elevationM: 2500 };
   /** Camptocamp's tour, straight to the summit, and another source's `offKm` beside it. */
   const known = (rest: Partial<ComparableLeg> = {}) =>
@@ -99,11 +99,11 @@ describe("sameTours for ski and snowshoe tours", () => {
       summit: { ...at(5, offKm), elevationM: 2510 },
       ...rest,
     });
-  const skiPairs = (...legs: ComparableLeg[]) => [...sameTours("skitouring", legs)];
+  const skiPairs = (...legs: ComparableLeg[]) => [...relatedTours("skitouring", legs).same];
 
   it("matches lines up to 100 m apart, not farther", () => {
     expect(skiPairs(known(), other(0.08))).toEqual([[1, 2]]);
-    expect([...sameTours("snowshoeing", [known(), other(0.08)])]).toEqual([[1, 2]]);
+    expect([...relatedTours("snowshoeing", [known(), other(0.08)]).same]).toEqual([[1, 2]]);
     expect(skiPairs(known(), other(0.12))).toEqual([]);
   });
 
@@ -127,5 +127,48 @@ describe("sameTours for ski and snowshoe tours", () => {
   it("matches hikes neither by the wider distance nor by their summit", () => {
     expect(pairs(known(), other(0.08))).toEqual([]);
     expect(pairs(known({ summit: null }), other(0.04))).toEqual([[1, 2]]);
+  });
+});
+
+describe("variants", () => {
+  const variants = (...legs: ComparableLeg[]) => [...relatedTours("hiking", legs).variants];
+  const whole = leg(1, [at(0), at(10)]);
+
+  it("links a tour that starts at the lift's top station with the one from the valley, both ways", () => {
+    expect(variants(whole, leg(2, [at(4), at(10)]))).toEqual([
+      [2, [1]],
+      [1, [2]],
+    ]);
+  });
+
+  it("needs 80 % of the shorter one and half of the longer one", () => {
+    const leaving = (km: number) => leg(2, [at(3), at(3 + km), at(3 + km, 7 - km)]);
+    expect(variants(whole, leaving(5.8))).toHaveLength(2);
+    expect(variants(whole, leaving(5.4))).toEqual([]);
+    expect(variants(whole, leg(2, [at(5.3), at(10)]))).toEqual([]);
+  });
+
+  it("leaves out the opposite direction, unless one goes both ways", () => {
+    const oneWay = { oneWay: true };
+    const back = [at(10), at(3)];
+    expect(variants({ ...whole, ...oneWay }, leg(2, back, oneWay))).toEqual([]);
+    expect(variants({ ...whole, ...oneWay }, leg(2, back.toReversed(), oneWay))).toHaveLength(2);
+    expect(variants(whole, leg(2, back, oneWay))).toHaveLength(2);
+  });
+
+  it("links the tour shown, not the ones it stands for", () => {
+    expect(variants(whole, leg(2, [at(0), at(10)]), leg(3, [at(4), at(10)]))).toEqual([
+      [3, [1]],
+      [1, [3]],
+    ]);
+  });
+
+  it("needs the same summit for ski tours, also of one source", () => {
+    const ski = (id: number, from: number, elevationM: number) =>
+      leg(id, [at(from), at(10)], { summit: { ...at(10), elevationM } });
+    const found = (elevationM: number) =>
+      relatedTours("skitouring", [ski(1, 0, 2500), ski(2, 4, elevationM)]).variants.size;
+    expect(found(2510)).toBe(2);
+    expect(found(2530)).toBe(0);
   });
 });
