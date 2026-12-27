@@ -84,22 +84,23 @@ const MAX_RISE_DIFFERENCE = 0.4;
 /**
  * Whether a traverse goes the other way than `order`: its last place is as much higher than its first as
  * its stated ascent is less than its descent. Camptocamp's lines are drawn, and its access points listed,
- * from either end: of 550 traverses that tell it, 170 were the wrong way round (December 2026).
+ * from either end: of 550 traverses that tell it, 170 were the wrong way round (December 2026). Null when the values don't tell.
  */
 export function isBackwards(
   order: readonly string[],
   places: readonly Place[],
   { ascentM, descentM }: { ascentM: number | null; descentM: number | null },
-): boolean {
+): boolean | null {
   const elevationOf = (id: string | undefined) =>
     places.find(({ externalId }) => externalId === id)?.elevationM ?? null;
   const [first, last] = [elevationOf(order[0]), elevationOf(order.at(-1))];
   if (first === null || last === null || ascentM === null || descentM === null) {
-    return false;
+    return null;
   }
   const [rise, stated] = [last - first, ascentM - descentM];
   const within = Math.max(MAX_RISE_DIFFERENCE_M, MAX_RISE_DIFFERENCE * Math.abs(stated));
-  return Math.abs(rise - stated) > within && Math.abs(-rise - stated) <= within;
+  const [fits, fitsReversed] = [Math.abs(rise - stated) <= within, Math.abs(-rise - stated) <= within];
+  return fits === fitsReversed ? null : fitsReversed;
 }
 
 /** Above this many waypoints between the ends, trying every order takes too long: nearest first. */

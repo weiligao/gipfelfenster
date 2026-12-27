@@ -165,6 +165,27 @@ describe("mapRoute", () => {
     expect([ends.get(order[0] ?? ""), ends.get(order.at(-1) ?? "")]).toEqual(["Oberalppass", "Andermatt"]);
   });
 
+  it("goes the way the title says, else ascent and descent, else the description", () => {
+    const [start, end] = skiTraverse.associations.waypoints.filter(({ waypoint_type: type }) => type === "access");
+    const [locale] = skiTraverse.locales;
+    const from = (change: object) => {
+      const [tour] = tours(mapRoute({ ...skiTraverse, ...change }, NO_NAMES, AS_OF));
+      const first = tour?.waypointOrder?.externalIds[0];
+      return tour?.accessPoints.find(({ externalId }) => externalId === first)?.name;
+    };
+    const unclear = { height_diff_up: null, height_diff_down: null };
+    const mentions = (...waypoints: (typeof start)[]) => ({ mentioned: waypoints.map((at) => at?.document_id ?? 0) });
+    // Its values say Oberalppass to Andermatt.
+    expect(from(mentions(...["Andermatt", "Oberalppass"].map(named)))).toBe("Oberalppass");
+    expect(from({ locales: [{ ...locale, title: "Andermatt >> Oberalppass" }] })).toBe("Andermatt");
+    expect(from({ ...unclear, ...mentions(start, end) })).toBe(start?.locales[0]?.title);
+    expect(from({ ...unclear, ...mentions(end, start) })).toBe(end?.locales[0]?.title);
+
+    function named(name: string) {
+      return [start, end].find((waypoint) => waypoint?.locales[0]?.title.startsWith(name));
+    }
+  });
+
   it("estimates the order by distance without a line: Six Madun before Martschalstock, which lies toward Andermatt", () => {
     const [traverse] = tours(mapRoute(skiTraverse, NO_NAMES, AS_OF));
     expect(traverse?.waypointOrder?.method).toBe("distance");

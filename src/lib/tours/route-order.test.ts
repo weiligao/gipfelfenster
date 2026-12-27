@@ -50,11 +50,11 @@ describe("isBackwards", () => {
     expect(isBackwards(["hut", "village"], places, down)).toBe(false);
   });
 
-  it("keeps the order when the values fit neither way, or both, or one is missing", () => {
-    expect(isBackwards(["village", "hut"], places, { ascentM: 500, descentM: 1000 })).toBe(false);
-    expect(isBackwards(["village", "hut"], places, { ascentM: 910, descentM: null })).toBe(false);
+  it("is null when the values fit neither way, or both, or one is missing", () => {
+    expect(isBackwards(["village", "hut"], places, { ascentM: 500, descentM: 1000 })).toBeNull();
+    expect(isBackwards(["village", "hut"], places, { ascentM: 910, descentM: null })).toBeNull();
     const level = [place("a", 0, true, 0, 1000), place("b", 20, true, 0, 1060)];
-    expect(isBackwards(["a", "b"], level, { ascentM: 500, descentM: 560 })).toBe(false);
+    expect(isBackwards(["a", "b"], level, { ascentM: 500, descentM: 560 })).toBeNull();
   });
 });
 

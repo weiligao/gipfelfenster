@@ -86,6 +86,7 @@ test("a tour put together from stages has no WCAG 2.2 AA violations", async ({ p
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
   await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Deine Tour" })).toBeVisible();
+  await expect(page).toHaveTitle(/Deine Tour/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

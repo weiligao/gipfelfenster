@@ -77,6 +77,16 @@ describe("trimRoute", () => {
     expect(withText(null)).toMatchObject({ described: false });
   });
 
+  it("keeps the waypoints the text mentions, in its order; links to other routes don't count", () => {
+    const [first, second] = raw.associations.waypoints;
+    const [a, b] = [first, second].map((waypoint) => waypoint?.locales[0]?.title);
+    const description = `[[routes/1/fr|${a}]] De ${b} à ${a}.`;
+    expect(trimRoute({ ...raw, locales: [{ lang: "fr", title: "Exemple", description }] })?.mentioned).toEqual([
+      second?.document_id,
+      first?.document_id,
+    ]);
+  });
+
   it("keeps every tour type's grade", () => {
     const grades = {
       hiking_rating: "T3",
@@ -101,6 +111,7 @@ describe("trimRoute", () => {
     expect(trimRoute({ document_id: 1, associations: { waypoints: [null, { document_id: 2 }] } })).toEqual({
       document_id: 1,
       described: false,
+      mentioned: [],
       locales: [],
       associations: { waypoints: [{ document_id: 2, geometry: null, locales: [] }] },
     });
