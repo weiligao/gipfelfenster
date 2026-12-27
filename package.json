@@ -78,5 +78,13 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    },
+    "micromark-extension-math": {
+      "katex": "0.18.10"
+    }
   }
 }
