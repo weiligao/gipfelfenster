@@ -72,7 +72,9 @@ export type ExclusionReason =
   /** The record doesn't have the expected shape. */
   | "invalid"
   /** None of the activities the import lists (e.g. only paragliding). */
-  | "no-tour-activity";
+  | "no-tour-activity"
+  /** Only the walk to a crag, which the crag's own climbs describe. */
+  | "access-walk";
 
 /**
  * One tour per tour type of the route (`ImportedLeg`). Its access points are the route's, and where
@@ -104,11 +106,15 @@ const pointSchema = z
   })
   .pipe(z.object({ type: z.literal("Point"), coordinates: z.tuple([z.number(), z.number()]) }));
 
+/** Mont Blanc's: a line that goes higher has impossible elevations. */
+const MAX_ELEVATION_M = 4810;
+
 /**
  * A route's line as Camptocamp sends it: a JSON string in EPSG:3857, a LineString or a
  * MultiLineString (its parts in order), with the elevation as a third coordinate. About half the
  * lines have no elevations, and some have a gap; Camptocamp then leaves out the coordinate or
- * sends 0. A line that can't be read is left out, not the route.
+ * sends 0. A few have impossible ones (32,768 m); their others can't be trusted either, so such a line
+ * counts as one without. A line that can't be read is left out, not the route.
  */
 const lineSchema = z
   .string()
@@ -126,14 +132,16 @@ const lineSchema = z
       z.object({ type: z.literal("MultiLineString"), coordinates: z.array(z.array(z.array(z.number()).min(2))) }),
     ]),
   )
-  .transform((line) =>
-    fillElevations(
-      (line.type === "LineString" ? line.coordinates : line.coordinates.flat()).map(([x = 0, y = 0, z = 0]) => ({
+  .transform((line) => {
+    const vertices = line.type === "LineString" ? line.coordinates : line.coordinates.flat();
+    const plausible = vertices.every(([, , z = 0]) => z <= MAX_ELEVATION_M);
+    return fillElevations(
+      vertices.map(([x = 0, y = 0, z = 0]) => ({
         ...webMercatorToLonLat([x, y]),
-        elevationM: z > 0 ? z : null,
+        elevationM: plausible && z > 0 ? z : null,
       })),
-    ),
-  );
+    );
+  });
 
 const localeSchema = z.object({
   lang: z.string(),
@@ -174,6 +182,9 @@ const routeSchema = z.object({
 
 type Route = z.infer<typeof routeSchema>;
 
+/** «Accès pédestre»: an entry for the walk from the parking lot to a crag, 145 in December 2026. */
+const ACCESS_WALK = /acc[èe]s p[ée]destre/i;
+
 export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): RouteMapping {
   const parsed = routeSchema.safeParse(raw);
   if (!parsed.success) {
@@ -189,6 +200,9 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   const activities = [...tourActivitiesOf(route.activities)];
   if (activities.length === 0) {
     return { ok: false, reason: "no-tour-activity" };
+  }
+  if (ACCESS_WALK.test(locale.title)) {
+    return { ok: false, reason: "access-walk" };
   }
   const line = route.geometry?.geom_detail;
   const routeType = routeTypeOf(route, line ?? []);
