@@ -48,7 +48,7 @@ type PackedTour = [
   descentM: number | null,
   highestPointM: number | null,
   aspects: number,
-  accessPoints: [nodeId: number, stopIds: string[], kind: number, stopM?: number | null, untimedId?: string][],
+  accessPoints: [nodeId: number, stopIds: string[], kind: number, untimedId?: string | null][],
   points: [nodeId: number, kind: number][],
   waypointOrder: number[] | null,
   alsoAt: [...link: PackedLink, title: string, id: number][],
@@ -65,7 +65,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 29;
+export const PACK_FORMAT = 30;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -120,12 +120,12 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       if (!point.remote) {
         return [point.id, stopIds, kind];
       }
-      const { stopM, untimed } = point.remote;
+      const { untimed } = point.remote;
       if (!untimed) {
-        return [point.id, stopIds, kind, stopM];
+        return [point.id, stopIds, kind, null];
       }
       stops[untimed.id] = untimed.name;
-      return [point.id, stopIds, kind, stopM, untimed.id];
+      return [point.id, stopIds, kind, untimed.id];
     });
     const points = tour.points.map((point): PackedTour[10][number] => {
       // A node that is also an access point keeps its forecast page.
@@ -215,7 +215,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       highestPointM,
       aspects: unpackAspects(aspects),
       waypointOrder,
-      accessPoints: accessPoints.map(([nodeId, stops, kind, stopM, untimedId]) => {
+      accessPoints: accessPoints.map(([nodeId, stops, kind, untimedId]) => {
         const [name, elevationM, place, locality, lon, lat] = node(nodeId);
         const stop = (id: string) => ({ id, name: packed.stops[id] ?? id });
         return {
@@ -226,7 +226,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
           forecastPage: place === null ? null : { place, locality },
           stops: stops.map(stop),
           kind: POINT_KINDS[kind] ?? null,
-          remote: stopM === undefined ? null : { stopM, untimed: untimedId === undefined ? null : stop(untimedId) },
+          remote: untimedId === undefined ? null : { untimed: untimedId === null ? null : stop(untimedId) },
         };
       }),
       points: points.map(([nodeId, kind]) => {

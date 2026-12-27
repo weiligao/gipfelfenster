@@ -130,7 +130,7 @@ function toTour(row: Row): Tour {
         forecastPage: forecastPage(point.forecast_place, point.locality_name),
         stops,
         kind: point.kind,
-        remote: stops.length > 0 ? null : { stopM: point.nearest_stop_m, untimed: point.untimed },
+        remote: stops.length > 0 ? null : { untimed: point.untimed },
       };
     }),
     points: row.points.map(toPoint),

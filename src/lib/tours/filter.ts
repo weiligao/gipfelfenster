@@ -193,6 +193,7 @@ function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: To
   return {
     date: day.date,
     travel: found,
+    stop: end?.stops[0] ?? null,
     remote: end?.remote ? { name: end.name, ...end.remote } : null,
     page: { url: tour.sources[0].url, site: TOUR_SOURCES[tour.sources[0].source].site },
     isKnown: end !== null,
@@ -268,7 +269,7 @@ export function combinedTour(
   };
 }
 
-function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "weather" | "reports"> {
+function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnection" | "weather" | "reports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
@@ -354,8 +355,9 @@ const daysOf = ({ days }: Tour) => (days.length > 0 ? days : [UNKNOWN_DAYS]);
 function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
-  { travel, weather, avalanche, snow, reports }: DayData,
+  data: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
+  const { travel, weather, avalanche, snow, reports } = data;
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
@@ -406,7 +408,12 @@ function matchingTours(
         ? travel === null || search.withoutConnection || stopEnds(tour) !== "both"
         : search.travelHours === null || day.minutes <= search.travelHours * 60;
     if (chosen || isReachable) {
-      matching.push({ tour, summary: { ...summary(tour), travel: day, weather: forecast, reports: recent } });
+      const noConnection =
+        travel && !day && stopEnds(tour) === "both" ? tourTrip(tour, { date: travel.date, data }) : null;
+      matching.push({
+        tour,
+        summary: { ...summary(tour), travel: day, noConnection, weather: forecast, reports: recent },
+      });
     }
   }
   return matching;

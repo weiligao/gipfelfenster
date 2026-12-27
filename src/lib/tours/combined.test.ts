@@ -22,7 +22,7 @@ const end = (name: string, elevationM: number, north: number, kind: PointKind, s
   position: { lon: 8, lat: 46.5 + north / 111.2 },
   forecastPage: null,
   stops: stop ? [{ id: "8501001", name }] : [],
-  remote: stop ? null : { stopM: 4000, untimed: null },
+  remote: stop ? null : { untimed: null },
 });
 const tour = (title: string, accessPoints: End[], points: End[], climb: [number, number], oneWay = false): Tour => ({
   id: ++id,
