@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade, one traverse), 3 snowshoe tours (WT1, WT2, and WT3- from swisstopo and the SAC) and 22 hikes (one,
+// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC) and 22 hikes (one,
 // 20 copies of it and one of Wanderland, so they fill two pages), with hourly
 // connections from Zürich HB for 14 days from today. Travel there and back: Goretzmettlen
 // 220 minutes, the Oberalp traverse 270, Rügge Tälti 300, Uf der Flue 500.
@@ -450,14 +450,14 @@ test("has a chip for tours without a grade", async ({ page }) => {
 
 test("lists day tours by public transport until other kinds are chosen", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
-  await count(page, 3, 4);
+  await count(page, 4, 5);
   await advanced(page);
   await page.getByText("Ohne ÖV oder unbekannt", { exact: true }).click();
   await expect(page).toHaveURL(/kind=day&kind=other/);
-  await count(page, 4);
+  await count(page, 5, 5);
   await page.getByRole("button", { name: /^Tour: .* entfernen$/ }).click();
   await expect(page).not.toHaveURL(/kind=/);
-  await count(page, 3, 4);
+  await count(page, 4, 5);
 });
 
 test("the data check opens the filters set by default", async ({ page }) => {
@@ -465,7 +465,7 @@ test("the data check opens the filters set by default", async ({ page }) => {
   await advanced(page);
   await page.getByText("Haltestelle fehlt", { exact: true }).click();
   await expect(page).toHaveURL(/kind=all&days=all&check=stop&weather=any&conditions=any/);
-  await count(page, 1);
+  await count(page, 1, 5);
   expect(await titles(page)).toEqual([expect.stringContaining("Les Diablerets")]);
 });
 
@@ -479,13 +479,28 @@ test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route 
   );
 });
 
+test("opens a variant within the details, and on the map only by its own link", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  await page.getByRole("button", { name: /Details zu .*Von Les Rosalys anzeigen/ }).click();
+  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  const variant = details.getByRole("button", { name: /^Variante/ });
+  await variant.press("Enter");
+  await expect(variant).toHaveAttribute("aria-expanded", "true");
+  await expect(details.getByRole("link", { name: /^Crête du Moléson: Variante/ })).toBeVisible();
+  // The tour's own waypoints stay, with the variant's below.
+  await expect(details.getByRole("heading", { name: "Wegpunkte" })).toHaveCount(2);
+  await expect(page).not.toHaveURL(/view=map/);
+  await details.getByRole("link", { name: "Auf Karte anzeigen" }).click();
+  await expect(page).toHaveURL(/view=map&tour=\d+/);
+});
+
 test("filters snowshoe tours by grade chips", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Schneeschuhtour", { exact: true }).click();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
   await page.getByText("WT1", { exact: true }).click();
   await expect(page).toHaveURL(/activity=snowshoe-tour&grade=WT1/);
-  await count(page, 1, 4);
+  await count(page, 1, 5);
 });
 
 test("shows the grade chips of each tour type, with and without JavaScript", async ({ page, browser }) => {
@@ -536,7 +551,7 @@ test.describe("without JavaScript", () => {
     await page.getByText("WT2", { exact: true }).click();
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/grade=WT2/);
-    await count(page, 1, 4);
+    await count(page, 1, 5);
   });
 });
 

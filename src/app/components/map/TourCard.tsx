@@ -12,7 +12,7 @@ import { noTravelReason } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
-import { useJson } from "./useJson";
+import { useJson } from "../useJson";
 import { worse } from "./worse";
 
 /** The panel over the map; opening it moves the focus there, and Escape closes it. */
