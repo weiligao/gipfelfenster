@@ -116,21 +116,28 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${first.id}`);
   await expect(card(page).getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
 
-  // Each has a line of its own color before its name, also once the other one is chosen.
-  const colorOf = (place: Locator) => place.locator("svg[stroke^='#']").first().getAttribute("stroke");
+  // Each has a number of its own color before its name and on its line, also once the other one is chosen.
+  const markOf = async (place: Locator) => {
+    const mark = place.locator("span[aria-hidden=true][style]").first();
+    return [await mark.textContent(), await mark.getAttribute("style")];
+  };
   const entry = (tour: { title: string }) =>
     card(page)
       .getByRole("listitem")
       .filter({ has: link(tour) });
   const heading = card(page).getByRole("heading", { level: 2 });
-  const [firstColor, secondColor] = [await colorOf(heading), await colorOf(entry(second))];
-  expect(firstColor).not.toBe(secondColor);
+  const [firstMark, secondMark] = [await markOf(heading), await markOf(entry(second))];
+  expect([firstMark[0], secondMark[0]].sort()).toEqual(["1", "2"]);
+  expect(firstMark[1]).not.toBe(secondMark[1]);
+  const onMap = page.locator(".maplibregl-marker > span[aria-hidden=true][style]");
+  await expect(onMap).toHaveText(["1", "2"]);
 
   await variant(second).click();
   await expect(page).toHaveURL(new RegExp(`tour=${second.id}`));
   await expect(card(page).getByRole("heading", { level: 2 })).toContainText(second.title);
   await expect(variant(first)).toBeVisible();
-  expect([await colorOf(entry(first)), await colorOf(heading)]).toEqual([firstColor, secondColor]);
+  expect([await markOf(entry(first)), await markOf(heading)]).toEqual([firstMark, secondMark]);
+  await expect(onMap).toHaveText(["1", "2"]);
 
   // Now the first is the thin line. The pointer finds it, wherever the zoom has put it.
   const canvas = page.locator("canvas.maplibregl-canvas");

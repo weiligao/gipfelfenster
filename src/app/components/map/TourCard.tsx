@@ -7,11 +7,12 @@ import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
-import { LineSample, MoreRoutes, moreRoutesHeading, SimilarTours } from "../TourLinks";
+import { MoreRoutes, moreRoutesHeading, RouteNumber, SimilarTours } from "../TourLinks";
 import { noTravelReason } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
+import type { RouteMark } from "./colors";
 import { worse } from "./worse";
 
 /** The panel over the map; opening it moves the focus there, and Escape closes it. */
@@ -119,7 +120,7 @@ export function TourCard({
   routeNote,
   withTravel,
   withWeather,
-  colors,
+  marks,
   onVariant,
   onClose,
   messages,
@@ -133,19 +134,26 @@ export function TourCard({
   routeNote: string | null;
   withTravel: boolean;
   withWeather: boolean;
-  /** Of the lines on the map, by tour. */
-  colors: ReadonlyMap<number, string>;
+  /** Of the routes on the map, by tour. */
+  marks: ReadonlyMap<number, RouteMark>;
   onVariant: (id: number) => void;
   onClose: () => void;
   messages: Messages;
 }) {
   const text = messages.tour;
   const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
+  const mark = tour && tour.moreRoutes.length > 0 ? marks.get(tour.id) : undefined;
   const heading = tour ? (
-    <>
-      {tour.moreRoutes.length > 0 && <LineSample color={colors.get(tour.id)} isChosen />}
-      <TourTitle tour={tour} messages={messages} />
-    </>
+    <span className="flex items-start gap-2">
+      {mark && (
+        <span className="-mt-1 shrink-0">
+          <RouteNumber mark={mark} isChosen />
+        </span>
+      )}
+      <span className="min-w-0">
+        <TourTitle tour={tour} messages={messages} />
+      </span>
+    </span>
   ) : (
     title
   );
@@ -206,7 +214,7 @@ export function TourCard({
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (
         <LinkList heading={moreRoutesHeading(tour, messages)}>
-          <MoreRoutes tour={tour} search={search} colors={colors} onVariant={onVariant} messages={messages} />
+          <MoreRoutes tour={tour} search={search} marks={marks} onVariant={onVariant} messages={messages} />
         </LinkList>
       )}
       {tour && tour.similar.length > 0 && (

@@ -1,11 +1,21 @@
 /**
- * The colors of a tour's route and its variants on the map, at most seven. None is blue, like the map's
- * water, or as light as its roads; each has at least 4.5:1 to white, the lines' edge and the card.
+ * The colors of a tour's route and its variants on the map, at most seven, the most different ones first.
+ * Searched by computer (December 2026): any two also differ with red, green and blue color blindness. None is blue,
+ * like the map's water, or as dark as its paths, and each has at least 4.5:1 to white, the lines' edge and the
+ * numbers. The numbers tell the routes apart without color.
  */
-const ROUTE_COLORS = ["#6d28d9", "#b84a00", "#c2006b", "#16703a", "#6b4423", "#00707a", "#2b2b2b"] as const;
+const ROUTE_COLORS = ["#440099", "#007700", "#9900ee", "#bb2277", "#661144", "#554400", "#6655aa"] as const;
 
-/** Each route's color, the same whichever of them is chosen. */
-export function routeColors(ids: readonly number[]): ReadonlyMap<number, string> {
+/** How a route is marked on the map and in the card. */
+export interface RouteMark {
+  number: number;
+  color: string;
+}
+
+/** Each route's number and color, the same whichever of them is chosen. */
+export function routeMarks(ids: readonly number[]): ReadonlyMap<number, RouteMark> {
   const inOrder = ids.toSorted((a, b) => a - b);
-  return new Map(inOrder.map((id, i) => [id, ROUTE_COLORS[i % ROUTE_COLORS.length] ?? ROUTE_COLORS[0]]));
+  return new Map(
+    inOrder.map((id, i) => [id, { number: i + 1, color: ROUTE_COLORS[i % ROUTE_COLORS.length] ?? ROUTE_COLORS[0] }]),
+  );
 }
