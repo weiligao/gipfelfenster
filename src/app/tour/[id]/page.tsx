@@ -12,6 +12,7 @@ import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
 import { Disclaimer } from "@/app/components/Disclaimer";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
+import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
 import { TourDetails } from "@/app/components/TourDetails";
 import { moreRoutesHeading } from "@/app/components/tour-texts";
 import { TourSources } from "@/app/components/TourTitle";
@@ -62,7 +63,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TourPage(props: Props) {
-  const { tour, search, origin, date, travelDates, withTravel, withWeather } = await request(props);
+  const { tour, stages, search, origin, date, travelDates, withTravel, withWeather } = await request(props);
   const messages = getMessages("de");
   const today = swissDate(new Date());
   const dates = dateChoices(today, travelDates?.lastDate ?? null, date).map((choice) => ({
@@ -104,12 +105,22 @@ export default async function TourPage(props: Props) {
           origin={origin}
           date={date}
           messages={messages}
-          variants={
-            tour.moreRoutes.length > 0 && (
-              <section>
-                <h2 className="mb-2 font-semibold text-rock-700">{moreRoutesHeading(tour, messages)}</h2>
-                <VariantsTable tour={tour} search={search} messages={messages} />
-              </section>
+          otherTours={
+            (tour.moreRoutes.length > 0 || hasStages(stages)) && (
+              <>
+                {tour.moreRoutes.length > 0 && (
+                  <section>
+                    <h2 className="mb-2 font-semibold text-rock-700">{moreRoutesHeading(tour, messages)}</h2>
+                    <VariantsTable tour={tour} search={search} messages={messages} />
+                  </section>
+                )}
+                {hasStages(stages) && (
+                  <section>
+                    <h2 className="mb-2 font-semibold text-rock-700">{messages.tour.sections.stages}</h2>
+                    <StagesOverview tourId={tour.id} stages={stages} search={search} messages={messages} />
+                  </section>
+                )}
+              </>
             )
           }
         />

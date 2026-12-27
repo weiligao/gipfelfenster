@@ -10,7 +10,7 @@ export const TOUR_KINDS = ["day", "stage", "other"] as const;
 export type TourKind = (typeof TOUR_KINDS)[number];
 
 /** Where a tour can start or end that one reaches on foot, by another tour. */
-const HIGH_PLACES: ReadonlySet<PointKind | null> = new Set(["summit", "pass", "hut"]);
+export const HIGH_PLACES: ReadonlySet<PointKind | null> = new Set(["summit", "pass", "hut"]);
 
 /**
  * A stop farther from a hut, summit or pass than this is another place, mostly far below it: of 300 such ends

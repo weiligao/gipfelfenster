@@ -255,7 +255,12 @@ describe("searchTourPage", () => {
     vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
     const listed = await searchDay(parseTourSearch({}), "2026-12-14");
     const page = await searchTourPage(1, search, "2026-12-14");
-    expect(page).toMatchObject({ tour: { id: 1, moreRoutes: [] }, date: listed.date, withWeather: true });
+    expect(page).toMatchObject({
+      tour: { id: 1, moreRoutes: [] },
+      stages: { connections: [], series: [] },
+      date: listed.date,
+      withWeather: true,
+    });
     expect(vi.mocked(loadTours).mock.calls[0]?.[1]).toBe("skitouring");
   });
 

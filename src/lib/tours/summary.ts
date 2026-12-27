@@ -6,6 +6,7 @@ import type { TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
 import type { TourKind, UnknownEnd } from "./kind";
 import type { Tour } from "./loaded";
+import type { Connection } from "./stages";
 import type { RouteType, TourActivity } from "./tour";
 
 /** The variants shown with a tour before one asks for all; the map has a color for each (`ROUTE_COLORS`). */
@@ -71,6 +72,24 @@ export interface OtherRoute {
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   grade: Sourced<string> | null;
+}
+
+/** The tours one can do right before or after a tour (stages.ts). */
+export interface TourStages {
+  connections: { relation: Connection["relation"]; place: string; routes: OtherRoute[] }[];
+  /** The signposted routes it is a stage of. */
+  series: {
+    name: string;
+    previous: NextStage | null;
+    next: NextStage | null;
+    /** All of them in order, this one included; a stage with another way in each direction twice. */
+    stages: { id: number; number: number; title: string }[];
+  }[];
+}
+
+interface NextStage {
+  route: OtherRoute;
+  variants: OtherRoute[];
 }
 
 export interface TourResults {

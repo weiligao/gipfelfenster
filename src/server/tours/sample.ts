@@ -245,9 +245,15 @@ function hikeCopies(count: number): unknown[] {
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
  * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow and recent reports: the browser tests
- * search the real tomorrow. `hikeCopies` adds that many copies of the hike.
+ * search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
+ * of two stages.
  */
-export async function seedSample(db: Db, now: Date, today: string, { hikeCopies: copies = 0 } = {}): Promise<void> {
+export async function seedSample(
+  db: Db,
+  now: Date,
+  today: string,
+  { hikeCopies: copies = 0, stages = false } = {},
+): Promise<void> {
   await replaceStops(db, STOPS, now);
   const routes = [...ROUTES, ...hikeCopies(copies)];
   for (const raw of routes) {
@@ -263,11 +269,12 @@ export async function seedSample(db: Db, now: Date, today: string, { hikeCopies:
   const { route, stage } = pazolastock;
   const second = {
     route: { ...route, NrR: "9676", NameR: "Rheinquelle-Rundweg" },
-    stage: { ...stage, NrR: "9676", TechnikE: "easy" },
+    stage: { ...stage, NrR: "9676", NrEtappe: stages ? 1 : 0, TechnikE: "easy" },
   };
+  const nextStage = { route: second.route, stage: { ...furkaBike.stage, NrR: "9676", NrEtappe: 2, TechnikE: "easy" } };
   for (const [source, routes] of [
     ["mountainbikeland", [furkaBike]],
-    ["wanderland", [pazolastock, second]],
+    ["wanderland", [pazolastock, second, ...(stages ? [nextStage] : [])]],
   ] as const) {
     await runAstraImport({
       db,

@@ -1,23 +1,10 @@
 "use client";
 
-import { formatMeters } from "@/lib/format";
 import type { Messages } from "@/lib/i18n";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import type { OtherRoute, TourWithRoutes } from "@/lib/tours/summary";
+import type { TourWithRoutes } from "@/lib/tours/summary";
 import type { RouteMark } from "./map/colors";
-
-/** What sets a variant apart: its source, and ascent, descent and grade as far as that gives them. */
-function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, messages: Messages): string[] {
-  const text = messages.tour;
-  const meters = (label: string, value: number | undefined) =>
-    value === undefined ? null : `${label} ${formatMeters(value, messages.intlLocale)}`;
-  return [
-    site,
-    meters(text.ascent, ascentM?.value),
-    meters(text.descent, descentM?.value),
-    grade?.value ?? null,
-  ].filter((fact) => fact !== null);
-}
+import { variantFacts } from "./tour-texts";
 
 /** A route's number, on its line and before its name in the card; the chosen one's is larger. */
 export function RouteNumber({ mark, isChosen = false }: { mark: RouteMark; isChosen?: boolean }) {

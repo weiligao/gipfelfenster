@@ -210,6 +210,19 @@ export const de = {
       reports: "Camptocamp-Berichte",
       moreRoutes: "Weitere Varianten",
       moreClimbs: "Weitere Routen",
+      stages: "Davor und danach",
+    },
+    /** The tours one can do right before or after another, by the place they share. */
+    stages: {
+      previous: "Vorherige Etappe",
+      next: "Nächste Etappe",
+      all: "Alle {count} Etappen",
+      variants: "Varianten dazu ({count})",
+      before: "Bis {place}",
+      after: "Ab {place}",
+      both: "Bis und ab {place}",
+      descent: "Hinunter ab {place}",
+      more: "Weitere ({count})",
     },
     reports: {
       none: "Noch kein Bericht.",

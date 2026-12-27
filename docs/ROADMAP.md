@@ -47,7 +47,7 @@ The pages in English, chosen by the visitor. `src/lib/i18n/en.ts` is ready; stil
 
 ### 7. Tours joined from several routes
 
-Many routes are parts of a longer tour. The tour kind "stage" marks them. Until then a tour of several days is rated for one day only.
+Many routes are parts of a longer tour. The tour kind "stage" marks them, and a tour's page lists what one can do before and after it. Until they are joined, a tour of several days is rated for one day only.
 
 - **Two days with a night at a hut:** Täsch – Täschhütte, the summit and back to the hut, then down to Täsch. About 330 of swisstopo's routes start at a hut, and for 216 of them there is a tour up to that hut.
 - **Through a hut:** Jungfraujoch – Konkordiahütte – Fiescheralp. 33 descents start or end at a hut, so the hut can come after the summit too.
