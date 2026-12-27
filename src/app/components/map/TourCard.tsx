@@ -7,7 +7,7 @@ import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
-import { MoreRoutes, SimilarTours } from "../TourLinks";
+import { LineSample, MoreRoutes, SimilarTours } from "../TourLinks";
 import { noTravelReason } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
@@ -119,6 +119,7 @@ export function TourCard({
   routeNote,
   withTravel,
   withWeather,
+  colors,
   onVariant,
   onClose,
   messages,
@@ -132,15 +133,25 @@ export function TourCard({
   routeNote: string | null;
   withTravel: boolean;
   withWeather: boolean;
+  /** Of the lines on the map, by tour. */
+  colors: ReadonlyMap<number, string>;
   onVariant: (id: number) => void;
   onClose: () => void;
   messages: Messages;
 }) {
   const text = messages.tour;
   const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
+  const heading = tour ? (
+    <>
+      {tour.moreRoutes.length > 0 && <LineSample color={colors.get(tour.id)} isChosen />}
+      <TourTitle tour={tour} messages={messages} />
+    </>
+  ) : (
+    title
+  );
   const missing = withWeather ? text.noForecastTour : text.noForecastDay;
   return (
-    <Panel heading={tour ? <TourTitle tour={tour} messages={messages} /> : title} onClose={onClose} messages={messages}>
+    <Panel heading={heading} onClose={onClose} messages={messages}>
       {failed && (
         <p role="alert" className="mt-2">
           {messages.map.tourError}
@@ -195,7 +206,7 @@ export function TourCard({
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (
         <LinkList heading={text.sections.moreRoutes}>
-          <MoreRoutes tour={tour} search={search} onVariant={onVariant} messages={messages} />
+          <MoreRoutes tour={tour} search={search} colors={colors} onVariant={onVariant} messages={messages} />
         </LinkList>
       )}
       {tour && tour.similar.length > 0 && (

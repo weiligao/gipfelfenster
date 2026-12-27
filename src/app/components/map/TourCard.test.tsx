@@ -44,6 +44,7 @@ it("says so when a tour's values can't be loaded", async () => {
         routeNote={null}
         withTravel
         withWeather
+        colors={new Map()}
         onVariant={vi.fn()}
         onClose={vi.fn()}
         messages={de}

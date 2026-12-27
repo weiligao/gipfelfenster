@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The map with swisstopo's tiles mocked: the tests make no request to a third party.
 
@@ -102,8 +102,9 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
     throw new Error("The sample has two routes to the Moléson");
   }
   // Without the target, which both share.
-  const variant = ({ title }: { title: string }) =>
-    card(page).getByRole("link", { name: title.replace(/^.*?: /, ""), exact: true });
+  const link = ({ title }: { title: string }) =>
+    page.getByRole("link", { name: title.replace(/^.*?: /, ""), exact: true });
+  const variant = (tour: { title: string }) => card(page).locator(link(tour));
   // The sample's two share one line: the second is moved aside, so that a click tells them apart.
   await page.route(`**/api/tours/${second.id}/geometry`, async (route) => {
     const response = await route.fetch();
@@ -115,10 +116,21 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${first.id}`);
   await expect(card(page).getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
 
+  // Each has a line of its own color before its name, also once the other one is chosen.
+  const colorOf = (place: Locator) => place.locator("svg[stroke^='#']").first().getAttribute("stroke");
+  const entry = (tour: { title: string }) =>
+    card(page)
+      .getByRole("listitem")
+      .filter({ has: link(tour) });
+  const heading = card(page).getByRole("heading", { level: 2 });
+  const [firstColor, secondColor] = [await colorOf(heading), await colorOf(entry(second))];
+  expect(firstColor).not.toBe(secondColor);
+
   await variant(second).click();
   await expect(page).toHaveURL(new RegExp(`tour=${second.id}`));
   await expect(card(page).getByRole("heading", { level: 2 })).toContainText(second.title);
   await expect(variant(first)).toBeVisible();
+  expect([await colorOf(entry(first)), await colorOf(heading)]).toEqual([firstColor, secondColor]);
 
   // Now the first is the thin line. The pointer finds it, wherever the zoom has put it.
   const canvas = page.locator("canvas.maplibregl-canvas");

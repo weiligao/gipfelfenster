@@ -5,6 +5,7 @@ import {
   Map as MapLibre,
   NavigationControl,
   setWorkerUrl,
+  type ExpressionSpecification,
   type GeoJSONSource,
   type MapLayerMouseEvent,
   type RasterTileSource,
@@ -19,6 +20,7 @@ import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
 import { useApplySearch } from "../SearchShell";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
+import { routeColors } from "./colors";
 import { MapPin } from "./MapPin";
 import { PlaceCard, TourCard } from "./TourCard";
 import { useJson } from "../useJson";
@@ -27,9 +29,8 @@ import { worse } from "./worse";
 
 /**
  * The matching tours on swisstopo's national map: one marker per tour at its highest waypoint,
- * close ones grouped. Choosing a tour draws its route, with its variants as thinner lines to switch to,
- * and opens a card. The list has the same
- * tours, for whoever can't use the map.
+ * close ones grouped. Choosing a tour draws its route, with its variants as thinner lines in other colors to
+ * switch to, and opens a card. The list has the same tours, for whoever can't use the map.
  */
 
 // From this site: the bundler doesn't find the worker next to the library by itself.
@@ -42,9 +43,8 @@ const MAX_ZOOM = 16;
 /** Markers closer than this are grouped, so each can be hit with a finger. */
 const GROUP_PX = 44;
 const NOTHING = { type: "FeatureCollection" as const, features: [] };
-/** The accent color of the light theme: the map is light in the dark theme too. */
-const ROUTE_COLOR = "#1e5a84";
-const VARIANT_COLOR = "#2b7bb9";
+/** Set on each feature: a route and its variants have a color each. */
+const COLOR: ExpressionSpecification = ["get", "color"];
 
 /** The layer that takes the clicks on the variants. */
 const VARIANT_TARGETS = "variant-targets";
@@ -79,14 +79,14 @@ function styleFor(activity: TourActivity): StyleSpecification {
         type: "line",
         source: "variants",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": VARIANT_COLOR, "line-width": 3 },
+        paint: { "line-color": COLOR, "line-width": 3 },
       },
       {
         // Wide enough for a finger; the thin line above shows where it is.
         id: VARIANT_TARGETS,
         type: "line",
         source: "variants",
-        paint: { "line-color": VARIANT_COLOR, "line-width": 24, "line-opacity": 0 },
+        paint: { "line-width": 24, "line-opacity": 0 },
       },
       {
         id: "route-casing",
@@ -94,7 +94,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         source: "route",
         filter: ["==", ["geometry-type"], "LineString"],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#ffffff", "line-width": 7 },
+        paint: { "line-color": "#ffffff", "line-width": 9 },
       },
       {
         id: "route",
@@ -102,7 +102,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         source: "route",
         filter: ["==", ["geometry-type"], "LineString"],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ROUTE_COLOR, "line-width": 4 },
+        paint: { "line-color": COLOR, "line-width": 5 },
       },
       {
         id: "waypoints",
@@ -112,7 +112,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         paint: {
           "circle-radius": 5,
           "circle-color": "#ffffff",
-          "circle-stroke-color": ROUTE_COLOR,
+          "circle-stroke-color": COLOR,
           "circle-stroke-width": 3,
         },
       },
@@ -120,30 +120,44 @@ function styleFor(activity: TourActivity): StyleSpecification {
   };
 }
 
-function toFeatures({ line, waypoints }: TourGeometry) {
+function toFeatures({ line, waypoints }: TourGeometry, color: string) {
   return {
     type: "FeatureCollection" as const,
     features: [
       ...(line
-        ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: line } }]
+        ? [
+            {
+              type: "Feature" as const,
+              properties: { color },
+              geometry: { type: "LineString" as const, coordinates: line },
+            },
+          ]
         : []),
       ...waypoints.map(({ position }) => ({
         type: "Feature" as const,
-        properties: {},
+        properties: { color },
         geometry: { type: "Point" as const, coordinates: [position.lon, position.lat] },
       })),
     ],
   };
 }
 
-const linesOf = (routes: ReadonlyMap<number, TourGeometry>) => ({
+const linesOf = (routes: ReadonlyMap<number, TourGeometry>, colors: ReadonlyMap<number, string>) => ({
   type: "FeatureCollection" as const,
   features: [...routes].flatMap(([id, { line }]) =>
     line
-      ? [{ type: "Feature" as const, properties: { id }, geometry: { type: "LineString" as const, coordinates: line } }]
+      ? [
+          {
+            type: "Feature" as const,
+            properties: { id, color: colors.get(id) },
+            geometry: { type: "LineString" as const, coordinates: line },
+          },
+        ]
       : [],
   ),
 });
+
+const idsOf = (key: string) => key.split(",").filter(Boolean).map(Number);
 
 /** Moves the map so that `box` lies clear of the card: beside it on wide screens, above it on phones. */
 function fit(map: MapLibre, box: [number, number, number, number]) {
@@ -299,27 +313,30 @@ export function TourMap({
   const geometries = useGeometries(selectedId === null ? [] : [selectedId, ...variantIds]);
   const geometry = selectedId === null ? undefined : geometries.get(selectedId);
   const variantKey = variantIds.join();
+  // Known with the variants: until then nothing is drawn, so a line doesn't change its color.
+  const isColored = variantsKnown || tourFailed;
+  const coloredKey = isColored && selectedId !== null ? [selectedId, ...variantIds].join() : "";
+  const colors = useMemo(() => routeColors(idsOf(coloredKey)), [coloredKey]);
+  const color = selectedId === null ? undefined : colors.get(selectedId);
   useEffect(() => {
     const route = geometry?.value;
-    void map?.getSource<GeoJSONSource>("route")?.setData(route ? toFeatures(route) : NOTHING);
-  }, [map, geometry]);
+    void map?.getSource<GeoJSONSource>("route")?.setData(route && color ? toFeatures(route, color) : NOTHING);
+  }, [map, geometry, color]);
   useEffect(() => {
     const routes = new Map<number, TourGeometry>();
-    for (const id of variantKey.split(",").filter(Boolean).map(Number)) {
+    for (const id of idsOf(variantKey)) {
       const route = geometries.get(id)?.value;
       if (route) {
         routes.set(id, route);
       }
     }
-    void map?.getSource<GeoJSONSource>("variants")?.setData(linesOf(routes));
-  }, [map, geometries, variantKey]);
+    void map?.getSource<GeoJSONSource>("variants")?.setData(linesOf(routes, colors));
+  }, [map, geometries, variantKey, colors]);
 
   // Around the route and its variants, once all are here. The same box for each of them, so the map stays
   // where it is when one switches between them.
   const shown =
-    geometry && (variantsKnown || tourFailed) && variantIds.every((id) => geometries.has(id))
-      ? [selectedId, ...variantIds]
-      : [];
+    geometry && isColored && variantIds.every((id) => geometries.has(id)) ? [selectedId, ...variantIds] : [];
   const places = shown.flatMap((id) => {
     const route = id === null ? null : geometries.get(id)?.value;
     return route
@@ -476,6 +493,7 @@ export function TourMap({
           routeNote={routeNote}
           withTravel={withTravel}
           withWeather={withWeather}
+          colors={colors}
           onVariant={showVariant}
           onClose={close}
           messages={messages}
