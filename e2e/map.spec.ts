@@ -105,6 +105,7 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   // Its page at the SAC is linked by the title alone.
   await expect(card(page).getByRole("link", { name: /auf SAC-Tourenportal/ })).toHaveCount(1);
   await expect(card(page).getByRole("heading", { name: "Andere Quellen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Crête du Moléson.*Bewertung/ })).toHaveCount(1);
 });
 
 test("switches between a tour's variants, in the card and on the map", async ({ page }) => {
