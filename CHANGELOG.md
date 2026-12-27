@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.22.0](https://github.com/weiligao/gipfelfenster/compare/v1.21.2...v1.22.0) (2026-12-27)
+
+
+### Features
+
+* link tours that share most of the way as variants ([#214](https://github.com/weiligao/gipfelfenster/issues/214)) ([e1ba31c](https://github.com/weiligao/gipfelfenster/commit/e1ba31cac7e145bf85798e43667307ad4937e6a9))
+* list variants, reports and other sources one below the other ([#206](https://github.com/weiligao/gipfelfenster/issues/206)) ([121b5f6](https://github.com/weiligao/gipfelfenster/commit/121b5f61b6222a245a0147c7101f03caeb2e00f9))
+* merge ski tours by summit and path alone ([#211](https://github.com/weiligao/gipfelfenster/issues/211)) ([d2f2729](https://github.com/weiligao/gipfelfenster/commit/d2f27296f92914335d26bea5fd5fc736889f41bd))
+* open a variant within the tour's details ([#207](https://github.com/weiligao/gipfelfenster/issues/207)) ([5b6b9b6](https://github.com/weiligao/gipfelfenster/commit/5b6b9b6f65685a66b15dbe771ed3a811dd0387c0))
+* show a tour's variants on the map to switch between them ([#209](https://github.com/weiligao/gipfelfenster/issues/209)) ([44b6ffc](https://github.com/weiligao/gipfelfenster/commit/44b6ffc5044e429be9abe9fd1c9ebbd827464ec1))
+* start SAC tours where their title says ([#212](https://github.com/weiligao/gipfelfenster/issues/212)) ([f0d7615](https://github.com/weiligao/gipfelfenster/commit/f0d761510f8cf948d67b5c7d48f5f3aeddae41c2))
+
+
+### Bug Fixes
+
+* leave out Camptocamp's walks to crags and impossible elevations ([#210](https://github.com/weiligao/gipfelfenster/issues/210)) ([6be8627](https://github.com/weiligao/gipfelfenster/commit/6be8627208c680661dfab9b267de654df21b77bc))
+
 ## [1.21.2](https://github.com/weiligao/gipfelfenster/compare/v1.21.1...v1.21.2) (2026-12-26)
 
 
