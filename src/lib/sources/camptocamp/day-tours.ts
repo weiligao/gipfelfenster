@@ -55,6 +55,7 @@ export function coverageOf(mappings: readonly RouteMapping[], hasStop: (external
 const REASONS: Record<ExclusionReason, string> = {
   invalid: "Record doesn't have the expected shape",
   "no-tour-activity": "None of the imported activities (e.g. only paragliding)",
+  "access-walk": "Only the walk to a crag («Accès pédestre»)",
 };
 
 const LACKS: Record<Lack, string> = {

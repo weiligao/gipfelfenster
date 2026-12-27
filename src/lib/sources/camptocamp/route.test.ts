@@ -200,6 +200,14 @@ describe("mapRoute", () => {
         [833_000, 5_862_500],
       ]),
     ).toEqual([null, null]);
+    // As on a tour of the Wildstrubel's: none of the elevations is used, so none becomes the highest place.
+    expect(
+      line([
+        [833_000, 5_862_000, 1000],
+        [833_000, 5_862_500, 32_768],
+        [833_000, 5_863_000, 1200],
+      ]),
+    ).toEqual([null, null, null]);
     expect(tours(mapRoute(skiTour, NO_NAMES, AS_OF))[0]?.line).toBeNull();
   });
 
@@ -331,6 +339,14 @@ describe("mapRoute", () => {
       ok: false,
       reason: "no-tour-activity",
     });
+  });
+
+  it("excludes an entry that is only the walk to a crag", () => {
+    const titled = (title: string) => ({ ...hike, locales: hike.locales.map((locale) => ({ ...locale, title })) });
+    for (const title of ["Accès pédestre", "Accès Pédestre", "Secteur central : Accès pédestre"]) {
+      expect(mapRoute(titled(title), NO_NAMES, AS_OF)).toEqual({ ok: false, reason: "access-walk" });
+    }
+    expect(mapRoute(titled("Sentier pédestre"), NO_NAMES, AS_OF).ok).toBe(true);
   });
 
   it("leaves the descent unknown when Camptocamp leaves it empty", () => {

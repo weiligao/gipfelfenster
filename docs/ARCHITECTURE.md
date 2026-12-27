@@ -141,6 +141,8 @@ Weekly and on demand (`.github/workflows/import-camptocamp.yml`, code in `pipeli
    - **Stops:** access points get their nearest stop within 2 km (PostGIS).
    - **Waypoints:** the summits, passes, huts (also gîtes, shelters and bivouacs), crags, waterfalls and lakes Camptocamp links to the route, without checking that they lie on it (in a sample of 80 routes, every hut on a route with a track lay on it, 4–21 m away), and those swisstopo names along its line (see "Waypoints"). A crag, or for an ice climb its frozen waterfall, is where the climbing is, often well above the access point. Left out: bisses, localities, canyons, campsites, caves, water points and what isn't a place on a tour.
    - **Waypoint order:** along the route line, or estimated (see `legs`).
+   - **Left out:** routes with none of the imported activities, and the entries that are only the walk to a crag ("Accès pédestre", 145 in December 2026).
+   - **Elevations:** a line that goes above 4,810 m has impossible ones (up to 32,768 m on 4 routes in December 2026) and counts as a line without elevations.
    - **Report:** the job summary reports "X of N routes usable", the tours per type, what they lack and what was left out. `meta.tours` records when the tours were last imported; the page's cache is keyed by it and by `meta.mountainbikeland`, `meta.wanderland` and `meta.swisstopo`.
 5. **Forecast pages:**
    - **Own page:** each waypoint that is one of MeteoSwiss's local forecast points (the nearest within 300 m and 150 m of elevation, `src/lib/sources/meteoswiss/points.ts`) gets that point's page.
