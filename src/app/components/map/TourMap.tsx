@@ -11,15 +11,16 @@ import {
   type RasterTileSource,
   type StyleSpecification,
 } from "maplibre-gl";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
 import { MAX_OTHER_ROUTES, type TourGeometry, type TourMarker, type TourSummary } from "@/lib/tours/summary";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
-import { useApplySearch } from "../SearchShell";
+import { useUpcomingQuery } from "../SearchShell";
 import { RouteNumber } from "../TourLinks";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import { routeMarks, type RouteMark } from "./colors";
@@ -222,6 +223,13 @@ function useMapLibre(container: React.RefObject<HTMLDivElement | null>, activity
   return map;
 }
 
+/** The search for the map's tours: the one just applied, so they load while the server still renders the page. */
+function useMapSearch(search: TourSearch): TourSearch {
+  const query = useUpcomingQuery();
+  const upcoming = useMemo(() => (query === null ? null : parseTourQuery(query)), [query]);
+  return upcoming?.view === "map" ? upcoming : search;
+}
+
 /** The whole zoom level and the box in view, a little wider than the map; new after every move. */
 function useView(map: MapLibre | null) {
   const [view, setView] = useState<{ zoom: number; box: [number, number, number, number] } | null>(null);
@@ -247,7 +255,7 @@ function useView(map: MapLibre | null) {
 }
 
 export function TourMap({
-  search,
+  search: rendered,
   withTravel,
   withWeather,
   messages,
@@ -259,33 +267,35 @@ export function TourMap({
 }) {
   const text = messages.map;
   const container = useRef<HTMLDivElement>(null);
+  const search = useMapSearch(rendered);
   const loaded = useMapLibre(container, search.activity, messages);
   const map = loaded === "failed" ? null : loaded;
   const view = useView(map);
-  // With the tour chosen by the URL, which the filters may leave out.
-  const url = `/api/tours/map${tourSearchQuery(search)}`;
+  // Without the tour chosen: choosing another one doesn't change them.
+  const url = `/api/tours/map${tourSearchQuery({ ...search, view: "list", tour: null })}`;
   const answer = useJson<{ tours: TourMarker[] }>(url);
   const markers = answer?.data?.tours;
   const failed = answer?.url === url && answer.data === null;
+  // From the URL itself: choosing a tour changes it without the server, whose `search` keeps the one before.
+  const linkedTour = parseTourQuery(useSearchParams().toString()).tour;
   /** The tours chosen: one opens its card, several at one place a list of them. */
-  const [chosen, setChosen] = useState<number[]>(search.tour === null ? [] : [search.tour]);
-  /** The variant switched to, until the URL names it: the filters may leave it out. */
+  const [chosen, setChosen] = useState<number[]>(linkedTour === null ? [] : [linkedTour]);
+  /** The variant switched to, until the URL names it. */
   const [switching, setSwitching] = useState<number | null>(null);
   // Also after Back, or a link to another tour.
-  const [linked, setLinked] = useState(search.tour);
-  if (linked !== search.tour) {
-    setLinked(search.tour);
+  const [linked, setLinked] = useState(linkedTour);
+  if (linked !== linkedTour) {
+    setLinked(linkedTour);
     setSwitching(null);
     // Once the URL names none, only that one closes: another one may have been chosen instead.
-    setChosen(search.tour === null ? chosen.filter((id) => id !== linked) : [search.tour]);
+    setChosen(linkedTour === null ? chosen.filter((id) => id !== linked) : [linkedTour]);
   }
-  const apply = useApplySearch();
   /** Chooses these tours; the URL keeps its tour only while it is one of them. */
   const pick = (ids: number[]) => {
     setChosen(ids);
     setSwitching(null);
-    if (search.tour !== null && !ids.includes(search.tour)) {
-      apply(tourSearchQuery({ ...search, tour: null }));
+    if (linkedTour !== null && !ids.includes(linkedTour)) {
+      window.history.replaceState(null, "", `/${tourSearchQuery({ ...search, tour: null })}`);
     }
   };
 
@@ -293,7 +303,11 @@ export function TourMap({
     () => (markers && view ? clusterMarkers(markers, view.zoom, GROUP_PX) : []),
     [markers, view],
   );
-  const [chosenId] = chosen.length === 1 ? chosen : [];
+  // A tour the changed filters no longer find is no longer chosen, unless the URL names it.
+  const open = (markers ?? []).filter((marker) => chosen.includes(marker.id));
+  const [only] = chosen;
+  const named = chosen.length === 1 && (only === linkedTour || only === switching) ? only : undefined;
+  const chosenId = named ?? (open.length === 1 ? open[0]?.id : undefined);
   const tourUrl =
     chosenId === undefined ? null : `/api/tours/${chosenId}${tourSearchQuery({ ...search, view: "list", tour: null })}`;
   const tourAnswer = useJson<TourSummary>(tourUrl);
@@ -302,14 +316,9 @@ export function TourMap({
   // The map has a color for each of the first variants only.
   const last = answered && { ...answered, moreRoutes: answered.moreRoutes.slice(0, MAX_OTHER_ROUTES) };
   const target = last ? [{ id: last.id, title: last.title }, ...last.moreRoutes] : [];
-  // A tour the changed filters no longer find is no longer chosen.
-  const open = (markers ?? []).filter((marker) => chosen.includes(marker.id));
-  // A variant the filters leave out comes with the next answer; until then its title is known from the last tour.
-  const arriving = open.length === 0 && (switching === chosenId || answer?.url !== url);
-  const selected: Pick<TourMarker, "id" | "title"> | undefined = arriving
-    ? target.find(({ id }) => id === chosenId)
-    : open.find(() => open.length === 1);
-  const selectedId = selected?.id ?? null;
+  const selectedId = chosenId ?? null;
+  // Its title is known from the map, or from the tour itself or one of its variants if the filters leave it out.
+  const selected: Pick<TourMarker, "id" | "title"> | undefined = [...open, ...target].find(({ id }) => id === chosenId);
   const variantsKnown = target.some(({ id }) => id === selectedId);
   const variantIds = variantsKnown ? target.map(({ id }) => id).filter((id) => id !== selectedId) : [];
   const tourFailed = tourAnswer?.url === tourUrl && tourAnswer.data === null;
@@ -317,9 +326,7 @@ export function TourMap({
   const geometries = useGeometries(selectedId === null ? [] : [selectedId, ...variantIds]);
   const geometry = selectedId === null ? undefined : geometries.get(selectedId);
   const variantKey = variantIds.join();
-  // Known with the variants: until then nothing is drawn, so a line doesn't change its color.
-  const isColored = variantsKnown || tourFailed;
-  const coloredKey = isColored && selectedId !== null ? [selectedId, ...variantIds].join() : "";
+  const coloredKey = selectedId === null ? "" : [selectedId, ...variantIds].join();
   const marks = useMemo(() => routeMarks(idsOf(coloredKey)), [coloredKey]);
   const color = selectedId === null ? undefined : marks.get(selectedId)?.color;
   useEffect(() => {
@@ -337,13 +344,13 @@ export function TourMap({
     void map?.getSource<GeoJSONSource>("variants")?.setData(linesOf(routes, marks));
   }, [map, geometries, variantKey, marks]);
 
-  // Around the route and its variants, once all are here. The same box for each of them, so the map stays
-  // where it is when one switches between them.
-  const shown =
-    geometry && isColored && variantIds.every((id) => geometries.has(id)) ? [selectedId, ...variantIds] : [];
+  // Around the route at once, and around its variants too when all are here. The same box for each of them, so
+  // the map stays where it is when one switches between them.
+  const isComplete = variantIds.length > 0 && variantIds.every((id) => geometries.has(id));
+  const shown = geometry ? [selectedId, ...(isComplete ? variantIds : [])] : [];
   // The numbers stay in place too; a tour without variants needs none.
   const labeledKey =
-    variantIds.length > 0
+    isComplete && shown.length > 0
       ? idsOf(shown.join())
           .sort((a, b) => a - b)
           .join()
@@ -372,11 +379,11 @@ export function TourMap({
     }
   }, [map, box]);
 
-  /** Switches to a variant of the tour chosen; the URL names it, as the filters may leave it out. */
+  /** Switches to a variant of the tour chosen; the URL names it, as the filters may leave it out. The page stays the same, so the server isn't asked. */
   const showVariant = (id: number) => {
     setChosen([id]);
     setSwitching(id);
-    apply(tourSearchQuery({ ...search, tour: id }), { step: true });
+    window.history.pushState(null, "", `/${tourSearchQuery({ ...search, tour: id })}`);
   };
   const onVariant = useEffectEvent(showVariant);
   useEffect(() => {
