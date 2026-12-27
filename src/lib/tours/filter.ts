@@ -12,7 +12,7 @@ import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
-import { isClimb, type TourActivity } from "./tour";
+import { isClimb } from "./tour";
 import {
   type OtherRoute,
   type SimilarTour,
@@ -176,15 +176,16 @@ function seriesAround(tour: Tour, tours: readonly Tour[]): TourStages["series"] 
 type Half = "out" | "back";
 
 /** The journey to where a tour starts, or home from where it ends. */
-function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, activity: TourActivity, day: CombinedDay) {
-  const { travel: rules } = ACTIVITY_PROFILES[activity];
+function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: Tour, day: CombinedDay): TripHalf {
+  const { travel: rules } = ACTIVITY_PROFILES[tour.activity];
   const travel = day.data.travel;
   const found =
     half === "out" ? travel && end && wayThere(end.stops, travel, rules) : travel && end && wayBack(end, travel, rules);
   return {
     date: day.date,
     travel: found,
-    remote: end?.remote ? { name: end.name, stopM: end.remote.stopM } : null,
+    remote: end?.remote ? { name: end.name, ...end.remote } : null,
+    page: { url: tour.sources[0].url, site: TOUR_SOURCES[tour.sources[0].source].site },
     isKnown: end !== null,
     hasTimes: travel !== null,
   };
@@ -200,8 +201,8 @@ export interface CombinedDay {
 export function tourTrip(tour: Tour, day: CombinedDay): Record<Half, TripHalf> {
   const [use] = combine([tour]);
   return {
-    out: tripHalf("out", use?.start ?? null, tour.activity, day),
-    back: tripHalf("back", use?.end ?? null, tour.activity, day),
+    out: tripHalf("out", use?.start ?? null, tour, day),
+    back: tripHalf("back", use?.end ?? null, tour, day),
   };
 }
 
@@ -227,7 +228,6 @@ export function combinedTour(
     return null;
   }
   const uses = combine(chosen.map(({ tour }) => tour));
-  const { activity } = first.tour;
   const [before, after] = [seriesAround(first.tour, tours), seriesAround(last.tour, tours)];
   return {
     refs: chosen.map(({ ref }) => ref),
@@ -247,8 +247,8 @@ export function combinedTour(
     }),
     ascentM: total(uses.map((use) => use.ascentM)),
     descentM: total(uses.map((use) => use.descentM)),
-    out: tripHalf("out", uses[0]?.start ?? null, activity, first.on),
-    back: tripHalf("back", uses.at(-1)?.end ?? null, activity, last.on),
+    out: tripHalf("out", uses[0]?.start ?? null, first.tour, first.on),
+    back: tripHalf("back", uses.at(-1)?.end ?? null, last.tour, last.on),
     open: {
       connections: openConnections(first.tour, last.tour, uses, tours).map(asRoutes),
       series: [
@@ -273,7 +273,7 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "weather" | 
     approachUrl: tour.approachUrl,
     routeType: tour.routeType,
     days: tour.days,
-    remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, stopM: remote.stopM }] : [])),
+    remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, ...remote }] : [])),
     unknownEnd: unknownEnd(tour),
     grade:
       tour.grade &&

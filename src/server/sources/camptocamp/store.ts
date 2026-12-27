@@ -15,21 +15,41 @@ import { writeLegs, writePlaces } from "@/server/tours/store";
 const SOURCE = "camptocamp" as const;
 
 /** Replaces the stops with the feed's: updates those still there, deletes the rest. */
-export async function replaceStops(db: Db, feed: readonly Stop[], now: Date): Promise<void> {
+/** `official`: the Federal Office of Transport's; those the feed has too are the feed's. Returns how many it lacks. */
+export async function replaceStops(
+  db: Db,
+  feed: readonly Stop[],
+  now: Date,
+  official: readonly Stop[] = [],
+): Promise<number> {
+  const timed = new Set(feed.map(({ id }) => id));
+  const untimed = official.filter(({ id }) => !timed.has(id));
   await db.transaction(async (tx) => {
-    for (const chunk of chunks(feed)) {
+    for (const chunk of chunks([...feed, ...untimed])) {
       await tx
         .insert(stops)
         .values(
-          chunk.map((stop) => ({ id: stop.id, name: stop.name, position: point(stop.lon, stop.lat), updatedAt: now })),
+          chunk.map((stop) => ({
+            id: stop.id,
+            name: stop.name,
+            position: point(stop.lon, stop.lat),
+            hasTimetable: timed.has(stop.id),
+            updatedAt: now,
+          })),
         )
         .onConflictDoUpdate({
           target: stops.id,
-          set: { name: excluded("name"), position: excluded("position"), updatedAt: excluded("updated_at") },
+          set: {
+            name: excluded("name"),
+            position: excluded("position"),
+            hasTimetable: excluded("has_timetable"),
+            updatedAt: excluded("updated_at"),
+          },
         });
     }
     await tx.delete(stops).where(sql`${stops.updatedAt} < ${now}`);
   });
+  return untimed.length;
 }
 
 /** Route ID → stored version, for every Camptocamp route record. */

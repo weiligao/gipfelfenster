@@ -200,6 +200,8 @@ export const de = {
     ends: {
       remote: "{name}: nächste Haltestelle {distance} km Luftlinie",
       remoteFar: "{name}: keine Haltestelle in der Nähe",
+      /** The stop is in the official list, but not in the timetable data. */
+      untimed: "Haltestelle {stop}: keine Fahrplandaten",
       start: "Start nicht bekannt",
       end: "Ende nicht bekannt",
       descent: "Abfahrt nicht eingezeichnet",
@@ -210,6 +212,8 @@ export const de = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
+    /** To the tour's page at its source, where no travel time is known. */
+    gettingThere: "Mehr zur Anreise auf {site}",
     via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
     /** The way from the list and the map to a tour's own page. */

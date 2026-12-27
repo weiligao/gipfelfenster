@@ -356,7 +356,8 @@ export default function CalculationsPage() {
         </ul>
         <p>
           Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Ist Start oder
-          Ziel nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Wie lange die Tour
+          Ziel nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Dasselbe gilt für
+          Haltestellen, die in den Fahrplandaten fehlen, vor allem Sesselbahnen und saisonale Busse. Wie lange die Tour
           selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
         <More>

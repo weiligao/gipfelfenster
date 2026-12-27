@@ -64,6 +64,7 @@ interface Row {
     stops: { id: string; name: string }[];
     kind: PointKind | null;
     nearest_stop_m: number | null;
+    untimed: { id: string; name: string } | null;
   }[];
   points: PointRow[];
 }
@@ -129,7 +130,7 @@ function toTour(row: Row): Tour {
         forecastPage: forecastPage(point.forecast_place, point.locality_name),
         stops,
         kind: point.kind,
-        remote: stops.length > 0 ? null : { stopM: point.nearest_stop_m },
+        remote: stops.length > 0 ? null : { stopM: point.nearest_stop_m, untimed: point.untimed },
       };
     }),
     points: row.points.map(toPoint),
@@ -172,10 +173,12 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
           'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'nearest_stop_m', n.nearest_stop_m,
           'kind', CASE WHEN n.kind = 'access-point' THEN n.place_kind ELSE n.kind END,
           'stops', CASE WHEN st.id IS NULL THEN '[]'::json
-            ELSE json_build_array(json_build_object('id', st.id, 'name', st.name)) END) ORDER BY n.id)
+            ELSE json_build_array(json_build_object('id', st.id, 'name', st.name)) END,
+          'untimed', CASE WHEN us.id IS NOT NULL THEN json_build_object('id', us.id, 'name', us.name) END) ORDER BY n.id)
         FROM leg_access_points lap
         JOIN nodes n ON n.id = lap.node_id
         LEFT JOIN stops st ON st.id = n.stop_id
+        LEFT JOIN stops us ON us.id = n.untimed_stop_id
         WHERE lap.leg_id = l.id
       ), '[]'::json) AS access_points,
       coalesce((

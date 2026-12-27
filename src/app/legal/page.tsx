@@ -116,6 +116,14 @@ export default function LegalPage() {
           </li>
           <li>
             <strong>
+              Bundesamt für Verkehr <ExternalLink href="https://www.bav.admin.ch">BAV</ExternalLink>:
+            </strong>{" "}
+            Haltestellen des öffentlichen Verkehrs, auch solche ohne Fahrplandaten (
+            <ExternalLink href="https://opendata.swiss/terms-of-use/#terms_by">Nutzungsbedingungen</ExternalLink>
+            ).
+          </li>
+          <li>
+            <strong>
               Bundesamt für Landestopografie{" "}
               <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
             </strong>{" "}

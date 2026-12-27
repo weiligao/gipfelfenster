@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sbbLink } from "./sbb-link";
+import { sbbLink, sbbSearchLink } from "./sbb-link";
 
 const ZURICH = { id: "8503000", name: "Zürich HB" };
 const BERN = { id: "8507000", name: "Bern" };
@@ -18,4 +18,11 @@ describe("sbbLink", () => {
     expect(url.searchParams.get("day")).toBe("2027-01-01");
     expect(url.searchParams.get("time")).toBe("00_15");
   });
+});
+
+it("opens the timetable to a stop on a day, without a connection", () => {
+  const stop = { id: "8510414", name: "Zweisimmen, Sparenmoos" };
+  expect(sbbSearchLink(BERN, stop, "2026-12-16", "de")).toBe(
+    "https://www.sbb.ch/de?stops=Bern_I8507000%7EZweisimmen%2C+Sparenmoos_I8510414&day=2026-12-16",
+  );
 });

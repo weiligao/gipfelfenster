@@ -12,7 +12,7 @@ Every tour of every source is imported since December 2026, and filters decide w
 
 - **Known errors in the tours (cross-check of December 2026):**
   - **Ascent from elsewhere:** about 820 of 7,863 Camptocamp day tours state an ascent that is much less than from our start to the top; for about 340 it fits a linked hut (Allalinhorn: from the Britanniahütte, while the tour starts in Saas-Fee). They look shorter than they are.
-  - **Stops missing from the timetable data:** 171 starts and ends have an official stop within 2 km that our timetable data lacks, mostly chairlifts and seasonal buses, so those tours have no travel time.
+  - **Loops with an unknown end:** about 45 Camptocamp tours call themselves a loop in the title ("en boucle", "anello"), but Camptocamp has them as a traverse with one access point, so their end isn't known and they have no travel time (December 2026).
   - **Sattelhorn:** the start of the SAC's tour is wrong.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 

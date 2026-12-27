@@ -8,7 +8,7 @@ import type { Sourced } from "@/lib/sourced";
 import type { TourSummary, TripHalf } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
-import { TripJourneys } from "./Journeys";
+import { MissingEnds, TripJourneys } from "./Journeys";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { noTravelReason } from "./tour-texts";
@@ -121,12 +121,13 @@ export function TourDetails({
   const Heading = onPage ? "h2" : "h3";
   // With both ways the tour's own; on its page also the one it has.
   const there = travel && {
-    out: { date, travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut }, ...FOUND },
-    back: { date, travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack }, ...FOUND },
+    out: { ...FOUND, page: tour, date, travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut } },
+    back: { ...FOUND, page: tour, date, travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack } },
   };
   const journeys = there ?? (trip && (trip.out.travel || trip.back.travel) ? trip : null);
+  const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
   // Waypoints and travel; what follows them spans both columns.
-  const sideBySide = Boolean(journeys && tour.weather);
+  const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
     <div
@@ -151,7 +152,7 @@ export function TourDetails({
             <dd className="text-rock-800 tabular-nums">{value ?? noSourceValue}</dd>
           </div>
         ))}
-        {withTravel && (
+        {withTravel && !isMissingEnds && (
           <div className={`${travelTime === null ? "col-span-2" : ""} ${phoneOnly}`}>
             <dt className="font-medium text-rock-500">{text.travel}</dt>
             <dd className="text-rock-800 tabular-nums">{travelTime ?? noTravel}</dd>
@@ -180,9 +181,13 @@ export function TourDetails({
           <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
         </Section>
       )}
-      {journeys && (
+      {(journeys ?? isMissingEnds) && (
         <Section as={Heading} heading={text.sections.travel}>
-          <TripJourneys {...journeys} origin={origin} messages={messages} />
+          {journeys ? (
+            <TripJourneys {...journeys} origin={origin} messages={messages} />
+          ) : (
+            <MissingEnds tour={tour} origin={origin} date={date} messages={messages} />
+          )}
         </Section>
       )}
       {tour.reports && (
