@@ -13,8 +13,15 @@ import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
 import { isClimb } from "./tour";
-import type { OtherRoute, TourMarker, SimilarTour, TourResults, TourSummary } from "./summary";
-import { areVariants, MAX_OTHER_ROUTES, toursWithVariants } from "./variants";
+import {
+  MAX_OTHER_ROUTES,
+  type OtherRoute,
+  type SimilarTour,
+  type TourMarker,
+  type TourResults,
+  type TourSummary,
+} from "./summary";
+import { areVariants, toursWithVariants } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -129,7 +136,6 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
   return tours
     .filter((other) => areVariants(tour, other))
     .sort((a, b) => gradesApart(a) - gradesApart(b) || away(a) - away(b) || a.id - b.id)
-    .slice(0, MAX_OTHER_ROUTES)
     .map((other) => {
       const { title, ascentM, descentM, grade } = summary(other);
       return {
@@ -143,12 +149,12 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
     });
 }
 
-type Matching = Omit<TourSummary, "moreRoutes">;
+type Matching = Omit<TourSummary, "moreRoutes" | "moreRoutesTotal">;
 
-const complete = (tour: Tour, matching: Matching, tours: readonly Tour[]): TourSummary => ({
-  ...matching,
-  moreRoutes: otherRoutes(tour, tours),
-});
+function complete(tour: Tour, matching: Matching, tours: readonly Tour[]): TourSummary {
+  const moreRoutes = otherRoutes(tour, tours);
+  return { ...matching, moreRoutes, moreRoutesTotal: moreRoutes.length };
+}
 
 function summary(tour: Tour): Omit<Matching, "kind" | "travel" | "weather" | "reports"> {
   const [primary] = tour.sources;
@@ -303,7 +309,7 @@ export function tourMarkers(tours: readonly Tour[], search: TourSearch, data: Da
   });
 }
 
-/** One tour as the list has it, also when the filters leave it out; null when it isn't in `tours`. */
+/** One tour as the list has it, with all its variants, also when the filters leave it out; null when it isn't in `tours`. */
 export function tourSummary(tours: readonly Tour[], id: number, search: TourSearch, data: DayData): TourSummary | null {
   const tour = tours.filter((candidate) => candidate.id === id);
   const [match] = matchingTours(tour, { ...search, tour: id }, data);
@@ -328,8 +334,9 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, data: Da
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,
     pages,
-    tours: matching
-      .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-      .map((match) => complete(match.tour, match.summary, tours)),
+    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => {
+      const tour = complete(match.tour, match.summary, tours);
+      return { ...tour, moreRoutes: tour.moreRoutes.slice(0, MAX_OTHER_ROUTES) };
+    }),
   };
 }

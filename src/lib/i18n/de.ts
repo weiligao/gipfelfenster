@@ -189,6 +189,7 @@ export const de = {
     via: "Gerechnet mit Umstieg in {hub}.",
     details: "Details",
     showOnMap: "Auf Karte anzeigen",
+    showAll: "Alle anzeigen ({count})",
     sections: {
       travel: "Reise",
       waypoints: "Wegpunkte",

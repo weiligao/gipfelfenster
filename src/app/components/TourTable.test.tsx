@@ -18,6 +18,7 @@ const tour = (id: number): TourSummary => ({
   site: "camptocamp.org",
   similar: [],
   moreRoutes: [],
+  moreRoutesTotal: 0,
   routeType: "round-trip",
   kind: "day",
   days: [1],
@@ -101,6 +102,7 @@ describe("TourTable", () => {
       ...tour(1),
       similar: [{ site: "Camptocamp", url: other, title: "Le Sommet", grade: sourced("ZS") }],
       moreRoutes: [{ id: 7, title: "Von Süden", ascentM: sourced(900), descentM: null, grade: sourced("WS") }],
+      moreRoutesTotal: 1,
     };
     await act(async () => {
       root.render(
@@ -233,6 +235,55 @@ describe("TourTable", () => {
     expect(status?.textContent).toBe("Keine weiteren Touren geladen, 4 von 6 angezeigt.");
     // Nothing new to focus: focus stays on the link, which still loads the next page.
     expect(document.activeElement).toBe(showMore());
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("loads the variants after the first ones when one asks for them, and focuses the first it added", async () => {
+    const route = (id: number) => ({ id, title: `Route ${id}`, ascentM: null, descentM: null, grade: null });
+    const first = { ...tour(1), moreRoutes: [route(11), route(12)], moreRoutesTotal: 4 };
+    const fetchAll = vi.fn(() =>
+      Promise.resolve(Response.json({ ...first, moreRoutes: [route(11), route(12), route(13), route(14)] })),
+    );
+    vi.stubGlobal("fetch", fetchAll);
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [first])}
+          search={parseTourSearch({})}
+          messages={de}
+          origin={{ id: "8503000", name: "Zürich HB" }}
+          date="2026-12-22"
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    const buttons = (start: string) =>
+      [...container.querySelectorAll("button")].filter((button) => button.textContent.startsWith(start));
+    expect(buttons("Route")).toHaveLength(2);
+    // Only what is visible takes focus: open the details first.
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label^="Details zu"]')?.click();
+    });
+    const [showAll] = buttons("Alle anzeigen");
+    expect(showAll?.textContent).toBe("Alle anzeigen (4)");
+    await act(async () => {
+      showAll?.click();
+    });
+    expect(fetchAll).toHaveBeenCalledExactlyOnceWith("/api/tours/1?activity=ski-tour", expect.anything());
+    expect(buttons("Route").map((button) => button.textContent)).toEqual([
+      "Route 11",
+      "Route 12",
+      "Route 13",
+      "Route 14",
+    ]);
+    expect(buttons("Alle anzeigen")).toEqual([]);
+    expect(document.activeElement).toBe(buttons("Route 13")[0]);
     await act(async () => {
       root.unmount();
     });

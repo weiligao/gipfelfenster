@@ -184,6 +184,7 @@ export const en: Messages = {
     via: "Calculated with a change at {hub}.",
     details: "Details",
     showOnMap: "Show on map",
+    showAll: "Show all ({count})",
     sections: {
       travel: "Travel",
       waypoints: "Waypoints",

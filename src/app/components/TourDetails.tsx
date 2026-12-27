@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -191,13 +191,42 @@ function Variant({ route, shared }: { route: TourSummary["moreRoutes"][number]; 
   );
 }
 
-function Variants({ variants, shared }: { variants: TourSummary["moreRoutes"]; shared: Shared }) {
+/** The tour's first variants; the others load when one asks for them. */
+function Variants({ tour, shared }: { tour: TourSummary; shared: Shared }) {
+  const { search, messages } = shared;
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const first = tour.moreRoutes;
+  const url = all ? `/api/tours/${tour.id}${tourSearchQuery({ ...search, view: "list" })}` : null;
+  const answer = useJson<TourSummary>(url);
+  const loaded = answer?.data?.moreRoutes ?? null;
+  const failed = answer?.url === url && answer.data === null;
+  const isLoaded = loaded !== null;
+  useEffect(() => {
+    if (isLoaded) {
+      // The button that had the focus is gone: on to the first variant it added.
+      list.current?.children[first.length]?.querySelector("button")?.focus();
+    }
+  }, [isLoaded, first.length]);
   return (
-    <ul className="text-rock-800">
-      {variants.map((route) => (
-        <Variant key={route.id} route={route} shared={shared} />
-      ))}
-    </ul>
+    <>
+      <ul ref={list} className="text-rock-800">
+        {(loaded ?? first).map((route) => (
+          <Variant key={route.id} route={route} shared={shared} />
+        ))}
+      </ul>
+      {!loaded && !failed && tour.moreRoutesTotal > first.length && (
+        <button
+          type="button"
+          aria-disabled={all}
+          onClick={() => setAll(true)}
+          className="min-h-8 cursor-pointer py-1.5 text-glacier-600 hover:underline"
+        >
+          {all ? messages.results.loading : fill(messages.tour.showAll, { count: tour.moreRoutesTotal })}
+        </button>
+      )}
+      {failed && <p role="alert">{messages.map.tourError}</p>}
+    </>
   );
 }
 
@@ -288,7 +317,7 @@ export function TourDetails({ tour, variant = false, ...shared }: Shared & { tou
       )}
       {!variant && tour.moreRoutes.length > 0 && (
         <Section heading={moreRoutesHeading(tour, messages)} className={fullWidth}>
-          <Variants variants={tour.moreRoutes} shared={shared} />
+          <Variants tour={tour} shared={shared} />
         </Section>
       )}
       {tour.reports && (
