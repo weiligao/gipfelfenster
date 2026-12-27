@@ -1,6 +1,7 @@
 import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "./tours/data-check";
+import { stagesParam, type StageRef } from "./tours/combined";
 import type { TourSource } from "./tours/sources";
 import { TOUR_KINDS, type TourKind } from "./tours/kind";
 import { ORIGINS } from "./travel/origins";
@@ -289,6 +290,21 @@ export function tourPagePath(id: number, { date, from }: Pick<TourSearch, "date"
   }
   const query = params.toString();
   return `/tour/${id}${query ? `?${query}` : ""}`;
+}
+
+/** The page of a tour put together from stages. */
+export function combinedTourPath(
+  stages: readonly StageRef[],
+  { date, from }: Pick<TourSearch, "date" | "from">,
+): string {
+  const params = new URLSearchParams({ stages: stagesParam(stages) });
+  if (date !== null) {
+    params.set("date", date);
+  }
+  if (from !== null) {
+    params.set("from", from);
+  }
+  return `/tour/combined?${params.toString()}`;
 }
 
 /** The search of a query string. */

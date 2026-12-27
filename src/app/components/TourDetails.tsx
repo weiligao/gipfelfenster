@@ -5,10 +5,9 @@ import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import type { TourSummary } from "@/lib/tours/summary";
-import { sbbLink } from "@/lib/travel/sbb-link";
-import { clockTime, type TravelStop } from "@/lib/travel/stop";
-import { ExternalLink } from "./ExternalLink";
+import type { TourSummary, TripHalf } from "@/lib/tours/summary";
+import type { TravelStop } from "@/lib/travel/stop";
+import { TripJourneys } from "./Journeys";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { noTravelReason } from "./tour-texts";
@@ -64,55 +63,6 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   return { typeName, values, noSourceValue, travelTime, noTravel, ratings };
 }
 
-interface Journey {
-  label: string;
-  from: TravelStop;
-  to: TravelStop;
-  leg: { departure: number; arrival: number; via?: TravelStop };
-  others: string;
-}
-
-/**
- * The two journeys the travel time adds up: each with its length and whether there are slower
- * ones arriving earlier or leaving later in the title, departure and arrival on two lines, the
- * hub of a journey joined there, and a link that opens the connection in SBB's timetable.
- */
-function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: string; messages: Messages }) {
-  const text = messages.tour;
-  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
-  return (
-    <div className="grid max-w-xl gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
-      {journeys.map(({ label, from, to, leg, others }) => (
-        <div key={label}>
-          <p className="font-medium text-rock-500">
-            {fill(text.journeyTitle, { label, duration: formatHoursMinutes(leg.arrival - leg.departure), others })}
-          </p>
-          <ol className="mt-0.5 ml-1 border-l-2 border-rock-200 pl-2 text-rock-800 tabular-nums">
-            {[
-              { key: "departure", minutes: leg.departure, stop: from },
-              { key: "arrival", minutes: leg.arrival, stop: to },
-            ].map(({ key, minutes, stop }) => (
-              <li key={key} className="flex items-baseline gap-2">
-                <span className="w-10 shrink-0">{clockTime(minutes)}</span>
-                <span>{stop.name}</span>
-              </li>
-            ))}
-          </ol>
-          {leg.via && <p className="mt-1 text-rock-600">{fill(text.via, { hub: leg.via.name })}</p>}
-          <ExternalLink
-            href={sbbLink(from, to, date, leg.departure, language)}
-            label={fill(text.onSbbLabel, { label })}
-            messages={messages}
-            className="inline-block py-1 text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
-          >
-            {text.onSbb}
-          </ExternalLink>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** A part of the details sheet: its heading in a label column from sm up, above it on phones. */
 function Section({
   as: Heading,
@@ -133,6 +83,8 @@ function Section({
   );
 }
 
+const FOUND = { remote: null, isKnown: true, hasTimes: true };
+
 /** A tour's values for the day: below its row in the list, those the row doesn't show; on its own page all of them. */
 export function TourDetails({
   tour,
@@ -141,6 +93,7 @@ export function TourDetails({
   origin,
   date,
   onPage = false,
+  trip = null,
   otherTours,
   link,
   messages,
@@ -152,6 +105,8 @@ export function TourDetails({
   origin: TravelStop;
   date: string;
   onPage?: boolean;
+  /** On the page: the ways there and back each on its own. */
+  trip?: Record<"out" | "back", TripHalf> | null;
   /** On the page: its variants, and the tours before and after it. */
   otherTours?: ReactNode;
   /** In the list: the way to the page. */
@@ -163,27 +118,14 @@ export function TourDetails({
   const { travel, weather } = tour;
   const phoneOnly = onPage ? "" : "sm:hidden";
   const Heading = onPage ? "h2" : "h3";
-  const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
-  const journeys: Journey[] = travel
-    ? [
-        {
-          label: text.outbound,
-          from: origin,
-          to: travel.startStop,
-          leg: travel.out,
-          others: others(travel.earlierOut, text.earliest, text.earlier),
-        },
-        {
-          label: text.return,
-          from: travel.endStop,
-          to: origin,
-          leg: travel.back,
-          others: others(travel.laterBack, text.latest, text.later),
-        },
-      ]
-    : [];
+  // With both ways the tour's own; on its page also the one it has.
+  const there = travel && {
+    out: { date, travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut }, ...FOUND },
+    back: { date, travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack }, ...FOUND },
+  };
+  const journeys = there ?? (trip && (trip.out.travel || trip.back.travel) ? trip : null);
   // Waypoints and travel; what follows them spans both columns.
-  const sideBySide = Boolean(tour.travel && tour.weather);
+  const sideBySide = Boolean(journeys && tour.weather);
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
     <div
@@ -230,9 +172,9 @@ export function TourDetails({
           <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
         </Section>
       )}
-      {travel && (
+      {journeys && (
         <Section as={Heading} heading={text.sections.travel}>
-          <Journeys journeys={journeys} date={date} messages={messages} />
+          <TripJourneys {...journeys} origin={origin} messages={messages} />
         </Section>
       )}
       {tour.reports && (

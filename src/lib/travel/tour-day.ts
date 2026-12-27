@@ -95,26 +95,57 @@ function stopPairs({ routeType, oneWay, waypointOrder, accessPoints }: TourAcces
 
 type TravelRules = ActivityProfile["travel"];
 
+/** The way there or back alone, with how many slower connections arrive earlier or leave later. */
+export interface OneWay {
+  stop: TravelStop;
+  leg: Journey;
+  others: number;
+}
+
+function shorter(a: OneWay | null, b: OneWay | null): OneWay | null {
+  return a && (!b || length(a.leg) <= length(b.leg)) ? a : b;
+}
+
+/** The shortest way to one of the stops, or null without a connection that arrives in time. */
+export function wayThere(stops: readonly TravelStop[], travel: TravelDay, { arriveBy }: TravelRules): OneWay | null {
+  return stops
+    .map((stop): OneWay | null => {
+      const outs = (travel.out.get(stop.id) ?? []).filter((journey) => journey.arrival <= arriveBy);
+      const leg = shortest(outs, "earliest");
+      return leg && { stop, leg, others: outs.filter((journey) => journey.arrival < leg.arrival).length };
+    })
+    .reduce(shorter, null);
+}
+
+/** The shortest way back from one of the stops at `position`, or null without a connection in the evening. */
+export function wayBack({ position, stops }: AccessPoint, travel: TravelDay, rules: TravelRules): OneWay | null {
+  const { leaveFrom, leaveByAfterSunset } = rules;
+  const leaveBy = sunsetMinutes(travel.date, position) + leaveByAfterSunset;
+  return stops
+    .map((stop): OneWay | null => {
+      const backs = (travel.back.get(stop.id) ?? []).filter(
+        (journey) => journey.departure >= leaveFrom && journey.departure <= leaveBy,
+      );
+      const leg = shortest(backs, "latest");
+      return leg && { stop, leg, others: backs.filter((journey) => journey.departure > leg.departure).length };
+    })
+    .reduce(shorter, null);
+}
+
 function pairTravel([start, end]: StopPair, travel: TravelDay, rules: TravelRules): TourTravel | null {
-  const { arriveBy, leaveFrom, leaveByAfterSunset } = rules;
-  const outs = (travel.out.get(start.id) ?? []).filter((journey) => journey.arrival <= arriveBy);
-  const leaveBy = sunsetMinutes(travel.date, end.point.position) + leaveByAfterSunset;
-  const backs = (travel.back.get(end.stop.id) ?? []).filter(
-    (journey) => journey.departure >= leaveFrom && journey.departure <= leaveBy,
-  );
-  const out = shortest(outs, "earliest");
-  const back = shortest(backs, "latest");
+  const out = wayThere([start], travel, rules);
+  const back = wayBack({ ...end.point, stops: [end.stop] }, travel, rules);
   if (!out || !back) {
     return null;
   }
   return {
     startStop: start,
     endStop: end.stop,
-    minutes: length(out) + length(back),
-    out,
-    back,
-    earlierOut: outs.filter((journey) => journey.arrival < out.arrival).length,
-    laterBack: backs.filter((journey) => journey.departure > back.departure).length,
+    minutes: length(out.leg) + length(back.leg),
+    out: out.leg,
+    back: back.leg,
+    earlierOut: out.others,
+    laterBack: back.others,
   };
 }
 

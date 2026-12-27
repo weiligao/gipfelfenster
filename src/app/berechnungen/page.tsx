@@ -447,6 +447,12 @@ export default function CalculationsPage() {
             lässt, entscheidest du.
           </p>
           <p>
+            Aus solchen Etappen kannst du eine eigene Tour zusammenstellen. Die Reisezeit zählt dann die Hinfahrt am
+            ersten und die Rückfahrt am letzten Tag. Wetter und Verhältnisse stehen bei jeder Etappe für ihren Tag. Von
+            einer Tour, die zu einer Hütte und zurück führt, zählt nur der Aufstieg, wenn die nächste Etappe bei der
+            Hütte beginnt, und nach der Nacht dort nur der Abstieg.
+          </p>
+          <p>
             Signalisierte Wanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine Etappe sind und ihr
             Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie Varianten, wenn sie einen grossen Teil
             des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation: Die eine muss auf
