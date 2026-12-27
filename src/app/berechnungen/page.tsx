@@ -8,7 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MAX_ENDS_KM, MIN_SHARED, MIN_SHARED_WIDE, NEAR_KM, WIDE_KM } from "@/lib/tours/same-tour";
+import { MAX_ENDS_KM, ON_PATHS, ON_SNOW } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
@@ -419,16 +419,15 @@ export default function CalculationsPage() {
         <More>
           <p>
             Ob zwei Einträge dieselbe Tour sind, sagen die Quellen nicht. Gipfelfenster berechnet es aus den
-            eingezeichneten Routen: Beide müssen auf mindestens {MIN_SHARED * 100} % ihrer Länge höchstens{" "}
-            {NEAR_KM * 1000} m auseinanderliegen. Bei einer Überschreitung dürfen zudem die beiden Startorte und die
+            eingezeichneten Routen: Beide müssen auf mindestens {ON_PATHS.share * 100} % ihrer Länge höchstens{" "}
+            {ON_PATHS.km * 1000} m auseinanderliegen. Bei einer Überschreitung dürfen zudem die beiden Startorte und die
             beiden Zielorte je höchstens {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne
             eingezeichnete Route lassen sich nicht vergleichen und können darum doppelt vorkommen.
           </p>
           <p>
             Bei Ski- und Schneeschuhtouren müssen beide Einträge auf denselben Gipfel führen. Spuren im Schnee weichen
-            stärker voneinander ab als Wege. Darum genügt es dort auch, wenn die Routen auf mindestens{" "}
-            {MIN_SHARED_WIDE * 100} % ihrer Länge höchstens {WIDE_KM * 1000} m auseinanderliegen und Start, Aufstieg und
-            Schwierigkeit ungefähr übereinstimmen.
+            stärker voneinander ab als Wege. Darum genügt es dort, wenn die Routen auf mindestens {ON_SNOW.share * 100}{" "}
+            % ihrer Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
           </p>
           <p>
             Eine andere Route auf denselben Gipfel ist eine eigene Tour. Bei Touren des SAC stehen solche Routen in den

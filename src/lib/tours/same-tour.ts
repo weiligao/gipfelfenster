@@ -10,35 +10,32 @@ import type { RouteType, TourActivity } from "./tour";
  * matched by start, summit, ascent and grade alone, up to 3 in 10 ski tours took another path.
  */
 
-/** How close two lines must be to count as the same path, in kilometers. */
-export const NEAR_KM = 0.05;
 /** Lines are compared at places this far apart. */
 const STEP_KM = 0.025;
-/**
- * The share of each line that must run along the other. In December 2026 every pair of Camptocamp's
- * and Wanderland's hikes above it was the same tour; at 72 % came the first that wasn't.
- */
-export const MIN_SHARED = 0.8;
+
+/** How close two lines must be to count as the same path, and on which share of each line. */
+interface Tolerance {
+  km: number;
+  share: number;
+}
+/** In December 2026 every pair of Camptocamp's and Wanderland's hikes above 80 % was the same tour; at 72 % came the first that wasn't. */
+export const ON_PATHS: Tolerance = { km: 0.05, share: 0.8 };
+/** Tracks in open snow vary more than a path does. */
+export const ON_SNOW: Tolerance = { km: 0.1, share: 0.75 };
 /** How far apart the ends of two traverses may be: the same place, by another stop or trailhead. */
 export const MAX_ENDS_KM = 1.5;
 
 /**
- * Ski and snowshoe tours: tracks in open snow vary more than a path does, and neighboring summits
- * share most of their ascent. So the summit must be the same, and lines that keep within `WIDE_KM`
- * on `MIN_SHARED_WIDE` of their length match too, if start, ascent and grade agree. Of 770 ski
- * tours of Camptocamp's with a line, 68 matched one of swisstopo's in December 2026: none was
- * clearly another route, two were doubtful. Two routes of one source stay apart: they were variants.
+ * Ski and snowshoe tours: neighboring summits share most of their ascent, so the summit must be the same.
+ * Then the path is enough: start, ascent and grade differ between sources that describe the same tour.
+ * Of 770 ski tours of Camptocamp's with a line, 106 matched one of the SAC's in December 2026: about 6 of them
+ * finish another way, such as through a couloir. At 80 %, half of those would go, and 13 right ones.
+ * Two routes of one source stay apart: they were variants.
  */
 const BY_SUMMIT: ReadonlySet<TourActivity> = new Set(["skitouring", "snowshoeing"]);
 /** How far a tour's summit may be from the other's line, and from its summit's elevation. */
 const MAX_SUMMIT_KM = 0.15;
 const MAX_SUMMIT_M = 15;
-export const WIDE_KM = 0.1;
-export const MIN_SHARED_WIDE = 0.75;
-/** What else must agree for a match within `WIDE_KM`. */
-const MAX_START_KM = 1;
-const MAX_ASCENT_DIFFERENCE = 0.15;
-const MAX_RANK_DIFFERENCE = 1;
 
 /** A leg of one activity, with its line. */
 export interface ComparableLeg {
@@ -48,11 +45,8 @@ export interface ComparableLeg {
   routeType: RouteType;
   oneWay: boolean;
   line: readonly LinePoint[];
-  accessPoints: readonly LonLat[];
   /** Its highest waypoint besides the access points; null when none has an elevation. */
   summit: (LonLat & { elevationM: number }) | null;
-  ascentM: number | null;
-  gradeRank: number | null;
 }
 
 const SOURCE_ORDER = Object.keys(TOUR_SOURCES);
@@ -66,12 +60,6 @@ function byPrecedence(a: ComparableLeg, b: ComparableLeg): number {
   return (
     SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source) || byNumber.compare(a.externalId, b.externalId)
   );
-}
-
-/** The shares of a line's places within `NEAR_KM` and within `WIDE_KM` of another line. */
-interface Shares {
-  near: number;
-  wide: number;
 }
 
 /**
@@ -101,35 +89,27 @@ class Grid {
     }
   }
 
-  /** The shares of `places` near each leg's line, of the legs within reach. */
-  shares(places: readonly LonLat[]): Map<number, Shares> {
-    const shares = new Map<number, Shares>();
-    for (const place of places) {
-      for (const [legId, km] of this.distances(place)) {
-        const { near, wide } = shares.get(legId) ?? { near: 0, wide: 0 };
-        shares.set(legId, {
-          near: near + (km <= NEAR_KM ? 1 : 0),
-          wide: wide + (km <= WIDE_KM ? 1 : 0),
-        });
-      }
+  /** The share of `places` near each leg's line, of the legs within reach. */
+  shares(places: readonly LonLat[]): Map<number, number> {
+    const counts = new Map<number, number>();
+    for (const legId of places.flatMap((place) => [...this.near(place)])) {
+      counts.set(legId, (counts.get(legId) ?? 0) + 1);
     }
-    const share = (count: number) => count / places.length;
-    return new Map([...shares].map(([legId, { near, wide }]) => [legId, { near: share(near), wide: share(wide) }]));
+    return new Map([...counts].map(([legId, count]) => [legId, count / places.length]));
   }
 
   private key(place: LonLat, dx = 0, dy = 0): number {
     return (Math.floor(place.lon / this.cellLon) + dx) * 1e6 + Math.floor(place.lat / this.cellLat) + dy;
   }
 
-  /** The distance to each leg within reach. */
-  private distances(place: LonLat): Map<number, number> {
-    const found = new Map<number, number>();
+  /** The legs within reach. */
+  private near(place: LonLat): Set<number> {
+    const found = new Set<number>();
     for (const dx of [-1, 0, 1]) {
       for (const dy of [-1, 0, 1]) {
         for (const other of this.cells.get(this.key(place, dx, dy)) ?? []) {
-          const km = distanceKm(place, other.place);
-          if (km <= this.reachKm && km < (found.get(other.legId) ?? Infinity)) {
-            found.set(other.legId, km);
+          if (!found.has(other.legId) && distanceKm(place, other.place) <= this.reachKm) {
+            found.add(other.legId);
           }
         }
       }
@@ -182,19 +162,6 @@ function sameSummit(a: SampledLeg, b: SampledLeg): boolean {
   );
 }
 
-/** Whether start, ascent and grade agree. A grade that is missing doesn't contradict. */
-function alike(leg: ComparableLeg, shown: ComparableLeg): boolean {
-  return (
-    leg.accessPoints.some((a) => shown.accessPoints.some((b) => distanceKm(a, b) <= MAX_START_KM)) &&
-    leg.ascentM !== null &&
-    shown.ascentM !== null &&
-    Math.abs(leg.ascentM - shown.ascentM) <= MAX_ASCENT_DIFFERENCE * Math.max(leg.ascentM, shown.ascentM) &&
-    (leg.gradeRank === null ||
-      shown.gradeRank === null ||
-      Math.abs(leg.gradeRank - shown.gradeRank) <= MAX_RANK_DIFFERENCE)
-  );
-}
-
 /**
  * The legs that are the same tour as another one of `legs`, all of `activity`, each with the
  * leg shown for it. A leg is only compared with shown ones, so two tours that differ are never
@@ -202,30 +169,22 @@ function alike(leg: ComparableLeg, shown: ComparableLeg): boolean {
  */
 export function sameTours(activity: TourActivity, legs: readonly ComparableLeg[]): Map<number, number> {
   const bySummit = BY_SUMMIT.has(activity);
-  const reachKm = bySummit ? WIDE_KM : NEAR_KM;
+  const { km, share } = bySummit ? ON_SNOW : ON_PATHS;
   const same = new Map<number, number>();
   const shown = new Map<number, SampledLeg>();
-  const grid = new Grid(reachKm);
+  const grid = new Grid(km);
   for (const leg of [...legs].sort(byPrecedence)) {
     const places = samplesAlong(leg.line, STEP_KM);
-    const own = new Grid(reachKm);
+    const own = new Grid(km);
     own.add(places, leg.id);
-    let best: { id: number; shared: Shares } | null = null;
+    let best: { id: number; shared: number } | null = null;
     for (const [id, there] of grid.shares(places)) {
       const other = shown.get(id);
-      if (
-        there.wide < MIN_SHARED_WIDE ||
-        !other ||
-        !compatible(leg, other.leg) ||
-        (bySummit && !sameSummit({ leg, places }, other))
-      ) {
+      if (there < share || !other || !compatible(leg, other.leg) || (bySummit && !sameSummit({ leg, places }, other))) {
         continue;
       }
-      const back = own.shares(other.places).get(leg.id) ?? { near: 0, wide: 0 };
-      const shared = { near: Math.min(there.near, back.near), wide: Math.min(there.wide, back.wide) };
-      const matches =
-        shared.near >= MIN_SHARED || (bySummit && shared.wide >= MIN_SHARED_WIDE && alike(leg, other.leg));
-      if (matches && (best === null || shared.near > best.shared.near)) {
+      const shared = Math.min(there, own.shares(other.places).get(leg.id) ?? 0);
+      if (shared >= share && (best === null || shared > best.shared)) {
         best = { id, shared };
       }
     }
