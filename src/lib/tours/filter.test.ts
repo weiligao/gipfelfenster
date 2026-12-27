@@ -45,7 +45,6 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   aspects: [],
   waypointOrder: null,
   accessPoints: [end("Dorf")],
-  hasLine: true,
   variants: [],
   points: [],
   ...change,
@@ -139,38 +138,11 @@ describe("filterTours by values that can be missing", () => {
   });
 });
 
-describe("filterTours for the data check", () => {
-  const link = { url: "https://www.camptocamp.org/routes/2", fetchedAt: "2026-12-14T03:00:00.000Z" };
-  const merged = tour("Zusammengeführt", {
-    sources: [
-      {
-        ...link,
-        source: "swisstopo",
-        url: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/1/skitouren/2",
-      },
-    ],
-    alsoAt: [{ ...link, source: "camptocamp", id: 1, title: "Même", gradeLabel: null }],
-    hasLine: false,
-  });
-  const checked = (params: Record<string, string | string[]>) =>
-    filterTours([...TOURS, merged], parseTourSearch({ ...ALL, sort: "name", ...params }), NO_DATA).tours.map(
-      (found) => found.title,
-    );
-
-  it("finds the tours that lack a value", () => {
-    expect(checked({ check: "stop" })).toEqual(["Ab Parkplatz", "Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
-    expect(checked({ check: "end" })).toEqual(["Ende unbekannt", "Kronberg ab Schwägalp", "Start unbekannt"]);
-    expect(checked({ check: "grade" })).toEqual(["Start unbekannt"]);
-    expect(checked({ check: "ascent" })).toEqual(["Abfahrt vom Gipfel"]);
-    expect(checked({ check: "descent" })).toEqual(["Täschhütte ab Täsch"]);
-    expect(checked({ check: "line" })).toEqual(["Zusammengeführt"]);
-    expect(checked({ check: ["ascent", "descent"] })).toEqual(["Abfahrt vom Gipfel", "Täschhütte ab Täsch"]);
-  });
-
-  it("finds the tours that link each other as variants", () => {
+describe("filterTours with variants", () => {
+  it("links tours to the same target with each other", () => {
     const summit = { ...end("Gipfel", { kind: null }), kind: "summit" as const };
-    const tours = [...TOURS, ...["Von Norden", "Von Süden"].map((way) => tour(`Gipfel: ${way}`, { points: [summit] }))];
-    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
+    const tours = ["Von Norden", "Von Süden"].map((way) => tour(`Gipfel: ${way}`, { points: [summit] }));
+    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name" }), NO_DATA).tours;
     expect(found.map(({ title, moreRoutes }) => [title, moreRoutes.map((route) => route.title)])).toEqual([
       ["Gipfel: Von Norden", ["Von Süden"]],
       ["Gipfel: Von Süden", ["Von Norden"]],
@@ -209,19 +181,13 @@ describe("filterTours for the data check", () => {
       tour("Höhenweg, Etappe 2: Tal – Gipfel", { id: 903, variants: [901] }),
       tour("Allein", { id: 904 }),
     ];
-    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
+    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name" }), NO_DATA).tours;
     expect(found.map(({ id, moreRoutes }) => [id, moreRoutes.map(({ title }) => title)])).toEqual([
+      [904, []],
       [901, ["Ab Tal", "Höhenweg, Etappe 2: Tal – Gipfel"]],
       [902, ["Ab Bergstation"]],
       [903, ["Gipfel: Ab Bergstation"]],
     ]);
-  });
-
-  it("finds merged tours, and the tours of a source also where another's entry is shown", () => {
-    expect(checked({ check: "merged" })).toEqual(["Zusammengeführt"]);
-    expect(checked({ source: "swisstopo" })).toEqual(["Zusammengeführt"]);
-    expect(checked({ source: "camptocamp" })).toHaveLength(TOURS.length + 1);
-    expect(checked({ source: "wanderland" })).toEqual([]);
   });
 });
 

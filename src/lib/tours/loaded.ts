@@ -73,6 +73,4 @@ export interface Tour {
     /** Only the waypoint's own: a village's forecast would be for the valley. */
     forecastPage: ForecastPage | null;
   }[];
-  /** Whether a source has its line; only for the data check (`data-check.ts`). */
-  hasLine: boolean;
 }

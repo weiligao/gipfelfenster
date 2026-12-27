@@ -458,15 +458,6 @@ test("lists day tours by public transport until other kinds are chosen", async (
   await count(page, 4, 5);
 });
 
-test("the data check opens the filters set by default", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour");
-  await advanced(page);
-  await page.getByText("Haltestelle fehlt", { exact: true }).click();
-  await expect(page).toHaveURL(/kind=all&days=all&check=stop&weather=any&conditions=any/);
-  await count(page, 1, 5);
-  expect(await titles(page)).toEqual([expect.stringContaining("Les Diablerets")]);
-});
-
 test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route portal", async ({ page }) => {
   // WT3- belongs to WT3.
   await page.goto("/?activity=snowshoe-tour&grade=WT3");
