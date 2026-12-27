@@ -54,7 +54,8 @@ test("an open variant has no WCAG 2.2 AA violations and doesn't scroll horizonta
   await page.goto("/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
   await page.getByRole("button", { name: /Details zu .*Von Les Rosalys anzeigen/ }).click();
   await page.getByRole("button", { name: /^Variante/ }).click();
-  await expect(page.getByRole("link", { name: "Auf Karte anzeigen" })).toBeVisible();
+  // The tour's own link and, once it has loaded, the variant's.
+  await expect(page.getByRole("link", { name: "Auf Karte anzeigen" })).toHaveCount(2);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
