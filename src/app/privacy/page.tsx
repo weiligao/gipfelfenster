@@ -108,12 +108,11 @@ export default function PrivacyPage() {
       <section>
         <h2>Karte (swisstopo)</h2>
         <p>
-          Wenn du die Ansicht «Karte» öffnest, lädt dein Browser die Kartenbilder direkt vom Bundesamt für
-          Landestopografie <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>. Swisstopo
-          erfährt dabei wie bei jedem Abruf einer Website deine IP-Adresse, deinen Browsertyp und dass die Anfrage von
-          Gipfelfenster kommt, und zusätzlich, welchen Kartenausschnitt du anschaust. Deine Filter und deine
-          Starthaltestelle erfährt swisstopo nicht. In der Liste findet kein solcher Abruf statt, und die Karte öffnet
-          sich nur, wenn du sie wählst oder einem Link zu ihr folgst. Es gilt die{" "}
+          Wenn du die Ansicht «Karte» oder die Seite einer Tour öffnest, lädt dein Browser die Kartenbilder direkt vom
+          Bundesamt für Landestopografie <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>.
+          Swisstopo erfährt dabei wie bei jedem Abruf einer Website deine IP-Adresse, deinen Browsertyp und dass die
+          Anfrage von Gipfelfenster kommt, und zusätzlich, welchen Kartenausschnitt du anschaust. Deine Filter und deine
+          Starthaltestelle erfährt swisstopo nicht. In der Liste findet kein solcher Abruf statt. Es gilt die{" "}
           <ExternalLink href="https://www.swisstopo.admin.ch/de/rechtliches">
             Datenschutzerklärung von swisstopo
           </ExternalLink>

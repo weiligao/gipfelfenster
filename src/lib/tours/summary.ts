@@ -8,7 +8,7 @@ import type { TourKind, UnknownEnd } from "./kind";
 import type { Tour } from "./loaded";
 import type { RouteType, TourActivity } from "./tour";
 
-/** The variants listed with a tour before one asks for all; the map has a color for each (`ROUTE_COLORS`). */
+/** The variants shown with a tour before one asks for all; the map has a color for each (`ROUTE_COLORS`). */
 export const MAX_OTHER_ROUTES = 6;
 
 /** One tour in the result list. Unknown values are null. */
@@ -22,13 +22,6 @@ export interface TourSummary {
   site: string;
   /** Its pages at other sources, whose entries are by their line the same tour. */
   similar: SimilarTour[];
-  /**
-   * Its variants: other routes to the same target or along most of the same way; for a climb, others at the same place.
-   * In a list of tours the first `MAX_OTHER_ROUTES`, as a crag can have 40; all when one tour is asked for.
-   */
-  moreRoutes: OtherRoute[];
-  /** How many there are in all. */
-  moreRoutesTotal: number;
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
@@ -50,6 +43,12 @@ export interface TourSummary {
    * Camptocamp, where reports come from.
    */
   reports: Sourced<ShownReport[]> | null;
+}
+
+/** A tour asked for on its own. */
+export interface TourWithRoutes extends TourSummary {
+  /** Its variants: other routes to the same target or along most of the same way; for a climb, others at the same place. */
+  moreRoutes: OtherRoute[];
 }
 
 /**

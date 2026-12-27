@@ -30,7 +30,7 @@ const card = (page: Page) => page.getByRole("region", { name: "Gewählte Tour" }
 test("switches between the list and the map, and loads tiles only for the map", async ({ page }) => {
   const tiles = await mockTiles(page);
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
-  await expect(page.getByRole("link", { name: /Furka Bike/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toBeVisible();
   expect(tiles).toEqual([]);
   await view(page, "Karte").click();
   await expect(page).toHaveURL(/view=map/);

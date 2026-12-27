@@ -16,7 +16,7 @@ import { loadTravelDay, travelMeta } from "@/server/travel/store";
 import * as schema from "@/server/db/schema";
 import { seedSample } from "./sample";
 import { liveVersions } from "@/server/versions";
-import { loadTours } from "./load";
+import { findTour, loadTours } from "./load";
 
 /** No travel times, weather, avalanche bulletin, measured snow or reports for the day. */
 const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
@@ -137,6 +137,14 @@ describe("loadTours", () => {
         ],
       },
     ]);
+  });
+
+  it("finds a tour by its ID, and one listed under another's ID there", async () => {
+    const listed = (await loadTours(db, "hiking")).find(({ title }) => title === "Pazolastock-Rheinquelle-Weg");
+    const other = listed?.alsoAt[0];
+    expect(await findTour(db, listed?.id ?? 0)).toEqual({ activity: "hiking", listedAs: listed?.id });
+    expect(await findTour(db, other?.id ?? 0)).toEqual({ activity: "hiking", listedAs: listed?.id });
+    expect(await findTour(db, 2 ** 31 - 1)).toBeNull();
   });
 
   it("names every import, the key its cache is kept under", async () => {

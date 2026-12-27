@@ -3,7 +3,7 @@ import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
-import { loadTours } from "@/server/tours/load";
+import { findTour, loadTours } from "@/server/tours/load";
 import { encodeCatchments } from "@/server/travel/catchments";
 import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay } from "@/server/travel/store";
 import { loadWeatherDay } from "@/server/weather/store";
@@ -16,6 +16,7 @@ import type {
   searchDay as SearchDayFn,
   searchMarkers as SearchMarkersFn,
   searchTour as SearchTourFn,
+  searchTourPage as SearchTourPageFn,
 } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -32,7 +33,7 @@ vi.mock("next/cache", () => ({
   },
 }));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
-vi.mock("@/server/tours/load", () => ({ loadTours: vi.fn() }));
+vi.mock("@/server/tours/load", () => ({ findTour: vi.fn(), loadTours: vi.fn() }));
 vi.mock("@/server/versions", () => ({ liveVersions: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({
   loadTravelDay: vi.fn(),
@@ -191,12 +192,13 @@ beforeEach(() => {
 let searchDay: SearchDay;
 let searchMarkers: typeof SearchMarkersFn;
 let searchTour: typeof SearchTourFn;
+let searchTourPage: typeof SearchTourPageFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
   cachedVersions.entry = null;
-  ({ searchDay, searchMarkers, searchTour, findStations } = await import("./search"));
+  ({ searchDay, searchMarkers, searchTour, searchTourPage, findStations } = await import("./search"));
 });
 
 afterEach(() => {
@@ -237,12 +239,40 @@ describe("searchMarkers", () => {
 describe("searchTour", () => {
   it("has the values the list shows for the tour", async () => {
     const { results } = await searchDay(parseTourSearch({}), "2026-12-14");
-    expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual(results.tours[0]);
+    expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual({ ...results.tours[0], moreRoutes: [] });
   });
 
   it("finds a tour the filters leave out, and is null for an unknown one", async () => {
     expect(await searchTour(2, parseTourSearch({}), "2026-12-14")).toBeNull();
     expect(await searchTour(1, parseTourSearch({ type: "traverse" }), "2026-12-14")).toMatchObject({ id: 1 });
+  });
+});
+
+describe("searchTourPage", () => {
+  const search = { date: null, from: null };
+
+  it("finds a tour by its ID alone, with the day it is shown for", async () => {
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    const listed = await searchDay(parseTourSearch({}), "2026-12-14");
+    const page = await searchTourPage(1, search, "2026-12-14");
+    expect(page).toMatchObject({ tour: { id: 1, moreRoutes: [] }, date: listed.date, withWeather: true });
+    expect(vi.mocked(loadTours).mock.calls[0]?.[1]).toBe("skitouring");
+  });
+
+  it("names the tour another entry is listed under", async () => {
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    expect(await searchTourPage(2, search, "2026-12-14")).toEqual({ listedAs: 1 });
+  });
+
+  it("is null for an unknown tour, and doesn't ask the database for what can't be an ID", async () => {
+    vi.mocked(findTour).mockReset();
+    vi.mocked(findTour).mockResolvedValue(null);
+    expect(await searchTourPage(99, search, "2026-12-14")).toBeNull();
+    expect(findTour).toHaveBeenCalledTimes(1);
+    for (const id of [Number("abc"), 0, 1.5, 2 ** 31]) {
+      expect(await searchTourPage(id, search, "2026-12-14")).toBeNull();
+    }
+    expect(findTour).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -6,8 +6,8 @@ import type { TourActivity } from "@/lib/tours/tour";
 import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import type { TourMarker, TourResults, TourSummary } from "@/lib/tours/summary";
-import { nextDay, type TourSearch } from "@/lib/tour-search";
+import type { TourMarker, TourResults, TourWithRoutes } from "@/lib/tours/summary";
+import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -19,7 +19,7 @@ import type { TravelDay } from "@/lib/travel/tour-day";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { WeatherDay } from "@/lib/weather/tour";
-import { loadTours } from "@/server/tours/load";
+import { findTour, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import { createMemo } from "@/server/memo";
@@ -96,6 +96,12 @@ function versions() {
 /** Large entries are compressed: the data cache skips one over 2 MB and bills the rest by size. */
 const compressed = (value: unknown) => gzipSync(JSON.stringify(value)).toString("base64");
 const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(stored, "base64")).toString("utf8")) as T;
+
+/** By ID, for a tour's own page: its URL doesn't say the activity. */
+const cachedTourPlace = unstable_cache(
+  async (id: number, _version: string | null) => findTour(appDb(), id),
+  ["tour-place"],
+);
 
 /** The import's version and the cached form's are part of the key: either change is read fresh. */
 const cachedTours = unstable_cache(
@@ -264,8 +270,7 @@ async function weatherDay(
   return points && { asOf: computedAt, points };
 }
 
-export interface DaySearch {
-  results: TourResults;
+interface SearchedDay {
   /** The station travel starts from (`search.from`, or the default). */
   origin: TravelStop;
   /** The day searched, YYYY-MM-DD. */
@@ -276,6 +281,10 @@ export interface DaySearch {
   withTravel: boolean;
   /** Whether there is a forecast for the day, so the results carry weather and ratings. */
   withWeather: boolean;
+}
+
+export interface DaySearch extends SearchedDay {
+  results: TourResults;
 }
 
 /** What the search's day needs, from memory, the data cache or the database. */
@@ -312,16 +321,48 @@ async function dayOf(search: TourSearch, today: string) {
   return { all, data, from, date, meta };
 }
 
-export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
-  const { all, data, from, date, meta } = await dayOf(search, today);
+/** What a page says of the day it shows. */
+function described({ data, from, date, meta }: Awaited<ReturnType<typeof dayOf>>): SearchedDay {
   return {
-    results: filterTours(all, search, data),
     origin: from,
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
     withTravel: data.travel !== null,
     withWeather: data.weather !== null,
   };
+}
+
+export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
+  const day = await dayOf(search, today);
+  return { results: filterTours(day.all, search, day.data), ...described(day) };
+}
+
+/** The highest ID the database's column holds. */
+const MAX_ID = 2 ** 31 - 1;
+
+/**
+ * A tour for its own page, on that day and from that station; `listedAs` when it is listed under another ID, as both are
+ * the same tour. Null when there is none.
+ */
+export async function searchTourPage(
+  id: number,
+  { date, from }: Pick<TourSearch, "date" | "from">,
+  today: string,
+): Promise<(SearchedDay & { tour: TourWithRoutes }) | { listedAs: number } | null> {
+  if (!Number.isInteger(id) || id < 1 || id > MAX_ID) {
+    return null;
+  }
+  const place = await cachedTourPlace(id, (await versions()).tours);
+  if (place && place.listedAs !== id) {
+    return { listedAs: place.listedAs };
+  }
+  if (!place) {
+    return null;
+  }
+  const search = { ...parseTourSearch({}), activity: place.activity, date, from };
+  const day = await dayOf(search, today);
+  const tour = tourSummary(day.all, id, search, day.data);
+  return tour && { tour, ...described(day) };
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */
@@ -331,7 +372,7 @@ export async function searchMarkers(search: TourSearch, today: string): Promise<
 }
 
 /** One tour of the same search with its values for the day, or null when the search doesn't find it. */
-export async function searchTour(id: number, search: TourSearch, today: string): Promise<TourSummary | null> {
+export async function searchTour(id: number, search: TourSearch, today: string): Promise<TourWithRoutes | null> {
   const { all, data } = await dayOf(search, today);
   return tourSummary(all, id, search, data);
 }

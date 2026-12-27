@@ -3,13 +3,13 @@ import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
 import { searchDay } from "@/server/search";
 import { BrandHeader } from "./components/BrandHeader";
+import { Disclaimer } from "./components/Disclaimer";
 import { Filters } from "./components/Filters";
 import { SearchShell } from "./components/SearchShell";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { TourTable } from "./components/TourTable";
 import { ViewSwitch } from "./components/ViewSwitch";
 import { MapLoader } from "./components/map/MapLoader";
-import { WarningIcon } from "./components/WarningIcon";
 
 export default async function HomePage({
   searchParams,
@@ -25,13 +25,7 @@ export default async function HomePage({
     <>
       <BrandHeader messages={messages} isHome />
       <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
-        <aside
-          aria-label={messages.disclaimer.title}
-          className="flex items-start gap-3 rounded-lg border border-rock-200 bg-surface px-4 py-3 text-sm text-rock-700"
-        >
-          <WarningIcon className="mt-px h-5 w-5" />
-          <p>{messages.disclaimer.text}</p>
-        </aside>
+        <Disclaimer messages={messages} />
         <section aria-labelledby="results-title" className="rounded-lg border border-rock-200 bg-surface">
           <SearchShell
             filters={
