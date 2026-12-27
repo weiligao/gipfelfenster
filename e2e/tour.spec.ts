@@ -30,6 +30,18 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   await expect(page.getByRole("link", { name: /Von Les Rosalys$/ })).toBeInViewport();
 });
 
+test("leads through the stages of a signposted route", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await expect(title(page)).toHaveText(/Etappe 2: Andermatt – Andermatt/);
+  await page.getByText("Alle 2 Etappen").click();
+  await expect(page.locator("ol [aria-current]")).toHaveText("Andermatt – Andermatt");
+  // The first stage is listed under the other route it belongs to.
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg" }).click();
+  await expect(title(page)).toHaveText(/Pazolastock/);
+  await expect(page.getByText("Nächste Etappe", { exact: true })).toBeVisible();
+});
+
 test("opens from the map's card, and Back opens the map with the tour chosen", async ({ page }) => {
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any&view=map");
   await page.getByRole("button", { name: /Bewertung:/ }).click();

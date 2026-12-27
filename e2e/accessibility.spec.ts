@@ -64,6 +64,19 @@ test("a tour's page with variants has no WCAG 2.2 AA violations and doesn't scro
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("the page of a signposted route's stage has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await page.getByText("Alle 2 Etappen").click();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("an expanded row with the avalanche danger has no WCAG 2.2 AA violations", async ({ page }) => {
   // The sample's tomorrow, the default date, has an avalanche bulletin.
   await page.goto("/");

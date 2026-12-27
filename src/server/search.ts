@@ -3,10 +3,10 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import type { TourActivity } from "@/lib/tours/tour";
-import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
+import { filterTours, tourMarkers, tourSummary, tourStages, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import type { TourMarker, TourResults, TourWithRoutes } from "@/lib/tours/summary";
+import type { TourMarker, TourResults, TourStages, TourWithRoutes } from "@/lib/tours/summary";
 import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
@@ -348,7 +348,7 @@ export async function searchTourPage(
   id: number,
   { date, from }: Pick<TourSearch, "date" | "from">,
   today: string,
-): Promise<(SearchedDay & { tour: TourWithRoutes }) | { listedAs: number } | null> {
+): Promise<(SearchedDay & { tour: TourWithRoutes; stages: TourStages }) | { listedAs: number } | null> {
   if (!Number.isInteger(id) || id < 1 || id > MAX_ID) {
     return null;
   }
@@ -362,7 +362,8 @@ export async function searchTourPage(
   const search = { ...parseTourSearch({}), activity: place.activity, date, from };
   const day = await dayOf(search, today);
   const tour = tourSummary(day.all, id, search, day.data);
-  return tour && { tour, ...described(day) };
+  const loaded = day.all.find((candidate) => candidate.id === id);
+  return tour && loaded ? { tour, stages: tourStages(loaded, day.all), ...described(day) } : null;
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */

@@ -1,6 +1,6 @@
-import { formatNumber } from "@/lib/format";
+import { formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { TourSummary } from "@/lib/tours/summary";
+import type { OtherRoute, TourSummary } from "@/lib/tours/summary";
 import { isClimb } from "@/lib/tours/tour";
 
 /** "1 Tag", "2 Tage", "1–2 Tage". */
@@ -42,4 +42,17 @@ export function noTravelReason(
 export function moreRoutesHeading({ activity }: Pick<TourSummary, "activity">, messages: Messages): string {
   const { moreRoutes, moreClimbs } = messages.tour.sections;
   return isClimb(activity) ? moreClimbs : moreRoutes;
+}
+
+/** What sets another tour apart: its source, and ascent, descent and grade as far as that gives them. */
+export function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, messages: Messages): string[] {
+  const text = messages.tour;
+  const meters = (label: string, value: number | undefined) =>
+    value === undefined ? null : `${label} ${formatMeters(value, messages.intlLocale)}`;
+  return [
+    site,
+    meters(text.ascent, ascentM?.value),
+    meters(text.descent, descentM?.value),
+    grade?.value ?? null,
+  ].filter((fact) => fact !== null);
 }
