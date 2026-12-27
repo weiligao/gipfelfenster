@@ -103,7 +103,7 @@ describe("loadTours", () => {
     }
   });
 
-  it("lists a hike that belongs to two signposted routes once, with a link and the other's grade", async () => {
+  it("lists a hike that belongs to two signposted routes once, with a link to the other", async () => {
     const hikes = (await search({ activity: "hike" })).tours.filter((tour) => tour.site === "SchweizMobil");
     expect(hikes).toMatchObject([
       {
@@ -114,7 +114,6 @@ describe("loadTours", () => {
             title: "Rheinquelle-Rundweg",
             url: "https://schweizmobil.ch/de/wanderland/route-9676",
             site: "SchweizMobil",
-            grade: { value: "T1", source: { name: "Wanderland Schweiz (ASTRA)" }, asOf: NOW.toISOString() },
           },
         ],
       },
@@ -257,7 +256,7 @@ describe("filterTours on the sample tours", () => {
       { id: 9001, title: "Route 9001" },
     ]);
     // Its own page is the title's link alone.
-    expect(tour).toMatchObject({ site: "SAC-Tourenportal", similar: [] });
+    expect(tour).toMatchObject({ site: "SAC", similar: [] });
     expect(tourMarkers(tours, parsed, NO_DATA)).toEqual([]);
     expect(tourMarkers(tours, { ...parsed, tour: 9001 }, NO_DATA)).toMatchObject([{ id: 9001 }]);
   });
@@ -272,7 +271,7 @@ describe("filterTours on the sample tours", () => {
       url: "https://www.camptocamp.org/routes/5/fr",
       fetchedAt: NOW.toISOString(),
     } as const;
-    const merged: Tour = { ...ride, alsoAt: [{ ...link, id: 77, title: "Furka", gradeLabel: null }] };
+    const merged: Tour = { ...ride, alsoAt: [{ ...link, id: 77, title: "Furka" }] };
     const report = { id: 1, date: "2026-12-10", rating: "good", snowFromM: null };
     const reports = {
       data: { reports: { 1: report }, tours: { 77: [1] } },

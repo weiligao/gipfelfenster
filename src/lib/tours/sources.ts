@@ -7,7 +7,7 @@
 export const TOUR_SOURCES = {
   swisstopo: {
     name: "swisstopo / SAC",
-    site: "SAC-Tourenportal",
+    site: "SAC",
     license: {
       name: "Open use. Must provide the source.",
       url: "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",

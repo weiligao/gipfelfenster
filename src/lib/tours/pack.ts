@@ -51,7 +51,7 @@ type PackedTour = [
   accessPoints: [nodeId: number, stopIds: string[], kind: number, stopM?: number | null][],
   points: [nodeId: number, kind: number][],
   waypointOrder: number[] | null,
-  alsoAt: [...link: PackedLink, title: string, gradeLabel: string | null, id: number][],
+  alsoAt: [...link: PackedLink, title: string, id: number][],
   days: number[] | null,
   hasLine: 0 | 1,
   variants: number[] | null,
@@ -64,7 +64,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 23;
+export const PACK_FORMAT = 25;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -145,7 +145,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       accessPoints,
       points,
       tour.waypointOrder,
-      tour.alsoAt.map((link) => [...packLink(link), link.title, link.gradeLabel, link.id]),
+      tour.alsoAt.map((link) => [...packLink(link), link.title, link.id]),
       tour.days.length === 1 && tour.days[0] === 1 ? null : tour.days,
       tour.hasLine ? 1 : 0,
       tour.variants.length > 0 ? tour.variants : null,
@@ -160,11 +160,10 @@ function unpackLink([index, link, fetchedAt]: PackedLink): TourSourceLink {
   return { source, url: LINKS[source] + link, fetchedAt: iso(fetchedAt) };
 }
 
-const unpackSameTour = ([source, link, fetchedAt, title, gradeLabel, id]: PackedTour[12][number]): SameTourLink => ({
+const unpackSameTour = ([source, link, fetchedAt, title, id]: PackedTour[12][number]): SameTourLink => ({
   id,
   ...unpackLink([source, link, fetchedAt]),
   title,
-  gradeLabel,
 });
 
 export function unpackTours(packed: PackedTours): Tour[] {

@@ -19,8 +19,10 @@ const count = (page: Page, shown: number, total = 4) =>
 /** Opens "Erweiterte Filter". */
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
-const titles = (page: Page) =>
-  page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil|SAC-Tourenportal)/ }).allTextContents();
+/** The tours' titles: each opens its tour's details. */
+const tourTitles = (page: Page) =>
+  page.locator("tbody button[aria-controls^=tour-details-]:not([aria-label])").filter({ visible: true });
+const titles = (page: Page) => tourTitles(page).allTextContents();
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
@@ -34,7 +36,7 @@ test("lists ski tours with a link to Camptocamp, without durations or stops", as
   await page.goto("/");
   await count(page, 4);
   const row = page.getByRole("row", { name: /Rügge Tälti/ });
-  await expect(row.getByRole("link", { name: /Rügge Tälti auf Camptocamp/ })).toHaveAttribute(
+  await expect(row.getByRole("link", { name: /^Camptocamp: .*Rügge Tälti/ })).toHaveAttribute(
     "href",
     "https://www.camptocamp.org/routes/48889/de",
   );
@@ -470,7 +472,7 @@ test("the data check opens the filters set by default", async ({ page }) => {
 test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route portal", async ({ page }) => {
   // WT3- belongs to WT3.
   await page.goto("/?activity=snowshoe-tour&grade=WT3");
-  const tour = page.getByRole("link", { name: /Crête du Moléson: Von Les Rosalys auf SAC-Tourenportal/ });
+  const tour = page.getByRole("link", { name: /^SAC: Crête du Moléson: Von Les Rosalys/ });
   await expect(tour).toHaveAttribute(
     "href",
     "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/9172/schneeschuhtouren/4775",
@@ -484,7 +486,7 @@ test("opens a variant within the details, and on the map only by its own link", 
   const variant = details.getByRole("button", { name: /^Variante/ });
   await variant.press("Enter");
   await expect(variant).toHaveAttribute("aria-expanded", "true");
-  await expect(details.getByRole("link", { name: /^Crête du Moléson: Variante/ })).toBeVisible();
+  await expect(details.getByRole("link", { name: /^SAC: Crête du Moléson: Variante/ })).toBeVisible();
   // The tour's own waypoints stay, with the variant's below.
   await expect(details.getByRole("heading", { name: "Wegpunkte" })).toHaveCount(2);
   await expect(page).not.toHaveURL(/view=map/);
@@ -500,9 +502,7 @@ test("opens a tour on the map from its details, and goes back to the list", asyn
   const details = page.locator("[id^=tour-details-]").filter({ visible: true });
   await details.getByRole("link", { name: "Auf Karte anzeigen" }).click();
   await expect(page).toHaveURL(/view=map&tour=\d+/);
-  await expect(
-    page.getByRole("link", { name: /Crête du Moléson: Von Les Rosalys auf SAC-Tourenportal/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /^SAC: Crête du Moléson: Von Les Rosalys/ })).toBeVisible();
   await page.goBack();
   await expect(page).not.toHaveURL(/view=map/);
   await expect(page.getByRole("button", { name: /Details zu .*Von Les Rosalys/ })).toBeVisible();
@@ -636,7 +636,7 @@ test("the calculations page shows each value's limits side by side and opens its
 test("Mehr anzeigen adds the next tours below the first ones, each once", async ({ page }) => {
   // The 22 hikes, with every rating shown: 20 at first, then the other 2.
   await page.goto("/?activity=hike&weather=any&conditions=any");
-  const tourLinks = page.getByRole("link", { name: /auf (Camptocamp|SchweizMobil)/ });
+  const tourLinks = tourTitles(page);
   await expect(tourLinks).toHaveCount(20);
   const more = page.getByRole("link", { name: "Mehr anzeigen (20 von 22)" });
   const response = page.waitForResponse((r) => r.url().includes("/api/tours?") && r.url().includes("page=2"));

@@ -49,7 +49,7 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await pins(page).focus();
   await page.keyboard.press("Enter");
   await expect(card(page)).toBeFocused();
-  await expect(card(page).getByRole("link", { name: /Furka Bike auf SchweizMobil/ })).toHaveAttribute(
+  await expect(card(page).getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toHaveAttribute(
     "href",
     "https://schweizmobil.ch/de/mountainbikeland/route-409",
   );
@@ -102,9 +102,7 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
-  // Its page at the SAC is linked by the title alone.
-  await expect(card(page).getByRole("link", { name: /auf SAC-Tourenportal/ })).toHaveCount(1);
-  await expect(card(page).getByRole("heading", { name: "Andere Quellen" })).toHaveCount(0);
+  await expect(card(page).getByRole("link", { name: /^SAC: Crête du Moléson/ })).toHaveCount(1);
 });
 
 test("switches between a tour's variants, in the card and on the map", async ({ page }) => {

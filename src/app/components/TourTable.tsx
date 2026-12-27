@@ -9,7 +9,7 @@ import { ExpandableRow } from "./ExpandableRow";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { Tooltip } from "./Tooltip";
 import { TourDetails, tourValues, widerKeys } from "./TourDetails";
-import { TourTitle } from "./TourTitle";
+import { TourSources } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
 import { RatingValue } from "./WeatherDetails";
 import { MissingIcon, RatingIcon } from "./WeatherIcons";
@@ -102,7 +102,7 @@ function Row({
         expand: fill(text.expand, { title: tour.title }),
         collapse: fill(text.collapse, { title: tour.title }),
       }}
-      cells={
+      cells={(title) => (
         <>
           <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
             {/* One line high and centered in it, level with the row's text. */}
@@ -111,7 +111,8 @@ function Row({
             </span>
           </td>
           <td className={td}>
-            <TourTitle tour={tour} messages={messages} />
+            {title(tour.title)}
+            <TourSources tour={tour} messages={messages} />
           </td>
           {values.map(([key, label, value], index) => (
             <td
@@ -134,7 +135,7 @@ function Row({
             </td>
           ))}
         </>
-      }
+      )}
       details={
         <TourDetails
           tour={tour}
@@ -182,14 +183,14 @@ export function TourTable({
   const tours = [...results.tours, ...more];
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
 
-  // Focus moves to a tour's title, the first link of the row before its details row: the
+  // Focus moves to a tour's title, the first button of the row before its details row: the
   // first added, or the last listed when the last page added none. It would otherwise stay
   // on "Mehr anzeigen", above the new rows, or be lost when the last page removes it.
   useEffect(() => {
     if (focusTour !== null) {
       tbody.current
         ?.querySelector(`[id="tour-details-${focusTour.id}"]`)
-        ?.previousElementSibling?.querySelector("a")
+        ?.previousElementSibling?.querySelector("button")
         ?.focus();
     }
   }, [focusTour]);
