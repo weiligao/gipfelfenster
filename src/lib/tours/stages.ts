@@ -1,5 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
-import { HIGH_PLACES, unknownEnd } from "./kind";
+import { HIGH_PLACES, STAGE_PAGE, unknownEnd } from "./kind";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { areVariants, knownTarget, startsAtTarget } from "./variants";
@@ -113,9 +113,6 @@ export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
   }
   return found;
 }
-
-/** A page of a stage of a signposted route at SchweizMobil. */
-const STAGE_PAGE = /^(.*\/route-[^/]+)\/etappe-(\d+)$/;
 
 /** The stages of `route` a tour is, also as another route's: several routes can share one. */
 function stagesIn({ sources, alsoAt, title }: Tour) {

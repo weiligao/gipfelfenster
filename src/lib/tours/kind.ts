@@ -2,9 +2,9 @@ import type { Tour } from "./loaded";
 import type { PointKind } from "./waypoint-kinds";
 
 /**
- * What a tour is for someone without a car: a stage of a longer tour (it starts or ends at a hut, on a summit
- * or on a pass without a stop there, or its way down isn't drawn), a day tour by public transport, or anything
- * else. The first that applies, in this order.
+ * What a tour is for someone without a car: a day tour by public transport, a stage of a longer tour (a numbered
+ * one of a signposted route, or it starts or ends at a hut, on a summit or on a pass without a stop there, or its
+ * way down isn't drawn), or anything else. The first that applies, in this order.
  */
 export const TOUR_KINDS = ["day", "stage", "other"] as const;
 export type TourKind = (typeof TOUR_KINDS)[number];
@@ -44,10 +44,19 @@ function hasStops(tour: Ends): boolean {
   return near >= (tour.routeType === "round-trip" ? 1 : 2);
 }
 
+/** A page of a stage of a signposted route at SchweizMobil: the route's page, and the stage's number. */
+export const STAGE_PAGE = /^(.*\/route-[^/]+)\/etappe-(\d+)$/;
+
 /** `connected`: whether there is a connection that day; true on a day without travel times. */
-export function tourKind(tour: Ends, connected: boolean): TourKind {
+export function tourKind(tour: Ends & Pick<Tour, "sources" | "alsoAt">, connected: boolean): TourKind {
+  if (hasStops(tour) && connected) {
+    return "day";
+  }
+  if ([...tour.sources, ...tour.alsoAt].some(({ url }) => STAGE_PAGE.test(url))) {
+    return "stage";
+  }
   if (hasStops(tour)) {
-    return connected ? "day" : "other";
+    return "other";
   }
   const isStage =
     unknownEnd(tour) === "descent" ||

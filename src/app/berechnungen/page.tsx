@@ -320,8 +320,9 @@ export default function CalculationsPage() {
             {number(MAX_STOP_AT_HIGH_PLACE_M)} m, und es gibt an diesem Tag eine Verbindung hin und zurück.
           </li>
           <li>
-            <strong>{de.tour.kinds.stage}:</strong> Die Tour beginnt oder endet ohne Haltestelle bei einer Hütte, auf
-            einem Gipfel oder auf einem Pass, oder ihre Abfahrt ist nicht eingezeichnet.
+            <strong>{de.tour.kinds.stage}:</strong> keine Tagestour mit ÖV, aber eine nummerierte Etappe einer
+            signalisierten Route. Oder die Tour beginnt oder endet ohne Haltestelle bei einer Hütte, auf einem Gipfel
+            oder auf einem Pass, oder ihre Abfahrt ist nicht eingezeichnet.
           </li>
           <li>
             <strong>{de.tour.kinds.other}:</strong> alle anderen, zum Beispiel ab einem abgelegenen Parkplatz oder wenn
