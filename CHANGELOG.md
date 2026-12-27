@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.23.0](https://github.com/weiligao/gipfelfenster/compare/v1.22.0...v1.23.0) (2026-12-27)
+
+
+### Features
+
+* link a tour's details to the map ([#215](https://github.com/weiligao/gipfelfenster/issues/215)) ([4b7db3f](https://github.com/weiligao/gipfelfenster/commit/4b7db3fbce393057b9275a2c6c637b5edd397b7f))
+* link signposted routes to a summit with its other tours ([#219](https://github.com/weiligao/gipfelfenster/issues/219)) ([051a3d9](https://github.com/weiligao/gipfelfenster/commit/051a3d9debd18b1b2810888cce7f6f9358521967))
+* link the climbs at the same place ([#220](https://github.com/weiligao/gipfelfenster/issues/220)) ([977d49c](https://github.com/weiligao/gipfelfenster/commit/977d49c07468cf64688b7b264bd975a38d37d61e))
+* link tours to the same target as variants ([#216](https://github.com/weiligao/gipfelfenster/issues/216)) ([4fd1fea](https://github.com/weiligao/gipfelfenster/commit/4fd1fea300beedf8e1ab8c52a633865858fbf1ad))
+* number a tour's variants on the map ([#222](https://github.com/weiligao/gipfelfenster/issues/222)) ([32c4712](https://github.com/weiligao/gipfelfenster/commit/32c4712d649efd87aee072caf28454411786c626))
+* show all variants of a tour on request ([#221](https://github.com/weiligao/gipfelfenster/issues/221)) ([6b44ec9](https://github.com/weiligao/gipfelfenster/commit/6b44ec9a319387650438f0d17837f5766a1f87f2))
+
+
+### Bug Fixes
+
+* link snow stations without repeating their measurement ([#217](https://github.com/weiligao/gipfelfenster/issues/217)) ([82f8391](https://github.com/weiligao/gipfelfenster/commit/82f839160b627a745b8a00dd83ec977679f8c5e9))
+
 ## [1.22.0](https://github.com/weiligao/gipfelfenster/compare/v1.21.2...v1.22.0) (2026-12-27)
 
 
