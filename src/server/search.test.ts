@@ -118,7 +118,6 @@ const SNOW = {
     },
   },
   legStations: { [TOUR.id]: [{ key: "slf-imis:GAD2", nodeId: 10, distanceKm: 1.2 }] },
-  nodeStations: {},
 };
 
 /** Two reports of the tour: one from three days before today, one from three weeks before. */
