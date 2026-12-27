@@ -93,6 +93,20 @@ export const de = {
     kind: "Tour",
     days: "Dauer",
     unknownGrade: "Unbekannt",
+    /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
+    check: "Datenprüfung",
+    checks: {
+      line: "Route fehlt",
+      merged: "Zusammengeführt",
+      variants: "Mehrere Varianten",
+    },
+    source: "Quelle",
+    sources: {
+      swisstopo: "swisstopo / SAC",
+      mountainbikeland: "Mountainbikeland",
+      wanderland: "Wanderland",
+      camptocamp: "Camptocamp",
+    },
     withReports: "Nur Touren mit Bericht der letzten 14 Tage",
     weather: "Wetter",
     conditions: "Verhältnisse",

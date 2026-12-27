@@ -9,6 +9,7 @@ import type { MeasuredSnow } from "../snow/stations";
 import { isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
 import { isClimb } from "./tour";
@@ -25,7 +26,7 @@ import {
 } from "./summary";
 import { combine, gapBetween, openConnections, stageDays, total, type StageRef } from "./combined";
 import { connections, seriesOf, type Connection, type Series } from "./stages";
-import { areVariants } from "./variants";
+import { areVariants, toursWithVariants } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -346,6 +347,9 @@ function matchingTours(
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
+  const withVariants = search.checks.includes("variants")
+    ? toursWithVariants(tours, search.activity)
+    : new Set<number>();
   const matching: { tour: Tour; summary: TourSummary }[] = [];
   for (const tour of tours) {
     if (tour.activity !== search.activity) {
@@ -357,6 +361,7 @@ function matchingTours(
       ((types.size > 0 && !types.has(tour.routeType)) ||
         (days.size > 0 && !tour.days.some((count) => days.has(count))) ||
         ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
+        !passesCheck(tour, search.checks, search.sources, withVariants) ||
         !within(tour.ascentM, search.ascentM))
     ) {
       continue;

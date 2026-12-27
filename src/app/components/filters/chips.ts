@@ -66,6 +66,15 @@ export function advancedChips(state: FilterState, messages: Messages) {
   if (state.withReports) {
     advanced.push({ label: text.withReports, clear: { withReports: false } });
   }
+  for (const check of state.checks) {
+    advanced.push({ label: text.checks[check], clear: { checks: state.checks.filter((other) => other !== check) } });
+  }
+  for (const source of state.sources) {
+    advanced.push({
+      label: fill(text.chip, { label: text.source, value: text.sources[source] }),
+      clear: { sources: state.sources.filter((other) => other !== source) },
+    });
+  }
   // "Gut" is the default: only a looser limit counts as set.
   if (state.minWeather !== "good") {
     advanced.push({
