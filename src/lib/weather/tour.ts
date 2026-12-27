@@ -27,18 +27,11 @@ export interface RegionReport {
   name: string;
 }
 
-/** A snow station near a point of the tour. */
-interface PointStation {
-  station: Sourced<StationSnow>;
-  /** Calculated: straight line to the point. */
-  distanceKm: number;
-}
-
 /** A point of the tour with its forecast, its avalanche danger and the snow measured near it. */
 export type TourPoint = WeatherPointDay & {
   danger: PointDanger | null;
   /** The stations this point is the nearest to, from low to high; shown only, never rated. */
-  stations: PointStation[];
+  stations: Sourced<StationSnow>[];
 };
 
 export interface TourWeather {
@@ -121,13 +114,13 @@ function measured(station: StationSnow): Sourced<StationSnow> {
 }
 
 /** The stations nearest to one of the tour's points, from low to high. */
-function stationsAt(legId: number, nodeId: number, snow: MeasuredSnow): PointStation[] {
+function stationsAt(legId: number, nodeId: number, snow: MeasuredSnow): Sourced<StationSnow>[] {
   return (snow.legStations[String(legId)] ?? [])
-    .flatMap(({ key, nodeId: nearest, distanceKm }) => {
+    .flatMap(({ key, nodeId: nearest }) => {
       const station = nearest === nodeId ? snow.stations[key] : undefined;
-      return station ? [{ station: measured(station), distanceKm }] : [];
+      return station ? [measured(station)] : [];
     })
-    .sort((a, b) => a.station.value.elevationM - b.station.value.elevationM);
+    .sort((a, b) => a.value.elevationM - b.value.elevationM);
 }
 
 function report(id: string, avalanche: AvalancheDay): RegionReport | null {

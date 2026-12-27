@@ -294,9 +294,8 @@ export const de = {
     /** After a start whose page is its village's: «Lokalprognose Andermatt». */
     forecastLink: "Prognose {place}",
     forecastSource: "Prognose MeteoSwiss vom {time}",
-    /** At its nearest waypoint: the station, then its measured snow depth, elevation and distance in a straight line. */
+    /** Links the station's page, under the waypoint nearest to it. */
     snowStation: "Schneestation {name}",
-    snowStationDepth: "{depth} cm auf {elevation}, {distance} km entfernt",
     avalanche: {
       levels: { 1: "Gering", 2: "Mässig", 3: "Erheblich", 4: "Gross", 5: "Sehr gross" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

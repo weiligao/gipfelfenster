@@ -241,9 +241,7 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(source.getByRole("link")).toHaveCount(0);
   await expect(details).toContainText("Kein Lawinenbulletin");
   await expect(table.getByRole("link", { name: /^Lawinenbulletin/ })).toHaveCount(0);
-  // Measured snow, under the nearest waypoint: Andermatt has SLF's observer station, named and linked to
-  // its values on White Risk.
-  await expect(table).toContainText(/\d+ cm auf [\d'’]+ m, [\d.]+ km entfernt/);
+  // Measured snow, linked under the nearest waypoint: Andermatt has SLF's observer station on White Risk.
   await expect(table.getByRole("link", { name: /^Schneestation Andermatt/ })).toHaveAttribute(
     "href",
     "https://whiterisk.ch/de/conditions/measurements/station/BEOB/2AN0",

@@ -793,17 +793,17 @@ export default function CalculationsPage() {
 
         <h3 id="gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</h3>
         <p>
-          Bei {where((profile) => profile.snow?.kind === "need")} stehen in der Tabelle unter den Wegpunkten die zuletzt
-          gemessenen Schneehöhen der Messstationen von SLF und MeteoSchweiz in der Nähe. Die Tabelle zeigt neben der
-          Prognose den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die
-          Prognose prüfen.
+          Bei {where((profile) => profile.snow?.kind === "need")} verweist die Tabelle unter den Wegpunkten auf die
+          Messstationen von SLF und MeteoSchweiz in der Nähe. Dort findest du die gemessene Schneehöhe. Die Tabelle
+          zeigt neben der Prognose den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen
+          kannst du die Prognose prüfen.
         </p>
         <More>
           <p>
-            Zu jeder Tour stehen alle Stationen, die höchstens {MAX_KM} km von einem Wegpunkt entfernt und höchstens{" "}
-            {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren Wegpunkten, steht
-            sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Die Distanz ist
-            berechnet: Luftlinie zum Wegpunkt. Wann gemessen wurde, steht auf der verlinkten Seite der Station.
+            Zu jeder Tour stehen alle Stationen, die in Luftlinie höchstens {MAX_KM} km von einem Wegpunkt entfernt und
+            höchstens {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren
+            Wegpunkten, steht sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Wann
+            gemessen wurde, steht auf der verlinkten Seite der Station.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen

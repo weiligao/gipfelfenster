@@ -106,12 +106,9 @@ describe("tourWeather", () => {
     };
     const result = tourWeather(TOUR, weather, SKI, null, snow);
     const [start, summit] = result?.points ?? [];
-    expect(start?.stations.map(({ station, distanceKm }) => [station.value.code, distanceKm])).toEqual([
-      ["LOW", 2],
-      ["HIGH", 0.4],
-    ]);
+    expect(start?.stations.map(({ value }) => value.code)).toEqual(["LOW", "HIGH"]);
     expect(summit?.stations).toEqual([]);
-    expect(start?.stations[0]?.station).toEqual({
+    expect(start?.stations[0]).toEqual({
       value: snow.stations["slf-imis:LOW"],
       source: { name: "SLF", url: expect.stringContaining("slf.ch") },
       license: { name: "CC BY 4.0", url: expect.any(String) },
