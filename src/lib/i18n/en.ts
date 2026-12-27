@@ -190,6 +190,7 @@ export const en: Messages = {
       reports: "Camptocamp reports",
       similar: "Other sources",
       moreRoutes: "More variants",
+      moreClimbs: "More routes",
     },
     reports: {
       none: "No report yet.",

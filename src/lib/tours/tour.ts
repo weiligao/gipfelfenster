@@ -20,6 +20,9 @@ export const TOUR_ACTIVITIES = [
 
 export type TourActivity = (typeof TOUR_ACTIVITIES)[number];
 
+/** Whether it is a climb at a crag, a face or an icefall: others there are climbs of their own, not variants. */
+export const isClimb = (activity: TourActivity) => activity === "rock_climbing" || activity === "ice_climbing";
+
 /**
  * round-trip: back to the start (out and back, or a loop), so the end stop is the start stop.
  * traverse: ends elsewhere. Camptocamp doesn't say which access point is the start, so

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatMeters } from "@/lib/format";
 import type { Messages } from "@/lib/i18n";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { isClimb } from "@/lib/tours/tour";
 import type { OtherRoute, TourSummary } from "@/lib/tours/summary";
 import { ExternalLink } from "./ExternalLink";
 import { useApplySearch } from "./SearchShell";
@@ -96,6 +97,12 @@ export function LineSample({ color, isChosen = false }: { color: string | undefi
       <path d="M3 5h12" />
     </svg>
   );
+}
+
+/** The heading of a tour's variants, or of the other climbs at the same place. */
+export function moreRoutesHeading({ activity }: TourSummary, messages: Messages): string {
+  const { moreRoutes, moreClimbs } = messages.tour.sections;
+  return isClimb(activity) ? moreClimbs : moreRoutes;
 }
 
 /** The variants of the tour chosen on the map, to switch to. */

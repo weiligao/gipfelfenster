@@ -195,6 +195,7 @@ export const de = {
       reports: "Camptocamp-Berichte",
       similar: "Andere Quellen",
       moreRoutes: "Weitere Varianten",
+      moreClimbs: "Weitere Routen",
     },
     reports: {
       none: "Noch kein Bericht.",

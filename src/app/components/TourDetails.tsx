@@ -12,7 +12,7 @@ import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
-import { MapLink, SimilarTours, variantFacts } from "./TourLinks";
+import { MapLink, moreRoutesHeading, SimilarTours, variantFacts } from "./TourLinks";
 import { noTravelReason } from "./tour-texts";
 import { TourTitle } from "./TourTitle";
 import { useJson } from "./useJson";
@@ -287,7 +287,7 @@ export function TourDetails({ tour, variant = false, ...shared }: Shared & { tou
         </Section>
       )}
       {!variant && tour.moreRoutes.length > 0 && (
-        <Section heading={text.sections.moreRoutes} className={fullWidth}>
+        <Section heading={moreRoutesHeading(tour, messages)} className={fullWidth}>
           <Variants variants={tour.moreRoutes} shared={shared} />
         </Section>
       )}

@@ -19,7 +19,7 @@ export interface TourSummary {
   site: string;
   /** Entries at other sources that are, by their line, the same tour. */
   similar: SimilarTour[];
-  /** Its variants: other routes to the same target or along most of the same way, the nearest start first. */
+  /** Its variants: other routes to the same target or along most of the same way; for a climb, others at the same place. */
   moreRoutes: OtherRoute[];
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;

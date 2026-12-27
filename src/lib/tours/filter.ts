@@ -12,6 +12,7 @@ import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
+import { isClimb } from "./tour";
 import type { OtherRoute, TourMarker, SimilarTour, TourResults, TourSummary } from "./summary";
 import { areVariants, MAX_OTHER_ROUTES, toursWithVariants } from "./variants";
 
@@ -114,15 +115,20 @@ function similarTo({ sources, alsoAt, grade }: Tour): SimilarTour[] {
     }));
 }
 
-/** The tour's variants, the nearest start first. */
+/**
+ * The tour's variants, the nearest start first; a climb's others at the same place, which mostly share the start,
+ * the closest grade first.
+ */
 function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
   const [heading] = tour.title.split(": ");
   const start = tour.accessPoints[0]?.position;
   const away = ({ accessPoints: [first] }: Tour) =>
     start && first ? distanceKm(start, first.position) : Number.MAX_VALUE;
+  const gradesApart = ({ grade }: Tour) =>
+    isClimb(tour.activity) && tour.grade && grade ? Math.abs(grade.rank - tour.grade.rank) : Number.MAX_VALUE;
   return tours
     .filter((other) => areVariants(tour, other))
-    .sort((a, b) => away(a) - away(b) || a.id - b.id)
+    .sort((a, b) => gradesApart(a) - gradesApart(b) || away(a) - away(b) || a.id - b.id)
     .slice(0, MAX_OTHER_ROUTES)
     .map((other) => {
       const { title, ascentM, descentM, grade } = summary(other);
