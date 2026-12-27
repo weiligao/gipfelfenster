@@ -116,6 +116,10 @@ describe("TourTable", () => {
     });
     const item = (href: string) => container.querySelector(`li:has(> a[href="${href}"])`)?.textContent;
     expect(item(other)).toMatch(/^Le Sommet.* · Camptocamp · Schwierigkeit ZS$/);
+    // Each tour's own details link to it on the map.
+    expect(container.querySelector('a[href="/?activity=ski-tour&view=map&tour=1"]')?.textContent).toBe(
+      "Auf Karte anzeigen",
+    );
     // A variant opens below its title, with the values the API has for it and a link to the map.
     const variant = [...container.querySelectorAll("button")].find((b) => b.textContent.startsWith("Von Süden"));
     expect(variant?.textContent).toMatch(/^Von Süden · Aufstieg 900\sm · WS$/);

@@ -234,6 +234,14 @@ export function TourDetails({ tour, variant = false, ...shared }: Shared & { tou
     <div
       className={`grid gap-y-6 text-xs sm:gap-y-4 ${sideBySide ? `xl:grid-cols-[auto_16rem] xl:gap-x-16 ${variant ? "xl:justify-start" : "xl:justify-center"}` : ""}`}
     >
+      {/* A variant has the link next to its title. */}
+      {!variant && (
+        <p className={fullWidth}>
+          <MapLink id={tour.id} search={shared.search}>
+            {text.showOnMap}
+          </MapLink>
+        </p>
+      )}
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. The values are for narrow screens only. */}
       {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. A variant has no row, so it lists them all. */}
       <dl
