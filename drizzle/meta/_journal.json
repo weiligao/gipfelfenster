@@ -176,6 +176,13 @@
       "when": 1798375910134,
       "tag": "0024_drop-unused",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798383947296,
+      "tag": "0025_climb-approach",
+      "breakpoints": true
     }
   ]
 }

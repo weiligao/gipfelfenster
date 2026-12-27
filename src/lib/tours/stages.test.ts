@@ -23,6 +23,7 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   sources: [{ source: "swisstopo", url: `https://example.org/${id}`, fetchedAt: "2026-12-14T03:00:00.000Z" }],
   alsoAt: [],
   variants: [],
+  approachUrl: null,
   routeType: accessPoints.length > 1 ? "traverse" : "round-trip",
   oneWay: false,
   days: [1],

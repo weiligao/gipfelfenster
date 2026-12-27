@@ -31,6 +31,8 @@ export interface Tour {
   alsoAt: SameTourLink[];
   /** The IDs of other tours that share most of the way (`relatedTours` in same-tour.ts); more are variants by their target (variants.ts). */
   variants: number[];
+  /** A climb: Camptocamp's page on the way to its crag, when that is an entry of its own. */
+  approachUrl: string | null;
   routeType: RouteType;
   /** Only from the first access point to the last. */
   oneWay: boolean;

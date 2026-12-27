@@ -18,6 +18,7 @@ const tour = (id: number): TourSummary => ({
   url: `https://www.camptocamp.org/routes/${id}`,
   site: "camptocamp.org",
   similar: [],
+  approachUrl: null,
   routeType: "round-trip",
   kind: "day",
   days: [1],

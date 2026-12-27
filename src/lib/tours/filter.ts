@@ -270,6 +270,7 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "weather" | 
     url: primary.url,
     site: TOUR_SOURCES[primary.source].site,
     similar: similarTo(tour),
+    approachUrl: tour.approachUrl,
     routeType: tour.routeType,
     days: tour.days,
     remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, stopM: remote.stopM }] : [])),

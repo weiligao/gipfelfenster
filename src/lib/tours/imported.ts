@@ -77,6 +77,8 @@ export interface ImportedLeg {
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
   aspects: string[];
   grade: Sourced<Grade> | null;
+  /** A climb: the source's page on the way to its crag; none unless that is an entry of its own. */
+  approachUrl?: string | null;
 }
 
 /** The ends of a leg, once each: where both are one place (a line back to its hut), the other end isn't known. */

@@ -24,6 +24,8 @@ export interface TourSummary {
   site: string;
   /** Its pages at other sources, whose entries are by their line the same tour. */
   similar: SimilarTour[];
+  /** A climb: the page on Camptocamp that describes the way to its crag. */
+  approachUrl: string | null;
   routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;

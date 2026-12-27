@@ -99,3 +99,14 @@ test("keeps the tour's page out of search engines, and has none for an unknown t
     expect((await page.goto(unknown))?.status()).toBe(404);
   }
 });
+
+test("links the way to a climb's crag", async ({ page }) => {
+  await page.goto("/?activity=climbing&kind=all&weather=any&conditions=any");
+  await page.getByRole("link", { name: /nid de blaireaux$/ }).click();
+  await expect(title(page)).toHaveText(/Vol au-dessus/);
+  await expect(page.getByRole("heading", { name: "Zustieg" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Beschreibung auf Camptocamp/ })).toHaveAttribute(
+    "href",
+    "https://www.camptocamp.org/routes/900902/fr",
+  );
+});
