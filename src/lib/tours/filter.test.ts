@@ -169,8 +169,9 @@ describe("filterTours for the data check", () => {
   it("finds the tours that link each other as variants", () => {
     const summit = { ...end("Gipfel", { kind: null }), kind: "summit" as const };
     const tours = [...TOURS, ...["Von Norden", "Von Süden"].map((way) => tour(`Gipfel: ${way}`, { points: [summit] }))];
-    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
-    expect(found.map(({ title, moreRoutes }) => [title, moreRoutes.map((route) => route.title)])).toEqual([
+    const search = parseTourSearch({ ...ALL, sort: "name", check: "variants" });
+    const found = filterTours(tours, search, NO_DATA).tours.map(({ id }) => tourSummary(tours, id, search, NO_DATA));
+    expect(found.map((shown) => [shown?.title, shown?.moreRoutes.map((route) => route.title)])).toEqual([
       ["Gipfel: Von Norden", ["Von Süden"]],
       ["Gipfel: Von Süden", ["Von Norden"]],
     ]);
@@ -186,19 +187,8 @@ describe("filterTours for the data check", () => {
       });
     const climbs = [climb("Mittel", 10), climb("Ohne Grad", null), climb("Schwer", 16), climb("Leicht", 8)];
     const search = parseTourSearch({ ...ALL, activity: "climbing", sort: "name" });
-    const [middle] = filterTours(climbs, search, NO_DATA).tours.filter(({ title }) => title === "Wand: Mittel");
+    const middle = tourSummary(climbs, climbs[0]?.id ?? 0, search, NO_DATA);
     expect(middle?.moreRoutes.map(({ title }) => title)).toEqual(["Leicht", "Schwer", "Ohne Grad"]);
-  });
-
-  it("lists six variants with a tour of a list, and all when one tour is asked for", () => {
-    const summit = { ...end("Gipfel", { kind: null }), kind: "summit" as const };
-    const tours = Array.from({ length: 9 }, (_, i) => tour(`Gipfel: Weg ${i}`, { id: 900 + i, points: [summit] }));
-    const search = parseTourSearch({ ...ALL, sort: "name" });
-    const [listed] = filterTours(tours, search, NO_DATA).tours;
-    expect([listed?.moreRoutes.length, listed?.moreRoutesTotal]).toEqual([6, 8]);
-    const asked = tourSummary(tours, 900, search, NO_DATA);
-    expect(asked?.moreRoutes).toHaveLength(8);
-    expect(asked?.moreRoutes.slice(0, 6)).toEqual(listed?.moreRoutes);
   });
 
   it("links tours that share most of the way, without the target only where it is the same", () => {
@@ -208,8 +198,9 @@ describe("filterTours for the data check", () => {
       tour("Höhenweg, Etappe 2: Tal – Gipfel", { id: 903, variants: [901] }),
       tour("Allein", { id: 904 }),
     ];
-    const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
-    expect(found.map(({ id, moreRoutes }) => [id, moreRoutes.map(({ title }) => title)])).toEqual([
+    const search = parseTourSearch({ ...ALL, sort: "name", check: "variants" });
+    const found = filterTours(tours, search, NO_DATA).tours.map(({ id }) => tourSummary(tours, id, search, NO_DATA));
+    expect(found.map((shown) => [shown?.id, shown?.moreRoutes.map(({ title }) => title)])).toEqual([
       [901, ["Ab Tal", "Höhenweg, Etappe 2: Tal – Gipfel"]],
       [902, ["Ab Bergstation"]],
       [903, ["Gipfel: Ab Bergstation"]],

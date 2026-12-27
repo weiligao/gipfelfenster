@@ -19,9 +19,8 @@ const count = (page: Page, shown: number, total = 4) =>
 /** Opens "Erweiterte Filter". */
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
-/** The tours' titles: each opens its tour's details. */
-const tourTitles = (page: Page) =>
-  page.locator("tbody button[aria-controls^=tour-details-]:not([aria-label])").filter({ visible: true });
+/** The tours' titles: each leads to its tour's page. */
+const tourTitles = (page: Page) => page.locator('tbody tr:not([id^="tour-details-"]) a[href^="/tour/"]');
 const titles = (page: Page) => tourTitles(page).allTextContents();
 
 test("home page shows the name and the safety note", async ({ page }) => {
@@ -477,35 +476,6 @@ test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route 
     "href",
     "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/9172/schneeschuhtouren/4775",
   );
-});
-
-test("opens a variant within the details, and on the map only by its own link", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
-  await page.getByRole("button", { name: /Details zu .*Von Les Rosalys anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  const variant = details.getByRole("button", { name: /^Variante/ });
-  await variant.press("Enter");
-  await expect(variant).toHaveAttribute("aria-expanded", "true");
-  await expect(details.getByRole("link", { name: /^SAC: Crête du Moléson: Variante/ })).toBeVisible();
-  // The tour's own waypoints stay, with the variant's below.
-  await expect(details.getByRole("heading", { name: "Wegpunkte" })).toHaveCount(2);
-  await expect(page).not.toHaveURL(/view=map/);
-  // The first link is the tour's own, the second the variant's.
-  await expect(details.getByRole("link", { name: "Auf Karte anzeigen" })).toHaveCount(2);
-  await details.getByRole("link", { name: "Auf Karte anzeigen" }).last().click();
-  await expect(page).toHaveURL(/view=map&tour=\d+/);
-});
-
-test("opens a tour on the map from its details, and goes back to the list", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
-  await page.getByRole("button", { name: /Details zu .*Von Les Rosalys anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  await details.getByRole("link", { name: "Auf Karte anzeigen" }).click();
-  await expect(page).toHaveURL(/view=map&tour=\d+/);
-  await expect(page.getByRole("link", { name: /^SAC: Crête du Moléson: Von Les Rosalys/ })).toBeVisible();
-  await page.goBack();
-  await expect(page).not.toHaveURL(/view=map/);
-  await expect(page.getByRole("button", { name: /Details zu .*Von Les Rosalys/ })).toBeVisible();
 });
 
 test("filters snowshoe tours by grade chips", async ({ page }) => {

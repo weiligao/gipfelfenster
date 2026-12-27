@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { expect, it, vi } from "vitest";
-import type { TourSummary } from "@/lib/tours/summary";
+import type { TourWithRoutes } from "@/lib/tours/summary";
 import { searchTour } from "@/server/search";
 import { GET } from "./route";
 
@@ -10,7 +10,7 @@ const get = (path: string, id: string) =>
   GET(new NextRequest(`https://example.test${path}`), { params: Promise.resolve({ id }) });
 
 it("answers one tour of the page's search, not cached in shared caches", async () => {
-  vi.mocked(searchTour).mockResolvedValue({ id: 7, title: "Testtour" } as TourSummary);
+  vi.mocked(searchTour).mockResolvedValue({ id: 7, title: "Testtour" } as TourWithRoutes);
   const response = await get("/api/tours/7?activity=hike&from=8509000", "7");
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   expect(await response.json()).toEqual({ id: 7, title: "Testtour" });

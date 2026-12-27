@@ -143,6 +143,18 @@ const KNOWN_SOURCES = sql.join(
   sql`, `,
 );
 
+/**
+ * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
+ * same tour. Null when there is none.
+ */
+export async function findTour(db: Db, id: number): Promise<{ activity: TourActivity; listedAs: number } | null> {
+  const [row] = await queryRows<{ activity: TourActivity; listed_as: number }>(
+    db,
+    sql`SELECT activity, coalesce(same_as, id) AS listed_as FROM legs WHERE id = ${id}`,
+  );
+  return row ? { activity: row.activity, listedAs: row.listed_as } : null;
+}
+
 /** The tours listed: those that are the same as another one come with it, in `alsoAt`. */
 export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]> {
   const rows = await queryRows<Row>(

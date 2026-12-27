@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateChoices, nextDay, parseTourSearch, swissDate, tourSearchQuery } from "./tour-search";
+import { dateChoices, nextDay, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "./tour-search";
 
 const OPEN = { min: null, max: null };
 
@@ -239,4 +239,10 @@ describe("dateChoices", () => {
     expect(dateChoices("2026-12-14", null, "2026-12-15")).toEqual(["2026-12-14", "2026-12-15"]);
     expect(dateChoices("2026-12-14", null, "2027-01-02")).toEqual(["2026-12-14", "2026-12-15", "2027-01-02"]);
   });
+});
+
+it("puts only the day and the station in the address of a tour's page", () => {
+  const search = parseTourSearch({ activity: "hike", weather: "any", date: "2026-12-22", from: "8509000" });
+  expect(tourPagePath(7, search)).toBe("/tour/7?date=2026-12-22&from=8509000");
+  expect(tourPagePath(7, parseTourSearch({ activity: "hike" }))).toBe("/tour/7");
 });

@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourSummary } from "@/lib/tours/summary";
 import { sbbLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
-import { MapLink, moreRoutesHeading, variantFacts } from "./TourLinks";
 import { noTravelReason } from "./tour-texts";
-import { TourSources } from "./TourTitle";
-import { useJson } from "./useJson";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
 /** Values whose columns need 900 px; below that they are in the details. */
@@ -118,123 +114,55 @@ function Journeys({ journeys, date, messages }: { journeys: Journey[]; date: str
 }
 
 /** A part of the details sheet: its heading in a label column from sm up, above it on phones. */
-function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
+function Section({
+  as: Heading,
+  heading,
+  children,
+  className = "",
+}: {
+  as: "h2" | "h3";
+  heading: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={className}>
-      <h3 className="mb-2 font-semibold text-rock-700">{heading}</h3>
+      <Heading className="mb-2 font-semibold text-rock-700">{heading}</Heading>
       {children}
     </section>
   );
 }
 
-interface Shared {
-  search: TourSearch;
+/** A tour's values for the day: below its row in the list, those the row doesn't show; on its own page all of them. */
+export function TourDetails({
+  tour,
+  withTravel,
+  withWeather,
+  origin,
+  date,
+  onPage = false,
+  variants,
+  link,
+  messages,
+}: {
+  tour: TourSummary;
   withTravel: boolean;
   withWeather: boolean;
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
   origin: TravelStop;
   date: string;
+  onPage?: boolean;
+  /** On the page: the tour next to its variants. */
+  variants?: ReactNode;
+  /** In the list: the way to the page. */
+  link?: ReactNode;
   messages: Messages;
-}
-
-/** A variant, whose values load when it is opened and show below it. */
-function Variant({ route, shared }: { route: TourSummary["moreRoutes"][number]; shared: Shared }) {
-  const { search, messages } = shared;
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const url = open ? `/api/tours/${route.id}${tourSearchQuery({ ...search, view: "list" })}` : null;
-  const answer = useJson<TourSummary>(url);
-  const tour = answer?.data ?? null;
-  const failed = answer?.url === url && answer.data === null;
-  return (
-    <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((was) => !was)}
-        className="group flex min-h-8 cursor-pointer items-start gap-1.5 py-1.5 text-left"
-      >
-        <svg
-          aria-hidden="true"
-          className={`mt-0.5 h-3 w-3 shrink-0 text-rock-500 transition-transform ${open ? "rotate-90" : ""}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2.5}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="m9 5 7 7-7 7" />
-        </svg>
-        <span>
-          <span className="font-medium group-hover:underline">{route.title}</span>
-          {variantFacts(route, messages).map((fact) => ` · ${fact}`)}
-        </span>
-      </button>
-      <div id={id} hidden={!open} className="mt-1 mb-3 border-l-2 border-rock-200 py-1 pl-4">
-        {failed && <p role="alert">{messages.map.tourError}</p>}
-        {!tour && !failed && <p className="text-rock-600">{messages.results.loading}</p>}
-        {tour && (
-          <>
-            <p className="mb-4 flex flex-wrap items-center gap-x-4">
-              <TourSources tour={tour} messages={messages} />
-              <MapLink id={tour.id} search={search}>
-                {messages.tour.showOnMap}
-              </MapLink>
-            </p>
-            <TourDetails tour={tour} variant {...shared} />
-          </>
-        )}
-      </div>
-    </li>
-  );
-}
-
-/** The tour's first variants; the others load when one asks for them. */
-function Variants({ tour, shared }: { tour: TourSummary; shared: Shared }) {
-  const { search, messages } = shared;
-  const [all, setAll] = useState(false);
-  const list = useRef<HTMLUListElement>(null);
-  const first = tour.moreRoutes;
-  const url = all ? `/api/tours/${tour.id}${tourSearchQuery({ ...search, view: "list" })}` : null;
-  const answer = useJson<TourSummary>(url);
-  const loaded = answer?.data?.moreRoutes ?? null;
-  const failed = answer?.url === url && answer.data === null;
-  const isLoaded = loaded !== null;
-  useEffect(() => {
-    if (isLoaded) {
-      // The button that had the focus is gone: on to the first variant it added.
-      list.current?.children[first.length]?.querySelector("button")?.focus();
-    }
-  }, [isLoaded, first.length]);
-  return (
-    <>
-      <ul ref={list} className="text-rock-800">
-        {(loaded ?? first).map((route) => (
-          <Variant key={route.id} route={route} shared={shared} />
-        ))}
-      </ul>
-      {!loaded && !failed && tour.moreRoutesTotal > first.length && (
-        <button
-          type="button"
-          aria-disabled={all}
-          onClick={() => setAll(true)}
-          className="min-h-8 cursor-pointer py-1.5 text-glacier-600 hover:underline"
-        >
-          {all ? messages.results.loading : fill(messages.tour.showAll, { count: tour.moreRoutesTotal })}
-        </button>
-      )}
-      {failed && <p role="alert">{messages.map.tourError}</p>}
-    </>
-  );
-}
-
-/** All of a tour's values for the day; as a `variant` within another tour's details, without that tour's list of variants. */
-export function TourDetails({ tour, variant = false, ...shared }: Shared & { tour: TourSummary; variant?: boolean }) {
-  const { withTravel, withWeather, origin, date, messages } = shared;
+}) {
   const text = messages.tour;
   const { typeName, values, noSourceValue, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
   const { travel, weather } = tour;
-  const phoneOnly = variant ? "" : "sm:hidden";
+  const phoneOnly = onPage ? "" : "sm:hidden";
+  const Heading = onPage ? "h2" : "h3";
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
   const journeys: Journey[] = travel
     ? [
@@ -259,20 +187,13 @@ export function TourDetails({ tour, variant = false, ...shared }: Shared & { tou
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
     <div
-      className={`grid gap-y-6 text-xs sm:gap-y-4 ${sideBySide ? `xl:grid-cols-[auto_16rem] xl:gap-x-16 ${variant ? "xl:justify-start" : "xl:justify-center"}` : ""}`}
+      className={`grid gap-y-6 ${onPage ? "text-sm" : "text-xs sm:gap-y-4"} ${sideBySide ? `xl:grid-cols-[auto_16rem] xl:gap-x-16 ${onPage ? "xl:justify-start" : "xl:justify-center"}` : ""}`}
     >
-      {/* A variant has the link next to its title. */}
-      {!variant && (
-        <p className={fullWidth}>
-          <MapLink id={tour.id} search={shared.search}>
-            {text.showOnMap}
-          </MapLink>
-        </p>
-      )}
+      {link && <p className={fullWidth}>{link}</p>}
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. The values are for narrow screens only. */}
-      {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. A variant has no row, so it lists them all. */}
+      {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. The page has no row, so it lists them all. */}
       <dl
-        className={`grid grid-cols-2 gap-x-4 gap-y-2 ${variant ? `sm:grid-cols-4 ${fullWidth}` : "min-[900px]:hidden"}`}
+        className={`grid grid-cols-2 gap-x-4 gap-y-2 ${onPage ? `sm:grid-cols-4 ${fullWidth}` : "min-[900px]:hidden"}`}
       >
         <div className={phoneOnly}>
           <dt className="font-medium text-rock-500">{text.routeType}</dt>
@@ -303,23 +224,19 @@ export function TourDetails({ tour, variant = false, ...shared }: Shared & { tou
           </div>
         ))}
       </dl>
+      {variants && <div className={fullWidth}>{variants}</div>}
       {weather && (
-        <Section heading={text.sections.waypoints}>
+        <Section as={Heading} heading={text.sections.waypoints}>
           <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
         </Section>
       )}
       {travel && (
-        <Section heading={text.sections.travel}>
+        <Section as={Heading} heading={text.sections.travel}>
           <Journeys journeys={journeys} date={date} messages={messages} />
         </Section>
       )}
-      {!variant && tour.moreRoutes.length > 0 && (
-        <Section heading={moreRoutesHeading(tour, messages)} className={fullWidth}>
-          <Variants tour={tour} shared={shared} />
-        </Section>
-      )}
       {tour.reports && (
-        <Section heading={text.sections.reports} className={fullWidth}>
+        <Section as={Heading} heading={text.sections.reports} className={fullWidth}>
           <RecentReports reports={tour.reports} messages={messages} />
         </Section>
       )}

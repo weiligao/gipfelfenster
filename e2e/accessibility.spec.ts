@@ -50,12 +50,12 @@ test("an expanded row with weather and conditions has no WCAG 2.2 AA violations"
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("an open variant has no WCAG 2.2 AA violations and doesn't scroll horizontally", async ({ page }) => {
+test("a tour's page with variants has no WCAG 2.2 AA violations and doesn't scroll horizontally", async ({ page }) => {
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
   await page.goto("/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
-  await page.getByRole("button", { name: /Details zu .*Von Les Rosalys anzeigen/ }).click();
-  await page.getByRole("button", { name: /^Variante/ }).click();
-  // The tour's own link and, once it has loaded, the variant's.
-  await expect(page.getByRole("link", { name: "Auf Karte anzeigen" })).toHaveCount(2);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Von Les Rosalys/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

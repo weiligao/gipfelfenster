@@ -1,0 +1,68 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** A tour's own page. No request reaches swisstopo. */
+
+const LIST = "/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any";
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+
+test.beforeEach(async ({ page }) => {
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+});
+
+test("opens from the list, switches to a variant and goes back to the row", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+$/);
+  await expect(title(page)).toHaveText(/Von Les Rosalys/);
+  await expect(page.getByRole("heading", { name: "Wegpunkte" })).toBeVisible();
+  const canvas = await page.locator("canvas").elementHandle();
+
+  const variants = page.getByRole("table").filter({ hasText: "Quelle" });
+  await expect(variants.locator("[aria-current]")).toHaveText(/Von Les Rosalys/);
+  await variants.getByRole("link", { name: /^Variante/ }).click();
+  await expect(title(page)).toHaveText(/Variante/);
+  await expect(variants.locator("[aria-current]")).toHaveText(/Variante/);
+  // The same map, not a new one.
+  expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
+
+  await page.getByRole("link", { name: "Zurück zu den Touren" }).click();
+  await expect(page).toHaveURL(/grade=WT3.*#tour-\d+$/);
+  await expect(page.getByRole("link", { name: /Von Les Rosalys$/ })).toBeInViewport();
+});
+
+test("opens from the map's card, and Back opens the map with the tour chosen", async ({ page }) => {
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any&view=map");
+  await page.getByRole("button", { name: /Bewertung:/ }).click();
+  const card = page.getByRole("region", { name: "Gewählte Tour" });
+  await card.getByRole("link", { name: /^Alle Angaben/ }).click();
+  await expect(title(page)).toHaveText(/Furka Bike/);
+  await page.goBack();
+  await expect(page).toHaveURL(/view=map&tour=\d+$/);
+  await expect(card.getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toBeVisible();
+});
+
+test("shows another day, and copies a link to it without the station", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+$/);
+  await page.goto(`${page.url()}?from=8509000`);
+  const day = page.getByRole("combobox", { name: "Datum" });
+  const today = await day.locator("option").first().getAttribute("value");
+  await day.selectOption(today);
+  await expect(page).toHaveURL(new RegExp(`date=${today}&from=8509000$`));
+  await page.getByRole("button", { name: "Link kopieren" }).click();
+  await expect(page.getByText("Link kopiert", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/tour/\\d+\\?date=${today}$`));
+});
+
+test("keeps the tour's page out of search engines, and has none for an unknown tour", async ({ page }) => {
+  await page.goto(LIST);
+  const path = await page.getByRole("link", { name: /Von Les Rosalys$/ }).getAttribute("href");
+  await page.goto(path ?? "");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  for (const unknown of ["/tour/2147483647", "/tour/99999999999", "/tour/abc"]) {
+    expect((await page.goto(unknown))?.status()).toBe(404);
+  }
+});
