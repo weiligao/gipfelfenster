@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.25.0](https://github.com/weiligao/gipfelfenster/compare/v1.24.0...v1.25.0) (2026-12-27)
+
+
+### Features
+
+* filter by stop, connection and duration instead of tour types ([#238](https://github.com/weiligao/gipfelfenster/issues/238)) ([fc12359](https://github.com/weiligao/gipfelfenster/commit/fc123595480ce1bd15623106ee9ab3f074f18547))
+* show stops without timetable data, and link the source for getting there ([#236](https://github.com/weiligao/gipfelfenster/issues/236)) ([f32dea4](https://github.com/weiligao/gipfelfenster/commit/f32dea42cfe31cd955eedfd50c4e811101fc6b2e))
+* trim the data check filter ([#224](https://github.com/weiligao/gipfelfenster/issues/224)) ([ec69c7e](https://github.com/weiligao/gipfelfenster/commit/ec69c7ead51fb5ce340c56933f9f237e56320bef))
+
+
+### Bug Fixes
+
+* drop another start of a round trip whose stop is too far away ([#235](https://github.com/weiligao/gipfelfenster/issues/235)) ([a62b74c](https://github.com/weiligao/gipfelfenster/commit/a62b74c8c4561491f421f8dcbd57e0a7446614c0))
+* find MeteoSwiss's page for villages it spells differently ([#241](https://github.com/weiligao/gipfelfenster/issues/241)) ([99f03f0](https://github.com/weiligao/gipfelfenster/commit/99f03f0ee2be551de109c73e36c4107cfa195416))
+* link the timetable when a tour lacks only the connection ([#239](https://github.com/weiligao/gipfelfenster/issues/239)) ([ee7b08e](https://github.com/weiligao/gipfelfenster/commit/ee7b08ee785a1d82db70359470f5fa027151b569))
+* start a crossing at the end its title or description names ([#240](https://github.com/weiligao/gipfelfenster/issues/240)) ([499afad](https://github.com/weiligao/gipfelfenster/commit/499afad5a83890327bd4e9a03a047acb24b0c730))
+
 ## [1.24.0](https://github.com/weiligao/gipfelfenster/compare/v1.23.0...v1.24.0) (2026-12-27)
 
 
