@@ -13,7 +13,7 @@ import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
 import type { OtherRoute, TourMarker, SimilarTour, TourResults, TourSummary } from "./summary";
-import { areVariants, MAX_OTHER_ROUTES } from "./variants";
+import { areVariants, MAX_OTHER_ROUTES, toursWithVariants } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -231,6 +231,9 @@ function matchingTours(
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
+  const withVariants = search.checks.includes("variants")
+    ? toursWithVariants(tours, search.activity)
+    : new Set<number>();
   const matching: { tour: Tour; summary: Matching }[] = [];
   for (const tour of tours) {
     if (tour.activity !== search.activity) {
@@ -242,7 +245,7 @@ function matchingTours(
       ((types.size > 0 && !types.has(tour.routeType)) ||
         (days.size > 0 && !tour.days.some((count) => days.has(count))) ||
         ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
-        !passesCheck(tour, search.checks, search.sources, tours) ||
+        !passesCheck(tour, search.checks, search.sources, withVariants) ||
         !within(tour.ascentM, search.ascentM))
     ) {
       continue;

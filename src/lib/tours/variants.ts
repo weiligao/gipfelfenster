@@ -71,3 +71,28 @@ export function areVariants(tour: Tour, other: Tour): boolean {
     (tour.variants.includes(other.id) || sameTarget(tour, other))
   );
 }
+
+/** The IDs of the tours of `activity` that have variants: sorted by latitude, each only meets those as far north. */
+export function toursWithVariants(tours: readonly Tour[], activity: TourActivity): ReadonlySet<number> {
+  const own = tours.filter((tour) => tour.activity === activity);
+  const found = new Set(own.filter(({ variants }) => variants.length > 0).map(({ id }) => id));
+  const led = own
+    .flatMap((tour) => {
+      const target = knownTarget(tour);
+      return target ? [{ tour, lat: target.position.lat }] : [];
+    })
+    .sort((a, b) => a.lat - b.lat);
+  led.forEach(({ tour, lat }, index) => {
+    for (let next = index + 1; next < led.length; next++) {
+      const other = led[next];
+      // A degree of latitude is a little over 111 km.
+      if (!other || other.lat - lat > MAX_TARGET_KM / 111) {
+        break;
+      }
+      if (sameTarget(tour, other.tour)) {
+        found.add(tour.id).add(other.tour.id);
+      }
+    }
+  });
+  return found;
+}

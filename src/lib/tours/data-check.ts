@@ -1,7 +1,6 @@
 import { unknownEnd } from "./kind";
 import type { Tour } from "./loaded";
 import { TOUR_SOURCES, type TourSource } from "./sources";
-import { areVariants } from "./variants";
 
 /**
  * A temporary filter for checking the imports by hand: tours that lack a value, tours merged from
@@ -16,8 +15,8 @@ const CHECKS = {
   descent: (tour) => tour.descentM === null,
   line: (tour) => !tour.hasLine,
   merged: (tour) => tour.alsoAt.length > 0,
-  variants: (tour, tours) => tours.some((other) => areVariants(tour, other)),
-} satisfies Record<string, (tour: Tour, tours: readonly Tour[]) => boolean>;
+  variants: (tour, withVariants) => withVariants.has(tour.id),
+} satisfies Record<string, (tour: Tour, withVariants: ReadonlySet<number>) => boolean>;
 
 export type DataCheck = keyof typeof CHECKS;
 export const DATA_CHECKS = Object.keys(CHECKS) as DataCheck[];
@@ -28,10 +27,10 @@ export function passesCheck(
   tour: Tour,
   checks: readonly DataCheck[],
   sources: readonly TourSource[],
-  tours: readonly Tour[],
+  withVariants: ReadonlySet<number>,
 ): boolean {
   return (
-    (checks.length === 0 || checks.some((check) => CHECKS[check](tour, tours))) &&
+    (checks.length === 0 || checks.some((check) => CHECKS[check](tour, withVariants))) &&
     (sources.length === 0 || [...tour.sources, ...tour.alsoAt].some(({ source }) => sources.includes(source)))
   );
 }

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Tour } from "./loaded";
 import type { TourSource } from "./sources";
-import { areVariants } from "./variants";
+import { areVariants, toursWithVariants } from "./variants";
 
 let id = 0;
 const place = (
@@ -74,4 +74,21 @@ it("keeps climbs, other activities and signposted routes apart", () => {
   expect(pair({}, { activity: "snowshoeing" })).toBe(false);
   expect(pair({ activity: "hiking" }, { activity: "hiking", source: "wanderland" })).toBe(false);
   expect(pair({ activity: "hiking" })).toBe(true);
+});
+
+it("finds the tours that have variants, the same as one by one", () => {
+  // A row of summits 0.1 km apart, one without elevation, a lone one, and a pair linked by its line.
+  const tours = [
+    ...[0, 0.1, 0.2, 5, 5.14, 9].map((north) =>
+      tour("Gipfel: Weg", [place("Gipfel", north === 0.1 ? null : 2500, north)]),
+    ),
+    tour("Höhenweg", [], { id: 9001, variants: [9002] }),
+    tour("Höhenweg 2", [], { id: 9002, variants: [9001] }),
+    tour("Gipfel: Weg", [place("Gipfel", 2500, 9)], { activity: "hiking" }),
+  ];
+  const oneByOne = tours.filter(
+    (each) => each.activity === "skitouring" && tours.some((other) => areVariants(each, other)),
+  );
+  expect(oneByOne).toHaveLength(7);
+  expect([...toursWithVariants(tours, "skitouring")].sort()).toEqual(oneByOne.map((each) => each.id).sort());
 });
