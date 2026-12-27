@@ -438,9 +438,10 @@ export default function CalculationsPage() {
             nächstgelegenen Start.
           </p>
           <p>
-            Signalisierte Wanderungen und Velotouren haben kein solches Ziel. Sie sind Varianten, wenn sie einen grossen
-            Teil des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation: Die eine muss
-            auf mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen folgen und diese auf mindestens{" "}
+            Signalisierte Wanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine Etappe sind und ihr
+            Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie Varianten, wenn sie einen grossen Teil
+            des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation: Die eine muss auf
+            mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen folgen und diese auf mindestens{" "}
             {VARIANT_SHARE.longer * 100} % der einen. Dieselbe Route in der Gegenrichtung zählt nicht dazu.
           </p>
         </More>
