@@ -202,7 +202,9 @@ export const en: Messages = {
       moreRoutes: "More variants",
       moreClimbs: "More routes",
       stages: "Before and after",
+      approach: "Approach",
     },
+    approach: "Description on Camptocamp",
     stages: {
       previous: "Previous stage",
       next: "Next stage",

@@ -52,6 +52,16 @@ function firstLocale(source: Json, fields: readonly string[]): Json[] {
   return isObject(locale) ? [pick(locale, fields)] : [];
 }
 
+/** An entry's text below this many characters says next to nothing. */
+const MIN_TEXT = 100;
+
+/** Whether an entry has a text of its own; many approaches only link a page of general information. */
+function isDescribed(source: Json): boolean {
+  const [locale] = Array.isArray(source.locales) ? source.locales : [];
+  const text = isObject(locale) && typeof locale.description === "string" ? locale.description : "";
+  return text.replace(/\[\[.*?\]\]/g, "").trim().length >= MIN_TEXT;
+}
+
 /** The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). */
 export function trimRoute(raw: unknown): Json | null {
   if (!isObject(raw)) {
@@ -64,6 +74,8 @@ export function trimRoute(raw: unknown): Json | null {
   }
   // With `cook`, the first locale is the one Camptocamp chose for the requested language.
   route.locales = firstLocale(raw, ["lang", "title", "title_prefix"]);
+  // Whether there is a text, not the text.
+  route.described = isDescribed(raw);
   const associations = isObject(raw.associations) ? raw.associations : {};
   const waypoints = Array.isArray(associations.waypoints) ? associations.waypoints : [];
   route.associations = {

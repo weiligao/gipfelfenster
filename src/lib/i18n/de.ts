@@ -209,7 +209,10 @@ export const de = {
       moreRoutes: "Weitere Varianten",
       moreClimbs: "Weitere Routen",
       stages: "Davor und danach",
+      approach: "Zustieg",
     },
+    /** A climb's link to the way to its crag. */
+    approach: "Beschreibung auf Camptocamp",
     /** The tours one can do right before or after another, by the place they share. */
     stages: {
       previous: "Vorherige Etappe",

@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { toursWithApproaches } from "@/lib/sources/camptocamp/approaches";
 import type { RouteMapping } from "@/lib/sources/camptocamp/route";
 import { coverageOf, type Coverage } from "@/lib/sources/camptocamp/day-tours";
 import type { Stop } from "@/lib/sources/gtfs/stops";
@@ -99,7 +100,7 @@ export async function activeRoutes(db: Db): Promise<{ payload: unknown; fetchedA
  */
 export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], now: Date): Promise<Coverage> {
   return db.transaction(async (tx) => {
-    const mapped = mappings.flatMap((mapping) => (mapping.ok ? mapping.tours : []));
+    const mapped = toursWithApproaches(mappings);
     const hasStop = await writePlaces(tx, SOURCE, mapped, now);
     await writeLegs(tx, SOURCE, mapped, hasStop, now);
     return coverageOf(mappings, hasStop);

@@ -28,6 +28,7 @@ const tour = (
   sources: [{ source, url: `https://example.org/${id}`, fetchedAt: "2026-12-14T03:00:00.000Z" }],
   alsoAt: [],
   variants: [],
+  approachUrl: null,
   routeType: "round-trip",
   oneWay: false,
   days: [1],

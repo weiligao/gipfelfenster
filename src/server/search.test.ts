@@ -77,6 +77,7 @@ const TOUR: Tour = {
     },
   ],
   variants: [],
+  approachUrl: null,
   points: [
     { id: 11, kind: "summit", name: "Gipfel", elevationM: 2500, position: { lon: 7.5, lat: 46.5 }, forecastPage: null },
   ],

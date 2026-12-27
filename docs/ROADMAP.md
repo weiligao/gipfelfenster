@@ -60,7 +60,7 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 - **Glaciers:** which glacier a tour crosses, from its line and swissNAMES3D's 760 glacier areas; shown as information only.
 - **The best of several stops:** the travel time goes to the nearest stop, even when one a little farther has better connections. Needs the travel times of a few stops per start, and a rough time for the walk.
 - **Car parks:** for visitors who drive. swisstopo's 862 are mostly those at stations; OpenStreetMap may have those at trailheads.
-- **The approach of a climb:** a link to Camptocamp's description of the way to the crag. 615 of its 1,781 rock climbs name neither a starting point nor an approach (December 2026, found by words in the text), most of them single-pitch. Its 145 entries titled "Accès pédestre" describe that way; 52 have a real text, and they share a crag with 133 climbs. Linking the crag's own page may help more climbs; how many of those pages describe the way isn't checked.
+- **The approach of more climbs:** only climbs at the 23 crags whose approach is a described entry of its own on Camptocamp link it (137 climbs in December 2026). 615 of its 1,781 rock climbs name neither a starting point nor an approach, most of them single-pitch. Linking the crag's own page may help them; how many of those pages describe the way isn't checked.
 
 ### 9. Ratings tuned with data (postponed)
 
