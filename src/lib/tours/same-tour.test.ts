@@ -16,10 +16,7 @@ const leg = (id: number, line: LinePoint[], rest: Partial<ComparableLeg> = {}): 
   routeType: "traverse",
   oneWay: false,
   line,
-  accessPoints: line.slice(0, 1),
   summit: null,
-  ascentM: null,
-  gradeRank: null,
   ...rest,
 });
 const pairs = (...legs: ComparableLeg[]) => [...sameTours("hiking", legs)];
@@ -96,30 +93,25 @@ describe("sameTours for ski and snowshoe tours", () => {
   const summit = { ...at(5), elevationM: 2500 };
   /** Camptocamp's tour, straight to the summit, and another source's `offKm` beside it. */
   const known = (rest: Partial<ComparableLeg> = {}) =>
-    leg(1, [at(0), at(5)], { source: "camptocamp", summit, ascentM: 1000, gradeRank: 4, ...rest });
+    leg(1, [at(0), at(5)], { source: "camptocamp", summit, ...rest });
   const other = (offKm: number, rest: Partial<ComparableLeg> = {}) =>
     leg(2, [at(0, offKm), at(5, offKm)], {
       summit: { ...at(5, offKm), elevationM: 2510 },
-      ascentM: 1100,
-      gradeRank: 5,
       ...rest,
     });
   const skiPairs = (...legs: ComparableLeg[]) => [...sameTours("skitouring", legs)];
 
-  it("matches lines up to 100 m apart if start, ascent and grade agree", () => {
+  it("matches lines up to 100 m apart, not farther", () => {
     expect(skiPairs(known(), other(0.08))).toEqual([[1, 2]]);
     expect([...sameTours("snowshoeing", [known(), other(0.08)])]).toEqual([[1, 2]]);
     expect(skiPairs(known(), other(0.12))).toEqual([]);
-    expect(skiPairs(known(), other(0.08, { accessPoints: [at(0, 1.2)] }))).toEqual([]);
-    expect(skiPairs(known(), other(0.08, { ascentM: 1200 }))).toEqual([]);
-    expect(skiPairs(known(), other(0.08, { ascentM: null }))).toEqual([]);
-    expect(skiPairs(known(), other(0.08, { gradeRank: 6 }))).toEqual([]);
-    expect(skiPairs(known(), other(0.08, { gradeRank: null }))).toEqual([[1, 2]]);
   });
 
-  it("needs only the summit besides lines up to 50 m apart", () => {
-    const unlike = { accessPoints: [at(0, 1.2)], ascentM: null, gradeRank: 9 };
-    expect(skiPairs(known(), other(0.04, unlike))).toEqual([[1, 2]]);
+  it("needs 75 % of both lines", () => {
+    const start = (km: number) => other(0, { line: [at(0, 1), at(km, 1), at(km), at(5)] });
+    // Another start: the last part, up to the summit, is the same.
+    expect(skiPairs(known(), start(0.2))).toEqual([[1, 2]]);
+    expect(skiPairs(known(), start(1.5))).toEqual([]);
   });
 
   it("keeps tours to neighboring summits apart, even on the same path", () => {

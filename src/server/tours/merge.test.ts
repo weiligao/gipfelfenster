@@ -71,9 +71,9 @@ async function skiTour(source: "camptocamp" | "swisstopo", lon: number, summitM:
   return legId;
 }
 
-it("matches ski tours by their highest waypoint, start, ascent and grade, and undoes it when they change", async () => {
+it("matches ski tours by their highest waypoint, and undoes it when that changes", async () => {
   const shown = await skiTour("swisstopo", 8.6, 2500);
-  // About 75 m farther east: more than 50 m, so everything else has to agree.
+  // About 75 m farther east: more than on a path, but enough in snow.
   const other = await skiTour("camptocamp", 8.601, 2510);
   const sameAs = async () =>
     (await db.select({ sameAs: schema.legs.sameAs }).from(schema.legs).where(eq(schema.legs.id, other)))[0]?.sameAs;
@@ -81,7 +81,7 @@ it("matches ski tours by their highest waypoint, start, ascent and grade, and un
   await mergeSameTours(db);
   expect(await sameAs()).toBe(shown);
 
-  await db.update(schema.legs).set({ gradeRank: 7 }).where(eq(schema.legs.id, other));
+  await db.update(schema.nodes).set({ elevationM: 2530 }).where(eq(schema.nodes.elevationM, 2510));
   await mergeSameTours(db);
   expect(await sameAs()).toBeNull();
 });

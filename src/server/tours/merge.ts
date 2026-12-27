@@ -13,10 +13,7 @@ interface LineRow {
   route_type: RouteType;
   one_way: boolean;
   line: { coordinates: [lon: number, lat: number][] };
-  access_points: LonLat[];
   summit: (LonLat & { elevationM: number }) | null;
-  ascent_m: number | null;
-  grade_rank: number | null;
 }
 
 /**
@@ -34,12 +31,6 @@ export async function mergeSameTours(db: Db): Promise<void> {
       db,
       sql`
       SELECT l.id, l.source, l.external_id, l.route_type, l.one_way, ST_AsGeoJSON(ll.line, 5)::json AS line,
-        l.ascent_m, l.grade_rank,
-        (
-          SELECT coalesce(json_agg(json_build_object('lon', ST_X(n.position), 'lat', ST_Y(n.position))), '[]')
-          FROM leg_access_points a JOIN nodes n ON n.id = a.node_id
-          WHERE a.leg_id = l.id
-        ) AS access_points,
         (
           SELECT json_build_object('lon', ST_X(n.position), 'lat', ST_Y(n.position), 'elevationM', n.elevation_m)
           FROM leg_points p JOIN nodes n ON n.id = p.node_id
@@ -60,10 +51,7 @@ export async function mergeSameTours(db: Db): Promise<void> {
         routeType: row.route_type,
         oneWay: row.one_way,
         line: row.line.coordinates.map(([lon, lat]) => ({ lon, lat, elevationM: null })),
-        accessPoints: row.access_points,
         summit: row.summit,
-        ascentM: row.ascent_m,
-        gradeRank: row.grade_rank,
       })),
     );
     const matches = JSON.stringify([...same].map(([id, shown]) => ({ id, shown })));
