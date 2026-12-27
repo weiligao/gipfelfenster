@@ -15,13 +15,15 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
+import { labelPlaces } from "@/lib/tours/label-places";
 import { MAX_OTHER_ROUTES, type TourGeometry, type TourMarker, type TourSummary } from "@/lib/tours/summary";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
 import { useApplySearch } from "../SearchShell";
+import { RouteNumber } from "../TourLinks";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
-import { routeColors } from "./colors";
-import { MapPin } from "./MapPin";
+import { routeMarks, type RouteMark } from "./colors";
+import { MapLabel, MapPin } from "./MapPin";
 import { PlaceCard, TourCard } from "./TourCard";
 import { useJson } from "../useJson";
 import { useGeometries } from "./useGeometries";
@@ -30,7 +32,7 @@ import { worse } from "./worse";
 /**
  * The matching tours on swisstopo's national map: one marker per tour at its highest waypoint,
  * close ones grouped. Choosing a tour draws its route, with its variants as thinner lines in other colors to
- * switch to, and opens a card. The list has the same tours, for whoever can't use the map.
+ * switch to, each with a number, and opens a card. The list has the same tours, for whoever can't use the map.
  */
 
 // From this site: the bundler doesn't find the worker next to the library by itself.
@@ -142,14 +144,14 @@ function toFeatures({ line, waypoints }: TourGeometry, color: string) {
   };
 }
 
-const linesOf = (routes: ReadonlyMap<number, TourGeometry>, colors: ReadonlyMap<number, string>) => ({
+const linesOf = (routes: ReadonlyMap<number, TourGeometry>, marks: ReadonlyMap<number, RouteMark>) => ({
   type: "FeatureCollection" as const,
   features: [...routes].flatMap(([id, { line }]) =>
     line
       ? [
           {
             type: "Feature" as const,
-            properties: { id, color: colors.get(id) },
+            properties: { id, color: marks.get(id)?.color },
             geometry: { type: "LineString" as const, coordinates: line },
           },
         ]
@@ -318,8 +320,8 @@ export function TourMap({
   // Known with the variants: until then nothing is drawn, so a line doesn't change its color.
   const isColored = variantsKnown || tourFailed;
   const coloredKey = isColored && selectedId !== null ? [selectedId, ...variantIds].join() : "";
-  const colors = useMemo(() => routeColors(idsOf(coloredKey)), [coloredKey]);
-  const color = selectedId === null ? undefined : colors.get(selectedId);
+  const marks = useMemo(() => routeMarks(idsOf(coloredKey)), [coloredKey]);
+  const color = selectedId === null ? undefined : marks.get(selectedId)?.color;
   useEffect(() => {
     const route = geometry?.value;
     void map?.getSource<GeoJSONSource>("route")?.setData(route && color ? toFeatures(route, color) : NOTHING);
@@ -332,13 +334,27 @@ export function TourMap({
         routes.set(id, route);
       }
     }
-    void map?.getSource<GeoJSONSource>("variants")?.setData(linesOf(routes, colors));
-  }, [map, geometries, variantKey, colors]);
+    void map?.getSource<GeoJSONSource>("variants")?.setData(linesOf(routes, marks));
+  }, [map, geometries, variantKey, marks]);
 
   // Around the route and its variants, once all are here. The same box for each of them, so the map stays
   // where it is when one switches between them.
   const shown =
     geometry && isColored && variantIds.every((id) => geometries.has(id)) ? [selectedId, ...variantIds] : [];
+  // The numbers stay in place too; a tour without variants needs none.
+  const labeledKey =
+    variantIds.length > 0
+      ? idsOf(shown.join())
+          .sort((a, b) => a - b)
+          .join()
+      : "";
+  const labels = useMemo(() => {
+    const lines = idsOf(labeledKey).flatMap((id) => {
+      const line = geometries.get(id)?.value.line;
+      return line ? [[id, line] as const] : [];
+    });
+    return [...labelPlaces(new Map(lines))];
+  }, [geometries, labeledKey]);
   const places = shown.flatMap((id) => {
     const route = id === null ? null : geometries.get(id)?.value;
     return route
@@ -464,6 +480,17 @@ export function TourMap({
             </MapPin>
           );
         })}
+      {map &&
+        labels.map(([id, position]) => {
+          const mark = marks.get(id);
+          return (
+            mark && (
+              <MapLabel key={id} map={map} position={position}>
+                <RouteNumber mark={mark} isChosen={id === selectedId} />
+              </MapLabel>
+            )
+          );
+        })}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href="https://www.swisstopo.admin.ch" messages={messages}>
           © swisstopo
@@ -495,7 +522,7 @@ export function TourMap({
           routeNote={routeNote}
           withTravel={withTravel}
           withWeather={withWeather}
-          colors={colors}
+          marks={marks}
           onVariant={showVariant}
           onClose={close}
           messages={messages}
