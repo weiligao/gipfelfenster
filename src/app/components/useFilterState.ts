@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STOP_ENDS, type StopEnds } from "@/lib/tours/ends";
+import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "@/lib/tours/data-check";
+import type { TourSource } from "@/lib/tours/sources";
 import { gradeGroups } from "@/lib/grades";
 import {
   ACTIVITY_SLUG,
@@ -37,6 +39,8 @@ export interface FilterState {
   withoutConnection: boolean;
   days: number[];
   withReports: boolean;
+  checks: DataCheck[];
+  sources: TourSource[];
   minWeather: MinRating;
   minConditions: MinRating;
 }
@@ -61,6 +65,8 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     withoutConnection: search.withoutConnection,
     days: search.days,
     withReports: search.withReports,
+    checks: search.checks,
+    sources: search.sources,
     minWeather: search.minWeather,
     minConditions: search.minConditions,
   };
@@ -88,6 +94,8 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     withoutConnection: state.withoutConnection,
     days: sortedDays(state.days),
     withReports: state.withReports,
+    checks: DATA_CHECKS.filter((check) => state.checks.includes(check)),
+    sources: CHECK_SOURCES.filter((source) => state.sources.includes(source)),
     minWeather: state.minWeather,
     minConditions: state.minConditions,
     sort: display.sort,

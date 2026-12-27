@@ -22,11 +22,13 @@ describe("advancedChips", () => {
       withoutConnection: true,
       days: [1, 2, UNKNOWN_DAYS],
       withReports: true,
+      checks: ["merged"],
+      sources: ["swisstopo"],
       minWeather: "any",
       minConditions: "any",
     });
     const chips = advancedChips(set, de);
-    expect(chips).toHaveLength(8);
+    expect(chips).toHaveLength(10);
     expect(chips.map(({ label }) => label)).toEqual(
       expect.arrayContaining([
         "Haltestelle: Beliebig",

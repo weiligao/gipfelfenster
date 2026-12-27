@@ -43,6 +43,7 @@ const tour = (title: string, accessPoints: End[], points: End[], climb: [number,
   waypointOrder: null,
   accessPoints,
   points: points.map(({ stops: _stops, remote: _remote, ...point }) => point),
+  hasLine: true,
 });
 
 const VALLEY = end("Dorf", 1200, 0, "stop", true);

@@ -76,6 +76,7 @@ const TOUR: Tour = {
       remote: null,
     },
   ],
+  hasLine: true,
   variants: [],
   approachUrl: null,
   points: [

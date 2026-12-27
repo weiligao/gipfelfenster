@@ -17,6 +17,8 @@ describe("parseTourSearch", () => {
       withoutConnection: false,
       days: [1, 0],
       withReports: false,
+      checks: [],
+      sources: [],
       travelHours: null,
       minWeather: "good",
       minConditions: "good",
@@ -40,6 +42,8 @@ describe("parseTourSearch", () => {
         connection: "any",
         days: ["unknown", "2", "0", "1", "2", "x"],
         reports: "recent",
+        check: ["merged", "line", "x"],
+        source: ["swisstopo", "hikr"],
         "travel-max": "4.5",
         weather: "any",
         conditions: "fair",
@@ -64,6 +68,8 @@ describe("parseTourSearch", () => {
       withoutConnection: true,
       days: [1, 2, 0],
       withReports: true,
+      checks: ["line", "merged"],
+      sources: ["swisstopo"],
       travelHours: 4.5,
       minWeather: "any",
       minConditions: "fair",
@@ -181,6 +187,8 @@ describe("tourSearchQuery", () => {
       connection: "any",
       days: ["2", "unknown"],
       reports: "recent",
+      check: "line",
+      source: "camptocamp",
       date: "2027-01-16",
       from: "8509000",
       "travel-max": "5",
@@ -190,7 +198,7 @@ describe("tourSearchQuery", () => {
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
       "?date=2027-01-16&from=8509000&activity=ski-tour&grade=WS&grade=ZS&grade=unknown&type=traverse&ascent-min=800&stops=both&stops=one&connection=any&days=2&days=unknown" +
-        "&reports=recent&travel-max=5&sort=name&order=desc&page=2",
+        "&reports=recent&check=line&source=camptocamp&travel-max=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));
