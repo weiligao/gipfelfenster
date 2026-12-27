@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
+import { MAX_OTHER_ROUTES } from "@/lib/tours/variants";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
@@ -430,12 +431,17 @@ export default function CalculationsPage() {
             % ihrer Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
           </p>
           <p>
-            Teilen zwei Touren nur einen grossen Teil des Wegs, bleiben sie eigene Touren, zum Beispiel wenn eine zu
-            Fuss im Tal beginnt und die andere an der Bergstation. In den Details verweisen sie unter «
-            {de.tour.sections.moreRoutes}» aufeinander. Dafür muss die eine auf mindestens {VARIANT_SHARE.shorter * 100}{" "}
-            % ihrer Länge der anderen folgen und diese auf mindestens {VARIANT_SHARE.longer * 100} % der einen. Ski- und
-            Schneeschuhtouren müssen zudem auf denselben Gipfel führen. Dieselbe Route in der Gegenrichtung zählt nicht
-            dazu. Bei Touren des SAC stehen dort auch die anderen Routen zum selben Ziel.
+            Führen mehrere Touren zum selben Ziel, verweisen sie in den Details unter «{de.tour.sections.moreRoutes}»
+            aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
+            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Bei Fels- und
+            Eisklettereien gibt es diese Verweise nicht. Aufgeführt sind die {MAX_OTHER_ROUTES} Varianten mit dem
+            nächstgelegenen Start.
+          </p>
+          <p>
+            Signalisierte Wanderungen und Velotouren haben kein solches Ziel. Sie sind Varianten, wenn sie einen grossen
+            Teil des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation: Die eine muss
+            auf mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen folgen und diese auf mindestens{" "}
+            {VARIANT_SHARE.longer * 100} % der einen. Dieselbe Route in der Gegenrichtung zählt nicht dazu.
           </p>
         </More>
       </section>

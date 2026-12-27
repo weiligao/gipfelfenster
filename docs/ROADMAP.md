@@ -57,11 +57,7 @@ Many routes are parts of a longer tour. The tour kind "stage" marks them. Until 
 - **Hints from Camptocamp:** its routes link related ones (`associations.routes`), stages as well as variants, without an order. The import doesn't keep these links yet.
 - **Still to decide:** join only what a source describes as belonging together, or any two routes that meet. There is no public source for hut availability.
 
-### 8. Ski tours listed twice
-
-Merging needs a line on both sides, and Camptocamp has none for about 4 in 5 of its ski tours, so an estimated 400 to 500 appear twice. Tested in December 2026: no rule without a line is good enough (the best was wrong for 20 of 66 matches). Their details could link the other entry as "same summit" without hiding either.
-
-### 9. More about a tour
+### 8. More about a tour
 
 - **The SAC's times:** swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. They aren't imported yet.
 - **Glaciers:** which glacier a tour crosses, from its line and swissNAMES3D's 760 glacier areas; shown as information only.
@@ -69,7 +65,7 @@ Merging needs a line on both sides, and Camptocamp has none for about 4 in 5 of 
 - **Car parks:** for visitors who drive. swisstopo's 862 are mostly those at stations; OpenStreetMap may have those at trailheads.
 - **The approach of a climb:** a link to Camptocamp's description of the way to the crag. 615 of its 1,781 rock climbs name neither a starting point nor an approach (December 2026, found by words in the text), most of them single-pitch. Its 145 entries titled "Accès pédestre" describe that way; 52 have a real text, and they share a crag with 133 climbs. Linking the crag's own page may help more climbs; how many of those pages describe the way isn't checked.
 
-### 10. Ratings tuned with data (postponed)
+### 9. Ratings tuned with data (postponed)
 
 - **First the limits:** how many tours are rated good, fair and poor and which value decides, then example days the owner rates without seeing the app's rating, some of them held back to check the new limits.
 - **Then the forecast:** a daily history of forecast and measurement at the stations shows systematic errors, not where a limit belongs. It needs a few months, and past forecasts aren't kept today.

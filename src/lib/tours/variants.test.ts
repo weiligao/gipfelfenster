@@ -1,0 +1,77 @@
+import { expect, it } from "vitest";
+import type { Tour } from "./loaded";
+import type { TourSource } from "./sources";
+import { areVariants } from "./variants";
+
+let id = 0;
+const place = (
+  name: string,
+  elevationM: number | null,
+  north = 0,
+  kind: Tour["points"][number]["kind"] = "summit",
+) => ({
+  id: ++id,
+  kind,
+  name,
+  elevationM,
+  position: { lon: 8, lat: 46.5 + north / 111.2 },
+  forecastPage: null,
+});
+const tour = (
+  title: string,
+  points: Tour["points"],
+  { source = "camptocamp", ...rest }: Partial<Tour> & { source?: TourSource } = {},
+): Tour => ({
+  id: ++id,
+  activity: "skitouring",
+  title,
+  sources: [{ source, url: `https://example.org/${id}`, fetchedAt: "2026-12-14T03:00:00.000Z" }],
+  alsoAt: [],
+  variants: [],
+  routeType: "round-trip",
+  oneWay: false,
+  days: [1],
+  grade: null,
+  ascentM: null,
+  descentM: null,
+  highestPointM: null,
+  aspects: [],
+  waypointOrder: null,
+  accessPoints: [],
+  points,
+  hasLine: false,
+  ...rest,
+});
+const both = (a: Tour, b: Tour) => [areVariants(a, b), areVariants(b, a)];
+
+it("links tours of any source to the same target, by its place rather than its name", () => {
+  const sac = tour("Gross Chärpf: Von Kies", [place("Gross Chärpf", 2794)], { source: "swisstopo" });
+  expect(both(sac, tour("Kärpf: Depuis Elm", [place("Kärpf", 2792, 0.1)]))).toEqual([true, true]);
+  // Without an elevation the place decides.
+  expect(both(sac, tour("Kärpf: Depuis Elm", [place("Kärpf", null)]))).toEqual([true, true]);
+  expect(both(sac, tour("Nachbar: Von Kies", [place("Nachbar", 2794, 0.2)]))).toEqual([false, false]);
+  expect(both(sac, tour("Vorgipfel: Von Kies", [place("Vorgipfel", 2770)]))).toEqual([false, false]);
+  expect(areVariants(sac, sac)).toBe(false);
+});
+
+it("takes the target its title names, though the way crosses a higher pass", () => {
+  const pass = place("Hoher Pass", 3000, 5, "pass");
+  const hut = place("Hütte SAC", 2500, 0, "hut");
+  const over = tour("Hütte SAC: Über den Pass", [pass, hut]);
+  expect(areVariants(over, tour("Hütte SAC: Aus dem Tal", [hut]))).toBe(true);
+  expect(areVariants(over, tour("Hoher Pass: Aus dem Tal", [pass]))).toBe(false);
+  // It names none of its waypoints: the highest one.
+  expect(areVariants(tour("Rundtour", [pass, hut]), tour("Hoher Pass: Aus dem Tal", [pass]))).toBe(true);
+});
+
+it("keeps climbs, other activities and signposted routes apart", () => {
+  const summit = [place("Gipfel", 2500)];
+  const pair = (rest: Parameters<typeof tour>[2], other = rest) =>
+    areVariants(tour("Gipfel: A", summit, rest), tour("Gipfel: B", summit, other));
+  expect(pair({ activity: "mountaineering" })).toBe(true);
+  expect(pair({ activity: "rock_climbing" })).toBe(false);
+  expect(pair({ activity: "ice_climbing" })).toBe(false);
+  expect(pair({}, { activity: "snowshoeing" })).toBe(false);
+  expect(pair({ activity: "hiking" }, { activity: "hiking", source: "wanderland" })).toBe(false);
+  expect(pair({ activity: "hiking" })).toBe(true);
+});

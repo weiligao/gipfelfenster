@@ -1,7 +1,7 @@
 import { unknownEnd } from "./kind";
 import type { Tour } from "./loaded";
-import { sacTarget } from "./sac";
 import { TOUR_SOURCES, type TourSource } from "./sources";
+import { areVariants } from "./variants";
 
 /**
  * A temporary filter for checking the imports by hand: tours that lack a value, tours merged from
@@ -16,24 +16,8 @@ const CHECKS = {
   descent: (tour) => tour.descentM === null,
   line: (tour) => !tour.hasLine,
   merged: (tour) => tour.alsoAt.length > 0,
-  variants: (tour, shared) => tour.variants.length > 0 || shared.has(targetOf(tour)),
-} satisfies Record<string, (tour: Tour, shared: SharedTargets) => boolean>;
-
-type SharedTargets = ReadonlySet<number | null>;
-const targetOf = (tour: Tour) => sacTarget(tour.sources[0].url);
-
-/** The SAC's targets that several tours of the activity lead to: these tours link each other as variants. */
-export function sharedTargets(tours: readonly Tour[], activity: Tour["activity"]): SharedTargets {
-  const seen = new Set<number>();
-  const shared = new Set<number>();
-  for (const tour of tours) {
-    const target = tour.activity === activity ? targetOf(tour) : null;
-    if (target !== null) {
-      (seen.has(target) ? shared : seen).add(target);
-    }
-  }
-  return shared;
-}
+  variants: (tour, tours) => tours.some((other) => areVariants(tour, other)),
+} satisfies Record<string, (tour: Tour, tours: readonly Tour[]) => boolean>;
 
 export type DataCheck = keyof typeof CHECKS;
 export const DATA_CHECKS = Object.keys(CHECKS) as DataCheck[];
@@ -44,10 +28,10 @@ export function passesCheck(
   tour: Tour,
   checks: readonly DataCheck[],
   sources: readonly TourSource[],
-  shared: SharedTargets,
+  tours: readonly Tour[],
 ): boolean {
   return (
-    (checks.length === 0 || checks.some((check) => CHECKS[check](tour, shared))) &&
+    (checks.length === 0 || checks.some((check) => CHECKS[check](tour, tours))) &&
     (sources.length === 0 || [...tour.sources, ...tour.alsoAt].some(({ source }) => sources.includes(source)))
   );
 }

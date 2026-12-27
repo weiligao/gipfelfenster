@@ -8,7 +8,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filterTours, tourMarkers, tourSummary, type DayData } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { packTours, unpackTours } from "@/lib/tours/pack";
-import { SAC_PAGES } from "@/lib/tours/sac";
 import type { TourSummary } from "@/lib/tours/summary";
 import { parseTourSearch } from "@/lib/tour-search";
 import { decodeTravelRow } from "@/lib/travel/rows";
@@ -235,20 +234,20 @@ describe("filterTours on the sample tours", () => {
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
 
-  it("links the SAC's other routes to the same target, the nearest start first, and a free map", async () => {
+  it("links the other routes to the same target, the nearest start first", async () => {
     const [moleson] = (await loadTours(db, "snowshoeing")).filter((tour) => tour.sources[0].source === "swisstopo");
     if (!moleson) {
       throw new Error("no sample tour of swisstopo");
     }
     const [start] = moleson.accessPoints;
-    const route = (id: number, target: number, north: number): Tour => ({
+    const route = (id: number, north: number): Tour => ({
       ...moleson,
       id,
       title: `Crête du Moléson: Route ${id}`,
-      sources: [{ ...moleson.sources[0], url: `${SAC_PAGES}${target}/schneeschuhtouren/${id}` }],
       accessPoints: start ? [{ ...start, position: { ...start.position, lat: start.position.lat + north } }] : [],
     });
-    const tours = [moleson, route(9001, 9172, 0.1), route(9002, 9172, 0.01), route(9003, 1, 0)];
+    const elsewhere = { ...route(9003, 0), points: [] };
+    const tours = [moleson, route(9001, 0.1), route(9002, 0.01), elsewhere];
     // Also those the filters leave out.
     const parsed = parseTourSearch({ activity: "snowshoe-tour", grade: "WT1" });
     expect(filterTours(tours, parsed, NO_DATA).total).toBe(0);

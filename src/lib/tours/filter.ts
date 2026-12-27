@@ -9,11 +9,11 @@ import type { MeasuredSnow } from "../snow/stations";
 import { isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
-import { passesCheck, sharedTargets } from "./data-check";
+import { passesCheck } from "./data-check";
 import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
-import { sacTarget } from "./sac";
 import type { OtherRoute, TourMarker, SimilarTour, TourResults, TourSummary } from "./summary";
+import { areVariants, MAX_OTHER_ROUTES } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -114,23 +114,14 @@ function similarTo({ sources, alsoAt, grade }: Tour): SimilarTour[] {
     }));
 }
 
-/** The most other routes listed with a tour; the map has a color for each (`ROUTE_COLORS`). */
-const MAX_OTHER_ROUTES = 6;
-
-/** The tour's variants: the SAC's other routes to its target, and tours that share most of the way. */
+/** The tour's variants, the nearest start first. */
 function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
-  const target = sacTarget(tour.sources[0].url);
   const [heading] = tour.title.split(": ");
   const start = tour.accessPoints[0]?.position;
   const away = ({ accessPoints: [first] }: Tour) =>
     start && first ? distanceKm(start, first.position) : Number.MAX_VALUE;
   return tours
-    .filter(
-      (other) =>
-        other.id !== tour.id &&
-        other.activity === tour.activity &&
-        (tour.variants.includes(other.id) || (target !== null && sacTarget(other.sources[0].url) === target)),
-    )
+    .filter((other) => areVariants(tour, other))
     .sort((a, b) => away(a) - away(b) || a.id - b.id)
     .slice(0, MAX_OTHER_ROUTES)
     .map((other) => {
@@ -240,7 +231,6 @@ function matchingTours(
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
-  const shared = sharedTargets(tours, search.activity);
   const matching: { tour: Tour; summary: Matching }[] = [];
   for (const tour of tours) {
     if (tour.activity !== search.activity) {
@@ -252,7 +242,7 @@ function matchingTours(
       ((types.size > 0 && !types.has(tour.routeType)) ||
         (days.size > 0 && !tour.days.some((count) => days.has(count))) ||
         ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
-        !passesCheck(tour, search.checks, search.sources, shared) ||
+        !passesCheck(tour, search.checks, search.sources, tours) ||
         !within(tour.ascentM, search.ascentM))
     ) {
       continue;
