@@ -271,13 +271,15 @@ export function TourMap({
   const loaded = useMapLibre(container, search.activity, messages);
   const map = loaded === "failed" ? null : loaded;
   const view = useView(map);
-  // Without the tour chosen: choosing another one doesn't change them.
-  const url = `/api/tours/map${tourSearchQuery({ ...search, view: "list", tour: null })}`;
+  // From the URL itself: choosing a tour changes it without the server, whose `search` keeps the one before.
+  const linkedTour = parseTourQuery(useSearchParams().toString()).tour;
+  // With the tour the page was opened with, as the filters may leave it out, until its card is closed. Not with
+  // the one chosen since: switching between variants would load every marker again.
+  const markersTour = linkedTour === null ? null : search.tour;
+  const url = `/api/tours/map${tourSearchQuery({ ...search, view: "map", tour: markersTour })}`;
   const answer = useJson<{ tours: TourMarker[] }>(url);
   const markers = answer?.data?.tours;
   const failed = answer?.url === url && answer.data === null;
-  // From the URL itself: choosing a tour changes it without the server, whose `search` keeps the one before.
-  const linkedTour = parseTourQuery(useSearchParams().toString()).tour;
   /** The tours chosen: one opens its card, several at one place a list of them. */
   const [chosen, setChosen] = useState<number[]>(linkedTour === null ? [] : [linkedTour]);
   /** The variant switched to, until the URL names it. */

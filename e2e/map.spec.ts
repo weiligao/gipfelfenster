@@ -103,6 +103,7 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
   await expect(card(page).getByRole("link", { name: /^SAC: Crête du Moléson/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Crête du Moléson.*Bewertung/ })).toHaveCount(1);
 });
 
 test("switches between a tour's variants, in the card and on the map", async ({ page }) => {
