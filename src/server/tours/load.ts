@@ -5,6 +5,7 @@ import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
+import { servesEnd } from "@/lib/tours/kind";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { queryRows, type Db } from "@/server/db/query";
 
@@ -116,16 +117,19 @@ function toTour(row: Row): Tour {
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
     waypointOrder: row.waypoint_order,
-    accessPoints: accessPoints.map((point) => ({
-      id: point.id,
-      name: point.name,
-      elevationM: point.elevation_m,
-      position: position(point),
-      forecastPage: forecastPage(point.forecast_place, point.locality_name),
-      stops: point.stops,
-      kind: point.kind,
-      remote: point.stops.length > 0 ? null : { stopM: point.nearest_stop_m },
-    })),
+    accessPoints: accessPoints.map((point) => {
+      const stops = servesEnd(point.kind, point.nearest_stop_m) ? point.stops : [];
+      return {
+        id: point.id,
+        name: point.name,
+        elevationM: point.elevation_m,
+        position: position(point),
+        forecastPage: forecastPage(point.forecast_place, point.locality_name),
+        stops,
+        kind: point.kind,
+        remote: stops.length > 0 ? null : { stopM: point.nearest_stop_m },
+      };
+    }),
     points: row.points.map(toPoint),
   };
 }
