@@ -1,6 +1,6 @@
 import "server-only";
 import type { Vertex } from "@/lib/sources/geopackage";
-import { mapRoute, type SwisstopoRoute } from "@/lib/sources/swisstopo-routes/tour";
+import { mapRoutes, type SwisstopoRoute } from "@/lib/sources/swisstopo-routes/tour";
 import type { NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
@@ -37,13 +37,7 @@ export async function runSwisstopoImport({
 }): Promise<SwisstopoResult> {
   const at = now();
   const elevations = await elevationsOf(routes.flatMap((route) => route.parts.flat()));
-  let from = 0;
-  const mapped = routes.map((route) => {
-    const to = from + route.parts.flat().length;
-    const tour = mapRoute(route, elevations.slice(from, to), places, at.toISOString());
-    from = to;
-    return tour;
-  });
+  const mapped = mapRoutes(routes, elevations, places, at.toISOString());
   const withoutStart = mapped.filter(({ leg }) => leg.accessPoints.length === 0).length;
   if (withoutStart === mapped.length) {
     // Lines and elevation model no longer fit together: every tour would lose its start.

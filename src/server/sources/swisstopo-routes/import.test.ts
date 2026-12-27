@@ -109,15 +109,15 @@ describe("runSwisstopoImport", () => {
     const others = (await loadTours(db, "snowshoeing")).filter((tour) => tour.sources[0].source !== "swisstopo");
     const versions = await liveVersions(db);
     const result = await run(
-      geopackage("routes.gpkg", [{}, { sacid: 1 }, { sacid: 2, ascent_altitude: 600, descent_altitude: 600 }]),
+      geopackage("routes.gpkg", [{}, { sacid: 1 }, { sacid: 2, ascent_altitude: 700, descent_altitude: 700 }]),
     );
     expect(result).toMatchObject({ tours: 3, withStops: 3 });
 
     const tours = await loadTours(db, "snowshoeing");
     expect((await added()).map((tour) => tour.id)).toContain(before?.id);
     expect(await added()).toHaveLength(3);
-    // The third states 600 m of ascent; its line climbs about 810 m.
-    expect((await added()).map((tour) => tour.ascentM)).toEqual([810, 810, 600]);
+    // The third states 700 m of ascent; its line climbs about 810 m.
+    expect((await added()).map((tour) => tour.ascentM)).toEqual([810, 810, 700]);
     expect((await added())[0]).toMatchObject({
       title: "Crête du Moléson: Von Les Rosalys",
       accessPoints: [{ name: "Start", stops: [{ name: "Les Paccots" }] }],

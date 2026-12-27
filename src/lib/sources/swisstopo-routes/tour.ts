@@ -1,27 +1,14 @@
 import { z } from "zod";
 import { lonLatToLv95, lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
-import {
-  distinctEnds,
-  type ImportedEnd,
-  type ImportedLeg,
-  type ImportedPlace,
-  type ImportedPoint,
-} from "../../tours/imported";
+import type { ImportedEnd, ImportedLeg, ImportedPlace } from "../../tours/imported";
 import { alongKm } from "../../tours/line";
-import {
-  namedEnd,
-  namedTarget,
-  targetKind,
-  waypointsAlong,
-  type NamedPlace,
-  type NamedPlaces,
-} from "../../tours/named-places";
+import { namedEnd, namedTarget, targetKind, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
-import { readParts, type Vertex } from "../geopackage";
-import { closestTo, placeTarget, type Extent, type OfficialTarget, type Placement, type Stated } from "./placement";
+import { distanceM, readParts, type Vertex } from "../geopackage";
+import { findEnds, LOOP_GAP_M, type End } from "./ends";
 import { waysThrough } from "./ways";
 
 /**
@@ -100,129 +87,102 @@ const LANGUAGES = ["de", "fr", "it"] as const;
 
 /** How far above the target the line may seem to go: the elevation model's error. */
 const MAX_ABOVE_TARGET_M = 40;
+/** How far the line may be from the target's elevation and still reach it. */
+const MAX_OFF_TARGET_M = 100;
+/** A loop's ends are this close for its length: some lines show only the last few hundred meters. */
+const LOOP_GAP_SHARE = 0.25;
+/** Ways that miss the tour's start and end by about as much fit alike. */
+const SAME_FIT_M = 100;
 
-const elevationsOf = (way: readonly Vertex[]) => way.map(([, , elevationM]) => elevationM);
-
-/** The parts with the elevation of each vertex; `elevations` are those of all parts in turn. */
-function withElevations(parts: readonly (readonly Vertex[])[], elevations: readonly number[]): Vertex[][] {
-  let i = 0;
-  return parts.map((part) => part.map(([east, north]): Vertex => [east, north, elevations[i++] ?? NaN]));
-}
-
-const isRoundTrip = ({ shape }: Placement) => shape === "out-and-back" || shape === "loop";
-
-const distance = (a: Vertex, b: Vertex) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-
-function extentOf(way: readonly Vertex[]): Extent {
-  const [first, last] = [way[0], way.at(-1)];
-  return {
-    lengthM: way.reduce((sum, vertex, i) => sum + distance(way[i - 1] ?? vertex, vertex), 0),
-    gapM: first && last ? distance(first, last) : 0,
-  };
-}
-
-/** The vertex nearest to the target's official place, if the line gets there. */
-function officialTarget(way: readonly Vertex[], place: NamedPlace | null, targetM: number): OfficialTarget | null {
-  if (!place) {
-    return null;
-  }
-  const [east, north] = lonLatToLv95(place.position);
-  const away = way.map((vertex) => distance(vertex, [east, north, 0]));
-  const nearestM = away.reduce((a, b) => Math.min(a, b), Infinity);
-  const index = away.indexOf(nearestM);
-  const offM = Math.abs((way[index]?.[2] ?? NaN) - targetM);
-  if (nearestM > OFFICIAL_M && !(offM <= OFFICIAL_UP_M)) {
-    return null;
-  }
-  // An end this near the target and as high is the target, too: a pass road's summit, or where the skis stay.
-  const near = (at: number) => {
-    const awayM = away[at] ?? Infinity;
-    const asHigh = Math.abs((way[at]?.[2] ?? NaN) - targetM) <= SAME_HEIGHT_M;
-    return at === index || awayM <= (asHigh ? NEAR_TARGET_M : OFFICIAL_M);
-  };
-  return { index, atStart: near(0), atEnd: near(way.length - 1) };
-}
-/** A line this near the target's place gets there, or one about as high as it. */
-const OFFICIAL_M = 200;
-const OFFICIAL_UP_M = 100;
-const NEAR_TARGET_M = 500;
-const SAME_HEIGHT_M = 40;
-
-/**
- * The way through the line that fits the stated values best, first of all one that reaches the target.
- * Of those that fit alike, a round trip (two starts for one summit aren't a traverse), then the longest,
- * which has most of what is drawn. Null when the line has a gap.
- */
-function bestWay(
-  parts: readonly (readonly Vertex[])[],
-  stated: Stated,
-  place: NamedPlace | null,
-): { way: readonly Vertex[]; placement: Placement } | null {
-  const vertices = parts.flat();
-  const target =
-    vertices[
-      officialTarget(vertices, place, stated.targetM)?.index ?? closestTo(elevationsOf(vertices), stated.targetM)
-    ];
-  const ways = target ? waysThrough(parts, target) : [];
-  const [best] = ways
-    .map((way) => ({
-      way,
-      placement: placeTarget(elevationsOf(way), extentOf(way), stated, officialTarget(way, place, stated.targetM)),
-    }))
-    .toSorted(
-      (a, b) =>
-        Number(b.placement.reachesTarget) - Number(a.placement.reachesTarget) ||
-        a.placement.difference - b.placement.difference ||
-        Number(isRoundTrip(b.placement)) - Number(isRoundTrip(a.placement)) ||
-        b.way.length - a.way.length,
-    );
-  return best ?? null;
+/** A route with the number of its target and the elevations of its line, NaN where one is missing. */
+interface Route extends SwisstopoRoute {
+  target: number;
 }
 
 /**
- * The tour of a route; `elevations` are those of its parts' vertices in turn, null outside the elevation
- * model. Where they are missing or the line has a gap, only the target is known, not where the tour starts.
+ * The tours of routes; `elevations` are those of all their parts' vertices in turn, null outside the
+ * elevation model. All together, as routes to the same target show where it is.
  */
-export function mapRoute(
-  { file, row, parts }: SwisstopoRoute,
+export function mapRoutes(
+  routes: readonly SwisstopoRoute[],
   elevations: readonly (number | null)[],
   places: NamedPlaces,
   asOf: string,
-): MappedRoute {
-  const { activity, grade } = SWISSTOPO_FILES[file];
-  const externalId = `${file}-${row.sacid}`;
-  const name = row.name_de ?? row.name;
-  const isHut = isSacHut(sacTarget(row.url_sac_de) ?? 0);
-  const stated = {
-    targetM: row.target_altitude,
-    isHut,
-    ascentM: row.ascent_altitude,
-    descentM: row.descent_altitude,
-  };
-  const known = elevations.filter((elevationM) => elevationM !== null);
-  const vertices = parts.flat();
-  const official = namedTarget(
-    { name: row.target_name, elevationM: stated.targetM },
-    vertices.map(([east, north]) => lv95ToLonLat([east, north])),
-    places,
+): MappedRoute[] {
+  let i = 0;
+  const raised = routes.map((route): Route => {
+    const parts = route.parts.map((part) =>
+      part.map(([east, north]): Vertex => [east, north, elevations[i++] ?? Number.NaN]),
+    );
+    return { ...route, target: sacTarget(route.row.url_sac_de) ?? 0, parts };
+  });
+  const byTarget = Map.groupBy(raised, ({ target }) => target);
+  const targets = new Map([...byTarget].map(([target, group]) => [target, targetOf(group, places)]));
+  return raised.map((route) => mapRoute(route, targets.get(route.target) ?? null, places, asOf));
+}
+
+/**
+ * Where the target of these routes is: the official place with its name and elevation next to one of them,
+ * else where one of them is as high. Null when none is.
+ */
+function targetOf(routes: readonly Route[], places: NamedPlaces): Vertex | null {
+  for (const { row, parts } of routes) {
+    const line = parts.flat().map(([east, north]) => lv95ToLonLat([east, north]));
+    const official = namedTarget({ name: row.target_name, elevationM: row.target_altitude }, line, places);
+    if (official) {
+      const [east, north] = lonLatToLv95(official.position);
+      return [east, north, row.target_altitude];
+    }
+  }
+  const [closest] = routes
+    .flatMap(({ row: { target_altitude: targetM }, target, parts }) => {
+      const vertices = parts.flat().filter(hasElevation);
+      // Its highest place, or for a hut one of its ends, if about as high; else any place as high.
+      const highest = highestOf(vertices);
+      const ends = isSacHut(target) ? parts.flatMap((part) => [part[0], part.at(-1)]) : [highest];
+      const likely = new Set(ends);
+      return vertices.map((at) => ({ at, targetM, offM: Math.abs(at[2] - targetM), isLikely: likely.has(at) }));
+    })
+    .filter(({ offM }) => offM <= MAX_OFF_TARGET_M)
+    .toSorted((a, b) => Number(b.isLikely) - Number(a.isLikely) || a.offM - b.offM);
+  return closest ? [closest.at[0], closest.at[1], closest.targetM] : null;
+}
+
+const hasElevation = ([, , elevationM]: Vertex) => !Number.isNaN(elevationM);
+
+const highestOf = (vertices: readonly Vertex[]): Vertex | undefined =>
+  vertices.reduce<Vertex | undefined>((a, b) => (a && a[2] >= b[2] ? a : b), undefined);
+
+const nearestTo = (place: Vertex, vertices: readonly Vertex[]) =>
+  vertices.reduce(
+    (best, vertex, index) => {
+      const awayM = distanceM(vertex, place);
+      return awayM < best.awayM ? { index, awayM } : best;
+    },
+    { index: 0, awayM: Infinity },
   );
-  const best = known.length === vertices.length ? bestWay(withElevations(parts, known), stated, official) : null;
-  const kindOf = (target: ImportedPlace) =>
-    isHut ? "hut" : targetKind({ ...target, elevationM: stated.targetM }, places);
-  const course = best
-    ? courseOf(best, { externalId, targetName: row.target_name, stated, places, kindOf })
-    : targetOnly(vertices, elevations, official, { externalId, targetName: row.target_name, stated, kindOf });
+
+function isLoop(way: readonly Vertex[]): boolean {
+  const [first, last] = [way[0], way.at(-1)];
+  const lengthM = way.reduce((sum, vertex, i) => sum + distanceM(way[i - 1] ?? vertex, vertex), 0);
+  return first && last ? distanceM(first, last) <= Math.min(LOOP_GAP_M, LOOP_GAP_SHARE * lengthM) : false;
+}
+
+function mapRoute(route: Route, target: Vertex | null, places: NamedPlaces, asOf: string): MappedRoute {
+  const { file, row } = route;
+  const { activity, grade } = SWISSTOPO_FILES[file];
+  const name = titleOf(row);
   const parsed = grade(row.difficulty_de);
   return {
     attributes: row,
     leg: {
       source: "swisstopo",
-      record: { kind: `${file}-route`, externalId },
+      record: { kind: `${file}-route`, externalId: `${file}-${row.sacid}` },
       activity,
       title: `${row.target_name}: ${name}`,
       lang: LANGUAGES.find((lang) => row[`name_${lang}`] === name) ?? "en",
       url: row.url_sac_de,
-      ...course,
+      ...courseOf(route, target, places),
       days: [1],
       ascentM: row.ascent_altitude,
       descentM: row.descent_altitude,
@@ -239,16 +199,86 @@ export function mapRoute(
   };
 }
 
+const titleOf = (row: SwisstopoRoute["row"]) => row.name_de ?? row.name;
+
 type Course = Pick<
   ImportedLeg,
   "routeType" | "oneWay" | "accessPoints" | "points" | "waypointOrder" | "line" | "highestPointM"
 >;
 
-interface CourseOptions {
-  externalId: string;
-  targetName: string;
-  stated: Stated;
-  kindOf: (target: ImportedPlace) => "hut" | "pass" | "summit";
+/** Where the tour goes. Where the line has a gap or no elevations, only the target is known. */
+function courseOf({ file, row, target: number, parts }: Route, target: Vertex | null, places: NamedPlaces): Course {
+  const { target_altitude: targetM, ascent_altitude: ascentM, descent_altitude: descentM } = row;
+  const isHut = isSacHut(number);
+  const externalId = `${file}-${row.sacid}`;
+  const reached = target && placeOf(`${externalId}-target`, row.target_name, target);
+  const points = reached
+    ? [{ ...reached, kind: isHut ? ("hut" as const) : targetKind({ ...reached, elevationM: targetM }, places) }]
+    : [];
+
+  const vertices = parts.flat();
+  const highest = highestOf(vertices);
+  // Where the target is unknown, the tour still goes up to the line's highest place.
+  const goal = target ?? highest;
+  const goalOnLine = goal && vertices[nearestTo(goal, vertices).index];
+  const ways = goalOnLine && vertices.every(hasElevation) ? waysThrough(parts, goalOnLine) : [];
+  const isBackStated = ascentM !== null && (descentM === null || descentM === ascentM);
+  if (!highest || !goal || ways.length === 0) {
+    return {
+      routeType: isBackStated ? "round-trip" : "traverse",
+      oneWay: !isBackStated,
+      accessPoints: [],
+      points,
+      waypointOrder: null,
+      line: null,
+      highestPointM: targetM,
+    };
+  }
+
+  const highestPointM = target && highest[2] <= targetM + MAX_ABOVE_TARGET_M ? targetM : highest[2];
+  const { start, end } = findEnds(
+    { title: titleOf(row), ascentM, descentM, isHut },
+    {
+      ends: ways.flatMap((way) => [way[0], way.at(-1)]).filter((at) => at !== undefined),
+      isLoop: ways.some(isLoop),
+      topM: highestPointM,
+    },
+    goal,
+    places,
+  );
+  const way = wayBetween(ways, start, end, goal);
+  const line = way.map(([east, north, elevationM]) => ({ ...lv95ToLonLat([east, north]), elevationM }));
+
+  // The data doesn't name the ends of the line.
+  const accessPoint = (id: string, name: string, end: End): ImportedEnd => {
+    if (end.is === "named") {
+      return { ...placeOf(`${externalId}-${id}`, end.place.name, end.at), placeKind: end.place.kind };
+    }
+    return end.is === "target" && reached ? reached : namedEnd(placeOf(`${externalId}-${id}`, name, end.at), places);
+  };
+  const from = start && accessPoint("start", "Start", start);
+  const to = end && end !== start ? accessPoint("end", "Ziel", end) : null;
+  const accessPoints = from ? [from, ...(to ? [to] : [])] : [];
+  const targetKm = alongKm(line)[nearestTo(goal, way).index] ?? 0;
+  const inOrder = [
+    ...points.map((point) => ({ km: targetKm, point })),
+    ...waypointsAlong(line, [...accessPoints, ...points], places),
+  ].toSorted((a, b) => a.km - b.km);
+  const onTheWay = inOrder.map(({ point }) => point);
+  const isBack = start ? start === end : isBackStated;
+  return {
+    routeType: isBack ? "round-trip" : "traverse",
+    // As much up as down: it goes either way.
+    oneWay: !isBack && ascentM !== descentM,
+    accessPoints,
+    points: onTheWay,
+    waypointOrder: from && {
+      externalIds: [...new Set([from, ...onTheWay, ...(to ? [to] : [])].map((waypoint) => waypoint.externalId))],
+      method: "line",
+    },
+    line,
+    highestPointM,
+  };
 }
 
 const placeOf = (externalId: string, name: string, [east, north, elevationM]: Vertex): ImportedPlace => ({
@@ -258,82 +288,24 @@ const placeOf = (externalId: string, name: string, [east, north, elevationM]: Ve
   position: lv95ToLonLat([east, north]),
 });
 
-/** An end of the line this close to the target is the target, as any two waypoints are one. */
-const AT_TARGET_M = 200;
-
-/** Where the tour goes, along the way found. */
-function courseOf(
-  { way, placement }: { way: readonly Vertex[]; placement: Placement },
-  { externalId, targetName, stated, places, kindOf }: CourseOptions & { places: NamedPlaces },
-): Course {
-  const vertices = placement.reversed ? way.toReversed() : way;
-  const [first, last, top] = [vertices[0], vertices[vertices.length - 1], vertices[placement.targetIndex]];
-  if (!first || !last || !top) {
-    throw new Error(`Route ${externalId} has an empty line`);
-  }
-  const line = vertices.map(([east, north, elevationM]) => ({ ...lv95ToLonLat([east, north]), elevationM }));
-  const reached = { ...placeOf(`${externalId}-target`, targetName, top), elevationM: stated.targetM };
-  // None when the line doesn't reach the target: where it is isn't known.
-  const target: ImportedPoint[] = placement.reachesTarget ? [{ ...reached, kind: kindOf(reached) }] : [];
-  const roundTrip = isRoundTrip(placement);
-  // The data doesn't name the ends. A tour up to a hut ends at its target, a descent starts there, and so do
-  // some loops as they are drawn.
-  const endAt = (id: string, name: string, vertex: Vertex): ImportedEnd =>
-    placement.reachesTarget && distance(vertex, top) <= AT_TARGET_M
-      ? reached
-      : namedEnd(placeOf(`${externalId}-${id}`, name, vertex), places);
-  const start = endAt("start", "Start", first);
-  const accessPoints = placement.shape === "through" ? distinctEnds([start, endAt("end", "Ziel", last)]) : [start];
-  const targetKm = alongKm(line)[placement.targetIndex] ?? 0;
-  const inOrder = [
-    ...target.map((point) => ({ km: targetKm, point })),
-    ...waypointsAlong(line, [...accessPoints, ...target], places),
-  ].toSorted((a, b) => a.km - b.km);
-  const points = inOrder.map(({ point }) => point);
-  const highest = Math.max(...elevationsOf(way));
-  return {
-    routeType: roundTrip ? "round-trip" : "traverse",
-    // As much up as down: the line doesn't tell the direction.
-    oneWay: !roundTrip && stated.ascentM !== stated.descentM,
-    accessPoints,
-    points,
-    waypointOrder: {
-      externalIds: [...new Set([start, ...points, ...accessPoints.slice(1)].map((waypoint) => waypoint.externalId))],
-      method: "line",
-    },
-    line,
-    highestPointM: placement.reachesTarget && highest <= stated.targetM + MAX_ABOVE_TARGET_M ? stated.targetM : highest,
-  };
-}
-
-/** Only the target: where the line passes its official place, else where it is closest to its elevation. */
-function targetOnly(
-  vertices: readonly Vertex[],
-  elevations: readonly (number | null)[],
-  official: NamedPlace | null,
-  { externalId, targetName, stated, kindOf }: CourseOptions,
-): Course {
-  const { targetM, ascentM, descentM } = stated;
-  const at =
-    vertices[
-      officialTarget(vertices, official, targetM)?.index ??
-        closestTo(
-          elevations.map((elevationM) => elevationM ?? -Infinity),
-          targetM,
-        )
-    ];
-  if (!at) {
-    throw new Error(`Route ${externalId} has an empty line`);
-  }
-  const target = { ...placeOf(`${externalId}-target`, targetName, at), elevationM: targetM };
-  const roundTrip = ascentM !== null && (descentM === null || descentM === ascentM);
-  return {
-    routeType: roundTrip ? "round-trip" : "traverse",
-    oneWay: !roundTrip,
-    accessPoints: [],
-    points: [{ ...target, kind: kindOf(target) }],
-    waypointOrder: null,
-    line: null,
-    highestPointM: targetM,
-  };
+/**
+ * The way along the line that runs from the start to the end, or to the target where the way back isn't
+ * drawn; the longest of those that do, which has most of what is drawn. A loop begins at the start.
+ */
+function wayBetween(ways: readonly Vertex[][], start: End | null, end: End | null, goal: Vertex): readonly Vertex[] {
+  const fits = ways
+    .flatMap((way) => [way, way.toReversed()])
+    .map((way) => {
+      const [first, last] = [way[0] ?? goal, way.at(-1) ?? goal];
+      const toEnd = end ? distanceM(last, end.at) : Infinity;
+      const toGoal = !end || end === start ? distanceM(last, goal) : Infinity;
+      return { way, offM: (start ? distanceM(first, start.at) : 0) + Math.min(toEnd, toGoal) };
+    });
+  const leastM = Math.min(...fits.map(({ offM }) => offM));
+  const [best] = fits
+    .filter(({ offM }) => offM <= leastM + SAME_FIT_M)
+    .toSorted((a, b) => b.way.length - a.way.length || a.offM - b.offM);
+  const way = best?.way ?? [];
+  const from = start && isLoop(way) ? nearestTo(start.at, way) : null;
+  return from && from.awayM <= LOOP_GAP_M ? [...way.slice(from.index), ...way.slice(0, from.index + 1)] : way;
 }

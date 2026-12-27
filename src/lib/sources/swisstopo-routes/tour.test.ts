@@ -3,7 +3,15 @@ import { lv95ToLonLat } from "../../geo";
 import { lineBlob } from "../line-blob";
 import moleson from "./fixtures/snowshoe-4775.json";
 import { NamedPlaces } from "../../tours/named-places";
-import { mapRoute, parseRoutes } from "./tour";
+import { mapRoutes, parseRoutes, type SwisstopoRoute } from "./tour";
+
+function mapRoute(route: SwisstopoRoute, elevations: (number | null)[], places: NamedPlaces, asOf: string) {
+  const [result] = mapRoutes([route], elevations, places, asOf);
+  if (!result) {
+    throw new Error("No tour");
+  }
+  return result;
+}
 
 const HUT_PAGE = "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/2147000061/skitouren/2942";
 const AS_OF = "2027-01-04T03:47:00.000Z";
@@ -131,9 +139,12 @@ describe("mapRoute", () => {
     });
   });
 
-  it("goes either way over the target with as much up as down", () => {
+  it("comes back over a target with as much up as down, unless its title names another end", () => {
     const over = (share: number) => 2000 - 1000 * Math.abs(2 * share - 1);
-    expect(legOf(map(row(), over))).toMatchObject({ routeType: "traverse", oneWay: false });
+    expect(legOf(map(row(), over))).toMatchObject({ routeType: "round-trip" });
+    const through = legOf(map(row({ name_de: "Von Schwarzsee nach Jaun" }), over));
+    expect(through).toMatchObject({ routeType: "traverse", oneWay: false });
+    expect(through.accessPoints).toHaveLength(2);
   });
 
   it("has only the target where the way can't be read: a gap in the line, or no elevations", () => {
@@ -144,7 +155,7 @@ describe("mapRoute", () => {
     const target = { points: [{ externalId: "ski-4775-target", elevationM: 2000 }], highestPointM: 2000 };
     const unknown = { ...target, routeType: "round-trip", accessPoints: [], line: null, waypointOrder: null };
     expect(legOf(map(row({}, part(1_165_000), part(1_165_500))))).toMatchObject(unknown);
-    expect(legOf(map(row(), (share) => (share === 0 ? null : 1500)))).toMatchObject(unknown);
+    expect(legOf(map(row(), (share) => (share === 0 ? null : 2000)))).toMatchObject(unknown);
     // At its name on the map, not at the first place as high.
     const position = lv95ToLonLat([2_690_000, 1_165_900]);
     const places = new NamedPlaces([{ id: "1", kind: "pass", name: "Joch", position, elevationM: 1990 }]);
@@ -164,21 +175,21 @@ describe("mapRoute", () => {
     expect(from.accessPoints[0]?.externalId).toBe("ski-4775-target");
   });
 
-  it("starts at a hut of which only the last meters are drawn, and leaves the end open: Brunnihütte from the lift", () => {
+  it("starts at a lift next to the hut, of which only the last meters are drawn: Brunnihütte from the lift", () => {
     const fromLift: [number, number, number][] = [
       [2_690_000, 1_165_000, 0],
-      [2_690_000, 1_165_060, 0],
+      [2_690_000, 1_165_260, 0],
     ];
     const stated = { url_sac_de: HUT_PAGE, ascent_altitude: 10, descent_altitude: 860, target_altitude: 1860 };
-    const leg = legOf(map(row(stated, fromLift), (share) => 1857 + 2 * share));
-    expect(leg.accessPoints.map((end) => end.externalId)).toEqual(["ski-4775-target"]);
+    const leg = legOf(map(row(stated, fromLift), (share) => 1855 + 5 * share));
+    expect(leg.accessPoints.map((end) => end.externalId)).toEqual(["ski-4775-start", "ski-4775-target"]);
     expect(leg).toMatchObject({ routeType: "traverse", oneWay: true, ascentM: 10, descentM: 860 });
   });
 
-  it("goes back to one of two starts for a summit, whatever the name says", () => {
+  it("goes back to one of two starts for a summit", () => {
     // 1 km up from the south and 1 km from the north, both from 1000 to 2000 m.
     const starts = row(
-      { name_de: "Von Villeret nach Nods" },
+      { name_de: "Von Villeret" },
       [
         [2_690_000, 1_165_000, 0],
         [2_690_000, 1_166_000, 0],
@@ -231,7 +242,7 @@ describe("mapRoute", () => {
   });
 
   /** A place `north` meters up the 1 km line of `row`. */
-  const official = (name: string, kind: "hut" | "summit" | "pass", north: number, elevationM: number) =>
+  const official = (name: string, kind: "hut" | "summit" | "pass" | "place", north: number, elevationM: number) =>
     new NamedPlaces([{ id: name, name, kind, position: lv95ToLonLat([2_690_000, 1_165_000 + north]), elevationM }]);
 
   it("ends at the hut's official place, not where the line starts as high: Cabane de Chanrion from Arolla", () => {
@@ -268,19 +279,71 @@ describe("mapRoute", () => {
     expect(legOf(map(row(), low, places)).points).toMatchObject([{ externalId: "ski-4775-target", elevationM: 2000 }]);
   });
 
-  it("starts a loop drawn from its summit there, without listing the summit twice", () => {
+  it("starts a loop drawn from its summit at the place its title names: the Eggenmanndli from Brüsti", () => {
     const loop: [number, number, number][] = [
       [2_690_000, 1_166_000, 0],
       [2_690_000, 1_165_000, 0],
       [2_690_100, 1_166_000, 0],
     ];
     const profile = (share: number) => 2000 - 2000 * Math.min(share, 1 - share);
-    const leg = legOf(map(row({}, loop), profile, official(moleson.row.target_name, "summit", 1000, 2000)));
+    const brusti = row({ name_de: "Vom Brüsti" }, loop);
+    const leg = legOf(map(brusti, profile, official("Brüsti", "place", 0, 1000)));
     expect(leg).toMatchObject({
       routeType: "round-trip",
-      accessPoints: [{ externalId: "ski-4775-target" }],
-      waypointOrder: { externalIds: ["ski-4775-target"] },
+      accessPoints: [{ externalId: "ski-4775-start", name: "Brüsti" }],
+      waypointOrder: { externalIds: ["ski-4775-start", "ski-4775-target"] },
     });
+    expect(leg.line?.[0]?.elevationM).toBeCloseTo(1000, -2);
+    // Without a place of that name, where it starts isn't known.
+    expect(legOf(map(brusti, profile))).toMatchObject({ routeType: "round-trip", accessPoints: [] });
+  });
+
+  it("starts where its title says when the line begins higher up: Piz Zadrell from Vereina", () => {
+    const upper = (share: number) => 1500 + 500 * share;
+    const vereina = row({ name_de: "Von Vereina über den Westgrat" });
+    const leg = legOf(map(vereina, upper, official("Vereina", "place", -2000, 1000)));
+    expect(leg).toMatchObject({
+      routeType: "round-trip",
+      accessPoints: [{ name: "Vereina", elevationM: 1000 }],
+      waypointOrder: { externalIds: ["ski-4775-start", "ski-4775-target"] },
+    });
+    // Its village in the valley, with a lift to where the line begins, is too low for the stated ascent.
+    const lift = row({ name_de: "Von Vereina (Skigebiet)", ascent_altitude: 500, descent_altitude: 500 });
+    expect(legOf(map(lift, upper, official("Vereina", "place", -2000, 1000))).accessPoints).toMatchObject([
+      { name: "Start", elevationM: 1500 },
+    ]);
+  });
+
+  it("goes the way its title says, against the stated values: the Chrüz from St. Antönien to Stels", () => {
+    const over = (share: number) => (share <= 0.5 ? 1200 + 1600 * share : 2000 - 1200 * (share - 0.5));
+    const stated = { ascent_altitude: 800, descent_altitude: 700 };
+    const [stels, antoenien] = [official("Stels", "place", 0, 1200), official("St. Antönien", "place", 1000, 1400)];
+    expect(legOf(map(row({ ...stated, name_de: "Von Stels" }), over, stels)).line?.[0]?.elevationM).toBe(1200);
+    const leg = legOf(map(row({ ...stated, name_de: "Von St. Antönien nach Stels" }), over, antoenien));
+    expect(leg.line?.[0]?.elevationM).toBe(1400);
+    expect(leg.accessPoints).toMatchObject([{ name: "St. Antönien" }, { elevationM: 1200 }]);
+  });
+
+  it("goes in the direction that ends as much higher or lower as stated: the Eggerhorn from Binn", () => {
+    const over = (share: number) => (share <= 0.5 ? 1296 + 2414 * share : 2503 - 2206 * (share - 0.5));
+    const stated = { target_altitude: 2503, ascent_altitude: 1100, descent_altitude: 1200 };
+    expect(legOf(map(row(stated), over)).accessPoints).toMatchObject([{ elevationM: 1400 }, { elevationM: 1296 }]);
+  });
+
+  it("has the target where another route to it shows it", () => {
+    const routes = parseRoutes("ski", [
+      // Ends at the summit; the other one passes its elevation 600 m before a higher place.
+      { ...row(), difficulty_de: "WS+" },
+      { ...row({ sacid: 1 }), difficulty_de: "WS+" },
+    ]);
+    const counts = routes.map(({ parts }) => parts.flat().length);
+    const profiles = [(share: number) => 990 + 1000 * share, (share: number) => 1000 + 2500 * share];
+    const elevations = profiles.flatMap((profile, i) =>
+      Array.from({ length: counts[i] ?? 0 }, (_, at) => profile(at / ((counts[i] ?? 0) - 1))),
+    );
+    const [first, second] = mapRoutes(routes, elevations, new NamedPlaces([]), AS_OF);
+    const targetOf = (tour: typeof first) => tour?.leg.points.find(({ externalId }) => externalId.endsWith("-target"));
+    expect(targetOf(second)?.position).toEqual(targetOf(first)?.position);
   });
 
   it("names the start after the stop there", () => {

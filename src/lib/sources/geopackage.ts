@@ -4,6 +4,8 @@ import type { LinePoint } from "../tours/line";
 /** A vertex in LV95 (EPSG:2056), meters, with its elevation. */
 export type Vertex = readonly [east: number, north: number, elevationM: number];
 
+export const distanceM = (a: Vertex, b: Vertex) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
 /** WKB geometry types, with elevations (ISO: 1000 more than without). */
 const LINE_STRING_Z = 1002;
 const MULTI_LINE_STRING_Z = 1005;
