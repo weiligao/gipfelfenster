@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { MAX_STOP_DISTANCE_M, preferStops, type ImportedEnd, type ImportedLeg } from "@/lib/tours/imported";
-import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M, servesEnd } from "@/lib/tours/kind";
+import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M, servesEnd } from "@/lib/tours/ends";
 import { simplifyLine } from "@/lib/tours/line";
 import type { TourSource } from "@/lib/tours/sources";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";

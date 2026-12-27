@@ -11,7 +11,7 @@ import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { RecentReports } from "./RecentReports";
 import { RouteTypeIcon } from "./RouteTypeIcon";
-import { noTravelReason } from "./tour-texts";
+import { daysLabel, noTravelReason } from "./tour-texts";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
 /** Values whose columns need 900 px; below that they are in the details. */
@@ -145,6 +145,10 @@ export function TourDetails({
             <RouteTypeIcon type={tour.routeType} />
             {typeName}
           </dd>
+        </div>
+        <div className={phoneOnly}>
+          <dt className="font-medium text-rock-500">{text.duration}</dt>
+          <dd className="text-rock-800">{daysLabel(tour.days, messages)}</dd>
         </div>
         {values.map(([key, label, value]) => (
           <div key={label} className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "" : phoneOnly}`}>

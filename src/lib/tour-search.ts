@@ -2,8 +2,8 @@ import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "./tours/tour
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "./tours/data-check";
 import { stagesParam, type StageRef } from "./tours/combined";
+import { STOP_ENDS, type StopEnds } from "./tours/ends";
 import type { TourSource } from "./tours/sources";
-import { TOUR_KINDS, type TourKind } from "./tours/kind";
 import { ORIGINS } from "./travel/origins";
 
 /**
@@ -25,9 +25,11 @@ export interface TourSearch {
   routeTypes: RouteType[];
   /** Ascent in meters; null ends are open. A tour without one passes only when both are. */
   ascentM: Range;
-  /** Kinds of tour to show (any of them); empty for all. By default only day tours by public transport. */
-  kinds: TourKind[];
-  /** In how many days (any of them); empty for all. By default one. */
+  /** Where a tour has a stop (any of them); empty for all. By default at its start and its end. */
+  stops: StopEnds[];
+  /** Also tours whose stops have no connection that day (off by default); applies on days with travel times. */
+  withoutConnection: boolean;
+  /** In how many days (any of them), with UNKNOWN_DAYS; empty for all. By default one, or not stated. */
   days: number[];
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
   withReports: boolean;
@@ -133,12 +135,14 @@ export const RANGE_PARAMS = {
 /** The travel-time limit's parameter. */
 export const TRAVEL_PARAM = "travel-max";
 
-/** The grade chip for tours without one; no scale has this grade. */
-export const UNKNOWN_GRADE = "unknown";
+/** The chip and URL value for tours without a grade or a number of days; no scale has such a grade. */
+export const UNKNOWN = "unknown";
 
-export const DEFAULT_KINDS: readonly TourKind[] = ["day"];
-export const DEFAULT_DAYS: readonly number[] = [1];
-/** `kind` and `days` for all, since leaving them out means the default. */
+export const DEFAULT_STOPS: readonly StopEnds[] = ["both"];
+/** Chosen among the numbers of days: tours whose source doesn't state any. */
+export const UNKNOWN_DAYS = 0;
+export const DEFAULT_DAYS: readonly number[] = [1, UNKNOWN_DAYS];
+/** `stops` and `days` for all, since leaving them out means the default. */
 const ALL = "all";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -226,15 +230,23 @@ function minRating(value: string): MinRating {
   return MIN_RATINGS.find((candidate) => candidate === value) ?? "good";
 }
 
-function kinds(params: SearchParams): TourKind[] {
-  const values = all(params, "kind");
-  const chosen = TOUR_KINDS.filter((kind) => values.includes(kind));
-  return chosen.length > 0 || values.includes(ALL) ? chosen : [...DEFAULT_KINDS];
+function stopChoice(params: SearchParams): StopEnds[] {
+  const values = all(params, "stops");
+  const chosen = STOP_ENDS.filter((ends) => values.includes(ends));
+  return chosen.length > 0 || values.includes(ALL) ? chosen : [...DEFAULT_STOPS];
+}
+
+/** Each once, in ascending order, "not stated" last. */
+export function sortedDays(days: readonly number[]): number[] {
+  return [...new Set(days)].sort((a, b) => Number(a === UNKNOWN_DAYS) - Number(b === UNKNOWN_DAYS) || a - b);
 }
 
 function dayCounts(params: SearchParams): number[] {
   const values = all(params, "days");
-  const chosen = [...new Set(values.filter((value) => /^[1-9]\d?$/.test(value)).map(Number))].sort((a, b) => a - b);
+  const chosen = sortedDays([
+    ...values.filter((value) => /^[1-9]\d?$/.test(value)).map(Number),
+    ...(values.includes(UNKNOWN) ? [UNKNOWN_DAYS] : []),
+  ]);
   return chosen.length > 0 || values.includes(ALL) ? chosen : [...DEFAULT_DAYS];
 }
 
@@ -256,10 +268,11 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     from: stop(first(params, "from")),
     activity,
     grades: gradeGroups(GRADE_SCALE[activity]).filter((group) => chosen.has(group.label)),
-    unknownGrade: chosen.has(UNKNOWN_GRADE),
+    unknownGrade: chosen.has(UNKNOWN),
     routeTypes: ROUTE_TYPES.filter((type) => types.has(type)),
     ascentM: range(params, RANGE_PARAMS.ascentM, ASCENT_BOUNDS),
-    kinds: kinds(params),
+    stops: stopChoice(params),
+    withoutConnection: first(params, "connection") === "any",
     days: dayCounts(params),
     withReports: first(params, "reports") === "recent",
     checks: DATA_CHECKS.filter((check) => all(params, "check").includes(check)),
@@ -327,7 +340,7 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
     params.append(GRADE_PARAM, grade.label);
   }
   if (search.unknownGrade) {
-    params.append(GRADE_PARAM, UNKNOWN_GRADE);
+    params.append(GRADE_PARAM, UNKNOWN);
   }
   for (const type of search.routeTypes) {
     params.append("type", type);
@@ -339,14 +352,17 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (max !== null) {
     params.set(RANGE_PARAMS.ascentM.max, String(max));
   }
-  if (!isDefault(search.kinds, DEFAULT_KINDS)) {
-    for (const kind of search.kinds.length > 0 ? search.kinds : [ALL]) {
-      params.append("kind", kind);
+  if (!isDefault(search.stops, DEFAULT_STOPS)) {
+    for (const ends of search.stops.length > 0 ? search.stops : [ALL]) {
+      params.append("stops", ends);
     }
+  }
+  if (search.withoutConnection) {
+    params.set("connection", "any");
   }
   if (!isDefault(search.days, DEFAULT_DAYS)) {
     for (const count of search.days.length > 0 ? search.days : [ALL]) {
-      params.append("days", String(count));
+      params.append("days", count === UNKNOWN_DAYS ? UNKNOWN : String(count));
     }
   }
   if (search.withReports) {

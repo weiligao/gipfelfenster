@@ -1,10 +1,14 @@
 import { formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
+import { UNKNOWN_DAYS } from "@/lib/tour-search";
 import { isClimb } from "@/lib/tours/tour";
 
-/** "1 Tag", "2 Tage", "1–2 Tage". */
+/** "1 Tag", "2 Tage", "1–2 Tage"; "Nicht angegeben" without any. */
 export function daysLabel(days: readonly number[], messages: Messages): string {
+  if (days.length === 0) {
+    return messages.tour.unknownDays;
+  }
   const [min, max] = [Math.min(...days), Math.max(...days)];
   if (max === 1) {
     return messages.tour.oneDay;
@@ -12,13 +16,14 @@ export function daysLabel(days: readonly number[], messages: Messages): string {
   return fill(messages.tour.days, { days: min === max ? max : `${min}–${max}` });
 }
 
-/** What a title doesn't say: a stage, or several days, e.g. "Etappe · 2 Tage"; null for other tours. */
-export function tourNote({ kind, days }: Pick<TourSummary, "kind" | "days">, messages: Messages): string | null {
-  const parts = [
-    ...(kind === "stage" ? [messages.tour.kinds.stage] : []),
-    ...(Math.max(...days) === 1 ? [] : [daysLabel(days, messages)]),
-  ];
-  return parts.length > 0 ? parts.join(" · ") : null;
+/** The filter chip for one number of days. */
+export function daysChoice(count: number, messages: Messages): string {
+  return daysLabel(count === UNKNOWN_DAYS ? [] : [count], messages);
+}
+
+/** That a tour can take several days, e.g. "1–2 Tage"; null for the others. */
+export function severalDays(days: readonly number[], messages: Messages): string | null {
+  return days.some((count) => count > 1) ? daysLabel(days, messages) : null;
 }
 
 export function remoteEnd({ name, stopM, untimed }: RemoteEnd, messages: Messages): string {

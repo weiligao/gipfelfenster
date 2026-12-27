@@ -45,7 +45,7 @@ export function coverageOf(mappings: readonly RouteMapping[], hasStop: (external
     } else if (!hasTransport(tour, hasStop)) {
       lacks("stop");
     }
-    if (!tour.days.includes(1)) {
+    if (tour.days.length > 0 && !tour.days.includes(1)) {
       lacks("one-day");
     }
   }

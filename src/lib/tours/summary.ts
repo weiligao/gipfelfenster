@@ -4,7 +4,7 @@ import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
-import type { TourKind, UnknownEnd } from "./kind";
+import type { UnknownEnd } from "./ends";
 import type { StageRef, StageWay } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
@@ -32,8 +32,7 @@ export interface TourSummary {
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   highestPointM: Sourced<number> | null;
-  kind: TourKind;
-  /** In how many days it can be done. */
+  /** In how many days it can be done; empty when its source doesn't say. */
   days: number[];
   /** Its starts and ends without a stop near them; the distance is in a straight line, in meters. */
   remoteEnds: RemoteEnd[];

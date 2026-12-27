@@ -13,7 +13,7 @@ import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
-import { MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/kind";
+import { MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/ends";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -310,22 +310,21 @@ export default function CalculationsPage() {
       <section>
         <h2>Welche Touren du siehst</h2>
         <p>
-          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du Tagestouren mit ÖV; die übrigen
-          findest du unter «{de.filters.advanced}»:
+          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du jene, die alle drei Punkte
+          erfüllen; die übrigen findest du unter «{de.filters.advanced}»:
         </p>
         <ul>
           <li>
-            <strong>{de.tour.kinds.day}:</strong> höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
+            <strong>{de.filters.stops}:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
             und vom Ziel liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
-            {number(MAX_STOP_AT_HIGH_PLACE_M)} m, und es gibt an diesem Tag eine Verbindung hin und zurück.
+            {number(MAX_STOP_AT_HIGH_PLACE_M)} m. Das hängt nicht vom gewählten Tag ab.
           </li>
           <li>
-            <strong>{de.tour.kinds.stage}:</strong> Die Tour beginnt oder endet ohne Haltestelle bei einer Hütte, auf
-            einem Gipfel oder auf einem Pass, oder ihre Abfahrt ist nicht eingezeichnet.
+            <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
           </li>
           <li>
-            <strong>{de.tour.kinds.other}:</strong> alle anderen, zum Beispiel ab einem abgelegenen Parkplatz oder wenn
-            die Quelle das Ziel nicht nennt.
+            <strong>{de.filters.days}:</strong> Laut Quelle ist die Tour an einem Tag möglich, oder die Quelle nennt
+            keine Dauer. Eine Tour ohne Angabe kann also auch länger dauern.
           </li>
         </ul>
         <p>

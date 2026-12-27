@@ -287,13 +287,13 @@ describe("mapRoute", () => {
     });
   });
 
-  it("keeps the days a route takes, one when Camptocamp gives none", () => {
+  it("keeps the days a route takes, and makes none up when Camptocamp gives none", () => {
     const daysOf = (durations: string[] | null) => tours(mapRoute({ ...skiTour, durations }, NO_NAMES, AS_OF))[0]?.days;
     expect(tours(mapRoute(multiDay, NO_NAMES, AS_OF))[0]?.days).not.toContain(1);
     expect(daysOf(["2", "1"])).toEqual([1, 2]);
     expect(daysOf(["10+"])).toEqual([10]);
-    expect(daysOf([])).toEqual([1]);
-    expect(daysOf(null)).toEqual([1]);
+    expect(daysOf([])).toEqual([]);
+    expect(daysOf(null)).toEqual([]);
   });
 
   it.each([

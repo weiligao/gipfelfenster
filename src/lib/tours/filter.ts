@@ -2,15 +2,24 @@ import { ACTIVITY_PROFILES } from "../activities";
 import { distanceKm } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
-import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
+import {
+  PAGE_SIZE,
+  type MinRating,
+  type Range,
+  type SortOrder,
+  type TourSearch,
+  type TourSort,
+  sortedDays,
+  UNKNOWN_DAYS,
+} from "../tour-search";
 import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
-import { tourKind, unknownEnd } from "./kind";
 import type { Tour, TourSourceLink } from "./loaded";
 import { isClimb } from "./tour";
 import {
@@ -331,10 +340,13 @@ function sorter(sort: TourSort, order: SortOrder) {
   };
 }
 
+/** The numbers of days a tour is found under. */
+const daysOf = ({ days }: Tour) => (days.length > 0 ? days : [UNKNOWN_DAYS]);
+
 /**
  * The tours of `tours` (one activity) matching `search`, in no particular order. With `travel`,
- * each tour gets its travel that day, which with its ends makes its kind (`tourKind`), and the travel
- * limit applies to those with a connection. With `weather`, each tour gets its forecast and ratings for the
+ * each tour gets its travel that day, those with stops but no connection are left out unless
+ * the search wants them, and the travel limit applies to the rest. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply. `reports` adds each tour's
  * reports, which change neither a rating nor the order; with `withReports` only tours that
  * have a recent one are listed. The tour the search names (`search.tour`) is there whatever the filters say.
@@ -347,6 +359,7 @@ function matchingTours(
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
+  const stops = new Set(search.stops);
   const withVariants = search.checks.includes("variants")
     ? toursWithVariants(tours, search.activity)
     : new Set<number>();
@@ -359,7 +372,8 @@ function matchingTours(
     if (
       !chosen &&
       ((types.size > 0 && !types.has(tour.routeType)) ||
-        (days.size > 0 && !tour.days.some((count) => days.has(count))) ||
+        (stops.size > 0 && !stops.has(stopEnds(tour))) ||
+        (days.size > 0 && !daysOf(tour).some((count) => days.has(count))) ||
         ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
         !passesCheck(tour, search.checks, search.sources, withVariants) ||
         !within(tour.ascentM, search.ascentM))
@@ -387,10 +401,12 @@ function matchingTours(
       continue;
     }
     const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
-    const kind = tourKind(tour, travel === null || day !== null);
-    const near = day === null || search.travelHours === null || day.minutes <= search.travelHours * 60;
-    if (chosen || (near && (search.kinds.length === 0 || search.kinds.includes(kind)))) {
-      matching.push({ tour, summary: { ...summary(tour), kind, travel: day, weather: forecast, reports: recent } });
+    const isReachable =
+      day === null
+        ? travel === null || search.withoutConnection || stopEnds(tour) !== "both"
+        : search.travelHours === null || day.minutes <= search.travelHours * 60;
+    if (chosen || isReachable) {
+      matching.push({ tour, summary: { ...summary(tour), travel: day, weather: forecast, reports: recent } });
     }
   }
   return matching;
@@ -438,7 +454,7 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, data: Da
   // An old link can ask for a page past the end: show the last one.
   const page = Math.min(search.page, pages);
   return {
-    dayChoices: [...new Set(tours.flatMap((tour) => tour.days))].sort((a, b) => a - b),
+    dayChoices: sortedDays(tours.flatMap(daysOf)),
     total,
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gradeGroups } from "../grades";
-import { GRADE_SCALE, parseTourSearch } from "../tour-search";
+import { GRADE_SCALE, parseTourSearch, UNKNOWN_DAYS } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
 import { filterTours, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
@@ -69,47 +69,57 @@ const TOURS = [
   tour("Ende unbekannt", { routeType: "traverse", accessPoints: [end("Dorf 2")] }),
   tour("Zweitägig", { days: [1, 2] }),
   tour("Dreitägig", { days: [3] }),
+  tour("Ohne Dauer", { days: [] }),
 ];
 
 const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
-const ALL = { kind: "all", days: "all", weather: "any", conditions: "any" };
+const ALL = { stops: "all", connection: "any", days: "all", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
   filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
 const titles = (params: Record<string, string | string[]>, data = NO_DATA) =>
   search(params, data).tours.map((found) => found.title);
 
-describe("filterTours by kind", () => {
-  it("lists day tours by public transport alone by default, whose start and end have a stop", () => {
-    expect(titles({})).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
+describe("filterTours by stops and connection", () => {
+  const journey = (departure: number, arrival: number) => [{ departure, arrival }];
+  const travel: TravelDay = {
+    date: "2026-12-15",
+    out: new Map([
+      ["Dorf", journey(360, 540)],
+      ["Jungfraujoch", journey(360, 600)],
+    ]),
+    back: new Map([["Dorf", journey(900, 1000)]]),
+  };
+  const data = { ...NO_DATA, travel };
+  const notRunning = { ...data, travel: { ...travel, back: new Map() } };
+
+  it("lists tours with a stop at the start and the end by default, unless they take several days", () => {
+    expect(titles({})).toEqual(["Ohne Dauer", "Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
   });
 
-  it("has stages, which start or end high up or whose way down isn't drawn, and the rest", () => {
-    expect(titles({ kind: "stage" })).toEqual([
+  it("finds the others by where they have a stop", () => {
+    expect(titles({ stops: "one" })).toEqual([
       "Abfahrt vom Gipfel",
+      "Ende unbekannt",
       "Jungfraujoch – Konkordiahütte",
       "Kronberg ab Schwägalp",
     ]);
-    expect(titles({ kind: "other" })).toEqual(["Ab Parkplatz", "Ende unbekannt", "Start unbekannt"]);
+    expect(titles({ stops: "none" })).toEqual(["Ab Parkplatz", "Start unbekannt"]);
     expect(titles(ALL)).toHaveLength(TOURS.length);
   });
 
-  it("counts a tour without a connection that day as other, and limits only a known travel time", () => {
-    const journey = (departure: number, arrival: number) => [{ departure, arrival }];
-    const travel: TravelDay = {
-      date: "2026-12-15",
-      out: new Map([
-        ["Dorf", journey(360, 540)],
-        ["Jungfraujoch", journey(360, 600)],
-      ]),
-      back: new Map([["Dorf", journey(900, 1000)]]),
-    };
-    const data = { ...NO_DATA, travel };
-    expect(titles({}, data)).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
-    expect(titles({ kind: "other" }, { ...data, travel: { ...travel, back: new Map() } })).toContain("Rundtour");
+  it("hides a tour without a connection that day until it is asked for, and its stops stay the same", () => {
+    expect(titles({}, data)).toContain("Rundtour");
+    expect(titles({}, notRunning)).toEqual([]);
+    expect(titles({ connection: "any" }, notRunning)).toEqual(titles({}));
+    expect(titles({ stops: "one" }, notRunning)).toEqual(titles({ stops: "one" }));
+    expect(titles({ stops: "none" }, notRunning)).toEqual(titles({ stops: "none" }));
+  });
+
+  it("limits only a known travel time", () => {
     expect(titles({ "travel-max": "3" }, data)).toEqual([]);
     // There is a journey to the Jungfraujoch, but none back from the hut.
-    expect(titles({ kind: "stage", "travel-max": "3" }, data)).toContain("Jungfraujoch – Konkordiahütte");
-    expect(titles({ kind: "other", "travel-max": "3" }, data)).toContain("Ab Parkplatz");
+    expect(titles({ stops: "one", "travel-max": "3" }, data)).toContain("Jungfraujoch – Konkordiahütte");
+    expect(titles({ stops: "none", "travel-max": "3" }, data)).toContain("Ab Parkplatz");
   });
 });
 
@@ -117,7 +127,9 @@ describe("filterTours by values that can be missing", () => {
   it("finds a tour for one or two days under both, and offers the days that exist", () => {
     expect(titles({ days: "2" })).toEqual(["Zweitägig"]);
     expect(titles({ days: ["2", "3"] })).toEqual(["Dreitägig", "Zweitägig"]);
-    expect(search({}).dayChoices).toEqual([1, 2, 3]);
+    expect(search({}).dayChoices).toEqual([1, 2, 3, UNKNOWN_DAYS]);
+    expect(titles({ days: "unknown" })).toEqual(["Ohne Dauer"]);
+    expect(titles({ days: "1" })).not.toContain("Ohne Dauer");
   });
 
   it("shows a tour without an ascent only while the range is open", () => {
@@ -241,12 +253,10 @@ describe("what a summary says of the ends", () => {
 
   it("names the ends without a stop, and says what isn't known", () => {
     expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
-      kind: "stage",
       remoteEnds: [{ name: "Konkordiahütte", stopM: 6400, untimed: null }],
       unknownEnd: null,
     });
     expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({
-      kind: "stage",
       remoteEnds: [],
       unknownEnd: "descent",
     });

@@ -397,10 +397,12 @@ function accessPointsOf(route: Route): ImportedPlace[] {
   return waypointsOf(route, ["access"]).map(({ kind: _, ...point }) => point);
 }
 
-/** Its durations in days ("1", "2", …, "10+"); one day when Camptocamp gives none. */
+/** Its durations in days ("1", "2", …, "10+"); none when Camptocamp gives none. */
 function daysOf(route: Route): number[] {
-  const days = (route.durations ?? []).map((duration) => Number.parseInt(duration, 10)).filter((n) => n > 0);
-  return days.length > 0 ? days.toSorted((a, b) => a - b) : [1];
+  return (route.durations ?? [])
+    .map((duration) => Number.parseInt(duration, 10))
+    .filter((n) => n > 0)
+    .toSorted((a, b) => a - b);
 }
 
 /** An end of the line this near a waypoint is that waypoint. */

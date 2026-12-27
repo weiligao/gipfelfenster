@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { STOP_ENDS, type StopEnds } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "@/lib/tours/data-check";
 import type { TourSource } from "@/lib/tours/sources";
-import { TOUR_KINDS, type TourKind } from "@/lib/tours/kind";
 import { gradeGroups } from "@/lib/grades";
 import {
   ACTIVITY_SLUG,
@@ -12,8 +12,9 @@ import {
   parseTourSearch,
   ROUTE_TYPES,
   tourSearchQuery,
+  sortedDays,
   TRAVEL_BOUNDS,
-  UNKNOWN_GRADE,
+  UNKNOWN,
   type MinRating,
   type TourSearch,
 } from "@/lib/tour-search";
@@ -28,13 +29,14 @@ export interface FilterState {
   /** The station travel starts from; null for the default. */
   from: string | null;
   activity: TourActivity;
-  /** The labels chosen, with UNKNOWN_GRADE for tours without a grade. */
+  /** The labels chosen, with UNKNOWN for tours without a grade. */
   grades: Record<TourActivity, string[]>;
   routeTypes: RouteType[];
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
-  kinds: TourKind[];
+  stops: StopEnds[];
+  withoutConnection: boolean;
   days: number[];
   withReports: boolean;
   checks: DataCheck[];
@@ -52,14 +54,15 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
       TOUR_ACTIVITIES.map((activity) => [
         activity,
         activity === search.activity
-          ? [...search.grades.map((grade) => grade.label), ...(search.unknownGrade ? [UNKNOWN_GRADE] : [])]
+          ? [...search.grades.map((grade) => grade.label), ...(search.unknownGrade ? [UNKNOWN] : [])]
           : [],
       ]),
     ) as Record<TourActivity, string[]>,
     routeTypes: search.routeTypes,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
-    kinds: search.kinds,
+    stops: search.stops,
+    withoutConnection: search.withoutConnection,
     days: search.days,
     withReports: search.withReports,
     checks: search.checks,
@@ -80,15 +83,16 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     from: state.from,
     activity: state.activity,
     grades: gradeGroups(GRADE_SCALE[state.activity]).filter((group) => chosen.has(group.label)),
-    unknownGrade: chosen.has(UNKNOWN_GRADE),
+    unknownGrade: chosen.has(UNKNOWN),
     routeTypes: ROUTE_TYPES.filter((type) => state.routeTypes.includes(type)),
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: {
       min: state.ascentM.min > ASCENT_BOUNDS.min ? state.ascentM.min : null,
       max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
     },
-    kinds: TOUR_KINDS.filter((kind) => state.kinds.includes(kind)),
-    days: [...state.days].sort((a, b) => a - b),
+    stops: STOP_ENDS.filter((ends) => state.stops.includes(ends)),
+    withoutConnection: state.withoutConnection,
+    days: sortedDays(state.days),
     withReports: state.withReports,
     checks: DATA_CHECKS.filter((check) => state.checks.includes(check)),
     sources: CHECK_SOURCES.filter((source) => state.sources.includes(source)),

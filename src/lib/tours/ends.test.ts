@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { servesEnd, tourKind } from "./kind";
+import { servesEnd, stopEnds } from "./ends";
 import type { Tour } from "./loaded";
 import type { PointKind } from "./waypoint-kinds";
 
@@ -23,13 +23,18 @@ it("counts a stop for a hut, summit or pass only when it is there, for other pla
   expect([servesEnd("place", 1900), servesEnd(null, 1900)]).toEqual([true, true]);
 });
 
-it("takes a tour that starts or ends high up without a stop, or whose way down isn't drawn, for a stage", () => {
-  const valley = end("stop", true);
-  for (const kind of ["hut", "summit", "pass"] as const) {
-    expect(tourKind(oneWay(valley, end(kind, false)), true)).toBe("stage");
-    expect(tourKind(oneWay(end(kind, false), valley), true)).toBe("stage");
-  }
-  expect(tourKind(oneWay(valley), true)).toBe("stage");
-  expect(tourKind(oneWay(valley, end("pass", true)), true)).toBe("day");
-  expect(tourKind(oneWay(valley, end("place", false)), true)).toBe("other");
+it("says at how many ends a tour has a stop, whatever is there", () => {
+  const [stop, hut] = [end("stop", true), end("hut", false)];
+  expect(stopEnds(oneWay(stop, end("pass", true)))).toBe("both");
+  expect(stopEnds(oneWay(stop, hut))).toBe("one");
+  expect(stopEnds(oneWay(stop))).toBe("one");
+  expect(stopEnds(oneWay(hut, end("place", false)))).toBe("none");
+  expect(stopEnds(oneWay())).toBe("none");
+});
+
+it("needs only one stop for a round trip", () => {
+  const roundTrip = (...accessPoints: End[]) => ({ ...oneWay(...accessPoints), routeType: "round-trip" as const });
+  expect(stopEnds(roundTrip(end("stop", true)))).toBe("both");
+  expect(stopEnds(roundTrip(end("place", false), end("stop", true)))).toBe("both");
+  expect(stopEnds(roundTrip(end("place", false)))).toBe("none");
 });

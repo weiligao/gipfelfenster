@@ -4,8 +4,8 @@ import { useState } from "react";
 import type { TourActivity } from "@/lib/tours/tour";
 import { formatNumber } from "@/lib/format";
 import { gradeGroups } from "@/lib/grades";
+import { STOP_ENDS } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
-import { TOUR_KINDS } from "@/lib/tours/kind";
 import { fill, type Messages } from "@/lib/i18n";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
@@ -13,7 +13,7 @@ import {
   ACTIVITIES,
   ASCENT_BOUNDS,
   DEFAULT_DAYS,
-  DEFAULT_KINDS,
+  DEFAULT_STOPS,
   ACTIVITY_SLUG,
   GRADE_PARAM,
   GRADE_SCALE,
@@ -23,7 +23,9 @@ import {
   TRAVEL_PARAM,
   ROUTE_TYPES,
   TRAVEL_BOUNDS,
-  UNKNOWN_GRADE,
+  sortedDays,
+  UNKNOWN_DAYS,
+  UNKNOWN,
   type TourSearch,
 } from "@/lib/tour-search";
 import { dayLabel } from "./day-label";
@@ -34,7 +36,7 @@ import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { RouteTypeIcon } from "./RouteTypeIcon";
 import { StationField } from "./StationField";
-import { daysLabel } from "./tour-texts";
+import { daysChoice } from "./tour-texts";
 import { useFilterState, type FilterState } from "./useFilterState";
 
 /**
@@ -88,7 +90,13 @@ function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
 }
 
 /** What the data check opens, so the filters set by default hide none of the tours to check. */
-const OPEN_DEFAULTS: Partial<FilterState> = { kinds: [], days: [], minWeather: "any", minConditions: "any" };
+const OPEN_DEFAULTS: Partial<FilterState> = {
+  stops: [],
+  withoutConnection: true,
+  days: [],
+  minWeather: "any",
+  minConditions: "any",
+};
 
 export function Filters({
   search,
@@ -122,7 +130,8 @@ export function Filters({
       search.routeTypes.length > 0 ||
       search.ascentM.min !== null ||
       search.ascentM.max !== null ||
-      !isDefault(search.kinds, DEFAULT_KINDS) ||
+      !isDefault(search.stops, DEFAULT_STOPS) ||
+      search.withoutConnection ||
       !isDefault(search.days, DEFAULT_DAYS) ||
       search.withReports ||
       search.checks.length > 0 ||
@@ -275,7 +284,7 @@ export function Filters({
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
                 {[
                   ...gradeGroups(GRADE_SCALE[activity]).map(({ label }) => ({ value: label, label })),
-                  { value: UNKNOWN_GRADE, label: text.unknownGrade },
+                  { value: UNKNOWN, label: text.unknownGrade },
                 ].map(({ value, label }) => (
                   <label key={value} className={chip}>
                     <input
@@ -324,38 +333,39 @@ export function Filters({
             </button>
 
             <div id="advanced-filters" hidden={!advancedOpen} className="mt-4 flex flex-col gap-4">
-              <FilterRow id="filter-kind" label={text.kind}>
-                {TOUR_KINDS.map((kind) => (
-                  <label key={kind} className={chip}>
+              <FilterRow id="filter-stops" label={text.stops}>
+                {STOP_ENDS.map((ends) => (
+                  <label key={ends} className={chip}>
                     <input
                       type="checkbox"
-                      name="kind"
-                      value={kind}
-                      checked={state.kinds.includes(kind)}
-                      onChange={(event) => update({ kinds: toggled(state.kinds, kind, event.target.checked) })}
+                      name="stops"
+                      value={ends}
+                      checked={state.stops.includes(ends)}
+                      onChange={(event) => update({ stops: toggled(state.stops, ends, event.target.checked) })}
                       className="sr-only"
                     />
-                    {messages.tour.kinds[kind]}
+                    {text.stopEnds[ends]}
                   </label>
                 ))}
               </FilterRow>
+              <Switch checked={state.withoutConnection} onChange={(on) => update({ withoutConnection: on })}>
+                {text.withoutConnection}
+              </Switch>
               <FilterRow id="filter-days" label={text.days}>
                 {/* A chosen number stays, also when no tour of this activity takes so many days. */}
-                {[...new Set([...DEFAULT_DAYS, ...dayChoices, ...state.days])]
-                  .sort((a, b) => a - b)
-                  .map((count) => (
-                    <label key={count} className={chip}>
-                      <input
-                        type="checkbox"
-                        name="days"
-                        value={count}
-                        checked={state.days.includes(count)}
-                        onChange={(event) => update({ days: toggled(state.days, count, event.target.checked) })}
-                        className="sr-only"
-                      />
-                      {daysLabel([count], messages)}
-                    </label>
-                  ))}
+                {sortedDays([...DEFAULT_DAYS, ...dayChoices, ...state.days]).map((count) => (
+                  <label key={count} className={chip}>
+                    <input
+                      type="checkbox"
+                      name="days"
+                      value={count === UNKNOWN_DAYS ? UNKNOWN : count}
+                      checked={state.days.includes(count)}
+                      onChange={(event) => update({ days: toggled(state.days, count, event.target.checked) })}
+                      className="sr-only"
+                    />
+                    {daysChoice(count, messages)}
+                  </label>
+                ))}
               </FilterRow>
               <Switch checked={state.withReports} onChange={(on) => update({ withReports: on })}>
                 {text.withReports}

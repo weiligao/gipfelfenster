@@ -90,7 +90,9 @@ export const de = {
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
-    kind: "Tour",
+    stops: "Haltestelle",
+    stopEnds: { both: "An Start und Ziel", one: "Nur an einem davon", none: "Keine oder unbekannt" },
+    withoutConnection: "Auch ohne Verbindung an diesem Tag",
     days: "Dauer",
     unknownGrade: "Unbekannt",
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
@@ -192,8 +194,8 @@ export const de = {
     highestPoint: "Höchster Punkt",
     routeType: "Art",
     routeTypes: { "round-trip": "Rundtour", traverse: "Überschreitung" },
-    /** What a tour is for someone without a car: filter chips, and "stage" also under the title. */
-    kinds: { day: "Tagestour mit ÖV", stage: "Etappe", other: "Ohne ÖV oder unbekannt" },
+    duration: "Dauer",
+    unknownDays: "Nicht angegeben",
     oneDay: "1 Tag",
     days: "{days} Tage",
     /** Where a start or end has no stop near it, or isn't known. */

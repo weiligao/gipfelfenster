@@ -57,7 +57,7 @@ export interface ImportedLeg {
    * when the other isn't known (of a one-way leg, the start).
    */
   accessPoints: ImportedEnd[];
-  /** In how many days it can be done, e.g. [1, 2]; [1] when the source doesn't say. */
+  /** In how many days it can be done, e.g. [1, 2]; empty when the source doesn't say. */
   days: number[];
   /** Its summits, passes, huts, crags and waterfalls, in no particular order. */
   points: ImportedPoint[];
