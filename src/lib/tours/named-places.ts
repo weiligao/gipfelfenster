@@ -50,9 +50,9 @@ const ORDER = ["summit", "pass", "hut", "lift"] as const satisfies NamedKind[];
 /** Only where nothing else is near: there are too many of them. */
 const FILLERS = ["stop", "place"] as const satisfies NamedKind[];
 
-/** Cells of about 1.1 km by 0.8 km: whatever is within `MAX_KM` of a place lies in its cell or one next to it. */
+/** Cells of about 1.1 km by 0.8 km. */
 const CELL_DEGREES = 0.01;
-const MAX_KM = 0.5;
+const MIN_CELL_KM = 0.7;
 
 const cellOf = ({ lon, lat }: LonLat, dx = 0, dy = 0) =>
   `${Math.floor(lon / CELL_DEGREES) + dx},${Math.floor(lat / CELL_DEGREES) + dy}`;
@@ -79,17 +79,18 @@ export class NamedPlaces {
     }
   }
 
-  /** The places of these kinds within `km` (at most `MAX_KM`), the nearest first. */
+  /** The places of these kinds within `km`, the nearest first. */
   near<Kind extends NamedKind>(position: LonLat, km: number, kinds: readonly Kind[]): Found<Kind>[] {
     const found: Found<Kind>[] = [];
-    for (const dx of [-1, 0, 1]) {
-      for (const dy of [-1, 0, 1]) {
+    const reach = Math.ceil(km / MIN_CELL_KM);
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dy = -reach; dy <= reach; dy++) {
         for (const place of this.cells.get(cellOf(position, dx, dy)) ?? []) {
           if (!hasKind(place, kinds)) {
             continue;
           }
           const away = distanceKm(position, place.position);
-          if (away <= Math.min(km, MAX_KM)) {
+          if (away <= km) {
             found.push({ place, km: away });
           }
         }
@@ -324,6 +325,18 @@ export function namedTarget(
     )
     .sort((a, b) => a.km - b.km);
   return nearest?.place ?? null;
+}
+
+/** The places within `km` of any of `around` that a route's title may mean by `name`. */
+export function ofName(name: string, around: readonly LonLat[], km: number, places: NamedPlaces): NamedPlace[] {
+  const spellings = (text: string) =>
+    [text, text.replace(/\(.*?\)/g, ""), ...partsOf(text)].map(lettersOf).filter(({ length }) => length > 2);
+  const names = spellings(name);
+  const found = around
+    .flatMap((position) => places.near(position, km, [...ORDER, ...FILLERS]))
+    .map(({ place }) => place)
+    .filter((place) => spellings(place.name).some((spelling) => names.includes(spelling)));
+  return [...new Set(found)];
 }
 
 /** Whether a target that isn't a hut is a pass or a summit, by the place there; a summit without one. */

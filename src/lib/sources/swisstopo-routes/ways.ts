@@ -1,9 +1,9 @@
-import type { Vertex } from "../geopackage";
+import { distanceM, type Vertex } from "../geopackage";
 
 /**
  * The ways through a line that is drawn in several parts: an approach and a loop, two starts for one
  * summit, a summit beside the way. The parts are joined where they touch, and every way through them to
- * the target and on is listed; which one the tour takes is for `placeTarget` to find.
+ * the target and on is listed; which one the tour takes is for `mapRoutes` to find.
  */
 
 /** Parts this close touch: a little more than the distance between two vertices. */
@@ -14,8 +14,6 @@ interface Edge {
   to: number;
   vertices: readonly Vertex[];
 }
-
-const distance = (a: Vertex, b: Vertex) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /**
  * The ways from a free end to `target`, a vertex of the line, and those that go on from there to a free
@@ -31,7 +29,7 @@ export function waysThrough(parts: readonly (readonly Vertex[])[], target: Verte
   if (!connected(nodes.length, edges)) {
     return [];
   }
-  const goal = nodes.findIndex((node) => distance(node, target) <= TOUCH_M);
+  const goal = nodes.findIndex((node) => distanceM(node, target) <= TOUCH_M);
   const rest = nodes.map((_, node) => node).filter((node) => node !== goal);
   const free = rest.filter((node) => edges.filter(({ from, to }) => from === node || to === node).length === 1);
   // A loop without a free end can start anywhere.
@@ -62,10 +60,10 @@ function network(parts: readonly (readonly Vertex[])[], target: Vertex): { nodes
   const pieces = parts.flatMap((part, i) => {
     const touching = [target, ...parts.flatMap((other, j) => (i === j ? [] : endsOf(other)))];
     const cuts = touching.flatMap((end) => {
-      const distances = part.map((vertex) => distance(vertex, end));
+      const distances = part.map((vertex) => distanceM(vertex, end));
       const nearest = Math.min(...distances);
       const at = distances.indexOf(nearest);
-      const atEnd = endsOf(part).some((own) => distance(own, end) <= TOUCH_M);
+      const atEnd = endsOf(part).some((own) => distanceM(own, end) <= TOUCH_M);
       return nearest <= TOUCH_M && !atEnd ? [at] : [];
     });
     const bounds = [...new Set([0, ...cuts, part.length - 1])].sort((a, b) => a - b);
@@ -73,7 +71,7 @@ function network(parts: readonly (readonly Vertex[])[], target: Vertex): { nodes
   });
   const nodes: Vertex[] = [];
   const nodeOf = (place: Vertex) => {
-    const known = nodes.findIndex((node) => distance(node, place) <= TOUCH_M);
+    const known = nodes.findIndex((node) => distanceM(node, place) <= TOUCH_M);
     return known >= 0 ? known : nodes.push(place) - 1;
   };
   const edges = pieces.flatMap((vertices): Edge[] => {

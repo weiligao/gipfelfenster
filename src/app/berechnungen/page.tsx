@@ -484,12 +484,12 @@ export default function CalculationsPage() {
           </p>
           <p>
             Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Es
-            liegt dort, wo die Route am offiziellen Ort mit diesem Namen vorbeiführt, sonst dort, wo die Höhe passt. In
-            welche Richtung die Tour führt und wie hoch Start und Route liegen, berechnet Gipfelfenster mit dem
-            Höhenmodell DHM25 von swisstopo. Aufstieg und Abstieg sind immer die angegebenen: Sind sie gleich, ist es
-            eine Rundtour, sonst führt die Tour an einen anderen Ort. Ist eine Route mit Varianten eingezeichnet, etwa
-            mit zwei Startorten, nimmt Gipfelfenster den Verlauf, der am besten zu den angegebenen Höhenmetern passt.
-            Erreicht die Route das Ziel nicht, fehlt es in der Tabelle.
+            liegt dort, wo eine der Routen dorthin am offiziellen Ort mit diesem Namen vorbeiführt, sonst dort, wo die
+            Höhe passt. Start und Ende nennt oft der Titel, etwa «Von Schwarzsee nach Jaun»: Der Ort zählt, wenn die
+            Route dort beginnt oder wenn seine Höhe zum angegebenen Aufstieg passt. Sonst ist es das Ende der
+            eingezeichneten Route, das am besten zu den angegebenen Höhenmetern passt. Passt keines, bleibt der Start
+            unbekannt. Die Höhen entlang der Route stammen aus dem Höhenmodell DHM25 von swisstopo. Aufstieg und Abstieg
+            sind immer die angegebenen.
           </p>
           <p>
             Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee und gemessene
