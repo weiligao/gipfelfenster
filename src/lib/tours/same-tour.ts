@@ -26,7 +26,8 @@ export const ON_SNOW: Tolerance = { km: 0.1, share: 0.75 };
 /**
  * Two tours are variants when one runs along the other nearly all the way, and the other shares at least half of
  * its own: one takes the lift where the other walks, or goes on where the other ends. In December 2026 that linked
- * 195 pairs; at 85 % a tour with a funicular for its first climb was missing.
+ * 54 pairs of hikes and rides; at 85 % a tour with a funicular for its first climb was missing. Ski and snowshoe
+ * tours are variants by their target instead (variants.ts).
  */
 export const VARIANT_SHARE = { shorter: 0.8, longer: 0.5 };
 /** How far apart the ends of two traverses may be: the same place, by another stop or trailhead. */
@@ -217,6 +218,7 @@ export function relatedTours(activity: TourActivity, legs: readonly ComparableLe
         best = { id, shared };
       }
       if (
+        !bySummit &&
         shared >= VARIANT_SHARE.longer &&
         Math.max(there, back) >= VARIANT_SHARE.shorter &&
         !opposite(sampled, other)

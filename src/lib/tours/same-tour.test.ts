@@ -163,12 +163,8 @@ describe("variants", () => {
     ]);
   });
 
-  it("needs the same summit for ski tours, also of one source", () => {
-    const ski = (id: number, from: number, elevationM: number) =>
-      leg(id, [at(from), at(10)], { summit: { ...at(10), elevationM } });
-    const found = (elevationM: number) =>
-      relatedTours("skitouring", [ski(1, 0, 2500), ski(2, 4, elevationM)]).variants.size;
-    expect(found(2510)).toBe(2);
-    expect(found(2530)).toBe(0);
+  it("leaves ski tours to their target", () => {
+    const ski = (id: number, from: number) => leg(id, [at(from), at(10)], { summit: { ...at(10), elevationM: 2500 } });
+    expect(relatedTours("skitouring", [ski(1, 0), ski(2, 4)]).variants.size).toBe(0);
   });
 });

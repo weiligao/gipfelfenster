@@ -5,7 +5,6 @@ import type { TravelDay } from "../travel/tour-day";
 import { filterTours, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import { packTours, unpackTours } from "./pack";
-import { SAC_PAGES } from "./sac";
 
 type End = Tour["accessPoints"][number];
 
@@ -168,22 +167,14 @@ describe("filterTours for the data check", () => {
     expect(checked({ check: ["ascent", "descent"] })).toEqual(["Abfahrt vom Gipfel", "Täschhütte ab Täsch"]);
   });
 
-  it("finds the tours that link each other as routes to the same target", () => {
-    const sac = (title: string, target: number, rest: Partial<Tour> = {}) =>
-      tour(title, {
-        sources: [{ ...link, source: "swisstopo", url: `${SAC_PAGES}${target}/skitouren/${title.length}` }],
-        ...rest,
-      });
-    const tours = [
-      ...TOURS,
-      sac("Gipfel: Von Norden", 7),
-      sac("Gipfel: Von Süden her", 7),
-      sac("Allein", 8),
-      sac("Schneeschuh", 8, { activity: "snowshoeing" }),
-    ];
+  it("finds the tours that link each other as variants", () => {
+    const summit = { ...end("Gipfel", { kind: null }), kind: "summit" as const };
+    const tours = [...TOURS, ...["Von Norden", "Von Süden"].map((way) => tour(`Gipfel: ${way}`, { points: [summit] }))];
     const found = filterTours(tours, parseTourSearch({ ...ALL, sort: "name", check: "variants" }), NO_DATA).tours;
-    expect(found.map(({ title }) => title)).toEqual(["Gipfel: Von Norden", "Gipfel: Von Süden her"]);
-    expect(found.every(({ moreRoutes }) => moreRoutes.length === 1)).toBe(true);
+    expect(found.map(({ title, moreRoutes }) => [title, moreRoutes.map((route) => route.title)])).toEqual([
+      ["Gipfel: Von Norden", ["Von Süden"]],
+      ["Gipfel: Von Süden", ["Von Norden"]],
+    ]);
   });
 
   it("links tours that share most of the way, without the target only where it is the same", () => {

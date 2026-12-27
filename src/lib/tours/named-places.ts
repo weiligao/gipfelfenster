@@ -235,7 +235,7 @@ const partsOf = (name: string) =>
     .map((part) => part.trim())
     .filter((part) => part !== "");
 
-function sameName(a: { name: string }, b: { name: string }): boolean {
+export function sameName(a: { name: string }, b: { name: string }): boolean {
   const others = partsOf(b.name);
   return partsOf(a.name).some((part) => others.includes(part));
 }
