@@ -356,9 +356,9 @@ No source links routes to stops. Those of ASTRA's routes are the ends of their l
 
 Every tour of a source is imported; the filters decide what is listed. The kind (`src/lib/tours/kind.ts`) is worked out per search, the first that applies:
 
-- **Stage:** it starts or ends at a hut or on a summit without a stop within 2 km.
-- **Day tour by public transport** (the default filter): a stop within 2 km of the start, on a one-way tour of both ends, and a connection there and back that day; on a day without travel times the stops are enough.
-- **No public transport or unknown:** the rest, also where an end isn't known or the way down isn't drawn.
+- **Stage:** it starts or ends at a hut, on a summit or on a pass without a stop within 500 m, or its way down isn't drawn. A stop farther away is mostly far below: of 300 such ends more than 150 m of elevation from their stop, 297 are farther than 500 m; 50 others that far are about level with it (December 2026). `loadTours` leaves such a stop out, so the tour has no travel time.
+- **Day tour by public transport** (the default filter): a stop within 2 km (500 m of a hut, summit or pass) of the start, on a one-way tour of both ends, and a connection there and back that day; on a day without travel times the stops are enough.
+- **No public transport or unknown:** the rest, also where an end isn't known.
 
 A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value (on phones the details) names each such end, with the distance to the nearest stop (`nodes.nearest_stop_m`).
 

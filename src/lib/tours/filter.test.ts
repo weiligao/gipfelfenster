@@ -82,14 +82,13 @@ describe("filterTours by kind", () => {
     expect(titles({})).toEqual(["Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
   });
 
-  it("has stages, which start or end at a hut or on a summit, and the rest", () => {
-    expect(titles({ kind: "stage" })).toEqual(["Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
-    expect(titles({ kind: "other" })).toEqual([
-      "Ab Parkplatz",
-      "Ende unbekannt",
+  it("has stages, which start or end high up or whose way down isn't drawn, and the rest", () => {
+    expect(titles({ kind: "stage" })).toEqual([
+      "Abfahrt vom Gipfel",
+      "Jungfraujoch – Konkordiahütte",
       "Kronberg ab Schwägalp",
-      "Start unbekannt",
     ]);
+    expect(titles({ kind: "other" })).toEqual(["Ab Parkplatz", "Ende unbekannt", "Start unbekannt"]);
     expect(titles(ALL)).toHaveLength(TOURS.length);
   });
 
@@ -261,7 +260,7 @@ describe("what a summary says of the ends", () => {
       unknownEnd: null,
     });
     expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({
-      kind: "other",
+      kind: "stage",
       remoteEnds: [],
       unknownEnd: "descent",
     });
