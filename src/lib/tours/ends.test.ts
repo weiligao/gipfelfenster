@@ -13,7 +13,7 @@ const end = (kind: PointKind | null, hasStop: boolean): End => ({
   forecastPage: null,
   stops: hasStop ? [{ id: "8500000", name: "Haltestelle" }] : [],
   kind,
-  remote: hasStop ? null : { stopM: 1700, untimed: null },
+  remote: hasStop ? null : { untimed: null },
 });
 const oneWay = (...accessPoints: End[]) => ({ routeType: "traverse" as const, oneWay: true, accessPoints });
 

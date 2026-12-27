@@ -67,7 +67,7 @@ describe("loadTours", () => {
       db.execute(sql`UPDATE nodes SET place_kind = ${kind}, nearest_stop_m = ${distance} WHERE id = ${start.id}`);
     try {
       await place("hut", 1700);
-      expect((await ends())[0]).toMatchObject({ stops: [], remote: { stopM: 1700 } });
+      expect((await ends())[0]).toMatchObject({ stops: [], remote: { untimed: null } });
       await place("place", 1700);
       expect((await ends())[0]).toMatchObject({ stops: [{ name: "Oberalppass" }], remote: null });
     } finally {

@@ -60,11 +60,8 @@ export interface Tour {
     stops: TravelStop[];
     /** What is there; null when only its source names it. */
     kind: PointKind | null;
-    /**
-     * Without a stop with a timetable near it: how far the nearest one is in a straight line, and the stop there that
-     * the timetable data lacks.
-     */
-    remote: { stopM: number | null; untimed: TravelStop | null } | null;
+    /** Without a stop with a timetable near it: the stop there that the timetable data lacks, if any. */
+    remote: { untimed: TravelStop | null } | null;
   }[];
   /** Its summits, passes, huts, crags and waterfalls, where the weather is checked too. */
   points: {

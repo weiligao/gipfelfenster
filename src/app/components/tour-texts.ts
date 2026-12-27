@@ -1,4 +1,4 @@
-import { formatMeters, formatNumber } from "@/lib/format";
+import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { UNKNOWN_DAYS } from "@/lib/tour-search";
@@ -26,14 +26,9 @@ export function severalDays(days: readonly number[], messages: Messages): string
   return days.some((count) => count > 1) ? daysLabel(days, messages) : null;
 }
 
-export function remoteEnd({ name, stopM, untimed }: RemoteEnd, messages: Messages): string {
+export function remoteEnd({ name, untimed }: RemoteEnd, messages: Messages): string {
   const text = messages.tour.ends;
-  if (untimed) {
-    return fill(text.untimed, { stop: untimed.name });
-  }
-  return stopM === null
-    ? fill(text.remoteFar, { name })
-    : fill(text.remote, { name, distance: formatNumber(stopM / 1000, messages.intlLocale) });
+  return untimed ? fill(text.untimed, { stop: untimed.name }) : fill(text.remote, { name });
 }
 
 /** Why there is no way to a tour's start, or none home from its end. */

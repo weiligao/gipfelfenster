@@ -84,7 +84,7 @@ function Section({
   );
 }
 
-const FOUND = { remote: null, isKnown: true, hasTimes: true };
+const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 
 /** A tour's values for the day: below its row in the list, those the row doesn't show; on its own page all of them. */
 export function TourDetails({
@@ -124,7 +124,7 @@ export function TourDetails({
     out: { ...FOUND, page: tour, date, travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut } },
     back: { ...FOUND, page: tour, date, travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack } },
   };
-  const journeys = there ?? (trip && (trip.out.travel || trip.back.travel) ? trip : null);
+  const journeys = there ?? tour.noConnection ?? (trip && (trip.out.travel || trip.back.travel) ? trip : null);
   const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
   // Waypoints and travel; what follows them spans both columns.
   const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
@@ -156,7 +156,7 @@ export function TourDetails({
             <dd className="text-rock-800 tabular-nums">{value ?? noSourceValue}</dd>
           </div>
         ))}
-        {withTravel && !isMissingEnds && (
+        {withTravel && !isMissingEnds && !tour.noConnection && (
           <div className={`${travelTime === null ? "col-span-2" : ""} ${phoneOnly}`}>
             <dt className="font-medium text-rock-500">{text.travel}</dt>
             <dd className="text-rock-800 tabular-nums">{travelTime ?? noTravel}</dd>
