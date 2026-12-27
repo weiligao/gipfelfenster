@@ -433,9 +433,10 @@ export default function CalculationsPage() {
           <p>
             Führen mehrere Touren zum selben Ziel, verweisen sie in den Details unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
-            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Bei Fels- und
-            Eisklettereien gibt es diese Verweise nicht. Aufgeführt sind die {MAX_OTHER_ROUTES} Varianten mit dem
-            nächstgelegenen Start.
+            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Aufgeführt
+            sind die {MAX_OTHER_ROUTES} Varianten mit dem nächstgelegenen Start. Bei Fels- und Eisklettereien stehen
+            unter «{de.tour.sections.moreClimbs}» die {MAX_OTHER_ROUTES} anderen am selben Ort, deren Schwierigkeit am
+            nächsten liegt.
           </p>
           <p>
             Signalisierte Wanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine Etappe sind und ihr

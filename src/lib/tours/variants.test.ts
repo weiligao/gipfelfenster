@@ -64,16 +64,24 @@ it("takes the target its title names, though the way crosses a higher pass", () 
   expect(areVariants(tour("Rundtour", [pass, hut]), tour("Hoher Pass: Aus dem Tal", [pass]))).toBe(true);
 });
 
-it("keeps climbs, other activities and signposted routes apart", () => {
+it("keeps other activities and signposted routes apart", () => {
   const summit = [place("Gipfel", 2500)];
   const pair = (rest: Parameters<typeof tour>[2], other = rest) =>
     areVariants(tour("Gipfel: A", summit, rest), tour("Gipfel: B", summit, other));
   expect(pair({ activity: "mountaineering" })).toBe(true);
-  expect(pair({ activity: "rock_climbing" })).toBe(false);
-  expect(pair({ activity: "ice_climbing" })).toBe(false);
   expect(pair({}, { activity: "snowshoeing" })).toBe(false);
   expect(pair({ activity: "hiking" }, { activity: "hiking", source: "wanderland" })).toBe(false);
   expect(pair({ activity: "hiking" })).toBe(true);
+});
+
+it("links climbs at the same crag or icefall, of one kind of climbing", () => {
+  const at = (activity: Tour["activity"], kind: "crag" | "waterfall") =>
+    tour("Sektor: Route", [place("Wand", 1200, 0, kind)], { activity });
+  expect(areVariants(at("rock_climbing", "crag"), at("rock_climbing", "crag"))).toBe(true);
+  expect(areVariants(at("ice_climbing", "waterfall"), at("ice_climbing", "waterfall"))).toBe(true);
+  expect(areVariants(at("rock_climbing", "crag"), at("ice_climbing", "waterfall"))).toBe(false);
+  // Only climbs lead to one.
+  expect(areVariants(at("hiking", "waterfall"), at("hiking", "waterfall"))).toBe(false);
 });
 
 it("gives a signposted route the summit, pass or hut its title names, but not a stage", () => {

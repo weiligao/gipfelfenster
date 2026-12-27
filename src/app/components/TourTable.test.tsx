@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { parseTourSearch } from "@/lib/tour-search";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
+import { moreRoutesHeading } from "./TourLinks";
 import { TourTable } from "./TourTable";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -320,5 +321,10 @@ describe("TourTable", () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  it("heads a climb's other routes at the same place as routes, not variants", () => {
+    expect(moreRoutesHeading({ ...tour(1), activity: "rock_climbing" }, de)).toBe("Weitere Routen");
+    expect(moreRoutesHeading({ ...tour(1), activity: "mountaineering" }, de)).toBe("Weitere Varianten");
   });
 });

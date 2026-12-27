@@ -7,7 +7,7 @@ import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourSummary } from "@/lib/tours/summary";
 import { RouteTypeIcon } from "../RouteTypeIcon";
-import { LineSample, MoreRoutes, SimilarTours } from "../TourLinks";
+import { LineSample, MoreRoutes, moreRoutesHeading, SimilarTours } from "../TourLinks";
 import { noTravelReason } from "../tour-texts";
 import { TourTitle } from "../TourTitle";
 import { RatingValue } from "../WeatherDetails";
@@ -205,7 +205,7 @@ export function TourCard({
       )}
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (
-        <LinkList heading={text.sections.moreRoutes}>
+        <LinkList heading={moreRoutesHeading(tour, messages)}>
           <MoreRoutes tour={tour} search={search} colors={colors} onVariant={onVariant} messages={messages} />
         </LinkList>
       )}

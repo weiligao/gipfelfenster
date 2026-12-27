@@ -177,6 +177,20 @@ describe("filterTours for the data check", () => {
     ]);
   });
 
+  it("lists the climbs at the same place by how close their grade is", () => {
+    const crag = { ...end("Wand", { kind: null }), kind: "crag" as const };
+    const climb = (name: string, rank: number | null) =>
+      tour(`Wand: ${name}`, {
+        activity: "rock_climbing",
+        points: [crag],
+        grade: rank === null ? null : { label: name, original: name, rank },
+      });
+    const climbs = [climb("Mittel", 10), climb("Ohne Grad", null), climb("Schwer", 16), climb("Leicht", 8)];
+    const search = parseTourSearch({ ...ALL, activity: "climbing", sort: "name" });
+    const [middle] = filterTours(climbs, search, NO_DATA).tours.filter(({ title }) => title === "Wand: Mittel");
+    expect(middle?.moreRoutes.map(({ title }) => title)).toEqual(["Leicht", "Schwer", "Ohne Grad"]);
+  });
+
   it("links tours that share most of the way, without the target only where it is the same", () => {
     const tours = [
       tour("Gipfel: Ab Bergstation", { id: 901, variants: [902, 903] }),
