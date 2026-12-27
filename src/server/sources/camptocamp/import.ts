@@ -5,7 +5,7 @@ import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
 import { parseOfficialStops } from "@/lib/sources/bav/stops";
 import { parseStops } from "@/lib/sources/gtfs/stops";
-import { parseForecastPoints } from "@/lib/sources/meteoswiss/points";
+import { parseForecastPoints, parseForecastVillages } from "@/lib/sources/meteoswiss/points";
 import { parseLocalities } from "@/lib/sources/swisstopo-localities/localities";
 import { planFetch } from "@/lib/sources/camptocamp/plan";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
@@ -145,7 +145,11 @@ export async function runCamptocampImport({
 
   const forecastPages = await assignForecastPages(
     db,
-    { localities: parseLocalities(localitiesCsv), points: parseForecastPoints(forecastPointsCsv) },
+    {
+      localities: parseLocalities(localitiesCsv),
+      villages: parseForecastVillages(forecastPointsCsv),
+      points: parseForecastPoints(forecastPointsCsv),
+    },
     checkForecastPage,
     startedAt,
   );

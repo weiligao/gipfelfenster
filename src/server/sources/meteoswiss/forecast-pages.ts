@@ -2,7 +2,7 @@ import "server-only";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { sql } from "drizzle-orm";
 import { forecastPlace, pointPlace } from "@/lib/sources/meteoswiss/forecast-page";
-import { matchingForecastPoint, type ForecastPoint } from "@/lib/sources/meteoswiss/points";
+import { forecastVillage, matchingForecastPoint, type ForecastPoint } from "@/lib/sources/meteoswiss/points";
 import { nearestLocality, type Locality } from "@/lib/sources/swisstopo-localities/localities";
 import { queryRows, type Db } from "@/server/db/query";
 import type { ForecastPageCheck } from "./forecast-page";
@@ -42,7 +42,7 @@ export interface ForecastPageResult {
 
 export async function assignForecastPages(
   db: Db,
-  sources: { localities: readonly Locality[]; points: readonly ForecastPoint[] },
+  sources: { localities: readonly Locality[]; villages: readonly Locality[]; points: readonly ForecastPoint[] },
   check: ForecastPageCheck,
   now: Date,
 ): Promise<ForecastPageResult> {
@@ -56,7 +56,8 @@ export async function assignForecastPages(
   const assigned = rows.map((row) => {
     const position = { lon: row.lon, lat: row.lat };
     const point = matchingForecastPoint(position, row.elevation_m, sources.points);
-    const locality = point || row.kind !== "access-point" ? null : nearestLocality(position, sources.localities);
+    const nearest = point || row.kind !== "access-point" ? null : nearestLocality(position, sources.localities);
+    const locality = nearest && forecastVillage(nearest, sources.villages);
     const place = point ? pointPlace(point.name) : locality && forecastPlace(locality.name, locality.postcode);
     const due =
       place !== null &&

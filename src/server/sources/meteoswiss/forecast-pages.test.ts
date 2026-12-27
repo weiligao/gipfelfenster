@@ -37,7 +37,7 @@ const POINTS: ForecastPoint[] = [
   { name: "Six Madun", elevationM: 2928, position: { lon: 8.663675, lat: 46.622506 } },
   { name: "Camona da Maighels CAS", elevationM: 2310, position: { lon: 8.690111, lat: 46.625339 } },
 ];
-const SOURCES = { localities: LOCALITIES, points: POINTS };
+const SOURCES = { localities: LOCALITIES, villages: LOCALITIES, points: POINTS };
 
 beforeAll(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
@@ -112,5 +112,14 @@ describe("assignForecastPages", () => {
     const check = vi.fn((place: string) => Promise.resolve(place !== "hospental/6493"));
     await assignForecastPages(db, { ...SOURCES, localities: LOCALITIES.slice(1) }, check, T2);
     expect((await waypoints())[0]).toMatchObject({ locality: "Hospental", place: "hospental/6493", exists: false });
+  });
+
+  it("links a village under MeteoSwiss's own name", async () => {
+    const villages = LOCALITIES.map((village) =>
+      village.name === "Andermatt" ? { ...village, name: "Andermatt (Uri)" } : village,
+    );
+    const check = vi.fn(() => Promise.resolve(true));
+    await assignForecastPages(db, { ...SOURCES, villages }, check, T1);
+    expect((await waypoints())[0]).toMatchObject({ locality: "Andermatt (Uri)", place: "andermatt-uri-/6490" });
   });
 });

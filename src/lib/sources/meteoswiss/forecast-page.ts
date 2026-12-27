@@ -2,9 +2,9 @@
  * MeteoSwiss's local forecast pages, addressed by locality and postcode
  * (meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html) or, for a summit, pass or hut, by
  * name alone (…/lokalprognose/six-madun.html). The name is spelled lower case, umlauts as
- * ae/oe/ue, other accents dropped, everything else as hyphens. MeteoSwiss names a few places
- * its own way (Sils/Segl Maria is "sils-maria"), so the import checks each page before
- * linking it.
+ * ae/oe/ue, other accents dropped, everything else as hyphens, also at the end (Lana (Evolène)
+ * is "lana-evolene-"). MeteoSwiss names a few places its own way (Sils/Segl Maria is
+ * "sils-maria"), so the import checks each page before linking it.
  */
 import type { Locale } from "../../i18n";
 
@@ -26,8 +26,7 @@ function slug(name: string): string {
     .replace(/ü/g, "ue")
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^a-z0-9]+/g, "-");
 }
 
 const PAGES: Record<Locale, string> = {
