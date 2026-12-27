@@ -285,18 +285,4 @@ describe("Camptocamp store", () => {
     await writeDayTours(db, [map(withLine(null))], T3);
     expect(await lines()).toEqual([]);
   });
-
-  it("deletes the hidden places along a line that imports wrote until December 2026", async () => {
-    await writeDayTours(db, [map(route48889)], T3);
-    await db.execute(sql`
-      WITH place AS (
-        INSERT INTO nodes (kind, name, position, source, external_id)
-        SELECT 'route-point', '5', position, source, 'route-48889-km-5' FROM nodes LIMIT 1 RETURNING id
-      )
-      INSERT INTO leg_route_points (leg_id, node_id) SELECT l.id, place.id FROM place, (SELECT id FROM legs LIMIT 1) AS l`);
-    const hidden = () => queryRows(db, sql`SELECT n.id FROM nodes n JOIN leg_route_points lrp ON lrp.node_id = n.id`);
-    expect(await hidden()).toHaveLength(1);
-    await writeDayTours(db, [map(route48889)], T3);
-    expect(await hidden()).toEqual([]);
-  });
 });

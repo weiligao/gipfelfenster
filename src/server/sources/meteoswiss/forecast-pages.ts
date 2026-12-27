@@ -50,7 +50,7 @@ export async function assignForecastPages(
     db,
     sql`SELECT id, kind, ST_X(position) AS lon, ST_Y(position) AS lat, elevation_m, forecast_place,
           forecast_page_exists, forecast_page_checked_at
-        FROM nodes WHERE kind NOT IN ('car-park', 'route-point')`,
+        FROM nodes WHERE kind <> 'car-park'`,
   );
   const recheckBefore = now.getTime() - RECHECK_DAYS * 86_400_000;
   const assigned = rows.map((row) => {

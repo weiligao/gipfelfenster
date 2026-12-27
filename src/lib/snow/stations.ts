@@ -35,8 +35,6 @@ export interface MeasuredSnow {
   stations: Record<string, StationSnow>;
   /** Tour (leg id) → the stations near its waypoints; tours without any are missing. */
   legStations: Record<string, NearbyStation[]>;
-  /** Always empty: releases up to 1.19 fail without it, and the job runs before the next release is live. */
-  nodeStations: Record<string, never>;
 }
 
 /** A station near a tour's waypoints, and the nearest one at about its elevation. */
@@ -139,6 +137,5 @@ export function matchStations(tours: readonly SnowTour[], measurements: readonly
       }),
     ),
     legStations,
-    nodeStations: {},
   };
 }

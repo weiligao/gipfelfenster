@@ -8,14 +8,13 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Checking the imported tours
 
-Every tour of every source is imported since December 2026, and filters decide what is listed. "Import: swisstopo" first runs in production once that is released.
+Every tour of every source is imported since December 2026, and filters decide what is listed. The database then took 439 MB of 1 GB on Neon's free plan, most of it travel times; the summaries of the import and weather jobs show it.
 
-- **Database size:** an estimated 320 to 520 MB afterwards, of 1 GB on Neon's free plan; travel times take the most. The summaries of the import and weather jobs show it.
+- **Known errors in the tours (cross-check of December 2026):**
+  - **Ascent from elsewhere:** about 820 of 7,863 Camptocamp day tours state an ascent that is much less than from our start to the top; for about 340 it fits a linked hut (Allalinhorn: from the Britanniahütte, while the tour starts in Saas-Fee). They look shorter than they are.
+  - **Stops missing from the timetable data:** 171 starts and ends have an official stop within 2 km that our timetable data lacks, mostly chairlifts and seasonal buses, so those tours have no travel time.
+  - **Sattelhorn:** the start of the SAC's tour is wrong.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
-- **Column to drop:** `legs.climb_method`, once no release reads it.
-- **Table to drop:** `leg_route_points`, with the kind `route-point` of `nodes`, once no release reads it. The next import of each source deletes its rows.
-- **Field to drop:** the empty `nodeStations` in the stored snow measurements, which releases up to 1.19 read.
-- **Data check filter to remove:** once the imports are checked by hand, `src/lib/tours/data-check.ts` goes, with its chips, the URL parameters `check` and `source`, and `Tour.hasLine`.
 
 ### 2. More on the map
 

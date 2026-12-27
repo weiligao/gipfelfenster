@@ -91,7 +91,7 @@ export const nodes = pgTable(
   {
     id: serial("id").primaryKey(),
     kind: text("kind", {
-      enum: ["access-point", ...POINT_KINDS, "car-park", "route-point"],
+      enum: ["access-point", ...POINT_KINDS, "car-park"],
     }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),
@@ -150,10 +150,6 @@ export const legs = pgTable(
     oneWay: boolean("one_way").notNull().default(false),
     ascentM: integer("ascent_m"),
     descentM: integer("descent_m"),
-    /** No longer used: always as the source states them. Dropped once no release reads it (docs/ROADMAP.md). */
-    climbMethod: text("climb_method", { enum: ["stated", "calculated"] })
-      .notNull()
-      .default("stated"),
     highestPointM: integer("highest_point_m"),
     /** Horizontal distances (see `horizontalKm`), with how they were obtained. */
     ascentKm: doublePrecision("ascent_km"),
@@ -262,23 +258,6 @@ export const legPoints = pgTable(
       .references(() => nodes.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_points_node_id_idx").on(t.nodeId)],
-);
-
-/**
- * No longer written or read: until December 2026, places along a leg's line that had a forecast of
- * their own (nodes of the kind "route-point"). To drop once no release reads it (docs/ROADMAP.md).
- */
-export const legRoutePoints = pgTable(
-  "leg_route_points",
-  {
-    legId: integer("leg_id")
-      .notNull()
-      .references(() => legs.id, { onDelete: "cascade" }),
-    nodeId: integer("node_id")
-      .notNull()
-      .references(() => nodes.id, { onDelete: "cascade" }),
-  },
-  (t) => [primaryKey({ columns: [t.legId, t.nodeId] }), index("leg_route_points_node_id_idx").on(t.nodeId)],
 );
 
 /** What the UI calls a tour: one or more legs over one or more days. A day tour has one leg. */

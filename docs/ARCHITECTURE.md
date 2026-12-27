@@ -400,7 +400,6 @@ The app doesn't estimate how long a tour takes. A calculated duration would be t
 - `leg_access_points`: where a leg can start and end (see "Start and end"); none when neither is known.
 - `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
 - `leg_points`: the waypoints of a leg; with its access points, they are where the weather and snow are checked.
-- `leg_route_points`: no longer written or read; to drop (ROADMAP "Checking the imported tours").
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.

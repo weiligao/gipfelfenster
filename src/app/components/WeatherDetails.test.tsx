@@ -133,7 +133,6 @@ describe("WaypointTable", () => {
     const render = (legId: string) => {
       const value = tourWeather(tour, weather, SKI, null, {
         stations: { "slf-imis:GOS2": station },
-        nodeStations: {},
         legStations: { [legId]: [{ key: "slf-imis:GOS2", nodeId: 1, distanceKm: 1.2 }] },
       });
       if (!value) {
