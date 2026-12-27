@@ -68,8 +68,6 @@ describe("matchStations", () => {
     expect(result.legStations).toEqual({ "7": [at("LOW", 1000), at("HIGH", 2000)], "8": [at("HIGH", 2000)] });
     expect(Object.keys(result.stations).sort()).toEqual(["slf-imis:HIGH", "slf-imis:LOW"]);
     expect(result.stations["slf-imis:LOW"]).not.toHaveProperty("position");
-    // Releases up to 1.19 read it.
-    expect(result.nodeStations).toEqual({});
   });
 });
 

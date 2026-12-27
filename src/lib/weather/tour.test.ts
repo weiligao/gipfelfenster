@@ -96,7 +96,6 @@ describe("tourWeather", () => {
     });
     const snow: MeasuredSnow = {
       stations: { "slf-imis:HIGH": station("HIGH", 2400), "slf-imis:LOW": station("LOW", 1900) },
-      nodeStations: {},
       legStations: {
         [TOUR.id]: [
           { key: "slf-imis:HIGH", nodeId: 2, distanceKm: 0.4 },
