@@ -355,9 +355,8 @@ const daysOf = ({ days }: Tour) => (days.length > 0 ? days : [UNKNOWN_DAYS]);
 function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
-  data: DayData,
+  { travel, weather, avalanche, snow, reports }: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
-  const { travel, weather, avalanche, snow, reports } = data;
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
   const types = new Set(search.routeTypes);
   const days = new Set(search.days);
@@ -408,15 +407,21 @@ function matchingTours(
         ? travel === null || search.withoutConnection || stopEnds(tour) !== "both"
         : search.travelHours === null || day.minutes <= search.travelHours * 60;
     if (chosen || isReachable) {
-      const noConnection =
-        travel && !day && stopEnds(tour) === "both" ? tourTrip(tour, { date: travel.date, data }) : null;
       matching.push({
         tour,
-        summary: { ...summary(tour), travel: day, noConnection, weather: forecast, reports: recent },
+        summary: { ...summary(tour), travel: day, noConnection: null, weather: forecast, reports: recent },
       });
     }
   }
   return matching;
+}
+
+/** The tour with the ways there and back each on its own, if only a connection is missing: for the tours shown, not for all. */
+function withWays({ tour, summary }: { tour: Tour; summary: TourSummary }, data: DayData): TourSummary {
+  if (!data.travel || summary.travel || stopEnds(tour) !== "both") {
+    return summary;
+  }
+  return { ...summary, noConnection: tourTrip(tour, { date: data.travel.date, data }) };
 }
 
 /** The tours matching `search` for the map: all of them, each at its highest waypoint. */
@@ -445,7 +450,7 @@ export function tourSummary(
 ): TourWithRoutes | null {
   const tour = tours.filter((candidate) => candidate.id === id);
   const [match] = matchingTours(tour, { ...search, tour: id }, data);
-  return match ? { ...match.summary, moreRoutes: otherRoutes(match.tour, tours) } : null;
+  return match ? { ...withWays(match, data), moreRoutes: otherRoutes(match.tour, tours) } : null;
 }
 
 /** One page of the tours matching `search`, sorted. */
@@ -466,6 +471,6 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, data: Da
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,
     pages,
-    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => match.summary),
+    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => withWays(match, data)),
   };
 }
