@@ -157,14 +157,8 @@ describe("filterTours for the data check", () => {
       (found) => found.title,
     );
 
-  it("finds the tours that lack a value", () => {
-    expect(checked({ check: "stop" })).toEqual(["Ab Parkplatz", "Abfahrt vom Gipfel", "Jungfraujoch – Konkordiahütte"]);
-    expect(checked({ check: "end" })).toEqual(["Ende unbekannt", "Kronberg ab Schwägalp", "Start unbekannt"]);
-    expect(checked({ check: "grade" })).toEqual(["Start unbekannt"]);
-    expect(checked({ check: "ascent" })).toEqual(["Abfahrt vom Gipfel"]);
-    expect(checked({ check: "descent" })).toEqual(["Täschhütte ab Täsch"]);
+  it("finds the tours without a line", () => {
     expect(checked({ check: "line" })).toEqual(["Zusammengeführt"]);
-    expect(checked({ check: ["ascent", "descent"] })).toEqual(["Abfahrt vom Gipfel", "Täschhütte ab Täsch"]);
   });
 
   it("finds the tours that link each other as variants", () => {

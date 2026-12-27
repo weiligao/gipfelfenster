@@ -462,10 +462,10 @@ test("lists day tours by public transport until other kinds are chosen", async (
 test("the data check opens the filters set by default", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour");
   await advanced(page);
-  await page.getByText("Haltestelle fehlt", { exact: true }).click();
-  await expect(page).toHaveURL(/kind=all&days=all&check=stop&weather=any&conditions=any/);
-  await count(page, 1, 5);
-  expect(await titles(page)).toEqual([expect.stringContaining("Les Diablerets")]);
+  await page.getByText("Mehrere Varianten", { exact: true }).click();
+  await expect(page).toHaveURL(/kind=all&days=all&check=variants&weather=any&conditions=any/);
+  await count(page, 2, 5);
+  expect(await titles(page)).toEqual([expect.stringContaining("Moléson"), expect.stringContaining("Moléson")]);
 });
 
 test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route portal", async ({ page }) => {

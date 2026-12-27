@@ -1,18 +1,12 @@
-import { unknownEnd } from "./kind";
 import type { Tour } from "./loaded";
 import { TOUR_SOURCES, type TourSource } from "./sources";
 
 /**
- * A temporary filter for checking the imports by hand: tours that lack a value, tours merged from
+ * A temporary filter for checking the imports by hand: tours without a line, tours merged from
  * several entries, and tours with variants. Goes with its chips, its URL parameters and `Tour.hasLine` once that is done
  * (docs/ROADMAP.md).
  */
 const CHECKS = {
-  stop: (tour) => tour.accessPoints.some(({ remote }) => remote !== null),
-  end: (tour) => unknownEnd(tour) !== null,
-  grade: (tour) => tour.grade === null,
-  ascent: (tour) => tour.ascentM === null,
-  descent: (tour) => tour.descentM === null,
   line: (tour) => !tour.hasLine,
   merged: (tour) => tour.alsoAt.length > 0,
   variants: (tour, withVariants) => withVariants.has(tour.id),

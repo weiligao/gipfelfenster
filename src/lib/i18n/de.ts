@@ -96,11 +96,6 @@ export const de = {
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
     check: "Datenprüfung",
     checks: {
-      stop: "Haltestelle fehlt",
-      end: "Start oder Ende fehlt",
-      grade: "Schwierigkeit fehlt",
-      ascent: "Aufstieg fehlt",
-      descent: "Abstieg fehlt",
       line: "Route fehlt",
       merged: "Zusammengeführt",
       variants: "Mehrere Varianten",

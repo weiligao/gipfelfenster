@@ -96,11 +96,6 @@ export const en: Messages = {
     unknownGrade: "Unknown",
     check: "Data check",
     checks: {
-      stop: "No stop",
-      end: "No start or end",
-      grade: "No grade",
-      ascent: "No ascent",
-      descent: "No descent",
       line: "No route line",
       merged: "Merged",
       variants: "Several variants",
