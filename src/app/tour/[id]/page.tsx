@@ -63,12 +63,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TourPage(props: Props) {
-  const { tour, stages, search, origin, date, travelDates, withTravel, withWeather } = await request(props);
+  const { tour, stages, out, back, search, origin, date, travelDates, withTravel, withWeather } = await request(props);
   const messages = getMessages("de");
   const today = swissDate(new Date());
   const dates = dateChoices(today, travelDates?.lastDate ?? null, date).map((choice) => ({
     date: choice,
     label: dayLabel(choice, today, messages),
+    href: tourPagePath(tour.id, { ...search, date: choice }),
   }));
   const list = `/${tourSearchQuery({ ...parseTourSearch({}), activity: tour.activity, ...search })}`;
   return (
@@ -87,7 +88,13 @@ export default async function TourPage(props: Props) {
             <TourSources tour={tour} messages={messages} />
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <DateSelect tour={tour.id} from={search.from} date={date} dates={dates} messages={messages} />
+            <DateSelect
+              label={messages.filters.date}
+              date={date}
+              dates={dates}
+              fields={{ from: search.from }}
+              messages={messages}
+            />
             {/* Without the station, which may tell where someone lives. */}
             <CopyLinkButton path={tourPagePath(tour.id, { date, from: null })} messages={messages} />
           </div>
@@ -100,6 +107,7 @@ export default async function TourPage(props: Props) {
         <TourDetails
           tour={tour}
           onPage
+          trip={{ out, back }}
           withTravel={withTravel}
           withWeather={withWeather}
           origin={origin}
@@ -117,7 +125,12 @@ export default async function TourPage(props: Props) {
                 {hasStages(stages) && (
                   <section>
                     <h2 className="mb-2 font-semibold text-rock-700">{messages.tour.sections.stages}</h2>
-                    <StagesOverview tourId={tour.id} stages={stages} search={search} messages={messages} />
+                    <StagesOverview
+                      chosen={[{ id: tour.id, night: false }]}
+                      stages={stages}
+                      search={search}
+                      messages={messages}
+                    />
                   </section>
                 )}
               </>

@@ -2,9 +2,10 @@ import type { LonLat } from "../geo";
 import type { Rating } from "../ratings";
 import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
-import type { TourTravel } from "../travel/tour-day";
+import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
 import type { TourKind, UnknownEnd } from "./kind";
+import type { StageRef, StageWay } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
 import type { RouteType, TourActivity } from "./tour";
@@ -76,7 +77,7 @@ export interface OtherRoute {
 
 /** The tours one can do right before or after a tour (stages.ts). */
 export interface TourStages {
-  connections: { relation: Connection["relation"]; place: string; routes: OtherRoute[] }[];
+  connections: { relation: Connection["relation"]; place: string; isHut: boolean; routes: OtherRoute[] }[];
   /** The signposted routes it is a stage of. */
   series: {
     name: string;
@@ -90,6 +91,49 @@ export interface TourStages {
 interface NextStage {
   route: OtherRoute;
   variants: OtherRoute[];
+}
+
+/** The way to where one starts, or home from where one ends: a journey, or why there is none. */
+export interface TripHalf {
+  /** YYYY-MM-DD. */
+  date: string;
+  travel: OneWay | null;
+  /** The place without a stop near it; null when the stop isn't the reason. */
+  remote: { name: string; stopM: number | null } | null;
+  /** Whether the place is known. */
+  isKnown: boolean;
+  /** Whether there are travel times for the date. */
+  hasTimes: boolean;
+}
+
+/** One stage of a tour put together (combined.ts). */
+interface CombinedStage {
+  tour: Omit<TourSummary, "travel" | "reports" | "kind">;
+  /** Counted from 0, and its date. */
+  day: number;
+  date: string;
+  way: StageWay;
+  /** As it is done here, in meters: only the way up has no descent. */
+  ascentM: number | null;
+  descentM: number | null;
+  /** Whether there is a forecast for the date. */
+  withWeather: boolean;
+  /** Where the stage before ends, if that is another place than where this one starts. */
+  gap: { from: string; to: string } | null;
+  /** What to do instead. */
+  variants: OtherRoute[];
+}
+
+export interface CombinedTour {
+  /** Those that exist, in order. */
+  refs: StageRef[];
+  stages: CombinedStage[];
+  ascentM: number | null;
+  descentM: number | null;
+  out: TripHalf;
+  back: TripHalf;
+  /** What can come before the first stage and after the last. */
+  open: TourStages;
 }
 
 export interface TourResults {

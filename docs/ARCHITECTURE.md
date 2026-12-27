@@ -101,9 +101,15 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Before and after** (`src/lib/tours/stages.ts`, `StagesOverview.tsx`): what one can do right before or after the tour, found per request; whether in one day or several is for the user to decide.
     - **Signposted route:** the previous and the next stage with their variants, and all its stages (up to 43) in a list to open. A tour can be a stage of several routes.
     - **Same place:** where it starts or ends at a hut, summit or pass without a stop, the tours of its activity that lead there or on; for a tour to a summit also the descents from it, and for a descent the ways up. The same place is within 150 m and 30 m of elevation. The first shown has a stop, then the easiest; the others open below. Of 1,648 stages, 1,304 have such a tour or a stage beside them (December 2026).
-    - **Not joined:** each keeps its own values and stays a row of its own in the list.
+    - **Not joined:** each keeps its own values and stays a row of its own in the list. "Add before" and "add after" put them together on another page.
   - **Way back** (`list-place.ts`): to the place one came from, in the browser's memory only: the list with the rows "show more" added, at the tour's row, or the map with the tour chosen. For someone who came by a link, the tours of the same activity.
   - **Search engines:** `noindex`, and links to it are `nofollow`: tens of thousands of pages, each rendered per request, with data the sources publish themselves. `robots.ts` doesn't block them, as link previews read them.
+- **A tour put together** (`src/app/tour/combined/page.tsx`, `src/lib/tours/combined.ts`): up to ten stages one after another, chosen by the visitor on the tours' pages.
+  - **URL:** it holds the tour, so it can be shared and nothing is stored: `stages=12_34-56` is 12, a night, then 34 and 56 on one day; `date` is the first day. Every change (add, remove, a night or not, a variant instead) is a link to another such URL.
+  - **Way of each stage:** the one that meets its neighbors. A tour to a hut and back counts as only the ascent when the next stage starts at the hut, and as only the descent after it; a traverse can be turned around if the source doesn't have it one way. Where two stages lie more than 1 km apart, the page says so.
+  - **Travel:** the way to the first start on the first day and home from the last end on the last, each on its own, so the page shows one also when the other is missing. The page of a single tour does the same.
+  - **Weather and conditions:** each stage's on its own day; past the forecast it says so. There is no rating of the whole.
+  - **Not in the list:** combinations aren't searched or filtered.
 - **JavaScript:** the controls use it (the filter toggles, the rows' chevrons, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
 
 ## Background jobs

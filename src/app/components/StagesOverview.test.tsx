@@ -21,7 +21,12 @@ const render = (stages: TourStages) => {
   const container = document.createElement("div");
   act(() =>
     createRoot(container).render(
-      <StagesOverview tourId={2} stages={stages} search={{ date: "2026-12-22", from: null }} messages={de} />,
+      <StagesOverview
+        chosen={[{ id: 2, night: false }]}
+        stages={stages}
+        search={{ date: "2026-12-22", from: null }}
+        messages={de}
+      />,
     ),
   );
   return container;
@@ -32,14 +37,19 @@ const texts = (container: Element, selector: string) =>
 it("shows the first tour of each place, and the others when one opens them", () => {
   const container = render({
     connections: [
-      { relation: "before", place: "Hütte SAC", routes: [route(5), route(6), route(7)] },
-      { relation: "after", place: "Gipfel", routes: [route(8)] },
+      { relation: "before", place: "Hütte SAC", isHut: true, routes: [route(5), route(6), route(7)] },
+      { relation: "after", place: "Gipfel", isHut: false, routes: [route(8)] },
     ],
     series: [],
   });
   expect(texts(container, "dt")).toEqual(["Bis Hütte SAC", "Ab Gipfel"]);
   expect(texts(container, "summary")).toEqual(["Weitere (2)"]);
-  expect(texts(container, "details a")).toEqual(["Tour 6", "Tour 7"]);
+  expect(texts(container, "details a")).toEqual(["Tour 6", "Davor einfügen", "Tour 7", "Davor einfügen"]);
+  // Added with a night at the hut, and on the same day from the summit.
+  expect([...container.querySelectorAll("dd > a:nth-of-type(2)")].map((link) => link.getAttribute("href"))).toEqual([
+    "/tour/combined?stages=5_2&date=2026-12-22",
+    "/tour/combined?stages=2-8&date=2026-12-22",
+  ]);
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/tour/5?date=2026-12-22");
 });
 

@@ -14,6 +14,7 @@ const MAX_TARGET_M = 15;
 
 export interface Target {
   name: string;
+  kind: PointKind;
   position: LonLat;
   elevationM: number | null;
 }

@@ -37,9 +37,30 @@ test("leads through the stages of a signposted route", async ({ page }) => {
   await page.getByText("Alle 2 Etappen").click();
   await expect(page.locator("ol [aria-current]")).toHaveText("Andermatt – Andermatt");
   // The first stage is listed under the other route it belongs to.
-  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg" }).click();
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
   await expect(title(page)).toHaveText(/Pazolastock/);
   await expect(page.getByText("Nächste Etappe", { exact: true })).toBeVisible();
+});
+
+test("puts a tour together from stages, with a night between them", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
+  await expect(title(page)).toHaveText("Deine Tour");
+  await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeVisible();
+  await expect(page.getByText("2 Tage", { exact: true })).toBeVisible();
+  // There to the first start, home from the last end.
+  await expect(page.getByText("Oberalppass", { exact: true })).toBeVisible();
+  await expect(page.getByText("Andermatt", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Ohne Übernachtung weiter" }).click();
+  await expect(page).toHaveURL(/stages=\d+-\d+/);
+  await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeHidden();
+  // With one stage left it is that tour.
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg entfernen" }).click();
+  await expect(title(page)).toHaveText(/Etappe 2/);
+  for (const unknown of ["", "?stages=abc", "?stages=2147483647-2147483646"]) {
+    expect((await page.goto(`/tour/combined${unknown}`))?.status()).toBe(404);
+  }
 });
 
 test("opens from the map's card, and Back opens the map with the tour chosen", async ({ page }) => {

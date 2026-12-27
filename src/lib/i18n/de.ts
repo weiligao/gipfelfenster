@@ -153,6 +153,23 @@ export const de = {
     mapUnsupported: "Dein Browser kann die Karte nicht anzeigen.",
     mapNeedsJavaScript: "Die Karte braucht JavaScript.",
   },
+  /** A tour the visitor puts together from stages. */
+  combined: {
+    title: "Deine Tour",
+    stages: "Etappen",
+    firstDay: "Erster Tag",
+    day: "Tag {day}: {date}",
+    total: "Zusammengezählt",
+    duration: "Dauer",
+    ways: { up: "nur der Aufstieg", down: "nur der Abstieg", reverse: "in der Gegenrichtung" },
+    gap: "Die Etappe davor endet an einem anderen Ort: {from}. Hier geht es in {to} los.",
+    addNight: "Dazwischen übernachten",
+    removeNight: "Ohne Übernachtung weiter",
+    remove: "Entfernen",
+    removeLabel: "{title} entfernen",
+    instead: "Stattdessen ({count})",
+    unknown: "nicht bekannt",
+  },
   tour: {
     title: "Tour",
     grade: "Schwierigkeit",
@@ -204,6 +221,9 @@ export const de = {
       both: "Bis und ab {place}",
       descent: "Hinunter ab {place}",
       more: "Weitere ({count})",
+      /** Puts a tour together: adds this one before or after. */
+      add: { before: "Davor einfügen", after: "Danach einfügen" },
+      addLabel: { before: "{title} davor einfügen", after: "{title} danach einfügen" },
     },
     reports: {
       none: "Noch kein Bericht.",
