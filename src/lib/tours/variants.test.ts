@@ -76,6 +76,19 @@ it("keeps climbs, other activities and signposted routes apart", () => {
   expect(pair({ activity: "hiking" })).toBe(true);
 });
 
+it("gives a signposted route the summit, pass or hut its title names, but not a stage", () => {
+  const berra = tour("La Berra: Depuis Charmey", [place("La Berra", 1719)], { activity: "hiking" });
+  const signposted = (title: string, points = [place("La Berra", 1719)]) =>
+    areVariants(tour(title, points, { activity: "hiking", source: "wanderland" }), berra);
+  expect(signposted("La Berra par la Valsainte")).toBe(true);
+  expect(signposted("Tour de La-Berra")).toBe(true);
+  expect(signposted("Sentier de la Valsainte")).toBe(false);
+  expect(signposted("La Berrasse")).toBe(false);
+  expect(signposted("Voralpenweg, Etappe 2: La Berra – Charmey")).toBe(false);
+  // A stop of that name isn't a target.
+  expect(signposted("La Berra par la Valsainte", [place("La Berra", 1719, 0, "stop")])).toBe(false);
+});
+
 it("finds the tours that have variants, the same as one by one", () => {
   // A row of summits 0.1 km apart, one without elevation, a lone one, and a pair linked by its line.
   const tours = [

@@ -228,7 +228,7 @@ function topPoint({ lon, lat, elevationM }: LinePoint, places: NamedPlaces): Imp
 }
 
 /** The parts of a name: «Hohtürli / Dündepass», «Elm, Station», «Arosa (Mittelstation)». */
-const partsOf = (name: string) =>
+export const partsOf = (name: string) =>
   name
     .toLowerCase()
     .split(/[/,()]| [–-] /)
