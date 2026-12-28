@@ -3,6 +3,7 @@
  * word of the stop's name, ignoring case and accents ("zur hb" finds "Zürich HB", "geneve"
  * finds "Genève").
  */
+import { wordsOf } from "../search-words";
 import type { TravelStop } from "./stop";
 
 /** Shortest query that gets suggestions: one letter matches thousands of stops. */
@@ -19,16 +20,6 @@ interface Indexed {
 }
 
 export type StopIndex = Indexed[];
-
-/** Lowercase, without accents. */
-function fold(text: string): string {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-}
-
-const wordsOf = (text: string) =>
-  fold(text)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
 
 /** Folds every name once, so each query only compares strings. */
 export function stopIndex(stops: Iterable<TravelStop>): StopIndex {

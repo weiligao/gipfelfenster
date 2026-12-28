@@ -423,6 +423,31 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await count(page, 4);
 });
 
+test("finds tours by title or target among those the filters leave, in the list and on the map", async ({ page }) => {
+  await page.goto("/");
+  await count(page, 4);
+  const search = page.getByRole("textbox", { name: "Tour oder Ziel suchen" });
+  await search.fill("furflue");
+  await expect(page).toHaveURL(/[?&]q=furflue/);
+  await count(page, 1);
+  expect(await titles(page)).toEqual([expect.stringContaining("Fürflue")]);
+  // The search stays while the panel is collapsed.
+  await page.getByRole("button", { name: /^Filter/ }).click();
+  await expect(search).toBeVisible();
+  await page.getByRole("link", { name: "Karte", exact: true }).click();
+  await expect(page).toHaveURL(/q=furflue.*view=map/);
+  await expect(search).toHaveValue("furflue");
+  await page.getByRole("button", { name: "Suche löschen" }).click();
+  await expect(search).toBeFocused();
+  await expect(page).not.toHaveURL(/q=/);
+  // Not remembered for the next visit.
+  await search.fill("furflue");
+  await expect(page).toHaveURL(/q=furflue/);
+  await page.goto("/");
+  await expect(search).toHaveValue("");
+  await count(page, 4);
+});
+
 test("limits the grade and the descent with sliders", async ({ page }) => {
   await page.goto("/");
   await count(page, 4);

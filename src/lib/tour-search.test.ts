@@ -9,6 +9,7 @@ describe("parseTourSearch", () => {
       date: null,
       from: null,
       activity: "skitouring",
+      text: "",
       grade: OPEN,
       ascentM: OPEN,
       descentM: OPEN,
@@ -32,6 +33,7 @@ describe("parseTourSearch", () => {
     expect(
       parseTourSearch({
         activity: "snowshoe-tour",
+        q: "  Crête   du Moléson ",
         "grade-min": "1",
         "grade-max": "3",
         "ascent-min": "500",
@@ -55,6 +57,7 @@ describe("parseTourSearch", () => {
       date: "2027-01-16",
       from: "8509000",
       activity: "snowshoeing",
+      text: "Crête du Moléson",
       grade: { min: null, max: 3 },
       ascentM: { min: 500, max: 1200 },
       descentM: { min: 300, max: null },
@@ -182,6 +185,7 @@ describe("tourSearchQuery", () => {
   it("round-trips a search", () => {
     const search = parseTourSearch({
       activity: "ski-tour",
+      q: "piz & co",
       "grade-min": "2",
       "grade-max": "3",
       "ascent-min": "800",
@@ -199,7 +203,7 @@ describe("tourSearchQuery", () => {
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&from=8509000&activity=ski-tour&grade-min=2&grade-max=3&ascent-min=800&descent-max=900&stops=both&stops=one&connection=any" +
+      "?date=2027-01-16&from=8509000&activity=ski-tour&q=piz+%26+co&grade-min=2&grade-max=3&ascent-min=800&descent-max=900&stops=both&stops=one&connection=any" +
         "&reports=recent&check=line&source=camptocamp&travel-max=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);

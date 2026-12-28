@@ -17,6 +17,8 @@ export interface TourSearch {
   /** Swiss stop number of the station travel starts from; null for the default, `ORIGINS[0]`. */
   from: string | null;
   activity: TourActivity;
+  /** Words to find in the title or the target of the tours the filters leave; empty for all. */
+  text: string;
   /** The easiest and the hardest main grade, as places on the activity's scale from 1 (`gradeBounds`); null ends are open. */
   grade: Range;
   /** Ascent in meters; null ends are open. A tour without one passes only when both are. */
@@ -121,6 +123,11 @@ export const gradeBounds = (activity: TourActivity): RangeBounds => ({
   step: 1,
 });
 
+/** The text search's parameter. */
+export const TEXT_PARAM = "q";
+/** Longer than any title someone would type. */
+export const MAX_TEXT = 100;
+
 export const RANGE_PARAMS = {
   grade: { min: "grade-min", max: "grade-max" },
   ascentM: { min: "ascent-min", max: "ascent-max" },
@@ -144,6 +151,9 @@ function all(params: SearchParams, key: string): string[] {
 function first(params: SearchParams, key: string): string {
   return all(params, key)[0] ?? "";
 }
+
+/** What was typed, as the URL has it: single spaces, none around. */
+export const searchText = (typed: string) => typed.slice(0, MAX_TEXT).trim().replace(/\s+/g, " ");
 
 /** A value strictly inside the bounds, on a step; null for an open end or anything else. */
 function inside(text: string, bounds: RangeBounds): number | null {
@@ -257,6 +267,7 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     date: date(first(params, "date")),
     from: stop(first(params, "from")),
     activity,
+    text: searchText(first(params, TEXT_PARAM)),
     grade: gradeRange(params, activity),
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
@@ -324,6 +335,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
     params.set("from", search.from);
   }
   params.set("activity", ACTIVITY_SLUG[search.activity]);
+  if (search.text !== "") {
+    params.set(TEXT_PARAM, search.text);
+  }
   for (const key of ["grade", "ascentM", "descentM"] as const) {
     const { min, max } = search[key];
     if (min !== null) {

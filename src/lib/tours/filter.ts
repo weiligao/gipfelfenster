@@ -2,6 +2,7 @@ import { ACTIVITY_PROFILES } from "../activities";
 import type { Sourced } from "../sourced";
 import { gradeGroups } from "../grades";
 import { ratingRank, type Rating } from "../ratings";
+import { fold, wordsOf } from "../search-words";
 import {
   GRADE_SCALE,
   PAGE_SIZE,
@@ -47,6 +48,15 @@ function within(value: number | null, range: Range): boolean {
     return range.min === null && range.max === null;
   }
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
+}
+
+/** Whether every one of `words` is somewhere in the tour's title or its target's name: "horn" finds "Stockhorn". */
+function mentions(tour: Tour, words: readonly string[]): boolean {
+  if (words.length === 0) {
+    return true;
+  }
+  const names = fold(`${tour.title} ${shownTarget(tour)?.name ?? ""}`);
+  return words.every((word) => names.includes(word));
 }
 
 /** The ranks of the main grades chosen; null for all, tours without a grade included. */
@@ -352,6 +362,7 @@ function matchingTours(
   { travel, weather, avalanche, snow, reports }: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
   const ranks = gradeRanks(search);
+  const words = wordsOf(search.text);
   const stops = new Set(search.stops);
   const withVariants = search.checks.includes("variants")
     ? toursWithVariants(tours, search.activity)
@@ -368,7 +379,8 @@ function matchingTours(
         (ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))) ||
         !passesCheck(tour, search.checks, search.sources, withVariants) ||
         !within(tour.ascentM, search.ascentM) ||
-        !within(tour.descentM, search.descentM))
+        !within(tour.descentM, search.descentM) ||
+        !mentions(tour, words))
     ) {
       continue;
     }

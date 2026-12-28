@@ -52,6 +52,8 @@ export const en: Messages = {
   filters: {
     title: "Filters",
     activeCount: "{count} active",
+    search: "Search tour or target",
+    searchClear: "Clear the search",
     date: "Date",
     station: "Start",
     stationLabel: "Stop you travel from",
