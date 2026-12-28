@@ -391,6 +391,24 @@ test("shows what is set in Erweiterte Filter as removable chips", async ({ page 
   await expect(page).toHaveURL(/ascent-max=1100/);
 });
 
+test("travel time and difficulty show as chips too, and reset only when a filter is set", async ({ page }) => {
+  await page.goto("/?activity=ski-tour&travel-max=6&grade-max=3");
+  const reset = page.getByRole("button", { name: "Zurücksetzen" });
+  await expect(reset).toBeVisible();
+  const travel = page.getByRole("button", { name: "Reisezeit: Bis 6 h entfernen" });
+  const grade = page.getByRole("button", { name: /^Schwierigkeit: Bis .+ entfernen$/ });
+  await travel.press("Enter");
+  await expect(page).not.toHaveURL(/travel-max=/);
+  await expect(page).toHaveURL(/grade-max=3/);
+  await expect(travel).toHaveCount(0);
+  // The focus moves on instead of getting lost with the button.
+  await expect(grade).toBeFocused();
+  await grade.press("Enter");
+  await expect(page).not.toHaveURL(/grade-max=/);
+  await expect(reset).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Erweiterte Filter/ })).toBeFocused();
+});
+
 test("filter chips are high enough for a thumb on phones", async ({ page, isMobile }) => {
   await page.goto("/?weather=any");
   const chips = [

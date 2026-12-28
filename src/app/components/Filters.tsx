@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { TourActivity } from "@/lib/tours/tour";
 import { formatNumber } from "@/lib/format";
-import { gradeGroups } from "@/lib/grades";
 import { STOP_ENDS } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
 import { fill, type Messages } from "@/lib/i18n";
@@ -15,7 +14,6 @@ import {
   DEFAULT_STOPS,
   ACTIVITY_SLUG,
   gradeBounds,
-  GRADE_SCALE,
   isDefault,
   MIN_RATINGS,
   RANGE_PARAMS,
@@ -24,7 +22,7 @@ import {
   type TourSearch,
 } from "@/lib/tour-search";
 import { dayLabel } from "./day-label";
-import { advancedChips, isLimited, rangeSummary } from "./filters/chips";
+import { advancedChips, gradeLabels, mainChips, rangeSummary } from "./filters/chips";
 import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
 import { SearchField } from "./filters/SearchField";
@@ -94,9 +92,8 @@ function GradeRange({
   onChange: (value: Span) => void;
   text: Messages["filters"];
 }) {
-  const grades = gradeGroups(GRADE_SCALE[activity]).map(({ label }) => label);
+  const { grades, format } = gradeLabels(activity);
   const bounds = gradeBounds(activity);
-  const format = (place: number) => grades[place - 1] ?? "";
   return (
     <RangeField
       names={RANGE_PARAMS.grade}
@@ -161,10 +158,8 @@ export function Filters({
   const travel = (value: number) => (value < TRAVEL_BOUNDS.max ? hours(value) : text.travelAny);
 
   const advanced = advancedChips(state, messages);
-  const active =
-    advanced.length +
-    (isLimited(state.grades[state.activity], gradeBounds(state.activity)) ? 1 : 0) +
-    (state.travelHours < TRAVEL_BOUNDS.max ? 1 : 0);
+  const chips = [...mainChips(state, messages), ...advanced];
+  const advancedButton = useRef<HTMLButtonElement>(null);
 
   return (
     <div>
@@ -182,15 +177,15 @@ export function Filters({
           >
             <Chevron className={open ? "rotate-180" : ""} />
             <span>{text.title}</span>
-            {active > 0 && (
+            {chips.length > 0 && (
               <>
                 <span
                   aria-hidden="true"
                   className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] leading-none font-bold text-white"
                 >
-                  {active}
+                  {chips.length}
                 </span>
-                <span className="sr-only">({fill(text.activeCount, { count: active })})</span>
+                <span className="sr-only">({fill(text.activeCount, { count: chips.length })})</span>
               </>
             )}
           </button>
@@ -311,6 +306,7 @@ export function Filters({
 
           <div className="border-t border-rock-100 pt-4">
             <button
+              ref={advancedButton}
               type="button"
               aria-expanded={advancedOpen}
               aria-controls="advanced-filters"
@@ -453,32 +449,42 @@ export function Filters({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-rock-100 pt-4">
-            {advanced.map((filter) => (
+          {chips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-rock-100 pt-4">
+              {chips.map((filter) => (
+                <button
+                  key={filter.label}
+                  type="button"
+                  aria-label={fill(text.remove, { label: filter.label })}
+                  onClick={(event) => {
+                    // This button goes, and with the last chip the row: the focus moves on to what stays.
+                    const next = chips.length > 1 ? event.currentTarget.nextElementSibling : advancedButton.current;
+                    (next as HTMLElement | null)?.focus();
+                    update(filter.clear);
+                  }}
+                  className={`${chipSize} inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-rock-800 hover:border-accent`}
+                >
+                  {filter.label}
+                  <span aria-hidden="true">✕</span>
+                </button>
+              ))}
               <button
-                key={filter.label}
                 type="button"
-                aria-label={fill(text.remove, { label: filter.label })}
-                onClick={() => update(filter.clear)}
-                className={`${chipSize} inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-rock-800 hover:border-accent`}
+                onClick={() => {
+                  advancedButton.current?.focus();
+                  reset();
+                }}
+                className="min-h-6 cursor-pointer px-1 text-sm font-medium text-glacier-600 underline-offset-4 hover:underline"
               >
-                {filter.label}
-                <span aria-hidden="true">✕</span>
+                {text.reset}
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={reset}
-              className="min-h-6 cursor-pointer px-1 text-sm font-medium text-glacier-600 underline-offset-4 hover:underline"
-            >
-              {text.reset}
+            </div>
+          )}
+          <noscript>
+            <button type="submit" className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white">
+              {text.apply}
             </button>
-            <noscript>
-              <button type="submit" className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white">
-                {text.apply}
-              </button>
-            </noscript>
-          </div>
+          </noscript>
         </div>
 
         <div className="border-t border-rock-100 px-4 pt-3 pb-1">

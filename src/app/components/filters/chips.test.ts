@@ -2,11 +2,31 @@ import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { CLIMB_BOUNDS, parseTourSearch } from "@/lib/tour-search";
 import { fromSearch, type FilterState } from "../useFilterState";
-import { advancedChips } from "./chips";
+import { advancedChips, mainChips } from "./chips";
 
 const state = (change: Partial<FilterState> = {}): FilterState => ({
   ...fromSearch(parseTourSearch({}), "2026-12-15"),
   ...change,
+});
+
+describe("mainChips", () => {
+  it("lists nothing without a limit, also when another activity's grades are limited", () => {
+    const { grades } = state();
+    expect(mainChips(state({ grades: { ...grades, hiking: { min: 2, max: 3 } } }), de)).toEqual([]);
+  });
+
+  it("gives travel time and difficulty a chip whose change clears only it", () => {
+    const { grades } = state();
+    const set = state({
+      travelHours: 4.5,
+      grades: { ...grades, skitouring: { min: 2, max: 3 }, hiking: { min: 2, max: 3 } },
+    });
+    const [travel, grade, ...others] = mainChips(set, de);
+    expect(others).toEqual([]);
+    expect([travel?.label, grade?.label]).toEqual(["Reisezeit: Bis 4.5 h", "Schwierigkeit: WS – ZS"]);
+    expect({ ...set, ...travel?.clear }).toEqual({ ...set, travelHours: state().travelHours });
+    expect({ ...set, ...grade?.clear }).toEqual({ ...set, grades: { ...set.grades, skitouring: grades.skitouring } });
+  });
 });
 
 describe("advancedChips", () => {
