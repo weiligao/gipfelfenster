@@ -10,7 +10,6 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. More on the map
 
-- **All routes in view:** the lines of the tours in view once zoomed in, not only the chosen tour's.
 - **Journeys and waypoints in the card:** the details a tour's page has.
 - **More ski routes, as lines only:** swisstopo's 9,031 lines without a name or values.
 
