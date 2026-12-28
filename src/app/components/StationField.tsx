@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { TravelStop } from "@/lib/travel/stop";
 import { MIN_QUERY } from "@/lib/travel/stop-search";
+import { FIELD, FIELD_END } from "./field";
 
 interface Found {
   query: string;
@@ -148,7 +149,7 @@ export function StationField({
             setText(station.name);
           }
         }}
-        className="w-full rounded-md border border-rock-200 bg-surface py-1 pr-8 pl-2 text-sm text-rock-800 hover:border-rock-300"
+        className={FIELD}
       />
       {text !== "" && (
         <button
@@ -161,7 +162,7 @@ export function StationField({
             setOpen(false);
             input.current?.focus();
           }}
-          className="absolute inset-y-0 right-0 flex w-8 cursor-pointer items-center justify-center rounded-r-md text-rock-500 hover:text-rock-800"
+          className={`${FIELD_END} cursor-pointer rounded-r-md hover:text-rock-800`}
         >
           <span aria-hidden="true">✕</span>
         </button>
