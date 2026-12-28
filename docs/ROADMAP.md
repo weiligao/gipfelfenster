@@ -14,23 +14,25 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 2. Notices along the route
 
-Shown with the tour, each with its source and date, and never rated: whether a notice matters is for the user to judge. One shared step finds which routes cross which notices. A tour without a line is checked at its waypoints only, and the page says so.
+Shown with the tour, each with its source and date, and never rated: whether a notice matters is for the user to judge. Trail closures are done (ARCHITECTURE "Trail closures"); their matching (`src/lib/notices/crossing.ts`) is meant for the others too. A tour without a line is checked at its waypoints only, and the page says so.
 
-1. **Trail closures:** closures and detours on hiking and mountain bike routes, with reason and dates. The API returns all of them, with their lines: 1,026 on hiking trails and 67 on bike routes on 28 December 2026.
-2. **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours.
+1. **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours.
    - **First, a map layer:** the federal one, as tiles. It has 1,146 zones and 1,080 marked ways in 17 cantons and Liechtenstein, and nothing for AG, AI, BS, GE, JU, NE, SH, TG and ZH (December 2026). The page must say that data is missing there, not that there are no zones.
    - **A later idea, a notice per tour:** needs the zones' outlines, so the cantons' terms (see "Sources"). 170 of the zones have the rule "other", and some seasons are free text ("En cas de neige").
-3. **Firing notices:** the danger zones of the army's firing ranges, linked to the notice with its days and times.
+2. **Firing notices:** the danger zones of the army's firing ranges, linked to the notice with its days and times.
 
 ### 3. Winter hiking trails
 
 ASTRA's 687 signposted trails, without a grade: a new tour type, with limits and a filter of its own. The file has one table, without stages. Many ends have no name, so they need swisstopo's, as the snowshoe trails do (ARCHITECTURE "Snowshoe trails import").
 
+- **Closures:** the closed hiking trails count for them too: `closuresOn: ["hiking"]` in their profile.
 - **Links:** 509 have no page on SchweizMobil and can link to swisstopo's map, as the snowshoe trails do. The others have one in German, French, Italian and English.
 
 ### 4. Four languages
 
 The pages in German, English, French and Italian, chosen by the visitor.
+
+The trail closures have their texts in all four; the import keeps German and English (`src/lib/sources/astra-closures/closures.ts`).
 
 - **Addresses:** German stays at `/`, the others get `/en`, `/fr` and `/it`; `/de/…` redirects to `/…`.
 - **Choice:** a menu in the header that keeps the page and the filters, and a bar that suggests the browser's language without redirecting, both like UtoTouren's.
@@ -85,7 +87,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API (`identify`), in pages of 200 with `limit` and `offset`; no file found | Open use, credit ASTRA and the cantons | 2 |
 | Wildlife rest zones, map layer | FOEN and cantons, `ch.bafu.wrz-wildruhezonen_portal` | Tiles from geo.admin.ch | Free under geo.admin.ch's fair use (up to 20,000 users a day in a web app), credit FOEN and the cantons. Not for import: the API returns the outlines too, but the layer's record names no open license | 2 |
 | Wildlife rest zones, outlines | Cantons, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen) | Not offered in AG, AI, BS, GE, JU, NE, SH, TG and ZH | Per canton: free use in 13 cantons and Liechtenstein; ask SG, VD, NW and OW | 2 |
 | Firing notices | Swiss Armed Forces, `ch.vbs.schiessanzeigen` | CSV and geodata, updated daily | Open use, credit the Swiss Armed Forces ([geocat](https://www.geocat.ch/geonetwork/srv/api/records/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc?language=ger)) | 2 |
