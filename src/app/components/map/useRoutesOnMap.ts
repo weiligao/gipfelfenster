@@ -176,7 +176,8 @@ export function useRoutesOnMap(
         ]
       : [];
   });
-  const hasNames = shown.some((id) => id !== null && geometries.get(id)?.value.line === null);
+  // Stages put together have none.
+  const hasNames = selectedId !== null;
   const box = all.length > 0 && !isOpening ? boundsOf(all).join() : null;
   useEffect(() => {
     if (map && box !== null) {
