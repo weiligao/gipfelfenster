@@ -132,7 +132,7 @@ Use the imperative mood in the summary: **"add grade filter"**, not ~~"added gra
 
 **The PR title is what counts.** PRs are squash-merged, and the squash commit on `main` takes the PR's title. A check on every PR (`.github/workflows/pr-title.yml`) fails if the title doesn't follow Conventional Commits. To fix it, edit the title: no new push is needed.
 
-Every PR runs the checks in `.github/workflows/ci.yml` and gets a Vercel preview deployment, backed by its own copy of the database with the PR's migrations applied. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environments `Preview` and `Production` only track them, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass.
+Every PR runs the checks in `.github/workflows/ci.yml` and gets a Vercel preview deployment, backed by its own copy of the database with the PR's migrations applied. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environment `Production` requires the owner's approval, `Preview` only tracks deployments, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run. Migrations don't wait for that approval.
 
 ## Code style
 
