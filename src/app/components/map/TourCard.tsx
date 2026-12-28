@@ -122,6 +122,7 @@ function cardValues(
     ...[...values, ...(withTravel ? [travel] : [])].map(({ key, label, value, missing }) => ({
       key,
       label,
+      isMissing: value === null,
       content: value ?? (
         <MissingValue id={`card-${key}`} label={label} reason={missing} align="start" messages={messages} />
       ),
@@ -129,6 +130,7 @@ function cardValues(
     ...ratings.map(({ key, label, rated, missing }) => ({
       key,
       label,
+      isMissing: rated === null,
       content: <RatingWithNote id={`card-${key}`} label={label} rated={rated} missing={missing} messages={messages} />,
     })),
   ];
@@ -190,10 +192,12 @@ export function TourCard({
       {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
       {tour && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-          {values.map(({ key, label, content }) => (
+          {values.map(({ key, label, isMissing, content }) => (
             <div key={key} className={key === "target" ? "col-span-2" : ""}>
               <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="flex min-h-6 items-center tabular-nums">{content}</dd>
+              <dd className={`flex min-h-6 items-center tabular-nums ${isMissing ? "[&>button]:-ml-1" : ""}`}>
+                {content}
+              </dd>
             </div>
           ))}
         </dl>
