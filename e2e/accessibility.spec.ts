@@ -6,6 +6,7 @@ const PAGES = [
   "/",
   "/?activity=snowshoe-tour&q=a&grade-min=2&grade-max=2&travel-max=6",
   "/?activity=via-ferrata-tour",
+  "/?activity=winter-hike",
   "/privacy",
   "/legal",
   "/berechnungen",

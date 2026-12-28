@@ -16,6 +16,7 @@ const CHECKS = [
   ["Mountainbikeland import starts", 'npm run import:mountainbikeland 2>&1 | grep -q "Usage:"'],
   ["Wanderland import starts", 'npm run import:wanderland 2>&1 | grep -q "Usage:"'],
   ["Snowshoe trails import starts", 'npm run import:snowshoe-trails 2>&1 | grep -q "Usage:"'],
+  ["Winter hiking trails import starts", 'npm run import:winter-trails 2>&1 | grep -q "Usage:"'],
   ["swisstopo import starts", 'npm run import:swisstopo 2>&1 | grep -q "Usage:"'],
   ["lint:architecture"],
   ["lint:unused"],

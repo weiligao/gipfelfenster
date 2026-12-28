@@ -1,5 +1,5 @@
 import "server-only";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { APP_URL } from "@/lib/app-url";
 import { wetness, type ConditionsCause } from "@/lib/conditions/rating";
 import { fill, getMessages } from "@/lib/i18n";
@@ -203,7 +203,7 @@ function ground(day: PointDay, activity: TourActivity) {
   const { snow, wetGround, coldSpell } = ACTIVITY_PROFILES[activity];
   return {
     snow_depth_cm: snow ? day.snowDepthCm : undefined,
-    fresh_snow_24h_cm: snow?.kind === "need" ? day.freshSnowCm : undefined,
+    fresh_snow_24h_cm: isOnSnow(ACTIVITY_PROFILES[activity]) ? day.freshSnowCm : undefined,
     wet_ground_mm: wetGround ? (wetness(day)?.value ?? null) : undefined,
     ice_days_in_a_row: coldSpell ? (day.iceDays?.count ?? null) : undefined,
   };

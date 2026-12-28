@@ -1,6 +1,6 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import type { MeasuredSnow, SnowTour } from "@/lib/snow/stations";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
@@ -16,7 +16,7 @@ export function snowMeta(db: Db): Promise<SnowMeta | null> {
 
 /** The tours that show measured snow, each with its waypoints, near which its stations are looked for. */
 export async function snowTours(db: Db): Promise<SnowTour[]> {
-  const activities = TOUR_ACTIVITIES.filter((activity) => ACTIVITY_PROFILES[activity].snow?.kind === "need");
+  const activities = TOUR_ACTIVITIES.filter((activity) => isOnSnow(ACTIVITY_PROFILES[activity]));
   return queryRows<SnowTour>(
     db,
     sql`SELECT l.id AS "legId",

@@ -7,6 +7,7 @@ import {
   type StyleSpecification,
 } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import type { Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
 import { OVERLAYS } from "./overlays";
@@ -33,8 +34,8 @@ const tilesOf = (layer: string, format: "jpeg" | "png") =>
 
 /** swisstopo's winter map, for tours on snow; its summer map for the others. */
 function tilesFor(activity: TourActivity): string {
-  const winter = activity === "skitouring" || activity === "snowshoeing";
-  return tilesOf(`ch.swisstopo.pixelkarte-farbe${winter ? "-winter" : ""}`, "jpeg");
+  const winter = isOnSnow(ACTIVITY_PROFILES[activity]) ? "-winter" : "";
+  return tilesOf(`ch.swisstopo.pixelkarte-farbe${winter}`, "jpeg");
 }
 
 function styleFor(activity: TourActivity): StyleSpecification {

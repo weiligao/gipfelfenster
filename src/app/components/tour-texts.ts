@@ -1,7 +1,8 @@
+import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "@/lib/activities";
 import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
-import { isClimb } from "@/lib/tours/tour";
+import { isClimb, type TourActivity } from "@/lib/tours/tour";
 
 export function remoteEnd({ name, untimed }: RemoteEnd, messages: Messages): string {
   const text = messages.tour.ends;
@@ -51,3 +52,7 @@ export function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, mes
     grade?.value ?? null,
   ].filter((fact) => fact !== null);
 }
+
+/** Why a tour with a forecast has no rating of its conditions. */
+export const noConditionsReason = (activity: TourActivity, { tour }: Messages): string =>
+  ratesOnlyAvalanche(ACTIVITY_PROFILES[activity]) ? tour.noBulletin : tour.noSnowDepth;

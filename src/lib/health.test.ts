@@ -26,6 +26,7 @@ describe("dataHealth", () => {
       "mountainbikeland",
       "wanderland",
       "snowshoe_trails",
+      "winter_trails",
       "swisstopo",
       "travel",
       "weather",

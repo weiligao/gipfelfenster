@@ -1,5 +1,5 @@
 import { rated, type Rated, type Rating, type RatingReason } from "../ratings";
-import type { AvalancheLimits, ColdSpellLimits, SnowLimits, WetGroundLimits } from "../activities";
+import type { ConditionsLimits, SnowLimits } from "../activities";
 import type { PointDanger } from "../avalanche/bulletin";
 import type { WeatherPointDay } from "../weather/day";
 
@@ -61,11 +61,13 @@ function byLimits(value: number, fairFrom: number, poorFrom: number): Rating {
   return value >= fairFrom ? "fair" : "good";
 }
 
+type RatedSnow = Exclude<SnowLimits, { kind: "shown" }>;
+
 /**
  * The rating of a snow depth: thin snow is bad where the tour needs it, deep snow where it's a
  * hazard. Where it's needed, thin snow low on the tour (`isCarry`) is fair at worst.
  */
-function snowRating(depth: number, limits: SnowLimits, carry: boolean): Rating {
+function snowRating(depth: number, limits: RatedSnow, carry: boolean): Rating {
   if (limits.kind === "hazard") {
     return byLimits(depth, limits.fairFromCm, limits.poorFromCm);
   }
@@ -91,20 +93,16 @@ export function wetness(day: ConditionsPoint["day"]): { cause: ConditionsCause; 
  * where the tour needs snow, on a wind-blown summit as in the valley; the deepest where it's a
  * hazard), and so do the highest avalanche danger and the most rain before the tour (wet
  * ground). The cold spell is rated where the climbing is: at the tour's waterfalls and crags. Null when
- * nothing can be rated: where the tour needs snow, when no point has a snow depth. `lowestM` is the
+ * nothing can be rated: where the tour needs snow, when no point has a snow depth; where only the avalanche danger
+ * counts, without a bulletin. `lowestM` is the
  * elevation of the tour's lowest waypoint, null when it isn't known.
  */
 export function rateConditions(
   points: readonly ConditionsPoint[],
-  limits: {
-    snow: SnowLimits | null;
-    avalanche: AvalancheLimits | null;
-    wetGround: WetGroundLimits | null;
-    coldSpell: ColdSpellLimits | null;
-  },
+  limits: ConditionsLimits,
   lowestM: number | null,
 ): RatedConditions | null {
-  const snowLimits = limits.snow;
+  const snowLimits = limits.snow?.kind === "shown" ? null : limits.snow;
   const known = points.filter((point) => point.day.snowDepthCm !== null);
   if (snowLimits?.kind === "need" && known.length === 0) {
     return null;

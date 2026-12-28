@@ -40,5 +40,6 @@ describe("seedLocalSample", () => {
   it("leaves the other tour types as they are", async () => {
     expect(await loadTours(db, "skitouring")).toHaveLength(4);
     expect(await loadTours(db, "snowshoeing")).toHaveLength(6);
+    expect(await loadTours(db, "winter_hiking")).toHaveLength(1);
   });
 });

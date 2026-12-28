@@ -6,7 +6,7 @@ import { MAX_OTHER_ROUTES, type CombinedTour } from "@/lib/tours/summary";
 import { stageMarks } from "./map/colors";
 import { RatingWithNote } from "./RatingNote";
 import { RouteNumber } from "./TourLinks";
-import { variantFacts } from "./tour-texts";
+import { noConditionsReason, variantFacts } from "./tour-texts";
 
 const change =
   "inline-block min-h-6 rounded border border-rock-300 px-1.5 text-xs leading-5.5 text-rock-700 hover:bg-rock-100";
@@ -96,7 +96,7 @@ export function CombinedStages({
                             id={`conditions-${i}`}
                             label={messages.tour.conditions}
                             rated={weather?.conditions ?? null}
-                            missing={weather ? messages.tour.noSnowDepth : noForecast}
+                            missing={weather ? noConditionsReason(tour.activity, messages) : noForecast}
                             messages={messages}
                           />
                         </dd>

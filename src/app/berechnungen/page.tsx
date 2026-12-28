@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
-import { ACTIVITY_PROFILES, type ActivityProfile, type Limit } from "@/lib/activities";
+import { ACTIVITY_PROFILES, isOnSnow, ratesOnlyAvalanche, type ActivityProfile, type Limit } from "@/lib/activities";
 import { CARRY_M } from "@/lib/conditions/rating";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
-import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-tour";
+import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
@@ -45,6 +45,7 @@ const listed = (items: string[]) =>
 const AFTER_BEI: Record<TourActivity, string> = {
   skitouring: "Skitouren",
   snowshoeing: "Schneeschuhtouren",
+  winter_hiking: "Winterwanderungen",
   hiking: "Wanderungen",
   via_ferrata: "Klettersteigtouren",
   mountaineering: "Hochtouren",
@@ -328,7 +329,10 @@ export default function CalculationsPage() {
           Ende ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
           immer nur der gewählte Tag.
         </p>
-        <p>Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt.</p>
+        <p>
+          Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Eine Ausnahme sind{" "}
+          {where(ratesOnlyAvalanche)} ohne <a href="#lawinengefahr">Lawinenbulletin</a>.
+        </p>
       </section>
 
       <section>
@@ -397,6 +401,10 @@ export default function CalculationsPage() {
             schwierigen Routen sind ausnahmsweise auch Stellen mit S3 möglich.
           </li>
           <li>
+            <strong>Signalisierte Winterwanderwege:</strong> Sie haben keine Schwierigkeit, denn die Quelle gibt keine
+            an. Der Filter fehlt deshalb bei dieser Tourenart.
+          </li>
+          <li>
             <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5;
             eine solche Tour findest du unter beiden Stufen.
           </li>
@@ -442,6 +450,11 @@ export default function CalculationsPage() {
             % ihrer Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
           </p>
           <p>
+            Einige signalisierte Schneeschuh- und Winterwanderwege führen auf weiten Teilen derselben Strecke. Zwei
+            davon gelten erst als dieselbe Tour, wenn sie auf mindestens {SAME_TRAIL_SHARE * 100} % ihrer Länge
+            übereinstimmen.
+          </p>
+          <p>
             Führen mehrere Touren zum selben Ziel, verweisen sie auf ihren Seiten unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
             gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Sie sind nach
@@ -465,11 +478,11 @@ export default function CalculationsPage() {
             Hütte beginnt, und nach der Nacht dort nur der Abstieg.
           </p>
           <p>
-            Signalisierte Wanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine Etappe sind und ihr
-            Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie Varianten, wenn sie einen grossen Teil
-            des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation: Die eine muss auf
-            mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen folgen und diese auf mindestens{" "}
-            {VARIANT_SHARE.longer * 100} % der einen. Dieselbe Route in der Gegenrichtung zählt nicht dazu.
+            Signalisierte Wanderungen, Winterwanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine
+            Etappe sind und ihr Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie Varianten, wenn sie
+            einen grossen Teil des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation:
+            Die eine muss auf mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen folgen und diese auf
+            mindestens {VARIANT_SHARE.longer * 100} % der einen. Dieselbe Route in der Gegenrichtung zählt nicht dazu.
           </p>
         </More>
       </section>
@@ -529,8 +542,8 @@ export default function CalculationsPage() {
             sind immer die angegebenen.
           </p>
           <p>
-            Bei {where((profile) => profile.snow?.kind === "need")} zeigt die Tabelle dazu den Neuschnee und gemessene
-            Schneehöhen, damit du die Prognose prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
+            Bei {where(isOnSnow)} zeigt die Tabelle dazu den Neuschnee und gemessene Schneehöhen, damit du die Prognose
+            prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
             <a href="#gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</a>).
           </p>
         </More>
@@ -698,6 +711,10 @@ export default function CalculationsPage() {
             zählt er überall voll. Bei {where((profile) => profile.snow === null)} wird die Schneehöhe nicht bewertet:
             Gletscher und Firnfelder haben immer Schnee, und Eisfälle brauchen Kälte, nicht Schnee.
           </p>
+          <p>
+            Bei {where((profile) => profile.snow?.kind === "shown")} zeigt die Tabelle die Schneehöhe, bewertet sie aber
+            nicht: Die Wege sind präpariert, und die Prognose sagt nichts darüber, in welchem Zustand sie sind.
+          </p>
         </More>
 
         <h3 id="nasser-untergrund">Nasser Untergrund</h3>
@@ -771,6 +788,12 @@ export default function CalculationsPage() {
           angibt, an jedem Punkt der Tour und nie tiefer. Liegt die Tour in mehreren Regionen, zählt die höchste Stufe.
           Für spätere Tage gibt es kein Bulletin.
         </p>
+        <p>
+          Bei {where(ratesOnlyAvalanche)} zählt für die Verhältnisse nur die Lawinengefahr. Ohne Bulletin für den Tag
+          oder den Ort bleiben die Verhältnisse deshalb ohne Bewertung. Damit die Touren trotzdem in der Liste stehen,
+          gilt der Filter «{de.filters.conditions}» für sie dann nicht. Das heisst nicht, dass die Lawinengefahr gering
+          ist.
+        </p>
         <Scale
           value="Gefahrenstufe"
           rows={[
@@ -821,10 +844,9 @@ export default function CalculationsPage() {
 
         <h3 id="gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</h3>
         <p>
-          Bei {where((profile) => profile.snow?.kind === "need")} verweist die Tabelle unter den Wegpunkten auf die
-          Messstationen von SLF und MeteoSchweiz in der Nähe. Dort findest du die gemessene Schneehöhe. Die Tabelle
-          zeigt neben der Prognose den Neuschnee der letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen
-          kannst du die Prognose prüfen.
+          Bei {where(isOnSnow)} verweist die Tabelle unter den Wegpunkten auf die Messstationen von SLF und MeteoSchweiz
+          in der Nähe. Dort findest du die gemessene Schneehöhe. Die Tabelle zeigt neben der Prognose den Neuschnee der
+          letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die Prognose prüfen.
         </p>
         <More>
           <p>

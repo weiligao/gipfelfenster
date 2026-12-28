@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { TourActivity } from "@/lib/tours/tour";
 import { formatNumber } from "@/lib/format";
 import { STOP_ENDS } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
@@ -13,12 +12,14 @@ import {
   CLIMB_BOUNDS,
   DEFAULT_STOPS,
   ACTIVITY_SLUG,
+  GRADED_ACTIVITIES,
   gradeBounds,
   isDefault,
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
   TRAVEL_BOUNDS,
+  type GradedActivity,
   type TourSearch,
 } from "@/lib/tour-search";
 import { ActivityIcon } from "./ActivityIcon";
@@ -50,7 +51,7 @@ const chip = `${chipSize} inline-flex cursor-pointer items-center gap-1.5 rounde
  * the URL's names (`activity-ski-tour`), which have no underscore Tailwind would read as a
  * space.
  */
-const GRADE_ROW_CLASS: Record<TourActivity, string> = {
+const GRADE_ROW_CLASS: Record<GradedActivity, string> = {
   skitouring: "hidden group-has-[#activity-ski-tour:checked]:block",
   snowshoeing: "hidden group-has-[#activity-snowshoe-tour:checked]:block",
   hiking: "hidden group-has-[#activity-hike:checked]:block",
@@ -88,7 +89,7 @@ function GradeRange({
   onChange,
   text,
 }: {
-  activity: TourActivity;
+  activity: GradedActivity;
   value: Span;
   onChange: (value: Span) => void;
   text: Messages["filters"];
@@ -294,7 +295,7 @@ export function Filters({
             </div>
           </FilterRow>
 
-          {ACTIVITIES.map((activity) => (
+          {GRADED_ACTIVITIES.map((activity) => (
             <div key={activity} className={GRADE_ROW_CLASS[activity]}>
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
                 <GradeRange

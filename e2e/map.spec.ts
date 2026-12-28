@@ -87,6 +87,14 @@ test("has the list's tours on the winter map: groups open, and a tour without a 
   expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe-winter/"))).toBe(true);
 });
 
+test("shows winter hikes on the winter map", async ({ page }) => {
+  const tiles = await mockTiles(page);
+  await page.goto("/?activity=winter-hike&weather=any&conditions=any&view=map");
+  await expect(pins(page)).toHaveCount(1);
+  await expect.poll(() => tiles.length).toBeGreaterThan(0);
+  expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe-winter/"))).toBe(true);
+});
+
 test("a changed filter changes the map, and the view stays", async ({ page }) => {
   await mockTiles(page);
   await page.goto("/?activity=ski-tour&view=map");

@@ -1,6 +1,6 @@
-import type { ExclusionReason, RouteMapping } from "./route";
+import type { CamptocampTourActivity, ExclusionReason, RouteMapping } from "./route";
 import { hasTransport, MAX_STOP_DISTANCE_M } from "../../tours/imported";
-import { TOUR_ACTIVITIES, type TourActivity } from "../../tours/tour";
+import type { TourActivity } from "../../tours/tour";
 
 /** The coverage report: what became of the stored routes, and what their tours lack. */
 
@@ -61,7 +61,7 @@ const LACKS: Record<Lack, string> = {
   stop: `No stop within ${MAX_STOP_DISTANCE_M / 1000} km of the start (a traverse: of both ends)`,
 };
 
-const ACTIVITY_NAMES: Record<TourActivity, string> = {
+const ACTIVITY_NAMES: Record<CamptocampTourActivity, string> = {
   skitouring: "Ski tours",
   snowshoeing: "Snowshoe tours",
   hiking: "Hikes",
@@ -82,7 +82,9 @@ export function coverageMarkdown(coverage: Coverage): string {
     "",
     "| Tour type | Tours |",
     "|---|---|",
-    ...TOUR_ACTIVITIES.map((activity) => `| ${ACTIVITY_NAMES[activity]} | ${coverage.tours[activity] ?? 0} |`),
+    ...(Object.keys(ACTIVITY_NAMES) as CamptocampTourActivity[]).map(
+      (activity) => `| ${ACTIVITY_NAMES[activity]} | ${coverage.tours[activity] ?? 0} |`,
+    ),
     "",
     "| Imported, but | Routes |",
     "|---|---|",

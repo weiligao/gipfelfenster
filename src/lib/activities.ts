@@ -39,10 +39,12 @@ export interface WeatherLimits {
 /**
  * Snow on the ground. Ski and snowshoe tours need it: good from `goodFromCm` at every point,
  * fair from `fairFromCm`. On foot or on rock it's a hazard: fair from `fairFromCm` at any
- * point, poor from `poorFromCm`.
+ * point, poor from `poorFromCm`. Prepared winter hiking trails are walked on any depth: it is only shown.
  */
 export type SnowLimits =
-  { kind: "need"; goodFromCm: number; fairFromCm: number } | { kind: "hazard"; fairFromCm: number; poorFromCm: number };
+  | { kind: "need"; goodFromCm: number; fairFromCm: number }
+  | { kind: "hazard"; fairFromCm: number; poorFromCm: number }
+  | { kind: "shown" };
 
 /**
  * Rock, trails and roots still wet from the rain before the window: the rain of the 24 hours
@@ -50,7 +52,7 @@ export type SnowLimits =
  * poor from `poorFromMm`. How fast the ground dries (sun, wind, aspect) isn't known, so these
  * are cautious.
  */
-export interface WetGroundLimits {
+interface WetGroundLimits {
   fairFromMm: number;
   poorFromMm: number;
 }
@@ -60,13 +62,13 @@ export interface WetGroundLimits {
  * hours that stayed below 0 °C, see `IceDays` in src/lib/weather/day.ts), good from
  * `goodFromDays`, fair from `fairFromDays`, poor below.
  */
-export interface ColdSpellLimits {
+interface ColdSpellLimits {
   goodFromDays: number;
   fairFromDays: number;
 }
 
 /** From which danger level the conditions are fair or poor; equal where no level is fair. */
-export interface AvalancheLimits {
+interface AvalancheLimits {
   fairFrom: number;
   poorFrom: number;
 }
@@ -95,7 +97,7 @@ export interface ActivityProfile {
   weather: { from: number; split: number; to: number };
   /** When the weather during the tour is fair or poor (src/lib/weather/rating.ts). */
   weatherLimits: WeatherLimits;
-  /** How much snow the tour needs or tolerates (src/lib/conditions/rating.ts); null: not rated. */
+  /** How much snow the tour needs or tolerates (src/lib/conditions/rating.ts); null: neither rated nor shown. */
   snow: SnowLimits | null;
   /** When the avalanche danger makes the conditions fair or poor; null where it doesn't apply. */
   avalanche: AvalancheLimits | null;
@@ -104,6 +106,9 @@ export interface ActivityProfile {
   /** How long a cold spell an icefall needs; null where it doesn't matter. */
   coldSpell: ColdSpellLimits | null;
 }
+
+/** The limits the conditions are rated by. */
+export type ConditionsLimits = Pick<ActivityProfile, "snow" | "avalanche" | "wetGround" | "coldSpell">;
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
 const DAY_WINDOW = { from: 8, split: 12, to: 16 };
@@ -143,6 +148,8 @@ export const ACTIVITY_PROFILES = {
   // Below 50 cm stones show on wind-blown spots; below 25 the descent is a scramble.
   skitouring: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 50, fairFromCm: 25 } },
   snowshoeing: { ...WINTER_DAY_TOUR, snow: { kind: "need", goodFromCm: 30, fairFromCm: 15 } },
+  // The trails are prepared, so a depth says little; how well they are kept isn't known.
+  winter_hiking: { ...WINTER_DAY_TOUR, snow: { kind: "shown" } },
   hiking: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
@@ -265,3 +272,13 @@ export const ACTIVITY_PROFILES = {
     coldSpell: null,
   },
 } satisfies Record<TourActivity, ActivityProfile>;
+
+/** Whether the tour is done on snow: then the fresh snow and the stations nearby are shown too, and the winter map. */
+export const isOnSnow = ({ snow }: Pick<ActivityProfile, "snow">): boolean => snow !== null && snow.kind !== "hazard";
+
+/**
+ * Whether the avalanche danger is all that the conditions rate. Then a tour without a bulletin for the day has
+ * nothing to rate, which isn't a value missing: the bulletin reaches only to tomorrow.
+ */
+export const ratesOnlyAvalanche = ({ snow, avalanche, wetGround, coldSpell }: ConditionsLimits): boolean =>
+  avalanche !== null && (snow === null || snow.kind === "shown") && wetGround === null && coldSpell === null;

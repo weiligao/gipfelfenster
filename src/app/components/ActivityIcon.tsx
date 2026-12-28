@@ -2,6 +2,8 @@ import type { TourActivity } from "@/lib/tours/tour";
 
 const BOOT =
   "M5 8C9.5 9.5 14.5 8 18.5 3.5L22.5 5.5C22 11 25 14 30 17.5C35 20.5 42 21.5 44 26C45 28.5 45 30 45 32H4C3.5 26 6.5 17 5 8Z";
+const LACES = "M17 12.5 23 10.5M20 18 26 14.5M26 21.5 31 18";
+const SOLE = "M4 32v5a2.5 2.5 0 0 0 2.5 2.5H14l2-2.5h4l2 2.5h5l2-2.5h4l2 2.5h6a4 4 0 0 0 4-4V32";
 
 // The gear of each type, never a person or a place, so the icons read as one set.
 const PATHS: Record<TourActivity, readonly string[]> = {
@@ -28,13 +30,16 @@ const PATHS: Record<TourActivity, readonly string[]> = {
     "M32 28L32 33C32 38 39 38 39 33L39 28",
     "M32 28L39 28",
   ],
-  // A hiking boot.
-  hiking: [
+  // The hiking boot with a snowflake.
+  winter_hiking: [
     BOOT,
-    "M17 12.5 23 10.5M20 18 26 14.5M26 21.5 31 18",
-    "M4 32v5a2.5 2.5 0 0 0 2.5 2.5H14l2-2.5h4l2 2.5h5l2-2.5h4l2 2.5h6a4 4 0 0 0 4-4V32",
-    "M4.5 25C10 24 13 27 14 32M36 32C36 28 38.5 25 42 23.5",
+    LACES,
+    SOLE,
+    "M37.5 2v15M31 5.75l13 7.5M44 5.75l-13 7.5",
+    "M35.3 3.4 37.5 5.6 39.7 3.4M35.3 15.6 37.5 13.4 39.7 15.6",
   ],
+  // A hiking boot.
+  hiking: [BOOT, LACES, SOLE, "M4.5 25C10 24 13 27 14 32M36 32C36 28 38.5 25 42 23.5"],
   // A via ferrata set: two carabiners on lanyards that meet at the shock absorber, with its loop.
   via_ferrata: [
     "M2.5 8.5C3.5 5 6 2.5 8.5 2.5C11 2.5 11.8 4 11.5 7L10.5 16.5H6Z",

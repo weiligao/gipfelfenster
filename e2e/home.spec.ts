@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC), a signposted snowshoe trail without a stop (WT1–WT2) and 22 hikes (one,
+// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC), a signposted snowshoe trail without a stop (WT1–WT2), a signposted winter hiking trail and 22 hikes (one,
 // 19 copies of it and two of Wanderland, so they fill two pages), with hourly
 // connections from Zürich HB for 14 days from today. Travel there and back: Goretzmettlen
 // 220 minutes, the Oberalp traverse 270, Rügge Tälti 300, Uf der Flue 500.
@@ -661,6 +661,34 @@ test("picks the station travel starts from by its name", async ({ page }) => {
   await field.fill("Qqqq");
   await expect(page.getByRole("status").filter({ hasText: "Keine Haltestelle gefunden" })).toBeVisible();
   await expect(field).toHaveAttribute("aria-expanded", "false");
+});
+
+test("winter hikes have no grade, and stay listed on days without an avalanche bulletin", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/?activity=winter-hike");
+  const title = page.getByRole("row", { name: /Andermatt Reussenbiel/ });
+  await expect(title).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Schwierigkeit bis" })).toHaveCount(0);
+  const row = isMobile ? await openRow(page, title) : title;
+  // Today's bulletin rates the conditions.
+  await expect(row.getByRole("button", { name: /^(Gut|Mittel|Schlecht)$/ })).toHaveCount(2);
+  // After tomorrow nothing does, and the default filter "good" still lists the tour.
+  await page.goto(`/?activity=winter-hike&date=${inDays(3)}`);
+  await expect(title).toBeVisible();
+  await openTour(page, /Andermatt Reussenbiel/);
+  const missing = page.getByRole("button", { name: "Keine Angabe" });
+  // The target (a loop without a summit), the grade and the conditions.
+  await expect(missing).toHaveCount(3);
+  await missing.nth(1).click();
+  await expect(page.getByText("Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.")).toBeVisible();
+  await missing.last().click();
+  await expect(page.getByText(/wird nur die Lawinengefahr bewertet/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Andermatt/ })).toHaveAttribute(
+    "href",
+    /ch\.astra\.winterwanderwege/,
+  );
 });
 
 test("the calculations page shows each value's limits side by side and opens its details from the keyboard", async ({
