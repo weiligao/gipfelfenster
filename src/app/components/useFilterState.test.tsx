@@ -68,6 +68,17 @@ describe("useFilterState", () => {
     expect(apply).toHaveBeenLastCalledWith(expect.stringContaining("reports=recent"), STEP);
   });
 
+  it("searches once the visitor pauses typing, as one step, and keeps what was typed", async () => {
+    await show({});
+    await change(() => filters.slide("text", "piz "));
+    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&q=piz", STEP);
+    window.history.pushState(null, "", "/?activity=ski-tour&q=piz");
+    await show({ activity: "ski-tour", q: "piz" });
+    expect(filters.state.text).toBe("piz ");
+    await change(() => filters.slide("text", "piz pal"));
+    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&q=piz+pal", { step: false });
+  });
+
   it("stays on the map when a filter changes", async () => {
     window.history.replaceState(null, "", "/?activity=ski-tour&view=map");
     await show({ activity: "ski-tour", view: "map" });

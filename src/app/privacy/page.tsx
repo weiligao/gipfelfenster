@@ -50,19 +50,19 @@ export default function PrivacyPage() {
           <li>Cookies zur Verfolgung oder Identifizierung</li>
         </ul>
         <p>
-          Die Filter (Datum, Starthaltestelle, Aktivität, Reisezeit, Schwierigkeit, Aufstieg, Sortierung) werden als
-          Teil der Seitenadresse übertragen, und beim Laden weiterer Touren oder der Karte an unseren Server, damit die
-          passenden Touren angezeigt werden können. Gipfelfenster speichert sie nicht. Eine gewählte Starthaltestelle
-          verrät ungefähr, wo du wohnst: Der Server braucht sie nur, um die Reisezeiten ab ihr zu berechnen.
-          Zwischenergebnisse dazu bleiben im Arbeitsspeicher, ohne Bezug zu dir, bis die Reisezeiten der übernächsten
-          Nacht gelten. Während du eine Haltestelle eintippst, schickt dein Browser die getippten Buchstaben an unseren
-          Server, der passende Haltestellen vorschlägt. Die Vorschläge zu denselben Buchstaben speichert Vercel bis zu
-          einem Tag zwischen, ohne Bezug zu dir.
+          Die Filter (Datum, Starthaltestelle, Aktivität, Reisezeit, Schwierigkeit, Aufstieg, Abstieg, Sortierung) und
+          der Text, nach dem du Touren durchsuchst, werden als Teil der Seitenadresse übertragen, und beim Laden
+          weiterer Touren oder der Karte an unseren Server, damit die passenden Touren angezeigt werden können.
+          Gipfelfenster speichert sie nicht. Eine gewählte Starthaltestelle verrät ungefähr, wo du wohnst: Der Server
+          braucht sie nur, um die Reisezeiten ab ihr zu berechnen. Zwischenergebnisse dazu bleiben im Arbeitsspeicher,
+          ohne Bezug zu dir, bis die Reisezeiten der übernächsten Nacht gelten. Während du eine Haltestelle eintippst,
+          schickt dein Browser die getippten Buchstaben an unseren Server, der passende Haltestellen vorschlägt. Die
+          Vorschläge zu denselben Buchstaben speichert Vercel bis zu einem Tag zwischen, ohne Bezug zu dir.
         </p>
         <p>
           Damit deine Filter beim nächsten Besuch wieder gelten, speichert dein Browser sie lokal (localStorage, Eintrag
-          «filters»), ohne den Tag. Der Eintrag wird nie an uns oder Dritte übertragen und wird gelöscht, sobald du die
-          Website-Daten in deinem Browser löschst.
+          «filters»), ohne den Tag und den Suchtext. Der Eintrag wird nie an uns oder Dritte übertragen und wird
+          gelöscht, sobald du die Website-Daten in deinem Browser löschst.
         </p>
         <p>
           Wählst du in der Fusszeile unter «Darstellung» die Einstellung «Hell» oder «Dunkel», speichert dein Browser
@@ -78,9 +78,9 @@ export default function PrivacyPage() {
           Diese Anwendung wird von <ExternalLink href="https://vercel.com">Vercel Inc.</ExternalLink> (650 California
           Street, San Francisco, CA 94108, USA) gehostet. Wie jeder Webhoster erfasst Vercel beim Abruf einer Seite
           automatisch Standard-Server-Logdaten. Dazu gehören IP-Adresse, Browsertyp, verweisende URL, die aufgerufene
-          Adresse (mit den gewählten Filtern) sowie Datum und Uhrzeit des Zugriffs. Diese Verarbeitung stützt sich auf
-          unser berechtigtes Interesse am Betrieb eines funktionalen und sicheren Dienstes (Art. 31 nDSG). Logdaten
-          werden von Vercel gemäss deren eigenen Richtlinien aufbewahrt und unterliegen der{" "}
+          Adresse (mit den gewählten Filtern und dem Suchtext) sowie Datum und Uhrzeit des Zugriffs. Diese Verarbeitung
+          stützt sich auf unser berechtigtes Interesse am Betrieb eines funktionalen und sicheren Dienstes (Art. 31
+          nDSG). Logdaten werden von Vercel gemäss deren eigenen Richtlinien aufbewahrt und unterliegen der{" "}
           <ExternalLink href="https://vercel.com/legal/privacy-policy">Datenschutzerklärung von Vercel</ExternalLink>.
         </p>
         <p>
@@ -90,8 +90,9 @@ export default function PrivacyPage() {
         <p>
           Gipfelfenster verwendet ausserdem <strong>Vercel Analytics</strong> und <strong>Vercel Speed Insights</strong>
           , um aggregierte, anonymisierte Nutzungsdaten zu erheben, darunter Seitenaufrufe, allgemeine geografische
-          Regionen sowie Core-Web-Vitals-Metriken zur Leistungsüberwachung. Diese Dienste verwenden keine Cookies,
-          erheben keine personenbezogenen Daten und ermöglichen keine Identifizierung einzelner Nutzer.
+          Regionen sowie Core-Web-Vitals-Metriken zur Leistungsüberwachung. Dein Suchtext wird nicht mitgeschickt. Diese
+          Dienste verwenden keine Cookies, erheben keine personenbezogenen Daten und ermöglichen keine Identifizierung
+          einzelner Nutzer.
         </p>
       </section>
 

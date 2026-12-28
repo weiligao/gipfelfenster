@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { TEXT_PARAM } from "@/lib/tour-search";
 
 /** The `localStorage` key; the privacy page names it. */
 const FILTERS_KEY = "filters";
 
 /**
- * The query without the day, the page, the view and the chosen tour: those aren't remembered. The map loads its
+ * The query without the day, the text searched for, the page, the view and the chosen tour: those aren't remembered. The map loads its
  * tiles from swisstopo, so it only opens when the visitor asks for it.
  */
 function remembered(query: string): string {
   const params = new URLSearchParams(query);
   params.delete("date");
+  params.delete(TEXT_PARAM);
   params.delete("page");
   params.delete("view");
   params.delete("tour");

@@ -9,6 +9,7 @@ import {
   nextDay,
   parseTourQuery,
   parseTourSearch,
+  searchText,
   tourSearchQuery,
   TRAVEL_BOUNDS,
   type MinRating,
@@ -27,6 +28,8 @@ export interface FilterState {
   /** The station travel starts from; null for the default. */
   from: string | null;
   activity: TourActivity;
+  /** The text search as typed. */
+  text: string;
   /** Each activity's slider, as places on its scale. */
   grades: Record<TourActivity, Span>;
   /** The travel slider; its top end means no limit. */
@@ -57,6 +60,7 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     date: search.date ?? tomorrow,
     from: search.from,
     activity: search.activity,
+    text: search.text,
     grades: Object.fromEntries(
       TOUR_ACTIVITIES.map((activity) => [
         activity,
@@ -85,6 +89,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     date: state.date === tomorrow ? null : state.date,
     from: state.from,
     activity: state.activity,
+    text: searchText(state.text),
     grade: toRange(state.grades[state.activity], gradeBounds(state.activity)),
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
@@ -105,20 +110,21 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
   };
 }
 
-type Slider = "travelHours" | "grades" | "ascentM" | "descentM";
+/** What changes in many small steps: the sliders and the text field. */
+type Gradual = "travelHours" | "grades" | "ascentM" | "descentM" | "text";
 
 /**
  * The filters' state, kept in step with the URL: a change updates the URL shortly after, and
  * back, forward and the remembered filters update the state. Each change is a step in the
- * browser's history, so Back undoes it; moving the same slider again changes its step.
+ * browser's history, so Back undoes it; moving the same slider again, or typing on, changes its step.
  */
 export function useFilterState(search: TourSearch, today: string) {
   const tomorrow = nextDay(today);
   const apply = useApplySearch();
   const [state, setState] = useState(() => fromSearch(search, tomorrow));
-  /** The slider the last step came from, if it was one. */
-  const slider = useRef<Slider | null>(null);
-  const moved = useRef<Slider | null>(null);
+  /** The slider or text field the last step came from, if it was one. */
+  const slider = useRef<Gradual | null>(null);
+  const moved = useRef<Gradual | null>(null);
   /** The query asked for, until its results are here. */
   const asked = useRef<string | null>(null);
   const display = { sort: search.sort, order: search.order, view: search.view };
@@ -188,8 +194,8 @@ export function useFilterState(search: TourSearch, today: string) {
     moved.current = null;
     setState((previous) => ({ ...previous, ...change }));
   };
-  /** A slider's change: it comes in many small ones, which together are one step. */
-  const slide = <Key extends Slider>(key: Key, value: FilterState[Key]) => {
+  /** A change of a slider or the text: it comes in many small ones, which together are one step. */
+  const slide = <Key extends Gradual>(key: Key, value: FilterState[Key]) => {
     moved.current = key;
     setState((previous) => ({ ...previous, [key]: value }));
   };

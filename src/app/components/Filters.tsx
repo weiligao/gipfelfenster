@@ -27,6 +27,7 @@ import { dayLabel } from "./day-label";
 import { advancedChips, isLimited, rangeSummary } from "./filters/chips";
 import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
+import { SearchField } from "./filters/SearchField";
 import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { Select } from "./Select";
@@ -37,7 +38,7 @@ import { useFilterState, type FilterState, type Span } from "./useFilterState";
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
  * button that collapses the panel, and the count. The four most used filters are always
  * in the panel (date, activity, travel time, grade); the rest sit behind "Erweiterte
- * Filter". A change updates the URL shortly after (the server renders the results);
+ * Filter". The search by title or target stands below the panel, also while it is collapsed. A change updates the URL shortly after (the server renders the results);
  * without JavaScript it is a plain GET form.
  */
 
@@ -478,6 +479,10 @@ export function Filters({
               </button>
             </noscript>
           </div>
+        </div>
+
+        <div className="border-t border-rock-100 px-4 pt-3 pb-1">
+          <SearchField value={state.text} onChange={(value) => slide("text", value)} text={text} />
         </div>
       </form>
     </div>

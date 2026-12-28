@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import type { ReactNode } from "react";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getMessages } from "@/lib/i18n";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { Footer } from "./components/Footer";
+import { Statistics } from "./components/Statistics";
 import { siteJsonLd, siteMetadata } from "./seo";
 import "./globals.css";
 
@@ -48,8 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </a>
         {children}
         <Footer messages={messages} />
-        <Analytics />
-        <SpeedInsights />
+        <Statistics />
       </body>
     </html>
   );

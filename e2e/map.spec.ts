@@ -36,7 +36,7 @@ test("switches between the list and the map, and loads tiles only for the map", 
   await expect(page).toHaveURL(/view=map/);
   await expect(pins(page)).toHaveCount(1);
   await expect(page.getByRole("link", { name: /© swisstopo/ })).toBeVisible();
-  expect(tiles.length).toBeGreaterThan(0);
+  await expect.poll(() => tiles.length).toBeGreaterThan(0);
   expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe/"))).toBe(true);
   await page.goBack();
   await expect(page.getByRole("table")).toBeVisible();

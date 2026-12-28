@@ -131,6 +131,28 @@ describe("filterTours by stops and connection", () => {
   });
 });
 
+describe("filterTours by text", () => {
+  const stage = tour("Route 7", { routeType: "traverse", accessPoints: [end("Dorf"), end("Grünsee")] });
+  const tours = [tour("Stockhorn: Über d'Alp"), tour("Crête du Moléson"), stage];
+  const found = (q: string) =>
+    filterTours(tours, parseTourSearch({ ...ALL, q }), NO_DATA)
+      .tours.map(({ title }) => title)
+      .sort();
+
+  it("finds every word anywhere in the title, whatever its case, accents and order", () => {
+    expect(found("HORN")).toEqual(["Stockhorn: Über d'Alp"]);
+    expect(found("moleson crete")).toEqual(["Crête du Moléson"]);
+    expect(found("alp, uber")).toEqual(["Stockhorn: Über d'Alp"]);
+    expect(found("stockhorn moleson")).toEqual([]);
+    expect(found(" ")).toHaveLength(3);
+  });
+
+  it("finds the target's name too", () => {
+    expect(found("grunsee")).toEqual(["Route 7"]);
+    expect(found("dorf")).toEqual([]);
+  });
+});
+
 describe("filterTours by values that can be missing", () => {
   it("shows a tour without an ascent or descent only while the range is open", () => {
     expect(titles(ALL)).toContain("Abfahrt vom Gipfel");

@@ -51,6 +51,8 @@ export const de = {
   filters: {
     title: "Filter",
     activeCount: "{count} aktiv",
+    search: "Tour oder Ziel suchen",
+    searchClear: "Suche löschen",
     date: "Datum",
     station: "Start",
     stationLabel: "Haltestelle, ab der du reist",
