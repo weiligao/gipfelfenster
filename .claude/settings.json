@@ -33,6 +33,8 @@
       "Bash(gh pr view *)",
       "Bash(gh pr checks *)",
       "Bash(gh pr diff *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh api -X PATCH repos/weiligao/gipfelfenster/pulls/* -F body=@*)",
       "Bash(gh run view *)",
       "Bash(gh run list *)",
       "Bash(npm run test:e2e)",
@@ -70,6 +72,20 @@
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh api *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-gh-api.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking the GitHub request"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
