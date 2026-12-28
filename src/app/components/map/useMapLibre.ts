@@ -107,7 +107,7 @@ export function useMapLibre(
   messages: Messages,
 ) {
   const [map, setMap] = useState<MapLibre | "failed" | null>(null);
-  // What the map starts with; later changes of the activity change its tiles below.
+  // What the map starts with; a later change of the activity changes its tiles below.
   const initial = useRef({ activity, title, text: messages.map });
   useEffect(() => {
     if (!container.current) {
@@ -149,13 +149,10 @@ export function useMapLibre(
   }, [container]);
 
   useEffect(() => {
-    if (map !== null && map !== "failed") {
-      const base = map.getSource<RasterTileSource>("base");
-      const tiles = tilesFor(activity);
-      // The same again would load them twice.
-      if (base && !base.tiles.includes(tiles)) {
-        base.setTiles([tiles]);
-      }
+    // Only when it changes: the same tiles again would load twice.
+    if (map !== null && map !== "failed" && initial.current.activity !== activity) {
+      initial.current.activity = activity;
+      map.getSource<RasterTileSource>("base")?.setTiles([tilesFor(activity)]);
     }
   }, [map, activity]);
   return map;
