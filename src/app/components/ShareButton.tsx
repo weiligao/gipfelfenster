@@ -4,19 +4,26 @@ import { useState } from "react";
 import type { Messages } from "@/lib/i18n";
 
 /**
- * Passes on a link to `path` on this site: opens the device's own share dialog or, in a browser without one, such as
- * Firefox on a computer, copies the link.
+ * Passes on a link to `path` on this site: opens the device's own share dialog or, in a browser that has none, such as
+ * Firefox on a computer, or refuses it, copies the link.
  */
 export function ShareButton({ path, title, messages }: { path: string; title: string; messages: Messages }) {
   const text = messages.share;
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const share = async () => {
+    setState("idle");
     const url = new URL(path, window.location.origin).href;
     // TypeScript takes it for granted.
     if (Reflect.has(navigator, "share")) {
-      // Rejects when the visitor closes the dialog without choosing.
-      await navigator.share({ title, url }).catch(() => {});
-      return;
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (error) {
+        // The visitor closed the dialog without choosing.
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+      }
     }
     try {
       await navigator.clipboard.writeText(url);
