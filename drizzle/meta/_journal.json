@@ -197,6 +197,13 @@
       "when": 1798415696759,
       "tag": "0027_next-stops",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798464527122,
+      "tag": "0028_drop-leg-days",
+      "breakpoints": true
     }
   ]
 }

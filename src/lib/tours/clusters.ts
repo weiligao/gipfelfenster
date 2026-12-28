@@ -11,7 +11,7 @@ export interface Cluster<T> {
 const WORLD_PX = 512;
 
 /** A position in Web Mercator pixels at `zoom`. */
-function toPixels({ lon, lat }: LonLat, zoom: number): { x: number; y: number } {
+export function toPixels({ lon, lat }: LonLat, zoom: number): { x: number; y: number } {
   const size = WORLD_PX * 2 ** zoom;
   const sin = Math.sin((lat * Math.PI) / 180);
   return { x: (lon / 360 + 0.5) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };

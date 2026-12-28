@@ -100,15 +100,15 @@ test("shows the journeys behind the travel time on the tour's page", async ({ pa
   const details = page.getByRole("article");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
-  await expect(details).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
+  await expect(details).toContainText(/Kürzeste Hinfahrt am \S+ \d+\.\d+\. \(2:30 h, früheste\)/);
   await expect(details).toContainText(/05:30\s*Zürich HB\s*08:00\s*Gruebe/);
-  await expect(details).toContainText("Kürzeste Rückfahrt (2:30 h, späteste)");
+  await expect(details).toContainText(/Kürzeste Rückfahrt am \S+ \d+\.\d+\. \(2:30 h, späteste\)/);
   // Each journey opens in SBB's timetable, through a link of its own.
-  await expect(details.getByRole("link", { name: /^Kürzeste Hinfahrt auf sbb\.ch/ })).toHaveAttribute(
+  await expect(details.getByRole("link", { name: /^Kürzeste Hinfahrt am .* auf sbb\.ch/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=Z%C3%BCrich\+HB_I\d+%7EGruebe_I/,
   );
-  await expect(details.getByRole("link", { name: /^Kürzeste Rückfahrt auf sbb\.ch/ })).toHaveAttribute(
+  await expect(details.getByRole("link", { name: /^Kürzeste Rückfahrt am .* auf sbb\.ch/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=Gruebe_I\d+%7EZ%C3%BCrich\+HB_I/,
   );
