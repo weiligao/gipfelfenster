@@ -1,7 +1,6 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { ASCENT_BOUNDS, DEFAULT_DAYS, DEFAULT_STOPS, isDefault, type RangeBounds } from "@/lib/tour-search";
-import { daysChoice } from "../tour-texts";
+import { ASCENT_BOUNDS, DEFAULT_STOPS, isDefault, type RangeBounds } from "@/lib/tour-search";
 import type { FilterState, Span } from "../useFilterState";
 
 export function rangeSummary(
@@ -41,21 +40,6 @@ export function advancedChips(state: FilterState, messages: Messages) {
   }
   if (state.withoutConnection) {
     advanced.push({ label: text.withoutConnection, clear: { withoutConnection: false } });
-  }
-  if (!isDefault(state.days, DEFAULT_DAYS)) {
-    advanced.push({
-      label: fill(text.chip, {
-        label: text.days,
-        value: state.days.map((count) => daysChoice(count, messages)).join(", ") || text.any,
-      }),
-      clear: { days: [...DEFAULT_DAYS] },
-    });
-  }
-  for (const type of state.routeTypes) {
-    advanced.push({
-      label: messages.tour.routeTypes[type],
-      clear: { routeTypes: state.routeTypes.filter((other) => other !== type) },
-    });
   }
   if (state.ascentM.min > ASCENT_BOUNDS.min || state.ascentM.max < ASCENT_BOUNDS.max) {
     advanced.push({

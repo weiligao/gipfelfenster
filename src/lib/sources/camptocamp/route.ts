@@ -169,7 +169,6 @@ const waypointSchema = z.object({
 const routeSchema = z.object({
   document_id: z.number().int(),
   activities: z.array(z.string()),
-  durations: z.array(z.string()).nullish(),
   elevation_max: z.number().nullish(),
   height_diff_up: z.number().nullish(),
   height_diff_down: z.number().nullish(),
@@ -296,7 +295,6 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       // Camptocamp doesn't say which end is the start.
       oneWay: false,
       accessPoints,
-      days: daysOf(route),
       points,
       waypointOrder,
       line: line && line.length > 1 ? line : null,
@@ -447,14 +445,6 @@ function waypointsOf<T extends string>(route: Route, types: readonly T[]): (Impo
 
 function accessPointsOf(route: Route): ImportedPlace[] {
   return waypointsOf(route, ["access"]).map(({ kind: _, ...point }) => point);
-}
-
-/** Its durations in days ("1", "2", …, "10+"); none when Camptocamp gives none. */
-function daysOf(route: Route): number[] {
-  return (route.durations ?? [])
-    .map((duration) => Number.parseInt(duration, 10))
-    .filter((n) => n > 0)
-    .toSorted((a, b) => a - b);
 }
 
 /** An end of the line this near a waypoint is that waypoint. */

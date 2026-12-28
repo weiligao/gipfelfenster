@@ -30,7 +30,7 @@ const card = (page: Page) => page.getByRole("region", { name: "Gewählte Tour" }
 test("switches between the list and the map, and loads tiles only for the map", async ({ page }) => {
   const tiles = await mockTiles(page);
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
-  await expect(page.getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Furka Bike/ })).toBeVisible();
   expect(tiles).toEqual([]);
   await view(page, "Karte").click();
   await expect(page).toHaveURL(/view=map/);
@@ -49,10 +49,7 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await pins(page).focus();
   await page.keyboard.press("Enter");
   await expect(card(page)).toBeFocused();
-  await expect(card(page).getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toHaveAttribute(
-    "href",
-    "https://schweizmobil.ch/de/mountainbikeland/route-409",
-  );
+  await expect(card(page)).toContainText("Höchster Punkt: 2'309 m");
   await expect(card(page)).toContainText("1'300 m");
   const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
   expect(value.line.length).toBeGreaterThan(1);
@@ -102,7 +99,6 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
-  await expect(card(page).getByRole("link", { name: /^SAC: Crête du Moléson/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^Crête du Moléson.*Bewertung/ })).toHaveCount(1);
 });
 

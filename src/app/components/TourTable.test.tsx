@@ -19,13 +19,12 @@ const tour = (id: number): TourSummary => ({
   site: "camptocamp.org",
   similar: [],
   approachUrl: null,
-  routeType: "round-trip",
-  days: [1],
   remoteEnds: [],
   unknownEnd: null,
   grade: null,
   ascentM: null,
   descentM: null,
+  target: null,
   highestPointM: null,
   travel: null,
   noConnection: null,
@@ -34,7 +33,6 @@ const tour = (id: number): TourSummary => ({
 });
 
 const results = (page: number, tours: TourSummary[]): TourResults => ({
-  dayChoices: [1],
   total: 40,
   available: 40,
   page,
@@ -42,9 +40,8 @@ const results = (page: number, tours: TourSummary[]): TourResults => ({
   tours,
 });
 
-/** How often each tour's title links to its page. */
-const links = (container: HTMLElement, id: number) =>
-  container.querySelectorAll(`a[href="https://www.camptocamp.org/routes/${id}"]`).length;
+/** How often a tour is listed. */
+const links = (container: HTMLElement, id: number) => container.querySelectorAll(`a[href="/tour/${id}"]`).length;
 
 afterEach(() => {
   // The rows a test added are kept in memory.
@@ -67,8 +64,6 @@ describe("TourTable", () => {
           results={results(1, [tour(1), tour(2)])}
           search={parseTourSearch({})}
           messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
           withTravel={false}
           withWeather={false}
         />,
@@ -89,7 +84,7 @@ describe("TourTable", () => {
     });
   });
 
-  it("links each tour to its own page and to its page at each source", async () => {
+  it("links each tour to its page only", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     const other = "https://www.camptocamp.org/routes/9";
@@ -103,23 +98,53 @@ describe("TourTable", () => {
           results={results(1, [linked, tour(2)])}
           search={parseTourSearch({})}
           messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
           withTravel={false}
           withWeather={false}
         />,
       );
     });
-    const page = container.querySelector(`a[href="${other}"]`);
-    expect(page?.textContent).toMatch(/^Camptocamp/);
-    expect(page?.getAttribute("aria-label")).toMatch(/^Camptocamp: Le Sommet /);
-    // The title and the details lead to the tour's page; the chevron opens the details.
-    const own = [...container.querySelectorAll('a[href="/tour/1"]')];
-    expect(own.map((link) => link.textContent)).toEqual(["Tour 1", "Alle Angaben"]);
-    const chevron = container.querySelector('button[aria-label^="Details zu"]');
-    expect(chevron?.getAttribute("aria-expanded")).toBe("false");
-    await act(async () => (chevron as HTMLButtonElement).click());
-    expect(chevron?.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector(`a[href="${other}"]`)).toBeNull();
+    const row = container.querySelector('tr[id="tour-1"]');
+    expect([...(row?.querySelectorAll("a") ?? [])].map((link) => link.textContent)).toEqual(["Tour 1"]);
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("names the target with its elevation, and opens a row's values on phones", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const sourced = {
+      source: { name: "Camptocamp", url: "" },
+      license: { name: "", url: "" },
+      asOf: "",
+      method: "calculated" as const,
+    };
+    const led: TourSummary = { ...tour(1), target: { ...sourced, value: { name: "Kronberg", elevationM: 1662 } } };
+    const loop: TourSummary = { ...tour(2), highestPointM: { ...sourced, value: 2030 } };
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [led, loop])}
+          search={parseTourSearch({})}
+          messages={de}
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    expect(container.querySelector("#tour-1")?.textContent).toMatch(/Kronberg \(1.662\u00a0m\)/);
+    expect(container.querySelector("#tour-2")?.textContent).toMatch(
+      /Kein einzelnes Ziel bekannt\. Höchster Punkt: 2.030 m/,
+    );
+
+    const details = container.querySelector<HTMLElement>("#tour-1-details");
+    const button = container.querySelector<HTMLElement>('[aria-controls="tour-1-details"]');
+    expect(details?.hidden).toBe(true);
+    await act(async () => button?.click());
+    expect(button?.getAttribute("aria-expanded")).toBe("true");
+    expect(details?.hidden).toBe(false);
+    expect(details?.textContent).toContain("Kronberg");
     await act(async () => {
       root.unmount();
     });
@@ -139,8 +164,6 @@ describe("TourTable", () => {
           results={results(1, [tour(1), tour(2)])}
           search={parseTourSearch({})}
           messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
           withTravel={false}
           withWeather={false}
         />,
@@ -170,7 +193,6 @@ describe("TourTable", () => {
       [tour(2), tour(4)],
     ];
     const at = (page: number): TourResults => ({
-      dayChoices: [1],
       total: 6,
       available: 6,
       page,
@@ -185,15 +207,7 @@ describe("TourTable", () => {
     const root = createRoot(container);
     await act(async () => {
       root.render(
-        <TourTable
-          results={at(1)}
-          search={parseTourSearch({})}
-          messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
-          withTravel={false}
-          withWeather={false}
-        />,
+        <TourTable results={at(1)} search={parseTourSearch({})} messages={de} withTravel={false} withWeather={false} />,
       );
     });
     const status = container.querySelector('[role="status"]');
@@ -233,8 +247,6 @@ describe("TourTable", () => {
             results={results(1, first)}
             search={search}
             messages={de}
-            origin={{ id: "8503000", name: "Zürich HB" }}
-            date="2026-12-22"
             withTravel={false}
             withWeather={false}
           />,
@@ -243,7 +255,6 @@ describe("TourTable", () => {
       return root;
     };
     const titles = () => [...container.querySelectorAll('tr[id^="tour-"] a[href^="/tour/"]')].map((a) => a.textContent);
-    const rows = () => titles().filter((title) => title !== "Alle Angaben");
     const root = await show([tour(1), tour(2)]);
     await act(async () => {
       [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"))?.click();
@@ -251,7 +262,7 @@ describe("TourTable", () => {
     await act(async () => root.unmount());
     // Tour 3 moved up to the first page meanwhile: it is listed once.
     const back = await show([tour(1), tour(3)]);
-    expect(rows()).toEqual(["Tour 1", "Tour 3", "Tour 4"]);
+    expect(titles()).toEqual(["Tour 1", "Tour 3", "Tour 4"]);
     await act(async () => back.unmount());
   });
 
@@ -268,8 +279,6 @@ describe("TourTable", () => {
           results={results(1, [tour(1), tour(2)])}
           search={parseTourSearch({})}
           messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
           withTravel={false}
           withWeather={false}
         />,
@@ -293,7 +302,6 @@ describe("TourTable", () => {
     // Page 2 adds only tour 3; page 3, the last, repeats it.
     const pages = [[tour(1), tour(2)], [tour(1), tour(3)], [tour(3)]];
     const at = (page: number): TourResults => ({
-      dayChoices: [1],
       total: 5,
       available: 5,
       page,
@@ -308,15 +316,7 @@ describe("TourTable", () => {
     const root = createRoot(container);
     await act(async () => {
       root.render(
-        <TourTable
-          results={at(1)}
-          search={parseTourSearch({})}
-          messages={de}
-          origin={{ id: "8503000", name: "Zürich HB" }}
-          date="2026-12-22"
-          withTravel={false}
-          withWeather={false}
-        />,
+        <TourTable results={at(1)} search={parseTourSearch({})} messages={de} withTravel={false} withWeather={false} />,
       );
     });
     const showMore = () => [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));

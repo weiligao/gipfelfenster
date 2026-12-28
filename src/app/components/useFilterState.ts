@@ -10,15 +10,13 @@ import {
   nextDay,
   parseTourQuery,
   parseTourSearch,
-  ROUTE_TYPES,
   tourSearchQuery,
-  sortedDays,
   TRAVEL_BOUNDS,
   UNKNOWN,
   type MinRating,
   type TourSearch,
 } from "@/lib/tour-search";
-import { TOUR_ACTIVITIES, type RouteType, type TourActivity } from "@/lib/tours/tour";
+import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
 import { useApplySearch } from "./SearchShell";
 import { useRememberedFilters } from "./useRememberedFilters";
 
@@ -31,13 +29,11 @@ export interface FilterState {
   activity: TourActivity;
   /** The labels chosen, with UNKNOWN for tours without a grade. */
   grades: Record<TourActivity, string[]>;
-  routeTypes: RouteType[];
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
   stops: StopEnds[];
   withoutConnection: boolean;
-  days: number[];
   withReports: boolean;
   checks: DataCheck[];
   sources: TourSource[];
@@ -58,12 +54,10 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
           : [],
       ]),
     ) as Record<TourActivity, string[]>,
-    routeTypes: search.routeTypes,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
     stops: search.stops,
     withoutConnection: search.withoutConnection,
-    days: search.days,
     withReports: search.withReports,
     checks: search.checks,
     sources: search.sources,
@@ -84,7 +78,6 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     activity: state.activity,
     grades: gradeGroups(GRADE_SCALE[state.activity]).filter((group) => chosen.has(group.label)),
     unknownGrade: chosen.has(UNKNOWN),
-    routeTypes: ROUTE_TYPES.filter((type) => state.routeTypes.includes(type)),
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: {
       min: state.ascentM.min > ASCENT_BOUNDS.min ? state.ascentM.min : null,
@@ -92,7 +85,6 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     },
     stops: STOP_ENDS.filter((ends) => state.stops.includes(ends)),
     withoutConnection: state.withoutConnection,
-    days: sortedDays(state.days),
     withReports: state.withReports,
     checks: DATA_CHECKS.filter((check) => state.checks.includes(check)),
     sources: CHECK_SOURCES.filter((source) => state.sources.includes(source)),
@@ -127,7 +119,7 @@ export function useFilterState(search: TourSearch, today: string) {
   const target = tourSearchQuery(toSearch(state, tomorrow, display));
   // The URL's search as the filters would write it: a URL that only spells out defaults (tomorrow's
   // date, the longest travel time) or lists values in another order is no change, and stays as it is.
-  // Rewriting it would render the table again and close the tour the user just opened.
+  // Rewriting it would render the table again.
   const asFilters = (other: TourSearch) => tourSearchQuery(toSearch(fromSearch(other, tomorrow), tomorrow, display));
   const current = asFilters(search);
 

@@ -17,7 +17,6 @@ const leg = (routeType: ImportedLeg["routeType"], accessPoints: string[]): Impor
   url: "https://www.camptocamp.org/routes/1/de",
   routeType,
   accessPoints: accessPoints.map(place),
-  days: [1],
   points: [],
   ascentM: null,
   descentM: null,

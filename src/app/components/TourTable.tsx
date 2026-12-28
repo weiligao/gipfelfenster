@@ -4,24 +4,19 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import type { TravelStop } from "@/lib/travel/stop";
-import { ExpandableRow } from "./ExpandableRow";
-import { RouteTypeIcon } from "./RouteTypeIcon";
+import { MissingValue } from "./MissingValue";
 import { Tooltip } from "./Tooltip";
 import { lastRows, rememberRows } from "./list-place";
 import { TourPageLink } from "./TourPageLink";
-import { TourDetails, tourValues, widerKeys } from "./TourDetails";
-import { TourSources } from "./TourTitle";
+import { tourValues, widerKeys } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
 import { RatingValue } from "./WeatherDetails";
-import { MissingIcon, RatingIcon } from "./WeatherIcons";
+import { RatingIcon } from "./WeatherIcons";
 
 /**
- * The matching tours as a table, like UtoTouren's: from sm up one column per value, on
- * phones only the title. Every row's chevron opens its details: the two journeys the travel
- * time adds up, and the weather and conditions per waypoint (collapsed on phones, where the
- * details also hold the values the columns show from sm up). A rating or missing value opens a short note. "Mehr anzeigen" appends the next
- * PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
+ * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
+ * the values below the title. The title leads to the tour's page, which has everything else. A rating or missing value opens a short note.
+ * "Mehr anzeigen" appends the next PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
 const th = "px-2 py-3 text-left font-medium text-rock-600 xl:px-4 xl:whitespace-nowrap";
@@ -29,23 +24,10 @@ const td = "px-2 py-3 align-top text-rock-700 xl:px-4";
 /** Number columns are right-aligned, so the digits line up. */
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
-/** Descent and highest point need 900 px; below that they are in the details. */
+/** Target and descent need 900 px; below that only the tour's page has them. */
 const wider = "hidden min-[900px]:table-cell";
-
-/** A missing value in its column: the gray icon, which opens a note on why it is missing. */
-function Missing({ id, label, reason, messages }: { id: string; label: string; reason: string; messages: Messages }) {
-  return (
-    <Tooltip
-      id={id}
-      look="icon"
-      label={label}
-      closeLabel={messages.common.close}
-      trigger={<MissingIcon label={messages.tour.missing} />}
-    >
-      {reason}
-    </Tooltip>
-  );
-}
+/** The columns with text instead of numbers. */
+const columnStyles: Partial<Record<string, string>> = { target: "", grade: "whitespace-nowrap" };
 
 /** A rating in its column: the icon, which opens a note with every reason for it, or with why it is missing. */
 function RatingCell({
@@ -62,7 +44,7 @@ function RatingCell({
   messages: Messages;
 }) {
   if (!rated) {
-    return <Missing id={id} label={label} reason={missing} messages={messages} />;
+    return <MissingValue id={id} label={label} reason={missing} messages={messages} />;
   }
   return (
     <Tooltip
@@ -82,89 +64,100 @@ function Row({
   search,
   withTravel,
   withWeather,
-  origin,
-  date,
   messages,
 }: {
   tour: TourSummary;
   search: TourSearch;
   withTravel: boolean;
   withWeather: boolean;
-  origin: TravelStop;
-  date: string;
   messages: Messages;
 }) {
   const text = messages.tour;
-  const { typeName, values, noSourceValue, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
+  const [open, setOpen] = useState(false);
+  const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
+  const cells = [
+    ...values.map(({ key, label, value, missing }) => ({
+      key,
+      label,
+      className: `${widerKeys.has(key) ? wider : wide} ${columnStyles[key] ?? numeric}`,
+      content: (id: string) => value ?? <MissingValue id={id} label={label} reason={missing} messages={messages} />,
+    })),
+    ...(withTravel
+      ? [
+          {
+            key: "travel",
+            label: text.travel,
+            className: `${wide} ${numeric}`,
+            content: (id: string) =>
+              travelTime ?? <MissingValue id={id} label={text.travel} reason={noTravel} messages={messages} />,
+          },
+        ]
+      : []),
+    ...ratings.map(({ key, label, rated, missing }) => ({
+      key,
+      label,
+      className: `${wide} text-center`,
+      content: (id: string) => <RatingCell id={id} label={label} rated={rated} missing={missing} messages={messages} />,
+    })),
+  ];
+  const details = `tour-${tour.id}-details`;
   return (
-    <ExpandableRow
-      id={String(tour.id)}
-      colSpan={values.length + (withTravel ? 4 : 3) + ratings.length}
-      labels={{
-        expand: fill(text.expand, { title: tour.title }),
-        collapse: fill(text.collapse, { title: tour.title }),
-      }}
-      cells={
-        <>
-          <td className={`${td} ${wide} w-10 pr-0 text-rock-500`}>
-            {/* One line high and centered in it, level with the row's text. */}
-            <span className="flex h-lh items-center">
-              <RouteTypeIcon type={tour.routeType} label={typeName} />
-            </span>
+    <>
+      <tr id={`tour-${tour.id}`} className="border-b border-rock-100 hover:bg-rock-50">
+        <td className={`${td} max-sm:py-2 max-sm:pl-4 max-sm:align-middle`}>
+          <TourPageLink
+            id={tour.id}
+            search={search}
+            className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
+          >
+            {tour.title}
+          </TourPageLink>
+        </td>
+        {cells.map(({ key, className, content }) => (
+          <td key={key} className={`${td} ${className}`}>
+            {content(`${key}-${tour.id}`)}
           </td>
-          <td className={td}>
-            <TourPageLink
-              id={tour.id}
-              search={search}
-              className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
+        ))}
+        {/* Phones have no columns: a button opens the values below the title. */}
+        <td className="w-11 py-1 pr-2 sm:hidden">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={details}
+            aria-label={fill(text.expand, { title: tour.title })}
+            onClick={() => setOpen(!open)}
+            className="flex size-11 cursor-pointer items-center justify-center rounded text-rock-500 hover:text-rock-800"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
             >
-              {tour.title}
-            </TourPageLink>
-            <TourSources tour={tour} messages={messages} />
-          </td>
-          {values.map(([key, label, value], index) => (
-            <td
-              key={label}
-              className={`${td} ${widerKeys.has(key) ? wider : wide} ${index === 0 ? "whitespace-nowrap" : numeric}`}
-            >
-              {value ?? <Missing id={`${key}-${tour.id}`} label={label} reason={noSourceValue} messages={messages} />}
-            </td>
-          ))}
-          {withTravel && (
-            <td className={`${td} ${wide} ${numeric}`}>
-              {travelTime ?? (
-                <Missing id={`travel-${tour.id}`} label={text.travel} reason={noTravel} messages={messages} />
-              )}
-            </td>
+              <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
+            </svg>
+          </button>
+        </td>
+      </tr>
+      <tr id={details} hidden={!open} className="border-b border-rock-100 bg-rock-50 sm:hidden">
+        <td colSpan={2} className="px-4 py-3">
+          {open && (
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+              {cells.map(({ key, label, content }) => (
+                <div key={key} className={key === "target" ? "col-span-2" : ""}>
+                  <dt className="font-medium text-rock-500">{label}</dt>
+                  <dd className="flex min-h-6 items-center text-rock-800 tabular-nums [&>button]:-ml-1">
+                    {content(`${key}-${tour.id}-phone`)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           )}
-          {ratings.map(({ key, label, rated, missing: reason }) => (
-            <td key={key} className={`${td} ${wide} text-center`}>
-              <RatingCell id={`${key}-${tour.id}`} label={label} rated={rated} missing={reason} messages={messages} />
-            </td>
-          ))}
-        </>
-      }
-      details={
-        <TourDetails
-          tour={tour}
-          link={
-            <TourPageLink
-              id={tour.id}
-              search={search}
-              label={fill(text.allDetailsOf, { title: tour.title })}
-              className="inline-block min-h-6 py-1 text-glacier-600 hover:underline"
-            >
-              {text.allDetails}
-            </TourPageLink>
-          }
-          withTravel={withTravel}
-          withWeather={withWeather}
-          origin={origin}
-          date={date}
-          messages={messages}
-        />
-      }
-    />
+        </td>
+      </tr>
+    </>
   );
 }
 
@@ -172,17 +165,12 @@ export function TourTable({
   results,
   search,
   messages,
-  origin,
-  date,
   withTravel,
   withWeather,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
-  /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
-  origin: TravelStop;
-  date: string;
   withTravel: boolean;
   withWeather: boolean;
 }) {
@@ -205,15 +193,11 @@ export function TourTable({
   const tours = [...results.tours, ...more.filter(({ id }) => !first.has(id))];
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
 
-  // Focus moves to a tour's title, the first link of the row before its details row: the
-  // first added, or the last listed when the last page added none. It would otherwise stay
+  // Focus moves to a tour's title, the first link of its row: the first added, or the last listed when the last page added none. It would otherwise stay
   // on "Mehr anzeigen", above the new rows, or be lost when the last page removes it.
   useEffect(() => {
     if (focusTour !== null) {
-      tbody.current
-        ?.querySelector(`[id="tour-details-${focusTour.id}"]`)
-        ?.previousElementSibling?.querySelector<HTMLElement>("a")
-        ?.focus();
+      tbody.current?.querySelector(`[id="tour-${focusTour.id}"]`)?.querySelector<HTMLElement>("a")?.focus();
     }
   }, [focusTour]);
 
@@ -266,11 +250,11 @@ export function TourTable({
           </caption>
           <thead className="hidden border-b border-rock-200 bg-rock-50 sm:table-header-group">
             <tr>
-              <SortHeader column="type" className={th} {...sorting}>
-                {columns.routeType}
-              </SortHeader>
               <SortHeader column="name" className={th} {...sorting}>
                 {columns.title}
+              </SortHeader>
+              <SortHeader column="target" className={`${th} ${wider}`} {...sorting}>
+                {columns.target}
               </SortHeader>
               <SortHeader column="grade" className={th} {...sorting}>
                 {columns.grade}
@@ -280,9 +264,6 @@ export function TourTable({
               </SortHeader>
               <SortHeader column="descent" className={`${th} ${wider} text-right`} {...sorting}>
                 {columns.descent}
-              </SortHeader>
-              <SortHeader column="highest" className={`${th} ${wider} text-right`} {...sorting}>
-                {columns.highestPoint}
               </SortHeader>
               {withTravel && (
                 <SortHeader column="travel" className={`${th} text-right`} {...sorting}>
@@ -309,9 +290,6 @@ export function TourTable({
                   </th>
                 </>
               )}
-              <th scope="col" className="w-12">
-                <span className="sr-only">{columns.details}</span>
-              </th>
             </tr>
           </thead>
           <tbody ref={tbody}>
@@ -322,8 +300,6 @@ export function TourTable({
                 search={search}
                 withTravel={withTravel}
                 withWeather={withWeather}
-                origin={origin}
-                date={date}
                 messages={messages}
               />
             ))}

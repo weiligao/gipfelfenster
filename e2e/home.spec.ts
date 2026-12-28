@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
 // one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC) and 22 hikes (one,
@@ -20,8 +20,24 @@ const count = (page: Page, shown: number, total = 4) =>
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
 /** The tours' titles: each leads to its tour's page. */
-const tourTitles = (page: Page) => page.locator('tbody tr:not([id^="tour-details-"]) a[href^="/tour/"]');
+const tourTitles = (page: Page) => page.locator('tbody tr a[href^="/tour/"]');
 const titles = (page: Page) => tourTitles(page).allTextContents();
+
+/** Phones: a button in a tour's row opens its values, in a row of their own. */
+async function openRow(page: Page, row: Locator): Promise<Locator> {
+  const button = row.getByRole("button", { name: /^Angaben zu .+ anzeigen$/ });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  return page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
+}
+
+/** From the list to a tour's page. Its map's tiles come from swisstopo, which tests don't ask. */
+async function openTour(page: Page, name: RegExp) {
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+  await tourTitles(page).filter({ hasText: name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
 
 test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
@@ -31,27 +47,21 @@ test("home page shows the name and the safety note", async ({ page }) => {
   );
 });
 
-test("lists ski tours with a link to Camptocamp, without durations or stops", async ({ page, isMobile }) => {
+test("lists each tour's values, on phones behind a button", async ({ page, isMobile }) => {
   await page.goto("/");
   await count(page, 4);
-  const row = page.getByRole("row", { name: /Rügge Tälti/ });
-  await expect(row.getByRole("link", { name: /^Camptocamp: .*Rügge Tälti/ })).toHaveAttribute(
-    "href",
-    "https://www.camptocamp.org/routes/48889/de",
-  );
-  // No stop in the visible row; it only appears in the journeys, behind the travel time.
+  const title = page.getByRole("row", { name: /Rügge Tälti/ });
+  // The title leads to the tour's page, which links the source.
+  await expect(title.getByRole("link")).toHaveCount(1);
+  await expect(title).not.toContainText("Camptocamp");
+  const row = isMobile ? await openRow(page, title) : title;
   expect(await row.innerText()).not.toContain("Gruebe");
-  await expect(page.getByRole("table").getByText(/Puffer|SBB/)).toHaveCount(0);
-  // Days, as the source gives them, are in the details; the list has no column for them, and hours are nowhere.
-  await expect(page.getByRole("columnheader", { name: "Dauer" })).toHaveCount(0);
-  if (!isMobile) {
-    await expect(row).toContainText("WS+");
-    await expect(row.getByRole("img", { name: "Rundtour" })).toBeVisible();
-    for (const name of ["Art", "Schwierigkeit", "Aufstieg", "Abstieg", "Höchster Punkt", "Reisezeit"]) {
-      await expect(page.getByRole("columnheader", { name })).toBeVisible();
-    }
-    await expect(row).toContainText("5:00 h");
+  await expect(row).not.toContainText("Rundtour");
+  for (const value of ["WS+", "5:00 h"]) {
+    await expect(row.getByText(value, { exact: true }).filter({ visible: true })).toHaveCount(1);
   }
+  await expect(row.getByRole("button", { name: "Gut" })).toHaveCount(2);
+  await expect(page.getByRole("columnheader", { name: /^(Art|Dauer)$/ })).toHaveCount(0);
 });
 
 test("sorts by travel time by default, and by any column either way", async ({ page, isMobile }) => {
@@ -84,27 +94,10 @@ test("sorts by travel time by default, and by any column either way", async ({ p
   await expect.poll(inNameOrder(true)).toBe(true);
 });
 
-test("shows the journeys behind the travel time", async ({ page, isMobile }) => {
+test("shows the journeys behind the travel time on the tour's page", async ({ page }) => {
   await page.goto("/");
-  const row = page.getByRole("row").filter({ hasText: "Rügge Tälti" });
-  if (!isMobile) {
-    // The cell is plain text: the journeys are in the details.
-    await expect(row.getByRole("cell", { name: "5:00 h", exact: true })).toBeVisible();
-    await expect(row.getByRole("button", { name: "5:00 h" })).toHaveCount(0);
-  }
-  // Every row's chevron opens its details, on every width.
-  const toggle = page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ });
-  await toggle.click();
-  await expect(page.getByRole("button", { name: /Details zu .*Rügge Tälti ausblenden/ })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
-  if (isMobile) {
-    // Phones: the fold-out also holds the values that are columns from sm up.
-    await expect(details).toContainText("WS+");
-    await expect(details).toContainText("Rundtour");
-  }
+  await openTour(page, /Rügge Tälti/);
+  const details = page.getByRole("article");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
   await expect(details).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
@@ -163,23 +156,24 @@ test("rates weather and conditions, and shows only good days by default", async 
   await count(page, 4);
   await expect(page.getByRole("button", { name: "Wetter: Beliebig entfernen" })).toBeVisible();
 
-  const traverse = page.getByRole("row").filter({ hasText: "Maighels" });
+  const title = page.getByRole("row", { name: /Maighels/ });
+  const traverse = isMobile ? await openRow(page, title) : title;
   if (!isMobile) {
     await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();
-    // The rating opens a note with all its reasons, on click and not on hover.
-    const rating = traverse.getByRole("button", { name: "Schlecht" });
-    const note = page.getByRole("dialog", { name: "Wetter" });
-    await rating.hover();
-    await expect(note).toBeHidden();
-    await rating.click();
-    await expect(note).toContainText(/^Schlecht/);
-    await expect(note.getByRole("listitem")).toHaveText([/^Böen 78 km\/h/, /^Windchill -22 °C/]);
-    await rating.click();
-    await expect(note).toBeHidden();
   }
-  await traverse.getByRole("button", { name: /Details zu/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  // The rating opens a note with all its reasons, on click and not on hover.
+  const rating = traverse.getByRole("button", { name: "Schlecht" });
+  const note = page.getByRole("dialog", { name: "Wetter" });
+  await rating.hover();
+  await expect(note).toBeHidden();
+  await rating.click();
+  await expect(note).toContainText(/^Schlecht/);
+  await expect(note.getByRole("listitem")).toHaveText([/^Böen 78 km\/h/, /^Windchill -22 °C/]);
+  await rating.click();
+  await expect(note).toBeHidden();
+  await openTour(page, /Maighels/);
+  const details = page.getByRole("article");
   // Waypoints and travel on every width: side by side on desktop, waypoints first on phones.
   const waypointsBox = await details.getByRole("heading", { name: "Wegpunkte" }).boundingBox();
   const travelBox = await details.getByRole("heading", { name: "Reise" }).boundingBox();
@@ -193,15 +187,12 @@ test("rates weather and conditions, and shows only good days by default", async 
     }
   }
   await expect(details.locator("summary")).toHaveCount(0);
-  // The ratings only on phones, where the row has no rating cells: values like the route type, above the waypoints.
+  // The ratings with their reasons, above the waypoints.
   const weatherValue = details.locator("dt", { hasText: /^Wetter$/ }).locator("+ dd");
-  await expect(weatherValue).toBeVisible({ visible: isMobile });
-  if (isMobile) {
-    await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
-    await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
-    const ratingBox = await weatherValue.boundingBox();
-    expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
-  }
+  await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
+  await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
+  const ratingBox = await weatherValue.boundingBox();
+  expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
@@ -253,8 +244,8 @@ test("rates weather and conditions, and shows only good days by default", async 
 
 test("shows the recent reports of a tour, each linked to Camptocamp", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Details zu .*Uf der Flue.* anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  await openTour(page, /Uf der Flue/);
+  const details = page.getByRole("article");
   await expect(details.getByRole("heading", { name: "Camptocamp-Berichte" })).toBeVisible();
   // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
   const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
@@ -270,35 +261,32 @@ test("shows the recent reports of a tour, each linked to Camptocamp", async ({ p
 
 test("shows a tour's last report when none is recent, and says when there is none", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  await openTour(page, /Maighels/);
+  const details = page.getByRole("article");
   await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
   // How it was years ago says nothing about today.
   await expect(details.getByText(/Verhältnisse nicht bewertet|Verhältnisse: /)).toHaveCount(0);
   await page.goto("/");
-  await page.getByRole("button", { name: /Details zu .*Rügge Tälti anzeigen/ }).click();
+  await openTour(page, /Rügge Tälti/);
   await expect(details.getByText("Noch kein Bericht.")).toBeVisible();
 });
 
-test("keeps a URL that spells out default filters, so an open tour stays open", async ({ page }) => {
+test("keeps a URL that spells out default filters", async ({ page }) => {
   // Tomorrow is the default date and 8 h the default travel limit: the same search as "/".
   const url = `/?date=${inDays(1)}&activity=ski-tour&travel-max=8`;
   await page.goto(url);
-  const open = page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ });
-  await open.click();
-  await expect(page.getByRole("button", { name: /Details zu .*Maighels.* ausblenden/ })).toBeVisible();
+  await count(page, 4);
   // The filters apply a change after a 300 ms pause; give a rewrite time to happen.
   await page.waitForTimeout(1000);
   expect(new URL(page.url()).search).toBe(url.slice(1));
-  await expect(page.getByRole("button", { name: /Details zu .*Maighels.* ausblenden/ })).toBeVisible();
 });
 
 test("shows the avalanche danger at each waypoint, with a link to SLF's bulletin", async ({ page }) => {
   // The sample's tomorrow, the default date, has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches
   // Tavetsch further up. "/" and not "?date=…": the filters drop a default date from the URL, which re-renders the page.
   await page.goto("/");
-  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
-  const details = page.locator("[id^=tour-details-]").filter({ visible: true });
+  await openTour(page, /Maighels/);
+  const details = page.getByRole("article");
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table.getByRole("columnheader", { name: "Lawinengefahr (Stufe)" })).toBeVisible();
   // Each waypoint links its warning region's bulletin, a PDF from SLF.
@@ -379,17 +367,17 @@ test("remembers the filters but not the date", async ({ page }) => {
 });
 
 test("ignores filters the app no longer has", async ({ page }) => {
-  await page.goto("/?activity=ski-tour&hoursMax=6&buffer=0&leave=07%3A00&home=21%3A00");
+  await page.goto("/?activity=ski-tour&type=traverse&days=2&sort=type&hoursMax=6&buffer=0&leave=07%3A00&home=21%3A00");
   await count(page, 4);
 });
 
 test("shows what is set in Erweiterte Filter as removable chips", async ({ page }) => {
-  await page.goto("/?activity=ski-tour&ascent-max=1100&type=traverse");
+  await page.goto("/?activity=ski-tour&ascent-max=1100&reports=recent");
   // Open because something is set; screen readers hear the count.
   await expect(page.getByText(/Erweiterte Filter.*2 gesetzt/)).toBeVisible();
   await count(page, 1);
-  await page.getByRole("button", { name: "Überschreitung entfernen" }).click();
-  await expect(page).not.toHaveURL(/type=/);
+  await page.getByRole("button", { name: "Nur Touren mit Bericht der letzten 14 Tage entfernen" }).click();
+  await expect(page).not.toHaveURL(/reports=/);
   await expect(page).toHaveURL(/ascent-max=1100/);
 });
 
@@ -405,14 +393,6 @@ test("filter chips are high and wide enough for a thumb on phones", async ({ pag
   }
   const slim = await page.locator("label:visible").filter({ hasText: /^L$/ }).boundingBox();
   expect((slim?.width ?? 0) >= 32).toBe(isMobile);
-});
-
-test("filters by route type", async ({ page }) => {
-  await page.goto("/");
-  await advanced(page);
-  await page.locator("label", { has: page.getByRole("checkbox", { name: "Überschreitung" }) }).click();
-  await expect(page).toHaveURL(/type=traverse/);
-  await count(page, 1);
 });
 
 test("filters by ascent with the slider", async ({ page }) => {
@@ -465,16 +445,16 @@ test("the data check opens the filters set by default", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour");
   await advanced(page);
   await page.getByText("Mehrere Varianten", { exact: true }).click();
-  await expect(page).toHaveURL(/stops=all&connection=any&days=all&check=variants&weather=any&conditions=any/);
+  await expect(page).toHaveURL(/stops=all&connection=any&check=variants&weather=any&conditions=any/);
   await count(page, 2, 5);
   expect(await titles(page)).toEqual([expect.stringContaining("Moléson"), expect.stringContaining("Moléson")]);
 });
 
-test("lists a snowshoe tour of swisstopo and the SAC, linked to the SAC's route portal", async ({ page }) => {
+test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal", async ({ page }) => {
   // WT3- belongs to WT3.
   await page.goto("/?activity=snowshoe-tour&grade=WT3");
-  const tour = page.getByRole("link", { name: /^SAC: Crête du Moléson: Von Les Rosalys/ });
-  await expect(tour).toHaveAttribute(
+  await openTour(page, /Von Les Rosalys/);
+  await expect(page.getByRole("link", { name: /^SAC: Crête du Moléson: Von Les Rosalys/ })).toHaveAttribute(
     "href",
     "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/9172/schneeschuhtouren/4775",
   );
@@ -628,10 +608,10 @@ test("Mehr anzeigen adds the next tours below the first ones, each once", async 
 test("Back undoes the last filter change, and a slider's moves are one step", async ({ page }) => {
   await page.goto("/");
   await count(page, 4);
-  const traverse = page.getByRole("checkbox", { name: "Überschreitung" });
+  const reports = page.getByRole("switch", { name: "Nur Touren mit Bericht der letzten 14 Tage" });
   await advanced(page);
-  await page.getByText("Überschreitung", { exact: true }).first().click();
-  await expect(page).toHaveURL(/type=traverse/);
+  await reports.click();
+  await expect(page).toHaveURL(/reports=recent/);
   await count(page, 1);
 
   // Two moves with a pause between them, long enough for each to reach the URL.
@@ -643,16 +623,16 @@ test("Back undoes the last filter change, and a slider's moves are one step", as
 
   await page.goBack();
   await expect(page).not.toHaveURL(/travel-max/);
-  await expect(page).toHaveURL(/type=traverse/);
-  await expect(traverse).toBeChecked();
+  await expect(page).toHaveURL(/reports=recent/);
+  await expect(reports).toBeChecked();
   await page.goBack();
-  await expect(page).not.toHaveURL(/type=/);
-  await expect(traverse).not.toBeChecked();
+  await expect(page).not.toHaveURL(/reports=/);
+  await expect(reports).not.toBeChecked();
   await count(page, 4);
   // Going back adds no step of its own, so forward still works after the filters' pause.
   await page.waitForTimeout(600);
   await page.goForward();
-  await expect(page).toHaveURL(/type=traverse/);
-  await expect(traverse).toBeChecked();
+  await expect(page).toHaveURL(/reports=recent/);
+  await expect(reports).toBeChecked();
   await count(page, 1);
 });

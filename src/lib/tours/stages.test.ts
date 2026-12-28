@@ -26,7 +26,6 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   approachUrl: null,
   routeType: accessPoints.length > 1 ? "traverse" : "round-trip",
   oneWay: false,
-  days: [1],
   grade: null,
   ascentM: null,
   descentM: null,

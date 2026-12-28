@@ -6,11 +6,10 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
-import { RouteTypeIcon } from "../RouteTypeIcon";
 import { MoreRoutes, RouteNumber } from "../TourLinks";
 import { TourPageLink } from "../TourPageLink";
 import { moreRoutesHeading, noTravelReason } from "../tour-texts";
-import { TourSources } from "../TourTitle";
+import { noTargetReason, targetText } from "../TourDetails";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import type { RouteMark } from "./colors";
@@ -167,22 +166,18 @@ export function TourCard({
         </p>
       )}
       {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
-      {tour && <TourSources tour={tour} messages={messages} />}
       {tour && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-          <div>
-            <dt className="font-medium text-rock-500">{text.routeType}</dt>
-            <dd className="flex items-center gap-1">
-              <RouteTypeIcon type={tour.routeType} />
-              {text.routeTypes[tour.routeType]}
-            </dd>
-          </div>
           {[
+            {
+              label: text.target,
+              value: targetText(tour, messages) ?? noTargetReason(tour, messages),
+              className: "col-span-2",
+            },
             { label: text.grade, value: tour.grade?.value.label ?? null },
             { label: text.ascent, value: meters(tour.ascentM) },
-            { label: text.highestPoint, value: meters(tour.highestPointM) },
-          ].map(({ label, value }) => (
-            <div key={label}>
+          ].map(({ label, value, className }) => (
+            <div key={label} className={className}>
               <dt className="font-medium text-rock-500">{label}</dt>
               <dd className="tabular-nums">{value ?? fill(text.noSourceValue, { source: tour.site })}</dd>
             </div>

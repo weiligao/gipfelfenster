@@ -310,26 +310,23 @@ export default function CalculationsPage() {
       <section>
         <h2>Welche Touren du siehst</h2>
         <p>
-          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du jene, die alle drei Punkte
+          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du jene, die beide Punkte
           erfüllen; die übrigen findest du unter «{de.filters.advanced}»:
         </p>
         <ul>
           <li>
             <strong>{de.filters.stops}:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
-            und vom Ziel liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
+            und vom Ende liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
             {number(MAX_STOP_AT_HIGH_PLACE_M)} m. Das hängt nicht vom gewählten Tag ab.
           </li>
           <li>
             <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
           </li>
-          <li>
-            <strong>{de.filters.days}:</strong> Laut Quelle ist die Tour an einem Tag möglich, oder die Quelle nennt
-            keine Dauer. Eine Tour ohne Angabe kann also auch länger dauern.
-          </li>
         </ul>
         <p>
           Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Das
-          Ziel ist dann nicht bekannt. Touren über mehrere Tage bewertet Gipfelfenster nur für den gewählten Tag.
+          Ende ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
+          immer nur der gewählte Tag.
         </p>
         <p>
           Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Touren ohne
@@ -349,7 +346,7 @@ export default function CalculationsPage() {
             {clockTime(travel.arriveBy)}.
           </li>
           <li>
-            <strong>Rückfahrt:</strong> die kürzeste Verbindung ab der Haltestelle am Ziel, mit Abfahrt zwischen{" "}
+            <strong>Rückfahrt:</strong> die kürzeste Verbindung ab der Haltestelle am Ende, mit Abfahrt zwischen{" "}
             {clockTime(travel.leaveFrom)} und {travel.leaveByAfterSunset} Minuten nach Sonnenuntergang dort.
           </li>
           <li>
@@ -360,7 +357,7 @@ export default function CalculationsPage() {
         </ul>
         <p>
           Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Ist Start oder
-          Ziel nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Dasselbe gilt für
+          Ende nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Dasselbe gilt für
           Haltestellen, die in den Fahrplandaten fehlen, vor allem Sesselbahnen und saisonale Busse. Wie lange die Tour
           selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
@@ -438,7 +435,7 @@ export default function CalculationsPage() {
             % ihrer Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
           </p>
           <p>
-            Führen mehrere Touren zum selben Ziel, verweisen sie in den Details unter «{de.tour.sections.moreRoutes}»
+            Führen mehrere Touren zum selben Ziel, verweisen sie auf ihren Seiten unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
             gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Zuerst stehen
             die {MAX_OTHER_ROUTES} Varianten mit dem nächstgelegenen Start, die übrigen erscheinen mit «Alle anzeigen».
@@ -486,7 +483,7 @@ export default function CalculationsPage() {
           </p>
           <ul>
             <li>
-              <strong>Start und Ziel:</strong> die Hütte, der Gipfel oder der Pass im Umkreis von {END_KM * 1000} m,
+              <strong>Start und Ende:</strong> die Hütte, der Gipfel oder der Pass im Umkreis von {END_KM * 1000} m,
               sonst die Haltestelle oder Bergbahn im Umkreis von {END_STOP_KM * 1000} m, sonst der Flurname. Fehlt auch
               dieser, gilt der Name der Quelle.
             </li>

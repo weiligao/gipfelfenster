@@ -152,7 +152,7 @@ export const legs = pgTable(
     /** A climb: its source's page on the way to the crag, when that is an entry of its own. */
     approachUrl: text("approach_url"),
     routeType: text("route_type", { enum: ["round-trip", "traverse"] }).notNull(),
-    /** In how many days it can be done, e.g. {1,2}; empty when its source doesn't say. */
+    /** No longer written or read; dropped once no deployment reads it (docs/ROADMAP.md). */
     days: smallint("days")
       .array()
       .notNull()

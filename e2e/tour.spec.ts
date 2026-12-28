@@ -71,7 +71,7 @@ test("opens from the map's card, and Back opens the map with the tour chosen", a
   await expect(title(page)).toHaveText(/Furka Bike/);
   await page.goBack();
   await expect(page).toHaveURL(/view=map&tour=\d+$/);
-  await expect(card.getByRole("link", { name: /^SchweizMobil: Furka Bike/ })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Furka Bike", exact: true })).toBeVisible();
 });
 
 test("shows another day, and copies a link to it without the station", async ({ page, context, browserName }) => {

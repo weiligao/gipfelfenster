@@ -80,7 +80,6 @@ export const de = {
       mountain_biking: "Mountainbiketour",
     },
     grade: "Schwierigkeit",
-    routeType: "Art",
     ascent: "Aufstieg",
     rangeFrom: "{label} von",
     rangeTo: "{label} bis",
@@ -91,9 +90,8 @@ export const de = {
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
     stops: "Haltestelle",
-    stopEnds: { both: "An Start und Ziel", one: "Nur an einem davon", none: "Keine oder unbekannt" },
+    stopEnds: { both: "An Start und Ende", one: "Nur an einem davon", none: "Keine oder unbekannt" },
     withoutConnection: "Auch ohne Verbindung an diesem Tag",
-    days: "Dauer",
     unknownGrade: "Unbekannt",
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
     check: "Datenprüfung",
@@ -177,6 +175,8 @@ export const de = {
     day: "Tag {day}: {date}",
     total: "Zusammengezählt",
     duration: "Dauer",
+    oneDay: "1 Tag",
+    days: "{days} Tage",
     ways: { up: "nur der Aufstieg", down: "nur der Abstieg", reverse: "in der Gegenrichtung" },
     gap: "Die Etappe davor endet an einem anderen Ort: {from}. Hier geht es in {to} los.",
     addNight: "Dazwischen übernachten",
@@ -191,13 +191,13 @@ export const de = {
     grade: "Schwierigkeit",
     ascent: "Aufstieg",
     descent: "Abstieg",
-    highestPoint: "Höchster Punkt",
-    routeType: "Art",
-    routeTypes: { "round-trip": "Rundtour", traverse: "Überschreitung" },
-    duration: "Dauer",
-    unknownDays: "Nicht angegeben",
-    oneDay: "1 Tag",
-    days: "{days} Tage",
+    target: "Ziel",
+    /** In the choice of what to sort by. */
+    targetElevation: "Ziel (Höhe)",
+    noTarget: "Kein einzelnes Ziel bekannt.",
+    noTargetHighest: "Kein einzelnes Ziel bekannt. Höchster Punkt: {elevation}",
+    /** A row's details on phones. */
+    expand: "Angaben zu {title} anzeigen",
     /** Where a start or end has no stop near it, or isn't known. */
     ends: {
       remote: "{name}: keine Haltestelle in der Nähe",
@@ -216,7 +216,6 @@ export const de = {
     /** To the tour's page at its source, where no travel time is known. */
     gettingThere: "Mehr zur Anreise auf {site}",
     via: "Gerechnet mit Umstieg in {hub}.",
-    details: "Details",
     /** The way from the list and the map to a tour's own page. */
     allDetails: "Alle Angaben",
     allDetailsOf: "Alle Angaben: {title}",
@@ -261,8 +260,6 @@ export const de = {
       },
       snowFrom: "Schnee ab {elevation}",
     },
-    expand: "Details zu {title} anzeigen",
-    collapse: "Details zu {title} ausblenden",
     /** After a tour's title, for screen readers: the site it links to. */
     onSource: "{source}: {title}",
     weather: "Wetter",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
-import { getMessages } from "@/lib/i18n";
+import { fill, getMessages } from "@/lib/i18n";
 import {
   combinedTourPath,
   dateChoices,
@@ -22,7 +22,6 @@ import { Disclaimer } from "@/app/components/Disclaimer";
 import { TripJourneys } from "@/app/components/Journeys";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
 import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
-import { daysLabel } from "@/app/components/tour-texts";
 import { pageMetadata } from "@/app/seo";
 
 /** A tour the visitor puts together from stages. The URL holds it, so it can be bookmarked and shared; nothing is stored. */
@@ -73,8 +72,9 @@ export default async function CombinedTourPage({ searchParams }: Props) {
     out.travel && back.travel
       ? [out.travel, back.travel].reduce((sum, { leg }) => sum + leg.arrival - leg.departure, 0)
       : null;
+  const dayCount = (stages.at(-1)?.day ?? 0) + 1;
   const totals = [
-    [text.duration, daysLabel([(stages.at(-1)?.day ?? 0) + 1], messages)],
+    [text.duration, dayCount === 1 ? text.oneDay : fill(text.days, { days: dayCount })],
     [messages.tour.ascent, meters(combined.ascentM)],
     [messages.tour.descent, meters(combined.descentM)],
     ...(minutes === null ? [] : [[messages.tour.travel, formatHoursMinutes(minutes)]]),

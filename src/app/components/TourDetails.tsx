@@ -10,29 +10,45 @@ import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { RecentReports } from "./RecentReports";
-import { RouteTypeIcon } from "./RouteTypeIcon";
-import { daysLabel, noTravelReason } from "./tour-texts";
+import { noTravelReason } from "./tour-texts";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
-/** Values whose columns need 900 px; below that they are in the details. */
-export const widerKeys = new Set(["descent", "highest"]);
+/** Values whose columns need 900 px; below that only the tour's page has them. */
+export const widerKeys = new Set(["descent", "target"]);
 
 function meters(value: Sourced<number> | null, messages: Messages) {
   return value ? formatMeters(value.value, messages.intlLocale) : null;
 }
 
-/** What a tour's row and its details both show. */
+/** «Kronberg (1'662 m)» */
+export function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
+  if (!target) {
+    return null;
+  }
+  const { name, elevationM } = target.value;
+  // The elevation stays on one line.
+  return elevationM === null
+    ? name
+    : `${name} (${formatMeters(elevationM, messages.intlLocale).replaceAll(" ", "\u00a0")})`;
+}
+
+/** Why a tour has no target, with its highest point instead. */
+export function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, messages: Messages): string {
+  const elevation = meters(highestPointM, messages);
+  return elevation ? fill(messages.tour.noTargetHighest, { elevation }) : messages.tour.noTarget;
+}
+
+/** What a tour's row and its page both show. */
 export function tourValues(tour: TourSummary, withWeather: boolean, messages: Messages) {
   const text = messages.tour;
   const noSourceValue = fill(text.noSourceValue, { source: tour.site });
-  const typeName = text.routeTypes[tour.routeType];
   const travel = tour.travel;
-  // [key, label, value or null when its source doesn't give it]: columns from sm up, the details below sm.
-  const values: [string, string, ReactNode][] = [
-    ["grade", text.grade, tour.grade?.value.label ?? null],
-    ["ascent", text.ascent, meters(tour.ascentM, messages)],
-    ["descent", text.descent, meters(tour.descentM, messages)],
-    ["highest", text.highestPoint, meters(tour.highestPointM, messages)],
+  // Columns in the list, on phones below the title; `missing` says why there is no value.
+  const values: { key: string; label: string; value: string | null; missing: string }[] = [
+    { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
+    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noSourceValue },
+    { key: "ascent", label: text.ascent, value: meters(tour.ascentM, messages), missing: noSourceValue },
+    { key: "descent", label: text.descent, value: meters(tour.descentM, messages), missing: noSourceValue },
   ];
   const noTravel = noTravelReason(tour, messages);
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
@@ -61,24 +77,14 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
       missing: conditionsMissing,
     },
   ];
-  return { typeName, values, noSourceValue, travelTime, noTravel, ratings };
+  return { values, travelTime, noTravel, ratings };
 }
 
-/** A part of the details sheet: its heading in a label column from sm up, above it on phones. */
-function Section({
-  as: Heading,
-  heading,
-  children,
-  className = "",
-}: {
-  as: "h2" | "h3";
-  heading: string;
-  children: ReactNode;
-  className?: string;
-}) {
+/** A part of the page, with its heading. */
+function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
   return (
     <section className={className}>
-      <Heading className="mb-2 font-semibold text-rock-700">{heading}</Heading>
+      <h2 className="mb-2 font-semibold text-rock-700">{heading}</h2>
       {children}
     </section>
   );
@@ -86,17 +92,15 @@ function Section({
 
 const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 
-/** A tour's values for the day: below its row in the list, those the row doesn't show; on its own page all of them. */
+/** On a tour's page: its values for the day, and how to get there. */
 export function TourDetails({
   tour,
   withTravel,
   withWeather,
   origin,
   date,
-  onPage = false,
-  trip = null,
+  trip,
   otherTours,
-  link,
   messages,
 }: {
   tour: TourSummary;
@@ -105,66 +109,45 @@ export function TourDetails({
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
   origin: TravelStop;
   date: string;
-  onPage?: boolean;
-  /** On the page: the ways there and back each on its own. */
-  trip?: Record<"out" | "back", TripHalf> | null;
-  /** On the page: its variants, and the tours before and after it. */
+  /** The ways there and back each on its own. */
+  trip: Record<"out" | "back", TripHalf>;
+  /** Its variants, and the tours before and after it. */
   otherTours?: ReactNode;
-  /** In the list: the way to the page. */
-  link?: ReactNode;
   messages: Messages;
 }) {
   const text = messages.tour;
-  const { typeName, values, noSourceValue, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
+  const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
   const { travel, weather } = tour;
-  const phoneOnly = onPage ? "" : "sm:hidden";
-  const Heading = onPage ? "h2" : "h3";
-  // With both ways the tour's own; on its page also the one it has.
+  // With both ways the tour's own, else the one it has.
   const there = travel && {
     out: { ...FOUND, page: tour, date, travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut } },
     back: { ...FOUND, page: tour, date, travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack } },
   };
-  const journeys = there ?? tour.noConnection ?? (trip && (trip.out.travel || trip.back.travel) ? trip : null);
+  const journeys = there ?? tour.noConnection ?? (trip.out.travel || trip.back.travel ? trip : null);
   const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
   // Waypoints and travel; what follows them spans both columns.
   const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
     <div
-      className={`grid gap-y-6 ${onPage ? "text-sm" : "text-xs sm:gap-y-4"} ${sideBySide ? `xl:grid-cols-[auto_16rem] xl:gap-x-16 ${onPage ? "xl:justify-start" : "xl:justify-center"}` : ""}`}
+      className={`grid gap-y-6 text-sm ${sideBySide ? "xl:grid-cols-[auto_16rem] xl:justify-start xl:gap-x-16" : ""}`}
     >
-      {link && <p className={fullWidth}>{link}</p>}
-      {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. The values are for narrow screens only. */}
-      {/* The values that aren't columns: all of them on phones, descent and highest point below 900 px. The page has no row, so it lists them all. */}
-      <dl
-        className={`grid grid-cols-2 gap-x-4 gap-y-2 ${onPage ? `sm:grid-cols-4 ${fullWidth}` : "min-[900px]:hidden"}`}
-      >
-        <div className={phoneOnly}>
-          <dt className="font-medium text-rock-500">{text.routeType}</dt>
-          <dd className="flex items-center gap-1 text-rock-800">
-            <RouteTypeIcon type={tour.routeType} />
-            {typeName}
-          </dd>
-        </div>
-        <div className={phoneOnly}>
-          <dt className="font-medium text-rock-500">{text.duration}</dt>
-          <dd className="text-rock-800">{daysLabel(tour.days, messages)}</dd>
-        </div>
-        {values.map(([key, label, value]) => (
-          <div key={label} className={`${value === null ? "col-span-2" : ""} ${widerKeys.has(key) ? "" : phoneOnly}`}>
+      {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
+      <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
+        {values.map(({ key, label, value, missing }) => (
+          <div key={key} className={value === null ? "col-span-2" : ""}>
             <dt className="font-medium text-rock-500">{label}</dt>
-            <dd className="text-rock-800 tabular-nums">{value ?? noSourceValue}</dd>
+            <dd className="text-rock-800 tabular-nums">{value ?? missing}</dd>
           </div>
         ))}
         {withTravel && !isMissingEnds && !tour.noConnection && (
-          <div className={`${travelTime === null ? "col-span-2" : ""} ${phoneOnly}`}>
+          <div className={travelTime === null ? "col-span-2" : ""}>
             <dt className="font-medium text-rock-500">{text.travel}</dt>
             <dd className="text-rock-800 tabular-nums">{travelTime ?? noTravel}</dd>
           </div>
         )}
-        {/* From sm up the row's rating cells show the ratings, and their notes the reasons. */}
         {ratings.map(({ key, label, rated, missing: reason }) => (
-          <div key={key} className={phoneOnly}>
+          <div key={key}>
             <dt className="font-medium text-rock-500">{label}</dt>
             <dd className="text-rock-800">
               <RatingValue rated={rated} missing={reason} messages={messages} />
@@ -173,7 +156,7 @@ export function TourDetails({
         ))}
       </dl>
       {tour.approachUrl && (
-        <Section as={Heading} heading={text.sections.approach} className={fullWidth}>
+        <Section heading={text.sections.approach} className={fullWidth}>
           <ExternalLink href={tour.approachUrl} messages={messages}>
             {text.approach}
           </ExternalLink>
@@ -181,12 +164,12 @@ export function TourDetails({
       )}
       {otherTours && <div className={`space-y-6 ${fullWidth}`}>{otherTours}</div>}
       {weather && (
-        <Section as={Heading} heading={text.sections.waypoints}>
+        <Section heading={text.sections.waypoints}>
           <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
         </Section>
       )}
       {(journeys ?? isMissingEnds) && (
-        <Section as={Heading} heading={text.sections.travel}>
+        <Section heading={text.sections.travel}>
           {journeys ? (
             <TripJourneys {...journeys} origin={origin} messages={messages} />
           ) : (
@@ -195,7 +178,7 @@ export function TourDetails({
         </Section>
       )}
       {tour.reports && (
-        <Section as={Heading} heading={text.sections.reports} className={fullWidth}>
+        <Section heading={text.sections.reports} className={fullWidth}>
           <RecentReports reports={tour.reports} messages={messages} />
         </Section>
       )}

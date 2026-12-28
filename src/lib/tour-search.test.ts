@@ -10,12 +10,10 @@ describe("parseTourSearch", () => {
       from: null,
       activity: "skitouring",
       grades: [],
-      routeTypes: [],
       ascentM: OPEN,
       unknownGrade: false,
       stops: ["both"],
       withoutConnection: false,
-      days: [1, 0],
       withReports: false,
       checks: [],
       sources: [],
@@ -37,10 +35,8 @@ describe("parseTourSearch", () => {
         grade: ["WS", "WT1", "unknown", "WT3"],
         "ascent-min": "500",
         "ascent-max": "1200",
-        type: ["traverse", "round-trip"],
         stops: ["none", "one", "walk"],
         connection: "any",
-        days: ["unknown", "2", "0", "1", "2", "x"],
         reports: "recent",
         check: ["merged", "line", "x"],
         source: ["swisstopo", "hikr"],
@@ -61,12 +57,10 @@ describe("parseTourSearch", () => {
         { label: "WT1", ranks: [0.75, 1, 1.25] },
         { label: "WT3", ranks: [2.75, 3, 3.25] },
       ],
-      routeTypes: ["round-trip", "traverse"],
       ascentM: { min: 500, max: 1200 },
       unknownGrade: true,
       stops: ["one", "none"],
       withoutConnection: true,
-      days: [1, 2, 0],
       withReports: true,
       checks: ["line", "merged"],
       sources: ["swisstopo"],
@@ -181,11 +175,9 @@ describe("tourSearchQuery", () => {
     const search = parseTourSearch({
       activity: "ski-tour",
       grade: ["WS", "ZS", "unknown"],
-      type: "traverse",
       "ascent-min": "800",
       stops: ["both", "one"],
       connection: "any",
-      days: ["2", "unknown"],
       reports: "recent",
       check: "line",
       source: "camptocamp",
@@ -197,7 +189,7 @@ describe("tourSearchQuery", () => {
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&from=8509000&activity=ski-tour&grade=WS&grade=ZS&grade=unknown&type=traverse&ascent-min=800&stops=both&stops=one&connection=any&days=2&days=unknown" +
+      "?date=2027-01-16&from=8509000&activity=ski-tour&grade=WS&grade=ZS&grade=unknown&ascent-min=800&stops=both&stops=one&connection=any" +
         "&reports=recent&check=line&source=camptocamp&travel-max=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
@@ -205,10 +197,10 @@ describe("tourSearchQuery", () => {
     expect(parseTourSearch(record)).toEqual({ ...search, page: 2 });
   });
 
-  it("spells out that every stop and duration is shown, since none chosen means the default", () => {
-    const search = parseTourSearch({ stops: "all", days: "all" });
-    expect(search).toMatchObject({ stops: [], days: [] });
-    expect(tourSearchQuery(search)).toBe("?activity=ski-tour&stops=all&days=all");
+  it("spells out that every stop is shown, since none chosen means the default", () => {
+    const search = parseTourSearch({ stops: "all" });
+    expect(search).toMatchObject({ stops: [] });
+    expect(tourSearchQuery(search)).toBe("?activity=ski-tour&stops=all");
   });
 
   it("leaves out defaults", () => {

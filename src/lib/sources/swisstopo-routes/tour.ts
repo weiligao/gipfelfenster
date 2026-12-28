@@ -183,7 +183,6 @@ function mapRoute(route: Route, target: Vertex | null, places: NamedPlaces, asOf
       lang: LANGUAGES.find((lang) => row[`name_${lang}`] === name) ?? "en",
       url: row.url_sac_de,
       ...courseOf(route, target, places),
-      days: [],
       ascentM: row.ascent_altitude,
       descentM: row.descent_altitude,
       horizontalKm: null,

@@ -57,7 +57,6 @@ const TOUR: Tour = {
   alsoAt: [],
   routeType: "round-trip",
   oneWay: false,
-  days: [1],
   grade: null,
   ascentM: 1000,
   descentM: 1000,

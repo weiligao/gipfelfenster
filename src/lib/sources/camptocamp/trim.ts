@@ -12,7 +12,6 @@ const ROUTE_FIELDS = [
   "document_id",
   "version",
   "activities",
-  "durations",
   "elevation_max",
   "elevation_min",
   "height_diff_up",

@@ -17,7 +17,7 @@ export interface Coverage {
   lacking: Partial<Record<Lack, number>>;
 }
 
-type Lack = "start" | "end" | "stop" | "one-day";
+type Lack = "start" | "end" | "stop";
 
 export function coverageOf(mappings: readonly RouteMapping[], hasStop: (externalId: string) => boolean): Coverage {
   const coverage: Coverage = { routes: mappings.length, usable: 0, tours: {}, excluded: {}, lacking: {} };
@@ -45,9 +45,6 @@ export function coverageOf(mappings: readonly RouteMapping[], hasStop: (external
     } else if (!hasTransport(tour, hasStop)) {
       lacks("stop");
     }
-    if (tour.days.length > 0 && !tour.days.includes(1)) {
-      lacks("one-day");
-    }
   }
   return coverage;
 }
@@ -62,7 +59,6 @@ const LACKS: Record<Lack, string> = {
   start: "Start not known",
   end: "Traverse with one known end",
   stop: `No stop within ${MAX_STOP_DISTANCE_M / 1000} km of the start (a traverse: of both ends)`,
-  "one-day": "Two days or more",
 };
 
 const ACTIVITY_NAMES: Record<TourActivity, string> = {

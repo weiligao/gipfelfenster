@@ -1,22 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
-import { UNKNOWN_DAYS } from "@/lib/tour-search";
-import { daysChoice, daysLabel, noTravelReason, severalDays } from "./tour-texts";
-
-describe("the days a tour takes", () => {
-  it("are named under its title only when they can be several", () => {
-    expect(severalDays([1], de)).toBeNull();
-    expect(severalDays([], de)).toBeNull();
-    expect(severalDays([1, 2], de)).toBe("1–2 Tage");
-    expect(severalDays([3], de)).toBe("3 Tage");
-  });
-
-  it("are never made up when the source gives none", () => {
-    expect(daysLabel([], de)).toBe("Nicht angegeben");
-    expect(daysChoice(UNKNOWN_DAYS, de)).toBe("Nicht angegeben");
-    expect(daysChoice(1, de)).toBe("1 Tag");
-  });
-});
+import { noTravelReason } from "./tour-texts";
 
 describe("noTravelReason", () => {
   it("names the ends without a stop or a timetable, and says which end isn't known", () => {
