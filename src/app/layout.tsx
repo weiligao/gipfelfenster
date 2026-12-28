@@ -10,9 +10,10 @@ import "./globals.css";
 
 const messages = getMessages("de");
 
-// The same font as UtoTouren, built for legibility at small sizes. The files in fonts/ are
-// Google Fonts' two subsets, kept here so that a build downloads nothing. unicode-range is
-// theirs too: the browser takes each character from the file that has it.
+// Designed for legibility at small sizes and for low-vision readers: suits a dense
+// tour table read on a phone outdoors. The variable font's files in src/app/fonts/ are
+// Google Fonts' two subsets, kept here so that a build downloads nothing. unicode-range
+// is theirs too: the browser takes each character from the file that has it.
 const atkinson = localFont({
   src: "./fonts/atkinson-hyperlegible-next-latin.woff2",
   variable: "--font-atkinson",
@@ -28,11 +29,16 @@ const atkinson = localFont({
   ],
 });
 
+// The metric-matched fallback ("Atkinson Fallback") is declared in globals.css to avoid
+// layout shift on swap. It belongs to this second font, so that both files come first.
+// No preload: umlauts and French accents are in the first file, and few pages have a
+// letter such as "Ł".
 const atkinsonExt = localFont({
   src: "./fonts/atkinson-hyperlegible-next-latin-ext.woff2",
   variable: "--font-atkinson-ext",
   weight: "200 800",
   display: "swap",
+  preload: false,
   adjustFontFallback: false,
   fallback: ["Atkinson Fallback", "Arial", "sans-serif"],
   declarations: [
