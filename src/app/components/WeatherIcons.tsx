@@ -3,7 +3,7 @@ import type { Rating } from "@/lib/ratings";
 import type { Sky } from "@/lib/weather/summary";
 
 /** The size of every icon that sits in text or a table cell, so values and ratings look alike. */
-export const ICON_SIZE = "h-4 w-4";
+const ICON_SIZE = "h-4 w-4";
 
 const RATING_STYLE: Record<Rating, { color: string; shape: string; mark: string }> = {
   // A circle with a check.

@@ -9,7 +9,6 @@ import traverseToHut from "./fixtures/route-1603684.json";
 import noAccessPoint from "./fixtures/route-1717732.json";
 import skiWithoutGrade from "./fixtures/route-1968037.json";
 import skiTour from "./fixtures/route-48889.json";
-import multiDay from "./fixtures/route-801403.json";
 import viaFerrata from "./fixtures/route-1038906.json";
 import alpineTour from "./fixtures/route-1794291.json";
 import iceClimb from "./fixtures/route-1871044.json";
@@ -386,15 +385,6 @@ describe("mapRoute", () => {
       expect(endsOf(climb).map((point) => point.externalId)).toEqual(["1"]);
       expect(endsOf({ ...climb, activities: ["hiking"] })).toEqual([]);
     });
-  });
-
-  it("keeps the days a route takes, and makes none up when Camptocamp gives none", () => {
-    const daysOf = (durations: string[] | null) => tours(mapRoute({ ...skiTour, durations }, NO_NAMES, AS_OF))[0]?.days;
-    expect(tours(mapRoute(multiDay, NO_NAMES, AS_OF))[0]?.days).not.toContain(1);
-    expect(daysOf(["2", "1"])).toEqual([1, 2]);
-    expect(daysOf(["10+"])).toEqual([10]);
-    expect(daysOf([])).toEqual([]);
-    expect(daysOf(null)).toEqual([]);
   });
 
   it.each([

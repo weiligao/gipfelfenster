@@ -8,7 +8,7 @@ import type { UnknownEnd } from "./ends";
 import type { StageRef, StageWay } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
-import type { RouteType, TourActivity } from "./tour";
+import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
 
 /** The variants shown with a tour before one asks for all; the map has a color for each (`ROUTE_COLORS`). */
@@ -27,13 +27,10 @@ export interface TourSummary {
   similar: SimilarTour[];
   /** A climb: the page on Camptocamp that describes the way to its crag. */
   approachUrl: string | null;
-  routeType: RouteType;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   highestPointM: Sourced<number> | null;
-  /** In how many days it can be done; empty when its source doesn't say. */
-  days: number[];
   /** Its starts and ends without a stop near them. */
   remoteEnds: RemoteEnd[];
   unknownEnd: UnknownEnd | null;
@@ -152,8 +149,6 @@ export interface CombinedTour {
 }
 
 export interface TourResults {
-  /** The numbers of days the activity's tours take, for the filter. */
-  dayChoices: number[];
   /** Tours matching the search. */
   total: number;
   /** All tours of the chosen activity, with or without the filters. */

@@ -1,14 +1,20 @@
 import type { TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { ExternalLink } from "./ExternalLink";
-import { severalDays } from "./tour-texts";
 
-/** The tour's pages, each by its site's name: its own, then the other sources'. That it can take several days comes first. */
-export function TourSources({ tour, messages }: { tour: TourSummary; messages: Messages }) {
-  const note = severalDays(tour.days, messages);
+/** The names of the tour's sources, without links: its own page has those. */
+export function SourceNames({ tour }: { tour: TourSummary }) {
   return (
     <span className="block text-xs font-normal text-rock-600">
-      {note && `${note} · `}
+      {[tour, ...tour.similar].map(({ site }) => site).join(" · ")}
+    </span>
+  );
+}
+
+/** The tour's pages, each by its site's name: its own, then the other sources'. */
+export function TourSources({ tour, messages }: { tour: TourSummary; messages: Messages }) {
+  return (
+    <span className="block text-xs font-normal text-rock-600">
       {[tour, ...tour.similar].map(({ url, site, title }, index) => (
         <span key={url}>
           {index > 0 && " · "}

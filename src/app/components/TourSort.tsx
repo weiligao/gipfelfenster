@@ -108,7 +108,6 @@ export function SortBar({
   const text = messages.sort;
   const columns = messages.tour;
   const labels: Record<TourSort, string> = {
-    type: columns.routeType,
     name: columns.title,
     grade: columns.grade,
     ascent: columns.ascent,

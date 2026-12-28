@@ -6,7 +6,7 @@ import { GET } from "./route";
 
 vi.mock("@/server/search", () => ({ searchDay: vi.fn() }));
 
-const RESULTS: TourResults = { dayChoices: [1], total: 45, available: 120, page: 2, pages: 3, tours: [] };
+const RESULTS: TourResults = { total: 45, available: 120, page: 2, pages: 3, tours: [] };
 
 beforeEach(() => {
   vi.mocked(searchDay).mockReset();
@@ -23,9 +23,7 @@ beforeEach(() => {
 describe("GET /api/tours", () => {
   it("answers one page of the same search as the home page, not cached in shared caches", async () => {
     const response = await GET(
-      new NextRequest(
-        "https://example.test/api/tours?activity=snowshoe-tour&grade=WT2&type=traverse&from=8509000&page=2",
-      ),
+      new NextRequest("https://example.test/api/tours?activity=snowshoe-tour&grade=WT2&from=8509000&page=2"),
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual(RESULTS);
@@ -33,7 +31,6 @@ describe("GET /api/tours", () => {
     expect(vi.mocked(searchDay).mock.calls[0]?.[0]).toMatchObject({
       activity: "snowshoeing",
       grades: [{ label: "WT2" }],
-      routeTypes: ["traverse"],
       from: "8509000",
       page: 2,
     });

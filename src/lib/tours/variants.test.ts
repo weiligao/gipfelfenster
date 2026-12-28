@@ -31,7 +31,6 @@ const tour = (
   approachUrl: null,
   routeType: "round-trip",
   oneWay: false,
-  days: [1],
   grade: null,
   ascentM: null,
   descentM: null,

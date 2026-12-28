@@ -106,7 +106,6 @@ export default async function TourPage(props: Props) {
         )}
         <TourDetails
           tour={tour}
-          onPage
           trip={{ out, back }}
           withTravel={withTravel}
           withWeather={withWeather}

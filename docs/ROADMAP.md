@@ -14,13 +14,14 @@ Every tour of every source is imported since December 2026, and filters decide w
   - **Ascent from elsewhere:** about 820 of 7,863 Camptocamp day tours state an ascent that is much less than from our start to the top; for about 340 it fits a linked hut (Allalinhorn: from the Britanniahütte, while the tour starts in Saas-Fee). They look shorter than they are.
   - **Loops with an unknown end:** about 45 Camptocamp tours call themselves a loop in the title ("en boucle", "anello"), but Camptocamp has them as a traverse with one access point, so their end isn't known and they have no travel time (December 2026).
   - **Sattelhorn:** the start of the SAC's tour is wrong.
+- **Drop `legs.days`:** no longer written or read; a migration can drop it once the release without it is live.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory.
 
 ### 2. More on the map
 
 - **Layers:** the slopes over 30° and the hiking trail network (both swisstopo WMTS), switched on by the visitor.
 - **All routes in view:** the lines of the tours in view once zoomed in, not only the chosen tour's.
-- **Journeys and waypoints in the card:** the details the list's rows have.
+- **Journeys and waypoints in the card:** the details a tour's page has.
 - **More ski routes, as lines only:** swisstopo's 9,031 lines without a name or values.
 
 ### 3. Notices along the route

@@ -178,7 +178,6 @@ describe("filterTours on the sample tours", () => {
     const gruebe = results.tours.find((tour) => tour.url.includes("/48889/"));
     expect(gruebe).toMatchObject({
       activity: "skitouring",
-      routeType: "round-trip",
       grade: { value: { label: "WS+", original: "PD+" }, method: "parsed", source: { name: "Camptocamp" } },
       ascentM: { value: 1250, method: "stated", asOf: NOW.toISOString() },
       travel: null,
@@ -219,12 +218,6 @@ describe("filterTours on the sample tours", () => {
     expect(ungraded.tours.map((tour) => tour.grade)).toEqual([null]);
   });
 
-  it("filters by route type", async () => {
-    const { tours } = await search({ activity: "ski-tour", type: "traverse" });
-    expect(tours.map((tour) => tour.routeType)).toEqual(["traverse"]);
-    expect((await search({ activity: "ski-tour", type: ["traverse", "round-trip"] })).total).toBe(4);
-  });
-
   it("sorts by ascent, least first", async () => {
     const { tours } = await search({ activity: "ski-tour", sort: "ascent" });
     const ascents = tours.flatMap((tour) => (tour.ascentM ? [tour.ascentM.value] : []));
@@ -240,8 +233,6 @@ describe("filterTours on the sample tours", () => {
     expect(ranks.slice(known.length).every((rank) => rank === null)).toBe(true);
     const names = await values("name", "desc", (tour) => tour.title);
     expect(names).toEqual([...names].sort((a, b) => String(b).localeCompare(String(a), "de")));
-    const types = await values("type", "asc", (tour) => tour.routeType);
-    expect(types.indexOf("traverse")).toBeGreaterThan(types.lastIndexOf("round-trip"));
   });
 
   it("filters by ascent", async () => {

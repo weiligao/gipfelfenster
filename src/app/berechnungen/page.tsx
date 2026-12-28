@@ -310,7 +310,7 @@ export default function CalculationsPage() {
       <section>
         <h2>Welche Touren du siehst</h2>
         <p>
-          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du jene, die alle drei Punkte
+          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du jene, die beide Punkte
           erfüllen; die übrigen findest du unter «{de.filters.advanced}»:
         </p>
         <ul>
@@ -322,14 +322,11 @@ export default function CalculationsPage() {
           <li>
             <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
           </li>
-          <li>
-            <strong>{de.filters.days}:</strong> Laut Quelle ist die Tour an einem Tag möglich, oder die Quelle nennt
-            keine Dauer. Eine Tour ohne Angabe kann also auch länger dauern.
-          </li>
         </ul>
         <p>
           Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Das
-          Ziel ist dann nicht bekannt. Touren über mehrere Tage bewertet Gipfelfenster nur für den gewählten Tag.
+          Ziel ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
+          immer nur der gewählte Tag.
         </p>
         <p>
           Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Touren ohne
@@ -433,7 +430,7 @@ export default function CalculationsPage() {
             % ihrer Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
           </p>
           <p>
-            Führen mehrere Touren zum selben Ziel, verweisen sie in den Details unter «{de.tour.sections.moreRoutes}»
+            Führen mehrere Touren zum selben Ziel, verweisen sie auf ihren Seiten unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
             gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Zuerst stehen
             die {MAX_OTHER_ROUTES} Varianten mit dem nächstgelegenen Start, die übrigen erscheinen mit «Alle anzeigen».

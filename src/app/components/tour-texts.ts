@@ -1,30 +1,7 @@
 import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
-import { UNKNOWN_DAYS } from "@/lib/tour-search";
 import { isClimb } from "@/lib/tours/tour";
-
-/** "1 Tag", "2 Tage", "1–2 Tage"; "Nicht angegeben" without any. */
-export function daysLabel(days: readonly number[], messages: Messages): string {
-  if (days.length === 0) {
-    return messages.tour.unknownDays;
-  }
-  const [min, max] = [Math.min(...days), Math.max(...days)];
-  if (max === 1) {
-    return messages.tour.oneDay;
-  }
-  return fill(messages.tour.days, { days: min === max ? max : `${min}–${max}` });
-}
-
-/** The filter chip for one number of days. */
-export function daysChoice(count: number, messages: Messages): string {
-  return daysLabel(count === UNKNOWN_DAYS ? [] : [count], messages);
-}
-
-/** That a tour can take several days, e.g. "1–2 Tage"; null for the others. */
-export function severalDays(days: readonly number[], messages: Messages): string | null {
-  return days.some((count) => count > 1) ? daysLabel(days, messages) : null;
-}
 
 export function remoteEnd({ name, untimed }: RemoteEnd, messages: Messages): string {
   const text = messages.tour.ends;

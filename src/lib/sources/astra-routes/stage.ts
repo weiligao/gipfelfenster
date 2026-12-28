@@ -155,7 +155,6 @@ function mapStage(
       routeType: loop ? "round-trip" : "traverse",
       oneWay: stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide",
       accessPoints,
-      days: [],
       points,
       waypointOrder: {
         externalIds: [start, ...points, ...(loop ? [] : [end])].map((waypoint) => waypoint.externalId),

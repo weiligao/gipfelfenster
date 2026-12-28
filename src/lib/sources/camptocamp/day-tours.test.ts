@@ -13,10 +13,9 @@ const ASOF = "2026-12-13T00:00:00Z";
 
 describe("coverage", () => {
   const mappings = [
-    // Without a duration it isn't known to take several days.
-    mapRoute({ ...route1190193, durations: null }, NO_NAMES, ASOF),
+    mapRoute(route1190193, NO_NAMES, ASOF),
     mapRoute(route157754, NO_NAMES, ASOF),
-    mapRoute({ ...route1717732, durations: ["2"] }, NO_NAMES, ASOF),
+    mapRoute(route1717732, NO_NAMES, ASOF),
     mapRoute({ ...route1190193, activities: ["paragliding"] }, NO_NAMES, ASOF),
   ];
   const first = mappings[0]?.ok ? mappings[0].tours[0]?.accessPoints[0]?.externalId : undefined;
@@ -28,7 +27,7 @@ describe("coverage", () => {
       usable: 3,
       tours: { skitouring: 2, snowshoeing: 2 },
       excluded: { "no-tour-activity": 1 },
-      lacking: { stop: 1, start: 1, "one-day": 1 },
+      lacking: { stop: 1, start: 1 },
     });
   });
 
@@ -52,7 +51,6 @@ describe("coverage", () => {
         "|---|---|",
         "| Start not known | 1 |",
         "| No stop within 2 km of the start (a traverse: of both ends) | 1 |",
-        "| Two days or more | 1 |",
         "",
         "| Left out | Routes |",
         "|---|---|",

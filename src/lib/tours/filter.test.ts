@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gradeGroups } from "../grades";
-import { GRADE_SCALE, parseTourSearch, UNKNOWN_DAYS } from "../tour-search";
+import { GRADE_SCALE, parseTourSearch } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
 import { filterTours, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
@@ -36,7 +36,6 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   alsoAt: [],
   routeType: "round-trip",
   oneWay: false,
-  days: [1],
   grade: { label: "WS", original: "WS", rank: WS },
   ascentM: 1000,
   descentM: 1000,
@@ -66,13 +65,10 @@ const TOURS = [
   tour("Ab Parkplatz", { accessPoints: [remote("Parkplatz", null)] }),
   tour("Start unbekannt", { accessPoints: [], grade: null }),
   tour("Ende unbekannt", { routeType: "traverse", accessPoints: [end("Dorf 2")] }),
-  tour("Zweitägig", { days: [1, 2] }),
-  tour("Dreitägig", { days: [3] }),
-  tour("Ohne Dauer", { days: [] }),
 ];
 
 const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
-const ALL = { stops: "all", connection: "any", days: "all", weather: "any", conditions: "any" };
+const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
   filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
 const titles = (params: Record<string, string | string[]>, data = NO_DATA) =>
@@ -91,8 +87,8 @@ describe("filterTours by stops and connection", () => {
   const data = { ...NO_DATA, travel };
   const notRunning = { ...data, travel: { ...travel, back: new Map() } };
 
-  it("lists tours with a stop at the start and the end by default, unless they take several days", () => {
-    expect(titles({})).toEqual(["Ohne Dauer", "Rundtour", "Täschhütte ab Täsch", "Zweitägig"]);
+  it("lists tours with a stop at the start and the end by default", () => {
+    expect(titles({})).toEqual(["Rundtour", "Täschhütte ab Täsch"]);
   });
 
   it("finds the others by where they have a stop", () => {
@@ -136,14 +132,6 @@ describe("filterTours by stops and connection", () => {
 });
 
 describe("filterTours by values that can be missing", () => {
-  it("finds a tour for one or two days under both, and offers the days that exist", () => {
-    expect(titles({ days: "2" })).toEqual(["Zweitägig"]);
-    expect(titles({ days: ["2", "3"] })).toEqual(["Dreitägig", "Zweitägig"]);
-    expect(search({}).dayChoices).toEqual([1, 2, 3, UNKNOWN_DAYS]);
-    expect(titles({ days: "unknown" })).toEqual(["Ohne Dauer"]);
-    expect(titles({ days: "1" })).not.toContain("Ohne Dauer");
-  });
-
   it("shows a tour without an ascent only while the range is open", () => {
     expect(titles(ALL)).toContain("Abfahrt vom Gipfel");
     expect(titles({ ...ALL, "ascent-max": "2000" })).not.toContain("Abfahrt vom Gipfel");
@@ -279,7 +267,7 @@ describe("what a summary says of the ends", () => {
 });
 
 describe("packTours", () => {
-  it("keeps days, variants and ends without a stop", () => {
+  it("keeps variants and ends without a stop", () => {
     expect(unpackTours(packTours("skitouring", TOURS))).toEqual(TOURS);
     const linked = [tour("Mit Varianten", { variants: [5, 7] })];
     expect(unpackTours(packTours("skitouring", linked))).toEqual(linked);

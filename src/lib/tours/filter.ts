@@ -2,16 +2,7 @@ import { ACTIVITY_PROFILES } from "../activities";
 import { distanceKm } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
-import {
-  PAGE_SIZE,
-  type MinRating,
-  type Range,
-  type SortOrder,
-  type TourSearch,
-  type TourSort,
-  sortedDays,
-  UNKNOWN_DAYS,
-} from "../tour-search";
+import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
 import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
@@ -281,8 +272,6 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnectio
     site: TOUR_SOURCES[primary.source].site,
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
-    routeType: tour.routeType,
-    days: tour.days,
     remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, ...remote }] : [])),
     unknownEnd: unknownEnd(tour),
     grade:
@@ -298,8 +287,6 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnectio
 const byTitle = (a: TourSummary, b: TourSummary) => a.title.localeCompare(b.title, "de") || a.id - b.id;
 
 const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number | null> = {
-  // Round trips first.
-  type: (tour) => (tour.routeType === "traverse" ? 1 : 0),
   grade: (tour) => tour.grade?.value.rank ?? null,
   ascent: (tour) => tour.ascentM?.value ?? null,
   descent: (tour) => tour.descentM?.value ?? null,
@@ -341,9 +328,6 @@ function sorter(sort: TourSort, order: SortOrder) {
   };
 }
 
-/** The numbers of days a tour is found under. */
-const daysOf = ({ days }: Tour) => (days.length > 0 ? days : [UNKNOWN_DAYS]);
-
 /**
  * The tours of `tours` (one activity) matching `search`, in no particular order. With `travel`,
  * each tour gets its travel that day, those with stops but no connection are left out unless
@@ -358,8 +342,6 @@ function matchingTours(
   { travel, weather, avalanche, snow, reports }: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
   const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
-  const types = new Set(search.routeTypes);
-  const days = new Set(search.days);
   const stops = new Set(search.stops);
   const withVariants = search.checks.includes("variants")
     ? toursWithVariants(tours, search.activity)
@@ -372,9 +354,7 @@ function matchingTours(
     const chosen = tour.id === search.tour;
     if (
       !chosen &&
-      ((types.size > 0 && !types.has(tour.routeType)) ||
-        (stops.size > 0 && !stops.has(stopEnds(tour))) ||
-        (days.size > 0 && !daysOf(tour).some((count) => days.has(count))) ||
+      ((stops.size > 0 && !stops.has(stopEnds(tour))) ||
         ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
         !passesCheck(tour, search.checks, search.sources, withVariants) ||
         !within(tour.ascentM, search.ascentM))
@@ -466,7 +446,6 @@ export function filterTours(tours: readonly Tour[], search: TourSearch, data: Da
   // An old link can ask for a page past the end: show the last one.
   const page = Math.min(search.page, pages);
   return {
-    dayChoices: sortedDays(tours.flatMap(daysOf)),
     total,
     available: tours.filter((tour) => tour.activity === search.activity).length,
     page,

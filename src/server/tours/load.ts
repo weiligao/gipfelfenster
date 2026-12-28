@@ -43,7 +43,6 @@ interface Row {
   approach_url: string | null;
   route_type: RouteType;
   one_way: boolean;
-  days: number[];
   has_line: boolean;
   grade_label: string | null;
   grade_original: string | null;
@@ -108,7 +107,6 @@ function toTour(row: Row): Tour {
     routeType: row.route_type,
     // A loop can be started anywhere, so its direction doesn't matter.
     oneWay,
-    days: row.days,
     hasLine: row.has_line,
     grade:
       row.grade_label === null || row.grade_original === null || row.grade_rank === null
@@ -163,7 +161,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way, l.days,
+    SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way,
       EXISTS (SELECT 1 FROM leg_lines ll WHERE ll.leg_id = l.id) AS has_line, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
       coalesce((

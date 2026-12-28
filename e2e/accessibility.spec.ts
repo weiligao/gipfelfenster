@@ -30,18 +30,14 @@ for (const path of PAGES) {
   });
 }
 
-test("an expanded row with weather and conditions has no WCAG 2.2 AA violations", async ({ page, isMobile }) => {
+test("the list with a rating's note open has no WCAG 2.2 AA violations", async ({ page }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 2);
   await page.goto(`/?date=${date.toISOString().slice(0, 10)}&weather=any&conditions=any`);
-  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
-  if (!isMobile) {
-    // With a rating's note open; on phones the row has no rating icons.
-    await page.getByRole("button", { name: "Schlecht", exact: true }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-  }
+  await page.getByRole("button", { name: "Schlecht", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -95,10 +91,12 @@ test("a tour put together from stages has no WCAG 2.2 AA violations", async ({ p
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("an expanded row with the avalanche danger has no WCAG 2.2 AA violations", async ({ page }) => {
+test("a tour's page with the avalanche danger has no WCAG 2.2 AA violations", async ({ page }) => {
   // The sample's tomorrow, the default date, has an avalanche bulletin.
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
   await page.goto("/");
-  await page.getByRole("button", { name: /Details zu .*Maighels.* anzeigen/ }).click();
+  await page.getByRole("link", { name: /Maighels/ }).click();
+  await expect(page).toHaveTitle(/Maighels/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

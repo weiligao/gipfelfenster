@@ -12,7 +12,6 @@ import type { TravelStop } from "@/lib/travel/stop";
 import {
   ACTIVITIES,
   ASCENT_BOUNDS,
-  DEFAULT_DAYS,
   DEFAULT_STOPS,
   ACTIVITY_SLUG,
   GRADE_PARAM,
@@ -21,10 +20,7 @@ import {
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
-  ROUTE_TYPES,
   TRAVEL_BOUNDS,
-  sortedDays,
-  UNKNOWN_DAYS,
   UNKNOWN,
   type TourSearch,
 } from "@/lib/tour-search";
@@ -34,9 +30,7 @@ import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
 import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
-import { RouteTypeIcon } from "./RouteTypeIcon";
 import { StationField } from "./StationField";
-import { daysChoice } from "./tour-texts";
 import { useFilterState, type FilterState } from "./useFilterState";
 
 /**
@@ -93,7 +87,6 @@ function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
 const OPEN_DEFAULTS: Partial<FilterState> = {
   stops: [],
   withoutConnection: true,
-  days: [],
   minWeather: "any",
   minConditions: "any",
 };
@@ -102,7 +95,6 @@ export function Filters({
   search,
   origin,
   counts,
-  dayChoices,
   messages,
   today,
   dates,
@@ -112,8 +104,6 @@ export function Filters({
   origin: TravelStop;
   /** Matching tours, and all tours of the activity. */
   counts: { shown: number; total: number };
-  /** The numbers of days the activity's tours take. */
-  dayChoices: readonly number[];
   messages: Messages;
   /** Today in Switzerland, YYYY-MM-DD. */
   today: string;
@@ -127,12 +117,10 @@ export function Filters({
   // Erweiterte Filter start open when something in them is set.
   const [advancedOpen, setAdvancedOpen] = useState(
     () =>
-      search.routeTypes.length > 0 ||
       search.ascentM.min !== null ||
       search.ascentM.max !== null ||
       !isDefault(search.stops, DEFAULT_STOPS) ||
       search.withoutConnection ||
-      !isDefault(search.days, DEFAULT_DAYS) ||
       search.withReports ||
       search.checks.length > 0 ||
       search.sources.length > 0,
@@ -351,44 +339,9 @@ export function Filters({
               <Switch checked={state.withoutConnection} onChange={(on) => update({ withoutConnection: on })}>
                 {text.withoutConnection}
               </Switch>
-              <FilterRow id="filter-days" label={text.days}>
-                {/* A chosen number stays, also when no tour of this activity takes so many days. */}
-                {sortedDays([...DEFAULT_DAYS, ...dayChoices, ...state.days]).map((count) => (
-                  <label key={count} className={chip}>
-                    <input
-                      type="checkbox"
-                      name="days"
-                      value={count === UNKNOWN_DAYS ? UNKNOWN : count}
-                      checked={state.days.includes(count)}
-                      onChange={(event) => update({ days: toggled(state.days, count, event.target.checked) })}
-                      className="sr-only"
-                    />
-                    {daysChoice(count, messages)}
-                  </label>
-                ))}
-              </FilterRow>
               <Switch checked={state.withReports} onChange={(on) => update({ withReports: on })}>
                 {text.withReports}
               </Switch>
-
-              <FilterRow id="filter-type" label={text.routeType}>
-                {ROUTE_TYPES.map((type) => (
-                  <label key={type} className={chip}>
-                    <input
-                      type="checkbox"
-                      name="type"
-                      value={type}
-                      checked={state.routeTypes.includes(type)}
-                      onChange={(event) =>
-                        update({ routeTypes: toggled(state.routeTypes, type, event.target.checked) })
-                      }
-                      className="sr-only"
-                    />
-                    <RouteTypeIcon type={type} />
-                    {messages.tour.routeTypes[type]}
-                  </label>
-                ))}
-              </FilterRow>
 
               <FilterRow id="filter-ascent" label={text.ascent}>
                 <RangeField
