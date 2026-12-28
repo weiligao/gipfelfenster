@@ -18,15 +18,16 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   const canvas = await page.locator("canvas").elementHandle();
 
   const variants = page.getByRole("table").filter({ hasText: "Aufstieg" });
-  await expect(variants.locator("[aria-current]")).toHaveText(/Von Les Rosalys/);
-  // With the day's ratings, whose reasons open as in the list.
-  const own = variants.getByRole("row").filter({ hasText: /Von Les Rosalys/ });
-  await own.getByRole("button").first().click();
+  // Only the others, with the day's ratings, whose reasons open as in the list.
+  await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toHaveCount(0);
+  const other = variants.getByRole("row").filter({ hasText: /Variante/ });
+  await other.getByRole("button").first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await variants.getByRole("link", { name: /^Variante/ }).click();
   await expect(title(page)).toHaveText(/Variante/);
-  await expect(variants.locator("[aria-current]")).toHaveText(/Variante/);
+  await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toBeVisible();
+  await expect(variants.getByRole("link", { name: /^Variante/ })).toHaveCount(0);
   // The same map, not a new one.
   expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
 

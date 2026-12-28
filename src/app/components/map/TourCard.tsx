@@ -213,7 +213,15 @@ export function TourCard({
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (
         <LinkList heading={moreRoutesHeading(tour, messages)}>
-          <MoreRoutes tour={tour} search={search} marks={marks} onVariant={onVariant} messages={messages} />
+          <MoreRoutes
+            tour={tour}
+            search={search}
+            marks={marks}
+            withTravel={withTravel}
+            withWeather={withWeather}
+            onVariant={onVariant}
+            messages={messages}
+          />
         </LinkList>
       )}
     </Panel>

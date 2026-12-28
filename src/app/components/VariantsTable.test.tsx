@@ -29,7 +29,7 @@ const TOUR = {
   group: [11, 12, 13, 14, 15, 16, 17, 18],
 } as TourWithRoutes;
 
-it("compares a tour with its variants in the map's order, and adds the others when one asks for them", async () => {
+it("compares the other variants in the map's order with their numbers there, and adds the rest when one asks for them", async () => {
   const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
   await act(async () => {
@@ -39,20 +39,20 @@ it("compares a tour with its variants in the map's order, and adds the others wh
   });
   // Its number and its name; on phones its values follow.
   const rows = () =>
-    [...container.querySelectorAll("tbody tr td:first-child > span")].map((cell) =>
-      [cell.firstElementChild, cell.querySelector("a, [aria-current]")].map((part) => part?.textContent).join(""),
+    [...container.querySelectorAll("tbody tr td:first-child > div")].map((cell) =>
+      [cell.firstElementChild, cell.querySelector("a")].map((part) => part?.textContent).join(""),
     );
-  expect(rows()).toEqual(["5Gipfel: Von Süden", "6Route 16", "7Route 17", "8Route 18"]);
-  expect(container.querySelector("[aria-current]")?.textContent).toBe("Gipfel: Von Süden");
+  expect(rows()).toEqual(["6Route 16", "7Route 17", "8Route 18"]);
+  expect(container.textContent).not.toContain("Gipfel: Von Süden");
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/tour/16?date=2026-12-22");
   const showAll = () =>
     [...container.querySelectorAll("button")].find((button) => button.textContent.startsWith("Alle anzeigen"));
   const all = showAll();
-  expect(all?.textContent).toBe("Alle anzeigen (8)");
+  expect(all?.textContent).toBe("Alle anzeigen (7)");
   await act(async () => all?.click());
   // The same numbers, with the others where they belong.
-  expect(rows()).toHaveLength(8);
-  expect(rows().slice(0, 5)).toEqual(["1Route 11", "2Route 12", "3Route 13", "4Route 14", "5Gipfel: Von Süden"]);
+  expect(rows()).toHaveLength(7);
+  expect(rows().slice(0, 5)).toEqual(["1Route 11", "2Route 12", "3Route 13", "4Route 14", "6Route 16"]);
   expect(document.activeElement?.textContent).toBe("Route 11");
   expect(showAll()).toBeUndefined();
   await act(async () => root.unmount());
@@ -95,7 +95,7 @@ it("shows a variant's travel time and ratings, or why it has none", () => {
     "Wetter",
     "Verhältnisse",
   ]);
-  const [, timed, remote] = container.querySelectorAll("tbody tr");
+  const [timed, remote] = container.querySelectorAll("tbody tr");
   expect(timed?.children[4]?.textContent).toBe("2:05 h");
   const icons = (row?: Element) =>
     [...(row?.children ?? [])].slice(4).map((cell) => cell.querySelector("button svg")?.getAttribute("aria-label"));
