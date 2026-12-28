@@ -164,6 +164,8 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
 
   For `npm run dev`, set `DATABASE_URL` in `.env.local` to the same address.
 
+  Without Docker, the browser tests also run on the database of `npm run dev:sample`, while that is running: `E2E_DATABASE_URL=postgres://postgres@127.0.0.1:54329/postgres npm run test:e2e`.
+
   The image, the one CI uses, is built for Intel only (`--platform linux/amd64`); on an Apple silicon Mac it runs under Rosetta. Any Docker-compatible runtime works: Docker Desktop, [Colima](https://github.com/abiosoft/colima) (open source; `brew install colima docker`, then `colima start --vm-type vz --vz-rosetta`) or Podman (`podman` in place of `docker`). The next time, `docker start gipfelfenster-db` starts the same database again.
 
 ## Security vulnerabilities

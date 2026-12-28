@@ -6,11 +6,10 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ## Open, in this order
 
-**What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages, winter hiking trails for the snowshoe trails' import, and the notices for the map layers they are shown on. The rest can start any time; changes to the database go one after another.
+**What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages, and winter hiking trails for the snowshoe trails' import. The rest can start any time; changes to the database go one after another.
 
 ### 1. More on the map
 
-- **Layers:** the slopes over 30° and the hiking trail network (both swisstopo WMTS), switched on by the visitor. The network (swissTLM3D) has paths, not tours, so it is never imported as tours.
 - **All routes in view:** the lines of the tours in view once zoomed in, not only the chosen tour's.
 - **Journeys and waypoints in the card:** the details a tour's page has.
 - **More ski routes, as lines only:** swisstopo's 9,031 lines without a name or values.
@@ -82,7 +81,6 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 - **Tours with wrong values (cross-check of December 2026):**
   - **Ascent from elsewhere:** about 820 of 7,863 Camptocamp day tours state an ascent that is much less than from our start to the top; for about 340 it fits a linked hut (Allalinhorn: from the Britanniahütte, while the tour starts in Saas-Fee). They look shorter than they are.
   - **Loops with an unknown end:** about 45 Camptocamp tours call themselves a loop in the title ("en boucle", "anello"), but Camptocamp has them as a traverse with one access point, so their end isn't known and they have no travel time.
-  - **Sattelhorn:** the start of one of the SAC's tours is wrong; which one wasn't noted. Probably the one from the Fusshornbiwak, which has no name there, as the bivouac isn't in swisstopo's names.
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 439 MB of 1 GB on Neon's free plan in December 2026, most of it travel times; the summaries of the import and weather jobs show it.
 
@@ -96,8 +94,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Slopes over 30° | swisstopo, WMTS (`ch.swisstopo.hangneigung-ueber_30`) | Free, no key | Credit swisstopo | 1 |
-| Hiking trail network | swisstopo, `ch.swisstopo.swisstlm3d-wanderwege` | WMTS, GeoPackage | Credit swisstopo | 1 |
 | Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API; no file found | Open use, credit ASTRA and the cantons | 2 |
 | Wildlife rest zones | Cantons, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen); as a map layer FOEN, `ch.bafu.wrz-wildruhezonen_portal` | Free for 15 cantons and Liechtenstein; on request in NW and OW; not offered in AG, AI, BS, GE, JU, NE, SH, TG and ZH | Per canton, to check | 2 |
 | Firing notices | Swiss Armed Forces, `ch.vbs.schiessanzeigen` | CSV and geodata, updated daily | None stated: ask | 2 |

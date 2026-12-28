@@ -35,7 +35,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npx next start --port ${PORT}`,
+    // The sample's versions never change, so cached answers would outlive a newly loaded sample.
+    command: `rm -rf .next/cache/fetch-cache && npm run build && npx next start --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

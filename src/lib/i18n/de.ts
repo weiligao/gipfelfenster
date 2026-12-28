@@ -158,6 +158,20 @@ export const de = {
     loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
     tourError: "Die Angaben zu dieser Tour konnten nicht geladen werden.",
     routeError: "Die Route konnte nicht geladen werden.",
+    /** swisstopo's layers to switch on; the legends in the order of `OVERLAYS`. */
+    layers: {
+      title: "Kartenebenen",
+      slopes: {
+        name: "Hänge über 30°",
+        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "über 50°"],
+        note: "Von swisstopo aus Höhenmodellen berechnet, Auflösung 10 m.",
+      },
+      trails: {
+        name: "Wanderwege",
+        legend: ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"],
+        note: "Signalisiertes Wegnetz von swisstopo, ohne Sperrungen.",
+      },
+    },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
     needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",
   },

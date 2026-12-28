@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/** How the button looks: a text in a line, an icon with its word or an icon in a table row, all with a dotted underline. */
+/** How the button looks: a text in a line, an icon with its word or an icon in a table row, all with a dotted underline, or like the map's zoom buttons. */
 const LOOKS = {
   text: "cursor-pointer underline decoration-rock-400 decoration-dotted underline-offset-4",
   // An icon with its word.
@@ -10,6 +10,8 @@ const LOOKS = {
     "-my-0.5 inline-flex min-h-6 cursor-pointer items-center gap-1.5 align-top underline decoration-rock-400 decoration-dotted underline-offset-4",
   // 24 px to tap, but only one 20 px line high in the row, level with its text.
   icon: "-my-0.5 inline-flex size-6 cursor-pointer items-center justify-center align-top",
+  // White in dark mode too, like MapLibre's.
+  map: "flex size-[29px] cursor-pointer items-center justify-center rounded bg-white text-[#333] shadow-[0_0_0_2px_rgb(0_0_0/0.1)] hover:bg-[#f2f2f2]",
 };
 
 /**
@@ -43,14 +45,12 @@ export function Tooltip({
   const tip = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
-  function open() {
+  function place() {
     const anchor = button.current;
     const element = tip.current;
     if (!anchor || !element) {
       return;
     }
-    setShown(true);
-    element.showPopover();
     const rect = anchor.getBoundingClientRect();
     // Below the button, or above it when the window has no room below but more above; always inside the window.
     const height = element.offsetHeight;
@@ -62,6 +62,18 @@ export function Tooltip({
     const left = align === "start" ? rect.left : rect.right - element.offsetWidth;
     element.style.left = `${Math.max(8, Math.min(left, window.innerWidth - element.offsetWidth - 8))}px`;
   }
+
+  function open() {
+    setShown(true);
+    tip.current?.showPopover();
+  }
+
+  // Also when its content changes, as the map's layers do with their legends.
+  useLayoutEffect(() => {
+    if (shown) {
+      place();
+    }
+  });
 
   function hide() {
     setShown(false);
