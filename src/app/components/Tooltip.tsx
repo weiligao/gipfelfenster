@@ -83,6 +83,8 @@ export function Tooltip({
       target instanceof Node && [button.current, tip.current].some((element) => element?.contains(target));
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // Only the note: the map's card, which it can be in, closes on Escape too.
+        event.stopPropagation();
         dismiss();
       }
     };
@@ -91,11 +93,11 @@ export function Tooltip({
         hide();
       }
     };
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", escape, true);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", escape, true);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
