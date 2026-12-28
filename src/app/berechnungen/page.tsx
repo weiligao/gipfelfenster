@@ -452,9 +452,11 @@ export default function CalculationsPage() {
           </p>
           <p>
             Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer
-            signalisierten Route. Beginnt oder endet die Tour ohne Haltestelle bei einer Hütte, auf einem Gipfel oder
-            einem Pass, stehen dort auch Touren, die dahin oder von dort weiter führen. Ob sich das an einem Tag machen
-            lässt, entscheidest du.
+            signalisierten Route. Dazu kommen Touren desselben Typs, die dort enden, wo die Tour beginnt, oder dort
+            beginnen, wo sie endet: an einer Hütte, einem Gipfel oder einem Pass ohne Haltestelle oder am Ziel der Tour.
+            Eine Tour hin und zurück kann auch an ihrem Ziel enden, eine Überschreitung zählt nur in der beschriebenen
+            Richtung. In einem Dorf oder an einem Bahnhof stehen keine, weil dort viele Touren beginnen, die sonst
+            nichts verbindet. Ob sich das an einem Tag machen lässt, entscheidest du.
           </p>
           <p>
             Aus solchen Etappen kannst du eine eigene Tour zusammenstellen. Die Reisezeit zählt dann die Hinfahrt am

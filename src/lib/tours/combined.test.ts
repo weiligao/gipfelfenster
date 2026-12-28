@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  combine,
-  gapBetween,
-  lineAsDone,
-  openConnections,
-  parseStages,
-  stageDays,
-  stagesParam,
-  total,
-  withStage,
-} from "./combined";
+import { combine, gapBetween, lineAsDone, parseStages, stageDays, stagesParam, total, withStage } from "./combined";
 import type { Tour } from "./loaded";
+import { openConnections } from "./stages";
 import type { PointKind } from "./waypoint-kinds";
 
 let id = 0;
@@ -63,8 +54,8 @@ describe("the stages in the URL", () => {
     expect(stagesParam(stages)).toBe("12_34-56");
     expect(parseStages("12_34-56")).toEqual(stages);
     expect(stageDays(stages)).toEqual([0, 1, 1]);
-    expect(stagesParam(withStage(stages, 7, "before", true))).toBe("7_12_34-56");
-    expect(stagesParam(withStage(stages, 7, "after", false))).toBe("12_34-56-7");
+    expect(stagesParam(withStage(stages, 7, "before"))).toBe("7-12_34-56");
+    expect(stagesParam(withStage(stages, 7, "after"))).toBe("12_34-56-7");
   });
 
   it("takes nothing else, nor more than ten", () => {
@@ -96,14 +87,13 @@ describe("combine", () => {
     expect(ways(toHut, toHut)).toEqual(["whole", "whole"]);
   });
 
-  it("turns a traverse around where that meets the next, but not one that goes one way", () => {
-    expect(ways(fromHut, over)).toEqual(["whole", "reverse"]);
-    expect(combine([fromHut, over])[1]).toMatchObject({ ascentM: 100, descentM: 1400, end: { name: "Dorf" } });
-    expect(ways(fromHut, { ...over, oneWay: true })).toEqual(["whole", "whole"]);
+  it("does a traverse only the way it is described, also where turned around it would meet the next", () => {
+    expect(ways(fromHut, over)).toEqual(["whole", "whole"]);
+    expect(combine([fromHut, over])[1]).toMatchObject({ ascentM: 1400, descentM: 100, end: { name: "Hütte SAC" } });
   });
 
   it("names the places where one stage ends far from the start of the next", () => {
-    const [first, second] = combine([fromHut, { ...over, oneWay: true }]);
+    const [first, second] = combine([fromHut, over]);
     expect(first && second && gapBetween(first, second)).toEqual({ from: "Hütte SAC", to: "Dorf" });
     const [up, on] = combine([toHut, fromHut]);
     expect(up && on && gapBetween(up, on)).toBeNull();
@@ -121,10 +111,8 @@ it("offers what goes on from the open ends only", () => {
       relation,
       place,
     ]);
-  expect(open(fromHut)).toEqual([
-    ["before", "Hütte SAC"],
-    ["after", "Hütte SAC"],
-  ]);
+  expect(open(fromHut)).toEqual([["both", "Hütte SAC"]]);
+  expect(open(toHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut, toHut)).toEqual([]);
 });
@@ -154,10 +142,10 @@ describe("lineAsDone", () => {
     }
   });
 
-  it("turns a crossing to the way it is done, and leaves a whole tour as it is", () => {
-    const [, reverse] = combine([fromHut, over]);
-    expect(line([valley, middle, hut], reverse)).toEqual([hut, middle, valley]);
-    expect(line([hut, middle, valley], reverse)).toEqual([hut, middle, valley]);
+  it("turns a traverse's line drawn from its end, and leaves a whole tour as it is", () => {
+    const [across] = combine([over]);
+    expect(line([valley, middle, hut], across)).toEqual([valley, middle, hut]);
+    expect(line([hut, middle, valley], across)).toEqual([valley, middle, hut]);
     const [whole] = combine([toHut]);
     expect(line([valley, hut, back, valley], whole)).toEqual([valley, hut, back, valley]);
   });

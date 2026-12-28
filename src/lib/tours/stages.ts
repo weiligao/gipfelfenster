@@ -1,62 +1,25 @@
-import { distanceKm, type LonLat } from "../geo";
-import { HIGH_PLACES, unknownEnd } from "./ends";
+import { HIGH_PLACES } from "./ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
-import { areVariants, knownTarget, startsAtTarget } from "./variants";
-import type { PointKind } from "./waypoint-kinds";
+import { samePlace, usesOf, type Place, type Use } from "./uses";
+import { areVariants, knownTarget } from "./variants";
 
 /**
- * The tours one can do right before or after another: the stages next to it in its signposted route, and where it
- * starts or ends at a hut, summit or pass without a stop, the tours that lead there or on. Whether that is one day or
- * several is for the user to decide.
+ * The tours one can do right before or after another: the stages next to it in its signposted route, and the tours that
+ * end where it starts or start where it ends, if that is a place to go on from (`goesOnFrom`). Whether that is one day
+ * or several is for the user to decide.
  */
 
-/** The sources place the same hut up to this far apart. */
-const MAX_PLACE_KM = 0.15;
-const MAX_PLACE_M = 30;
-
-export interface Place {
-  name: string;
-  kind: PointKind | null;
-  position: LonLat;
-  elevationM: number | null;
-}
-
 export interface Connection {
-  /** "both": the same tours lead there and back; "descent": other ways down from where the tour leads. */
-  relation: "before" | "after" | "both" | "descent";
+  /** "both": the same tours lead there and on from there. */
+  relation: "before" | "after" | "both";
   place: string;
-  /** Whether one can stay there overnight. */
-  isHut: boolean;
   tours: Tour[];
 }
 
 export interface Series {
   name: string;
   stages: { number: number; title: string; tour: Tour }[];
-}
-
-export function samePlace(a: Place | null | undefined, b: Place): boolean {
-  return (
-    !!a &&
-    (a.elevationM === null || b.elevationM === null || Math.abs(a.elevationM - b.elevationM) <= MAX_PLACE_M) &&
-    distanceKm(a.position, b.position) <= MAX_PLACE_KM
-  );
-}
-
-/** Whether a tour can be done so that it ends at `place`, or starts there. A loop from there does neither. */
-function passage(tour: Tour, place: Place): { ends: boolean; starts: boolean } {
-  const [start, end] = tour.accessPoints;
-  const fromThere = samePlace(start, place);
-  if (tour.routeType === "round-trip") {
-    const there = !fromThere && samePlace(knownTarget(tour), place);
-    return { ends: there, starts: there };
-  }
-  const toThere = samePlace(end ?? knownTarget(tour), place);
-  if (fromThere === toThere) {
-    return { ends: false, starts: false };
-  }
-  return { ends: toThere || !tour.oneWay, starts: fromThere || (!tour.oneWay && end !== undefined) };
 }
 
 /** Those with a stop first, so one gets there or home, then the easiest. */
@@ -66,52 +29,86 @@ function inOrder(tours: Tour[]): Tour[] {
   return tours.sort((a, b) => remote(a) - remote(b) || rank(a) - rank(b) || a.id - b.id);
 }
 
-/** The tours that lead to where `tour` starts, or on from where it ends, if there is no stop. */
+/**
+ * Whether tours are listed at a place where `tour` starts or ends: at a hut, summit or pass without a stop, and where
+ * the tour leads. In a village, at a station, at a pass with a bus or at an inn on a road, which the data has as a hut,
+ * one travels on, and the tours there have nothing else in common. A loop from such a pass doesn't lead there, even if
+ * it is its highest place.
+ */
+function goesOnFrom(tour: Tour, place: Place): boolean {
+  const end = tour.accessPoints.find((each) => samePlace(each, place));
+  if (end && HIGH_PLACES.has(end.kind) && end.remote !== null) {
+    return true;
+  }
+  const isLoop = tour.routeType === "round-trip" && end !== undefined;
+  return !isLoop && samePlace(knownTarget(tour), place);
+}
+
+/** The places in `after` one can go on from, each with the tours that start there, and the same for `before` and those that end there. */
+function connectionsAt(
+  before: { tour: Tour; place: Place | null },
+  after: { tour: Tour; places: readonly (Place | null)[] },
+  tours: readonly Tour[],
+): Connection[] {
+  const at = (tour: Tour, place: Place, way: "from" | "to") =>
+    tours.filter(
+      (other) =>
+        other.id !== tour.id &&
+        other.activity === tour.activity &&
+        !areVariants(tour, other) &&
+        usesOf(other).some((use) => samePlace(use[way], place)),
+    );
+  const start = before.place && goesOnFrom(before.tour, before.place) ? before.place : null;
+  const toStart = start ? at(before.tour, start, "to") : [];
+  const onward = after.places.flatMap((place) =>
+    place && goesOnFrom(after.tour, place) ? [{ place, there: at(after.tour, place, "from") }] : [],
+  );
+  // Where one comes back to the start, most tours can come before as well as after: those are listed once.
+  const back = start ? onward.find(({ place }) => samePlace(start, place)) : undefined;
+  const both = back ? toStart.filter((tour) => back.there.includes(tour)) : [];
+  const without = (listed: readonly Tour[]) => listed.filter((tour) => !both.includes(tour));
+  const found = [
+    ...(start
+      ? [
+          { relation: "before" as const, place: start, there: without(toStart) },
+          { relation: "both" as const, place: start, there: both },
+        ]
+      : []),
+    ...onward.map(({ place, there }) => ({
+      relation: "after" as const,
+      place,
+      there: place === back?.place ? without(there) : there,
+    })),
+  ];
+  return found.flatMap(({ relation, place, there }) =>
+    there.length > 0 ? [{ relation, place: place.name, tours: inOrder(there) }] : [],
+  );
+}
+
+/** Where a tour can end that goes the usual way, or only up. */
+const endsOf = (tour: Tour) =>
+  usesOf(tour)
+    .filter(({ way }) => way === "whole" || way === "up")
+    .map(({ to }) => to);
+
+/** The tours that end where `tour` starts, and those that start where it ends. A tour there and back can also end at its target. */
 export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
-  if (isClimb(tour.activity)) {
+  return isClimb(tour.activity)
+    ? []
+    : connectionsAt({ tour, place: tour.accessPoints[0] ?? null }, { tour, places: endsOf(tour) }, tours);
+}
+
+/** What can come before the first stage and after the last, as they are done here. */
+export function openConnections(first: Tour, last: Tour, uses: readonly Use[], tours: readonly Tour[]): Connection[] {
+  if (isClimb(first.activity)) {
     return [];
   }
-  const others = tours.filter((other) => other.activity === tour.activity && !areVariants(tour, other));
-  const at = (place: Place, way: "ends" | "starts") =>
-    inOrder(others.filter((other) => other.id !== tour.id && passage(other, place)[way]));
-  const found: Connection[] = [];
-  const add = (relation: Connection["relation"], place: Place, there: Tour[]) => {
-    if (there.length > 0) {
-      found.push({ relation, place: place.name, isHut: place.kind === "hut", tours: there });
-    }
-  };
-  const [start, end] = tour.accessPoints;
-  const target = knownTarget(tour);
-  const isOpen = (place: typeof start) => !!place && place.remote !== null && HIGH_PLACES.has(place.kind);
-  const isDescent = startsAtTarget(tour);
-  const before = start && (isOpen(start) || isDescent) ? at(start, "ends") : [];
-  if (tour.routeType === "round-trip") {
-    if (start && isOpen(start)) {
-      const after = at(start, "starts");
-      if (before.map(({ id }) => id).join() === after.map(({ id }) => id).join()) {
-        add("both", start, before);
-      } else {
-        add("before", start, before);
-        add("after", start, after);
-      }
-    }
-  } else {
-    if (start) {
-      add("before", start, before);
-    }
-    if (end && isOpen(end)) {
-      add("after", end, at(end, "starts"));
-    }
-  }
-  if (target && !isDescent && !samePlace(end, target)) {
-    const isWayDownMissing = unknownEnd(tour) === "descent";
-    add(
-      isWayDownMissing ? "after" : "descent",
-      target,
-      at(target, "starts").filter((other) => isWayDownMissing || startsAtTarget(other)),
-    );
-  }
-  return found;
+  const use = uses.at(-1);
+  return connectionsAt(
+    { tour: first, place: uses[0]?.from ?? null },
+    { tour: last, places: use?.way === "whole" ? endsOf(last) : [use?.to ?? null] },
+    tours,
+  );
 }
 
 /** A page of a stage of a signposted route at SchweizMobil. */

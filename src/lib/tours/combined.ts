@@ -1,8 +1,6 @@
 import { distanceKm } from "../geo";
 import type { Tour } from "./loaded";
-import { connections, samePlace, type Connection, type Place } from "./stages";
-import { isClimb } from "./tour";
-import { knownTarget } from "./variants";
+import { samePlace, usesOf, type Place, type Use } from "./uses";
 
 /**
  * A tour put together from stages, one after another, on one or several days. The visitor chooses them, and the
@@ -32,16 +30,9 @@ export function stagesParam(stages: readonly StageRef[]): string {
   return stages.map(({ id, night }, i) => `${i === 0 ? "" : separator(night)}${id}`).join("");
 }
 
-/** With another stage at one end, and a night beside it or not. */
-export function withStage(
-  stages: readonly StageRef[],
-  id: number,
-  side: "before" | "after",
-  night: boolean,
-): StageRef[] {
-  return side === "after"
-    ? [...stages, { id, night }]
-    : [{ id, night: false }, ...stages.map((stage, i) => (i === 0 ? { ...stage, night } : stage))];
+/** With another stage at one end, on the same day: whether a night is between them is for the visitor to choose. */
+export function withStage(stages: readonly StageRef[], id: number, side: "before" | "after"): StageRef[] {
+  return side === "after" ? [...stages, { id, night: false }] : [{ id, night: false }, ...stages];
 }
 
 /** The day of each stage, counted from 0. */
@@ -61,43 +52,6 @@ export function chosenStages(
     const tour = tours.find(({ id, alsoAt }) => id === ref.id || alsoAt.some((other) => other.id === ref.id));
     return tour ? [{ tour, ref: { ...ref, id: tour.id }, day: days[i] ?? 0 }] : [];
   });
-}
-
-/** How a stage is done: all of it, only the way to its target or down from there, or against the direction it is described in. */
-export type StageWay = "whole" | "up" | "down" | "reverse";
-
-type End = Tour["accessPoints"][number];
-
-export interface Use {
-  way: StageWay;
-  from: Place | null;
-  to: Place | null;
-  /** Where one can arrive or leave, with its stops; null at a target or where it isn't known. */
-  start: End | null;
-  end: End | null;
-  ascentM: number | null;
-  descentM: number | null;
-}
-
-/** The ways a tour can be done, the usual one first. */
-function usesOf(tour: Tour): Use[] {
-  const { ascentM, descentM } = tour;
-  const [start = null, end = null] = tour.accessPoints;
-  const target = isClimb(tour.activity) ? null : knownTarget(tour);
-  if (tour.routeType === "round-trip") {
-    const whole: Use = { way: "whole", from: start, to: start, start, end: start, ascentM, descentM };
-    return !target || !start || samePlace(start, target)
-      ? [whole]
-      : [
-          whole,
-          { way: "up", from: start, to: target, start, end: null, ascentM, descentM: 0 },
-          { way: "down", from: target, to: start, start: null, end: start, ascentM: 0, descentM },
-        ];
-  }
-  const forward: Use = { way: "whole", from: start, to: end ?? target, start, end, ascentM, descentM };
-  return tour.oneWay || !end
-    ? [forward]
-    : [forward, { way: "reverse", from: end, to: start, start: end, end: start, ascentM: descentM, descentM: ascentM }];
 }
 
 const meets = (before: Use, after: Use) =>
@@ -143,7 +97,7 @@ export function lineAsDone(line: readonly Vertex[], { way, from, to }: Pick<Use,
   if (!from || !to || samePlace(from, to)) {
     return [...line];
   }
-  if (way === "whole" || way === "reverse") {
+  if (way === "whole") {
     return isBackwards(line, from, to) ? line.toReversed() : [...line];
   }
   const [target, valley] = way === "up" ? [to, from] : [from, to];
@@ -173,19 +127,4 @@ export function gapBetween(before: Use, after: Use): { from: string; to: string 
 /** The sum, null when a stage has no value. */
 export function total(values: readonly (number | null)[]): number | null {
   return values.reduce<number | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0);
-}
-
-/** What can come before the first stage and after the last, as they are done here. */
-export function openConnections(first: Tour, last: Tour, uses: readonly Use[], tours: readonly Tour[]): Connection[] {
-  const before = uses[0]?.way === "whole" ? connections(first, tours) : [];
-  const after = ["whole", "up"].includes(uses.at(-1)?.way ?? "") ? connections(last, tours) : [];
-  return [
-    ...before.flatMap((found) =>
-      found.relation === "before" || found.relation === "both" ? [{ ...found, relation: "before" as const }] : [],
-    ),
-    ...after.flatMap((found) =>
-      found.relation === "after" || found.relation === "both" ? [{ ...found, relation: "after" as const }] : [],
-    ),
-    ...after.filter(({ relation }) => relation === "descent"),
-  ];
 }

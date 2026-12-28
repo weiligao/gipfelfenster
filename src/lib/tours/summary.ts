@@ -5,11 +5,12 @@ import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
 import type { UnknownEnd } from "./ends";
-import type { StageRef, StageWay } from "./combined";
+import type { StageRef } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
 import type { TourSource } from "./sources";
 import type { TourActivity } from "./tour";
+import type { StageWay } from "./uses";
 import type { TravelStop } from "../travel/stop";
 
 /** The variants listed with a stage of a tour put together. */
@@ -99,7 +100,7 @@ export interface Variant extends OtherRoute, Pick<TourSummary, "remoteEnds" | "u
 
 /** The tours one can do right before or after a tour (stages.ts). */
 export interface TourStages {
-  connections: { relation: Connection["relation"]; place: string; isHut: boolean; routes: OtherRoute[] }[];
+  connections: { relation: Connection["relation"]; place: string; routes: OtherRoute[] }[];
   /** The signposted routes it is a stage of. */
   series: {
     name: string;

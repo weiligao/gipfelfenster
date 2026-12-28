@@ -67,8 +67,8 @@ export function shownTarget(tour: Tour): Pick<Target, "name" | "elevationM"> | n
   return knownTarget(tour) ?? (tour.routeType === "traverse" ? (tour.accessPoints[1] ?? null) : null);
 }
 
-/** Whether a tour starts where it leads: a descent, which goes with the ways up instead of being one of them (stages.ts). */
-export function startsAtTarget(tour: Tour): boolean {
+/** Whether a tour starts where it leads: a descent, which isn't a variant of the ways up. */
+function startsAtTarget(tour: Tour): boolean {
   const target = knownTarget(tour);
   const [start] = tour.accessPoints;
   return (
