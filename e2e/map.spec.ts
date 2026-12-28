@@ -53,7 +53,8 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await expect(card(page)).toContainText("1'300 m");
   const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
   expect(value.line.length).toBeGreaterThan(1);
-  await expect(card(page)).not.toContainText("Eingezeichnet sind nur ihre Wegpunkte");
+  await expect(card(page)).not.toContainText("Route fehlt");
+  await expect(page.locator(".maplibregl-marker").filter({ hasText: /^Start \/ Ziel$/ })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
 });
@@ -65,7 +66,14 @@ test("has the list's tours on the winter map: groups open, and a tour without a 
   await groups(page).first().click();
   await expect(pins(page).first()).toBeVisible();
   await page.getByRole("button", { name: /Rügge Tälti, Bewertung: Gut/ }).click();
-  await expect(card(page)).toContainText("Eingezeichnet sind nur ihre Wegpunkte.");
+  await expect(card(page)).toContainText("Route fehlt: Camptocamp hat für diese Tour keine.");
+  // Its waypoints have their names, and the start and the end theirs too.
+  await expect(
+    page
+      .locator(".maplibregl-marker")
+      .filter({ hasText: /^(Start|Ziel)/ })
+      .first(),
+  ).toBeVisible();
   expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe-winter/"))).toBe(true);
 });
 

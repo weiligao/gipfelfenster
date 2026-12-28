@@ -273,6 +273,8 @@ describe("filterTours on the sample tours", () => {
       { id: 9002, title: "Route 9002", ascentM: { value: 810 }, grade: { value: "WT3-" } },
       { id: 9001, title: "Route 9001" },
     ]);
+    // They start at the same longitude, so the IDs decide.
+    expect(tour?.group).toEqual([moleson.id, 9001, 9002]);
     // Its own page is the title's link alone.
     expect(tour).toMatchObject({ site: "SAC", similar: [] });
     expect(tourMarkers(tours, parsed, NO_DATA)).toEqual([]);

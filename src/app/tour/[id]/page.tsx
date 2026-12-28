@@ -4,12 +4,12 @@ import { cache } from "react";
 import { formatMeters } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "@/lib/tour-search";
-import { MAX_OTHER_ROUTES } from "@/lib/tours/summary";
 import { searchTourPage } from "@/server/search";
 import { BackToTours } from "@/app/components/BackToTours";
 import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
 import { Disclaimer } from "@/app/components/Disclaimer";
+import { GpxLink } from "@/app/components/GpxLink";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
 import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
 import { ShareButton } from "@/app/components/ShareButton";
@@ -74,12 +74,7 @@ export default async function TourPage(props: Props) {
   const list = `/${tourSearchQuery({ ...parseTourSearch({}), activity: tour.activity, ...search })}`;
   return (
     <>
-      <ShowOnMap
-        id={tour.id}
-        activity={tour.activity}
-        variantIds={tour.moreRoutes.slice(0, MAX_OTHER_ROUTES).map((route) => route.id)}
-        {...search}
-      />
+      <ShowOnMap id={tour.id} activity={tour.activity} routeIds={tour.group} {...search} />
       <BackToTours fallback={list} messages={messages} />
       <article className="space-y-5 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
         <header className="space-y-3">
@@ -99,6 +94,7 @@ export default async function TourPage(props: Props) {
               title={tour.title}
               messages={messages}
             />
+            <GpxLink tour={tour} messages={messages} />
           </div>
         </header>
         {!withTravel && (

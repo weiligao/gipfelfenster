@@ -82,7 +82,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
   ];
   return (
     <>
-      <ShowOnMap id={null} activity={activity} variantIds={[...new Set(refs.map(({ id }) => id))]} {...search} />
+      <ShowOnMap id={null} activity={activity} routeIds={[...new Set(refs.map(({ id }) => id))]} {...search} />
       <BackToTours
         fallback={`/${tourSearchQuery({ ...parseTourSearch({}), activity, ...search })}`}
         messages={messages}

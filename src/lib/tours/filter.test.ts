@@ -196,6 +196,11 @@ describe("filterTours for the data check", () => {
     const search = parseTourSearch({ ...ALL, activity: "climbing", sort: "name" });
     const middle = tourSummary(climbs, climbs[0]?.id ?? 0, search, NO_DATA);
     expect(middle?.moreRoutes.map(({ title }) => title)).toEqual(["Leicht", "Schwer", "Ohne Grad"]);
+    // For the numbers one order, whichever of them is chosen: from the easiest.
+    const easiestFirst = [3, 0, 2, 1].map((index) => climbs[index]?.id);
+    for (const { id } of climbs) {
+      expect(tourSummary(climbs, id, search, NO_DATA)?.group).toEqual(easiestFirst);
+    }
   });
 
   it("links tours that share most of the way, without the target only where it is the same", () => {

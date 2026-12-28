@@ -242,7 +242,11 @@ describe("searchMarkers", () => {
 describe("searchTour", () => {
   it("has the values the list shows for the tour", async () => {
     const { results } = await searchDay(parseTourSearch({}), "2026-12-14");
-    expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual({ ...results.tours[0], moreRoutes: [] });
+    expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual({
+      ...results.tours[0],
+      moreRoutes: [],
+      group: [1],
+    });
   });
 
   it("finds a tour the filters leave out, and is null for an unknown one", async () => {

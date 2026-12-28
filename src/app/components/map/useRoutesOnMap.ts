@@ -2,12 +2,22 @@ import type { GeoJSONSource, Map as MapLibre, MapLayerMouseEvent } from "maplibr
 import { useEffect, useEffectEvent, useMemo } from "react";
 import { boundsOf } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
+import type { LonLat } from "@/lib/geo";
 import type { TourGeometry } from "@/lib/tours/summary";
 import { routeMarks, stageMarks, type RouteMark } from "./colors";
 import { useGeometries } from "./useGeometries";
 import { NOTHING, VARIANT_TARGETS } from "./useMapLibre";
 
+export interface RoutePlaces {
+  /** Where each line's number goes. */
+  onLines: (readonly [id: number, position: LonLat])[];
+  /** The tours without a line, by where they start. */
+  atStarts: { ids: number[]; position: LonLat }[];
+}
+
 function toFeatures({ line, waypoints }: TourGeometry, color: string) {
+  // Without a line they are all there is to see.
+  const radius = line ? 5 : 8;
   return {
     type: "FeatureCollection" as const,
     features: [
@@ -22,7 +32,7 @@ function toFeatures({ line, waypoints }: TourGeometry, color: string) {
         : []),
       ...waypoints.map(({ position }) => ({
         type: "Feature" as const,
-        properties: { color },
+        properties: { color, radius },
         geometry: { type: "Point" as const, coordinates: [position.lon, position.lat] },
       })),
     ],
@@ -46,39 +56,57 @@ const linesOf = (routes: ReadonlyMap<number, TourGeometry>, marks: ReadonlyMap<n
 
 const idsOf = (key: string) => key.split(",").filter(Boolean).map(Number);
 
-/** Moves the map to `box`, which lies clear of the card if there is one: beside it on wide screens, above it on phones. */
-function fit(map: MapLibre, box: [number, number, number, number], hasCard: boolean) {
+/**
+ * Moves the map to `box`, which lies clear of the card if there is one: beside it on wide screens, above it on phones.
+ * With names on its waypoints it leaves room for them at the sides.
+ */
+function fit(map: MapLibre, box: [number, number, number, number], hasCard: boolean, hasNames: boolean) {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   if (!hasCard) {
-    map.fitBounds(box, { padding: 40, maxZoom: 14 });
+    const side = hasNames ? 100 : 40;
+    map.fitBounds(box, { padding: { top: 40, right: side, bottom: 40, left: side }, maxZoom: 14 });
     return;
   }
   const padding =
     width >= 640
-      ? { top: 50, right: 60, bottom: 50, left: 380 }
-      : { top: 50, right: 50, bottom: Math.round(height * 0.65), left: 30 };
+      ? { top: 50, right: hasNames ? 120 : 60, bottom: 50, left: hasNames ? 440 : 380 }
+      : {
+          top: 50,
+          right: hasNames ? 100 : 50,
+          bottom: Math.round(height * 0.65),
+          left: hasNames ? 100 : 30,
+        };
   map.fitBounds(box, { padding, maxZoom: 14 });
 }
 
 /**
  * Draws a tour's route in bold and its variants as thinner lines, each in its color, and moves the map to them. A
- * click on a variant calls `onVariant`. With `areStages` the lines are the stages of one tour, none of them chosen.
+ * click on a variant calls `onVariant`. `routeIds` are the tour and its variants, or with `areStages` the stages of
+ * one tour, none of them chosen.
  */
 export function useRoutesOnMap(
   map: MapLibre | null,
   selectedId: number | null,
-  variantIds: readonly number[],
+  routeIds: readonly number[],
   {
     hasCard,
     areStages = false,
     onVariant: choose,
   }: { hasCard: boolean; areStages?: boolean; onVariant: (id: number) => void },
 ) {
-  const geometries = useGeometries(selectedId === null && !areStages ? [] : [selectedId ?? [], variantIds].flat());
-  const geometry = selectedId === null ? undefined : geometries.get(selectedId);
+  const routeKey = routeIds.join();
+  const marks = useMemo(() => {
+    const ids = idsOf(routeKey);
+    if (selectedId !== null) {
+      return routeMarks(selectedId, ids);
+    }
+    return stageMarks(areStages ? ids : []);
+  }, [selectedId, routeKey, areStages]);
+  const drawn = [...marks.keys()];
+  const variantIds = drawn.filter((id) => id !== selectedId);
   const variantKey = variantIds.join();
-  const coloredKey = selectedId === null && !areStages ? "" : [selectedId ?? [], variantIds].flat().join();
-  const marks = useMemo(() => (areStages ? stageMarks : routeMarks)(idsOf(coloredKey)), [coloredKey, areStages]);
+  const geometries = useGeometries(drawn);
+  const geometry = selectedId === null ? undefined : geometries.get(selectedId);
   const color = selectedId === null ? undefined : marks.get(selectedId)?.color;
   useEffect(() => {
     const route = geometry?.value;
@@ -100,20 +128,24 @@ export function useRoutesOnMap(
   const isComplete = variantIds.length > 0 && variantIds.every((id) => geometries.has(id));
   const shown = geometry || areStages ? [selectedId, ...(isComplete ? variantIds : [])] : [];
   // The numbers stay in place too; a tour without variants needs none.
-  const labeledKey =
-    isComplete && shown.length > 0
-      ? idsOf(shown.filter((id) => id !== null).join())
-          .sort((a, b) => a - b)
-          .join()
-      : "";
-  const labels = useMemo(() => {
-    const lines = idsOf(labeledKey).flatMap((id) => {
-      const line = geometries.get(id)?.value.line;
-      return line ? [[id, line] as const] : [];
-    });
-    return [...labelPlaces(new Map(lines))];
+  const labeledKey = isComplete && shown.length > 0 ? drawn.join() : "";
+  const places = useMemo((): RoutePlaces => {
+    const lines = new Map<number, [number, number][]>();
+    const atStarts = new Map<string, RoutePlaces["atStarts"][number]>();
+    for (const id of idsOf(labeledKey)) {
+      const { line = null, waypoints = [] } = geometries.get(id)?.value ?? {};
+      const start = waypoints.find(({ end }) => end === "start" || end === "both") ?? waypoints[0];
+      if (line) {
+        lines.set(id, line);
+      } else if (start) {
+        const key = `${start.position.lon},${start.position.lat}`;
+        const others = atStarts.get(key)?.ids ?? [];
+        atStarts.set(key, { ids: [...others, id], position: start.position });
+      }
+    }
+    return { onLines: [...labelPlaces(lines)], atStarts: [...atStarts.values()] };
   }, [geometries, labeledKey]);
-  const places = shown.flatMap((id) => {
+  const all = shown.flatMap((id) => {
     const route = id === null ? null : geometries.get(id)?.value;
     return route
       ? [
@@ -122,13 +154,14 @@ export function useRoutesOnMap(
         ]
       : [];
   });
-  const box = places.length > 0 ? boundsOf(places).join() : null;
+  const hasNames = shown.some((id) => id !== null && geometries.get(id)?.value.line === null);
+  const box = all.length > 0 ? boundsOf(all).join() : null;
   useEffect(() => {
     if (map && box !== null) {
       const [west = 0, south = 0, east = 0, north = 0] = box.split(",").map(Number);
-      fit(map, [west, south, east, north], hasCard);
+      fit(map, [west, south, east, north], hasCard, hasNames);
     }
-  }, [map, box, hasCard]);
+  }, [map, box, hasCard, hasNames]);
 
   const onVariant = useEffectEvent(choose);
   useEffect(() => {
@@ -158,5 +191,5 @@ export function useRoutesOnMap(
     };
   }, [map]);
 
-  return { geometry, marks, labels };
+  return { geometry, marks, places };
 }

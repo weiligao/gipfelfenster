@@ -147,7 +147,11 @@ export const de = {
     group: "{count} Touren, Karte vergrössern",
     samePlace: "{count} Touren an diesem Ort",
     card: "Gewählte Tour",
-    noLine: "{source} hat für diese Tour keine Route. Eingezeichnet sind nur ihre Wegpunkte.",
+    /** On the map, where the chosen tour starts and ends. */
+    ends: { start: "Start", end: "Ziel", both: "Start / Ziel" },
+    /** A variant's number, a button. */
+    variant: "Variante {number}",
+    noLine: "Route fehlt: {source} hat für diese Tour keine. Eingezeichnet sind nur ihre Wegpunkte.",
     shown: "{count} Touren auf der Karte.",
     loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
     tourError: "Die Angaben zu dieser Tour konnten nicht geladen werden.",
@@ -162,6 +166,8 @@ export const de = {
     /** The map's name for screen readers. */
     map: "Karte mit der Route",
     mapUnsupported: "Dein Browser kann die Karte nicht anzeigen.",
+    gpx: "GPX herunterladen",
+    noRoute: "Route fehlt bei {site}",
     mapNeedsJavaScript: "Die Karte braucht JavaScript.",
   },
   share: {

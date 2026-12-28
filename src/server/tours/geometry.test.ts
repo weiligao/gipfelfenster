@@ -7,7 +7,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
-import { loadTourGeometry } from "./geometry";
+import { loadTourGeometry, loadTourTrack } from "./geometry";
 import { seedSample } from "./sample";
 
 let client: PGlite;
@@ -64,12 +64,40 @@ describe("loadTourGeometry", () => {
     expect(geometry?.value.waypoints).toContainEqual({
       name: "Six Madun",
       kind: "summit",
+      end: null,
       elevationM: 2928,
       position: { lon: expect.closeTo(8.66, 1), lat: expect.closeTo(46.62, 1) },
     });
   });
 
+  it("tells where a traverse starts and ends, and that a round trip can start and end anywhere it is reached", async () => {
+    const endsOf = async (id: number) =>
+      (await loadTourGeometry(db, id))?.value.waypoints.flatMap(({ end }) => end ?? []).sort();
+    const [traverse] = await queryRows<{ id: number }>(
+      db,
+      sql`SELECT id FROM legs WHERE route_type = 'traverse'
+        AND (SELECT count(*) FROM leg_access_points a WHERE a.leg_id = legs.id) = 2 ORDER BY id LIMIT 1`,
+    );
+    expect(await endsOf(traverse?.id ?? -1)).toEqual(["end", "start"]);
+    expect(await endsOf(await idOf("mountainbikeland", "409-0-out"))).toEqual(["both"]);
+  });
+
   it("is null for a tour that doesn't exist", async () => {
     expect(await loadTourGeometry(db, 999_999)).toBeNull();
+  });
+});
+
+describe("loadTourTrack", () => {
+  it("has the title, the line and the waypoints for a GPX file", async () => {
+    const track = await loadTourTrack(db, await idOf("mountainbikeland", "409-0-out"));
+    expect(track?.title).toContain("Furka Bike");
+    expect(track?.source.url).toBe("https://schweizmobil.ch/de/mountainbikeland/route-409");
+    expect(track?.line.length).toBeGreaterThan(1);
+    expect(track?.waypoints.length).toBeGreaterThan(1);
+  });
+
+  it("is null without a line, or without a tour", async () => {
+    expect(await loadTourTrack(db, await idOf("camptocamp", "157754"))).toBeNull();
+    expect(await loadTourTrack(db, 999_999)).toBeNull();
   });
 });

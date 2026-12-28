@@ -88,7 +88,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         source: "route",
         filter: ["==", ["geometry-type"], "Point"],
         paint: {
-          "circle-radius": 5,
+          "circle-radius": ["get", "radius"],
           "circle-color": "#ffffff",
           "circle-stroke-color": COLOR,
           "circle-stroke-width": 3,

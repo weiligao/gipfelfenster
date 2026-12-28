@@ -3,8 +3,7 @@ import { TOUR_SOURCES, type TourSource } from "./sources";
 
 /**
  * A temporary filter for checking the imports by hand: tours without a line, tours merged from
- * several entries, and tours with variants. Goes with its chips, its URL parameters and `Tour.hasLine` once that is done
- * (docs/ROADMAP.md).
+ * several entries, and tours with variants. Goes with its chips and its URL parameters once that is done (docs/ROADMAP.md).
  */
 const CHECKS = {
   line: (tour) => !tour.hasLine,

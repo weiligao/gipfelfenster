@@ -6,16 +6,18 @@ import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import { tourPagePath, type TourSearch } from "@/lib/tour-search";
-import { MAX_OTHER_ROUTES, type TourWithRoutes } from "@/lib/tours/summary";
+import type { TourWithRoutes } from "@/lib/tours/summary";
 import { routeMarks } from "./map/colors";
 import { RouteNumber } from "./TourLinks";
 
 const cell = "py-2 pr-4 align-top";
+/** Of the variants that aren't on the map. */
+const OFF_MAP = "#555555";
 const wide = "hidden sm:table-cell";
 
 /**
- * A tour next to its variants, to compare them: those on the map first, by their number there, and the others when one
- * asks for them.
+ * A tour next to its variants, to compare them: those on the map by their number there, and all of them, in the same
+ * order, when one asks for them.
  */
 export function VariantsTable({
   tour,
@@ -32,15 +34,16 @@ export function VariantsTable({
   const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
   const own = { ...tour, grade: tour.grade?.value.label ?? null };
   const others = tour.moreRoutes.map((route) => ({ ...route, grade: route.grade?.value ?? null }));
-  const onMap = [own, ...others.slice(0, MAX_OTHER_ROUTES)].sort((a, b) => a.id - b.id);
-  const marks = routeMarks(onMap.map(({ id }) => id));
-  const rest = others.slice(MAX_OTHER_ROUTES);
+  const place = new Map(tour.group.map((id, index) => [id, index]));
+  const group = [own, ...others].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
+  const marks = routeMarks(tour.id, tour.group);
+  const added = group.findIndex(({ id }) => !marks.has(id));
   useEffect(() => {
     if (all) {
       // The button that had the focus is gone: on to the first variant it added.
-      body.current?.children[onMap.length]?.querySelector("a")?.focus();
+      body.current?.children[added]?.querySelector("a")?.focus();
     }
-  }, [all, onMap.length]);
+  }, [all, added]);
   return (
     <>
       <table className="w-full max-w-4xl text-left text-sm text-rock-800">
@@ -64,8 +67,11 @@ export function VariantsTable({
           </tr>
         </thead>
         <tbody ref={body}>
-          {[...onMap, ...(all ? rest : [])].map((route) => {
+          {group.map((route, index) => {
             const mark = marks.get(route.id);
+            if (!mark && !all) {
+              return null;
+            }
             const isShown = route.id === tour.id;
             const [ascent, descent] = [meters(route.ascentM), meters(route.descentM)];
             const facts = [
@@ -78,7 +84,7 @@ export function VariantsTable({
               <tr key={route.id} className={`border-b border-rock-100 ${isShown ? "bg-rock-50 font-semibold" : ""}`}>
                 <td className={cell}>
                   <span className="flex items-start gap-2">
-                    {mark && <RouteNumber mark={mark} />}
+                    <RouteNumber mark={mark ?? { number: index + 1, color: OFF_MAP }} />
                     <span className="min-w-0">
                       {isShown ? (
                         <span aria-current="page">{route.title}</span>
@@ -107,13 +113,13 @@ export function VariantsTable({
           })}
         </tbody>
       </table>
-      {rest.length > 0 && !all && (
+      {added !== -1 && !all && (
         <button
           type="button"
           onClick={() => setAll(true)}
           className="mt-1 min-h-8 cursor-pointer py-1.5 text-sm text-glacier-600 hover:underline"
         >
-          {fill(text.showAll, { count: onMap.length + rest.length })}
+          {fill(text.showAll, { count: group.length })}
         </button>
       )}
     </>

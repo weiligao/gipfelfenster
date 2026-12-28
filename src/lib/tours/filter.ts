@@ -26,6 +26,7 @@ import {
 } from "./summary";
 import { combine, gapBetween, openConnections, stageDays, total, type StageRef } from "./combined";
 import { connections, seriesOf, type Connection, type Series } from "./stages";
+import { inGroupOrder } from "./variant-group";
 import { areVariants, toursWithVariants } from "./variants";
 
 /**
@@ -272,6 +273,7 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnectio
     site: TOUR_SOURCES[primary.source].site,
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
+    hasLine: tour.hasLine,
     remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, ...remote }] : [])),
     unknownEnd: unknownEnd(tour),
     grade:
@@ -430,7 +432,12 @@ export function tourSummary(
 ): TourWithRoutes | null {
   const tour = tours.filter((candidate) => candidate.id === id);
   const [match] = matchingTours(tour, { ...search, tour: id }, data);
-  return match ? { ...withWays(match, data), moreRoutes: otherRoutes(match.tour, tours) } : null;
+  if (!match) {
+    return null;
+  }
+  const own = match.tour;
+  const group = inGroupOrder(tours.filter((other) => other === own || areVariants(own, other)));
+  return { ...withWays(match, data), moreRoutes: otherRoutes(own, tours), group: group.map((other) => other.id) };
 }
 
 /** One page of the tours matching `search`, sorted. */

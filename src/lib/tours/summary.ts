@@ -11,7 +11,7 @@ import type { Connection } from "./stages";
 import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
 
-/** The variants shown with a tour before one asks for all; the map has a color for each (`ROUTE_COLORS`). */
+/** The variants listed with a stage of a tour put together. */
 export const MAX_OTHER_ROUTES = 6;
 
 /** One tour in the result list. Unknown values are null. */
@@ -27,6 +27,8 @@ export interface TourSummary {
   similar: SimilarTour[];
   /** A climb: the page on Camptocamp that describes the way to its crag. */
   approachUrl: string | null;
+  /** Whether a source has its route as a line. */
+  hasLine: boolean;
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
@@ -52,6 +54,8 @@ export interface TourSummary {
 export interface TourWithRoutes extends TourSummary {
   /** Its variants: other routes to the same target or along most of the same way; for a climb, others at the same place. */
   moreRoutes: OtherRoute[];
+  /** The IDs of all of them and its own, the same for each of them (variant-group.ts). */
+  group: number[];
 }
 
 /**
@@ -179,6 +183,8 @@ export interface TourGeometry {
   /** Its access points and its summits, passes, huts, crags and waterfalls. */
   waypoints: {
     name: string;
+    /** Whether the tour starts there, ends there or both; null on the way, or when it isn't known which. */
+    end: "start" | "end" | "both" | null;
     kind: "access-point" | Tour["points"][number]["kind"];
     elevationM: number | null;
     position: LonLat;
