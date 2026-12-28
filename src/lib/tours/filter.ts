@@ -1,7 +1,16 @@
 import { ACTIVITY_PROFILES } from "../activities";
 import type { Sourced } from "../sourced";
+import { gradeGroups } from "../grades";
 import { ratingRank, type Rating } from "../ratings";
-import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
+import {
+  GRADE_SCALE,
+  PAGE_SIZE,
+  type MinRating,
+  type Range,
+  type SortOrder,
+  type TourSearch,
+  type TourSort,
+} from "../tour-search";
 import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
@@ -38,6 +47,16 @@ function within(value: number | null, range: Range): boolean {
     return range.min === null && range.max === null;
   }
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
+}
+
+/** The ranks of the main grades chosen; null for all, tours without a grade included. */
+function gradeRanks({ activity, grade: { min, max } }: TourSearch): Set<number> | null {
+  if (min === null && max === null) {
+    return null;
+  }
+  // The places count from 1.
+  const chosen = gradeGroups(GRADE_SCALE[activity]).slice((min ?? 1) - 1, max ?? undefined);
+  return new Set(chosen.flatMap(({ ranks }) => ranks));
 }
 
 function weatherOf(
@@ -332,7 +351,7 @@ function matchingTours(
   search: TourSearch,
   { travel, weather, avalanche, snow, reports }: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
-  const ranks = new Set(search.grades.flatMap((grade) => grade.ranks));
+  const ranks = gradeRanks(search);
   const stops = new Set(search.stops);
   const withVariants = search.checks.includes("variants")
     ? toursWithVariants(tours, search.activity)
@@ -346,9 +365,10 @@ function matchingTours(
     if (
       !chosen &&
       ((stops.size > 0 && !stops.has(stopEnds(tour))) ||
-        ((ranks.size > 0 || search.unknownGrade) && !(tour.grade ? ranks.has(tour.grade.rank) : search.unknownGrade)) ||
+        (ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))) ||
         !passesCheck(tour, search.checks, search.sources, withVariants) ||
-        !within(tour.ascentM, search.ascentM))
+        !within(tour.ascentM, search.ascentM) ||
+        !within(tour.descentM, search.descentM))
     ) {
       continue;
     }

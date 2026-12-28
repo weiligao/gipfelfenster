@@ -1,7 +1,10 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { ASCENT_BOUNDS, DEFAULT_STOPS, isDefault, type RangeBounds } from "@/lib/tour-search";
+import { CLIMB_BOUNDS, DEFAULT_STOPS, isDefault, type RangeBounds } from "@/lib/tour-search";
 import type { FilterState, Span } from "../useFilterState";
+
+/** Whether a slider has a handle away from the track's ends. */
+export const isLimited = (value: Span, bounds: RangeBounds) => value.min > bounds.min || value.max < bounds.max;
 
 export function rangeSummary(
   value: Span,
@@ -12,6 +15,9 @@ export function rangeSummary(
   const low = value.min > bounds.min;
   const high = value.max < bounds.max;
   if (low && high) {
+    if (value.min === value.max) {
+      return format(value.min);
+    }
     return fill(text.between, { min: format(value.min), max: format(value.max) });
   }
   if (low) {
@@ -41,14 +47,16 @@ export function advancedChips(state: FilterState, messages: Messages) {
   if (state.withoutConnection) {
     advanced.push({ label: text.withoutConnection, clear: { withoutConnection: false } });
   }
-  if (state.ascentM.min > ASCENT_BOUNDS.min || state.ascentM.max < ASCENT_BOUNDS.max) {
-    advanced.push({
-      label: fill(text.chip, {
-        label: text.ascent,
-        value: rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text),
-      }),
-      clear: { ascentM: { min: ASCENT_BOUNDS.min, max: ASCENT_BOUNDS.max } },
-    });
+  for (const [key, label] of [
+    ["ascentM", text.ascent],
+    ["descentM", text.descent],
+  ] as const) {
+    if (isLimited(state[key], CLIMB_BOUNDS)) {
+      advanced.push({
+        label: fill(text.chip, { label, value: rangeSummary(state[key], CLIMB_BOUNDS, meters, text) }),
+        clear: { [key]: { min: CLIMB_BOUNDS.min, max: CLIMB_BOUNDS.max } },
+      });
+    }
   }
   if (state.withReports) {
     advanced.push({ label: text.withReports, clear: { withReports: false } });

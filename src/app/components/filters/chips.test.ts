@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
-import { ASCENT_BOUNDS, parseTourSearch } from "@/lib/tour-search";
+import { CLIMB_BOUNDS, parseTourSearch } from "@/lib/tour-search";
 import { fromSearch, type FilterState } from "../useFilterState";
 import { advancedChips } from "./chips";
 
@@ -16,7 +16,8 @@ describe("advancedChips", () => {
 
   it("gives every advanced filter a chip whose change clears it", () => {
     const set = state({
-      ascentM: { min: ASCENT_BOUNDS.min, max: 1000 },
+      ascentM: { min: CLIMB_BOUNDS.min, max: 1000 },
+      descentM: { min: 500, max: 500 },
       stops: [],
       withoutConnection: true,
       withReports: true,
@@ -26,9 +27,14 @@ describe("advancedChips", () => {
       minConditions: "any",
     });
     const chips = advancedChips(set, de);
-    expect(chips).toHaveLength(8);
+    expect(chips).toHaveLength(9);
     expect(chips.map(({ label }) => label)).toEqual(
-      expect.arrayContaining(["Haltestelle: Beliebig", "Auch ohne Verbindung an diesem Tag"]),
+      expect.arrayContaining([
+        "Haltestelle: Beliebig",
+        "Auch ohne Verbindung an diesem Tag",
+        "Aufstieg: Bis 1'000 m",
+        "Abstieg: 500 m",
+      ]),
     );
     const cleared = chips.reduce<FilterState>((current, chip) => ({ ...current, ...chip.clear }), set);
     expect(cleared).toEqual(state());

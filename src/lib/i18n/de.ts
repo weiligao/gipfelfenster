@@ -81,6 +81,7 @@ export const de = {
     },
     grade: "Schwierigkeit",
     ascent: "Aufstieg",
+    descent: "Abstieg",
     rangeFrom: "{label} von",
     rangeTo: "{label} bis",
     any: "Beliebig",
@@ -92,7 +93,6 @@ export const de = {
     stops: "Haltestelle",
     stopEnds: { both: "An Start und Ende", one: "Nur an einem davon", none: "Keine oder unbekannt" },
     withoutConnection: "Auch ohne Verbindung an diesem Tag",
-    unknownGrade: "Unbekannt",
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
     check: "Datenprüfung",
     checks: {

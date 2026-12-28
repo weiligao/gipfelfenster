@@ -221,14 +221,11 @@ describe("filterTours on the sample tours", () => {
     expect(await mtb({ reports: "recent" })).toEqual([]);
   });
 
-  it("filters by grade on the activity's scale, with tours without one only when asked", async () => {
+  it("filters by grade on the activity's scale, without tours that have none", async () => {
     const all = await titles({ activity: "ski-tour" });
-    const { tours } = await search({ activity: "ski-tour", grade: ["L"] });
+    const { tours } = await search({ activity: "ski-tour", "grade-max": "1" });
     expect(tours.length).toBeLessThan(all.length);
     expect(tours.every((tour) => tour.grade !== null)).toBe(true);
-    expect(await titles({ activity: "ski-tour", grade: ["L", "unknown"] })).toHaveLength(tours.length + 1);
-    const ungraded = await search({ activity: "ski-tour", grade: ["unknown"] });
-    expect(ungraded.tours.map((tour) => tour.grade)).toEqual([null]);
   });
 
   it("sorts by ascent, least first", async () => {
@@ -259,7 +256,7 @@ describe("filterTours on the sample tours", () => {
   });
 
   it("lists snowshoe tours with WT grades", async () => {
-    const { tours, total } = await search({ activity: "snowshoe-tour", grade: ["WT1", "WT2"] });
+    const { tours, total } = await search({ activity: "snowshoe-tour", "grade-max": "2" });
     expect(total).toBe(2);
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
@@ -279,7 +276,7 @@ describe("filterTours on the sample tours", () => {
     const elsewhere = { ...route(9003, 0), points: [] };
     const tours = [moleson, route(9001, 0.1), route(9002, 0.01), elsewhere];
     // Also those the filters leave out.
-    const parsed = parseTourSearch({ activity: "snowshoe-tour", grade: "WT1" });
+    const parsed = parseTourSearch({ activity: "snowshoe-tour", "grade-max": "1" });
     expect(filterTours(tours, parsed, NO_DATA).total).toBe(0);
     const tour = tourSummary(tours, moleson.id, parsed, NO_DATA);
     expect(tour?.moreRoutes).toMatchObject([

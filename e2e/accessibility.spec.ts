@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PAGES = [
   "/",
-  "/?activity=snowshoe-tour&grade=WT2&travel-max=6",
+  "/?activity=snowshoe-tour&grade-min=2&grade-max=2&travel-max=6",
   "/?activity=via-ferrata-tour",
   "/privacy",
   "/legal",
@@ -54,7 +54,7 @@ test("the list with a rating's note open has no WCAG 2.2 AA violations", async (
 
 test("a tour's page with variants has no WCAG 2.2 AA violations and doesn't scroll horizontally", async ({ page }) => {
   await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
-  await page.goto("/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  await page.goto("/?activity=snowshoe-tour&grade-min=3&grade-max=3&weather=any&conditions=any");
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Von Les Rosalys/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();

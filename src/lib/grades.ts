@@ -210,7 +210,7 @@ export function mountainbikelandGrade(original: keyof typeof MOUNTAINBIKELAND_GR
   return { scale: "mtb-descent", label, original, rank: Number(label[1]) + 1 };
 }
 
-/** A main grade with its "-" and "+" steps, for the grade chips, e.g. WS = WS-, WS, WS+. */
+/** A main grade with its "-" and "+" steps, for the grade slider, e.g. WS = WS-, WS, WS+. */
 export interface GradeGroup {
   label: string;
   ranks: number[];

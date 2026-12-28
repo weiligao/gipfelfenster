@@ -385,7 +385,7 @@ test("shows what is set in Erweiterte Filter as removable chips", async ({ page 
   await expect(page).toHaveURL(/ascent-max=1100/);
 });
 
-test("filter chips are high and wide enough for a thumb on phones", async ({ page, isMobile }) => {
+test("filter chips are high enough for a thumb on phones", async ({ page, isMobile }) => {
   await page.goto("/?weather=any");
   const chips = [
     page.locator("label").filter({ hasText: /^Skitour$/ }),
@@ -395,8 +395,6 @@ test("filter chips are high and wide enough for a thumb on phones", async ({ pag
     const box = await chip.boundingBox();
     expect(Math.round(box?.height ?? 0)).toBe(isMobile ? 32 : 26);
   }
-  const slim = await page.locator("label:visible").filter({ hasText: /^L$/ }).boundingBox();
-  expect((slim?.width ?? 0) >= 32).toBe(isMobile);
 });
 
 test("filters by ascent with the slider", async ({ page }) => {
@@ -425,12 +423,43 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await count(page, 4);
 });
 
-test("has a chip for tours without a grade", async ({ page }) => {
-  await page.goto("/?grade=L&grade=WS&grade=ZS&grade=S&grade=SS&grade=AS&grade=EX");
-  await count(page, 3, 4);
-  await page.getByRole("group", { name: "Schwierigkeit" }).getByText("Unbekannt", { exact: true }).click();
-  await expect(page).toHaveURL(/grade=unknown/);
+test("limits the grade and the descent with sliders", async ({ page }) => {
+  await page.goto("/");
   await count(page, 4);
+  const hardest = page.getByRole("slider", { name: "Schwierigkeit bis" });
+  await expect(hardest).toHaveAttribute("aria-valuetext", "EX");
+  await hardest.fill("6");
+  await expect(hardest).toHaveAttribute("aria-valuetext", "AS");
+  await expect(page).toHaveURL(/grade-max=6/);
+  // One of the four has no grade.
+  await count(page, 3, 4);
+  await hardest.fill("7");
+  await expect(page).not.toHaveURL(/grade-/);
+  await count(page, 4);
+
+  await advanced(page);
+  await page.getByRole("slider", { name: "Abstieg bis" }).fill("100");
+  await expect(page).toHaveURL(/descent-max=100/);
+  await count(page, 0, 4);
+  await page.getByRole("button", { name: /^Abstieg: Bis 100 m entfernen$/ }).click();
+  await expect(page).not.toHaveURL(/descent-/);
+  await count(page, 4);
+});
+
+test("both handles of the grade slider can be moved off its hard end again", async ({ page }) => {
+  await page.goto("/?activity=ski-tour&grade-min=7");
+  const easiest = page.getByRole("slider", { name: "Schwierigkeit von" });
+  await expect(easiest).toHaveValue("7");
+  await easiest.scrollIntoViewIfNeeded();
+  const box = await easiest.boundingBox();
+  if (!box) {
+    throw new Error("The slider isn't shown.");
+  }
+  await page.mouse.move(box.x + box.width - 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 10, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(easiest).toHaveValue("1");
 });
 
 test("lists tours with a stop at both ends until others are chosen", async ({ page }) => {
@@ -456,7 +485,7 @@ test("the data check opens the filters set by default", async ({ page }) => {
 
 test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal", async ({ page }) => {
   // WT3- belongs to WT3.
-  await page.goto("/?activity=snowshoe-tour&grade=WT3");
+  await page.goto("/?activity=snowshoe-tour&grade-min=3&grade-max=3");
   await openTour(page, /Von Les Rosalys/);
   await expect(page.getByRole("link", { name: /^SAC: Crête du Moléson: Von Les Rosalys/ })).toHaveAttribute(
     "href",
@@ -464,16 +493,16 @@ test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal",
   );
 });
 
-test("filters snowshoe tours by grade chips", async ({ page }) => {
+test("filters snowshoe tours by grade", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Schneeschuhtour", { exact: true }).click();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
-  await page.getByText("WT1", { exact: true }).click();
-  await expect(page).toHaveURL(/activity=snowshoe-tour&grade=WT1/);
+  await page.getByRole("slider", { name: "Schwierigkeit bis" }).fill("1");
+  await expect(page).toHaveURL(/activity=snowshoe-tour&grade-max=1/);
   await count(page, 1, 5);
 });
 
-test("shows the grade chips of each tour type, with and without JavaScript", async ({ page, browser }) => {
+test("shows the grade slider of each tour type, with and without JavaScript", async ({ page, browser }) => {
   await page.goto("/");
   // An activity with an underscore: Tailwind would read it as a space in the selector.
   await page.getByText("Klettern", { exact: true }).click();
@@ -518,9 +547,11 @@ test.describe("without JavaScript", () => {
   test("filters with the apply button", async ({ page }) => {
     await page.goto("/");
     await page.getByText("Schneeschuhtour", { exact: true }).click();
-    await page.getByText("WT2", { exact: true }).click();
+    // Only WT2.
+    await page.getByRole("slider", { name: "Schwierigkeit von" }).fill("2");
+    await page.getByRole("slider", { name: "Schwierigkeit bis" }).fill("2");
     await page.getByRole("button", { name: "Anwenden" }).click();
-    await expect(page).toHaveURL(/grade=WT2/);
+    await expect(page).toHaveURL(/grade-max=2/);
     await count(page, 1, 5);
   });
 });

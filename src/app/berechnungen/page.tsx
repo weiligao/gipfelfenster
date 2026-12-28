@@ -328,10 +328,7 @@ export default function CalculationsPage() {
           Ende ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
           immer nur der gewählte Tag.
         </p>
-        <p>
-          Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Touren ohne
-          Schwierigkeit findest du unter «{de.filters.unknownGrade}».
-        </p>
+        <p>Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt.</p>
       </section>
 
       <section>

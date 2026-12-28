@@ -1,5 +1,5 @@
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
-import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
+import { gradeGroups, type GradeScale } from "./grades";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "./tours/data-check";
 import { stagesParam, type StageRef } from "./tours/combined";
 import { STOP_ENDS, type StopEnds } from "./tours/ends";
@@ -17,12 +17,12 @@ export interface TourSearch {
   /** Swiss stop number of the station travel starts from; null for the default, `ORIGINS[0]`. */
   from: string | null;
   activity: TourActivity;
-  /** Main grades to show (any of them); empty for all. */
-  grades: GradeGroup[];
-  /** Show tours without a grade: with `grades` set too, or alone. */
-  unknownGrade: boolean;
+  /** The easiest and the hardest main grade, as places on the activity's scale from 1 (`gradeBounds`); null ends are open. */
+  grade: Range;
   /** Ascent in meters; null ends are open. A tour without one passes only when both are. */
   ascentM: Range;
+  /** Descent in meters, like the ascent. */
+  descentM: Range;
   /** Where a tour has a stop (any of them); empty for all. By default at its start and its end. */
   stops: StopEnds[];
   /** Also tours whose stops have no connection that day (off by default); applies on days with travel times. */
@@ -76,7 +76,8 @@ export interface RangeBounds {
   step: number;
 }
 
-export const ASCENT_BOUNDS: RangeBounds = { min: 0, max: 2500, step: 100 };
+/** Ascent and descent. */
+export const CLIMB_BOUNDS: RangeBounds = { min: 0, max: 2500, step: 100 };
 /** Travel there and back; the top end means no limit. */
 export const TRAVEL_BOUNDS: RangeBounds = { min: 1, max: 8, step: 0.5 };
 
@@ -113,23 +114,21 @@ export const ACTIVITY_SLUG: Record<TourActivity, string> = {
   mountain_biking: "mountain-bike-tour",
 };
 
-/**
- * One parameter for every activity, repeated for each chosen grade (`grade=WS&grade=ZS`), read
- * on the chosen activity's scale. Without JavaScript the form holds the chips of every activity
- * (CSS shows the chosen one's) and submits checked chips of hidden rows too: values of other
- * scales are ignored, but L … EX carries over between ski and high alpine tours.
- */
-export const GRADE_PARAM = "grade";
+/** The grade slider's ends: the places of an activity's main grades, from 1 for the easiest. */
+export const gradeBounds = (activity: TourActivity): RangeBounds => ({
+  min: 1,
+  max: gradeGroups(GRADE_SCALE[activity]).length,
+  step: 1,
+});
 
 export const RANGE_PARAMS = {
+  grade: { min: "grade-min", max: "grade-max" },
   ascentM: { min: "ascent-min", max: "ascent-max" },
+  descentM: { min: "descent-min", max: "descent-max" },
 } as const;
 
 /** The travel-time limit's parameter. */
 export const TRAVEL_PARAM = "travel-max";
-
-/** The chip and URL value for tours without a grade; no scale has such a grade. */
-export const UNKNOWN = "unknown";
 
 export const DEFAULT_STOPS: readonly StopEnds[] = ["both"];
 /** `stops` for all, since leaving it out means the default. */
@@ -216,6 +215,23 @@ function range(params: SearchParams, names: { min: string; max: string }, bounds
   return { min, max };
 }
 
+/**
+ * Without JavaScript the form holds the grade slider of every activity (CSS shows the chosen one's) and submits them
+ * all, in the order of `ACTIVITIES`. Unlike the other sliders, one grade alone can be chosen at either end.
+ */
+function gradeRange(params: SearchParams, activity: TourActivity): Range {
+  const bounds = gradeBounds(activity);
+  const place = (name: string): number | null => {
+    const values = all(params, name);
+    const text = values[values.length > 1 ? ACTIVITIES.indexOf(activity) : 0] ?? "";
+    const value = /^\d+$/.test(text) ? Number(text) : 0;
+    return value >= bounds.min && value <= bounds.max ? value : null;
+  };
+  const [from, to] = [place(RANGE_PARAMS.grade.min) ?? bounds.min, place(RANGE_PARAMS.grade.max) ?? bounds.max];
+  const [min, max] = [Math.min(from, to), Math.max(from, to)];
+  return { min: min > bounds.min ? min : null, max: max < bounds.max ? max : null };
+}
+
 function minRating(value: string): MinRating {
   return MIN_RATINGS.find((candidate) => candidate === value) ?? "good";
 }
@@ -233,7 +249,6 @@ export const isDefault = <T>(chosen: readonly T[], preset: readonly T[]) =>
 export function parseTourSearch(params: SearchParams): TourSearch {
   const slug = first(params, "activity");
   const activity = ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? "skitouring";
-  const chosen = new Set(all(params, GRADE_PARAM));
   const sort = SORTS.find((candidate) => candidate === first(params, "sort"));
   const page = Number(first(params, "page"));
   const view = first(params, "view") === "map" ? "map" : "list";
@@ -242,9 +257,9 @@ export function parseTourSearch(params: SearchParams): TourSearch {
     date: date(first(params, "date")),
     from: stop(first(params, "from")),
     activity,
-    grades: gradeGroups(GRADE_SCALE[activity]).filter((group) => chosen.has(group.label)),
-    unknownGrade: chosen.has(UNKNOWN),
-    ascentM: range(params, RANGE_PARAMS.ascentM, ASCENT_BOUNDS),
+    grade: gradeRange(params, activity),
+    ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
+    descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
     stops: stopChoice(params),
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
@@ -309,18 +324,14 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
     params.set("from", search.from);
   }
   params.set("activity", ACTIVITY_SLUG[search.activity]);
-  for (const grade of search.grades) {
-    params.append(GRADE_PARAM, grade.label);
-  }
-  if (search.unknownGrade) {
-    params.append(GRADE_PARAM, UNKNOWN);
-  }
-  const { min, max } = search.ascentM;
-  if (min !== null) {
-    params.set(RANGE_PARAMS.ascentM.min, String(min));
-  }
-  if (max !== null) {
-    params.set(RANGE_PARAMS.ascentM.max, String(max));
+  for (const key of ["grade", "ascentM", "descentM"] as const) {
+    const { min, max } = search[key];
+    if (min !== null) {
+      params.set(RANGE_PARAMS[key].min, String(min));
+    }
+    if (max !== null) {
+      params.set(RANGE_PARAMS[key].max, String(max));
+    }
   }
   if (!isDefault(search.stops, DEFAULT_STOPS)) {
     for (const ends of search.stops.length > 0 ? search.stops : [ALL]) {

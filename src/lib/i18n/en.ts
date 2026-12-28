@@ -82,6 +82,7 @@ export const en: Messages = {
     },
     grade: "Grade",
     ascent: "Ascent",
+    descent: "Descent",
     rangeFrom: "{label} from",
     rangeTo: "{label} to",
     any: "Any",
@@ -93,7 +94,6 @@ export const en: Messages = {
     stops: "Stop",
     stopEnds: { both: "At start and end", one: "At only one of them", none: "None or unknown" },
     withoutConnection: "Also without a connection on this day",
-    unknownGrade: "Unknown",
     check: "Data check",
     checks: {
       line: "No route line",

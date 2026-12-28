@@ -23,14 +23,14 @@ beforeEach(() => {
 describe("GET /api/tours", () => {
   it("answers one page of the same search as the home page, not cached in shared caches", async () => {
     const response = await GET(
-      new NextRequest("https://example.test/api/tours?activity=snowshoe-tour&grade=WT2&from=8509000&page=2"),
+      new NextRequest("https://example.test/api/tours?activity=snowshoe-tour&grade-max=2&from=8509000&page=2"),
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual(RESULTS);
     // The station too, so more tours come from the same station as the page's.
     expect(vi.mocked(searchDay).mock.calls[0]?.[0]).toMatchObject({
       activity: "snowshoeing",
-      grades: [{ label: "WT2" }],
+      grade: { min: null, max: 2 },
       from: "8509000",
       page: 2,
     });

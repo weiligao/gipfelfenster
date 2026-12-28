@@ -22,6 +22,7 @@ export function RangeField({
   onChange,
   format,
   summary,
+  marks,
 }: {
   names: { min: string; max: string };
   labels: { min: string; max: string };
@@ -31,6 +32,8 @@ export function RangeField({
   format: (value: number) => string;
   /** The chosen range in words, e.g. "4 h – 8 h" or "Beliebig". */
   summary: string;
+  /** What stands below each step, for a slider with few; the values are read out by `format`. */
+  marks?: readonly string[];
 }) {
   const percent = (n: number) => ((n - bounds.min) / (bounds.max - bounds.min)) * 100;
   return (
@@ -56,7 +59,8 @@ export function RangeField({
           step={bounds.step}
           value={value.min}
           onChange={(event) => onChange({ min: Math.min(Number(event.target.value), value.max), max: value.max })}
-          className={THUMB}
+          // With both at the top, this handle is the only one that can move.
+          className={`${THUMB} ${value.min === bounds.max ? "z-10" : ""}`}
         />
         <input
           type="range"
@@ -71,6 +75,20 @@ export function RangeField({
           className={THUMB}
         />
       </div>
+      {marks && (
+        // Half a handle in from both sides, as a handle's center doesn't reach the track's ends.
+        <div aria-hidden="true" className="relative mx-2.5 h-4 text-xs text-rock-600">
+          {marks.map((mark, i) => (
+            <span
+              key={mark}
+              className="absolute -translate-x-1/2"
+              style={{ left: `${percent(bounds.min + i * bounds.step)}%` }}
+            >
+              {mark}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

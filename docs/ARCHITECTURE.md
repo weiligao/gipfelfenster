@@ -46,7 +46,7 @@ flowchart LR
   M -. new version .-> C[(Postgres: tours, travel_rows, weather_days)]
 ```
 
-1. Filters in memory over the cached tours (activity, grade, stops, ascent; `src/lib/tours/filter.ts`).
+1. Filters in memory over the cached tours (activity, grade, stops, ascent, descent; `src/lib/tours/filter.ts`).
 2. Travel time from the origin's rows (see "Travel time per tour").
 3. Weather and snow at the tour's weather points over the activity's window, rated good / fair / poor (see "Ratings").
 4. Sorted, then the first 20 rendered.
@@ -67,9 +67,9 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 - **Filters** (`src/app/components/Filters.tsx`, their state and the URL in `useFilterState.ts`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
   - **Always visible:** at most four, the ones most people change per search: date, activity, travel time there and back, grade. A new filter goes behind "advanced filters" unless it is used more than one of these.
-  - **Advanced filters:** stop and tours without a connection (see "Stops and connection"), ascent, minimum weather and conditions, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run).
+  - **Advanced filters:** stop and tours without a connection (see "Stops and connection"), ascent, descent, minimum weather and conditions, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run).
   - **Data check** (temporary, `src/lib/tours/data-check.ts`): tours without a line, tours merged from several entries, tours with variants, and tours of a source. Choosing one opens the filters set by default, so they hide nothing.
-  - **Missing values:** a tour without a value passes a filter that is open and no other: any ascent, any rating. Tours without a grade have a chip of their own. The travel time limits only tours with a connection.
+  - **Missing values:** a tour without a value passes a filter that is open and no other: any grade, any ascent, any rating. The travel time limits only tours with a connection.
   - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Parameters the app no longer has are ignored.
   - **Notes:** a filter's title can carry a short note, with a link to the calculations page, in a toggletip that opens on click, tap or Enter, never on hover, so mouse, touch, keyboard and screen readers get the same.
   - **Back and forward:** every change is a step in the browser's history, so Back undoes the last one; moving the same slider several times in a row is one step. Sorting and restoring the remembered filters replace the current step.
@@ -386,10 +386,10 @@ A travel time is always there and back, so a tour whose start or end has no stop
 Each tour keeps the source's original grade next to the one shown (`src/lib/grades.ts`), marked "parsed":
 
 - **Ski tours:** Camptocamp's overall grade (`labande_global_rating`, French alpine scale) on the SAC ski scale, which has the same steps: F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX, with "-" and "+" kept. swisstopo's are on that scale already.
-- **Snowshoe tours:** Camptocamp's R1–R5 as WT1–WT5 (WT6 doesn't occur). swisstopo's are WT grades already, some with "-" or "+", which rank a quarter below or above and match their grade's chip.
-- **Mountain bike tours:** Camptocamp's downhill grade (`mtb_down_rating`, V1–V5) converted to the singletrail scale (STS): V1–V4 = S0–S3, V5 = S4–S5, which both the S4 and the S5 chip match. No official conversion exists; it comes from reading Camptocamp's descriptions (help article 922056) next to the STS's. The tour keeps the original grade. Mountainbikeland's technique levels follow SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 5): easy (up to S0) = S0, medium (up to S1) = S1, difficult (usually up to S2, exceptionally S3) = S2.
-- **Hikes:** Camptocamp's T1–T6 as they are. Wanderland's technique levels follow the same manual (page 3): easy (yellow trail) = T1, medium (white-red-white) = T2–T3, which both the T2 and the T3 chip match (`grade_rank` 2.5). Its 89 barrier-free trails are T1 whatever their level, which rates them for wheelchairs.
-- **Without a grade:** still listed; the grade filter decides whether it is shown.
+- **Snowshoe tours:** Camptocamp's R1–R5 as WT1–WT5 (WT6 doesn't occur). swisstopo's are WT grades already, some with "-" or "+", which rank a quarter below or above and belong to their grade in the filter.
+- **Mountain bike tours:** Camptocamp's downhill grade (`mtb_down_rating`, V1–V5) converted to the singletrail scale (STS): V1–V4 = S0–S3, V5 = S4–S5, which count as both S4 and S5 in the filter. No official conversion exists; it comes from reading Camptocamp's descriptions (help article 922056) next to the STS's. The tour keeps the original grade. Mountainbikeland's technique levels follow SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 5): easy (up to S0) = S0, medium (up to S1) = S1, difficult (usually up to S2, exceptionally S3) = S2.
+- **Hikes:** Camptocamp's T1–T6 as they are. Wanderland's technique levels follow the same manual (page 3): easy (yellow trail) = T1, medium (white-red-white) = T2–T3, which counts as both T2 and T3 in the filter (`grade_rank` 2.5). Its 89 barrier-free trails are T1 whatever their level, which rates them for wheelchairs.
+- **Without a grade:** listed as long as the grade filter is open.
 
 ### No durations
 

@@ -103,9 +103,11 @@ test("a changed filter loads the map's tours without waiting for the page", asyn
 
 test("opens with the tour the URL names, also when the filters leave it out", async ({ page }) => {
   await mockTiles(page);
-  const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  const answer = await page.request.get(
+    "/api/tours?activity=snowshoe-tour&grade-min=3&grade-max=3&weather=any&conditions=any",
+  );
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
-  await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
+  await page.goto(`/?activity=snowshoe-tour&grade-min=1&grade-max=1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
   await expect(page.getByRole("button", { name: /^Crête du Moléson.*Bewertung/ })).toHaveCount(1);
 });
@@ -129,7 +131,9 @@ test("opens at the tour the URL names, without loading tiles on a way there", as
 
 test("switches between a tour's variants, in the card and on the map", async ({ page }) => {
   await mockTiles(page);
-  const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  const answer = await page.request.get(
+    "/api/tours?activity=snowshoe-tour&grade-min=3&grade-max=3&weather=any&conditions=any",
+  );
   const { tours } = (await answer.json()) as { tours: { id: number; title: string }[] };
   const [first, second] = tours.filter(({ title }) => title.startsWith("Crête du Moléson"));
   if (!first || !second) {
@@ -147,7 +151,7 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
     await route.fulfill({ json: body });
   });
   // WT1 leaves both out: only the URL and the variants lead to them.
-  await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${first.id}`);
+  await page.goto(`/?activity=snowshoe-tour&grade-min=1&grade-max=1&view=map&tour=${first.id}`);
   await expect(card(page).getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
 
   // Each has a number of its own color before its name and on its line, also once the other one is chosen.
@@ -210,9 +214,11 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
 
 test("the URL's tour goes when its card is closed or another tour is chosen", async ({ page }) => {
   await mockTiles(page);
-  const answer = await page.request.get("/api/tours?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any");
+  const answer = await page.request.get(
+    "/api/tours?activity=snowshoe-tour&grade-min=3&grade-max=3&weather=any&conditions=any",
+  );
   const { tours } = (await answer.json()) as { tours: { id: number }[] };
-  const linked = `/?activity=snowshoe-tour&grade=WT1&weather=any&conditions=any&view=map&tour=${tours[0]?.id}`;
+  const linked = `/?activity=snowshoe-tour&grade-min=1&grade-max=1&weather=any&conditions=any&view=map&tour=${tours[0]?.id}`;
   const pin = (title: string) => page.getByRole("button", { name: new RegExp(`^${title}.*Bewertung`) });
 
   await page.goto(linked);
