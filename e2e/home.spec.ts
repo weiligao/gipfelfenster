@@ -236,7 +236,7 @@ test("shows the recent reports of a tour, each linked to Camptocamp", async ({ p
   await page.goto("/");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
-  await expect(details.getByRole("heading", { name: "Camptocamp-Berichte" })).toBeVisible();
+  await expect(details.getByRole("heading", { name: "Berichte" })).toBeVisible();
   // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
   const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
   await expect(items).toHaveCount(2);

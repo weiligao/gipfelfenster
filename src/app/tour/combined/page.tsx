@@ -15,7 +15,8 @@ import { parseStages, stagesParam } from "@/lib/tours/combined";
 import { searchCombinedTour } from "@/server/search";
 import { BackToTours } from "@/app/components/BackToTours";
 import { CombinedStages } from "@/app/components/CombinedStages";
-import { CopyLinkButton } from "@/app/components/CopyLinkButton";
+import { ShareButton } from "@/app/components/ShareButton";
+import { StationSelect } from "@/app/components/StationSelect";
 import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
 import { Disclaimer } from "@/app/components/Disclaimer";
@@ -97,8 +98,13 @@ export default async function CombinedTourPage({ searchParams }: Props) {
               fields={{ stages: stagesParam(refs), from }}
               messages={messages}
             />
-            {/* Without the station, which may tell where someone lives. */}
-            <CopyLinkButton path={combinedTourPath(refs, { date, from: null })} messages={messages} />
+            <StationSelect station={origin} messages={messages} />
+            {/* With the station too, as chosen on the page. */}
+            <ShareButton
+              path={combinedTourPath(refs, { date, from: search.from })}
+              title={text.title}
+              messages={messages}
+            />
           </div>
         </header>
         <section className="text-sm">

@@ -11,6 +11,7 @@ import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { RecentReports } from "./RecentReports";
 import { noTravelReason } from "./tour-texts";
+import { TourSources } from "./TourTitle";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
 /** Values whose columns need 900 px; below that only the tour's page has them. */
@@ -164,6 +165,9 @@ export function TourDetails({
           <RecentReports reports={tour.reports} messages={messages} />
         </Section>
       )}
+      <Section heading={text.sections.sources} className={fullWidth}>
+        <TourSources tour={tour} messages={messages} />
+      </Section>
     </div>
   );
 }

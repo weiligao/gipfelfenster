@@ -131,9 +131,11 @@ export default function PrivacyPage() {
           regelmässig auf eigenen Servern; dein Browser verbindet sich dafür nicht mit diesen Diensten, und sie erhalten
           nichts über dich. Erst wenn du einem Link folgst, etwa zu Camptocamp, zu SchweizMobil, zum SAC-Tourenportal,
           zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu einer Messstation, gelten deren
-          Datenschutzbestimmungen. Von Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den
-          Tourenberichten nur Datum, Bewertung der Verhältnisse und Schneegrenze; keine Namen oder Konten von Autorinnen
-          und Autoren, keine Texte und keine Bilder.
+          Datenschutzbestimmungen. Mit «Teilen» gibst du einen Link zur Seite weiter, der den Tag und deine gewählte
+          Starthaltestelle enthält. E-Mail-Programm, WhatsApp oder eine andere App erhalten ihn erst, wenn du sie
+          auswählst. Von Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den Tourenberichten nur Datum,
+          Bewertung der Verhältnisse und Schneegrenze; keine Namen oder Konten von Autorinnen und Autoren, keine Texte
+          und keine Bilder.
         </p>
       </section>
 

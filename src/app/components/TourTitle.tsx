@@ -11,23 +11,18 @@ export function SourceNames({ tour }: { tour: TourSummary }) {
   );
 }
 
-/** The tour's pages, each by its site's name: its own, then the other sources'. */
+/** The tour's page at each source: its own first, then the others', with their titles where they differ. */
 export function TourSources({ tour, messages }: { tour: TourSummary; messages: Messages }) {
   return (
-    <span className="block text-xs font-normal text-rock-600">
-      {[tour, ...tour.similar].map(({ url, site, title }, index) => (
-        <span key={url}>
-          {index > 0 && " · "}
-          <ExternalLink
-            href={url}
-            label={fill(messages.tour.onSource, { title, source: site })}
-            messages={messages}
-            className="inline-block min-h-6 py-1 text-glacier-600 hover:underline"
-          >
+    <ul className="space-y-1 text-rock-800">
+      {[tour, ...tour.similar].map(({ url, site, title }) => (
+        <li key={url}>
+          <ExternalLink href={url} label={fill(messages.tour.onSource, { title, source: site })} messages={messages}>
             {site}
           </ExternalLink>
-        </span>
+          {title !== tour.title && ` · ${title}`}
+        </li>
       ))}
-    </span>
+    </ul>
   );
 }

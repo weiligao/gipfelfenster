@@ -7,15 +7,15 @@ import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery 
 import { MAX_OTHER_ROUTES } from "@/lib/tours/summary";
 import { searchTourPage } from "@/server/search";
 import { BackToTours } from "@/app/components/BackToTours";
-import { CopyLinkButton } from "@/app/components/CopyLinkButton";
 import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
 import { Disclaimer } from "@/app/components/Disclaimer";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
 import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
+import { ShareButton } from "@/app/components/ShareButton";
+import { StationSelect } from "@/app/components/StationSelect";
 import { TourDetails } from "@/app/components/TourDetails";
 import { moreRoutesHeading } from "@/app/components/tour-texts";
-import { TourSources } from "@/app/components/TourTitle";
 import { VariantsTable } from "@/app/components/VariantsTable";
 import { pageMetadata } from "@/app/seo";
 
@@ -83,10 +83,7 @@ export default async function TourPage(props: Props) {
       <BackToTours fallback={list} messages={messages} />
       <article className="space-y-5 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
         <header className="space-y-3">
-          <div>
-            <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">{tour.title}</h1>
-            <TourSources tour={tour} messages={messages} />
-          </div>
+          <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">{tour.title}</h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <DateSelect
               label={messages.filters.date}
@@ -95,8 +92,13 @@ export default async function TourPage(props: Props) {
               fields={{ from: search.from }}
               messages={messages}
             />
-            {/* Without the station, which may tell where someone lives. */}
-            <CopyLinkButton path={tourPagePath(tour.id, { date, from: null })} messages={messages} />
+            <StationSelect station={origin} messages={messages} />
+            {/* With the station too, as chosen on the page. */}
+            <ShareButton
+              path={tourPagePath(tour.id, { date, from: search.from })}
+              title={tour.title}
+              messages={messages}
+            />
           </div>
         </header>
         {!withTravel && (
