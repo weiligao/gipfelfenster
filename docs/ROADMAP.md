@@ -84,7 +84,6 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
   - **Loops with an unknown end:** about 45 Camptocamp tours call themselves a loop in the title ("en boucle", "anello"), but Camptocamp has them as a traverse with one access point, so their end isn't known and they have no travel time.
   - **Sattelhorn:** the start of one of the SAC's tours is wrong; which one wasn't noted. Probably the one from the Fusshornbiwak, which has no name there, as the bivouac isn't in swisstopo's names.
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
-- **Drop `legs.days`:** no longer written or read; the release without it (1.26.0) is live, so a migration can drop it.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 439 MB of 1 GB on Neon's free plan in December 2026, most of it travel times; the summaries of the import and weather jobs show it.
 
 ## Sources
