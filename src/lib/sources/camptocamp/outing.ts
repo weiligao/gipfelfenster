@@ -40,7 +40,6 @@ function gradesOf(outing: z.infer<typeof listedSchema>, activities: readonly Tou
 }
 
 const outingSchema = listedSchema.extend({
-  elevation_up_snow: z.number().int().nullish(),
   associations: z.object({ routes: z.array(z.object({ document_id: z.number().int() })) }),
 });
 
@@ -50,7 +49,7 @@ export function outingUrl(id: number): string {
 }
 
 /**
- * The outings listed for one route, as its reports; the snow line isn't in a listing. Those of
+ * The outings listed for one route, as its reports. Those of
  * another shape or without an imported activity are left out.
  */
 export function parseRouteOutings(documents: readonly unknown[], routeId: number): StoredReport[] {
@@ -68,7 +67,6 @@ export function parseRouteOutings(documents: readonly unknown[], routeId: number
         url: outingUrl(id),
         date,
         rating: rating ?? null,
-        snowFromM: null,
         routeIds: [routeId],
         activities,
         grades,
@@ -93,7 +91,6 @@ export function parseOuting(body: unknown): StoredReport | null {
     url: outingUrl(outing.document_id),
     date: outing.date_end,
     rating: outing.condition_rating ?? null,
-    snowFromM: outing.elevation_up_snow ?? null,
     routeIds: outing.associations.routes.map((route) => route.document_id),
     activities,
     grades: gradesOf(outing, activities),

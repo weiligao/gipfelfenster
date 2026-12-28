@@ -133,7 +133,7 @@ export async function runReports({
   }
   asking.forEach((routeId) => complete.add(routeId));
   deleted.forEach((report) => routes.remove(report));
-  // They replace those of a listing, which have no snow line.
+  // Also to the routes asked in an earlier run.
   recent.forEach((report) => routes.add(report, complete));
   const last = await withDb(async (db) => {
     await saveRouteReports(db, routes.rows(), at);
@@ -202,7 +202,7 @@ class RouteLists {
   }
 
   /** Adds a report to its routes, or only to those `among` them. */
-  add({ id, date, rating, snowFromM, routeIds, activities, grades }: StoredReport, among?: ReadonlySet<number>) {
+  add({ id, date, rating, routeIds, activities, grades }: StoredReport, among?: ReadonlySet<number>) {
     for (const routeId of routeIds.filter((route) => among?.has(route) ?? true)) {
       for (const activity of activities) {
         this.list(String(routeId), activity).set(id, {
@@ -210,7 +210,6 @@ class RouteLists {
           date,
           grade: grades?.[activity] ?? null,
           rating,
-          snowFromM,
         });
       }
     }

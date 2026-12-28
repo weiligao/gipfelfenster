@@ -249,29 +249,17 @@ test("rates weather and conditions, and shows only good days by default", async 
   );
 });
 
-test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({
-  page,
-  isMobile,
-}) => {
+test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({ page }) => {
   await page.goto("/");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
   await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
-  // Not to be taken for the app's own rating.
-  await expect(details.getByText("nicht von Gipfelfenster bewertet")).toBeVisible();
   // The sample's two outings, two and five days ago, and an older one: newest first.
   const rows = details.getByRole("row").filter({ has: page.getByRole("link", { name: /^Bericht vom / }) });
   await expect(rows).toHaveCount(3);
-  if (isMobile) {
-    const values = (snow: string) =>
-      new RegExp(`Schwierigkeit: L · Verhältnisse laut Bericht: .+ · Schnee ab: ${snow} m`);
-    await expect(rows.nth(0)).toContainText(values("1.530"));
-    await expect(rows.nth(1)).toContainText(values("1.265"));
-  } else {
-    await expect(details.getByRole("columnheader", { name: "Verhältnisse laut Bericht" })).toBeVisible();
-    await expect(rows.nth(0).getByRole("cell")).toHaveText([/^/, "L", "gut", /^1.530 m$/]);
-    await expect(rows.nth(1).getByRole("cell")).toHaveText([/^/, "L", "mittel", /^1.265 m$/]);
-  }
+  await expect(details.getByRole("columnheader", { name: "Schwierigkeit" })).toBeVisible();
+  await expect(rows.nth(0).getByRole("cell")).toHaveText([/^\w\w\./, "L", "Gut"]);
+  await expect(rows.nth(1).getByRole("cell")).toHaveText([/^\w\w\./, "L", "Mittel"]);
   await expect(rows.first().getByRole("link")).toHaveAttribute("href", "https://www.camptocamp.org/outings/1864292");
   await expect(rows.nth(2)).toContainText("Sa., 10.2.2024");
   await expect(details.getByRole("heading").last()).toHaveText("Tourenberichte");

@@ -3,7 +3,7 @@ import type { TourActivity } from "../tours/tour";
 /**
  * Reports: outings that people did and wrote up, shown with a tour so a visitor can
  * read how it went. Only what the source states (date, the reported difficulty, the reporter's rating of the
- * conditions, the snow line), each linked to the report; never part of a rating or a sort.
+ * conditions), each linked to the report; never part of a rating or a sort.
  */
 
 /** How many days back a report counts as recent, counted from today (not from the day searched). */
@@ -13,7 +13,7 @@ export const MAX_REPORTS = 3;
 
 /** The reporter's own rating of the conditions, as Camptocamp asks for it. */
 export const CONDITION_RATINGS = ["excellent", "good", "average", "poor", "awful"] as const;
-type ConditionRating = (typeof CONDITION_RATINGS)[number];
+export type ConditionRating = (typeof CONDITION_RATINGS)[number];
 
 export interface Report {
   id: number;
@@ -22,8 +22,6 @@ export interface Report {
   /** The day of the outing (its last day), YYYY-MM-DD. */
   date: string;
   rating: ConditionRating | null;
-  /** Where the snow started on the way up, as the reporter states it. */
-  snowFromM: number | null;
 }
 
 /** A report as the page shows it. */
@@ -41,7 +39,7 @@ export interface StoredReport extends Report {
 }
 
 /** One of all reports of a route for one tour type (`route_reports`). */
-export type RouteReport = Pick<ShownReport, "id" | "date" | "grade" | "rating" | "snowFromM">;
+export type RouteReport = Pick<ShownReport, "id" | "date" | "grade" | "rating">;
 
 /** What the reports run stores for the lists: the recent reports, and every tour's last `MAX_REPORTS`. */
 export interface RecentReports {
@@ -82,13 +80,12 @@ export function shownReports(
     .map((id) => data.reports[id])
     .filter((report): report is StoredReport => report !== undefined && report.date <= today)
     .sort(byNewest)
-    .map(({ id, url, date, grades, rating, snowFromM }) => ({
+    .map(({ id, url, date, grades, rating }) => ({
       id,
       url,
       date,
       grade: grades?.[activity] ?? null,
       rating,
-      snowFromM,
     }));
   if (reports.length === 0 && tourIds.some((tourId) => data.tours[tourId] === undefined)) {
     return null;

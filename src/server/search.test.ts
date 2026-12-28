@@ -132,7 +132,6 @@ const REPORTS = {
       url: "https://www.camptocamp.org/outings/5",
       date: "2026-12-11",
       rating: "good" as const,
-      snowFromM: 1400,
       routeIds: [1],
       activities: ["skitouring" as const],
     },
@@ -141,7 +140,6 @@ const REPORTS = {
       url: "https://www.camptocamp.org/outings/6",
       date: "2026-11-23",
       rating: "poor" as const,
-      snowFromM: null,
       routeIds: [1],
       activities: ["skitouring" as const],
     },
@@ -619,7 +617,6 @@ describe("searchDay", () => {
         date: "2026-12-11",
         grade: null,
         rating: "good",
-        snowFromM: 1400,
       },
       expect.objectContaining({ id: 6, date: "2026-11-23" }),
     ]);

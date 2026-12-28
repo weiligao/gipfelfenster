@@ -89,7 +89,8 @@ describe("runReports", () => {
     // the route has no hiking tour.
     expect(data?.tours).toEqual({ [tourId("skitouring")]: [1864292, 1725686], [tourId("snowshoeing")]: [] });
     expect(Object.keys(data?.reports ?? {})).toEqual(["3", "1725686", "1864292"]);
-    expect(data?.reports[1864292]).toMatchObject({ date: "2026-12-14", rating: "good", snowFromM: 1530 });
+    // The snow line isn't imported, but the version before still reads the field.
+    expect(data?.reports[1864292]).toMatchObject({ date: "2026-12-14", rating: "good", snowFromM: null });
   });
 
   it("fetches only outings it doesn't know yet, and drops those no longer listed", async () => {
@@ -142,7 +143,7 @@ describe("runReports", () => {
     const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}), now: () => later });
     const data = await loadRecentReports(db, result.version);
     expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 1725686]);
-    expect(data?.reports[1864292]?.snowFromM).toBe(1530);
+    expect(data?.reports[1864292]?.date).toBe("2026-12-14");
   });
 
   it("fills up the recent reports with older ones to three, each once", async () => {
@@ -157,14 +158,12 @@ describe("runReports", () => {
     const result = await runReports({ withDb, camptocamp, now: () => T1 });
     const data = await loadRecentReports(db, result.version);
     expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 12, 11]);
-    // The listing doesn't replace the fetched one, which has the snow line.
-    expect(data?.reports[1864292]?.snowFromM).toBe(1530);
     expect(Object.keys(data?.reports ?? {})).toEqual(["11", "12", "1864292"]);
   });
 
   it("asks every route of what was stored before all reports were kept, and shows the last ones until then", async () => {
     await start();
-    const known = { id: 9, url: "", date: "2019-03-02", rating: "good" as const, snowFromM: null };
+    const known = { id: 9, url: "", date: "2019-03-02", rating: "good" as const };
     await saveRecentReports(
       db,
       {

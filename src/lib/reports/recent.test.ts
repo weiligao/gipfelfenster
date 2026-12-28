@@ -6,7 +6,6 @@ const report = (id: number, date: string): StoredReport => ({
   url: `https://www.camptocamp.org/outings/${id}`,
   date,
   rating: "good",
-  snowFromM: null,
   routeIds: [1],
   activities: ["skitouring"],
   grades: { skitouring: "WS", snowshoeing: "WT2" },
@@ -42,7 +41,6 @@ describe("shownReports", () => {
         date: "2026-12-15",
         grade: "WS",
         rating: "good",
-        snowFromM: null,
       },
       {
         id: 1,
@@ -50,7 +48,6 @@ describe("shownReports", () => {
         date: "2026-12-10",
         grade: "WS",
         rating: "good",
-        snowFromM: null,
       },
     ]);
   });

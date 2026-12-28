@@ -20,7 +20,6 @@ describe("parseOuting", () => {
       url: "https://www.camptocamp.org/outings/1864292",
       date: "2026-01-17",
       rating: "good",
-      snowFromM: 1530,
       routeIds: [1190193],
       activities: ["skitouring"],
       grades: { skitouring: "L" },
@@ -32,8 +31,8 @@ describe("parseOuting", () => {
   });
 
   it("leaves out what the reporter didn't give", () => {
-    const report = parseOuting({ ...outing1864292, condition_rating: null, elevation_up_snow: undefined });
-    expect(report).toMatchObject({ rating: null, snowFromM: null });
+    const report = parseOuting({ ...outing1864292, condition_rating: null });
+    expect(report).toMatchObject({ rating: null });
   });
 
   it("names each tour type of the outing once", () => {
@@ -72,7 +71,6 @@ describe("parseRouteOutings", () => {
         url: "https://www.camptocamp.org/outings/9",
         date: "2019-03-02",
         rating: null,
-        snowFromM: null,
         routeIds: [5],
         activities: ["snowshoeing"],
         grades: { snowshoeing: "WT3" },

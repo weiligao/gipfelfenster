@@ -225,12 +225,11 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
       activity: "skitouring",
       reports: reports
         .filter(({ id }) => ids.includes(id))
-        .map(({ id, date, grades, rating, snowFromM }) => ({
+        .map(({ id, date, grades, rating }) => ({
           id,
           date,
           grade: grades?.skitouring ?? null,
           rating,
-          snowFromM,
         })),
     })),
     new Date(`${today}T00:00:00Z`),
