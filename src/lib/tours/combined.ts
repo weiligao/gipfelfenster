@@ -32,16 +32,9 @@ export function stagesParam(stages: readonly StageRef[]): string {
   return stages.map(({ id, night }, i) => `${i === 0 ? "" : separator(night)}${id}`).join("");
 }
 
-/** With another stage at one end, and a night beside it or not. */
-export function withStage(
-  stages: readonly StageRef[],
-  id: number,
-  side: "before" | "after",
-  night: boolean,
-): StageRef[] {
-  return side === "after"
-    ? [...stages, { id, night }]
-    : [{ id, night: false }, ...stages.map((stage, i) => (i === 0 ? { ...stage, night } : stage))];
+/** With another stage at one end, on the same day: whether a night is between them is for the visitor to choose. */
+export function withStage(stages: readonly StageRef[], id: number, side: "before" | "after"): StageRef[] {
+  return side === "after" ? [...stages, { id, night: false }] : [{ id, night: false }, ...stages];
 }
 
 /** The day of each stage, counted from 0. */

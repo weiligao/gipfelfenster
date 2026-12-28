@@ -170,8 +170,8 @@ export function tourStages(tour: Tour, tours: readonly Tour[]): TourStages {
   return { connections: connections(tour, tours).map(asRoutes), series: seriesAround(tour, tours) };
 }
 
-function asRoutes({ relation, place, isHut, tours }: Connection): TourStages["connections"][number] {
-  return { relation, place, isHut, routes: tours.map(asRoute) };
+function asRoutes({ relation, place, tours }: Connection): TourStages["connections"][number] {
+  return { relation, place, routes: tours.map(asRoute) };
 }
 
 function seriesAround(tour: Tour, tours: readonly Tour[]): TourStages["series"] {

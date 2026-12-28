@@ -26,8 +26,6 @@ export interface Connection {
   /** "both": the same tours lead there and back; "descent": other ways down from where the tour leads. */
   relation: "before" | "after" | "both" | "descent";
   place: string;
-  /** Whether one can stay there overnight. */
-  isHut: boolean;
   tours: Tour[];
 }
 
@@ -96,7 +94,7 @@ export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
   const found: Connection[] = [];
   const add = (relation: Connection["relation"], place: Place, there: Tour[]) => {
     if (there.length > 0) {
-      found.push({ relation, place: place.name, isHut: place.kind === "hut", tours: there });
+      found.push({ relation, place: place.name, tours: there });
     }
   };
   const [start, end] = tour.accessPoints;

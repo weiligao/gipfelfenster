@@ -63,8 +63,8 @@ describe("the stages in the URL", () => {
     expect(stagesParam(stages)).toBe("12_34-56");
     expect(parseStages("12_34-56")).toEqual(stages);
     expect(stageDays(stages)).toEqual([0, 1, 1]);
-    expect(stagesParam(withStage(stages, 7, "before", true))).toBe("7_12_34-56");
-    expect(stagesParam(withStage(stages, 7, "after", false))).toBe("12_34-56-7");
+    expect(stagesParam(withStage(stages, 7, "before"))).toBe("7-12_34-56");
+    expect(stagesParam(withStage(stages, 7, "after"))).toBe("12_34-56-7");
   });
 
   it("takes nothing else, nor more than ten", () => {

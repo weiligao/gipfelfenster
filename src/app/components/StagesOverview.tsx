@@ -6,10 +6,7 @@ import { MAX_STAGES, withStage, type StageRef } from "@/lib/tours/combined";
 import type { OtherRoute, TourStages } from "@/lib/tours/summary";
 import { variantFacts } from "./tour-texts";
 
-interface Adding {
-  sides: readonly ("before" | "after")[];
-  night: boolean;
-}
+type Sides = readonly ("before" | "after")[];
 
 /** Where a tour that leads there, or on from there, can be added. */
 const SIDES = {
@@ -17,7 +14,7 @@ const SIDES = {
   after: ["after"],
   both: ["before", "after"],
   descent: ["after"],
-} as const satisfies Record<TourStages["connections"][number]["relation"], Adding["sides"]>;
+} as const satisfies Record<TourStages["connections"][number]["relation"], Sides>;
 
 /** Whether there is a tour right before or after. */
 export function hasStages({ connections, series }: TourStages): boolean {
@@ -58,7 +55,7 @@ export function StagesOverview({
       {title}
     </Link>
   );
-  const described = (route: OtherRoute, { sides, night }: Adding) => (
+  const described = (route: OtherRoute, sides: Sides) => (
     <>
       {link(route.id, route.title)}
       <span className="text-rock-600">{variantFacts(route, messages).map((fact) => ` · ${fact}`)}</span>
@@ -66,7 +63,7 @@ export function StagesOverview({
         sides.map((side) => (
           <Link
             key={side}
-            href={combinedTourPath(withStage(chosen, route.id, side, night), search)}
+            href={combinedTourPath(withStage(chosen, route.id, side), search)}
             prefetch={false}
             rel="nofollow"
             aria-label={fill(text.addLabel[side], { title: route.title })}
@@ -78,16 +75,16 @@ export function StagesOverview({
     </>
   );
   /** The first tour, and the others when one opens them. */
-  const row = (key: string, label: string, first: OtherRoute, others: OtherRoute[], more: string, adding: Adding) => (
+  const row = (key: string, label: string, first: OtherRoute, others: OtherRoute[], more: string, sides: Sides) => (
     <div key={key} className="gap-x-4 py-2 sm:grid sm:grid-cols-[14rem_1fr]">
       <dt className="text-rock-600">{label}</dt>
       <dd>
-        {described(first, adding)}
+        {described(first, sides)}
         {others.length > 0 && (
           <More summary={fill(more, { count: others.length })}>
             <ul className="space-y-1 border-l-2 border-rock-200 py-1 pl-3">
               {others.map((route) => (
-                <li key={route.id}>{described(route, adding)}</li>
+                <li key={route.id}>{described(route, sides)}</li>
               ))}
             </ul>
           </More>
@@ -101,13 +98,8 @@ export function StagesOverview({
         <div key={name}>
           <h3 className="font-medium">{name}</h3>
           <dl className="divide-y divide-rock-100">
-            {previous &&
-              row("previous", text.previous, previous.route, previous.variants, text.variants, {
-                sides: ["before"],
-                night: true,
-              })}
-            {next &&
-              row("next", text.next, next.route, next.variants, text.variants, { sides: ["after"], night: true })}
+            {previous && row("previous", text.previous, previous.route, previous.variants, text.variants, ["before"])}
+            {next && row("next", text.next, next.route, next.variants, text.variants, ["after"])}
           </dl>
           {stages.length > 0 && (
             <More summary={fill(text.all, { count: stages.length })}>
@@ -131,12 +123,9 @@ export function StagesOverview({
       ))}
       {connections.length > 0 && (
         <dl className="divide-y divide-rock-100">
-          {connections.map(({ relation, place, isHut, routes: [first, ...others] }) =>
+          {connections.map(({ relation, place, routes: [first, ...others] }) =>
             first
-              ? row(`${relation} ${place}`, fill(text[relation], { place }), first, others, text.more, {
-                  sides: SIDES[relation],
-                  night: isHut,
-                })
+              ? row(`${relation} ${place}`, fill(text[relation], { place }), first, others, text.more, SIDES[relation])
               : null,
           )}
         </dl>

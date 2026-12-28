@@ -93,7 +93,7 @@ export interface Variant extends OtherRoute, Pick<TourSummary, "remoteEnds" | "u
 
 /** The tours one can do right before or after a tour (stages.ts). */
 export interface TourStages {
-  connections: { relation: Connection["relation"]; place: string; isHut: boolean; routes: OtherRoute[] }[];
+  connections: { relation: Connection["relation"]; place: string; routes: OtherRoute[] }[];
   /** The signposted routes it is a stage of. */
   series: {
     name: string;

@@ -45,11 +45,15 @@ test("leads through the stages of a signposted route", async ({ page }) => {
   await expect(page.getByText("Nächste Etappe", { exact: true })).toBeVisible();
 });
 
-test("puts a tour together from stages, with a night between them", async ({ page }) => {
+test("puts a tour together from stages, with a night between them when one chooses it", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
   await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
   await expect(title(page)).toHaveText("Deine Tour");
+  await expect(page).toHaveURL(/stages=\d+-\d+/);
+  await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeHidden();
+  await page.getByRole("link", { name: "Dazwischen übernachten" }).click();
+  await expect(page).toHaveURL(/stages=\d+_\d+/);
   await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeVisible();
   await expect(page.getByText("2 Tage", { exact: true })).toBeVisible();
   // There to the first start, home from the last end.
