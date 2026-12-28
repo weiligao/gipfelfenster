@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { Messages } from "@/lib/i18n";
+import { Select } from "./Select";
 
 /** The day of a tour's page: choosing one shows the tour on it; without JavaScript, with the button. */
 export function DateSelect({
@@ -30,7 +31,7 @@ export function DateSelect({
       <label htmlFor="tour-date" className="text-sm font-medium text-rock-600">
         {label}
       </label>
-      <select
+      <Select
         id="tour-date"
         name="date"
         // A new day renders the page anew, and a chosen one shows at once.
@@ -42,14 +43,14 @@ export function DateSelect({
             startTransition(() => router.replace(chosen.href, { scroll: false }));
           }
         }}
-        className={`min-h-8 cursor-pointer rounded-md border border-rock-300 bg-surface px-2 py-1 text-sm text-rock-800 ${pending ? "opacity-60" : ""}`}
+        className={pending ? "opacity-60" : ""}
       >
         {dates.map((choice) => (
           <option key={choice.date} value={choice.date}>
             {choice.label}
           </option>
         ))}
-      </select>
+      </Select>
       <noscript>
         <button type="submit" className="rounded-md border border-rock-300 bg-surface px-3 py-1 text-sm text-rock-700">
           {messages.filters.apply}

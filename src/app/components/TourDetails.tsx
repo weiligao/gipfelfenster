@@ -183,13 +183,11 @@ export function TourDetails({
           )}
         </Section>
       )}
-      {tour.reports && (
-        <Section heading={text.sections.reports} className={fullWidth}>
-          <RecentReports reports={tour.reports} messages={messages} />
-        </Section>
-      )}
       <Section heading={text.sections.sources} className={fullWidth}>
         <TourSources tour={tour} messages={messages} />
+      </Section>
+      <Section heading={text.sections.reports} className={fullWidth}>
+        <RecentReports reports={tour.reports?.value ?? []} messages={messages} />
       </Section>
     </div>
   );

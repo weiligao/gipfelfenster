@@ -198,14 +198,15 @@ function sampleSnow(tours: readonly SnowTour[], now: Date): MeasuredSnow {
 
 /**
  * Two Camptocamp outings of the ski tour from Lauenen (route 1190193), moved to two and five
- * days before `today` so they count as recent whenever the browser tests run, and one from 2019 on
- * the ski tour from the Oberalppass (route 157754). The other tours have none.
+ * days before `today` so they count as recent whenever the browser tests run, with one from 2024, and one from
+ * 2019 on the ski tour from the Oberalppass (route 157754). The other tours have none.
  */
 async function sampleReports(db: Db, today: string): Promise<RecentReports> {
   const reports = [
     { ...outing1864292, date_end: daysBefore(today, 2) },
     { ...outing1725686, date_end: daysBefore(today, 5) },
     { ...outing1725686, document_id: 1, date_end: "2019-03-02" },
+    { ...outing1725686, document_id: 2, date_end: "2024-02-10" },
   ].flatMap((raw) => parseOuting(raw) ?? []);
   const rows = await queryRows<{ id: number; route: string }>(
     db,
@@ -213,7 +214,7 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
         FROM legs l JOIN leg_links ll ON ll.leg_id = l.id WHERE ll.source = 'camptocamp'`,
   );
   const ofRoute: Record<string, number[]> = {
-    "1190193": [outing1864292.document_id, outing1725686.document_id],
+    "1190193": [outing1864292.document_id, outing1725686.document_id, 2],
     "157754": [1],
   };
   return {

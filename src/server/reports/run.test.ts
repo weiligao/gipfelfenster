@@ -110,15 +110,15 @@ describe("runReports", () => {
     await db.delete(schema.recentReports);
   };
 
-  it("asks once for a route's last report, and shows none where there is none", async () => {
+  it("asks once for a route's last reports, and shows none where there is none", async () => {
     await start();
     const older = { ...LISTED, document_id: 8, date_end: "2015-01-01" };
     const camptocamp = fakeCamptocamp({}, [LISTED, older, { document_id: 7 }]);
     const result = await runReports({ withDb, camptocamp, now: () => T1 });
     expect(result).toMatchObject({ asked: 1, toAsk: 0, tours: 1 });
     const data = await loadRecentReports(db, result.version);
-    expect(data?.tours).toEqual({ [tourId("skitouring")]: [], [tourId("snowshoeing")]: [9] });
-    expect(Object.keys(data?.reports ?? {})).toEqual(["9"]);
+    expect(data?.tours).toEqual({ [tourId("skitouring")]: [], [tourId("snowshoeing")]: [9, 8] });
+    expect(Object.keys(data?.reports ?? {})).toEqual(["8", "9"]);
 
     const again = fakeCamptocamp({});
     const next = await runReports({ withDb, camptocamp: again, now: () => T1 });
@@ -130,17 +130,51 @@ describe("runReports", () => {
     await start();
     const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), maxRoutes: 0, now: () => T1 });
     expect(result).toMatchObject({ asked: 0, toAsk: 1, tours: 0 });
-    expect(await loadRecentReports(db, result.version)).toEqual({ reports: {}, tours: {}, asked: [] });
+    expect(await loadRecentReports(db, result.version)).toEqual({ reports: {}, tours: {}, listed: [] });
   });
 
-  it("keeps a report as the last one once it is older than 14 days", async () => {
+  it("keeps the last ones once it is older than 14 days", async () => {
     await start();
     await runReports({ withDb, camptocamp: fakeCamptocamp({ skitouring: [SKI, OLDER] }), now: () => T1 });
     const later = new Date("2027-02-16T17:00:00Z");
     const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}), now: () => later });
     const data = await loadRecentReports(db, result.version);
-    expect(data?.tours[tourId("skitouring")]).toEqual([1864292]);
+    expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 1725686]);
     expect(data?.reports[1864292]?.snowFromM).toBe(1530);
+  });
+
+  it("fills up the recent reports with older ones to three, each once", async () => {
+    await start();
+    const old = (id: number, year: number) => ({
+      ...LISTED,
+      document_id: id,
+      activities: ["skitouring"],
+      date_end: `${year}-03-02`,
+    });
+    const camptocamp = fakeCamptocamp({ skitouring: [SKI] }, [SKI, old(12, 2024), old(11, 2023), old(10, 2022)]);
+    const result = await runReports({ withDb, camptocamp, now: () => T1 });
+    const data = await loadRecentReports(db, result.version);
+    expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 12, 11]);
+    // The listing doesn't replace the fetched one, which has the snow line.
+    expect(data?.reports[1864292]?.snowFromM).toBe(1530);
+    expect(Object.keys(data?.reports ?? {})).toEqual(["11", "12", "1864292"]);
+  });
+
+  it("asks again for a route of which only the last report was kept, and shows that one until then", async () => {
+    await start();
+    const first = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), now: () => T1 });
+    // As stored before January 2027.
+    const stored = await loadRecentReports(db, first.version);
+    await db
+      .update(schema.recentReports)
+      .set({ data: { reports: stored?.reports ?? {}, tours: stored?.tours ?? {} } })
+      .where(eq(schema.recentReports.version, first.version));
+    const waiting = await runReports({ withDb, camptocamp: fakeCamptocamp({}), maxRoutes: 0, now: () => T1 });
+    expect(waiting).toMatchObject({ asked: 0, toAsk: 1 });
+    expect((await loadRecentReports(db, waiting.version))?.tours[tourId("snowshoeing")]).toEqual([9]);
+    const older = { ...LISTED, document_id: 8, date_end: "2015-01-01" };
+    const asked = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED, older]), now: () => T1 });
+    expect((await loadRecentReports(db, asked.version))?.tours[tourId("snowshoeing")]).toEqual([9, 8]);
   });
 
   it("asks again when a recent report was deleted", async () => {

@@ -242,11 +242,11 @@ test("rates weather and conditions, and shows only good days by default", async 
   );
 });
 
-test("shows the recent reports of a tour, each linked to Camptocamp", async ({ page }) => {
+test("shows the last three reports of a tour, each linked to Camptocamp", async ({ page }) => {
   await page.goto("/");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
-  await expect(details.getByRole("heading", { name: "Berichte" })).toBeVisible();
+  await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
   // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
   const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
   await expect(items).toHaveCount(2);
@@ -256,7 +256,11 @@ test("shows the recent reports of a tour, each linked to Camptocamp", async ({ p
     "href",
     "https://www.camptocamp.org/outings/1864292",
   );
-  await expect(details.getByText(/Bewertet von den Verfassenden/)).toHaveCount(0);
+  // Of the older one only the day, and all of them below the links to the tour's descriptions.
+  await expect(details.getByRole("listitem").filter({ hasText: /^Sa., 10\.2\.2024/ })).not.toContainText(
+    "Verhältnisse",
+  );
+  await expect(details.getByRole("heading").last()).toHaveText("Tourenberichte");
 });
 
 test("shows a tour's last report when none is recent, and says when there is none", async ({ page }) => {
@@ -268,7 +272,7 @@ test("shows a tour's last report when none is recent, and says when there is non
   await expect(details.getByText(/Verhältnisse nicht bewertet|Verhältnisse: /)).toHaveCount(0);
   await page.goto("/");
   await openTour(page, /Rügge Tälti/);
-  await expect(details.getByText("Noch kein Bericht.")).toBeVisible();
+  await expect(details.getByText("Keine Tourenberichte verfügbar.")).toBeVisible();
 });
 
 test("keeps a URL that spells out default filters", async ({ page }) => {

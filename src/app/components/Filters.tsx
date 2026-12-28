@@ -30,6 +30,7 @@ import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
 import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
+import { Select } from "./Select";
 import { StationField } from "./StationField";
 import { useFilterState, type FilterState } from "./useFilterState";
 
@@ -60,8 +61,6 @@ const GRADE_ROW_CLASS: Record<TourActivity, string> = {
   ice_climbing: "hidden group-has-[#activity-ice-climbing:checked]:block",
   mountain_biking: "hidden group-has-[#activity-mountain-bike-tour:checked]:block",
 };
-
-const select = "rounded-md border border-rock-200 bg-surface px-2 py-1 text-sm text-rock-800 hover:border-rock-300";
 
 function Chevron({ className = "" }: { className?: string }) {
   return (
@@ -214,19 +213,18 @@ export function Filters({
           </FilterRow>
 
           <FilterRow id="filter-date" label={text.date}>
-            <select
+            <Select
               name="date"
               aria-label={text.date}
               value={state.date}
               onChange={(event) => update({ date: event.target.value })}
-              className={select}
             >
               {dates.map((date) => (
                 <option key={date} value={date}>
                   {dayLabel(date, today, messages)}
                 </option>
               ))}
-            </select>
+            </Select>
           </FilterRow>
 
           <FilterRow id="filter-activity" label={text.activity}>

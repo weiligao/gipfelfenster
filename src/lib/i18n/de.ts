@@ -167,7 +167,6 @@ export const de = {
     map: "Karte mit der Route",
     mapUnsupported: "Dein Browser kann die Karte nicht anzeigen.",
     gpx: "GPX herunterladen",
-    noRoute: "Route fehlt bei {site}",
     mapNeedsJavaScript: "Die Karte braucht JavaScript.",
   },
   share: {
@@ -231,7 +230,7 @@ export const de = {
     sections: {
       travel: "Reise",
       waypoints: "Wegpunkte",
-      reports: "Berichte",
+      reports: "Tourenberichte",
       sources: "Tourenbeschreibungen",
       moreRoutes: "Weitere Varianten",
       moreClimbs: "Weitere Routen",
@@ -256,7 +255,7 @@ export const de = {
       addLabel: { before: "{title} davor einfügen", after: "{title} danach einfügen" },
     },
     reports: {
-      none: "Noch kein Bericht.",
+      none: "Keine Tourenberichte verfügbar.",
       reportLabel: "Bericht vom {date} auf Camptocamp",
       rating: "Verhältnisse: {rating}",
       noRating: "Verhältnisse nicht bewertet",

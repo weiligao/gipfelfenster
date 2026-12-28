@@ -95,7 +95,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours also the fresh snow next to the forecast depth.
     - **Sources:** when the forecast was made, and under each name links to MeteoSwiss's forecast and the region's avalanche bulletin.
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
-  - **Reports:** the tour's reports on Camptocamp of the 14 days before today, newest first, at most three, with the day, the reporter's rating of the conditions and where the snow started; or else only the day of its last one, however old, as its conditions say nothing about today. Each is linked to the report; without any, a line that says so; nothing for a tour that isn't on Camptocamp or whose last report wasn't asked for yet. See "Recent reports".
+  - **Reports:** the tour's last three reports on Camptocamp, newest first, each linked: of those of the 14 days before today the day, the reporter's rating of the conditions and where the snow started; of older ones only the day, as their conditions say nothing about today. Without any, or for a tour that isn't on Camptocamp, a line that says so. See "Recent reports".
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, and the reports follow below at full width; below xl all sections follow one another. The sections start with the row's values, the weather and conditions ratings with their reasons, and on phones each waypoint's name has a row of its own above its morning and afternoon.
 - **A tour's page** (`src/app/tour/[id]/page.tsx`): one tour on one day, to look at closely, bookmark or share, with its values for the day, the map, the variants and the tours before and after it.
   - **URL:** `/tour/<id>` with the day and the station, if they aren't the defaults, and none of the filters. Both can be changed on the page. "Share" (`ShareButton.tsx`) passes on this link, with the day and a chosen station: with the device's own dialog or, in a browser that has none or refuses it, copied; nothing goes to a third party before the visitor picks an app. The ID is the leg's, which stays the same across imports; an entry that is listed under another one's (`legs.same_as`) redirects there.
@@ -268,12 +268,12 @@ At 05:00 and 17:00 UTC, for the reports of the evening before and of the day, an
 
 1. **List:** Camptocamp's Swiss outings of every imported activity of the 14 days before today (`/outings?a=14067&act=<activity>&date=<from>,<to>`). The list carries no routes.
 2. **Fetch:** each outing not seen before (`/outings/<id>`), one request a second; about 80 on the first run, a few a day after that. An outing's later edits aren't read; one of the last 14 days that is no longer listed was deleted and is dropped.
-3. **Last report:** routes with a tour without a recent report are asked once for their 10 newest outings (`/outings?r=<route>&limit=10`), at most 3000 routes a run (about an hour), so all of about 10,000 after four runs and new routes in the next one. From then on step 1 finds every newer report, and a tour's newest is kept however old it gets. A listing has no snow line, so these reports show none. One deleted after more than 14 days isn't noticed.
+3. **Older reports:** routes with a tour that has fewer than three recent reports are asked once for their 10 newest outings (`/outings?r=<route>&limit=10`), at most 3000 routes a run (about an hour), so all of about 10,000 after four runs and new routes in the next one. From then on step 1 finds every newer report, and a tour's last three are kept however old they get. A listing has no snow line, so these reports show none. One deleted after more than 14 days isn't noticed.
 4. **Keep:** only stated values: the day (its last), the reporter's rating of the conditions (`condition_rating`), where the snow started on the way up (`elevation_up_snow`), its routes and activities. Never the author, the text or the pictures.
 5. **Match:** to the tours of the same route and activity, newest first.
 6. **Store:** one row in `recent_reports` under a new version named in `meta.reports`.
 
-The page counts the 14 days from today, whatever day is searched. Outings are CC BY-NC-ND, so they are shown and linked, never summarized or scored: the reporter's rating isn't part of a rating, a filter or the order.
+The page counts a report's age from today, whatever day is searched. Outings are CC BY-NC-ND, so they are shown and linked, never summarized or scored: the reporter's rating isn't part of a rating, a filter or the order.
 
 ## Travel times
 
@@ -425,7 +425,7 @@ It doesn't estimate a duration either. A calculated duration would be trusted as
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
 - `snow_measurements`: version → JSON with the latest snow depth of each station near a ski or snowshoe tour, and each tour's stations. `meta.snow` names the version in use and when it was fetched.
-- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's outings or its last one, and the routes asked for it. `meta.reports` names the version in use and when it was fetched.
+- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, and the routes asked for them. `meta.reports` names the version in use and when it was fetched.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from the leg's first link in `leg_links` and the as-of time from its record's fetch time.
 
