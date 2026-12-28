@@ -154,6 +154,13 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   ],
   // A lake below two peaks.
   lake: ["M3.5 10.5 9 4l3.5 4L15 5.5l5.5 5", "M12 13.5c5 0 9 1.6 9 3.75S17 21 12 21s-9-1.6-9-3.75 4-3.75 9-3.75Z"],
+  // A water channel held to a rock face by a strut.
+  bisse: [
+    "M6.5 2 4 7l2 4.5-2 5L5.5 22",
+    "M8.5 8v7.5H21V8",
+    "M4.5 20.5 12 15.5",
+    "M11 11.5c1.2-1.2 2.3-1.2 3.5 0s2.3 1.2 3.5 0",
+  ],
   // A gondola hanging from a cable: a rounded cabin, wider at the bottom, with two windows.
   lift: [
     "M3 5.5 21 2.5",

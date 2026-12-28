@@ -9,6 +9,8 @@ export const POINT_KINDS = [
   "crag",
   "waterfall",
   "lake",
+  /** An irrigation channel in Valais, as one point of it. */
+  "bisse",
   "lift",
   "stop",
   /** A place with a local name only. */
@@ -18,6 +20,9 @@ export const POINT_KINDS = [
 ] as const;
 
 export type PointKind = (typeof POINT_KINDS)[number];
+
+/** Camptocamp's bisses and localities follow the same rules: they stand for their surroundings, not for one spot. */
+export const isLocalPlace = (kind: PointKind) => kind === "place" || kind === "bisse";
 
 /** The kinds swisstopo's names give, so what a start or end can be. */
 export const NAMED_KINDS = ["hut", "summit", "pass", "stop", "lift", "place"] as const satisfies PointKind[];

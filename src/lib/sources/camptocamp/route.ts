@@ -26,7 +26,7 @@ import { isReversed, titleEnds } from "./direction";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
-import type { PointKind } from "../../tours/waypoint-kinds";
+import { isLocalPlace, type PointKind } from "../../tours/waypoint-kinds";
 
 /**
  * Maps a Camptocamp route (`GET https://api.camptocamp.org/routes/<id>?cook=de`) to the
@@ -230,7 +230,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     const listed = listedPoints.find(
       (point) =>
         isListedTwice(point, end) ||
-        (point.kind === (named.placeKind ?? "place") &&
+        ((isLocalPlace(point.kind) ? "place" : point.kind) === (named.placeKind ?? "place") &&
           point.name === named.name &&
           distanceKm(point.position, end.position) <= SAME_PLACE_KM),
     );
@@ -240,7 +240,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   // A bisse or locality at the start or end is that place, under its official name.
   const own = listedPoints.filter(
     (point) =>
-      point.kind !== "place" ||
+      !isLocalPlace(point.kind) ||
       accessPoints.every((end) => end.externalId === point.externalId || !isSimilar(end, point)),
   );
   const [official, others] = [own.filter(isOfficial), own.filter((point) => !isOfficial(point))];
@@ -531,8 +531,7 @@ const KINDS = {
   climbing_outdoor: "crag",
   waterfall: "waterfall",
   lake: "lake",
-  /** An irrigation channel in Valais, as one point of it. */
-  bisse: "place",
+  bisse: "bisse",
   locality: "place",
 } as const satisfies Record<string, PointKind>;
 
@@ -550,7 +549,7 @@ function isListedTwice(a: ImportedPlace, b: ImportedPlace): boolean {
 }
 
 /** Which kind such a place keeps: a climb needs its crag or waterfall. */
-const KEPT_KINDS: readonly PointKind[] = ["hut", "crag", "waterfall", "summit", "pass", "lake", "place"];
+const KEPT_KINDS: readonly PointKind[] = ["hut", "crag", "waterfall", "summit", "pass", "lake", "bisse", "place"];
 
 /** A bisse is one point of a channel kilometers long, so it can lie far from where the route follows it. */
 const MAX_PLACE_OFF_LINE_KM = 0.5;
@@ -564,7 +563,7 @@ function pointsOf(route: Route, line: readonly LinePoint[], places: NamedPlaces)
     samples.length === 0 || samples.some((sample) => distanceKm(sample, position) <= MAX_PLACE_OFF_LINE_KM);
   const points = waypointsOf(route, Object.keys(KINDS) as (keyof typeof KINDS)[])
     .map((waypoint) => ({ ...waypoint, kind: KINDS[waypoint.kind] }))
-    .filter((point) => point.kind !== "place" || isOnRoute(point))
+    .filter((point) => !isLocalPlace(point.kind) || isOnRoute(point))
     .map((point) => officialPoint(point, places) ?? point);
   // Two of its waypoints can be one of swisstopo's.
   const distinct = [...new Map(points.map((point) => [point.externalId, point])).values()];
