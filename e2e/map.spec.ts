@@ -63,7 +63,7 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
   expect(value.line.length).toBeGreaterThan(1);
   await expect(card(page)).not.toContainText("Route fehlt");
-  await expect(page.locator(".maplibregl-marker").filter({ hasText: /^Start \/ Ende$/ })).toHaveCount(1);
+  await expect(page.locator(".maplibregl-marker").filter({ hasText: /^Start \/ EndeAndermatt$/ })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
 });

@@ -76,7 +76,8 @@ function fit(
       ? { top: 50, right: hasNames ? 120 : 60, bottom: 50, left: hasNames ? 440 : 380 }
       : {
           top: 50,
-          right: hasNames ? 100 : 50,
+          // Clear of the zoom buttons, too.
+          right: hasNames ? 130 : 50,
           bottom: Math.round(height * 0.65),
           left: hasNames ? 100 : 30,
         };
@@ -176,7 +177,8 @@ export function useRoutesOnMap(
         ]
       : [];
   });
-  const hasNames = shown.some((id) => id !== null && geometries.get(id)?.value.line === null);
+  // Stages put together have none.
+  const hasNames = selectedId !== null;
   const box = all.length > 0 && !isOpening ? boundsOf(all).join() : null;
   useEffect(() => {
     if (map && box !== null) {
