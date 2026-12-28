@@ -219,6 +219,7 @@ export const de = {
     travel: "Reisezeit",
     outbound: "Kürzeste Hinfahrt",
     return: "Kürzeste Rückfahrt",
+    journeyOn: "{label} am {date}",
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
