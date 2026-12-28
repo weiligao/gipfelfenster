@@ -49,7 +49,7 @@ export interface RecentReports {
   reports: Record<number, StoredReport>;
   /** Tour ID → its report IDs, newest first; empty when it has none, missing while its route wasn't asked for yet. */
   tours: Record<number, number[]>;
-  /** Tour ID → how many it has in all, where they are more than `MAX_REPORTS`. Like the two below, missing before January 2027. */
+  /** Tour ID → how many it has in all, once its route is complete. Like the two below, missing before January 2027. */
   totals?: Record<number, number>;
   /** The Camptocamp routes whose reports are all in `route_reports`. */
   complete?: number[];
@@ -98,10 +98,12 @@ export function shownReports(
   return reports.slice(0, MAX_REPORTS);
 }
 
-/** Whether a tour's entries have more reports than `shownReports` gives. */
-export function hasMoreReports(data: RecentReports, tourIds: readonly number[]): boolean {
+/** Whether a tour's entries have more reports than `shownReports` gives; not before all of them are complete, as `route_reports` lacks the others'. */
+export function hasMoreReports({ tours, totals }: RecentReports, tourIds: readonly number[]): boolean {
+  const counts = tourIds.map((tourId) => totals?.[tourId]);
   return (
-    tourIds.some((tourId) => data.totals?.[tourId] !== undefined) ||
-    new Set(tourIds.flatMap((tourId) => data.tours[tourId] ?? [])).size > MAX_REPORTS
+    !counts.includes(undefined) &&
+    (counts.some((count = 0) => count > MAX_REPORTS) ||
+      new Set(tourIds.flatMap((tourId) => tours[tourId] ?? [])).size > MAX_REPORTS)
   );
 }

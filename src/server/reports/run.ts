@@ -140,10 +140,11 @@ export async function runReports({
     return new Map((await lastRouteReports(db)).map((row) => [`${row.externalId}|${row.activity}`, row]));
   });
 
+  const totals: Record<number, number> = {};
   const data: RecentReports = {
     reports,
     tours: {},
-    totals: {},
+    totals,
     complete: [...complete],
     recent: Object.keys(reports).map(Number),
   };
@@ -153,9 +154,7 @@ export async function runReports({
       const row = last.get(`${routeId}|${activity}`);
       data.tours[id] = (row?.reports ?? []).map((report) => report.id);
       row?.reports.forEach((report) => keep(data, report, routeId, activity));
-      if (row && row.total > MAX_REPORTS) {
-        (data.totals ??= {})[id] = row.total;
-      }
+      totals[id] = row?.total ?? 0;
       continue;
     }
     // Until its route is asked: the recent ones and those known before.

@@ -99,15 +99,20 @@ describe("shownReports", () => {
 });
 
 describe("hasMoreReports", () => {
-  const four = { ...data([report(1, "2020-01-01")]), totals: { 7: 4 } };
+  const both = (first: number[], second: number[], totals?: Record<number, number>) =>
+    hasMoreReports({ reports: {}, tours: { 7: first, 8: second }, totals }, [7, 8]);
 
   it("is true with more than three, of one of the tour's entries or of all together", () => {
-    expect(hasMoreReports(four, [7])).toBe(true);
-    expect(hasMoreReports({ reports: {}, tours: { 7: [1, 2], 8: [3, 4] } }, [7, 8])).toBe(true);
+    expect(both([1, 2, 3], [], { 7: 4, 8: 0 })).toBe(true);
+    expect(both([1, 2], [3, 4], { 7: 2, 8: 2 })).toBe(true);
   });
 
   it("is false with three or fewer, also when two entries share them", () => {
-    expect(hasMoreReports(four, [8])).toBe(false);
-    expect(hasMoreReports({ reports: {}, tours: { 7: [1, 2, 3], 8: [1, 2, 3] } }, [7, 8])).toBe(false);
+    expect(both([1, 2, 3], [1, 2, 3], { 7: 3, 8: 3 })).toBe(false);
+  });
+
+  it("is false until all reports of each entry are there", () => {
+    expect(both([1, 2], [3, 4])).toBe(false);
+    expect(both([1, 2, 3], [4, 5], { 7: 9 })).toBe(false);
   });
 });

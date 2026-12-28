@@ -239,7 +239,7 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
   return {
     reports: Object.fromEntries(reports.map((report) => [report.id, report])),
     tours: Object.fromEntries(all.map(([id, ids]) => [id, ids.slice(0, MAX_REPORTS)])),
-    totals: Object.fromEntries(all.flatMap(([id, ids]) => (ids.length > MAX_REPORTS ? [[id, ids.length]] : []))),
+    totals: Object.fromEntries(all.map(([id, ids]) => [id, ids.length])),
   };
 }
 

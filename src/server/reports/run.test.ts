@@ -220,7 +220,7 @@ describe("runReports", () => {
     // The lists have the last three, and how many there are.
     const data = await loadRecentReports(db, first.version);
     expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 2024, 2023]);
-    expect(data?.totals).toEqual({ [tourId("skitouring")]: 5 });
+    expect(data?.totals).toEqual({ [tourId("skitouring")]: 5, [tourId("snowshoeing")]: 0 });
     expect(await loadTourReports(db, tourId("snowshoeing"), "2026-12-16")).toEqual([]);
 
     // One is deleted, and one is new: without asking for the route again.

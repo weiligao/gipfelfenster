@@ -426,7 +426,7 @@ It doesn't estimate a duration either. A calculated duration would be trusted as
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
 - `snow_measurements`: version → JSON with the latest snow depth of each station near a ski or snowshoe tour, and each tour's stations. `meta.snow` names the version in use and when it was fetched.
-- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has where there are more, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
+- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
 - `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from the leg's first link in `leg_links` and the as-of time from its record's fetch time.
