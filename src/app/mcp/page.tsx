@@ -83,7 +83,7 @@ export default function McpPage() {
       </section>
 
       <section>
-        <h2>Einrichten</h2>
+        <h2>Einrichtung</h2>
         <p>Füge diese Adresse in deinem KI-Assistenten als eigenen Konnektor hinzu:</p>
         <CodeBlock label="Adresse der Schnittstelle">{MCP_URL}</CodeBlock>
         <p className="mt-2">Je nach Assistent heisst das «Konnektor», «Plugin» oder «App». So geht es:</p>
