@@ -167,6 +167,18 @@ export const en: Messages = {
         legend: ["Hiking trail", "Mountain hiking trail", "Alpine hiking trail"],
         note: "swisstopo's network of signposted trails, without closures.",
       },
+      wildlife: {
+        name: "Wildlife rest zones",
+        legend: [
+          "Binding zone, federal game reserve",
+          "Recommended zone",
+          "Permitted way",
+          "Way with restrictions",
+          "Ski lift, cable car",
+        ],
+        note: "From FOEN and the cantons. In binding zones and game reserves only the marked ways are allowed, plus winter hiking trails, cross-country tracks and cleared roads, which aren't shown here. Seasons and rules differ per zone. There is no data on rest zones from the cantons of Aargau, Appenzell Innerrhoden, Basel-Stadt, Geneva, Jura, Neuchâtel, Schaffhausen, Thurgau and Zurich.",
+        link: "More on wildruhezonen.ch",
+      },
     },
     unsupported: "Your browser can't show the map. The list has the same tours.",
     needsJavaScript: "The map needs JavaScript. The list has the same tours.",

@@ -259,6 +259,8 @@ test("the URL's tour goes when its card is closed or another tour is chosen", as
 test("shows a layer with its legend only once it is switched on, on the map and on a tour's page", async ({ page }) => {
   const tiles = await mockTiles(page);
   const slopes = () => tiles.filter((url) => url.includes("/ch.swisstopo.hangneigung-ueber_30/"));
+  const zones = () => tiles.filter((url) => url.includes("/ch.bafu.wrz-wildruhezonen_portal/"));
+  const reserves = () => tiles.filter((url) => url.includes("/ch.bafu.wrz-jagdbanngebiete_select/"));
   const trails = () => tiles.filter((url) => url.includes("/ch.swisstopo.swisstlm3d-wanderwege/"));
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
   const tour = await page.getByRole("link", { name: /^Furka Bike/ }).getAttribute("href");
@@ -267,7 +269,7 @@ test("shows a layer with its legend only once it is switched on, on the map and 
     await page.goto(path);
     await expect.poll(() => tiles.length).toBeGreaterThan(0);
     await page.waitForLoadState("networkidle");
-    expect([...slopes(), ...trails()]).toEqual([]);
+    expect([...slopes(), ...trails(), ...zones(), ...reserves()]).toEqual([]);
 
     const button = page.getByRole("button", { name: "Kartenebenen" });
     await button.evaluate((element) => {
@@ -285,6 +287,16 @@ test("shows a layer with its legend only once it is switched on, on the map and 
     await expect.poll(() => trails().length).toBeGreaterThan(0);
     // The legends don't grow out of the window, wherever the button is.
     await expect(layers.getByText("ohne Sperrungen")).toBeInViewport({ ratio: 1 });
+    expect([...zones(), ...reserves()]).toEqual([]);
+    // One switch for both of its layers.
+    await layers.getByRole("checkbox", { name: "Wildruhezonen" }).check();
+    await expect(layers.getByText("Empfohlene Zone")).toBeVisible();
+    await expect.poll(() => zones().length).toBeGreaterThan(0);
+    await expect.poll(() => reserves().length).toBeGreaterThan(0);
+    // With every legend open the note can be taller than the window: it scrolls.
+    const link = layers.getByRole("link", { name: /wildruhezonen\.ch/ });
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport({ ratio: 1 });
     await layers.getByRole("checkbox", { name: "Hänge über 30°" }).uncheck();
     await expect(layers.getByText("30–35°")).toHaveCount(0);
     await page.keyboard.press("Escape");

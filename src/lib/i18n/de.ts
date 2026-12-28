@@ -173,6 +173,18 @@ export const de = {
         legend: ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"],
         note: "Signalisiertes Wegnetz von swisstopo, ohne Sperrungen.",
       },
+      wildlife: {
+        name: "Wildruhezonen",
+        legend: [
+          "Rechtsverbindliche Zone, eidg. Jagdbanngebiet",
+          "Empfohlene Zone",
+          "Erlaubter Weg",
+          "Weg mit Einschränkung",
+          "Skilift, Luftseilbahn",
+        ],
+        note: "Von BAFU und Kantonen. In rechtsverbindlichen Zonen und Jagdbanngebieten sind nur die eingezeichneten Wege erlaubt, dazu Winterwanderwege, Loipen und geräumte Strassen, die hier fehlen. Zeiten und Regeln sind je nach Zone verschieden. Keine Daten zu Wildruhezonen gibt es aus den Kantonen Aargau, Appenzell Innerrhoden, Basel-Stadt, Genf, Jura, Neuenburg, Schaffhausen, Thurgau und Zürich.",
+        link: "Mehr auf wildruhezonen.ch",
+      },
     },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
     needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",
