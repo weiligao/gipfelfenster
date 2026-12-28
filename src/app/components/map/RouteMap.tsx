@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
+import { MapLayers } from "./MapLayers";
 import { RouteLabels } from "./RouteLabels";
 import { useMapLibre } from "./useMapLibre";
 import { useRoutesOnMap } from "./useRoutesOnMap";
@@ -54,6 +55,7 @@ export function RouteMap({
           messages={messages}
         />
       )}
+      {map && <MapLayers map={map} messages={messages} />}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href="https://www.swisstopo.admin.ch" messages={messages}>
           © swisstopo

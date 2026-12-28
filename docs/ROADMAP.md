@@ -6,11 +6,10 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ## Open, in this order
 
-**What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages, winter hiking trails for the snowshoe trails' import, and the notices for the map layers they are shown on. The rest can start any time; changes to the database go one after another.
+**What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages, and winter hiking trails for the snowshoe trails' import. The rest can start any time; changes to the database go one after another.
 
 ### 1. More on the map
 
-- **Layers:** the slopes over 30° and the hiking trail network (both swisstopo WMTS), switched on by the visitor. The network (swissTLM3D) has paths, not tours, so it is never imported as tours.
 - **All routes in view:** the lines of the tours in view once zoomed in, not only the chosen tour's.
 - **Journeys and waypoints in the card:** the details a tour's page has.
 - **More ski routes, as lines only:** swisstopo's 9,031 lines without a name or values.
@@ -97,8 +96,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
-| Slopes over 30° | swisstopo, WMTS (`ch.swisstopo.hangneigung-ueber_30`) | Free, no key | Credit swisstopo | 1 |
-| Hiking trail network | swisstopo, `ch.swisstopo.swisstlm3d-wanderwege` | WMTS, GeoPackage | Credit swisstopo | 1 |
 | Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API; no file found | Open use, credit ASTRA and the cantons | 2 |
 | Wildlife rest zones | Cantons, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen); as a map layer FOEN, `ch.bafu.wrz-wildruhezonen_portal` | Free for 15 cantons and Liechtenstein; on request in NW and OW; not offered in AG, AI, BS, GE, JU, NE, SH, TG and ZH | Per canton, to check | 2 |
 | Firing notices | Swiss Armed Forces, `ch.vbs.schiessanzeigen` | CSV and geodata, updated daily | None stated: ask | 2 |

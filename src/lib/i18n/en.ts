@@ -153,6 +153,19 @@ export const en: Messages = {
     loadError: "The tours couldn't be loaded. Reload the page or switch to the list.",
     tourError: "This tour's details couldn't be loaded.",
     routeError: "The route couldn't be loaded.",
+    layers: {
+      title: "Map layers",
+      slopes: {
+        name: "Slopes over 30°",
+        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "over 50°"],
+        note: "Calculated by swisstopo from elevation models, resolution 10 m.",
+      },
+      trails: {
+        name: "Hiking trails",
+        legend: ["Hiking trail", "Mountain hiking trail", "Alpine hiking trail"],
+        note: "swisstopo's network of signposted trails, without closures.",
+      },
+    },
     unsupported: "Your browser can't show the map. The list has the same tours.",
     needsJavaScript: "The map needs JavaScript. The list has the same tours.",
   },

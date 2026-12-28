@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
+import { OVERLAYS } from "./overlays";
 
 /** swisstopo's national map in the browser, with layers for a tour's route and its variants (`useRoutesOnMap.ts`). */
 
@@ -27,10 +28,13 @@ const COLOR: ExpressionSpecification = ["get", "color"];
 /** The layer that takes the clicks on the variants. */
 export const VARIANT_TARGETS = "variant-targets";
 
+const tilesOf = (layer: string, format: "jpeg" | "png") =>
+  `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${format}`;
+
 /** swisstopo's winter map, for tours on snow; its summer map for the others. */
 function tilesFor(activity: TourActivity): string {
   const winter = activity === "skitouring" || activity === "snowshoeing";
-  return `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe${winter ? "-winter" : ""}/default/current/3857/{z}/{x}/{y}.jpeg`;
+  return tilesOf(`ch.swisstopo.pixelkarte-farbe${winter ? "-winter" : ""}`, "jpeg");
 }
 
 function styleFor(activity: TourActivity): StyleSpecification {
@@ -40,12 +44,26 @@ function styleFor(activity: TourActivity): StyleSpecification {
     version: 8,
     sources: {
       base: { type: "raster", tiles: [tilesFor(activity)], tileSize, maxzoom: 18, bounds: COVERED },
+      ...Object.fromEntries(
+        OVERLAYS.map(({ id, layer, maxTileZoom }) => [
+          id,
+          { type: "raster" as const, tiles: [tilesOf(layer, "png")], tileSize, maxzoom: maxTileZoom, bounds: COVERED },
+        ]),
+      ),
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
     },
     layers: [
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
       { id: "base", type: "raster", source: "base", layout: { visibility: "none" } },
+      // Below the routes; `MapLayers` shows them, and hidden ones load no tiles.
+      ...OVERLAYS.map(({ id, opacity }) => ({
+        id,
+        type: "raster" as const,
+        source: id,
+        layout: { visibility: "none" as const },
+        paint: { "raster-opacity": opacity },
+      })),
       {
         id: "variants-casing",
         type: "line",
