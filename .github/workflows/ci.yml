@@ -1,8 +1,8 @@
 name: "PR: checks"
 
 # Runs on every PR, so `ci` can be a required status check, and on every push to main
-# through release.yml. PRs also get a Vercel preview deployment (deploy-preview below);
-# production is deployed by release.yml when a release is created.
+# through release.yml. PRs also get a Vercel preview deployment once the owner approves it
+# (deploy-preview below); production is deployed by release.yml when a release is created.
 on:
   pull_request:
     branches:
@@ -183,7 +183,8 @@ jobs:
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: Preview
+    # Not in the environment `Preview`, which waits for approval: every PR's migrations are
+    # tried on a copy of production.
     concurrency:
       group: preview-database-${{ github.event.number }}
       cancel-in-progress: false
@@ -220,6 +221,8 @@ jobs:
     # A job of its own, with a fresh checkout and no `npm ci`: code from dependencies
     # (install scripts, tests, build) never runs in the job that holds VERCEL_TOKEN.
     # Vercel builds the uploaded source itself.
+    # Waits for the owner's approval (environment `Preview`): the Hobby plan allows 100
+    # deployments a day. Not a required check, so a PR can be merged without a preview.
     name: Deploy to Vercel (Preview)
     needs: preview-database
     runs-on: ubuntu-latest

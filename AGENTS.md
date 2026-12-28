@@ -29,7 +29,7 @@ Postgres holds durable and precomputed data (even data that expires daily, like 
 
 ## Deployment, and what it rules out
 
-The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions: a preview for every PR, behind Vercel Authentication and on its own Neon branch with the PR's migrations, and production (`gipfelfenster.vercel.app`, the only public deployment) when a release-please release passes the checks on `main` and the owner approves the deployment.
+The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions: a preview for a PR once the owner approves it (not needed for merging; all projects in the Vercel team share the plan's limit of 100 deployments a day), behind Vercel Authentication and on its own Neon branch with the PR's migrations, and production (`gipfelfenster.vercel.app`, the only public deployment) when a release-please release passes the checks on `main` and the owner approves the deployment.
 
 Write code and tests for what can happen in this setup. Before adding a guard, fallback or retry, name the production scenario it covers; with none, leave it out. If such an assumption matters to the code, note it in one comment.
 

@@ -16,7 +16,6 @@ jobs:
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: Preview
     permissions:
       actions: read
     # Its own group, not the one of ci.yml's preview-database job: the wait below would hold
@@ -28,6 +27,9 @@ jobs:
       # A PR merged while its CI runs would get its branch back: the run's preview jobs create
       # it when it's missing. So delete only once no CI run of the PR's branch is left, and
       # fail rather than delete early, as a leftover branch uses up Neon's branch limit.
+      # A run that waits for the approval of its preview deployment doesn't count: its
+      # preview-database job is done. Don't approve a preview of a closed PR: that would
+      # create the branch again.
       - name: Wait for the PR's CI runs to finish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,7 +38,7 @@ jobs:
           for _ in $(seq 1 60); do
             running=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
               -f branch="$HEAD_BRANCH" -f event=pull_request -f per_page=20 \
-              --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+              --jq '[.workflow_runs[] | select(.status != "completed" and .status != "waiting")] | length')
             if [ "$running" = 0 ]; then
               exit 0
             fi
