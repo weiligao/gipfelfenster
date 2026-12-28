@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -10,14 +10,38 @@ import "./globals.css";
 
 const messages = getMessages("de");
 
-// The same font as UtoTouren, built for legibility at small sizes. next/font downloads it
-// at build time and serves it from this site: visitors make no request to Google.
-const atkinson = Atkinson_Hyperlegible_Next({
+// The same font as UtoTouren, built for legibility at small sizes. The files in fonts/ are
+// Google Fonts' two subsets, kept here so that a build downloads nothing. unicode-range is
+// theirs too: the browser takes each character from the file that has it.
+const atkinson = localFont({
+  src: "./fonts/atkinson-hyperlegible-next-latin.woff2",
   variable: "--font-atkinson",
-  subsets: ["latin", "latin-ext"],
+  weight: "200 800",
+  display: "swap",
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
+});
+
+const atkinsonExt = localFont({
+  src: "./fonts/atkinson-hyperlegible-next-latin-ext.woff2",
+  variable: "--font-atkinson-ext",
+  weight: "200 800",
   display: "swap",
   adjustFontFallback: false,
   fallback: ["Atkinson Fallback", "Arial", "sans-serif"],
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    },
+  ],
 });
 
 export const metadata: Metadata = siteMetadata();
@@ -26,7 +50,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     // suppressHydrationWarning: the theme script below may add data-theme to <html>
     // before React hydrates (this element only; children are still checked).
-    <html lang="de-CH" className={`${atkinson.variable} h-full antialiased`} suppressHydrationWarning>
+    <html
+      lang="de-CH"
+      className={`${atkinson.variable} ${atkinsonExt.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Restores a stored light/dark choice before the first paint. Safe: a constant
             from src/lib/theme.ts, no user input. */}

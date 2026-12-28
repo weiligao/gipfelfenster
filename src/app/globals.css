@@ -11,9 +11,10 @@
   line-gap-override: 0%;
 }
 
-/* inline: the variable is set on <html> by next/font, so it must resolve there. */
+/* inline: the variables are set on <html> by next/font, so they must resolve there. The
+   second one ends with the fallback fonts (layout.tsx). */
 @theme inline {
-  --font-sans: var(--font-atkinson);
+  --font-sans: var(--font-atkinson), var(--font-atkinson-ext);
 }
 
 /*
