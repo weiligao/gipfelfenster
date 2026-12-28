@@ -76,6 +76,8 @@ export default async function TourPage(props: Props) {
     <>
       <ShowOnMap id={tour.id} activity={tour.activity} routeIds={tour.group} {...search} />
       <BackToTours fallback={list} messages={messages} />
+      {/* Before the ratings, as on the home page. */}
+      <Disclaimer messages={messages} />
       <article className="space-y-5 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
         <header className="space-y-3">
           <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">{tour.title}</h1>
@@ -135,7 +137,6 @@ export default async function TourPage(props: Props) {
           }
         />
       </article>
-      <Disclaimer messages={messages} />
     </>
   );
 }

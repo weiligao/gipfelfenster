@@ -110,6 +110,18 @@ test("shows another day and station, and shares a link to both", async ({ page, 
   await expect(page).toHaveURL(new RegExp(`date=${today}$`));
 });
 
+test("shows the disclaimer before the tour's ratings", async ({ page }) => {
+  await page.goto("/?activity=ski-tour");
+  await page.getByRole("link", { name: /Rügge Tälti/ }).click();
+  const details = page.getByRole("article");
+  await expect(details).toBeVisible();
+  const [disclaimer, article] = await Promise.all([
+    page.getByRole("complementary", { name: "Hinweis" }).boundingBox(),
+    details.boundingBox(),
+  ]);
+  expect(disclaimer?.y).toBeLessThan(article?.y ?? 0);
+});
+
 test("keeps the tour's page out of search engines, and has none for an unknown tour", async ({ page }) => {
   await page.goto(LIST);
   const path = await page.getByRole("link", { name: /Von Les Rosalys$/ }).getAttribute("href");
