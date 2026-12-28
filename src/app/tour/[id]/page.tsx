@@ -74,6 +74,7 @@ export default async function TourPage(props: Props) {
       <ShowOnMap id={tour.id} activity={tour.activity} routeIds={tour.group} {...search} />
       <TourPageTop
         back={list}
+        activity={tour.activity}
         title={tour.title}
         // With the station too, as chosen on the page.
         sharePath={tourPagePath(tour.id, { date, from: search.from })}

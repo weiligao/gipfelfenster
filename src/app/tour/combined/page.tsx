@@ -84,6 +84,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
       <ShowOnMap id={null} activity={activity} routeIds={[...new Set(refs.map(({ id }) => id))]} {...search} />
       <TourPageTop
         back={`/${tourSearchQuery({ ...parseTourSearch({}), activity, ...search })}`}
+        activity={activity}
         title={text.title}
         // With the station too, as chosen on the page.
         sharePath={combinedTourPath(refs, { date, from: search.from })}
