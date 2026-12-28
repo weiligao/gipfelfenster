@@ -97,6 +97,27 @@ test("a tour put together from stages has no WCAG 2.2 AA violations", async ({ p
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+  // The sample's day after tomorrow has ratings and reasons at every tour.
+  const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Europe/Zurich" });
+  await page.goto(`/?date=${inTwoDays}&weather=any&conditions=any`);
+  await page.getByRole("link", { name: /Maighels/ }).click();
+  await expect(page).toHaveTitle(/Maighels/);
+  const weather = page
+    .getByRole("article")
+    .locator("dt", { hasText: /^Wetter$/ })
+    .locator("+ dd");
+  await weather.getByRole("button").first().click();
+  await expect(page.getByRole("dialog", { name: "Wetter" })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("a tour's page with the avalanche danger has no WCAG 2.2 AA violations", async ({ page }) => {
   // The sample's tomorrow, the default date, has an avalanche bulletin.
   await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());

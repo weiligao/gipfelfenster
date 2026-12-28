@@ -187,9 +187,15 @@ test("rates weather and conditions, and shows only good days by default", async 
     }
   }
   await expect(details.locator("summary")).toHaveCount(0);
-  // The ratings with their reasons, above the waypoints.
+  // The ratings above the waypoints, their reasons in a note.
   const weatherValue = details.locator("dt", { hasText: /^Wetter$/ }).locator("+ dd");
-  await expect(weatherValue).toContainText(/Schlecht\s*Böen 78 km\/h/);
+  const word = weatherValue.getByRole("button", { name: "Schlecht" });
+  const reason = weatherValue.getByText(/^Böen 78 km\/h/);
+  await expect(reason).toBeHidden();
+  await word.press("Enter");
+  await expect(reason).toBeVisible();
+  await word.press("Escape");
+  await expect(reason).toBeHidden();
   await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
   const ratingBox = await weatherValue.boundingBox();
   expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
