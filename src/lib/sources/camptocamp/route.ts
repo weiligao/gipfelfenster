@@ -166,6 +166,19 @@ const waypointSchema = z.object({
   locales: z.array(localeSchema),
 });
 
+/** The difficulty by tour type, of a route or as someone who did it reports it. */
+export const GRADE_FIELDS = {
+  labande_global_rating: z.string().nullish(),
+  snowshoe_rating: z.string().nullish(),
+  hiking_rating: z.string().nullish(),
+  via_ferrata_rating: z.string().nullish(),
+  global_rating: z.string().nullish(),
+  rock_free_rating: z.string().nullish(),
+  ice_rating: z.string().nullish(),
+  mtb_down_rating: z.string().nullish(),
+};
+type GradeFields = z.infer<z.ZodObject<typeof GRADE_FIELDS>>;
+
 const routeSchema = z.object({
   document_id: z.number().int(),
   activities: z.array(z.string()),
@@ -176,14 +189,7 @@ const routeSchema = z.object({
   orientations: z.array(z.string()).nullish(),
   route_types: z.array(z.string()).nullish(),
   geometry: z.object({ geom_detail: lineSchema.nullish().catch(null) }).nullish(),
-  labande_global_rating: z.string().nullish(),
-  snowshoe_rating: z.string().nullish(),
-  hiking_rating: z.string().nullish(),
-  via_ferrata_rating: z.string().nullish(),
-  global_rating: z.string().nullish(),
-  rock_free_rating: z.string().nullish(),
-  ice_rating: z.string().nullish(),
-  mtb_down_rating: z.string().nullish(),
+  ...GRADE_FIELDS,
   /** Set when the record is stored (`trim.ts`); records stored before December 2026 lack it until they are fetched again. */
   described: z.boolean().optional(),
   /** Set likewise: the waypoints its description mentions, by first mention. */
@@ -583,7 +589,7 @@ function titleOf(locale: z.infer<typeof localeSchema>): string {
 }
 
 /** Each tour type's grade field on Camptocamp and how it's read. */
-const GRADES: Record<TourActivity, { field: keyof Route; read: (original: string) => Grade | null }> = {
+const GRADES: Record<TourActivity, { field: keyof GradeFields; read: (original: string) => Grade | null }> = {
   skitouring: { field: "labande_global_rating", read: skiGrade },
   snowshoeing: { field: "snowshoe_rating", read: snowshoeGrade },
   hiking: { field: "hiking_rating", read: hikingGrade },
@@ -594,8 +600,8 @@ const GRADES: Record<TourActivity, { field: keyof Route; read: (original: string
   mountain_biking: { field: "mtb_down_rating", read: mtbGrade },
 };
 
-function gradeOf(route: Route, activity: TourActivity): Grade | null {
+export function gradeOf(record: GradeFields, activity: TourActivity): Grade | null {
   const { field, read } = GRADES[activity];
-  const original = route[field];
-  return typeof original === "string" && original !== "" ? read(original) : null;
+  const original = record[field];
+  return original ? read(original) : null;
 }

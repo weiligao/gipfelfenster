@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CONDITION_RATINGS, type StoredReport } from "../../reports/recent";
-import { tourActivitiesOf } from "./route";
+import type { TourActivity } from "../../tours/tour";
+import { GRADE_FIELDS, gradeOf, tourActivitiesOf } from "./route";
 
 /**
  * Camptocamp outings (`GET https://api.camptocamp.org/outings?…` and `/outings/<id>`): the
@@ -25,23 +26,33 @@ const listedSchema = z.object({
   activities: z.array(z.string()),
   date_end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   condition_rating: z.enum(CONDITION_RATINGS).nullish(),
+  ...GRADE_FIELDS,
 });
 
+/** The reported difficulty for each tour type of the outing that has one. */
+function gradesOf(outing: z.infer<typeof listedSchema>, activities: readonly TourActivity[]): StoredReport["grades"] {
+  return Object.fromEntries(
+    activities.flatMap((activity) => {
+      const grade = gradeOf(outing, activity);
+      return grade ? [[activity, grade.label]] : [];
+    }),
+  );
+}
+
 const outingSchema = listedSchema.extend({
-  elevation_up_snow: z.number().int().nullish(),
   associations: z.object({ routes: z.array(z.object({ document_id: z.number().int() })) }),
 });
 
-function outingUrl(id: number): string {
+/** The page of an outing. */
+export function outingUrl(id: number): string {
   return `https://www.camptocamp.org/outings/${id}`;
 }
 
 /**
- * The outings of a listing of one route's, as its reports; the snow line isn't in a listing. Those of
+ * The outings listed for one route, as its reports. Those of
  * another shape or without an imported activity are left out.
  */
-export function parseRouteOutings(body: unknown, routeId: number): StoredReport[] {
-  const { documents } = z.object({ documents: z.array(z.unknown()) }).parse(body);
+export function parseRouteOutings(documents: readonly unknown[], routeId: number): StoredReport[] {
   return documents.flatMap((document) => {
     const parsed = listedSchema.safeParse(document);
     const activities = parsed.success ? tourActivitiesOf(parsed.data.activities) : [];
@@ -49,7 +60,18 @@ export function parseRouteOutings(body: unknown, routeId: number): StoredReport[
       return [];
     }
     const { document_id: id, date_end: date, condition_rating: rating } = parsed.data;
-    return [{ id, url: outingUrl(id), date, rating: rating ?? null, snowFromM: null, routeIds: [routeId], activities }];
+    const grades = gradesOf(parsed.data, activities);
+    return [
+      {
+        id,
+        url: outingUrl(id),
+        date,
+        rating: rating ?? null,
+        routeIds: [routeId],
+        activities,
+        grades,
+      },
+    ];
   });
 }
 
@@ -69,8 +91,8 @@ export function parseOuting(body: unknown): StoredReport | null {
     url: outingUrl(outing.document_id),
     date: outing.date_end,
     rating: outing.condition_rating ?? null,
-    snowFromM: outing.elevation_up_snow ?? null,
     routeIds: outing.associations.routes.map((route) => route.document_id),
     activities,
+    grades: gradesOf(outing, activities),
   };
 }

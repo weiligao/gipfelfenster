@@ -302,7 +302,7 @@ describe("filterTours on the sample tours", () => {
       fetchedAt: NOW.toISOString(),
     } as const;
     const merged: Tour = { ...ride, alsoAt: [{ ...link, id: 77, title: "Furka" }] };
-    const report = { id: 1, date: "2026-12-10", rating: "good", snowFromM: null };
+    const report = { id: 1, date: "2026-12-10", rating: "good" };
     const reports = {
       data: { reports: { 1: report }, tours: { 77: [1] } },
       today: "2026-12-14",

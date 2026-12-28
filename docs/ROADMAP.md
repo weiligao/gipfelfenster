@@ -67,6 +67,7 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 - **Car parks:** for visitors who drive. swisstopo's 862 are mostly those at stations; OpenStreetMap may have those at trailheads.
 - **Huts abroad:** swissNAMES3D ends near the border, so a hut in Italy, France or Austria is only a waypoint where a Camptocamp route links it (such as the Rifugio Aosta). First count the tours that would gain one, mostly SAC tours across the border. Sources: OpenStreetMap or Refuges.info (see "Usable, coverage in Switzerland not checked").
 - **The approach of more climbs:** only climbs at the 23 crags whose approach is a described entry of its own on Camptocamp link it (137 climbs in December 2026). 615 of its 1,781 rock climbs name neither a starting point nor an approach, most of them single-pitch. Linking the crag's own page may help them; how many of those pages describe the way isn't checked.
+- **Clean-up once 1.27.0 is live:** `saveRecentReports` (`src/server/reports/store.ts`) no longer needs to write the empty `snowFromM`, which only 1.26.0 reads.
 
 ### 8. Favorites
 

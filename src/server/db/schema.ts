@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import { GRADE_SCALES } from "@/lib/grades";
-import type { RecentReports } from "@/lib/reports/recent";
+import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
@@ -380,6 +380,22 @@ export const recentReports = pgTable("recent_reports", {
   data: jsonb("data").$type<RecentReports>().notNull(),
   createdAt,
 });
+
+/**
+ * Every report of a Camptocamp route for one tour type, newest first, for a tour's page when someone asks for all of
+ * them. The reports run adds the new ones; only stated values, as in `recent_reports`.
+ */
+export const routeReports = pgTable(
+  "route_reports",
+  {
+    /** The route's ID on Camptocamp, as in `leg_links`. */
+    externalId: text("external_id").notNull(),
+    activity: text("activity", { enum: TOUR_ACTIVITIES }).notNull(),
+    reports: jsonb("reports").$type<RouteReport[]>().notNull(),
+    updatedAt,
+  },
+  (t) => [primaryKey({ columns: [t.externalId, t.activity] })],
+);
 
 /** Small facts about the data, e.g. when the tours were last imported. */
 export const meta = pgTable("meta", {
