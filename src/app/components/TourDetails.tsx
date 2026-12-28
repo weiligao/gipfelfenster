@@ -26,7 +26,10 @@ export function targetText({ target }: Pick<TourSummary, "target">, messages: Me
     return null;
   }
   const { name, elevationM } = target.value;
-  return elevationM === null ? name : `${name} (${formatMeters(elevationM, messages.intlLocale)})`;
+  // The elevation stays on one line.
+  return elevationM === null
+    ? name
+    : `${name} (${formatMeters(elevationM, messages.intlLocale).replaceAll(" ", "\u00a0")})`;
 }
 
 /** Why a tour has no target, with its highest point instead. */
