@@ -70,7 +70,7 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 ## License
 
-Code: [MIT](LICENSE). Data from the sources above is under their own licenses.
+Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses.
 
 ## Contributing
 
