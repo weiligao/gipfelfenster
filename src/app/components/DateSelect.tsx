@@ -24,7 +24,7 @@ export function DateSelect({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <form method="get" className="flex items-center gap-2" aria-busy={pending}>
+    <form method="get" className="col-span-2 grid grid-cols-subgrid items-center sm:flex sm:gap-2" aria-busy={pending}>
       {Object.entries(fields).map(
         ([name, value]) => value !== null && <input key={name} type="hidden" name={name} value={value} />,
       )}
@@ -52,7 +52,10 @@ export function DateSelect({
         ))}
       </Select>
       <noscript>
-        <button type="submit" className="rounded-md border border-rock-300 bg-surface px-3 py-1 text-sm text-rock-700">
+        <button
+          type="submit"
+          className="col-start-2 rounded-md border border-rock-300 bg-surface px-3 py-1 text-sm text-rock-700"
+        >
           {messages.filters.apply}
         </button>
       </noscript>
