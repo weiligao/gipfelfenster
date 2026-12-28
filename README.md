@@ -59,7 +59,7 @@ npm run dev:sample   # http://localhost:3000, with sample tours
 
 Everything else a developer needs (environment, all npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Releases and the changelog are made by [release-please](https://github.com/googleapis/release-please) from Conventional Commit PR titles; production deploys when a release is created.
+Releases and the changelog are made by [release-please](https://github.com/googleapis/release-please) from Conventional Commit PR titles; production deploys when a release is created and the owner approves the deployment.
 
 ## Documentation
 
