@@ -9,7 +9,7 @@ import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { MoreRoutes, RouteNumber } from "../TourLinks";
 import { TourPageLink } from "../TourPageLink";
 import { moreRoutesHeading, noTravelReason } from "../tour-texts";
-import { SourceNames } from "../TourTitle";
+import { noTargetReason, targetText } from "../TourDetails";
 import { RatingValue } from "../WeatherDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import type { RouteMark } from "./colors";
@@ -166,15 +166,18 @@ export function TourCard({
         </p>
       )}
       {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
-      {tour && <SourceNames tour={tour} />}
       {tour && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           {[
+            {
+              label: text.target,
+              value: targetText(tour, messages) ?? noTargetReason(tour, messages),
+              className: "col-span-2",
+            },
             { label: text.grade, value: tour.grade?.value.label ?? null },
             { label: text.ascent, value: meters(tour.ascentM) },
-            { label: text.highestPoint, value: meters(tour.highestPointM) },
-          ].map(({ label, value }) => (
-            <div key={label}>
+          ].map(({ label, value, className }) => (
+            <div key={label} className={className}>
               <dt className="font-medium text-rock-500">{label}</dt>
               <dd className="tabular-nums">{value ?? fill(text.noSourceValue, { source: tour.site })}</dd>
             </div>

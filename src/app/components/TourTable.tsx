@@ -4,18 +4,18 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { MissingValue } from "./MissingValue";
 import { Tooltip } from "./Tooltip";
 import { lastRows, rememberRows } from "./list-place";
 import { TourPageLink } from "./TourPageLink";
 import { tourValues, widerKeys } from "./TourDetails";
-import { SourceNames } from "./TourTitle";
 import { SortBar, SortHeader } from "./TourSort";
 import { RatingValue } from "./WeatherDetails";
-import { MissingIcon, RatingIcon } from "./WeatherIcons";
+import { RatingIcon } from "./WeatherIcons";
 
 /**
- * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones the values below the
- * title. The title leads to the tour's page, which has everything else. A rating or missing value opens a short note.
+ * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
+ * the values below the title. The title leads to the tour's page, which has everything else. A rating or missing value opens a short note.
  * "Mehr anzeigen" appends the next PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */
 
@@ -24,23 +24,10 @@ const td = "px-2 py-3 align-top text-rock-700 xl:px-4";
 /** Number columns are right-aligned, so the digits line up. */
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
-/** Descent and highest point need 900 px; below that only the tour's page has them. */
+/** Target and descent need 900 px; below that only the tour's page has them. */
 const wider = "hidden min-[900px]:table-cell";
-
-/** A missing value in its column: the gray icon, which opens a note on why it is missing. */
-function Missing({ id, label, reason, messages }: { id: string; label: string; reason: string; messages: Messages }) {
-  return (
-    <Tooltip
-      id={id}
-      look="icon"
-      label={label}
-      closeLabel={messages.common.close}
-      trigger={<MissingIcon label={messages.tour.missing} />}
-    >
-      {reason}
-    </Tooltip>
-  );
-}
+/** The columns with text instead of numbers. */
+const columnStyles: Partial<Record<string, string>> = { target: "", grade: "whitespace-nowrap" };
 
 /** A rating in its column: the icon, which opens a note with every reason for it, or with why it is missing. */
 function RatingCell({
@@ -57,7 +44,7 @@ function RatingCell({
   messages: Messages;
 }) {
   if (!rated) {
-    return <Missing id={id} label={label} reason={missing} messages={messages} />;
+    return <MissingValue id={id} label={label} reason={missing} messages={messages} />;
   }
   return (
     <Tooltip
@@ -86,13 +73,14 @@ function Row({
   messages: Messages;
 }) {
   const text = messages.tour;
-  const { values, noSourceValue, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
+  const [open, setOpen] = useState(false);
+  const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
   const cells = [
-    ...values.map(([key, label, value], index) => ({
+    ...values.map(({ key, label, value, missing }) => ({
       key,
       label,
-      className: `${widerKeys.has(key) ? wider : wide} ${index === 0 ? "whitespace-nowrap" : numeric}`,
-      content: (id: string) => value ?? <Missing id={id} label={label} reason={noSourceValue} messages={messages} />,
+      className: `${widerKeys.has(key) ? wider : wide} ${columnStyles[key] ?? numeric}`,
+      content: (id: string) => value ?? <MissingValue id={id} label={label} reason={missing} messages={messages} />,
     })),
     ...(withTravel
       ? [
@@ -101,7 +89,7 @@ function Row({
             label: text.travel,
             className: `${wide} ${numeric}`,
             content: (id: string) =>
-              travelTime ?? <Missing id={id} label={text.travel} reason={noTravel} messages={messages} />,
+              travelTime ?? <MissingValue id={id} label={text.travel} reason={noTravel} messages={messages} />,
           },
         ]
       : []),
@@ -112,37 +100,64 @@ function Row({
       content: (id: string) => <RatingCell id={id} label={label} rated={rated} missing={missing} messages={messages} />,
     })),
   ];
+  const details = `tour-${tour.id}-details`;
   return (
-    <tr id={`tour-${tour.id}`} className="border-b border-rock-100 hover:bg-rock-50">
-      <td className={`${td} max-sm:px-4`}>
-        <TourPageLink
-          id={tour.id}
-          search={search}
-          className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
-        >
-          {tour.title}
-        </TourPageLink>
-        <SourceNames tour={tour} />
-        {/* Phones have no columns: the same values below the title. */}
-        <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs sm:hidden">
-          {cells
-            .filter(({ key }) => !widerKeys.has(key))
-            .map(({ key, label, content }) => (
-              <div key={key} className="flex min-h-6 items-center gap-1">
-                <dt className="text-rock-600">{label}</dt>
-                <dd className="flex items-center font-medium text-rock-800 tabular-nums">
-                  {content(`${key}-${tour.id}-phone`)}
-                </dd>
-              </div>
-            ))}
-        </dl>
-      </td>
-      {cells.map(({ key, className, content }) => (
-        <td key={key} className={`${td} ${className}`}>
-          {content(`${key}-${tour.id}`)}
+    <>
+      <tr id={`tour-${tour.id}`} className="border-b border-rock-100 hover:bg-rock-50">
+        <td className={`${td} max-sm:py-2 max-sm:pl-4 max-sm:align-middle`}>
+          <TourPageLink
+            id={tour.id}
+            search={search}
+            className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
+          >
+            {tour.title}
+          </TourPageLink>
         </td>
-      ))}
-    </tr>
+        {cells.map(({ key, className, content }) => (
+          <td key={key} className={`${td} ${className}`}>
+            {content(`${key}-${tour.id}`)}
+          </td>
+        ))}
+        {/* Phones have no columns: a button opens the values below the title. */}
+        <td className="w-11 py-1 pr-2 sm:hidden">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={details}
+            aria-label={fill(text.expand, { title: tour.title })}
+            onClick={() => setOpen(!open)}
+            className="flex size-11 cursor-pointer items-center justify-center rounded text-rock-500 hover:text-rock-800"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="m19 9-7 7-7-7" />
+            </svg>
+          </button>
+        </td>
+      </tr>
+      <tr id={details} hidden={!open} className="border-b border-rock-100 bg-rock-50 sm:hidden">
+        <td colSpan={2} className="px-4 py-3">
+          {open && (
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+              {cells.map(({ key, label, content }) => (
+                <div key={key} className={key === "target" ? "col-span-2" : ""}>
+                  <dt className="font-medium text-rock-500">{label}</dt>
+                  <dd className="flex min-h-6 items-center text-rock-800 tabular-nums [&>button]:-ml-1">
+                    {content(`${key}-${tour.id}-phone`)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </td>
+      </tr>
+    </>
   );
 }
 
@@ -238,6 +253,9 @@ export function TourTable({
               <SortHeader column="name" className={th} {...sorting}>
                 {columns.title}
               </SortHeader>
+              <SortHeader column="target" className={`${th} ${wider}`} {...sorting}>
+                {columns.target}
+              </SortHeader>
               <SortHeader column="grade" className={th} {...sorting}>
                 {columns.grade}
               </SortHeader>
@@ -246,9 +264,6 @@ export function TourTable({
               </SortHeader>
               <SortHeader column="descent" className={`${th} ${wider} text-right`} {...sorting}>
                 {columns.descent}
-              </SortHeader>
-              <SortHeader column="highest" className={`${th} ${wider} text-right`} {...sorting}>
-                {columns.highestPoint}
               </SortHeader>
               {withTravel && (
                 <SortHeader column="travel" className={`${th} text-right`} {...sorting}>

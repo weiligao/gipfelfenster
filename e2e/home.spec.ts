@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
 // one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC) and 22 hikes (one,
@@ -23,6 +23,15 @@ const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 const tourTitles = (page: Page) => page.locator('tbody tr a[href^="/tour/"]');
 const titles = (page: Page) => tourTitles(page).allTextContents();
 
+/** Phones: a button in a tour's row opens its values, in a row of their own. */
+async function openRow(page: Page, row: Locator): Promise<Locator> {
+  const button = row.getByRole("button", { name: /^Angaben zu .+ anzeigen$/ });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  return page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
+}
+
 /** From the list to a tour's page. Its map's tiles come from swisstopo, which tests don't ask. */
 async function openTour(page: Page, name: RegExp) {
   await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
@@ -38,16 +47,16 @@ test("home page shows the name and the safety note", async ({ page }) => {
   );
 });
 
-test("lists each tour's values and its source, without stops or details to open", async ({ page }) => {
+test("lists each tour's values, on phones behind a button", async ({ page, isMobile }) => {
   await page.goto("/");
   await count(page, 4);
-  const row = page.getByRole("row", { name: /Rügge Tälti/ });
+  const title = page.getByRole("row", { name: /Rügge Tälti/ });
   // The title leads to the tour's page, which links the source.
-  await expect(row.getByRole("link")).toHaveCount(1);
-  await expect(row.getByText("Camptocamp", { exact: true })).toBeVisible();
+  await expect(title.getByRole("link")).toHaveCount(1);
+  await expect(title).not.toContainText("Camptocamp");
+  const row = isMobile ? await openRow(page, title) : title;
   expect(await row.innerText()).not.toContain("Gruebe");
   await expect(row).not.toContainText("Rundtour");
-  // On every width: columns from sm up, below the title on phones.
   for (const value of ["WS+", "5:00 h"]) {
     await expect(row.getByText(value, { exact: true }).filter({ visible: true })).toHaveCount(1);
   }
@@ -147,7 +156,8 @@ test("rates weather and conditions, and shows only good days by default", async 
   await count(page, 4);
   await expect(page.getByRole("button", { name: "Wetter: Beliebig entfernen" })).toBeVisible();
 
-  const traverse = page.getByRole("row").filter({ hasText: "Maighels" });
+  const title = page.getByRole("row", { name: /Maighels/ });
+  const traverse = isMobile ? await openRow(page, title) : title;
   if (!isMobile) {
     await expect(page.getByRole("columnheader", { name: "Wetter" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Verhältnisse" })).toBeVisible();

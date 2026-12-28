@@ -26,7 +26,7 @@ import {
 } from "./summary";
 import { combine, gapBetween, openConnections, stageDays, total, type StageRef } from "./combined";
 import { connections, seriesOf, type Connection, type Series } from "./stages";
-import { areVariants, toursWithVariants } from "./variants";
+import { areVariants, toursWithVariants, shownTarget } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -263,6 +263,7 @@ export function combinedTour(
 function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnection" | "weather" | "reports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
+  const target = shownTarget(tour);
   const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
   return {
     id: tour.id,
@@ -279,6 +280,7 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnectio
       sourced({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
     ascentM: climb(tour.ascentM),
     descentM: climb(tour.descentM),
+    target: target && sourced({ name: target.name, elevationM: target.elevationM }, "calculated"),
     highestPointM:
       tour.highestPointM === null ? null : sourced(tour.highestPointM, TOUR_SOURCES[primary.source].highestPoint),
   };
@@ -290,7 +292,7 @@ const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number
   grade: (tour) => tour.grade?.value.rank ?? null,
   ascent: (tour) => tour.ascentM?.value ?? null,
   descent: (tour) => tour.descentM?.value ?? null,
-  highest: (tour) => tour.highestPointM?.value ?? null,
+  target: (tour) => tour.target?.value.elevationM ?? null,
   travel: (tour) => tour.travel?.minutes ?? null,
   // Best first.
   weather: (tour) => (tour.weather ? ratingRank(tour.weather.value.weather.rating) : null),

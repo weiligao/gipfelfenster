@@ -48,13 +48,13 @@ export interface TourSearch {
   page: number;
 }
 
-export type TourSort = "name" | "grade" | "ascent" | "descent" | "highest" | "travel" | "weather" | "conditions";
+export type TourSort = "name" | "grade" | "ascent" | "descent" | "target" | "travel" | "weather" | "conditions";
 export const SORTS: readonly TourSort[] = [
   "name",
   "grade",
   "ascent",
   "descent",
-  "highest",
+  "target",
   "travel",
   "weather",
   "conditions",

@@ -90,7 +90,7 @@ export const de = {
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
     stops: "Haltestelle",
-    stopEnds: { both: "An Start und Ziel", one: "Nur an einem davon", none: "Keine oder unbekannt" },
+    stopEnds: { both: "An Start und Ende", one: "Nur an einem davon", none: "Keine oder unbekannt" },
     withoutConnection: "Auch ohne Verbindung an diesem Tag",
     unknownGrade: "Unbekannt",
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
@@ -191,7 +191,13 @@ export const de = {
     grade: "Schwierigkeit",
     ascent: "Aufstieg",
     descent: "Abstieg",
-    highestPoint: "Höchster Punkt",
+    target: "Ziel",
+    /** In the choice of what to sort by. */
+    targetElevation: "Ziel (Höhe)",
+    noTarget: "Kein einzelnes Ziel bekannt.",
+    noTargetHighest: "Kein einzelnes Ziel bekannt. Höchster Punkt: {elevation}",
+    /** A row's details on phones. */
+    expand: "Angaben zu {title} anzeigen",
     /** Where a start or end has no stop near it, or isn't known. */
     ends: {
       remote: "{name}: keine Haltestelle in der Nähe",
