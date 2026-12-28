@@ -25,6 +25,8 @@ const ALLOWED_WRITES = [
   "POST issues/*/comments",
   "PATCH issues/comments/*",
   "POST actions/runs/*/rerun-failed-jobs",
+  // Screenshots for a PR description: what `gh pr edit --attach` calls. The full address, as it is another host.
+  "POST https://uploads.github.com/user-attachments/assets",
   // Only exist in Claude's cloud sessions, in place of GraphQL.
   "POST pulls/*/ccr/ready_for_review",
   "POST pulls/*/ccr/convert_to_draft",
@@ -37,7 +39,7 @@ const VALUE_FLAGS = /^(-[HqtpX]|--(header|jq|template|preview|method|cache|hostn
 const FIELD_FLAGS = /^(-[fF]|--(raw-field|field|input)(=|$))/;
 
 const matches = (patterns, request) =>
-  patterns.some((pattern) => new RegExp(`^${pattern.replaceAll("*", "[^/]+")}$`).test(request));
+  patterns.some((pattern) => new RegExp(`^${pattern.replaceAll(".", "\\.").replaceAll("*", "[^/]+")}$`).test(request));
 
 /** Splits a shell command line into simple commands, each a list of words without quotes. */
 function parseCommands(script) {
