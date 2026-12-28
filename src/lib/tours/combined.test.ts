@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   combine,
   gapBetween,
+  lineAsDone,
   openConnections,
   parseStages,
   stageDays,
@@ -126,4 +127,38 @@ it("offers what goes on from the open ends only", () => {
   ]);
   expect(open(toHut, fromHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut, toHut)).toEqual([]);
+});
+
+describe("lineAsDone", () => {
+  const at = (north: number, meters: number) => [8, 46.5 + north / 111.2, meters];
+  const [valley, middle, hut] = [at(0, 1200), at(2.5, 1800), at(5, 2500)];
+  const back = [8.02, 46.5 + 2.5 / 111.2, 1700];
+  const [up, , down] = combine([toHut, fromHut, toHut]);
+  const line = (vertices: number[][], use: typeof up) => use && lineAsDone(vertices, use);
+
+  it("cuts a tour there and back at its target", () => {
+    const loop = [valley, middle, hut, back, valley];
+    expect(line(loop, up)).toEqual([valley, middle, hut]);
+    expect(line(loop, down)).toEqual([hut, back, valley]);
+  });
+
+  it("goes back the way it came where the source draws only one way, in either direction", () => {
+    // It goes on a little past the vertex nearest the hut.
+    const past = at(5.05, 2505);
+    for (const oneWay of [
+      [valley, middle, hut, past],
+      [past, hut, middle, valley],
+    ]) {
+      expect(line(oneWay, up)).toEqual([valley, middle, hut]);
+      expect(line(oneWay, down)).toEqual([hut, middle, valley]);
+    }
+  });
+
+  it("turns a crossing to the way it is done, and leaves a whole tour as it is", () => {
+    const [, reverse] = combine([fromHut, over]);
+    expect(line([valley, middle, hut], reverse)).toEqual([hut, middle, valley]);
+    expect(line([hut, middle, valley], reverse)).toEqual([hut, middle, valley]);
+    const [whole] = combine([toHut]);
+    expect(line([valley, hut, back, valley], whole)).toEqual([valley, hut, back, valley]);
+  });
 });

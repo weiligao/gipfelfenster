@@ -1,17 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { MissingValue } from "./MissingValue";
-import { Tooltip } from "./Tooltip";
+import { RatingNote } from "./RatingNote";
 import { lastRows, rememberRows } from "./list-place";
 import { TourPageLink } from "./TourPageLink";
 import { tourValues, widerKeys } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
-import { RatingValue } from "./WeatherDetails";
-import { RatingIcon } from "./WeatherIcons";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
@@ -28,36 +26,6 @@ const wide = "hidden sm:table-cell";
 const wider = "hidden min-[900px]:table-cell";
 /** The columns with text instead of numbers. */
 const columnStyles: Partial<Record<string, string>> = { target: "", grade: "whitespace-nowrap" };
-
-/** A rating in its column: the icon, which opens a note with every reason for it, or with why it is missing. */
-function RatingCell({
-  id,
-  label,
-  rated,
-  missing,
-  messages,
-}: {
-  id: string;
-  label: string;
-  rated: ComponentProps<typeof RatingValue>["rated"];
-  missing: string;
-  messages: Messages;
-}) {
-  if (!rated) {
-    return <MissingValue id={id} label={label} reason={missing} messages={messages} />;
-  }
-  return (
-    <Tooltip
-      id={id}
-      look="icon"
-      label={label}
-      closeLabel={messages.common.close}
-      trigger={<RatingIcon rating={rated.rating} label={messages.tour.ratings[rated.rating]} />}
-    >
-      <RatingValue rated={rated} missing={missing} messages={messages} />
-    </Tooltip>
-  );
-}
 
 function Row({
   tour,
@@ -97,7 +65,7 @@ function Row({
       key,
       label,
       className: `${wide} text-center`,
-      content: (id: string) => <RatingCell id={id} label={label} rated={rated} missing={missing} messages={messages} />,
+      content: (id: string) => <RatingNote id={id} label={label} rated={rated} missing={missing} messages={messages} />,
     })),
   ];
   const details = `tour-${tour.id}-details`;

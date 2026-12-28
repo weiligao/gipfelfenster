@@ -17,11 +17,17 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   await expect(page.getByRole("heading", { name: "Wegpunkte" })).toBeVisible();
   const canvas = await page.locator("canvas").elementHandle();
 
-  const variants = page.getByRole("table").filter({ hasText: "Quelle" });
-  await expect(variants.locator("[aria-current]")).toHaveText(/Von Les Rosalys/);
+  const variants = page.getByRole("table").filter({ hasText: "Aufstieg" });
+  // Only the others, with the day's ratings, whose reasons open as in the list.
+  await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toHaveCount(0);
+  const other = variants.getByRole("row").filter({ hasText: /Variante/ });
+  await other.getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   await variants.getByRole("link", { name: /^Variante/ }).click();
   await expect(title(page)).toHaveText(/Variante/);
-  await expect(variants.locator("[aria-current]")).toHaveText(/Variante/);
+  await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toBeVisible();
+  await expect(variants.getByRole("link", { name: /^Variante/ })).toHaveCount(0);
   // The same map, not a new one.
   expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
 
@@ -209,6 +215,19 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,
   );
+});
+
+test("has a tour put together as one GPX file", async ({ page, request }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
+  await expect(title(page)).toHaveText("Deine Tour");
+  const link = page.getByRole("link", { name: "GPX herunterladen" });
+  const file = await request.get((await link.getAttribute("href")) ?? "");
+  expect(await file.text()).toMatch(/<trk><name>Pazolastock[^]*<trk><name>Rheinquelle-Rundweg, Etappe 2/);
+  const download = page.waitForEvent("download");
+  await link.click();
+  expect((await download).suggestedFilename()).toBe("deine-tour.gpx");
 });
 
 test("has the route as a GPX file, and says so when its source has none", async ({ page }) => {

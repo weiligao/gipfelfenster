@@ -15,6 +15,7 @@ import { parseStages, stagesParam } from "@/lib/tours/combined";
 import { searchCombinedTour } from "@/server/search";
 import { BackToTours } from "@/app/components/BackToTours";
 import { CombinedStages } from "@/app/components/CombinedStages";
+import { GpxLink } from "@/app/components/GpxLink";
 import { ShareButton } from "@/app/components/ShareButton";
 import { StationSelect } from "@/app/components/StationSelect";
 import { DateSelect } from "@/app/components/DateSelect";
@@ -68,6 +69,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
     label: dayLabel(choice, today, messages),
     href: combinedTourPath(refs, { ...search, date: choice }),
   }));
+  const withoutLine = [...new Set(stages.flatMap(({ tour }) => (tour.hasLine ? [] : [`«${tour.title}»`])))];
   const meters = (value: number | null) => (value === null ? text.unknown : formatMeters(value, messages.intlLocale));
   const minutes =
     out.travel && back.travel
@@ -107,7 +109,13 @@ export default async function CombinedTourPage({ searchParams }: Props) {
               title={text.title}
               messages={messages}
             />
+            {withoutLine.length < stages.length && (
+              <GpxLink href={`/api/tours/combined/gpx?stages=${stagesParam(refs)}`} messages={messages} />
+            )}
           </div>
+          {withoutLine.length > 0 && (
+            <p className="text-sm text-rock-600">{fill(text.gpxWithout, { titles: withoutLine.join(", ") })}</p>
+          )}
         </header>
         <section className="text-sm">
           <h2 className="mb-2 font-semibold text-rock-700">{text.total}</h2>

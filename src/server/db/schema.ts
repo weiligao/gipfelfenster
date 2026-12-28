@@ -152,11 +152,6 @@ export const legs = pgTable(
     /** A climb: its source's page on the way to the crag, when that is an entry of its own. */
     approachUrl: text("approach_url"),
     routeType: text("route_type", { enum: ["round-trip", "traverse"] }).notNull(),
-    /** No longer written or read; dropped once no deployment reads it (docs/ROADMAP.md). */
-    days: smallint("days")
-      .array()
-      .notNull()
-      .default(sql`'{1}'::smallint[]`),
     /** A traverse only from the first waypoint of `waypoint_order` to the last. */
     oneWay: boolean("one_way").notNull().default(false),
     ascentM: integer("ascent_m"),

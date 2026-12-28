@@ -1,16 +1,32 @@
 "use client";
 
 import type { Map } from "maplibre-gl";
+import { useSyncExternalStore } from "react";
 import { fill, type Messages } from "@/lib/i18n";
+import { waypointLabels } from "@/lib/tours/name-room";
 import type { TourGeometry } from "@/lib/tours/summary";
 import { RouteNumber } from "../TourLinks";
 import type { RouteMark } from "./colors";
 import { MapLabel } from "./MapPin";
 import type { RoutePlaces } from "./useRoutesOnMap";
 
+/** The map's zoom once it has settled, as names that come and go on the way there would flicker. */
+function useZoom(map: Map): number {
+  return useSyncExternalStore(
+    (changed) => {
+      map.on("zoomend", changed);
+      return () => {
+        map.off("zoomend", changed);
+      };
+    },
+    () => map.getZoom(),
+  );
+}
+
 /**
- * On the map: where the chosen tour starts and ends, and the number of each route. Without a line, a tour has the
- * names of its waypoints, and its number at its start, a button for a variant, as there is no line to click.
+ * On the map: where the chosen tour starts and ends, the names of its waypoints as far as there is room, and the
+ * number of each route. Without a line, a tour has its number at its start, a button for a variant, as there is no
+ * line to click.
  */
 export function RouteLabels({
   map,
@@ -31,20 +47,18 @@ export function RouteLabels({
   messages: Messages;
 }) {
   const text = messages.map;
-  const named = (route?.waypoints ?? []).flatMap(({ name, end, position }) => {
-    const role = end && text.ends[end];
-    if (route?.line) {
-      return role ? [{ role, name: null, position }] : [];
-    }
-    // The import calls an end without a name "Start" or "Ende".
-    return [{ role, name: role?.includes(name) ? null : name, position }];
+  const zoom = useZoom(map);
+  const named = waypointLabels(route?.waypoints ?? [], {
+    zoom,
+    numbers: onLines.map(([, position]) => position),
+    ends: text.ends,
   });
   return (
     <>
-      {named.map(({ role, name, position }) => (
+      {named.map(({ end, name, position }) => (
         <MapLabel key={`${position.lon},${position.lat}`} map={map} position={position} side="above">
           <span className="flex max-w-48 overflow-hidden rounded border border-white bg-white font-sans text-xs font-semibold whitespace-nowrap shadow-md">
-            {role && <span className="shrink-0 bg-[#1f2937] px-1.5 py-0.5 text-white">{role}</span>}
+            {end && <span className="shrink-0 bg-[#1f2937] px-1.5 py-0.5 text-white">{text.ends[end]}</span>}
             {name && <span className="truncate px-1.5 py-0.5 text-[#1f2937]">{name}</span>}
           </span>
         </MapLabel>

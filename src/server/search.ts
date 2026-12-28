@@ -14,7 +14,7 @@ import {
 } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import { stageDays, type StageRef } from "@/lib/tours/combined";
+import { chosenStages, combine, stageDays, type StageRef, type Use } from "@/lib/tours/combined";
 import type { CombinedTour, TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
 import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
@@ -405,6 +405,22 @@ export async function searchCombinedTour(
   const [start] = days;
   const combined = start && combinedTour(refs, start.all, days);
   return combined ? { combined, activity, ...described(start) } : null;
+}
+
+/** The same tours, each with how it is done as a part of the whole: no day, weather or travel. Empty when none exists. */
+export async function combinedUses(refs: readonly StageRef[]): Promise<{ id: number; use: Use }[]> {
+  const [first] = refs;
+  const { tours: version } = await versions();
+  const place = first && first.id <= MAX_ID ? await cachedTourPlace(first.id, version) : null;
+  if (!place) {
+    return [];
+  }
+  const chosen = chosenStages(refs, await tours(place.activity, version));
+  const uses = combine(chosen.map(({ tour }) => tour));
+  return chosen.flatMap(({ tour }, i) => {
+    const use = uses[i];
+    return use ? [{ id: tour.id, use }] : [];
+  });
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */

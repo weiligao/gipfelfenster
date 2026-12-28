@@ -96,7 +96,8 @@ export default async function TourPage(props: Props) {
               title={tour.title}
               messages={messages}
             />
-            <GpxLink tour={tour} messages={messages} />
+            {/* Without a line there is none; the map says so. */}
+            {tour.hasLine && <GpxLink href={`/api/tours/${tour.id}/gpx`} messages={messages} />}
           </div>
         </header>
         {!withTravel && (
@@ -118,7 +119,13 @@ export default async function TourPage(props: Props) {
                 {tour.moreRoutes.length > 0 && (
                   <section>
                     <h2 className="mb-2 font-semibold text-rock-700">{moreRoutesHeading(tour, messages)}</h2>
-                    <VariantsTable tour={tour} search={search} messages={messages} />
+                    <VariantsTable
+                      tour={tour}
+                      search={search}
+                      withTravel={withTravel}
+                      withWeather={withWeather}
+                      messages={messages}
+                    />
                   </section>
                 )}
                 {hasStages(stages) && (

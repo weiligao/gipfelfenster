@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { parseTourSearch } from "@/lib/tour-search";
-import type { TourMarker } from "@/lib/tours/summary";
+import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { PlaceCard, TourCard } from "./TourCard";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -54,4 +54,66 @@ it("says so when a tour's values can't be loaded", async () => {
   expect(container.textContent).toContain("Tour 7");
   expect(container.querySelector('[role="alert"]')?.textContent).toBe(de.map.tourError);
   await act(async () => root.unmount());
+});
+
+it("closes only an open note on Escape, and itself on the next", async () => {
+  const container = document.body.appendChild(document.createElement("div"));
+  // jsdom has no popovers.
+  HTMLElement.prototype.showPopover = vi.fn();
+  HTMLElement.prototype.hidePopover = vi.fn();
+  const root = createRoot(container);
+  const onClose = vi.fn();
+  const tour = {
+    ...marker(7),
+    site: "SAC",
+    activity: "hike",
+    target: null,
+    grade: null,
+    ascentM: null,
+    descentM: null,
+    travel: null,
+    remoteEnds: [],
+    unknownEnd: null,
+    weather: { value: { weather: { rating: "poor", reasons: [] }, conditions: null } },
+    moreRoutes: [],
+    group: [7],
+  } as unknown as TourWithRoutes;
+  await act(async () => {
+    root.render(
+      <TourCard
+        title="Tour 7"
+        tour={tour}
+        failed={false}
+        search={parseTourSearch({ activity: "hike", view: "map" })}
+        routeNote={null}
+        withTravel
+        withWeather
+        marks={new Map()}
+        onVariant={vi.fn()}
+        onClose={onClose}
+        messages={de}
+      />,
+    );
+  });
+  expect([...container.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
+    "Ziel",
+    "Schwierigkeit",
+    "Aufstieg",
+    "Abstieg",
+    "Reisezeit",
+    "Wetter",
+    "Verhältnisse",
+  ]);
+  const note = container.querySelector<HTMLButtonElement>('[aria-controls="card-conditions"]');
+  const escape = () =>
+    act(async () => void note?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  await act(async () => note?.click());
+  expect(note?.getAttribute("aria-expanded")).toBe("true");
+  await escape();
+  expect(note?.getAttribute("aria-expanded")).toBe("false");
+  expect(onClose).not.toHaveBeenCalled();
+  await escape();
+  expect(onClose).toHaveBeenCalledOnce();
+  await act(async () => root.unmount());
+  container.remove();
 });

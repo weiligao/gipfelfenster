@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { Sourced } from "@/lib/sourced";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
+import { MissingValue } from "../MissingValue";
+import { RatingWithNote } from "../RatingNote";
 import { MoreRoutes, RouteNumber } from "../TourLinks";
 import { TourPageLink } from "../TourPageLink";
-import { moreRoutesHeading, noTravelReason } from "../tour-texts";
-import { noTargetReason, targetText } from "../TourDetails";
-import { RatingValue } from "../WeatherDetails";
+import { moreRoutesHeading } from "../tour-texts";
+import { tourValues } from "../TourDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import type { RouteMark } from "./colors";
 import { worse } from "./worse";
@@ -111,6 +110,32 @@ function LinkList({ heading, children }: { heading: string; children: ReactNode 
   );
 }
 
+/** The values of the tour's row in the list, in its order; the reasons for a rating or a missing value are in a note. */
+function cardValues(
+  tour: TourWithRoutes,
+  { withTravel, withWeather }: { withTravel: boolean; withWeather: boolean },
+  messages: Messages,
+) {
+  const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
+  const travel = { key: "travel", label: messages.tour.travel, value: travelTime, missing: noTravel };
+  return [
+    ...[...values, ...(withTravel ? [travel] : [])].map(({ key, label, value, missing }) => ({
+      key,
+      label,
+      isMissing: value === null,
+      content: value ?? (
+        <MissingValue id={`card-${key}`} label={label} reason={missing} align="start" messages={messages} />
+      ),
+    })),
+    ...ratings.map(({ key, label, rated, missing }) => ({
+      key,
+      label,
+      isMissing: rated === null,
+      content: <RatingWithNote id={`card-${key}`} label={label} rated={rated} missing={missing} messages={messages} />,
+    })),
+  ];
+}
+
 /** The tour chosen on the map, with the values its row in the list has. */
 export function TourCard({
   title,
@@ -141,7 +166,6 @@ export function TourCard({
   messages: Messages;
 }) {
   const text = messages.tour;
-  const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
   const mark = tour && tour.moreRoutes.length > 0 ? marks.get(tour.id) : undefined;
   const heading = tour ? (
     <span className="flex items-start gap-2">
@@ -157,7 +181,7 @@ export function TourCard({
   ) : (
     title
   );
-  const missing = withWeather ? text.noForecastTour : text.noForecastDay;
+  const values = tour ? cardValues(tour, { withTravel, withWeather }, messages) : [];
   return (
     <Panel heading={heading} onClose={onClose} messages={messages}>
       {failed && (
@@ -168,44 +192,14 @@ export function TourCard({
       {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
       {tour && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-          {[
-            {
-              label: text.target,
-              value: targetText(tour, messages) ?? noTargetReason(tour, messages),
-              className: "col-span-2",
-            },
-            { label: text.grade, value: tour.grade?.value.label ?? null },
-            { label: text.ascent, value: meters(tour.ascentM) },
-          ].map(({ label, value, className }) => (
-            <div key={label} className={className}>
+          {values.map(({ key, label, isMissing, content }) => (
+            <div key={key} className={key === "target" ? "col-span-2" : ""}>
               <dt className="font-medium text-rock-500">{label}</dt>
-              <dd className="tabular-nums">{value ?? fill(text.noSourceValue, { source: tour.site })}</dd>
-            </div>
-          ))}
-          {withTravel && (
-            <div className="col-span-2">
-              <dt className="font-medium text-rock-500">{text.travel}</dt>
-              <dd className="tabular-nums">
-                {tour.travel ? formatHoursMinutes(tour.travel.minutes) : noTravelReason(tour, messages)}
+              <dd className={`flex min-h-6 items-center tabular-nums ${isMissing ? "[&>button]:-ml-1" : ""}`}>
+                {content}
               </dd>
             </div>
-          )}
-          <div className="col-span-2">
-            <dt className="font-medium text-rock-500">{text.weather}</dt>
-            <dd>
-              <RatingValue rated={tour.weather?.value.weather ?? null} missing={missing} messages={messages} />
-            </dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="font-medium text-rock-500">{text.conditions}</dt>
-            <dd>
-              <RatingValue
-                rated={tour.weather?.value.conditions ?? null}
-                missing={tour.weather ? text.noSnowDepth : missing}
-                messages={messages}
-              />
-            </dd>
-          </div>
+          ))}
         </dl>
       )}
       {tour && (
@@ -223,7 +217,15 @@ export function TourCard({
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (
         <LinkList heading={moreRoutesHeading(tour, messages)}>
-          <MoreRoutes tour={tour} search={search} marks={marks} onVariant={onVariant} messages={messages} />
+          <MoreRoutes
+            tour={tour}
+            search={search}
+            marks={marks}
+            withTravel={withTravel}
+            withWeather={withWeather}
+            onVariant={onVariant}
+            messages={messages}
+          />
         </LinkList>
       )}
     </Panel>

@@ -4,9 +4,9 @@ import { fill, type Messages } from "@/lib/i18n";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_OTHER_ROUTES, type CombinedTour } from "@/lib/tours/summary";
 import { stageMarks } from "./map/colors";
+import { RatingWithNote } from "./RatingNote";
 import { RouteNumber } from "./TourLinks";
 import { variantFacts } from "./tour-texts";
-import { RatingValue } from "./WeatherDetails";
 
 const change =
   "inline-block min-h-6 rounded border border-rock-300 px-1.5 text-xs leading-5.5 text-rock-700 hover:bg-rock-100";
@@ -80,13 +80,21 @@ export function CombinedStages({
                       <div>
                         <dt className="font-medium text-rock-500">{messages.tour.weather}</dt>
                         <dd>
-                          <RatingValue rated={weather?.weather ?? null} missing={noForecast} messages={messages} />
+                          <RatingWithNote
+                            id={`weather-${i}`}
+                            label={messages.tour.weather}
+                            rated={weather?.weather ?? null}
+                            missing={noForecast}
+                            messages={messages}
+                          />
                         </dd>
                       </div>
                       <div>
                         <dt className="font-medium text-rock-500">{messages.tour.conditions}</dt>
                         <dd>
-                          <RatingValue
+                          <RatingWithNote
+                            id={`conditions-${i}`}
+                            label={messages.tour.conditions}
                             rated={weather?.conditions ?? null}
                             missing={weather ? messages.tour.noSnowDepth : noForecast}
                             messages={messages}

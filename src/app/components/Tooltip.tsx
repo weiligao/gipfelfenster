@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** How the button looks: a text in a line or an icon in a table row, both with a dotted underline. */
+/** How the button looks: a text in a line, an icon with its word or an icon in a table row, all with a dotted underline. */
 const LOOKS = {
   text: "cursor-pointer underline decoration-rock-400 decoration-dotted underline-offset-4",
+  // An icon with its word.
+  value:
+    "-my-0.5 inline-flex min-h-6 cursor-pointer items-center gap-1.5 align-top underline decoration-rock-400 decoration-dotted underline-offset-4",
   // 24 px to tap, but only one 20 px line high in the row, level with its text.
   icon: "-my-0.5 inline-flex size-6 cursor-pointer items-center justify-center align-top",
 };
@@ -80,6 +83,8 @@ export function Tooltip({
       target instanceof Node && [button.current, tip.current].some((element) => element?.contains(target));
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // Only the note: the map's card, which it can be in, closes on Escape too.
+        event.stopPropagation();
         dismiss();
       }
     };
@@ -88,11 +93,11 @@ export function Tooltip({
         hide();
       }
     };
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", escape, true);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", escape, true);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
