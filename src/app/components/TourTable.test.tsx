@@ -133,7 +133,7 @@ describe("TourTable", () => {
         />,
       );
     });
-    expect(container.querySelector("#tour-1")?.textContent).toMatch(/Kronberg \(1.662 m\)/);
+    expect(container.querySelector("#tour-1")?.textContent).toMatch(/Kronberg \(1.662\u00a0m\)/);
     expect(container.querySelector("#tour-2")?.textContent).toMatch(
       /Kein einzelnes Ziel bekannt\. Höchster Punkt: 2.030 m/,
     );
