@@ -47,7 +47,7 @@ npm install
 npm run dev:sample   # http://localhost:3000, on the sample tours
 ```
 
-No local configuration is needed. `npm run dev:sample` runs the dev server on an in-memory database with the sample tours (the ones the browser tests use); its data is gone when it stops. Tests mock the database, Redis and `fetch`. To try a change with real data, open a PR: its preview deployment runs on its own copy of the production database. Plain `npm run dev` needs a `DATABASE_URL`; the variables are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
+No local configuration is needed. `npm run dev:sample` runs the dev server on an in-memory database with the sample tours (the ones the browser tests use); its data is gone when it stops. Tests mock the database, Redis and `fetch`. To try a change with real data, open a PR: its preview deployment, once the owner approves it, runs on its own copy of the production database. Plain `npm run dev` needs a `DATABASE_URL`; the variables are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
 
 `npm install` also installs git hooks ([lefthook](https://lefthook.dev), configured in `lefthook.yml`): lint, format, type check, architecture rules and the docs checks on commit, tests on push. Skip them once with `--no-verify`, or turn them off on your machine with `LEFTHOOK=0`.
 
@@ -132,7 +132,7 @@ Use the imperative mood in the summary: **"add grade filter"**, not ~~"added gra
 
 **The PR title is what counts.** PRs are squash-merged, and the squash commit on `main` takes the PR's title. A check on every PR (`.github/workflows/pr-title.yml`) fails if the title doesn't follow Conventional Commits. To fix it, edit the title: no new push is needed.
 
-Every PR runs the checks in `.github/workflows/ci.yml` and gets a Vercel preview deployment, backed by its own copy of the database with the PR's migrations applied. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environment `Production` requires the owner's approval, `Preview` only tracks deployments, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run. Migrations don't wait for that approval.
+Every PR runs the checks in `.github/workflows/ci.yml`, and its migrations are applied to its own copy of the database. A Vercel preview deployment backed by that copy waits until the owner approves it in the workflow run ("Review deployments"); a PR can be merged without one. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environments `Production` and `Preview` require the owner's approval, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run. Migrations don't wait for that approval.
 
 ## Code style
 
