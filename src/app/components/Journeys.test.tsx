@@ -44,3 +44,18 @@ it("links them for each way of a trip, in its direction, and the timetable when 
     FROM_STOP,
   ]);
 });
+
+it("says on which day each journey is, also where there is none", () => {
+  const half = { stop: STOP, remote: null, isKnown: true, hasTimes: true, page: PAGE };
+  const travel = { stop: STOP, leg: { departure: 480, arrival: 560 }, others: 0 };
+  const html = renderToStaticMarkup(
+    <TripJourneys
+      out={{ ...half, date: "2026-12-28", travel }}
+      back={{ ...half, date: "2026-12-29", travel: null }}
+      origin={ORIGIN}
+      messages={de}
+    />,
+  );
+  expect(html).toContain("Kürzeste Hinfahrt am Mo., 28.12. (1:20 h, früheste)");
+  expect(html).toContain("Kürzeste Rückfahrt am Di., 29.12.<");
+});
