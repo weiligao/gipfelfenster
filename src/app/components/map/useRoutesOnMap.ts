@@ -1,5 +1,5 @@
 import type { GeoJSONSource, Map as MapLibre, MapLayerMouseEvent } from "maplibre-gl";
-import { useEffect, useEffectEvent, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { boundsOf } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
 import type { LonLat } from "@/lib/geo";
@@ -60,11 +60,15 @@ const idsOf = (key: string) => key.split(",").filter(Boolean).map(Number);
  * Moves the map to `box`, which lies clear of the card if there is one: beside it on wide screens, above it on phones.
  * With names on its waypoints it leaves room for them at the sides.
  */
-function fit(map: MapLibre, box: [number, number, number, number], hasCard: boolean, hasNames: boolean) {
+function fit(
+  map: MapLibre,
+  box: [number, number, number, number],
+  { hasCard, hasNames, animate }: { hasCard: boolean; hasNames: boolean; animate: boolean },
+) {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   if (!hasCard) {
     const side = hasNames ? 100 : 40;
-    map.fitBounds(box, { padding: { top: 40, right: side, bottom: 40, left: side }, maxZoom: 14 });
+    map.fitBounds(box, { padding: { top: 40, right: side, bottom: 40, left: side }, maxZoom: 14, animate });
     return;
   }
   const padding =
@@ -76,13 +80,16 @@ function fit(map: MapLibre, box: [number, number, number, number], hasCard: bool
           bottom: Math.round(height * 0.65),
           left: hasNames ? 100 : 30,
         };
-  map.fitBounds(box, { padding, maxZoom: 14 });
+  map.fitBounds(box, { padding, maxZoom: 14, animate });
 }
 
 /**
  * Draws a tour's route in bold and its variants as thinner lines, each in its color, and moves the map to them. A
  * click on a variant calls `onVariant`. `routeIds` are the tour and its variants, or with `areStages` the stages of
  * one tour, none of them chosen.
+ *
+ * With the tour it opens with, the map is hidden (`isOpening`) until all routes are known, and then starts there:
+ * no flight from the whole of Switzerland, and no second one for the variants.
  */
 export function useRoutesOnMap(
   map: MapLibre | null,
@@ -91,9 +98,17 @@ export function useRoutesOnMap(
   {
     hasCard,
     areStages = false,
+    areVariantsKnown = true,
     onVariant: choose,
-  }: { hasCard: boolean; areStages?: boolean; onVariant: (id: number) => void },
+  }: {
+    hasCard: boolean;
+    areStages?: boolean;
+    /** Whether `routeIds` has the variants yet. */
+    areVariantsKnown?: boolean;
+    onVariant: (id: number) => void;
+  },
 ) {
+  const [openedWith] = useState(selectedId);
   const routeKey = routeIds.join();
   const marks = useMemo(() => {
     const ids = idsOf(routeKey);
@@ -107,6 +122,13 @@ export function useRoutesOnMap(
   const variantKey = variantIds.join();
   const geometries = useGeometries(drawn);
   const geometry = selectedId === null ? undefined : geometries.get(selectedId);
+  const isOpened = selectedId === openedWith;
+  // Only once: later the map stays while other routes load.
+  const [isPlaced, setPlaced] = useState(selectedId === null && !areStages);
+  const isOpening = !isPlaced && isOpened && !(areVariantsKnown && drawn.every((id) => geometries.has(id)));
+  if (!isPlaced && !isOpening) {
+    setPlaced(true);
+  }
   const color = selectedId === null ? undefined : marks.get(selectedId)?.color;
   useEffect(() => {
     const route = geometry?.value;
@@ -155,13 +177,19 @@ export function useRoutesOnMap(
       : [];
   });
   const hasNames = shown.some((id) => id !== null && geometries.get(id)?.value.line === null);
-  const box = all.length > 0 ? boundsOf(all).join() : null;
+  const box = all.length > 0 && !isOpening ? boundsOf(all).join() : null;
   useEffect(() => {
     if (map && box !== null) {
       const [west = 0, south = 0, east = 0, north = 0] = box.split(",").map(Number);
-      fit(map, [west, south, east, north], hasCard, hasNames);
+      fit(map, [west, south, east, north], { hasCard, hasNames, animate: !isOpened });
     }
-  }, [map, box, hasCard, hasNames]);
+  }, [map, box, hasCard, hasNames, isOpened]);
+  // After the map has moved.
+  useEffect(() => {
+    if (map && !isOpening) {
+      map.setLayoutProperty("base", "visibility", "visible");
+    }
+  }, [map, isOpening]);
 
   const onVariant = useEffectEvent(choose);
   useEffect(() => {
@@ -191,5 +219,5 @@ export function useRoutesOnMap(
     };
   }, [map]);
 
-  return { geometry, marks, places };
+  return { geometry, marks, places, isOpening };
 }

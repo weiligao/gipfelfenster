@@ -134,8 +134,9 @@ export function TourMap({
     setSwitching(id);
     window.history.pushState(null, "", `/${tourSearchQuery({ ...search, tour: id })}`);
   };
-  const { geometry, marks, places } = useRoutesOnMap(map, selectedId, routeIds, {
+  const { geometry, marks, places, isOpening } = useRoutesOnMap(map, selectedId, routeIds, {
     hasCard: true,
+    areVariantsKnown: tourAnswer?.url === tourUrl,
     onVariant: showVariant,
   });
 
@@ -176,8 +177,9 @@ export function TourMap({
   const inView = ({ position: { lon, lat } }: Cluster<TourMarker>) =>
     view !== null && lon >= view.box[0] && lat >= view.box[1] && lon <= view.box[2] && lat <= view.box[3];
   return (
-    <div className="relative h-[70svh] min-h-96 overflow-hidden rounded-b-lg">
-      <div ref={container} className="h-full w-full bg-rock-100" />
+    <div className="relative h-[70svh] min-h-96 overflow-hidden rounded-b-lg bg-rock-100">
+      {/* Not by a class: MapLibre adds its own to this element. */}
+      <div ref={container} className="h-full w-full" style={{ visibility: isOpening ? "hidden" : undefined }} />
       {map &&
         clusters.filter(inView).map((cluster) => {
           const [first] = cluster.markers;

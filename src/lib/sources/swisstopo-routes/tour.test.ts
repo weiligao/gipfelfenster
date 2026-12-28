@@ -99,7 +99,7 @@ describe("mapRoute", () => {
     expect(leg).toMatchObject({
       routeType: "traverse",
       oneWay: true,
-      accessPoints: [{ name: "Start" }, { name: "Ziel" }],
+      accessPoints: [{ name: "Start" }, { name: "Ende" }],
       waypointOrder: { externalIds: ["ski-4775-start", "ski-4775-target", "ski-4775-end"] },
     });
   });

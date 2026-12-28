@@ -44,7 +44,8 @@ function styleFor(activity: TourActivity): StyleSpecification {
       route: { type: "geojson", data: NOTHING },
     },
     layers: [
-      { id: "base", type: "raster", source: "base" },
+      // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
+      { id: "base", type: "raster", source: "base", layout: { visibility: "none" } },
       {
         id: "variants-casing",
         type: "line",
@@ -139,7 +140,8 @@ export function useMapLibre(
     created.touchZoomRotate.disableRotation();
     created.keyboard.disableRotation();
     created.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    void created.once("load").then(() => setMap(created));
+    // Not "load", which waits for the tiles.
+    void created.once("style.load").then(() => setMap(created));
     return () => {
       setMap(null);
       created.remove();
@@ -148,7 +150,12 @@ export function useMapLibre(
 
   useEffect(() => {
     if (map !== null && map !== "failed") {
-      map.getSource<RasterTileSource>("base")?.setTiles([tilesFor(activity)]);
+      const base = map.getSource<RasterTileSource>("base");
+      const tiles = tilesFor(activity);
+      // The same again would load them twice.
+      if (base && !base.tiles.includes(tiles)) {
+        base.setTiles([tiles]);
+      }
     }
   }, [map, activity]);
   return map;

@@ -36,7 +36,7 @@ export function RouteLabels({
     if (route?.line) {
       return role ? [{ role, name: null, position }] : [];
     }
-    // The import calls an end without a name "Start" or "Ziel".
+    // The import calls an end without a name "Start" or "Ende".
     return [{ role, name: role?.includes(name) ? null : name, position }];
   });
   return (

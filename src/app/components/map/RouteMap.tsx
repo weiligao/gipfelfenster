@@ -31,7 +31,7 @@ export function RouteMap({
   const container = useRef<HTMLDivElement>(null);
   const loaded = useMapLibre(container, tour.activity, messages.tourPage.map, messages);
   const map = loaded === "failed" ? null : loaded;
-  const { geometry, marks, places } = useRoutesOnMap(map, tour.id, tour.routeIds, {
+  const { geometry, marks, places, isOpening } = useRoutesOnMap(map, tour.id, tour.routeIds, {
     hasCard: false,
     areStages: tour.id === null,
     onVariant,
@@ -41,7 +41,8 @@ export function RouteMap({
   }
   return (
     <>
-      <div ref={container} className="h-full w-full bg-rock-100" />
+      {/* Not by a class: MapLibre adds its own to this element. */}
+      <div ref={container} className="h-full w-full" style={{ visibility: isOpening ? "hidden" : undefined }} />
       {map && (
         <RouteLabels
           map={map}

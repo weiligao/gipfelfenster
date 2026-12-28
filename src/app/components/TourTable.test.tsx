@@ -25,6 +25,7 @@ const tour = (id: number): TourSummary => ({
   grade: null,
   ascentM: null,
   descentM: null,
+  target: null,
   highestPointM: null,
   travel: null,
   noConnection: null,
@@ -84,7 +85,7 @@ describe("TourTable", () => {
     });
   });
 
-  it("links each tour to its page only, and names its sources", async () => {
+  it("links each tour to its page only", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     const other = "https://www.camptocamp.org/routes/9";
@@ -106,7 +107,45 @@ describe("TourTable", () => {
     expect(container.querySelector(`a[href="${other}"]`)).toBeNull();
     const row = container.querySelector('tr[id="tour-1"]');
     expect([...(row?.querySelectorAll("a") ?? [])].map((link) => link.textContent)).toEqual(["Tour 1"]);
-    expect(row?.textContent).toContain("camptocamp.org · Camptocamp");
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("names the target with its elevation, and opens a row's values on phones", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const sourced = {
+      source: { name: "Camptocamp", url: "" },
+      license: { name: "", url: "" },
+      asOf: "",
+      method: "calculated" as const,
+    };
+    const led: TourSummary = { ...tour(1), target: { ...sourced, value: { name: "Kronberg", elevationM: 1662 } } };
+    const loop: TourSummary = { ...tour(2), highestPointM: { ...sourced, value: 2030 } };
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [led, loop])}
+          search={parseTourSearch({})}
+          messages={de}
+          withTravel={false}
+          withWeather={false}
+        />,
+      );
+    });
+    expect(container.querySelector("#tour-1")?.textContent).toMatch(/Kronberg \(1.662\u00a0m\)/);
+    expect(container.querySelector("#tour-2")?.textContent).toMatch(
+      /Kein einzelnes Ziel bekannt\. Höchster Punkt: 2.030 m/,
+    );
+
+    const details = container.querySelector<HTMLElement>("#tour-1-details");
+    const button = container.querySelector<HTMLElement>('[aria-controls="tour-1-details"]');
+    expect(details?.hidden).toBe(true);
+    await act(async () => button?.click());
+    expect(button?.getAttribute("aria-expanded")).toBe("true");
+    expect(details?.hidden).toBe(false);
+    expect(details?.textContent).toContain("Kronberg");
     await act(async () => {
       root.unmount();
     });

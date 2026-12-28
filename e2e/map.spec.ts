@@ -49,12 +49,12 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await pins(page).focus();
   await page.keyboard.press("Enter");
   await expect(card(page)).toBeFocused();
-  await expect(card(page)).toContainText("SchweizMobil");
+  await expect(card(page)).toContainText("Höchster Punkt: 2'309 m");
   await expect(card(page)).toContainText("1'300 m");
   const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
   expect(value.line.length).toBeGreaterThan(1);
   await expect(card(page)).not.toContainText("Route fehlt");
-  await expect(page.locator(".maplibregl-marker").filter({ hasText: /^Start \/ Ziel$/ })).toHaveCount(1);
+  await expect(page.locator(".maplibregl-marker").filter({ hasText: /^Start \/ Ende$/ })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
 });
@@ -71,7 +71,7 @@ test("has the list's tours on the winter map: groups open, and a tour without a 
   await expect(
     page
       .locator(".maplibregl-marker")
-      .filter({ hasText: /^(Start|Ziel)/ })
+      .filter({ hasText: /^(Start|Ende)/ })
       .first(),
   ).toBeVisible();
   expect(tiles.every((url) => url.includes("/ch.swisstopo.pixelkarte-farbe-winter/"))).toBe(true);
@@ -108,6 +108,23 @@ test("opens with the tour the URL names, also when the filters leave it out", as
   await page.goto(`/?activity=snowshoe-tour&grade=WT1&view=map&tour=${tours[0]?.id}`);
   await expect(card(page)).toContainText("Crête du Moléson");
   await expect(page.getByRole("button", { name: /^Crête du Moléson.*Bewertung/ })).toHaveCount(1);
+});
+
+test("opens at the tour the URL names, without loading tiles on a way there", async ({ page }) => {
+  const tiles = await mockTiles(page);
+  const zooms = () => new Set(tiles.map((url) => /\/3857\/(\d+)\//.exec(url)?.[1]));
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
+  const title = page.getByRole("link", { name: /Von Les Rosalys$/ });
+  const id = (await title.getAttribute("href"))?.split("/").at(-1);
+  for (const path of [`/tour/${id}`, `/?activity=snowshoe-tour&view=map&tour=${id}`]) {
+    tiles.length = 0;
+    await page.goto(path);
+    // Its variants are there too.
+    await expect(page.locator(".maplibregl-marker").filter({ hasText: /^2$/ }).first()).toBeVisible();
+    await expect.poll(() => tiles.length).toBeGreaterThan(0);
+    await page.waitForLoadState("networkidle");
+    expect([...zooms()]).toHaveLength(1);
+  }
 });
 
 test("switches between a tour's variants, in the card and on the map", async ({ page }) => {

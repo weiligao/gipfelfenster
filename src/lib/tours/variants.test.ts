@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Tour } from "./loaded";
 import type { TourSource } from "./sources";
-import { areVariants, toursWithVariants } from "./variants";
+import { areVariants, shownTarget, toursWithVariants } from "./variants";
 
 let id = 0;
 const place = (
@@ -123,4 +123,18 @@ it("finds the tours that have variants, the same as one by one", () => {
   );
   expect(oneByOne).toHaveLength(7);
   expect([...toursWithVariants(tours, "skitouring")].sort()).toEqual(oneByOne.map((each) => each.id).sort());
+});
+
+it("shows a stage's end as its target, and none for a loop from place to place", () => {
+  const end = (name: string) => ({ ...place(name, 480), stops: [], remote: null });
+  const pass = place("Risetenpass", 2189, 0, "pass");
+  const ends = [end("Weisstannen"), end("Elm")];
+  const stage = tour("Via Alpina, Etappe 3: Weisstannen – Elm", [pass], {
+    source: "wanderland",
+    routeType: "traverse",
+    accessPoints: ends,
+  });
+  expect(shownTarget(stage)?.name).toBe("Elm");
+  expect(shownTarget({ ...stage, routeType: "round-trip" })).toBeNull();
+  expect(shownTarget({ ...stage, sources: tour("", []).sources })?.name).toBe("Risetenpass");
 });

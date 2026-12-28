@@ -316,7 +316,7 @@ export default function CalculationsPage() {
         <ul>
           <li>
             <strong>{de.filters.stops}:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
-            und vom Ziel liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
+            und vom Ende liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
             {number(MAX_STOP_AT_HIGH_PLACE_M)} m. Das hängt nicht vom gewählten Tag ab.
           </li>
           <li>
@@ -325,7 +325,7 @@ export default function CalculationsPage() {
         </ul>
         <p>
           Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Das
-          Ziel ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
+          Ende ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
           immer nur der gewählte Tag.
         </p>
         <p>
@@ -346,7 +346,7 @@ export default function CalculationsPage() {
             {clockTime(travel.arriveBy)}.
           </li>
           <li>
-            <strong>Rückfahrt:</strong> die kürzeste Verbindung ab der Haltestelle am Ziel, mit Abfahrt zwischen{" "}
+            <strong>Rückfahrt:</strong> die kürzeste Verbindung ab der Haltestelle am Ende, mit Abfahrt zwischen{" "}
             {clockTime(travel.leaveFrom)} und {travel.leaveByAfterSunset} Minuten nach Sonnenuntergang dort.
           </li>
           <li>
@@ -357,7 +357,7 @@ export default function CalculationsPage() {
         </ul>
         <p>
           Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Ist Start oder
-          Ziel nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Dasselbe gilt für
+          Ende nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Dasselbe gilt für
           Haltestellen, die in den Fahrplandaten fehlen, vor allem Sesselbahnen und saisonale Busse. Wie lange die Tour
           selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du.
         </p>
@@ -483,7 +483,7 @@ export default function CalculationsPage() {
           </p>
           <ul>
             <li>
-              <strong>Start und Ziel:</strong> die Hütte, der Gipfel oder der Pass im Umkreis von {END_KM * 1000} m,
+              <strong>Start und Ende:</strong> die Hütte, der Gipfel oder der Pass im Umkreis von {END_KM * 1000} m,
               sonst die Haltestelle oder Bergbahn im Umkreis von {END_STOP_KM * 1000} m, sonst der Flurname. Fehlt auch
               dieser, gilt der Name der Quelle.
             </li>

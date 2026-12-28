@@ -136,7 +136,16 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.
-  await expect(page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten")).toBeVisible();
+  const reason = page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten").filter({ visible: true });
+  await expect(reason).toHaveCount(1);
+  // At the top the travel time has the list's gray icon, whose note says so too.
+  const travel = page
+    .getByRole("article")
+    .locator("dl > div")
+    .filter({ hasText: /^Reisezeit/ });
+  await travel.getByRole("button", { name: "Keine Angabe" }).click();
+  await expect(page.getByRole("dialog", { name: "Reisezeit" })).toBeVisible();
+  await expect(reason).toHaveCount(2);
   await expect(page.getByRole("link", { name: /Les Diablerets, Isenau auf sbb.ch/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,

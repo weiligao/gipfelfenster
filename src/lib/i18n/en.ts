@@ -196,7 +196,11 @@ export const en: Messages = {
     grade: "Grade",
     ascent: "Ascent",
     descent: "Descent",
-    highestPoint: "Highest point",
+    target: "Target",
+    targetElevation: "Target (elevation)",
+    noTarget: "No single target known.",
+    noTargetHighest: "No single target known. Highest point: {elevation}",
+    expand: "Show the values of {title}",
     ends: {
       remote: "{name}: no stop nearby",
       untimed: "Stop {stop}: no timetable data",
