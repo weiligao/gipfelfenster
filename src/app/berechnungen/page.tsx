@@ -832,15 +832,17 @@ export default function CalculationsPage() {
         <h3 id="tourenberichte">Tourenberichte</h3>
         <p>
           Unter «{de.tour.sections.reports}» stehen die letzten {MAX_REPORTS} Berichte zur Route auf Camptocamp, auch
-          wenn sie Jahre alt sind. Jeder ist mit dem Bericht verlinkt. Gipfelfenster bewertet nichts daraus.
+          wenn sie Jahre alt sind; hat die Route mehr, zeigt sie «{de.tour.reports.showAll}». Jeder ist mit dem Bericht
+          verlinkt. Gipfelfenster bewertet nichts daraus.
         </p>
         <More>
           <p>
-            Von Berichten der letzten {REPORT_DAYS} Tage siehst du auch, wie die Verfassenden die Verhältnisse bewerten
-            und wo der Schnee im Aufstieg begann, von älteren nur das Datum, denn sie sagen nichts über heute. Die
-            Berichte erscheinen auch, wenn du einen späteren Tag suchst. Gipfelfenster übernimmt diese Angaben, wie sie
-            im Bericht stehen; sie zählen weder für die Bewertung noch für die Sortierung. Unter «Erweiterte Filter»
-            kannst du nur Touren mit einem Bericht der letzten {REPORT_DAYS} Tage anzeigen lassen.
+            Zu jedem siehst du das Datum, die Schwierigkeit, welche die Verfassenden angeben, umgeschrieben auf die
+            Skala der Tour, und, falls angegeben, wie sie die Verhältnisse bewerten. Das gilt für den Tag des Berichts
+            und sagt bei älteren nichts über heute. Die Berichte erscheinen auch, wenn du einen späteren Tag suchst.
+            Gipfelfenster übernimmt diese Angaben, wie sie im Bericht stehen; sie zählen weder für die Bewertung noch
+            für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren mit einem Bericht der letzten{" "}
+            {REPORT_DAYS} Tage anzeigen lassen.
           </p>
         </More>
       </section>

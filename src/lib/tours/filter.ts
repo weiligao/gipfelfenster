@@ -15,7 +15,7 @@ import {
 import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
-import { isRecent, shownReports, type RecentReports } from "../reports/recent";
+import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
 import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
@@ -106,32 +106,27 @@ export interface DayData {
   reports: ReportsToday | null;
 }
 
-function reportsOf(tour: Tour, reports: ReportsToday | null): TourSummary["reports"] {
-  if (!reports) {
-    return null;
-  }
+function reportsOf(tour: Tour, reports: ReportsToday | null): Pick<TourSummary, "reports" | "moreReports"> {
   // Reports are Camptocamp outings: they belong to the tour's Camptocamp entries, also when another
   // source's is the one shown.
   const camptocamp = [...tour.sources.map((link) => ({ ...link, id: tour.id })), ...tour.alsoAt].filter(
     ({ source }) => source === "camptocamp",
   );
   const [page] = camptocamp;
-  const value =
-    page &&
-    shownReports(
-      reports.data,
-      camptocamp.map(({ id }) => id),
-      reports.today,
-    );
+  const ids = camptocamp.map(({ id }) => id);
+  const value = reports && page && shownReports(reports.data, { ids, activity: tour.activity }, reports.today);
   if (!value) {
-    return null;
+    return { reports: null, moreReports: false };
   }
   return {
-    value,
-    source: { name: REPORT_SOURCE.name, url: page.url },
-    license: REPORT_SOURCE.license,
-    asOf: reports.asOf,
-    method: "stated",
+    reports: {
+      value,
+      source: { name: REPORT_SOURCE.name, url: page.url },
+      license: REPORT_SOURCE.license,
+      asOf: reports.asOf,
+      method: "stated",
+    },
+    moreReports: hasMoreReports(reports.data, ids),
   };
 }
 
@@ -276,7 +271,9 @@ export function combinedTour(
   };
 }
 
-function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnection" | "weather" | "reports"> {
+function summary(
+  tour: Tour,
+): Omit<TourSummary, "kind" | "travel" | "noConnection" | "weather" | "reports" | "moreReports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const target = shownTarget(tour);
@@ -389,7 +386,7 @@ function matchingTours(
       !chosen &&
       search.withReports &&
       reports !== null &&
-      !recent?.value.some((report) => isRecent(report, reports.today))
+      !recent.reports?.value.some((report) => isRecent(report, reports.today))
     ) {
       continue;
     }
@@ -411,7 +408,7 @@ function matchingTours(
     if (chosen || isReachable) {
       matching.push({
         tour,
-        summary: { ...summary(tour), travel: day, noConnection: null, weather: forecast, reports: recent },
+        summary: { ...summary(tour), travel: day, noConnection: null, weather: forecast, ...recent },
       });
     }
   }

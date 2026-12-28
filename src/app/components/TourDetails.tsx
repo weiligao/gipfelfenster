@@ -199,7 +199,14 @@ export function TourDetails({
         <TourSources tour={tour} messages={messages} />
       </Section>
       <Section heading={text.sections.reports} className={fullWidth}>
-        <RecentReports reports={tour.reports?.value ?? []} messages={messages} />
+        <RecentReports
+          // Another tour's starts with its last ones again.
+          key={tour.id}
+          tourId={tour.id}
+          reports={tour.reports?.value ?? []}
+          hasMore={tour.moreReports}
+          messages={messages}
+        />
       </Section>
     </div>
   );

@@ -200,7 +200,8 @@ test("rates weather and conditions, and shows only good days by default", async 
   const ratingBox = await weatherValue.boundingBox();
   expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
-  const table = details.getByRole("table").filter({ visible: true });
+  const waypoints = details.locator("section").filter({ has: page.getByRole("heading", { name: "Wegpunkte" }) });
+  const table = waypoints.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
   // The stormy gust is marked poor and read out; the reason is in the rating's note only.
@@ -248,25 +249,26 @@ test("rates weather and conditions, and shows only good days by default", async 
   );
 });
 
-test("shows the last three reports of a tour, each linked to Camptocamp", async ({ page }) => {
+test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({ page }) => {
   await page.goto("/");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
   await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
-  // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
-  const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
-  await expect(items).toHaveCount(2);
-  await expect(items.first()).toContainText(/Verhältnisse: gut · Schnee ab 1.530 m/);
-  await expect(items.nth(1)).toContainText(/Verhältnisse: mittel · Schnee ab 1.265 m/);
-  await expect(items.first().getByRole("link", { name: /^Bericht vom .+ auf Camptocamp/ })).toHaveAttribute(
-    "href",
-    "https://www.camptocamp.org/outings/1864292",
-  );
-  // Of the older one only the day, and all of them below the links to the tour's descriptions.
-  await expect(details.getByRole("listitem").filter({ hasText: /^Sa., 10\.2\.2024/ })).not.toContainText(
-    "Verhältnisse",
-  );
+  // The sample's two outings, two and five days ago, and an older one: newest first.
+  const rows = details.getByRole("row").filter({ has: page.getByRole("link", { name: /^Bericht vom / }) });
+  await expect(rows).toHaveCount(3);
+  await expect(details.getByRole("columnheader", { name: "Schwierigkeit" })).toBeVisible();
+  await expect(rows.nth(0).getByRole("cell")).toHaveText([/^\w\w\./, "L", "Gut"]);
+  await expect(rows.nth(1).getByRole("cell")).toHaveText([/^\w\w\./, "L", "Mittel"]);
+  await expect(rows.first().getByRole("link")).toHaveAttribute("href", "https://www.camptocamp.org/outings/1864292");
+  await expect(rows.nth(2)).toContainText("Sa., 10.2.2024");
   await expect(details.getByRole("heading").last()).toHaveText("Tourenberichte");
+  const oldest = details.getByRole("link", { name: "Bericht vom Sa., 10.2.2018 auf Camptocamp" });
+  await expect(oldest).toHaveCount(0);
+  const all = details.getByRole("button", { name: "Alle Berichte anzeigen" });
+  await all.press("Enter");
+  await expect(oldest).toBeFocused();
+  await expect(all).toHaveCount(0);
 });
 
 test("shows a tour's last report when none is recent, and says when there is none", async ({ page }) => {
@@ -274,8 +276,7 @@ test("shows a tour's last report when none is recent, and says when there is non
   await openTour(page, /Maighels/);
   const details = page.getByRole("article");
   await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
-  // How it was years ago says nothing about today.
-  await expect(details.getByText(/Verhältnisse nicht bewertet|Verhältnisse: /)).toHaveCount(0);
+  await expect(details.getByRole("button", { name: "Alle Berichte anzeigen" })).toHaveCount(0);
   await page.goto("/");
   await openTour(page, /Rügge Tälti/);
   await expect(details.getByText("Keine Tourenberichte verfügbar.")).toBeVisible();
@@ -389,6 +390,24 @@ test("shows what is set in Erweiterte Filter as removable chips", async ({ page 
   await page.getByRole("button", { name: "Nur Touren mit Bericht der letzten 14 Tage entfernen" }).click();
   await expect(page).not.toHaveURL(/reports=/);
   await expect(page).toHaveURL(/ascent-max=1100/);
+});
+
+test("travel time and difficulty show as chips too, and reset only when a filter is set", async ({ page }) => {
+  await page.goto("/?activity=ski-tour&travel-max=6&grade-max=3");
+  const reset = page.getByRole("button", { name: "Zurücksetzen" });
+  await expect(reset).toBeVisible();
+  const travel = page.getByRole("button", { name: "Reisezeit: Bis 6 h entfernen" });
+  const grade = page.getByRole("button", { name: /^Schwierigkeit: Bis .+ entfernen$/ });
+  await travel.press("Enter");
+  await expect(page).not.toHaveURL(/travel-max=/);
+  await expect(page).toHaveURL(/grade-max=3/);
+  await expect(travel).toHaveCount(0);
+  // The focus moves on instead of getting lost with the button.
+  await expect(grade).toBeFocused();
+  await grade.press("Enter");
+  await expect(page).not.toHaveURL(/grade-max=/);
+  await expect(reset).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Erweiterte Filter/ })).toBeFocused();
 });
 
 test("filter chips are high enough for a thumb on phones", async ({ page, isMobile }) => {

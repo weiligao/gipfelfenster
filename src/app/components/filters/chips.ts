@@ -1,10 +1,20 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { CLIMB_BOUNDS, DEFAULT_STOPS, isDefault, type RangeBounds } from "@/lib/tour-search";
+import { gradeGroups } from "@/lib/grades";
+import {
+  CLIMB_BOUNDS,
+  DEFAULT_STOPS,
+  gradeBounds,
+  GRADE_SCALE,
+  isDefault,
+  TRAVEL_BOUNDS,
+  type RangeBounds,
+} from "@/lib/tour-search";
+import type { TourActivity } from "@/lib/tours/tour";
 import type { FilterState, Span } from "../useFilterState";
 
 /** Whether a slider has a handle away from the track's ends. */
-export const isLimited = (value: Span, bounds: RangeBounds) => value.min > bounds.min || value.max < bounds.max;
+const isLimited = (value: Span, bounds: RangeBounds) => value.min > bounds.min || value.max < bounds.max;
 
 export function rangeSummary(
   value: Span,
@@ -29,11 +39,47 @@ export function rangeSummary(
   return text.any;
 }
 
+/** The labels of an activity's main grades, by their place on the slider (from 1). */
+export function gradeLabels(activity: TourActivity) {
+  const grades = gradeGroups(GRADE_SCALE[activity]).map(({ label }) => label);
+  return { grades, format: (place: number) => grades[place - 1] ?? "" };
+}
+
+interface Chip {
+  label: string;
+  clear: Partial<FilterState>;
+}
+
+/** What is limited with the sliders always in the panel, each with the change that clears it. The others there always have a value. */
+export function mainChips(state: FilterState, messages: Messages): Chip[] {
+  const text = messages.filters;
+  const chips: Chip[] = [];
+  if (state.travelHours < TRAVEL_BOUNDS.max) {
+    const hours = fill(text.hoursUnit, { value: formatNumber(state.travelHours, messages.intlLocale) });
+    chips.push({
+      label: fill(text.chip, { label: text.travel, value: fill(text.atMost, { value: hours }) }),
+      clear: { travelHours: TRAVEL_BOUNDS.max },
+    });
+  }
+  const grade = state.grades[state.activity];
+  const bounds = gradeBounds(state.activity);
+  if (isLimited(grade, bounds)) {
+    chips.push({
+      label: fill(text.chip, {
+        label: text.grade,
+        value: rangeSummary(grade, bounds, gradeLabels(state.activity).format, text),
+      }),
+      clear: { grades: { ...state.grades, [state.activity]: { min: bounds.min, max: bounds.max } } },
+    });
+  }
+  return chips;
+}
+
 /** What is set behind "Erweiterte Filter", each with the change that clears it. */
-export function advancedChips(state: FilterState, messages: Messages) {
+export function advancedChips(state: FilterState, messages: Messages): Chip[] {
   const text = messages.filters;
   const meters = (value: number) => fill(text.metersUnit, { value: formatNumber(value, messages.intlLocale) });
-  const advanced: { label: string; clear: Partial<FilterState> }[] = [];
+  const advanced: Chip[] = [];
   // Only a choice other than the default counts as set.
   if (!isDefault(state.stops, DEFAULT_STOPS)) {
     advanced.push({

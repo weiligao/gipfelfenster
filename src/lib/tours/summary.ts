@@ -46,11 +46,13 @@ export interface TourSummary {
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
   /**
-   * Its reports of the last days, newest first, each linked; the source links the route, whose
+   * Its last reports, newest first, each linked; the source links the route, whose
    * page lists all its reports. Null before the first reports run, and for a tour that isn't on
    * Camptocamp, where reports come from.
    */
   reports: Sourced<ShownReport[]> | null;
+  /** Whether it has more than those: `/api/tours/<id>/reports` has all. */
+  moreReports: boolean;
 }
 
 /** A tour asked for on its own. */
@@ -133,7 +135,7 @@ export interface TripHalf {
 
 /** One stage of a tour put together (combined.ts). */
 interface CombinedStage {
-  tour: Omit<TourSummary, "travel" | "noConnection" | "reports" | "kind">;
+  tour: Omit<TourSummary, "travel" | "noConnection" | "reports" | "moreReports" | "kind">;
   /** Counted from 0, and its date. */
   day: number;
   date: string;

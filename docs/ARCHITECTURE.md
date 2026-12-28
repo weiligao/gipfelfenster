@@ -71,7 +71,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Search:** a text field below the panel, also while that is collapsed (`filters/SearchField.tsx`), finds tours by title or target among those the filters leave, in the list and on the map: every word typed must be somewhere in them, ignoring case and accents. It is `q` in the URL, isn't remembered, and is cut from the address Vercel's statistics get (`Statistics.tsx`).
   - **Data check** (temporary, `src/lib/tours/data-check.ts`): tours without a line, tours merged from several entries, tours with variants, and tours of a source. Choosing one opens the filters set by default, so they hide nothing.
   - **Missing values:** a tour without a value passes a filter that is open and no other: any grade, any ascent, any rating. The travel time limits only tours with a connection.
-  - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Parameters the app no longer has are ignored.
+  - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Date, station and activity always have a value and show none. "Reset" is there only with a chip. Parameters the app no longer has are ignored.
   - **Notes:** a filter's title can carry a short note, with a link to the calculations page, in a toggletip that opens on click, tap or Enter, never on hover, so mouse, touch, keyboard and screen readers get the same.
   - **Back and forward:** every change is a step in the browser's history, so Back undoes the last one; moving the same slider several times in a row, or typing on, is one step. Sorting and restoring the remembered filters replace the current step.
 - **Remembered filters** (`src/app/components/useRememberedFilters.ts`): every filter except the day and the text searched for is kept in the browser's `localStorage` and restored on a visit whose URL sets none. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
@@ -96,7 +96,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours also the fresh snow next to the forecast depth.
     - **Sources:** when the forecast was made, and under each name links to MeteoSwiss's forecast and the region's avalanche bulletin.
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
-  - **Reports:** the tour's last three reports on Camptocamp, newest first, each linked: of those of the 14 days before today the day, the reporter's rating of the conditions and where the snow started; of older ones only the day, as their conditions say nothing about today. Without any, or for a tour that isn't on Camptocamp, a line that says so. See "Recent reports".
+  - **Reports:** the tour's last three reports on Camptocamp, newest first, as a table: the day, linked to the report, the reported difficulty and the reporter's rating of the conditions: the reporter's word, without the icon of the app's own ratings. "Show all reports" loads the others from `/api/tours/<id>/reports`. Without any, or for a tour that isn't on Camptocamp, a line that says so. See "Recent reports".
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, and the reports follow below at full width; below xl all sections follow one another. The sections start with the row's values, the weather and conditions ratings as icon and word, whose note gives the reasons as in the list (the map's card shows the same values in the same way), and on phones each waypoint's name has a row of its own above its morning and afternoon.
 - **A tour's page** (`src/app/tour/[id]/page.tsx`): one tour on one day, to look at closely, bookmark or share, with its values for the day, the map, the variants and the tours before and after it. Above the title stands the tour's type, as an icon with its name (`ActivityIcon.tsx`).
   - **URL:** `/tour/<id>` with the day and the station, if they aren't the defaults, and none of the filters. Both can be changed on the page. "Share" (`ShareButton.tsx`), an icon beside the GPX file at the top right (`TourPageTop.tsx`), passes on this link, with the day and a chosen station: with the device's own dialog or, in a browser that has none or refuses it, copied; nothing goes to a third party before the visitor picks an app. The ID is the leg's, which stays the same across imports; an entry that is listed under another one's (`legs.same_as`) redirects there.
@@ -128,7 +128,7 @@ flowchart LR
   G -->|four times a day| W[Weather: MeteoSwiss forecast files, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
-  G -->|twice a day| R[Reports: Camptocamp outings, last 14 days and each tour's last]
+  G -->|twice a day| R[Reports: Camptocamp outings, last 14 days and once all of each route]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -270,10 +270,10 @@ At 05:00 and 17:00 UTC, for the reports of the evening before and of the day, an
 
 1. **List:** Camptocamp's Swiss outings of every imported activity of the 14 days before today (`/outings?a=14067&act=<activity>&date=<from>,<to>`). The list carries no routes.
 2. **Fetch:** each outing not seen before (`/outings/<id>`), one request a second; about 80 on the first run, a few a day after that. An outing's later edits aren't read; one of the last 14 days that is no longer listed was deleted and is dropped.
-3. **Older reports:** routes with a tour that has fewer than three recent reports are asked once for their 10 newest outings (`/outings?r=<route>&limit=10`), at most 3000 routes a run (about an hour), so all of about 10,000 after four runs and new routes in the next one. From then on step 1 finds every newer report, and a tour's last three are kept however old they get. A listing has no snow line, so these reports show none. One deleted after more than 14 days isn't noticed.
-4. **Keep:** only stated values: the day (its last), the reporter's rating of the conditions (`condition_rating`), where the snow started on the way up (`elevation_up_snow`), its routes and activities. Never the author, the text or the pictures.
+3. **All reports:** each route with a tour is asked once for all its outings (`/outings?r=<route>&limit=100`, more pages for a few), at most 3000 routes a run (about an hour), so all of about 10,000 after four runs and new routes in the next one. From then on step 1 finds every newer report. One deleted after more than 14 days isn't noticed. In December 2026 Camptocamp had 60,600 Swiss outings.
+4. **Keep:** only stated values: the day (its last), the reported difficulty in the field the tour type's grade comes from (`gradeOf` in `src/lib/sources/camptocamp/route.ts`), the reporter's rating of the conditions (`condition_rating`), its routes and activities. Never the author, the text or the pictures.
 5. **Match:** to the tours of the same route and activity, newest first.
-6. **Store:** one row in `recent_reports` under a new version named in `meta.reports`.
+6. **Store:** all of them in `route_reports`, of which a run rewrites only the routes it asked and those with a recent or deleted report; the recent ones and each tour's last three together in one row of `recent_reports`, for the lists, under a new version named in `meta.reports`.
 
 The page counts a report's age from today, whatever day is searched. Outings are CC BY-NC-ND, so they are shown and linked, never summarized or scored: the reporter's rating isn't part of a rating, a filter or the order.
 
@@ -427,7 +427,8 @@ It doesn't estimate a duration either. A calculated duration would be trusted as
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
 - `snow_measurements`: version → JSON with the latest snow depth of each station near a ski or snowshoe tour, and each tour's stations. `meta.snow` names the version in use and when it was fetched.
-- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, and the routes asked for them. `meta.reports` names the version in use and when it was fetched.
+- `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
+- `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
 
 Values are stored as plain columns; queries put them together as `Sourced` values, with the source and license from the leg's first link in `leg_links` and the as-of time from its record's fetch time.
 
@@ -460,7 +461,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
 | Measured snow depth, SLF | [SLF](https://www.slf.ch) measurement API, public endpoints (`https://measurement-api.slf.ch/public/api`): IMIS and manual stations, last 24 hours | Snow pipeline, twice a day, 4 requests | Free, no key; registration (`data@slf.ch`) recommended to hear of changes; SLF asks not to call it from user requests | CC BY 4.0, visible credit SLF with a link to `www.slf.ch` |
 | Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a ski or snowshoe tour | Free open government data | CC BY 4.0, credit MeteoSwiss |
-| Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists, each new outing and once each route's last ones | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
+| Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists, each new outing and once all of each route | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
 ### Source links

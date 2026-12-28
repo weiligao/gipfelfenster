@@ -29,7 +29,7 @@ Postgres holds durable and precomputed data (even data that expires daily, like 
 
 ## Deployment, and what it rules out
 
-The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions: a preview for every PR, behind Vercel Authentication and on its own Neon branch with the PR's migrations, and production (`gipfelfenster.vercel.app`, the only public deployment) when a release-please release passes the checks on `main`.
+The app runs on Vercel Hobby (non-commercial), deployed by GitHub Actions: a preview for every PR, behind Vercel Authentication and on its own Neon branch with the PR's migrations, and production (`gipfelfenster.vercel.app`, the only public deployment) when a release-please release passes the checks on `main` and the owner approves the deployment.
 
 Write code and tests for what can happen in this setup. Before adding a guard, fallback or retry, name the production scenario it covers; with none, leave it out. If such an assumption matters to the code, note it in one comment.
 
@@ -45,6 +45,7 @@ Write code and tests for what can happen in this setup. Before adding a guard, f
 - **Schema changes** go through Drizzle Kit migrations; migrations run in GitHub Actions on `main`, never `drizzle-kit push`. Breaking changes are expand and contract: expand, deploy, contract.
 - **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the German-only content pages (privacy, legal, calculations) write theirs inline.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
+- **Report friction:** if something in the repo, its docs or the environment cost you time (a misleading instruction, a check that fails for no good reason, a missing permission), say so at the end of your final message to the user: what happened, and the smallest fix. Leave it out if there was nothing. Don't fix it in the same PR.
 
 ## Roadmap
 

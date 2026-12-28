@@ -1,7 +1,7 @@
 name: "Data: recent reports"
 
 # Fetches the Swiss outings of every imported tour type of the last 14 days from Camptocamp, matches them
-# to the tours, asks for the last three reports of routes not asked for yet, and stores them in the production database under a new version (see
+# to the tours, asks once for all reports of each route, and stores them in the production database (see
 # docs/ARCHITECTURE.md, "Recent reports"). In the morning for the reports of the evening
 # before, and in the evening for those of the day. Shares the Camptocamp import's concurrency
 # group, so the two never ask Camptocamp at the same time.
@@ -22,7 +22,7 @@ jobs:
     name: Fetch recent reports (Production)
     runs-on: ubuntu-latest
     # One request per second: the lists, each outing not seen before (a few), and up to 3000 routes
-    # that weren't asked for their last reports yet (about an hour in the first four runs).
+    # that weren't asked for all their reports yet (about an hour in the first four runs).
     timeout-minutes: 120
     steps:
       - name: Checkout
