@@ -14,7 +14,8 @@ import {
 } from "@/lib/tours/filter";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import { chosenStages, combine, stageDays, type StageRef, type Use } from "@/lib/tours/combined";
+import { chosenStages, combine, stageDays, type StageRef } from "@/lib/tours/combined";
+import type { Use } from "@/lib/tours/uses";
 import type { CombinedTour, TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
 import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { Use } from "@/lib/tours/combined";
+import type { Use } from "@/lib/tours/uses";
 import { combinedUses } from "@/server/search";
 import { loadTourTrack } from "@/server/tours/geometry";
 import { GET } from "./route";

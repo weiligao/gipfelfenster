@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import type { OtherRoute, TourStages } from "@/lib/tours/summary";
 import { hasStages, StagesOverview } from "./StagesOverview";
@@ -17,10 +17,16 @@ const route = (id: number): OtherRoute => ({
   grade: null,
 });
 
+let root: Root | undefined;
+// Work React still has planned would otherwise run after jsdom is gone.
+afterEach(() => act(() => root?.unmount()));
+
 const render = (stages: TourStages) => {
   const container = document.createElement("div");
+  const created = createRoot(container);
+  root = created;
   act(() =>
-    createRoot(container).render(
+    created.render(
       <StagesOverview
         chosen={[{ id: 2, night: false }]}
         stages={stages}

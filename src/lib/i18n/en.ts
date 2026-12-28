@@ -249,7 +249,6 @@ export const en: Messages = {
       before: "To {place}",
       after: "From {place}",
       both: "To and from {place}",
-      descent: "Down from {place}",
       more: "More ({count})",
       add: { before: "Add before", after: "Add after" },
       addLabel: { before: "Add {title} before", after: "Add {title} after" },

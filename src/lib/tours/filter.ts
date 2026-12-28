@@ -33,8 +33,8 @@ import {
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
-import { chosenStages, combine, gapBetween, openConnections, total, type StageRef } from "./combined";
-import { connections, seriesOf, type Connection, type Series } from "./stages";
+import { chosenStages, combine, gapBetween, total, type StageRef } from "./combined";
+import { connections, openConnections, seriesOf, type Connection, type Series } from "./stages";
 import { inGroupOrder } from "./variant-group";
 import { areVariants, shownTarget, toursWithVariants } from "./variants";
 
@@ -167,7 +167,25 @@ function asRoute(tour: Tour): OtherRoute {
 
 /** The tours right before and after one, those next to it in its signposted routes with their variants. */
 export function tourStages(tour: Tour, tours: readonly Tour[]): TourStages {
-  return { connections: connections(tour, tours).map(asRoutes), series: seriesAround(tour, tours) };
+  const series = seriesAround(tour, tours);
+  return { connections: besideSeries(connections(tour, tours), series), series };
+}
+
+/** The connections without the stages, and their variants, that `series` already lists on that side. */
+function besideSeries(found: readonly Connection[], series: TourStages["series"]): TourStages["connections"] {
+  const listed = (side: "previous" | "next") =>
+    new Set(series.flatMap(({ [side]: stage }) => (stage ? [stage.route, ...stage.variants].map(({ id }) => id) : [])));
+  const [previous, next] = [listed("previous"), listed("next")];
+  return found
+    .map((connection) => ({
+      ...connection,
+      tours: connection.tours.filter(
+        ({ id }) =>
+          !(connection.relation === "before" && previous.has(id)) && !(connection.relation === "after" && next.has(id)),
+      ),
+    }))
+    .filter(({ tours }) => tours.length > 0)
+    .map(asRoutes);
 }
 
 function asRoutes({ relation, place, tours }: Connection): TourStages["connections"][number] {
@@ -241,6 +259,10 @@ export function combinedTour(
   }
   const uses = combine(chosen.map(({ tour }) => tour));
   const [before, after] = [seriesAround(first.tour, tours), seriesAround(last.tour, tours)];
+  const series = [
+    ...before.map((each) => ({ ...each, next: null, stages: [] })),
+    ...after.map((each) => ({ ...each, previous: null, stages: [] })),
+  ].filter(({ previous, next }) => previous !== null || next !== null);
   return {
     refs: chosen.map(({ ref }) => ref),
     stages: chosen.map(({ tour, day, on }, i) => {
@@ -262,11 +284,8 @@ export function combinedTour(
     out: tripHalf("out", uses[0]?.start ?? null, first.tour, first.on),
     back: tripHalf("back", uses.at(-1)?.end ?? null, last.tour, last.on),
     open: {
-      connections: openConnections(first.tour, last.tour, uses, tours).map(asRoutes),
-      series: [
-        ...before.map((series) => ({ ...series, next: null, stages: [] })),
-        ...after.map((series) => ({ ...series, previous: null, stages: [] })),
-      ].filter(({ previous, next }) => previous !== null || next !== null),
+      connections: besideSeries(openConnections(first.tour, last.tour, uses, tours), series),
+      series,
     },
   };
 }

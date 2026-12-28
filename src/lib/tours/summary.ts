@@ -5,10 +5,11 @@ import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
 import type { UnknownEnd } from "./ends";
-import type { StageRef, StageWay } from "./combined";
+import type { StageRef } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
 import type { TourActivity } from "./tour";
+import type { StageWay } from "./uses";
 import type { TravelStop } from "../travel/stop";
 
 /** The variants listed with a stage of a tour put together. */

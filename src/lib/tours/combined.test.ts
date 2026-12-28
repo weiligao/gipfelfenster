@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  combine,
-  gapBetween,
-  lineAsDone,
-  openConnections,
-  parseStages,
-  stageDays,
-  stagesParam,
-  total,
-  withStage,
-} from "./combined";
+import { combine, gapBetween, lineAsDone, parseStages, stageDays, stagesParam, total, withStage } from "./combined";
 import type { Tour } from "./loaded";
+import { openConnections } from "./stages";
 import type { PointKind } from "./waypoint-kinds";
 
 let id = 0;
@@ -121,10 +112,7 @@ it("offers what goes on from the open ends only", () => {
       relation,
       place,
     ]);
-  expect(open(fromHut)).toEqual([
-    ["before", "Hütte SAC"],
-    ["after", "Hütte SAC"],
-  ]);
+  expect(open(fromHut)).toEqual([["both", "Hütte SAC"]]);
   expect(open(toHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut, toHut)).toEqual([]);

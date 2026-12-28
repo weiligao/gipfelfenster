@@ -266,7 +266,6 @@ export const de = {
       before: "Bis {place}",
       after: "Ab {place}",
       both: "Bis und ab {place}",
-      descent: "Hinunter ab {place}",
       more: "Weitere ({count})",
       /** Puts a tour together: adds this one before or after. */
       add: { before: "Davor einfügen", after: "Danach einfügen" },

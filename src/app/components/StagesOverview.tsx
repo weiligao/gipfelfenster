@@ -13,7 +13,6 @@ const SIDES = {
   before: ["before"],
   after: ["after"],
   both: ["before", "after"],
-  descent: ["after"],
 } as const satisfies Record<TourStages["connections"][number]["relation"], Sides>;
 
 /** Whether there is a tour right before or after. */
@@ -31,7 +30,7 @@ function More({ summary, children }: { summary: string; children: ReactNode }) {
   );
 }
 
-/** What comes before and after a tour: its neighbors in a signposted route, and tours that share its start or end at a hut, summit or pass. */
+/** What comes before and after a tour: its neighbors in a signposted route, and tours that end where it starts or start where it ends. */
 export function StagesOverview({
   chosen,
   stages: { connections, series },
@@ -123,9 +122,9 @@ export function StagesOverview({
       ))}
       {connections.length > 0 && (
         <dl className="divide-y divide-rock-100">
-          {connections.map(({ relation, place, routes: [first, ...others] }) =>
+          {connections.map(({ relation, place, routes: [first, ...others] }, i) =>
             first
-              ? row(`${relation} ${place}`, fill(text[relation], { place }), first, others, text.more, SIDES[relation])
+              ? row(`${relation} ${i}`, fill(text[relation], { place }), first, others, text.more, SIDES[relation])
               : null,
           )}
         </dl>
