@@ -1,17 +1,16 @@
 import type { Tour } from "./loaded";
-import { isClimb } from "./tour";
 
 /** The variants on the map at once, the chosen one included: it has a color for each (`ROUTE_COLORS`). */
 export const MAX_ON_MAP = 7;
 
 /**
- * A tour and its variants in an order that doesn't depend on which of them is chosen, so each keeps its number: from
- * west to east by their start, climbs from the easiest.
+ * A tour and its variants in an order that doesn't depend on which of them is chosen, so each keeps its number: the
+ * easiest first, those of the same grade from west to east by their start, those without a grade last.
  */
 export function inGroupOrder(tours: readonly Tour[]): Tour[] {
-  const place = ({ activity, grade, accessPoints: [start] }: Tour) =>
-    (isClimb(activity) ? grade?.rank : start?.position.lon) ?? Number.MAX_VALUE;
-  return tours.toSorted((a, b) => place(a) - place(b) || a.id - b.id);
+  const rank = ({ grade }: Tour) => grade?.rank ?? Number.MAX_VALUE;
+  const east = ({ accessPoints: [start] }: Tour) => start?.position.lon ?? Number.MAX_VALUE;
+  return tours.toSorted((a, b) => rank(a) - rank(b) || east(a) - east(b) || a.id - b.id);
 }
 
 /**

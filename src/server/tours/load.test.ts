@@ -264,7 +264,7 @@ describe("filterTours on the sample tours", () => {
     expect(tours.map((tour) => tour.grade?.value.label).sort()).toEqual(["WT1", "WT2"]);
   });
 
-  it("links the other routes to the same target, the nearest start first", async () => {
+  it("links the other routes to the same target, in the order of their numbers", async () => {
     const [moleson] = (await loadTours(db, "snowshoeing")).filter((tour) => tour.sources[0].source === "swisstopo");
     if (!moleson) {
       throw new Error("no sample tour of swisstopo");
@@ -283,10 +283,10 @@ describe("filterTours on the sample tours", () => {
     expect(filterTours(tours, parsed, NO_DATA).total).toBe(0);
     const tour = tourSummary(tours, moleson.id, parsed, NO_DATA);
     expect(tour?.moreRoutes).toMatchObject([
-      { id: 9002, title: "Route 9002", ascentM: { value: 810 }, grade: { value: "WT3-" } },
-      { id: 9001, title: "Route 9001" },
+      { id: 9001, title: "Route 9001", ascentM: { value: 810 }, grade: { value: "WT3-" } },
+      { id: 9002, title: "Route 9002" },
     ]);
-    // They start at the same longitude, so the IDs decide.
+    // They have the same grade and start at the same longitude, so the IDs decide.
     expect(tour?.group).toEqual([moleson.id, 9001, 9002]);
     // Its own page is the title's link alone.
     expect(tour).toMatchObject({ site: "SAC", similar: [] });

@@ -437,10 +437,11 @@ export default function CalculationsPage() {
           <p>
             Führen mehrere Touren zum selben Ziel, verweisen sie auf ihren Seiten unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
-            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Sie sind von
-            Westen nach Osten nach ihrem Start nummeriert. Zuerst stehen höchstens {MAX_ON_MAP} davon, dieselben wie auf
-            der Karte, die übrigen erscheinen mit «Alle anzeigen». Bei Fels- und Eisklettereien stehen unter «
-            {de.tour.sections.moreClimbs}» die anderen am selben Ort, nach Schwierigkeit nummeriert.
+            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Sie sind nach
+            Schwierigkeit nummeriert, die leichteste zuerst, bei gleicher Schwierigkeit von Westen nach Osten nach ihrem
+            Start. Zuerst stehen höchstens {MAX_ON_MAP} davon, dieselben wie auf der Karte, die übrigen erscheinen mit
+            «Alle anzeigen». Bei Fels- und Eisklettereien stehen unter «{de.tour.sections.moreClimbs}» die anderen am
+            selben Ort.
           </p>
           <p>
             Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer
