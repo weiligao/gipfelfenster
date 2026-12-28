@@ -161,7 +161,6 @@ export const en: Messages = {
     map: "Map with the route",
     mapUnsupported: "Your browser can't show the map.",
     gpx: "Download GPX",
-    noRoute: "Route missing at {site}",
     mapNeedsJavaScript: "The map needs JavaScript.",
   },
   share: {
@@ -218,7 +217,7 @@ export const en: Messages = {
     sections: {
       travel: "Travel",
       waypoints: "Waypoints",
-      reports: "Reports",
+      reports: "Tour reports",
       sources: "Tour descriptions",
       moreRoutes: "More variants",
       moreClimbs: "More routes",
@@ -240,7 +239,7 @@ export const en: Messages = {
       addLabel: { before: "Add {title} before", after: "Add {title} after" },
     },
     reports: {
-      none: "No report yet.",
+      none: "No tour reports available.",
       reportLabel: "Report of {date} on Camptocamp",
       rating: "Conditions: {rating}",
       noRating: "Conditions not rated",

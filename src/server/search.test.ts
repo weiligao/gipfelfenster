@@ -581,7 +581,7 @@ describe("searchDay", () => {
     expect(day.withWeather).toBe(false);
   });
 
-  it("adds the tour's reports of the 14 days before today, whichever day is searched", async () => {
+  it("adds the tour's last reports and marks those of the 14 days before today, whichever day is searched", async () => {
     setVersions({ reports: { version: 2, computedAt: "2026-12-14T05:00:00.000Z" } });
     const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), "2026-12-14");
     expect(loadRecentReports).toHaveBeenCalledWith({}, 2);
@@ -601,6 +601,7 @@ describe("searchDay", () => {
         snowFromM: 1400,
         recent: true,
       },
+      expect.objectContaining({ id: 6, date: "2026-11-23", recent: false }),
     ]);
   });
 

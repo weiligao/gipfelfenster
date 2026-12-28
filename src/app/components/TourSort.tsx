@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { SORTS, tourSearchQuery, type SortOrder, type TourSearch, type TourSort } from "@/lib/tour-search";
 import { useApplySearch } from "./SearchShell";
+import { Select } from "./Select";
 
 /**
  * Sorting, like a spreadsheet: from sm up each column head is a link that sorts by it,
@@ -136,7 +137,7 @@ export function SortBar({
       <label htmlFor="sort" className="text-[13px] font-semibold text-rock-700">
         {text.label}
       </label>
-      <select
+      <Select
         id="sort"
         name="sort"
         value={current.sort}
@@ -144,14 +145,13 @@ export function SortBar({
           const sort = SORTS.find((candidate) => candidate === event.target.value) ?? "travel";
           apply(sortQuery(search, sort, "asc"));
         }}
-        className="rounded-md border border-rock-200 bg-surface px-2 py-1 text-sm text-rock-800 hover:border-rock-300"
       >
         {sorts.map((sort) => (
           <option key={sort} value={sort}>
             {labels[sort]}
           </option>
         ))}
-      </select>
+      </Select>
       <a
         href={`/${sortQuery(search, current.sort, reversed)}`}
         onClick={(event) => {

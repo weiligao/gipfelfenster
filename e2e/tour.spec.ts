@@ -190,7 +190,8 @@ test("has the route as a GPX file, and says so when its source has none", async 
 
   await page.goto("/?activity=ski-tour");
   await page.getByRole("link", { name: /Rügge Tälti/ }).click();
-  await expect(page.getByText("Route fehlt bei Camptocamp")).toBeVisible();
-  await expect(page.getByRole("link", { name: "GPX herunterladen" })).toHaveCount(0);
+  // Said once, on the map.
+  await expect(page.getByText(/^Route fehlt/)).toHaveCount(1);
   await expect(page.getByText(/^Route fehlt: /)).toBeVisible();
+  await expect(page.getByRole("link", { name: "GPX herunterladen" })).toHaveCount(0);
 });

@@ -1,21 +1,16 @@
-import { fill, type Messages } from "@/lib/i18n";
+import type { Messages } from "@/lib/i18n";
 import type { TourSummary } from "@/lib/tours/summary";
 
-/** Downloads a tour's route for a map app or watch, or says that its source has none. */
+/** Downloads a tour's route for a map app or watch, where its source has one; the map says so where it hasn't. */
 export function GpxLink({
-  tour: { id, site, hasLine },
+  tour: { id, hasLine },
   messages,
 }: {
-  tour: Pick<TourSummary, "id" | "site" | "hasLine">;
+  tour: Pick<TourSummary, "id" | "hasLine">;
   messages: Messages;
 }) {
-  const text = messages.tourPage;
   if (!hasLine) {
-    return (
-      <p className="inline-flex min-h-8 items-center rounded-md bg-rock-100 px-2.5 py-1 text-sm text-rock-800">
-        {fill(text.noRoute, { site })}
-      </p>
-    );
+    return null;
   }
   return (
     <a
@@ -35,7 +30,7 @@ export function GpxLink({
       >
         <path d="M12 3v12m-4-4 4 4 4-4M4 20h16" />
       </svg>
-      {text.gpx}
+      {messages.tourPage.gpx}
     </a>
   );
 }

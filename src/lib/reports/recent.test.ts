@@ -23,7 +23,7 @@ describe("daysBefore", () => {
 });
 
 describe("shownReports", () => {
-  it("lists the reports of the last 14 days, newest first, without the matching fields", () => {
+  it("lists the reports newest first, without the matching fields", () => {
     const reports = shownReports(data([report(1, "2026-12-10"), report(2, "2026-12-15")]), [7], "2026-12-16");
     expect(reports).toEqual([
       {
@@ -45,9 +45,12 @@ describe("shownReports", () => {
     ]);
   });
 
-  it("drops a report 15 days old and keeps one 14 days old", () => {
+  it("counts a report 14 days old as recent, but not one 15 days old", () => {
     const reports = shownReports(data([report(1, "2026-12-01"), report(2, "2026-12-02")]), [7], "2026-12-16");
-    expect(reports?.map((r) => r.id)).toEqual([2]);
+    expect(reports).toMatchObject([
+      { id: 2, recent: true },
+      { id: 1, recent: false },
+    ]);
   });
 
   it("drops a report dated after today", () => {
@@ -68,9 +71,18 @@ describe("shownReports", () => {
     expect(shownReports(both, [7, 8], "2026-12-16")?.map((r) => r.id)).toEqual([1]);
   });
 
-  it("shows only the last one, however old, when none is recent", () => {
-    const old = data([report(1, "2011-02-05"), report(2, "2019-03-02")]);
-    expect(shownReports(old, [7], "2026-12-16")).toMatchObject([{ id: 2, recent: false }]);
+  it("shows the last ones however old, also next to a recent one", () => {
+    const all = data([
+      report(1, "2010-02-05"),
+      report(2, "2011-02-05"),
+      report(3, "2019-03-02"),
+      report(4, "2026-12-15"),
+    ]);
+    expect(shownReports(all, [7], "2026-12-16")).toMatchObject([
+      { id: 4, recent: true },
+      { id: 3, recent: false },
+      { id: 2, recent: false },
+    ]);
   });
 
   it("is empty for a tour without reports, and null when it isn't known whether it has one", () => {

@@ -1,6 +1,13 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { byNewest, daysBefore, REPORT_DAYS, type RecentReports, type StoredReport } from "@/lib/reports/recent";
+import {
+  byNewest,
+  daysBefore,
+  MAX_REPORTS,
+  REPORT_DAYS,
+  type RecentReports,
+  type StoredReport,
+} from "@/lib/reports/recent";
 import { parseOuting, parseRouteOutings } from "@/lib/sources/camptocamp/outing";
 import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/route";
 import { swissDate } from "@/lib/tour-search";
@@ -12,19 +19,19 @@ import { loadRecentReports, reportsMeta, saveRecentReports } from "./store";
 
 /**
  * The reports run (see docs/ARCHITECTURE.md, "Recent reports"), twice a day: the Swiss outings
- * on Camptocamp of the last `REPORT_DAYS` days, of every imported activity, and for a tour without one
- * its last, matched by route and activity and stored under a new version. An outing is fetched once,
+ * on Camptocamp of the last `REPORT_DAYS` days, of every imported activity, and for a tour with fewer than
+ * `MAX_REPORTS` of them its last ones, matched by route and activity and stored under a new version. An outing is fetched once,
  * the first time it is listed; later edits to it aren't read. A recent one that is no longer listed was
- * deleted and is dropped; an older one is kept until a newer one follows.
+ * deleted and is dropped; an older one is kept until enough newer ones follow.
  */
 
-/** The most routes asked for their last report in one run: about an hour at one request a second. */
+/** The most routes asked for their last reports in one run: about an hour at one request a second. */
 const ROUTES_PER_RUN = 3000;
 
 export interface ReportsOptions {
   withDb: WithDb;
   camptocamp: Pick<CamptocampClient, "listOutings" | "listRouteOutings" | "getOuting">;
-  /** The most routes asked for their last report. */
+  /** The most routes asked for their last reports. */
   maxRoutes?: number;
   now?: () => Date;
   log?: (line: string) => void;
@@ -35,7 +42,7 @@ export interface ReportsResult {
   /** Outings listed, and how many of them were fetched in this run. */
   listed: number;
   fetched: number;
-  /** Routes asked for their last report in this run, and those still to ask. */
+  /** Routes asked for their last reports in this run, and those still to ask. */
   asked: number;
   toAsk: number;
   /** Tours with at least one report. */
@@ -90,13 +97,13 @@ export async function runReports({
       .orderBy(legs.id),
   ).then((rows) => rows.map((tour) => ({ ...tour, routeId: Number(tour.routeId) })));
 
-  const asked = new Set(previous?.asked);
+  const asked = new Set(previous?.listed);
   const older: Record<number, StoredReport> = {};
   for (const report of Object.values(previous?.reports ?? {})) {
     if (report.date < from) {
       older[report.id] = report;
     } else if (!ids.has(report.id)) {
-      // Deleted: the one before it is the routes' last again.
+      // Deleted: the one before it is among the routes' last again.
       report.routeIds.forEach((routeId) => asked.delete(routeId));
     }
   }
@@ -107,15 +114,16 @@ export async function runReports({
   const toAsk = [
     ...new Set(
       tours
-        .filter((tour) => !asked.has(tour.routeId) && matches(tour, recentByRoute).length === 0)
+        .filter((tour) => !asked.has(tour.routeId) && matches(tour, recentByRoute).length < MAX_REPORTS)
         .map((tour) => tour.routeId),
     ),
   ];
   const asking = toAsk.slice(0, maxRoutes);
-  log(`${asking.length} of ${toAsk.length} routes asked for their last report`);
+  log(`${asking.length} of ${toAsk.length} routes asked for their last reports`);
   for (const routeId of asking) {
     for (const report of parseRouteOutings(await camptocamp.listRouteOutings(routeId), routeId)) {
-      if (report.date <= today) {
+      // The listing repeats the recent ones, without their snow line.
+      if (report.date <= today && !reports[report.id]) {
         const known = older[report.id];
         older[report.id] = known ? { ...known, routeIds: [...new Set([...known.routeIds, routeId])] } : report;
       }
@@ -124,15 +132,12 @@ export async function runReports({
   }
 
   const olderByRoute = byRoute(older);
-  const data: RecentReports = { reports, tours: {}, asked: [...asked] };
+  const data: RecentReports = { reports, tours: {}, listed: [...asked] };
   for (const tour of tours) {
-    const recent = matches(tour, recentByRoute);
-    const [last] = recent.length > 0 ? [] : matches(tour, olderByRoute);
-    if (last) {
-      data.reports[last.id] = last;
-    }
-    if (recent.length > 0 || last || asked.has(tour.routeId)) {
-      data.tours[tour.id] = (last ? [last] : recent).map((report) => report.id);
+    const last = [...matches(tour, recentByRoute), ...matches(tour, olderByRoute)].slice(0, MAX_REPORTS);
+    last.forEach((report) => (data.reports[report.id] = report));
+    if (last.length > 0 || asked.has(tour.routeId)) {
+      data.tours[tour.id] = last.map((report) => report.id);
     }
   }
 

@@ -8,7 +8,7 @@ import type { TourActivity } from "../tours/tour";
 
 /** How many days back a report counts as recent, counted from today (not from the day searched). */
 export const REPORT_DAYS = 14;
-/** The most recent reports shown per tour, newest first. */
+/** The last reports kept and shown per tour, newest first. */
 export const MAX_REPORTS = 3;
 
 /** The reporter's own rating of the conditions, as Camptocamp asks for it. */
@@ -37,13 +37,16 @@ export interface StoredReport extends Report {
   activities: TourActivity[];
 }
 
-/** What the reports run stores: the recent reports, and for every other tour its last one. */
+/** What the reports run stores: the recent reports, and every tour's last `MAX_REPORTS`. */
 export interface RecentReports {
   reports: Record<number, StoredReport>;
   /** Tour ID → its report IDs, newest first; empty when it has none, missing while its route wasn't asked for yet. */
   tours: Record<number, number[]>;
-  /** The Camptocamp routes whose last report was asked for; missing in what was stored before December 2026. */
-  asked?: number[];
+  /**
+   * The Camptocamp routes whose last `MAX_REPORTS` were asked for. Missing in what was stored before January 2027,
+   * when only the last one was kept.
+   */
+  listed?: number[];
 }
 
 /** YYYY-MM-DD, `days` days before `date`. */
@@ -61,8 +64,7 @@ export function byNewest(a: Report, b: Report): number {
 export const isRecent = ({ date }: Pick<Report, "date">, today: string) => date >= daysBefore(today, REPORT_DAYS);
 
 /**
- * The recent reports of a tour's entries, newest first, at most `MAX_REPORTS`; without any, the last
- * one, however old. Null where it isn't known yet whether there is one.
+ * The last `MAX_REPORTS` reports of a tour's entries, however old, newest first. Null where it isn't known yet whether there is one.
  */
 export function shownReports(data: RecentReports, tourIds: readonly number[], today: string): ShownReport[] | null {
   const reports = [...new Set(tourIds.flatMap((tourId) => data.tours[tourId] ?? []))]
@@ -80,6 +82,5 @@ export function shownReports(data: RecentReports, tourIds: readonly number[], to
   if (reports.length === 0 && tourIds.some((tourId) => data.tours[tourId] === undefined)) {
     return null;
   }
-  const recent = reports.filter((report) => report.recent);
-  return recent.length > 0 ? recent.slice(0, MAX_REPORTS) : reports.slice(0, 1);
+  return reports.slice(0, MAX_REPORTS);
 }
