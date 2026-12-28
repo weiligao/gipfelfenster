@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageMetadata } from "@/app/seo";
@@ -69,6 +70,22 @@ export default function PrivacyPage() {
           diese Wahl lokal (localStorage, Eintrag «theme»), damit sie beim nächsten Besuch gilt. Der Eintrag enthält nur
           «light» oder «dark», wird nie an uns oder Dritte übertragen und wird gelöscht, sobald du «Automatisch» wählst
           oder die Website-Daten in deinem Browser löschst. Ohne deine Wahl wird nichts gespeichert.
+        </p>
+      </section>
+
+      <section>
+        <h2>MCP-Schnittstelle für KI-Assistenten</h2>
+        <p>
+          Über die{" "}
+          <Link href="/mcp" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+            MCP-Schnittstelle
+          </Link>{" "}
+          kann ein KI-Assistent Touren suchen, wenn du ihn damit verbindest. Er schickt dabei nur die Suchangaben an
+          unseren Server, zum Beispiel Tag, Tourenart, Starthaltestelle und Suchtext, nicht dein Gespräch. Gipfelfenster
+          behandelt sie wie die Filter der Website und speichert sie nicht. Anders als bei der Website stehen sie nicht
+          in der aufgerufenen Adresse und damit nicht in den Server-Logs. Die Anfrage kommt je nach Assistent von dessen
+          Anbieter oder von deinem Gerät. Für das, was du dem Assistenten schreibst, gilt die Datenschutzerklärung
+          seines Anbieters.
         </p>
       </section>
 

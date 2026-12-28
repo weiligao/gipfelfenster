@@ -354,7 +354,11 @@ describe("searchDay", () => {
     const day = await searchDay(parseTourSearch({}), "2026-12-14");
     expect(day.date).toBe("2026-12-15");
     expect(day.withTravel).toBe(true);
-    expect(day.travelDates).toEqual({ firstDate: "2026-12-14", lastDate: "2026-12-27" });
+    expect(day.travelDates).toEqual({
+      firstDate: "2026-12-14",
+      lastDate: "2026-12-27",
+      computedAt: META.computedAt,
+    });
     expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
     expect(day.results.tours[0]?.travel?.minutes).toBe(300);
     expect(day.results.total).toBe(1);

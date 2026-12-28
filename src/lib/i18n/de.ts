@@ -26,6 +26,7 @@ export const de = {
     privacy: "Datenschutz",
     legal: "Impressum",
     calculations: "So rechnet Gipfelfenster",
+    mcp: "MCP-Schnittstelle",
     github: "GitHub",
     releaseNotes: "Versionshinweise",
   },
