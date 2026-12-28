@@ -200,7 +200,8 @@ test("rates weather and conditions, and shows only good days by default", async 
   const ratingBox = await weatherValue.boundingBox();
   expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
-  const table = details.getByRole("table").filter({ visible: true });
+  const waypoints = details.locator("section").filter({ has: page.getByRole("heading", { name: "Wegpunkte" }) });
+  const table = waypoints.getByRole("table").filter({ visible: true });
   await expect(table).toHaveCount(1);
   await expect(table.getByRole("columnheader", { name: "Böen in km/h" }).first()).toBeVisible();
   // The stormy gust is marked poor and read out; the reason is in the rating's note only.
@@ -248,24 +249,31 @@ test("rates weather and conditions, and shows only good days by default", async 
   );
 });
 
-test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({ page }) => {
+test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
   await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
-  // The sample's two outings, two and five days ago: newest first, with the difficulty, the reporter's rating and the snow line.
-  const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
-  await expect(items).toHaveCount(2);
-  await expect(items.first()).toContainText(/Schwierigkeit: L · Verhältnisse: gut · Schnee ab 1.530 m/);
-  await expect(items.nth(1)).toContainText(/Schwierigkeit: L · Verhältnisse: mittel · Schnee ab 1.265 m/);
-  await expect(items.first().getByRole("link", { name: /^Bericht vom .+ auf Camptocamp/ })).toHaveAttribute(
-    "href",
-    "https://www.camptocamp.org/outings/1864292",
-  );
-  // Of the older one only the day and the difficulty, and all of them below the links to the tour's descriptions.
-  const older = details.getByRole("listitem").filter({ hasText: /^Sa., 10\.2\.2024/ });
-  await expect(older).toContainText("Schwierigkeit: L");
-  await expect(older).not.toContainText("Verhältnisse");
+  // Not to be taken for the app's own rating.
+  await expect(details.getByText("nicht von Gipfelfenster bewertet")).toBeVisible();
+  // The sample's two outings, two and five days ago, and an older one: newest first.
+  const rows = details.getByRole("row").filter({ has: page.getByRole("link", { name: /^Bericht vom / }) });
+  await expect(rows).toHaveCount(3);
+  if (isMobile) {
+    const values = (snow: string) =>
+      new RegExp(`Schwierigkeit: L · Verhältnisse laut Bericht: .+ · Schnee ab: ${snow} m`);
+    await expect(rows.nth(0)).toContainText(values("1.530"));
+    await expect(rows.nth(1)).toContainText(values("1.265"));
+  } else {
+    await expect(details.getByRole("columnheader", { name: "Verhältnisse laut Bericht" })).toBeVisible();
+    await expect(rows.nth(0).getByRole("cell")).toHaveText([/^/, "L", "gut", /^1.530 m$/]);
+    await expect(rows.nth(1).getByRole("cell")).toHaveText([/^/, "L", "mittel", /^1.265 m$/]);
+  }
+  await expect(rows.first().getByRole("link")).toHaveAttribute("href", "https://www.camptocamp.org/outings/1864292");
+  await expect(rows.nth(2)).toContainText("Sa., 10.2.2024");
   await expect(details.getByRole("heading").last()).toHaveText("Tourenberichte");
   const oldest = details.getByRole("link", { name: "Bericht vom Sa., 10.2.2018 auf Camptocamp" });
   await expect(oldest).toHaveCount(0);
@@ -281,8 +289,6 @@ test("shows a tour's last report when none is recent, and says when there is non
   const details = page.getByRole("article");
   await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
   await expect(details.getByRole("button", { name: "Alle Berichte anzeigen" })).toHaveCount(0);
-  // How it was years ago says nothing about today.
-  await expect(details.getByText(/Verhältnisse nicht bewertet|Verhältnisse: /)).toHaveCount(0);
   await page.goto("/");
   await openTour(page, /Rügge Tälti/);
   await expect(details.getByText("Keine Tourenberichte verfügbar.")).toBeVisible();

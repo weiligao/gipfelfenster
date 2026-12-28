@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { swissDate } from "@/lib/tour-search";
 import { appDb } from "@/server/db/client";
 import { loadTourReports } from "@/server/reports/store";
 
@@ -13,6 +12,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!/^\d{1,9}$/.test(id)) {
     return NextResponse.json({ error: "No such tour" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  const reports = await loadTourReports(appDb(), Number(id), swissDate(new Date()));
+  const reports = await loadTourReports(appDb(), Number(id));
   return NextResponse.json(reports, { headers: { "Cache-Control": CACHE_CONTROL } });
 }

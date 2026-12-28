@@ -837,12 +837,12 @@ export default function CalculationsPage() {
         </p>
         <More>
           <p>
-            Zu jedem siehst du das Datum und die Schwierigkeit, welche die Verfassenden angeben, umgeschrieben auf die
-            Skala der Tour. Von Berichten der letzten {REPORT_DAYS} Tage siehst du auch, wie sie die Verhältnisse
-            bewerten und wo der Schnee im Aufstieg begann; bei älteren fehlt das, denn es sagt nichts über heute. Die
-            Berichte erscheinen auch, wenn du einen späteren Tag suchst. Gipfelfenster übernimmt diese Angaben, wie sie
-            im Bericht stehen; sie zählen weder für die Bewertung noch für die Sortierung. Unter «Erweiterte Filter»
-            kannst du nur Touren mit einem Bericht der letzten {REPORT_DAYS} Tage anzeigen lassen.
+            Zu jedem siehst du das Datum, die Schwierigkeit, welche die Verfassenden angeben, umgeschrieben auf die
+            Skala der Tour, und, falls angegeben, wie sie die Verhältnisse bewerten und wo der Schnee im Aufstieg
+            begann. Das gilt für den Tag des Berichts und sagt bei älteren nichts über heute. Die Berichte erscheinen
+            auch, wenn du einen späteren Tag suchst. Gipfelfenster übernimmt diese Angaben, wie sie im Bericht stehen;
+            sie zählen weder für die Bewertung noch für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren
+            mit einem Bericht der letzten {REPORT_DAYS} Tage anzeigen lassen.
           </p>
         </More>
       </section>

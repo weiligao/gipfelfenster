@@ -26,11 +26,10 @@ export interface Report {
   snowFromM: number | null;
 }
 
-/** A report as the page shows it: how the conditions were is only of use while it is recent. */
+/** A report as the page shows it. */
 export interface ShownReport extends Report {
   /** The difficulty as reported, on the scale of the tour's type. */
   grade: string | null;
-  recent: boolean;
 }
 
 /** A report with what it's matched by: the routes it was done on, and its activities. */
@@ -90,7 +89,6 @@ export function shownReports(
       grade: grades?.[activity] ?? null,
       rating,
       snowFromM,
-      recent: isRecent({ date }, today),
     }));
   if (reports.length === 0 && tourIds.some((tourId) => data.tours[tourId] === undefined)) {
     return null;

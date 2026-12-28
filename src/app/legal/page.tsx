@@ -72,8 +72,8 @@ export default function LegalPage() {
             <ExternalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</ExternalLink>; jede Tour
             verlinkt ihre Quelle. Tourenberichte, Lizenz{" "}
             <ExternalLink href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</ExternalLink>:
-            gezeigt werden nur Datum, Bewertung der Verhältnisse und Schneegrenze; jeder Bericht ist verlinkt, dort
-            stehen auch die Verfassenden.
+            gezeigt werden nur Datum, Schwierigkeit, Bewertung der Verhältnisse und Schneegrenze; jeder Bericht ist
+            verlinkt, dort stehen auch die Verfassenden.
           </li>
           <li>
             <strong>

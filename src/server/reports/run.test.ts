@@ -208,8 +208,7 @@ describe("runReports", () => {
       date_end: `${year}-03-02`,
       labande_global_rating: "PD",
     }));
-    const all = async () =>
-      (await loadTourReports(db, tourId("skitouring"), "2026-12-16")).map(({ id, grade }) => [id, grade]);
+    const all = async () => (await loadTourReports(db, tourId("skitouring"))).map(({ id, grade }) => [id, grade]);
     const rest = old.map(({ document_id: id }) => [id, "WS"]);
     const first = await runReports({
       withDb,
@@ -221,7 +220,7 @@ describe("runReports", () => {
     const data = await loadRecentReports(db, first.version);
     expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 2024, 2023]);
     expect(data?.totals).toEqual({ [tourId("skitouring")]: 5, [tourId("snowshoeing")]: 0 });
-    expect(await loadTourReports(db, tourId("snowshoeing"), "2026-12-16")).toEqual([]);
+    expect(await loadTourReports(db, tourId("snowshoeing"))).toEqual([]);
 
     // One is deleted, and one is new: without asking for the route again.
     const camptocamp = fakeCamptocamp({ skitouring: [OLDER] });

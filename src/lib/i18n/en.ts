@@ -244,9 +244,9 @@ export const en: Messages = {
     reports: {
       none: "No tour reports available.",
       reportLabel: "Report of {date} on Camptocamp",
-      grade: "Difficulty: {grade}",
-      rating: "Conditions: {rating}",
-      noRating: "Conditions not rated",
+      note: "Stated by the reports' authors on Camptocamp, not rated by Gipfelfenster.",
+      date: "Date",
+      conditions: "Conditions as reported",
       ratings: {
         excellent: "excellent",
         good: "good",
@@ -254,7 +254,7 @@ export const en: Messages = {
         poor: "poor",
         awful: "awful",
       },
-      snowFrom: "Snow from {elevation}",
+      snowFrom: "Snow from",
       showAll: "Show all reports",
       loadError: "The reports could not be loaded. Reload the page to try again.",
     },

@@ -260,9 +260,10 @@ export const de = {
     reports: {
       none: "Keine Tourenberichte verfügbar.",
       reportLabel: "Bericht vom {date} auf Camptocamp",
-      grade: "Schwierigkeit: {grade}",
-      rating: "Verhältnisse: {rating}",
-      noRating: "Verhältnisse nicht bewertet",
+      /** Above the table, so its conditions aren't taken for the app's own rating. */
+      note: "Angaben der Verfassenden auf Camptocamp, nicht von Gipfelfenster bewertet.",
+      date: "Datum",
+      conditions: "Verhältnisse laut Bericht",
       ratings: {
         excellent: "ausgezeichnet",
         good: "gut",
@@ -270,7 +271,7 @@ export const de = {
         poor: "schlecht",
         awful: "sehr schlecht",
       },
-      snowFrom: "Schnee ab {elevation}",
+      snowFrom: "Schnee ab",
       showAll: "Alle Berichte anzeigen",
       loadError: "Die Berichte konnten nicht geladen werden. Lade die Seite neu, um es nochmals zu versuchen.",
     },

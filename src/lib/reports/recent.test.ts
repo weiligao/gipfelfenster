@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysBefore, hasMoreReports, shownReports, type RecentReports, type StoredReport } from "./recent";
+import { daysBefore, hasMoreReports, isRecent, shownReports, type RecentReports, type StoredReport } from "./recent";
 
 const report = (id: number, date: string): StoredReport => ({
   id,
@@ -25,6 +25,13 @@ describe("daysBefore", () => {
   });
 });
 
+describe("isRecent", () => {
+  it("counts a report 14 days old as recent, but not one 15 days old", () => {
+    expect(isRecent({ date: "2026-12-02" }, "2026-12-16")).toBe(true);
+    expect(isRecent({ date: "2026-12-01" }, "2026-12-16")).toBe(false);
+  });
+});
+
 describe("shownReports", () => {
   it("lists the reports newest first, without the matching fields", () => {
     const reports = shownReports(data([report(1, "2026-12-10"), report(2, "2026-12-15")]), tour(7), "2026-12-16");
@@ -36,7 +43,6 @@ describe("shownReports", () => {
         grade: "WS",
         rating: "good",
         snowFromM: null,
-        recent: true,
       },
       {
         id: 1,
@@ -45,16 +51,7 @@ describe("shownReports", () => {
         grade: "WS",
         rating: "good",
         snowFromM: null,
-        recent: true,
       },
-    ]);
-  });
-
-  it("counts a report 14 days old as recent, but not one 15 days old", () => {
-    const reports = shownReports(data([report(1, "2026-12-01"), report(2, "2026-12-02")]), tour(7), "2026-12-16");
-    expect(reports).toMatchObject([
-      { id: 2, recent: true },
-      { id: 1, recent: false },
     ]);
   });
 
@@ -83,11 +80,7 @@ describe("shownReports", () => {
       report(3, "2019-03-02"),
       report(4, "2026-12-15"),
     ]);
-    expect(shownReports(all, tour(7), "2026-12-16")).toMatchObject([
-      { id: 4, recent: true },
-      { id: 3, recent: false },
-      { id: 2, recent: false },
-    ]);
+    expect(shownReports(all, tour(7), "2026-12-16")).toMatchObject([{ id: 4 }, { id: 3 }, { id: 2 }]);
   });
 
   it("is empty for a tour without reports, and null when it isn't known whether it has one", () => {

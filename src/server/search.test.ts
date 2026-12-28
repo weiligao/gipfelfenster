@@ -600,9 +600,8 @@ describe("searchDay", () => {
         grade: null,
         rating: "good",
         snowFromM: 1400,
-        recent: true,
       },
-      expect.objectContaining({ id: 6, date: "2026-11-23", recent: false }),
+      expect.objectContaining({ id: 6, date: "2026-11-23" }),
     ]);
   });
 

@@ -1,13 +1,6 @@
 import "server-only";
 import { inArray, sql } from "drizzle-orm";
-import {
-  byNewest,
-  isRecent,
-  MAX_REPORTS,
-  type RecentReports,
-  type RouteReport,
-  type ShownReport,
-} from "@/lib/reports/recent";
+import { byNewest, MAX_REPORTS, type RecentReports, type RouteReport, type ShownReport } from "@/lib/reports/recent";
 import { outingUrl } from "@/lib/sources/camptocamp/outing";
 import type { TourActivity } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
@@ -83,7 +76,7 @@ export async function lastRouteReports(db: Db): Promise<(RouteReports & { total:
 }
 
 /** Every report of a tour's Camptocamp routes, its own and those of the entries listed under it, newest first. */
-export async function loadTourReports(db: Db, tourId: number, today: string): Promise<ShownReport[]> {
+export async function loadTourReports(db: Db, tourId: number): Promise<ShownReport[]> {
   const rows = await queryRows<{ reports: RouteReport[] }>(
     db,
     sql`SELECT rr.reports
@@ -93,7 +86,5 @@ export async function loadTourReports(db: Db, tourId: number, today: string): Pr
         WHERE l.id = ${tourId} OR l.same_as = ${tourId}`,
   );
   const byId = new Map(rows.flatMap(({ reports }) => reports).map((report) => [report.id, report]));
-  return [...byId.values()]
-    .map((report) => ({ ...report, url: outingUrl(report.id), recent: isRecent(report, today) }))
-    .sort(byNewest);
+  return [...byId.values()].map((report) => ({ ...report, url: outingUrl(report.id) })).sort(byNewest);
 }
