@@ -32,7 +32,7 @@ import {
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
-import { combine, gapBetween, openConnections, stageDays, total, type StageRef } from "./combined";
+import { chosenStages, combine, gapBetween, openConnections, total, type StageRef } from "./combined";
 import { connections, seriesOf, type Connection, type Series } from "./stages";
 import { inGroupOrder } from "./variant-group";
 import { areVariants, shownTarget, toursWithVariants } from "./variants";
@@ -233,13 +233,9 @@ export function combinedTour(
   tours: readonly Tour[],
   days: readonly CombinedDay[],
 ): CombinedTour | null {
-  const dayNumbers = stageDays(refs);
-  const chosen = refs.flatMap((ref, i) => {
-    // An entry can have been listed under its own ID when the link was made.
-    const tour = tours.find(({ id, alsoAt }) => id === ref.id || alsoAt.some((other) => other.id === ref.id));
-    const day = dayNumbers[i] ?? 0;
-    const on = days[day];
-    return tour && on ? [{ tour, ref: { ...ref, id: tour.id }, day, on }] : [];
+  const chosen = chosenStages(refs, tours).flatMap((stage) => {
+    const on = days[stage.day];
+    return on ? [{ ...stage, on }] : [];
   });
   const [first, last] = [chosen[0], chosen.at(-1)];
   if (!first || !last) {

@@ -24,7 +24,7 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: travel time per tour, ratings, activity profiles, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
 - `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration).
-- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map`, `api/tours/<id>`, `api/tours/<id>/geometry` and `api/tours/<id>/gpx`), `api/stops` and `api/health`.
+- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map`, `api/tours/<id>`, `api/tours/<id>/geometry`, `api/tours/<id>/gpx` and the same for a tour put together), `api/stops` and `api/health`.
 - `pipelines/`: jobs that run only in GitHub Actions. They write data; they never change the schema.
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
@@ -111,6 +111,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **A tour put together** (`src/app/tour/combined/page.tsx`, `src/lib/tours/combined.ts`): up to ten stages one after another, chosen by the visitor on the tours' pages.
   - **URL:** it holds the tour, so it can be shared and nothing is stored: `stages=12_34-56` is 12, a night, then 34 and 56 on one day; `date` is the first day. Every change (add, remove, a night or not, a variant instead) is a link to another such URL.
   - **Way of each stage:** the one that meets its neighbors. A tour to a hut and back counts as only the ascent when the next stage starts at the hut, and as only the descent after it; a traverse can be turned around if the source doesn't have it one way. Where two stages lie more than 1 km apart, the page says so.
+  - **GPX:** one file with a track per stage, so nothing is drawn where two don't meet. Where a source draws only the way up, the way down is the same line turned around. The page names the stages without a line.
   - **Travel:** the way to the first start on the first day and home from the last end on the last, each on its own, so the page shows one also when the other is missing. The page of a single tour does the same.
   - **Weather and conditions:** each stage's on its own day; past the forecast it says so. There is no rating of the whole.
   - **Not in the list:** combinations aren't searched or filtered.
@@ -509,6 +510,7 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>` | Public | One tour of the same search with its values for the day, for the map's card; 404 when the search doesn't find it. Answered like `/api/tours` |
 | `GET /api/tours/<id>/geometry` | Public | One tour's line, if its source has one, and its waypoints, as a `Sourced<T>` (`src/server/tours/geometry.ts`); one database read, then cached by the CDN for a day |
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
+| `GET /api/tours/combined/gpx?stages=…` | Public | A tour put together as one GPX file: a track per stage, each with its source and license, turned or cut at the target as it is done there (`lineAsDone` in `src/lib/tours/combined.ts`); a stage without a line is left out, 404 when none has one; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Background jobs"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
 

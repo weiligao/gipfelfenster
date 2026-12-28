@@ -187,6 +187,7 @@ export const en: Messages = {
     removeLabel: "Remove {title}",
     instead: "Instead ({count})",
     unknown: "not known",
+    gpxWithout: "Without a route, so not in the GPX file either: {titles}",
   },
   tour: {
     title: "Tour",

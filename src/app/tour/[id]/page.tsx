@@ -96,7 +96,8 @@ export default async function TourPage(props: Props) {
               title={tour.title}
               messages={messages}
             />
-            <GpxLink tour={tour} messages={messages} />
+            {/* Without a line there is none; the map says so. */}
+            {tour.hasLine && <GpxLink href={`/api/tours/${tour.id}/gpx`} messages={messages} />}
           </div>
         </header>
         {!withTravel && (
