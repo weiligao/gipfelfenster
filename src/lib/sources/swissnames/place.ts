@@ -30,6 +30,9 @@ const KINDS: Partial<Record<string, NamedPlace["kind"]>> = {
 
 /** What mountain huts are used as: a shelter, or like other inns away from settlements. The data doesn't tell those apart. */
 const HUT_USES = ["Schutzhuette", "Gasthof abgelegen"];
+/** The use of three bivouacs isn't known in the data (`k_W`), so their name tells: Fusshornbiwak, Lonza Biwak, Rosenlauibiwak. */
+const UNKNOWN_USE = "k_W";
+const BIVOUAC = /biwak/iu;
 /** Below, they are restaurants. */
 export const MIN_HUT_M = 1000;
 
@@ -45,7 +48,9 @@ export function placeReader(header: string): (line: string) => NamedPlace | null
     const values = line.split(";");
     const value = (column: Column) => values[at[column]] ?? "";
     const [east, north, elevationM] = [Number(value("E")), Number(value("N")), Number(value("Z"))];
-    const isHut = HUT_USES.includes(value("GEBAEUDENUTZUNG")) && elevationM >= MIN_HUT_M;
+    const use = value("GEBAEUDENUTZUNG");
+    const isBivouac = value("OBJEKTART") === "Gebaeude" && use === UNKNOWN_USE && BIVOUAC.test(value("NAME"));
+    const isHut = (HUT_USES.includes(use) || isBivouac) && elevationM >= MIN_HUT_M;
     const kind = isHut ? "hut" : KINDS[value("OBJEKTART")];
     return kind
       ? { id: value("UUID"), kind, name: value("NAME"), position: lv95ToLonLat([east, north]), elevationM }

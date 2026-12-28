@@ -162,6 +162,13 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
   }
 });
 
+test("has the tour's type as an icon in front of its title", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(title(page)).toBeVisible();
+  await expect(page.getByRole("article").getByRole("img", { name: "Schneeschuhtour", exact: true })).toBeVisible();
+});
+
 test("shows the disclaimer before the tour's ratings", async ({ page }) => {
   await page.goto("/?activity=ski-tour");
   await page.getByRole("link", { name: /Rügge Tälti/ }).click();

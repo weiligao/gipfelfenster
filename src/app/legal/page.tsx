@@ -134,7 +134,8 @@ export default function LegalPage() {
             </strong>{" "}
             Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
             SAC-Tourenportal), Höhenmodell DHM25, Namen von Gipfeln, Pässen, Hütten, Haltestellen und Fluren
-            (swissNAMES3D), Landeskarte (Sommer und Winter) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            (swissNAMES3D), Landeskarte (Sommer und Winter), Hangneigungsklassen ab 30°, Wanderwege (swissTLM3D) und
+            Amtliches Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

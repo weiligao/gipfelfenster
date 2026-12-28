@@ -9,7 +9,7 @@ import { parseTourSearch } from "@/lib/tour-search";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { loadTours } from "./load";
-import { seedSample } from "./sample";
+import { seedLocalSample } from "./sample";
 
 let client: PGlite;
 let db: Db;
@@ -19,14 +19,14 @@ beforeAll(async () => {
   const pglite = drizzle(client, { schema });
   await migrate(pglite, { migrationsFolder: "drizzle" });
   db = pglite;
-  await seedSample(db, new Date("2026-12-14T03:00:00Z"), "2026-12-14", { hikeCopies: 19, stages: true });
+  await seedLocalSample(db, "2026-12-14");
 }, 60_000);
 
 afterAll(async () => {
   await client.close();
 });
 
-describe("seedSample with copies of the hike, as the browser tests load it", () => {
+describe("seedLocalSample", () => {
   it("fills two pages of hikes, each tour once", async () => {
     const hikes = await loadTours(db, "hiking");
     expect(hikes).toHaveLength(22);
