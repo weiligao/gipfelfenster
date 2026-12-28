@@ -1,0 +1,66 @@
+import type { ReactNode } from "react";
+import type { Messages } from "@/lib/i18n";
+import { BackToTours } from "./BackToTours";
+import { Disclaimer } from "./Disclaimer";
+import { GpxLink } from "./GpxLink";
+import { ShareButton } from "./ShareButton";
+
+/**
+ * The top of a tour's page and of a tour put together: the way back, the disclaimer, and the card with the title, the
+ * choice of day and station (`fields`) and the rest of the page. Sharing and the GPX file are at the top right: beside
+ * the title, or on phones, where that needs the width, beside the way back.
+ */
+export function TourPageTop({
+  back,
+  title,
+  sharePath,
+  gpxPath,
+  fields,
+  note,
+  className,
+  messages,
+  children,
+}: {
+  /** The list, for who came by a link. */
+  back: string;
+  title: string;
+  sharePath: string;
+  /** Null when there is no route to download. */
+  gpxPath: string | null;
+  fields: ReactNode;
+  note?: ReactNode;
+  className: string;
+  messages: Messages;
+  children: ReactNode;
+}) {
+  const actions = (at: string) => (
+    <div className={`relative flex shrink-0 gap-2 ${at}`}>
+      <ShareButton path={sharePath} title={title} messages={messages} />
+      {gpxPath && <GpxLink href={gpxPath} messages={messages} />}
+    </div>
+  );
+  return (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        <BackToTours fallback={back} messages={messages} />
+        {actions("sm:hidden")}
+      </div>
+      {/* Before the ratings, as on the home page. */}
+      <Disclaimer messages={messages} />
+      <article className={`rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6 ${className}`}>
+        <header className="space-y-3">
+          <div className="flex items-start justify-between gap-6">
+            <h1 className="min-w-0 text-xl font-semibold text-rock-900 sm:text-2xl">{title}</h1>
+            {actions("max-sm:hidden")}
+          </div>
+          {/* On phones the labels share a column, so the fields line up. */}
+          <div className="grid grid-cols-[auto_minmax(0,24rem)] gap-x-3 gap-y-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-6">
+            {fields}
+          </div>
+          {note}
+        </header>
+        {children}
+      </article>
+    </>
+  );
+}

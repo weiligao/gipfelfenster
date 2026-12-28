@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** A tour's own page. No request reaches swisstopo. */
 
@@ -17,11 +17,17 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   await expect(page.getByRole("heading", { name: "Wegpunkte" })).toBeVisible();
   const canvas = await page.locator("canvas").elementHandle();
 
-  const variants = page.getByRole("table").filter({ hasText: "Quelle" });
-  await expect(variants.locator("[aria-current]")).toHaveText(/Von Les Rosalys/);
+  const variants = page.getByRole("table").filter({ hasText: "Aufstieg" });
+  // Only the others, with the day's ratings, whose reasons open as in the list.
+  await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toHaveCount(0);
+  const other = variants.getByRole("row").filter({ hasText: /Variante/ });
+  await other.getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   await variants.getByRole("link", { name: /^Variante/ }).click();
   await expect(title(page)).toHaveText(/Variante/);
-  await expect(variants.locator("[aria-current]")).toHaveText(/Variante/);
+  await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toBeVisible();
+  await expect(variants.getByRole("link", { name: /^Variante/ })).toHaveCount(0);
   // The same map, not a new one.
   expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
 
@@ -127,6 +133,38 @@ test("shows another day and station, and shares a link to both", async ({ page, 
   await expect(page).toHaveURL(new RegExp(`date=${today}$`));
 });
 
+test("has sharing and the GPX file at the top right, and the fields in line", async ({ page, isMobile }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+$/);
+  const box = async (locator: Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) {
+      throw new Error("Not on the page");
+    }
+    return { ...found, right: found.x + found.width, middle: found.y + found.height / 2 };
+  };
+  const share = await box(page.getByRole("button", { name: "Teilen", exact: true }));
+  const gpx = await box(page.getByRole("link", { name: "GPX herunterladen" }));
+  const back = await box(page.getByRole("link", { name: "Zurück zu den Touren" }));
+  const heading = await box(title(page));
+  const card = await box(page.getByRole("article"));
+  const day = await box(page.getByRole("combobox", { name: "Datum" }));
+  const station = await box(page.getByRole("combobox", { name: "Haltestelle, ab der du reist" }));
+  expect(gpx.x - share.right).toBeCloseTo(8, 0);
+  expect(card.right - gpx.right).toBeLessThanOrEqual(26);
+  if (isMobile) {
+    expect(Math.abs(share.middle - back.middle)).toBeLessThan(2);
+    expect(Math.min(share.width, share.height, gpx.height)).toBeGreaterThanOrEqual(44);
+    expect(station.x).toBeCloseTo(day.x, 0);
+    expect(station.right).toBeCloseTo(day.right, 0);
+  } else {
+    expect(share.y).toBeLessThan(heading.y + heading.height);
+    expect(share.x).toBeGreaterThan(heading.right);
+    expect(day.middle).toBeCloseTo(station.middle, 0);
+  }
+});
+
 test("shows the disclaimer before the tour's ratings", async ({ page }) => {
   await page.goto("/?activity=ski-tour");
   await page.getByRole("link", { name: /Rügge Tälti/ }).click();
@@ -179,6 +217,19 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,
   );
+});
+
+test("has a tour put together as one GPX file", async ({ page, request }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
+  await expect(title(page)).toHaveText("Deine Tour");
+  const link = page.getByRole("link", { name: "GPX herunterladen" });
+  const file = await request.get((await link.getAttribute("href")) ?? "");
+  expect(await file.text()).toMatch(/<trk><name>Pazolastock[^]*<trk><name>Rheinquelle-Rundweg, Etappe 2/);
+  const download = page.waitForEvent("download");
+  await link.click();
+  expect((await download).suggestedFilename()).toBe("deine-tour.gpx");
 });
 
 test("has the route as a GPX file, and says so when its source has none", async ({ page }) => {

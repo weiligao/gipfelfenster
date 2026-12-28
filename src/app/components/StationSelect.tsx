@@ -25,9 +25,12 @@ export function StationSelect({ station, messages }: { station: TravelStop; mess
     startTransition(() => router.replace(url.pathname + url.search, { scroll: false }));
   };
   return (
-    <div className={`flex items-center gap-2 ${pending ? "opacity-60" : ""}`} aria-busy={pending}>
+    <div
+      className={`col-span-2 grid grid-cols-subgrid items-center sm:flex sm:gap-2 ${pending ? "opacity-60" : ""}`}
+      aria-busy={pending}
+    >
       <span className="text-sm font-medium text-rock-600">{text.station}</span>
-      <div className="w-56">
+      <div className="sm:w-56">
         <StationField
           // A new station from the server (or back and forward) starts the field over.
           key={station.id}

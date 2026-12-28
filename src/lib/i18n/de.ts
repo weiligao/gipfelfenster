@@ -163,7 +163,6 @@ export const de = {
   },
   tourPage: {
     back: "Zurück zu den Touren",
-    source: "Quelle",
     noTravel: "Für diesen Tag gibt es noch keine Verbindungen.",
     /** The map's name for screen readers. */
     map: "Karte mit der Route",
@@ -194,6 +193,8 @@ export const de = {
     removeLabel: "{title} entfernen",
     instead: "Stattdessen ({count})",
     unknown: "nicht bekannt",
+    /** Its stages without a line are missing in the GPX file. */
+    gpxWithout: "Ohne Route, also auch nicht als GPX: {titles}",
   },
   tour: {
     title: "Tour",

@@ -13,13 +13,11 @@ import {
 } from "@/lib/tour-search";
 import { parseStages, stagesParam } from "@/lib/tours/combined";
 import { searchCombinedTour } from "@/server/search";
-import { BackToTours } from "@/app/components/BackToTours";
 import { CombinedStages } from "@/app/components/CombinedStages";
-import { ShareButton } from "@/app/components/ShareButton";
 import { StationSelect } from "@/app/components/StationSelect";
+import { TourPageTop } from "@/app/components/TourPageTop";
 import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
-import { Disclaimer } from "@/app/components/Disclaimer";
 import { TripJourneys } from "@/app/components/Journeys";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
 import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
@@ -68,6 +66,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
     label: dayLabel(choice, today, messages),
     href: combinedTourPath(refs, { ...search, date: choice }),
   }));
+  const withoutLine = [...new Set(stages.flatMap(({ tour }) => (tour.hasLine ? [] : [`«${tour.title}»`])))];
   const meters = (value: number | null) => (value === null ? text.unknown : formatMeters(value, messages.intlLocale));
   const minutes =
     out.travel && back.travel
@@ -83,16 +82,15 @@ export default async function CombinedTourPage({ searchParams }: Props) {
   return (
     <>
       <ShowOnMap id={null} activity={activity} routeIds={[...new Set(refs.map(({ id }) => id))]} {...search} />
-      <BackToTours
-        fallback={`/${tourSearchQuery({ ...parseTourSearch({}), activity, ...search })}`}
-        messages={messages}
-      />
-      {/* Before the ratings, as on the home page. */}
-      <Disclaimer messages={messages} />
-      <article className="space-y-6 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
-        <header className="space-y-3">
-          <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">{text.title}</h1>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <TourPageTop
+        back={`/${tourSearchQuery({ ...parseTourSearch({}), activity, ...search })}`}
+        title={text.title}
+        // With the station too, as chosen on the page.
+        sharePath={combinedTourPath(refs, { date, from: search.from })}
+        // The stages without a line are left out.
+        gpxPath={withoutLine.length < stages.length ? `/api/tours/combined/gpx?stages=${stagesParam(refs)}` : null}
+        fields={
+          <>
             <DateSelect
               label={text.firstDay}
               date={date}
@@ -101,14 +99,16 @@ export default async function CombinedTourPage({ searchParams }: Props) {
               messages={messages}
             />
             <StationSelect station={origin} messages={messages} />
-            {/* With the station too, as chosen on the page. */}
-            <ShareButton
-              path={combinedTourPath(refs, { date, from: search.from })}
-              title={text.title}
-              messages={messages}
-            />
-          </div>
-        </header>
+          </>
+        }
+        note={
+          withoutLine.length > 0 && (
+            <p className="text-sm text-rock-600">{fill(text.gpxWithout, { titles: withoutLine.join(", ") })}</p>
+          )
+        }
+        className="space-y-6"
+        messages={messages}
+      >
         <section className="text-sm">
           <h2 className="mb-2 font-semibold text-rock-700">{text.total}</h2>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
@@ -134,7 +134,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
           <h2 className="mb-2 font-semibold text-rock-700">{messages.tour.sections.travel}</h2>
           <TripJourneys out={out} back={back} origin={origin} messages={messages} />
         </section>
-      </article>
+      </TourPageTop>
     </>
   );
 }

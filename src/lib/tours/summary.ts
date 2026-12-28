@@ -58,7 +58,7 @@ export interface TourSummary {
 /** A tour asked for on its own. */
 export interface TourWithRoutes extends TourSummary {
   /** Its variants: other routes to the same target or along most of the same way; for a climb, others at the same place. */
-  moreRoutes: OtherRoute[];
+  moreRoutes: Variant[];
   /** The IDs of all of them and its own, the same for each of them (variant-group.ts). */
   group: number[];
 }
@@ -83,6 +83,12 @@ export interface OtherRoute {
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   grade: Sourced<string> | null;
+}
+
+/** A variant with its values for the day, to compare it: of the weather only the ratings, not every waypoint's values. */
+export interface Variant extends OtherRoute, Pick<TourSummary, "remoteEnds" | "unknownEnd"> {
+  travel: Pick<TourTravel, "minutes"> | null;
+  weather: Sourced<Pick<TourWeather, "weather" | "conditions">> | null;
 }
 
 /** The tours one can do right before or after a tour (stages.ts). */

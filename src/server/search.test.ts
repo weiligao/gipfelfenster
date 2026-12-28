@@ -16,6 +16,7 @@ import type {
   searchDay as SearchDayFn,
   searchMarkers as SearchMarkersFn,
   searchTour as SearchTourFn,
+  combinedUses as CombinedUsesFn,
   searchCombinedTour as SearchCombinedTourFn,
   searchTourPage as SearchTourPageFn,
 } from "./search";
@@ -195,12 +196,13 @@ let searchMarkers: typeof SearchMarkersFn;
 let searchTour: typeof SearchTourFn;
 let searchTourPage: typeof SearchTourPageFn;
 let searchCombinedTour: typeof SearchCombinedTourFn;
+let combinedUses: typeof CombinedUsesFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
   cachedVersions.entry = null;
-  ({ searchDay, searchMarkers, searchTour, searchTourPage, searchCombinedTour, findStations } =
+  ({ searchDay, searchMarkers, searchTour, searchTourPage, searchCombinedTour, combinedUses, findStations } =
     await import("./search"));
 });
 
@@ -253,6 +255,15 @@ describe("searchTour", () => {
     expect(await searchTour(2, parseTourSearch({}), "2026-12-14")).toBeNull();
     expect(await searchTour(1, parseTourSearch({ type: "traverse" }), "2026-12-14")).toMatchObject({ id: 1 });
   });
+});
+
+it("has a variant's travel time and ratings, without its waypoints' values", async () => {
+  const variant = { ...TOUR, id: 2, variants: [1] };
+  vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, variants: [2] }, variant]);
+  const found = await searchTour(1, parseTourSearch({}), "2026-12-14");
+  const [route] = found?.moreRoutes ?? [];
+  expect(route).toMatchObject({ id: 2, travel: { minutes: found?.travel?.minutes }, remoteEnds: [] });
+  expect(Object.keys(route?.weather?.value ?? {})).toEqual(["weather", "conditions"]);
 });
 
 describe("searchTourPage", () => {
@@ -317,6 +328,15 @@ describe("searchCombinedTour", () => {
     expect(found?.combined.refs).toEqual([{ id: 1, night: false }]);
     vi.mocked(findTour).mockResolvedValue(null);
     expect(await searchCombinedTour([{ id: 99, night: false }], search, "2026-12-14")).toBeNull();
+  });
+
+  it("says how each stage is done without a day, and leaves out one that is gone", async () => {
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(loadWeatherDay).mockClear();
+    expect((await combinedUses(refs)).map(({ id, use }) => [id, use.way])).toEqual([[1, "whole"]]);
+    expect(loadWeatherDay).not.toHaveBeenCalled();
+    vi.mocked(findTour).mockResolvedValue(null);
+    expect(await combinedUses([{ id: 99, night: false }])).toEqual([]);
   });
 });
 

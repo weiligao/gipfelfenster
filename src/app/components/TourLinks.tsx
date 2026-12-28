@@ -4,7 +4,7 @@ import type { Messages } from "@/lib/i18n";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourWithRoutes } from "@/lib/tours/summary";
 import type { RouteMark } from "./map/colors";
-import { variantFacts } from "./tour-texts";
+import { VariantValues } from "./VariantValues";
 
 /** A route's number, on its line and before its name in the card; the chosen one's is larger. */
 export function RouteNumber({ mark, isChosen = false }: { mark: RouteMark; isChosen?: boolean }) {
@@ -24,6 +24,8 @@ export function MoreRoutes({
   tour,
   search,
   marks,
+  withTravel,
+  withWeather,
   onVariant,
   messages,
 }: {
@@ -31,6 +33,8 @@ export function MoreRoutes({
   search: TourSearch;
   /** Of the routes on the map, by tour. */
   marks: ReadonlyMap<number, RouteMark>;
+  withTravel: boolean;
+  withWeather: boolean;
   onVariant: (id: number) => void;
   messages: Messages;
 }) {
@@ -45,7 +49,7 @@ export function MoreRoutes({
       {numbered.map(({ route, mark }) => (
         <li key={route.id} className="flex items-start gap-1.5">
           <RouteNumber mark={mark} />
-          <span className="min-w-0 py-0.5">
+          <div className="min-w-0 py-0.5">
             {/* Its address on the map, for a new tab; otherwise the map just switches to it. */}
             <a
               href={`/${tourSearchQuery({ ...search, view: "map", tour: route.id })}`}
@@ -59,8 +63,14 @@ export function MoreRoutes({
             >
               {route.title}
             </a>
-            {variantFacts(route, messages).map((fact) => ` · ${fact}`)}
-          </span>
+            <VariantValues
+              route={route}
+              withTravel={withTravel}
+              withWeather={withWeather}
+              messages={messages}
+              className=""
+            />
+          </div>
         </li>
       ))}
     </ul>

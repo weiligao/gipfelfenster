@@ -5,14 +5,11 @@ import { formatMeters } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "@/lib/tour-search";
 import { searchTourPage } from "@/server/search";
-import { BackToTours } from "@/app/components/BackToTours";
+import { TourPageTop } from "@/app/components/TourPageTop";
 import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
-import { Disclaimer } from "@/app/components/Disclaimer";
-import { GpxLink } from "@/app/components/GpxLink";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
 import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
-import { ShareButton } from "@/app/components/ShareButton";
 import { StationSelect } from "@/app/components/StationSelect";
 import { TourDetails } from "@/app/components/TourDetails";
 import { moreRoutesHeading } from "@/app/components/tour-texts";
@@ -75,13 +72,15 @@ export default async function TourPage(props: Props) {
   return (
     <>
       <ShowOnMap id={tour.id} activity={tour.activity} routeIds={tour.group} {...search} />
-      <BackToTours fallback={list} messages={messages} />
-      {/* Before the ratings, as on the home page. */}
-      <Disclaimer messages={messages} />
-      <article className="space-y-5 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
-        <header className="space-y-3">
-          <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">{tour.title}</h1>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <TourPageTop
+        back={list}
+        title={tour.title}
+        // With the station too, as chosen on the page.
+        sharePath={tourPagePath(tour.id, { date, from: search.from })}
+        // Without a line there is none; the map says so.
+        gpxPath={tour.hasLine ? `/api/tours/${tour.id}/gpx` : null}
+        fields={
+          <>
             <DateSelect
               label={messages.filters.date}
               date={date}
@@ -90,15 +89,11 @@ export default async function TourPage(props: Props) {
               messages={messages}
             />
             <StationSelect station={origin} messages={messages} />
-            {/* With the station too, as chosen on the page. */}
-            <ShareButton
-              path={tourPagePath(tour.id, { date, from: search.from })}
-              title={tour.title}
-              messages={messages}
-            />
-            <GpxLink tour={tour} messages={messages} />
-          </div>
-        </header>
+          </>
+        }
+        className="space-y-5"
+        messages={messages}
+      >
         {!withTravel && (
           <p role="status" className="rounded-md bg-rock-50 px-3 py-2 text-sm text-rock-700">
             {messages.tourPage.noTravel}
@@ -118,7 +113,13 @@ export default async function TourPage(props: Props) {
                 {tour.moreRoutes.length > 0 && (
                   <section>
                     <h2 className="mb-2 font-semibold text-rock-700">{moreRoutesHeading(tour, messages)}</h2>
-                    <VariantsTable tour={tour} search={search} messages={messages} />
+                    <VariantsTable
+                      tour={tour}
+                      search={search}
+                      withTravel={withTravel}
+                      withWeather={withWeather}
+                      messages={messages}
+                    />
                   </section>
                 )}
                 {hasStages(stages) && (
@@ -136,7 +137,7 @@ export default async function TourPage(props: Props) {
             )
           }
         />
-      </article>
+      </TourPageTop>
     </>
   );
 }

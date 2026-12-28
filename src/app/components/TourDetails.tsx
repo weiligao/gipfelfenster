@@ -5,7 +5,7 @@ import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
-import type { TourSummary, TripHalf } from "@/lib/tours/summary";
+import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
@@ -41,20 +41,15 @@ function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, m
   return elevation ? fill(messages.tour.noTargetHighest, { elevation }) : messages.tour.noTarget;
 }
 
-/** What a tour's row and its page both show. */
-export function tourValues(tour: TourSummary, withWeather: boolean, messages: Messages) {
+/** The travel time and the ratings of a tour or a variant, or why there are none. */
+export function dayValues(
+  tour: Pick<Variant, "travel" | "remoteEnds" | "unknownEnd" | "weather">,
+  withWeather: boolean,
+  messages: Messages,
+) {
   const text = messages.tour;
-  const noSourceValue = fill(text.noSourceValue, { source: tour.site });
-  const travel = tour.travel;
-  // Columns in the list, on phones below the title; `missing` says why there is no value.
-  const values: { key: string; label: string; value: string | null; missing: string }[] = [
-    { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
-    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noSourceValue },
-    { key: "ascent", label: text.ascent, value: meters(tour.ascentM, messages), missing: noSourceValue },
-    { key: "descent", label: text.descent, value: meters(tour.descentM, messages), missing: noSourceValue },
-  ];
   const noTravel = noTravelReason(tour, messages);
-  const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
+  const travelTime = tour.travel ? formatHoursMinutes(tour.travel.minutes) : null;
   const weather = tour.weather;
   // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
   let missing = text.noForecastDay;
@@ -80,7 +75,21 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
       missing: conditionsMissing,
     },
   ];
-  return { values, travelTime, noTravel, ratings };
+  return { travelTime, noTravel, ratings };
+}
+
+/** What a tour's row and its page both show. */
+export function tourValues(tour: TourSummary, withWeather: boolean, messages: Messages) {
+  const text = messages.tour;
+  const noSourceValue = fill(text.noSourceValue, { source: tour.site });
+  // Columns in the list, on phones below the title; `missing` says why there is no value.
+  const values: { key: string; label: string; value: string | null; missing: string }[] = [
+    { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
+    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noSourceValue },
+    { key: "ascent", label: text.ascent, value: meters(tour.ascentM, messages), missing: noSourceValue },
+    { key: "descent", label: text.descent, value: meters(tour.descentM, messages), missing: noSourceValue },
+  ];
+  return { values, ...dayValues(tour, withWeather, messages) };
 }
 
 /** A part of the page, with its heading. */
