@@ -88,18 +88,19 @@ describe("connections", () => {
     ]);
   };
 
-  it("lists a tour once that fits before and after, at a hut also with a stop", () => {
+  it("lists a tour once that fits before and after, at a hut or pass without a stop", () => {
     const all = [
       ["before", "Ort", "Talweg"],
       ["both", "Ort", "Rundtour"],
       ["after", "Ort", "Höhenweg"],
     ];
     expect(atPlace(end("Ort", 2000, 0, "hut"))).toEqual(all);
-    expect(atPlace(end("Ort", 2000, 0, "hut", true))).toEqual(all);
     expect(atPlace(end("Ort", 2000, 0, "pass"))).toEqual(all);
   });
 
-  it("has none in a village, at a car park without a stop or at a pass with one", () => {
+  it("has none in a village, at a car park without a stop or at a pass or inn with one", () => {
+    // The data has inns on a road as huts.
+    expect(atPlace(end("Gasthof", 1600, 0, "hut", true))).toEqual([]);
     expect(atPlace(VALLEY)).toEqual([]);
     expect(atPlace(end("Parkplatz", 1800, 0, "place"))).toEqual([]);
     expect(atPlace({ ...end("Parkplatz", 1800, 0, "place"), kind: null } as unknown as End)).toEqual([]);
@@ -107,6 +108,23 @@ describe("connections", () => {
     expect(atPlace(pass)).toEqual([]);
     // Nor for a loop whose highest place is that pass.
     expect(listed(tour("Runde", [pass], [pass]), [tour("Höhenweg", [pass, VALLEY], [], { oneWay: true })])).toEqual([]);
+  });
+
+  it("lists the tours from a hut a tour leads to, also with a stop", () => {
+    const hut = end("Hütte am Bus", 1990, 5, "hut", true);
+    const on = tour("Gipfel: Von der Hütte", [hut], [SUMMIT]);
+    expect(listed(tour("Hütte am Bus: Von Dorf", [VALLEY], [hut]), [on])).toEqual([
+      ["after", "Hütte am Bus", "Gipfel: Von der Hütte"],
+    ]);
+  });
+
+  it("takes a traverse only the way it is described, also where the source doesn't have it one way", () => {
+    const down = tour("Überschreitung: Hütte SAC >> Dorf", [HUT, VALLEY]);
+    const up = tour("Überschreitung: Dorf >> Hütte SAC", [VALLEY, HUT]);
+    expect(listed(fromHut, [down, up])).toEqual([
+      ["before", "Hütte SAC", "Überschreitung: Dorf >> Hütte SAC"],
+      ["after", "Hütte SAC", "Überschreitung: Hütte SAC >> Dorf"],
+    ]);
   });
 
   it("lists the ways down from a summit a tour leads to, also with a lift", () => {

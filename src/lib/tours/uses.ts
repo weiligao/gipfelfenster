@@ -23,8 +23,8 @@ export function samePlace(a: Place | null | undefined, b: Place): boolean {
   );
 }
 
-/** How a stage is done: all of it, only the way to its target or down from there, or against the direction it is described in. */
-export type StageWay = "whole" | "up" | "down" | "reverse";
+/** How a stage is done: all of it, or only the way to its target or down from there. */
+export type StageWay = "whole" | "up" | "down";
 
 type End = Tour["accessPoints"][number];
 
@@ -39,7 +39,10 @@ export interface Use {
   descentM: number | null;
 }
 
-/** The ways a tour can be done, the usual one first. */
+/**
+ * The ways a tour can be done, the usual one first. A traverse goes only the way it is described: its title, ascent and
+ * descent are for that direction, and `oneWay` is also false where the source doesn't say whether it goes the other way.
+ */
 export function usesOf(tour: Tour): Use[] {
   const { ascentM, descentM } = tour;
   const [start = null, end = null] = tour.accessPoints;
@@ -54,8 +57,5 @@ export function usesOf(tour: Tour): Use[] {
           { way: "down", from: target, to: start, start: null, end: start, ascentM: 0, descentM },
         ];
   }
-  const forward: Use = { way: "whole", from: start, to: end ?? target, start, end, ascentM, descentM };
-  return tour.oneWay || !end
-    ? [forward]
-    : [forward, { way: "reverse", from: end, to: start, start: end, end: start, ascentM: descentM, descentM: ascentM }];
+  return [{ way: "whole", from: start, to: end ?? target, start, end, ascentM, descentM }];
 }

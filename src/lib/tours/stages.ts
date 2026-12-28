@@ -30,13 +30,14 @@ function inOrder(tours: Tour[]): Tour[] {
 }
 
 /**
- * Whether tours are listed at a place where `tour` starts or ends: at a hut, where one can stay, at a summit or pass
- * without a stop, and where the tour leads. In a village, at a station or at a pass with a bus, one travels on, and the
- * tours there have nothing else in common. A loop from such a pass doesn't lead there, even if it is its highest place.
+ * Whether tours are listed at a place where `tour` starts or ends: at a hut, summit or pass without a stop, and where
+ * the tour leads. In a village, at a station, at a pass with a bus or at an inn on a road, which the data has as a hut,
+ * one travels on, and the tours there have nothing else in common. A loop from such a pass doesn't lead there, even if
+ * it is its highest place.
  */
 function goesOnFrom(tour: Tour, place: Place): boolean {
   const end = tour.accessPoints.find((each) => samePlace(each, place));
-  if (end && (end.kind === "hut" || (HIGH_PLACES.has(end.kind) && end.remote !== null))) {
+  if (end && HIGH_PLACES.has(end.kind) && end.remote !== null) {
     return true;
   }
   const isLoop = tour.routeType === "round-trip" && end !== undefined;

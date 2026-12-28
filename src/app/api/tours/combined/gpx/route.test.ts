@@ -12,7 +12,7 @@ vi.mock("@/server/tours/geometry", () => ({ loadTourTrack: vi.fn() }));
 const get = (query: string) => GET(new NextRequest(`https://example.test/api/tours/combined/gpx${query}`));
 const place = (name: string, lat: number) => ({ name, kind: null, position: { lon: 8, lat }, elevationM: null });
 const use = (from: number, to: number): Use => ({
-  way: "reverse",
+  way: "whole",
   from: place("A", from),
   to: place("B", to),
   start: null,

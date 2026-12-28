@@ -193,7 +193,7 @@ export const en: Messages = {
     duration: "Duration",
     oneDay: "1 day",
     days: "{days} days",
-    ways: { up: "only the ascent", down: "only the descent", reverse: "in the opposite direction" },
+    ways: { up: "only the ascent", down: "only the descent" },
     gap: "The stage before ends in another place: {from}. This one starts in {to}.",
     addNight: "Stay overnight in between",
     removeNight: "Go on without a night",

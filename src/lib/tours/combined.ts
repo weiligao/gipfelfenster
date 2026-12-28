@@ -97,7 +97,7 @@ export function lineAsDone(line: readonly Vertex[], { way, from, to }: Pick<Use,
   if (!from || !to || samePlace(from, to)) {
     return [...line];
   }
-  if (way === "whole" || way === "reverse") {
+  if (way === "whole") {
     return isBackwards(line, from, to) ? line.toReversed() : [...line];
   }
   const [target, valley] = way === "up" ? [to, from] : [from, to];

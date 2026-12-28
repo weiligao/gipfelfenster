@@ -201,7 +201,7 @@ export const de = {
     duration: "Dauer",
     oneDay: "1 Tag",
     days: "{days} Tage",
-    ways: { up: "nur der Aufstieg", down: "nur der Abstieg", reverse: "in der Gegenrichtung" },
+    ways: { up: "nur der Aufstieg", down: "nur der Abstieg" },
     gap: "Die Etappe davor endet an einem anderen Ort: {from}. Hier geht es in {to} los.",
     addNight: "Dazwischen übernachten",
     removeNight: "Ohne Übernachtung weiter",
