@@ -140,6 +140,34 @@ describe("mapRoute", () => {
     expect([...listed.values()].filter((name) => name === "Camona da Maighels CAS")).toHaveLength(1);
   });
 
+  it("has a place listed as two types once: a hut that is also a pass, a waterfall that is also the start", () => {
+    const listed = (route: typeof hike | typeof iceClimb, types: string[], elevations: number[]) => {
+      const [first] = route.associations.waypoints;
+      const waypoints = types.map((type, i) => ({
+        ...first,
+        document_id: i + 1,
+        waypoint_type: type,
+        elevation: elevations[i],
+      }));
+      const [tour] = tours(mapRoute({ ...route, associations: { waypoints } }, NO_NAMES, AS_OF));
+      return {
+        ends: tour?.accessPoints.map(({ externalId }) => externalId),
+        points: tour?.points.map(({ externalId, kind }) => [externalId, kind]),
+      };
+    };
+    // Anenhütte and Cavaglia.
+    expect(listed(hike, ["pass", "hut"], [2358, 2358]).points).toEqual([["2", "hut"]]);
+    expect(listed(iceClimb, ["access", "waterfall"], [1703, 1703])).toEqual({
+      ends: ["2"],
+      points: [["2", "waterfall"]],
+    });
+    // Ponte Brolla: the crag is well above the stop of the same name.
+    expect(listed(iceClimb, ["access", "waterfall"], [254, 450])).toEqual({
+      ends: ["1"],
+      points: [["2", "waterfall"]],
+    });
+  });
+
   it("orders the waypoints along the route's line, where it has one", () => {
     const name = (leg: ImportedLeg | undefined, id: string) =>
       [...(leg?.accessPoints ?? []), ...(leg?.points ?? [])].find((place) => place.externalId === id)?.name;
