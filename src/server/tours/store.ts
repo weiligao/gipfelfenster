@@ -1,6 +1,13 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
-import { MAX_STOP_DISTANCE_M, preferStops, type ImportedEnd, type ImportedLeg } from "@/lib/tours/imported";
+import {
+  MAX_NEXT_STOP_DISTANCE_M,
+  MAX_NEXT_STOPS,
+  MAX_STOP_DISTANCE_M,
+  preferStops,
+  type ImportedEnd,
+  type ImportedLeg,
+} from "@/lib/tours/imported";
 import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M, servesEnd } from "@/lib/tours/ends";
 import { simplifyLine } from "@/lib/tours/line";
 import type { TourSource } from "@/lib/tours/sources";
@@ -71,30 +78,37 @@ export async function writePlaces(
   }
   await db.delete(nodes).where(and(eq(nodes.source, source), notInArray(nodes.id, nodeIds)));
 
-  // Nearest stop of each place: the closest of the 8 nearest by the index, measured on the
+  const highKinds = sql.join(
+    [...HIGH_PLACES].map((kind) => sql`${kind}`),
+    sql`, `,
+  );
+  /** How far a stop may be: `meters`, or less at a hut, summit or pass. */
+  const within = (meters: number) => sql`CASE WHEN coalesce(n2.place_kind, n2.kind) IN (${highKinds})
+    THEN ${MAX_STOP_AT_HIGH_PLACE_M}::int ELSE ${meters}::int END`;
+  // Nearest stops of each place: the closest of the 8 nearest by the index, measured on the
   // ellipsoid. Of points too, since a tour can start at one.
   await db.execute(sql`
     UPDATE ${nodes} AS n
-    SET nearest_stop_m = near.distance,
-      stop_id = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.id END,
-      stop_distance_m = CASE WHEN near.distance <= ${MAX_STOP_DISTANCE_M} THEN near.distance END,
-      untimed_stop_id = CASE WHEN untimed.distance <= CASE
-        WHEN coalesce(n2.place_kind, n2.kind) IN (${sql.join(
-          [...HIGH_PLACES].map((kind) => sql`${kind}`),
-          sql`, `,
-        )})
-        THEN ${MAX_STOP_AT_HIGH_PLACE_M}::int ELSE ${MAX_STOP_DISTANCE_M}::int END THEN untimed.id END
+    SET nearest_stop_m = near.distances[1],
+      stop_id = CASE WHEN near.distances[1] <= ${MAX_STOP_DISTANCE_M} THEN near.ids[1] END,
+      stop_distance_m = CASE WHEN near.distances[1] <= ${MAX_STOP_DISTANCE_M} THEN near.distances[1] END,
+      next_stop_ids = ARRAY(
+        SELECT next.id FROM unnest(near.ids, near.distances) WITH ORDINALITY AS next (id, distance, nr)
+        WHERE next.nr BETWEEN 2 AND ${1 + MAX_NEXT_STOPS}::int AND next.distance <= ${within(MAX_NEXT_STOP_DISTANCE_M)}
+        ORDER BY next.nr
+      ),
+      untimed_stop_id = CASE WHEN untimed.distance <= ${within(MAX_STOP_DISTANCE_M)} THEN untimed.id END
     FROM ${nodes} AS n2
     LEFT JOIN LATERAL (
-      SELECT candidate.id, candidate.distance FROM (
+      SELECT array_agg(candidate.id ORDER BY candidate.distance, candidate.id) AS ids,
+        array_agg(candidate.distance ORDER BY candidate.distance, candidate.id) AS distances
+      FROM (
         SELECT s.id, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
         FROM ${stops} AS s
         WHERE s.has_timetable
         ORDER BY s.position <-> n2.position
         LIMIT 8
       ) AS candidate
-      ORDER BY candidate.distance
-      LIMIT 1
     ) AS near ON true
     LEFT JOIN LATERAL (
       SELECT candidate.id, candidate.distance FROM (

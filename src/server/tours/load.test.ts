@@ -75,6 +75,19 @@ describe("loadTours", () => {
     }
   });
 
+  it("loads the stops to try next after the nearest, in their order", async () => {
+    const start = async () =>
+      (await loadTours(db, "skitouring")).find((tour) => tour.routeType === "traverse")?.accessPoints[0];
+    const id = (await start())?.id ?? 0;
+    const next = (stops: string) => db.execute(sql`UPDATE nodes SET next_stop_ids = ${stops}::text[] WHERE id = ${id}`);
+    try {
+      await next("{8501006,8501003}");
+      expect((await start())?.stops.map(({ name }) => name)).toEqual(["Oberalppass", "Färnigen", "Andermatt"]);
+    } finally {
+      await next("{}");
+    }
+  });
+
   it("loads the summits, passes and huts as weather points, highest first", async () => {
     const tours = await loadTours(db, "skitouring");
     const withPoints = tours.filter((tour) => tour.points.length > 0);
