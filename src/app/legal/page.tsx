@@ -82,15 +82,20 @@ export default function LegalPage() {
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052">
               Mountainbikeland Schweiz
             </ExternalLink>
-            und{" "}
+            ,{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c">
               Wanderland Schweiz
+            </ExternalLink>{" "}
+            und{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b">
+              Schneeschuhwandern
             </ExternalLink>
-            , die signalisierten Mountainbike- und Wanderrouten (Daten von ASTRA und Kantonen); Open Government Data,{" "}
+            , die signalisierten Mountainbike-, Wander- und Schneeschuhrouten (Daten von ASTRA und Kantonen); Open
+            Government Data,{" "}
             <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
               freie Nutzung mit Quellenangabe
             </ExternalLink>
-            . Jede Tour verlinkt ihre Seite bei SchweizMobil.
+            . Jede Tour verlinkt ihre Seite bei SchweizMobil oder, wo es keine gibt, die Karte von swisstopo.
           </li>
           <li>
             <strong>

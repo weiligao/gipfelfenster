@@ -389,6 +389,9 @@ export default function CalculationsPage() {
             schwierig sie im Rollstuhl sind.
           </li>
           <li>
+            <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1, «mittel» zu WT2 und «schwer» zu WT3.
+          </li>
+          <li>
             <strong>Mountainbikeland Schweiz:</strong> «Leicht» wird zu S0, «mittel» zu S1 und «schwierig» zu S2. Auf
             schwierigen Routen sind ausnahmsweise auch Stellen mit S3 möglich.
           </li>
@@ -407,6 +410,11 @@ export default function CalculationsPage() {
             Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
             Langsamverkehr» von SchweizMobil (2020). Es legt fest, welche Stufen der beiden Skalen auf einer leichten,
             mittleren oder schwierigen Route vorkommen.
+          </p>
+          <p>
+            Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich
+            auf seine Beschreibungen: Leicht ist nicht steil und in der Regel ungefährlich, mittel ist mässig steil und
+            teilweise exponiert, schwer ist oft steil und exponiert.
           </p>
         </More>
       </section>

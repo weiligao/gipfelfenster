@@ -119,6 +119,18 @@ export function sacSnowshoeGrade(original: string): Grade | null {
   return { scale: "sac-snowshoe", label: original, original, rank: Number(match[1]) + offset };
 }
 
+const SNOWSHOE_TRAIL_GRADES = { leicht: "WT1", mittel: "WT2", schwer: "WT3" } as const;
+
+/**
+ * The technique of ASTRA's signposted snowshoe trails on the SAC snowshoe scale. No official conversion exists; from
+ * SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 9): leicht is not steep and mostly safe
+ * ground, mittel moderately steep and exposed in places, schwer often steep and exposed.
+ */
+export function snowshoeTrailGrade(original: keyof typeof SNOWSHOE_TRAIL_GRADES): Grade {
+  const label = SNOWSHOE_TRAIL_GRADES[original];
+  return { scale: "sac-snowshoe", label, original, rank: Number(label[2]) };
+}
+
 /** The SAC hiking grade (T1 … T6), or null if unknown. */
 export function hikingGrade(original: string): Grade | null {
   return numbered(original, /^T([1-6])$/, "sac-hiking", "T");

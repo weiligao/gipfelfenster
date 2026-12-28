@@ -11,6 +11,7 @@ import {
   sacSkiGrade,
   sacSnowshoeGrade,
   snowshoeGrade,
+  snowshoeTrailGrade,
   viaFerrataGrade,
   wanderlandGrade,
   type Grade,
@@ -37,6 +38,16 @@ describe("wanderlandGrade", () => {
     expect(chips(wanderlandGrade("easy").rank)).toEqual(["T1"]);
     expect(chips(wanderlandGrade("medium").rank)).toEqual(["T2", "T3"]);
     expect(chips(hikingGrade("T3")?.rank ?? 0)).toEqual(["T3"]);
+  });
+});
+
+describe("snowshoeTrailGrade", () => {
+  it.each([
+    ["leicht", "WT1"],
+    ["mittel", "WT2"],
+    ["schwer", "WT3"],
+  ] as const)("shows %s as %s, on the SAC's ranks", (original, label) => {
+    expect(snowshoeTrailGrade(original)).toEqual({ ...sacSnowshoeGrade(label), original });
   });
 });
 
