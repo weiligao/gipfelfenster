@@ -10,10 +10,11 @@ import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { MissingValue } from "./MissingValue";
+import { RatingWithNote } from "./RatingNote";
 import { RecentReports } from "./RecentReports";
 import { noTravelReason } from "./tour-texts";
 import { TourSources } from "./TourTitle";
-import { RatingValue, WaypointTable } from "./WeatherDetails";
+import { WaypointTable } from "./WeatherDetails";
 
 /** Values whose columns need 900 px; below that only the tour's page has them. */
 export const widerKeys = new Set(["descent", "target"]);
@@ -23,7 +24,7 @@ function meters(value: Sourced<number> | null, messages: Messages) {
 }
 
 /** «Kronberg, 1'662 m» */
-export function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
+function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
   if (!target) {
     return null;
   }
@@ -35,7 +36,7 @@ export function targetText({ target }: Pick<TourSummary, "target">, messages: Me
 }
 
 /** Why a tour has no target, with its highest point instead. */
-export function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, messages: Messages): string {
+function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, messages: Messages): string {
   const elevation = meters(highestPointM, messages);
   return elevation ? fill(messages.tour.noTargetHighest, { elevation }) : messages.tour.noTarget;
 }
@@ -147,13 +148,15 @@ export function TourDetails({
           ...ratings.map(({ key, label, rated, missing }) => ({
             key,
             label,
-            value: rated && <RatingValue rated={rated} missing={missing} messages={messages} />,
+            value: rated && (
+              <RatingWithNote id={`rating-${key}`} label={label} rated={rated} missing={missing} messages={messages} />
+            ),
             missing,
           })),
         ].map(({ key, label, value, missing }) => (
           <div key={key} className={key === "target" ? "max-sm:col-span-2" : ""}>
             <dt className="font-medium text-rock-500">{label}</dt>
-            <dd className="text-rock-800 tabular-nums [&>button]:-ml-1">
+            <dd className={`text-rock-800 tabular-nums ${value === null ? "[&>button]:-ml-1" : ""}`}>
               {value ?? (
                 <MissingValue id={`missing-${key}`} label={label} reason={missing} align="start" messages={messages} />
               )}
