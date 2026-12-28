@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
 // one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC) and 22 hikes (one,
@@ -32,9 +33,8 @@ async function openRow(page: Page, row: Locator): Promise<Locator> {
   return page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
 }
 
-/** From the list to a tour's page. Its map's tiles come from swisstopo, which tests don't ask. */
+/** From the list to a tour's page. */
 async function openTour(page: Page, name: RegExp) {
-  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
   await tourTitles(page).filter({ hasText: name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
@@ -552,20 +552,13 @@ test("filters snowshoe tours by grade", async ({ page }) => {
   await count(page, 1, 5);
 });
 
-test("shows the grade slider of each tour type, with and without JavaScript", async ({ page, browser }) => {
+test("shows the grade slider of each tour type", async ({ page }) => {
   await page.goto("/");
   // An activity with an underscore: Tailwind would read it as a space in the selector.
   await page.getByText("Klettern", { exact: true }).click();
   await expect(page).toHaveURL(/activity=climbing/);
   await expect(page.locator("#filter-grade-rock_climbing")).toBeVisible();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
-
-  const noScript = await browser.newContext({ javaScriptEnabled: false });
-  const plain = await noScript.newPage();
-  await plain.goto("/?activity=ice-climbing");
-  await expect(plain.locator("#filter-grade-ice_climbing")).toBeVisible();
-  await expect(plain.locator("#filter-grade-skitouring")).toBeHidden();
-  await noScript.close();
 });
 
 test("says when no tour fits", async ({ page }) => {
@@ -593,6 +586,12 @@ test("links to the privacy and legal pages", async ({ page }) => {
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("shows the grade slider of the tour type", async ({ page }) => {
+    await page.goto("/?activity=ice-climbing");
+    await expect(page.locator("#filter-grade-ice_climbing")).toBeVisible();
+    await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
+  });
 
   test("filters with the apply button", async ({ page }) => {
     await page.goto("/");

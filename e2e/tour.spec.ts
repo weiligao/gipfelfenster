@@ -1,13 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
-/** A tour's own page. No request reaches swisstopo. */
+/** A tour's own page. */
 
 const LIST = "/?activity=snowshoe-tour&grade-min=3&grade-max=3&weather=any&conditions=any";
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
-
-test.beforeEach(async ({ page }) => {
-  await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
-});
 
 test("opens from the list, switches to a variant and goes back to the row", async ({ page }) => {
   await page.goto(LIST);

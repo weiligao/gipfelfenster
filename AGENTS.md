@@ -66,7 +66,7 @@ ESLint, TypeScript strict and Prettier (run on every edit) carry the mechanical 
 
 - **React:** functional components with named exports (Next's `page`, `layout` and route files excepted); `"use client"` only where needed; Tailwind for styling.
 - **Accessibility:** WCAG 2.2 AA: keyboard support, visible focus, layouts that work at phone width. The list is the map's accessible equivalent. Every page goes into `e2e/accessibility.spec.ts`.
-- **Tests:** unit tests next to the code as `*.test.ts` (Vitest), deterministic (fake timers, mocks for the database, Redis and `fetch`); browser tests in `e2e/` (Playwright, desktop and phone). A bug fix comes with a test that fails without it.
+- **Tests:** unit tests next to the code as `*.test.ts` (Vitest), deterministic (fake timers, mocks for the database, Redis and `fetch`); browser tests in `e2e/` (Playwright, desktop and phone), with `test` and `expect` from `e2e/fixtures.ts`, which blocks third-party requests. A bug fix comes with a test that fails without it.
 
 ## Git
 
