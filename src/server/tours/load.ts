@@ -170,12 +170,14 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
           'locality_name', n.locality_name,
           'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'nearest_stop_m', n.nearest_stop_m,
           'kind', CASE WHEN n.kind = 'access-point' THEN n.place_kind ELSE n.kind END,
-          'stops', CASE WHEN st.id IS NULL THEN '[]'::json
-            ELSE json_build_array(json_build_object('id', st.id, 'name', st.name)) END,
+          'stops', coalesce((
+            SELECT json_agg(json_build_object('id', st.id, 'name', st.name)
+              ORDER BY array_position(n.stop_id || n.next_stop_ids, st.id))
+            FROM stops st WHERE st.id = ANY(n.stop_id || n.next_stop_ids)
+          ), '[]'::json),
           'untimed', CASE WHEN us.id IS NOT NULL THEN json_build_object('id', us.id, 'name', us.name) END) ORDER BY n.id)
         FROM leg_access_points lap
         JOIN nodes n ON n.id = lap.node_id
-        LEFT JOIN stops st ON st.id = n.stop_id
         LEFT JOIN stops us ON us.id = n.untimed_stop_id
         WHERE lap.leg_id = l.id
       ), '[]'::json) AS access_points,

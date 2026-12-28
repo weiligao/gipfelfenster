@@ -12,7 +12,7 @@ import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
-import { MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
+import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
 import { MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/ends";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
@@ -348,6 +348,11 @@ export default function CalculationsPage() {
           <li>
             <strong>Rückfahrt:</strong> die kürzeste Verbindung ab der Haltestelle am Ziel, mit Abfahrt zwischen{" "}
             {clockTime(travel.leaveFrom)} und {travel.leaveByAfterSunset} Minuten nach Sonnenuntergang dort.
+          </li>
+          <li>
+            <strong>Haltestelle:</strong> die nächstgelegene. Hat sie an diesem Tag keine passende Verbindung, zählt die
+            nächste im Umkreis von {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km Luftlinie. Der Fussweg ist nicht
+            eingerechnet.
           </li>
         </ul>
         <p>

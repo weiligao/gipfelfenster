@@ -1,0 +1,1 @@
+ALTER TABLE "nodes" ADD COLUMN "next_stop_ids" text[] DEFAULT '{}' NOT NULL;
