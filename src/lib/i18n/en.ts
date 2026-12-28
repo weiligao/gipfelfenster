@@ -166,12 +166,8 @@ export const en: Messages = {
   },
   share: {
     title: "Share",
-    copy: "Copy link",
     copied: "Link copied",
     copyFailed: "That didn't work. Copy the address from the browser.",
-    email: "Email",
-    whatsApp: "WhatsApp",
-    otherApp: "Other app …",
   },
   combined: {
     title: "Your tour",
@@ -223,7 +219,7 @@ export const en: Messages = {
       travel: "Travel",
       waypoints: "Waypoints",
       reports: "Reports",
-      sources: "Sources",
+      sources: "Tour descriptions",
       moreRoutes: "More variants",
       moreClimbs: "More routes",
       stages: "Before and after",

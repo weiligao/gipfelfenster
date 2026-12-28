@@ -89,22 +89,39 @@ test("shows another day and station, and shares a link to both", async ({ page, 
   await station.fill("Andermatt");
   await expect(page).toHaveURL(new RegExp(`date=${today}&from=8501003$`));
   await expect(station).toHaveValue("Andermatt");
-  await page.getByRole("button", { name: "Teilen", exact: true }).click();
-  const share = page.getByRole("dialog", { name: "Teilen" });
-  await share.getByRole("button", { name: "Link kopieren" }).click();
-  await expect(share.getByText("Link kopiert", { exact: true })).toBeVisible();
-  const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toBe(page.url());
-  await expect(share.getByRole("link", { name: "E-Mail" })).toHaveAttribute(
-    "href",
-    new RegExp(`^mailto:\\?subject=.+&body=.+${encodeURIComponent(link)}$`),
-  );
-  await expect(share.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute(
-    "href",
-    new RegExp(`^https://wa\\.me/\\?text=.+${encodeURIComponent(link)}$`),
-  );
+  // The device's own dialog, which a test can't see.
+  const dialogEndsWith = (error: string) =>
+    page.evaluate((name) => {
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: (data: ShareData) => {
+          document.documentElement.dataset.shared = JSON.stringify(data);
+          return Promise.reject(new DOMException("", name));
+        },
+      });
+    }, error);
+  const copied = page.getByText("Link kopiert", { exact: true });
+  await dialogEndsWith("AbortError");
+  const share = page.getByRole("button", { name: "Teilen", exact: true });
+  await share.click();
+  const title = await page.getByRole("heading", { level: 1 }).textContent();
+  await expect(page.locator("html")).toHaveAttribute("data-shared", JSON.stringify({ title, url: page.url() }));
+  // Closed by the visitor: nothing else happens.
+  await expect(copied).toBeHidden();
+  // Refused by the browser: the link is copied.
+  await dialogEndsWith("NotAllowedError");
+  await share.click();
+  await expect(copied).toBeVisible();
+  await expect(copied).toBeHidden();
+  // So it is in a browser without one.
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, "share");
+    Reflect.deleteProperty(Navigator.prototype, "share");
+  });
+  await share.click();
+  await expect(copied).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
   // Back to the default station, which isn't in the URL; the sample's stops don't include it.
-  await page.keyboard.press("Escape");
   await page.route("**/api/stops?q=*", (route) => route.fulfill({ json: [{ id: "8503000", name: "Zürich HB" }] }));
   await station.fill("Zürich HB");
   await expect(page).toHaveURL(new RegExp(`date=${today}$`));
