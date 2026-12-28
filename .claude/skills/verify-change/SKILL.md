@@ -44,6 +44,16 @@ gh pr create --title "…" --body-file body.md --attach before.png --attach afte
 
 `--attach` (also on `gh pr edit`) uploads the files; where the body has `![alt text](./before.png)`, that link gets the uploaded image, so before and after can stand side by side in a table. Don't commit screenshots. If your `gh` has no `--attach`, say in the PR that the screenshots are missing. When a later push changes how the page looks, replace them.
 
+In Claude Code's cloud sessions, `gh pr create` and `gh pr edit` are refused, so save the description with `gh api`. Start from the current text, so that nothing in it gets lost:
+
+```bash
+gh api repos/weiligao/gipfelfenster/pulls/<number> --jq .body > body.md
+# edit body.md, then:
+gh api -X PATCH repos/weiligao/gipfelfenster/pulls/<number> -F body=@body.md --jq .html_url
+```
+
+This can't upload images: say in the PR that the screenshots are missing.
+
 ## 5. Report
 
 List each check with its result. Say plainly what was **not** verified (e.g. "not tested against MeteoSwiss's live model files") instead of implying it was.

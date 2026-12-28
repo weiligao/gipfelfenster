@@ -43,7 +43,12 @@
       "Bash(npm run db:generate)",
       "Bash(npm run db:generate *)"
     ],
-    "ask": ["Bash(gh pr merge)", "Bash(gh pr merge *)"],
+    "ask": [
+      "Bash(gh pr merge)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *pulls/*/ccr/auto_merge*)"
+    ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
