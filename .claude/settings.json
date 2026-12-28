@@ -43,6 +43,7 @@
       "Bash(npm run db:generate)",
       "Bash(npm run db:generate *)"
     ],
+    "ask": ["Bash(gh pr merge)", "Bash(gh pr merge *)"],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
@@ -56,7 +57,16 @@
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
       "Bash(drizzle-kit push*)",
-      "Bash(npx drizzle-kit push*)"
+      "Bash(npx drizzle-kit push*)",
+      "mcp__Booking_com",
+      "mcp__Gmail",
+      "mcp__Google_Calendar",
+      "mcp__Google_Docs",
+      "mcp__Google_Drive",
+      "mcp__Google_Sheets",
+      "mcp__Google_Slides",
+      "mcp__Microsoft_365",
+      "mcp__Tripadvisor"
     ]
   },
   "hooks": {
