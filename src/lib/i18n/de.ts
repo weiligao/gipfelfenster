@@ -108,6 +108,7 @@ export const de = {
       swisstopo: "swisstopo / SAC",
       mountainbikeland: "Mountainbikeland",
       wanderland: "Wanderland",
+      snowshoe_trails: "Schneeschuhwandern",
       camptocamp: "Camptocamp",
     },
     withReports: "Nur Touren mit Bericht der letzten 14 Tage",

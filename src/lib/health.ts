@@ -10,6 +10,8 @@ export const MAX_AGE_HOURS = {
   mountainbikeland: 32 * 24,
   /** Monthly (`import-wanderland.yml`). */
   wanderland: 32 * 24,
+  /** Monthly (`import-snowshoe-trails.yml`). */
+  snowshoe_trails: 32 * 24,
   /** Monthly (`import-swisstopo.yml`). */
   swisstopo: 32 * 24,
   /** Nightly (`travel-times.yml`). */

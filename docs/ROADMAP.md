@@ -6,7 +6,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ## Open, in this order
 
-**What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages, and winter hiking trails for the snowshoe trails' import. The rest can start any time; changes to the database go one after another.
+**What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages. The rest can start any time; changes to the database go one after another.
 
 ### 1. More on the map
 
@@ -22,14 +22,11 @@ Shown with the tour, each with its source and date, and never rated: whether a n
 2. **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours. The page must say where a canton's data is missing.
 3. **Firing notices:** the danger zones of the army's firing ranges, linked to the notice with its days and times.
 
-### 3. Signposted winter trails
+### 3. Winter hiking trails
 
-ASTRA's files have one table each, without stages. Many ends have no name, so they need swisstopo's.
+ASTRA's 687 signposted trails, without a grade: a new tour type, with limits and a filter of its own. The file has one table, without stages. Many ends have no name, so they need swisstopo's, as the snowshoe trails do (ARCHITECTURE "Snowshoe trails import").
 
-1. **Snowshoe trails:** 423, as another source of the existing tour type, merged with the SAC's and Camptocamp's tours by the rules for the same tour. Their levels (256 easy, 145 medium, 22 difficult) need a mapping to the WT scale, probably WT1 to WT3.
-2. **Winter hiking trails:** 687, without a grade. A new tour type, with limits and a filter of its own.
-
-- **Links:** 202 of the snowshoe and 509 of the winter hiking trails have no page on SchweizMobil, so what they link to is open. The others have one in German, French, Italian and English.
+- **Links:** 509 have no page on SchweizMobil and can link to swisstopo's map, as the snowshoe trails do. The others have one in German, French, Italian and English.
 
 ### 4. Four languages
 
@@ -53,7 +50,7 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 
 ### 6. More about a tour
 
-- **Times stated by the source:** the ascent and descent times, on the tour's page only and named as the source's; not in the list, the filters or the ratings. The app still calculates none ("No durations" in ARCHITECTURE changes with this). swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. ASTRA's state times too; how many isn't checked.
+- **Times stated by the source:** the ascent and descent times, on the tour's page only and named as the source's; not in the list, the filters or the ratings. The app still calculates none ("No durations" in ARCHITECTURE changes with this). swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. All of ASTRA's snowshoe trails state the time in both directions; how many of its other routes do isn't checked.
 - **Links to huts and lifts:** to a hut's own website, and to that of a lift's operator, where the data has one. Whether the links work has to be checked, as some are old (counts of December 2026).
   - **Huts:** Camptocamp has one for 10 of 15 sampled, OpenStreetMap for 439 of 655.
   - **Lifts:** the timetable's `agency.txt` has a link per operator, but for 241 of 490 it is only sbb.ch. OpenStreetMap has one for 66 of 816 lifts.
@@ -94,7 +91,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 | Closures and detours | ASTRA, `ch.astra.wanderland-sperrungen_umleitungen` and `ch.astra.mountainbikeland-sperrungen_umleitungen` | geo.admin.ch API; no file found | Open use, credit ASTRA and the cantons | 2 |
 | Wildlife rest zones | Cantons, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen); as a map layer FOEN, `ch.bafu.wrz-wildruhezonen_portal` | Free for 15 cantons and Liechtenstein; on request in NW and OW; not offered in AG, AI, BS, GE, JU, NE, SH, TG and ZH | Per canton, to check | 2 |
 | Firing notices | Swiss Armed Forces, `ch.vbs.schiessanzeigen` | CSV and geodata, updated daily | None stated: ask | 2 |
-| Signposted snowshoe trails | ASTRA, `ch.astra.schneeschuhwanderwege` | GeoPackage, 11 MB | Open use, credit ASTRA and the cantons | 3 |
 | Winter hiking trails | ASTRA, `ch.astra.winterwanderwege` | GeoPackage, 14 MB | Open use, credit ASTRA and the cantons | 3 |
 
 ### Usable, coverage in Switzerland not checked

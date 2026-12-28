@@ -108,6 +108,7 @@ export const en: Messages = {
       swisstopo: "swisstopo / SAC",
       mountainbikeland: "Mountainbikeland",
       wanderland: "Wanderland",
+      snowshoe_trails: "Snowshoe trails",
       camptocamp: "Camptocamp",
     },
     withReports: "Only tours with a report from the last 14 days",

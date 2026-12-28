@@ -64,7 +64,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 34;
+export const PACK_FORMAT = 35;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -73,6 +73,8 @@ const LINKS: Record<TourSource, string> = {
   camptocamp: "https://www.camptocamp.org/routes/",
   mountainbikeland: "https://schweizmobil.ch/de/mountainbikeland/route-",
   wanderland: "https://schweizmobil.ch/de/wanderland/route-",
+  // SchweizMobil's or the federal map's.
+  snowshoe_trails: "https://",
   swisstopo: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/",
 };
 

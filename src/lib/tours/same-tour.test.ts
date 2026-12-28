@@ -121,7 +121,23 @@ describe("the same tour for ski and snowshoe tours", () => {
   });
 
   it("keeps two routes of one source apart", () => {
-    expect(skiPairs(other(0), { ...other(0), id: 3 })).toEqual([]);
+    const sac = other(0, { source: "swisstopo" });
+    expect(skiPairs(sac, { ...sac, id: 3 })).toEqual([]);
+  });
+
+  it("lists a signposted trail once that a canton and SchweizMobil both have, under SchweizMobil's number", () => {
+    const trail = (id: number, externalId: string, line = [at(0), at(5)]) =>
+      other(0, { id, externalId, line, source: "snowshoe_trails" });
+    const snowshoePairs = (...legs: ComparableLeg[]) => [...relatedTours("snowshoeing", legs).same];
+    expect(snowshoePairs(trail(1, "75394"), trail(2, "187"))).toEqual([[1, 2]]);
+    // A tenth of the way differs: a variant.
+    expect(snowshoePairs(trail(1, "75394", [at(0, 1), at(0.25, 1), at(0.25), at(5)]), trail(2, "187"))).toEqual([]);
+  });
+
+  it("lists the SAC's tour before a signposted trail, and that before Camptocamp's", () => {
+    const trail = other(0, { source: "snowshoe_trails" });
+    expect(skiPairs(known(), trail)).toEqual([[1, 2]]);
+    expect(skiPairs(trail, other(0, { id: 3, source: "swisstopo" }))).toEqual([[2, 3]]);
   });
 
   it("matches hikes neither by the wider distance nor by their summit", () => {
