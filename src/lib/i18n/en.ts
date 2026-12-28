@@ -219,7 +219,7 @@ export const en: Messages = {
       travel: "Travel",
       waypoints: "Waypoints",
       reports: "Reports",
-      sources: "Sources",
+      sources: "Tour descriptions",
       moreRoutes: "More variants",
       moreClimbs: "More routes",
       stages: "Before and after",

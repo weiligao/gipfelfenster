@@ -22,7 +22,7 @@ function meters(value: Sourced<number> | null, messages: Messages) {
   return value ? formatMeters(value.value, messages.intlLocale) : null;
 }
 
-/** «Kronberg (1'662 m)» */
+/** «Kronberg, 1'662 m» */
 export function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
   if (!target) {
     return null;
@@ -31,7 +31,7 @@ export function targetText({ target }: Pick<TourSummary, "target">, messages: Me
   // The elevation stays on one line.
   return elevationM === null
     ? name
-    : `${name} (${formatMeters(elevationM, messages.intlLocale).replaceAll(" ", "\u00a0")})`;
+    : `${name}, ${formatMeters(elevationM, messages.intlLocale).replaceAll(" ", "\u00a0")}`;
 }
 
 /** Why a tour has no target, with its highest point instead. */

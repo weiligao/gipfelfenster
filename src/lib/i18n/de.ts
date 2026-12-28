@@ -232,7 +232,7 @@ export const de = {
       travel: "Reise",
       waypoints: "Wegpunkte",
       reports: "Berichte",
-      sources: "Quellen",
+      sources: "Tourenbeschreibungen",
       moreRoutes: "Weitere Varianten",
       moreClimbs: "Weitere Routen",
       stages: "Davor und danach",

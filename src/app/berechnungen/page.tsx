@@ -418,8 +418,8 @@ export default function CalculationsPage() {
         <h2>Touren aus mehreren Quellen</h2>
         <p>
           Gibt es eine Tour in mehreren Quellen, zeigt Gipfelfenster sie nur einmal, mit den Werten und Wegpunkten der
-          offiziellen Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die Berichte dazu. Unter dem
-          Titel stehen die Quellen, jede verlinkt mit ihrer Seite zur Tour.
+          offiziellen Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die Berichte dazu. Auf der
+          Seite der Tour stehen unter «{de.tour.sections.sources}» die Links zu den einzelnen Quellen.
         </p>
         <More>
           <p>
