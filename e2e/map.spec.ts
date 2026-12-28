@@ -266,7 +266,7 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   await mockTiles(page);
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any&view=map");
   await pins(page).click();
-  await expect(card(page).getByText("1'300 m")).toBeVisible();
+  await expect(card(page).getByText("1'300 m").first()).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
