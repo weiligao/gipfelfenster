@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Messages } from "@/lib/i18n";
 
 /**
@@ -11,6 +11,14 @@ import type { Messages } from "@/lib/i18n";
 export function ShareButton({ path, title, messages }: { path: string; title: string; messages: Messages }) {
   const text = messages.share;
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (state === "idle") {
+      return undefined;
+    }
+    // Sharing again starts over at "idle", which stops the timer of the note before.
+    const timer = setTimeout(() => setState("idle"), state === "copied" ? 2000 : 8000);
+    return () => clearTimeout(timer);
+  }, [state]);
   const share = async () => {
     setState("idle");
     const url = new URL(path, window.location.origin).href;
@@ -29,11 +37,9 @@ export function ShareButton({ path, title, messages }: { path: string; title: st
     try {
       await navigator.clipboard.writeText(url);
       setState("copied");
-      setTimeout(() => setState("idle"), 2000);
     } catch {
       // The browser refuses it, for example inside another app.
       setState("failed");
-      setTimeout(() => setState("idle"), 8000);
     }
   };
   return (
