@@ -1,4 +1,5 @@
 import type { LonLat } from "../geo";
+import type { TourClosure } from "../notices/closures";
 import type { Rating } from "../ratings";
 import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
@@ -50,6 +51,11 @@ export interface TourSummary {
   noConnection: Record<"out" | "back", TripHalf> | null;
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
+  /**
+   * The closures on it that day, along the tour; they change neither a rating nor the list. Null where none are looked for
+   * (`closuresOn` in src/lib/activities.ts), and before the first closures run.
+   */
+  closures: Sourced<TourClosure[]> | null;
   /**
    * Its last reports, newest first, each linked; the source links the route, whose
    * page lists all its reports. Null before the first reports run, and for a tour that isn't on

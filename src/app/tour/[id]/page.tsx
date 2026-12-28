@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatMeters } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
+import { closedLines } from "@/lib/notices/closures";
 import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "@/lib/tour-search";
 import { searchTourPage } from "@/server/search";
 import { TourPageTop } from "@/app/components/TourPageTop";
@@ -71,7 +72,13 @@ export default async function TourPage(props: Props) {
   const list = `/${tourSearchQuery({ ...parseTourSearch({}), activity: tour.activity, ...search })}`;
   return (
     <>
-      <ShowOnMap id={tour.id} activity={tour.activity} routeIds={tour.group} {...search} />
+      <ShowOnMap
+        id={tour.id}
+        activity={tour.activity}
+        routeIds={tour.group}
+        closed={closedLines(tour.closures?.value ?? [])}
+        {...search}
+      />
       <TourPageTop
         back={list}
         activity={tour.activity}

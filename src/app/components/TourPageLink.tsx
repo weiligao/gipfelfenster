@@ -15,19 +15,22 @@ function Label({ children }: { children: ReactNode }) {
 export function TourPageLink({
   id,
   search,
+  hash = "",
   label,
   className,
   children,
 }: {
   id: number;
   search: TourSearch;
+  /** A section of the page, e.g. "#closures". */
+  hash?: string;
   label?: string;
   className: string;
   children: ReactNode;
 }) {
   return (
     <Link
-      href={tourPagePath(id, search)}
+      href={`${tourPagePath(id, search)}${hash}`}
       // Rendered for the day when asked for, not for every row in view, nor for crawlers.
       prefetch={false}
       rel="nofollow"

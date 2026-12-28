@@ -165,6 +165,7 @@ beforeEach(() => {
     avalanche: null,
     snow: null,
     reports: null,
+    closures: null,
   };
   vi.mocked(liveVersions).mockReset();
   vi.mocked(liveVersions).mockImplementation(async () => versions);

@@ -4,6 +4,7 @@ import { ACTIVITY_SLUG, GRADE_SCALE, parseTourSearch } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
 import { filterTours, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
+import type { TourActivity } from "./tour";
 import { packTours, unpackTours } from "./pack";
 
 type End = Tour["accessPoints"][number];
@@ -67,7 +68,7 @@ const TOURS = [
   tour("Ende unbekannt", { routeType: "traverse", accessPoints: [end("Dorf 2")] }),
 ];
 
-const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
+const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null, closures: null };
 const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
   filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
@@ -318,5 +319,41 @@ describe("packTours", () => {
     expect(unpackTours(packTours("skitouring", TOURS))).toEqual(TOURS);
     const linked = [tour("Mit Varianten", { variants: [5, 7] })];
     expect(unpackTours(packTours("skitouring", linked))).toEqual(linked);
+  });
+});
+
+describe("closures", () => {
+  const [first] = TOURS;
+  const texts = { title: "Weg", reason: "Steinschlag", dates: "", text: null, url: null };
+  const closure = { network: "hiking" as const, hasDetour: true, texts: { de: texts, en: texts }, mapUrl: "" };
+  const closures = (date: string): DayData["closures"] => ({
+    data: {
+      closures: { a: { ...closure, period: { from: "2026-12-15", to: "2026-12-16" } } },
+      tours: { [String(first?.id)]: [{ key: "a", stretches: [], waypoints: [] }] },
+    },
+    asOf: "2026-12-14T05:10:00Z",
+    date,
+  });
+  const on = (date: string, activity: TourActivity) =>
+    first &&
+    tourSummary(
+      [{ ...first, activity }],
+      first.id,
+      { ...parseTourSearch({}), activity },
+      { ...NO_DATA, closures: closures(date) },
+    );
+
+  it("come with a tour on their days, with their source, and hide none", () => {
+    expect(on("2026-12-15", "hiking")?.closures).toMatchObject({
+      value: [{ hasDetour: true }],
+      asOf: "2026-12-14T05:10:00Z",
+      method: "stated",
+    });
+    expect(on("2026-12-17", "hiking")?.closures?.value).toEqual([]);
+  });
+
+  it("aren't looked for on ski tours, nor known before the first run", () => {
+    expect(on("2026-12-15", "skitouring")?.closures).toBeNull();
+    expect(first && tourSummary(TOURS, first.id, parseTourSearch({}), NO_DATA)?.closures).toBeNull();
   });
 });

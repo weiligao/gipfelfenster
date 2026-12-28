@@ -4,6 +4,7 @@
  * the type check.
  */
 export const de = {
+  locale: "de" as "de" | "en",
   intlLocale: "de-CH",
   meta: {
     title: "Gipfelfenster",
@@ -136,6 +137,27 @@ export const de = {
     loadedOne: "1 weitere Tour geladen, {shown} von {total} angezeigt.",
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
     loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
+  },
+  closures: {
+    heading: "Sperrungen",
+    /** The warning sign beside a tour's title. */
+    note: "Gesperrter Wegabschnitt auf der Route",
+    more: "Zur Sperrung",
+    closed: "Gesperrter Abschnitt",
+    withDetour: "Mit Umleitung.",
+    withoutDetour: "Keine Umleitung gemeldet.",
+    onRoute: "Auf der Route {parts} (aus den Linien berechnet, auf der Karte gestrichelt).",
+    stretch: "von Kilometer {from} bis {to}",
+    place: "bei Kilometer {at}",
+    atWaypoints: "Beim Wegpunkt {names}.",
+    document: "Mehr dazu",
+    documentOf: "Mehr zur Sperrung: {title}",
+    onMap: "Auf map.geo.admin.ch",
+    onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
+    none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
+    waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
+    incomplete: "Die Meldungen können unvollständig sein. Es gilt, was vor Ort signalisiert ist.",
+    source: "Quelle: {source}, Stand {time}",
   },
   map: {
     /** The switch between the list and the map. */

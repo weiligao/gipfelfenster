@@ -33,7 +33,14 @@ describe("seedLocalSample", () => {
     expect(new Set(hikes.map((tour) => tour.title)).size).toBe(22);
     const search = parseTourSearch({ activity: "hike" });
     expect(
-      filterTours(hikes, search, { travel: null, weather: null, avalanche: null, snow: null, reports: null }).pages,
+      filterTours(hikes, search, {
+        travel: null,
+        weather: null,
+        avalanche: null,
+        snow: null,
+        reports: null,
+        closures: null,
+      }).pages,
     ).toBe(2);
   });
 

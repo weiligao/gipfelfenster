@@ -147,15 +147,16 @@ export default function PrivacyPage() {
           und dem SAC, die Haltestellen von{" "}
           <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> und vom Bundesamt
           für Verkehr, die Wetterprognose von MeteoSchweiz, das Lawinenbulletin vom SLF und die gemessene Schneehöhe von
-          Messstationen des SLF und von MeteoSchweiz. Gipfelfenster lädt diese Daten regelmässig auf eigenen Servern;
-          dein Browser verbindet sich dafür nicht mit diesen Diensten, und sie erhalten nichts über dich. Erst wenn du
-          einem Link folgst, etwa zu Camptocamp, zu SchweizMobil, zur Karte von swisstopo, zum SAC-Tourenportal, zur
-          Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu einer Messstation, gelten deren
-          Datenschutzbestimmungen. Mit «Teilen» gibst du einen Link zur Seite weiter, der den Tag und deine gewählte
-          Starthaltestelle enthält. Eine App erhält ihn erst, wenn du sie im Dialog deines Geräts auswählst. Von
-          Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den Tourenberichten nur Datum, Schwierigkeit
-          und Bewertung der Verhältnisse; keine Namen oder Konten von Autorinnen und Autoren, keine Texte und keine
-          Bilder.
+          Messstationen des SLF und von MeteoSchweiz. Vom ASTRA stammen auch die Sperrungen auf Wanderwegen und
+          Mountainbikerouten; Telefonnummern und E-Mail-Adressen in deren Texten lässt Gipfelfenster weg. Gipfelfenster
+          lädt diese Daten regelmässig auf eigenen Servern; dein Browser verbindet sich dafür nicht mit diesen Diensten,
+          und sie erhalten nichts über dich. Erst wenn du einem Link folgst, etwa zu Camptocamp, zu SchweizMobil, zur
+          Karte von swisstopo, zum SAC-Tourenportal, zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu
+          einer Messstation, gelten deren Datenschutzbestimmungen. Mit «Teilen» gibst du einen Link zur Seite weiter,
+          der den Tag und deine gewählte Starthaltestelle enthält. Eine App erhält ihn erst, wenn du sie im Dialog
+          deines Geräts auswählst. Von Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den
+          Tourenberichten nur Datum, Schwierigkeit und Bewertung der Verhältnisse; keine Namen oder Konten von
+          Autorinnen und Autoren, keine Texte und keine Bilder.
         </p>
       </section>
 

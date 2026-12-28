@@ -7,6 +7,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
+import { CLOSURES_ID, Closures } from "./Closures";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { MissingValue } from "./MissingValue";
@@ -93,9 +94,19 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
 }
 
 /** A part of the page, with its heading. */
-function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
+function Section({
+  id,
+  heading,
+  children,
+  className = "",
+}: {
+  id?: string;
+  heading: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={className}>
+    <section id={id} className={className}>
       <h2 className="mb-2 font-semibold text-rock-700">{heading}</h2>
       {children}
     </section>
@@ -173,6 +184,11 @@ export function TourDetails({
           </div>
         ))}
       </dl>
+      {tour.closures && (
+        <Section id={CLOSURES_ID} heading={messages.closures.heading} className={fullWidth}>
+          <Closures closures={tour.closures} hasLine={tour.hasLine} messages={messages} />
+        </Section>
+      )}
       {tour.approachUrl && (
         <Section heading={text.sections.approach} className={fullWidth}>
           <ExternalLink href={tour.approachUrl} messages={messages}>

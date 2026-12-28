@@ -54,6 +54,15 @@ const linesOf = (routes: ReadonlyMap<number, TourGeometry>, marks: ReadonlyMap<n
   ),
 });
 
+const closedFeatures = (closed: string) => ({
+  type: "FeatureCollection" as const,
+  features: (closed === "" ? [] : (JSON.parse(closed) as [lon: number, lat: number][][])).map((coordinates) => ({
+    type: "Feature" as const,
+    properties: {},
+    geometry: { type: "LineString" as const, coordinates },
+  })),
+});
+
 const idsOf = (key: string) => key.split(",").filter(Boolean).map(Number);
 
 /**
@@ -100,12 +109,15 @@ export function useRoutesOnMap(
     hasCard,
     areStages = false,
     areVariantsKnown = true,
+    closed = "",
     onVariant: choose,
   }: {
     hasCard: boolean;
     areStages?: boolean;
     /** Whether `routeIds` has the variants yet. */
     areVariantsKnown?: boolean;
+    /** The closed stretches of the tour chosen (`closedLines`). */
+    closed?: string;
     onVariant: (id: number) => void;
   },
 ) {
@@ -145,6 +157,10 @@ export function useRoutesOnMap(
     }
     void map?.getSource<GeoJSONSource>("variants")?.setData(linesOf(routes, marks));
   }, [map, geometries, variantKey, marks]);
+
+  useEffect(() => {
+    void map?.getSource<GeoJSONSource>("closures")?.setData(closedFeatures(closed));
+  }, [map, closed]);
 
   // Around the route at once, and around its variants too when all are here. The same box for each of them, so
   // the map stays where it is when one switches between them.

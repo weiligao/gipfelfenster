@@ -100,6 +100,18 @@ function creditBulletin(weather: TourSummary["weather"], credits: Credits) {
   }
 }
 
+/** The day's closures on it, in the source's words; left out for the tours none are looked for. */
+function closures(tour: TourSummary, credits: Credits) {
+  return credits.take("closures", tour.closures)?.map(({ texts: { en }, hasDetour, mapUrl }) => ({
+    title: en.title,
+    reason: en.reason,
+    dates: en.dates,
+    has_detour: hasDetour,
+    details: en.text ?? undefined,
+    url: en.url ?? mapUrl,
+  }));
+}
+
 /** What a list or a tour's own answer has of it. */
 export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) {
   const { travel, unknownEnd } = tour;
@@ -129,6 +141,7 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     ends_without_stop: tour.remoteEnds.length > 0 ? tour.remoteEnds.map(({ name }) => name) : undefined,
     unknown_end: unknownEnd ?? undefined,
     ...ratings(tour.weather, credits),
+    closures: closures(tour, credits),
   };
 }
 

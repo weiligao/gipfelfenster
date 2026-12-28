@@ -33,6 +33,7 @@ describe("liveVersions", () => {
       avalanche: null,
       snow: null,
       reports: null,
+      closures: null,
     });
   });
 
@@ -56,6 +57,7 @@ describe("liveVersions", () => {
       avalanche: null,
       snow,
       reports: null,
+      closures: null,
     });
     expect(versions.travel).toEqual(await travelMeta(db));
   });

@@ -1,0 +1,19 @@
+import { describe, expect, it, vi } from "vitest";
+import { allFeatures } from "./identify";
+
+const page = (count: number) => Response.json({ results: Array.from({ length: count }, (_, i) => ({ id: i })) });
+
+describe("allFeatures", () => {
+  it("asks for the next page until one isn't full", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(page(200)).mockResolvedValueOnce(page(26));
+    expect(await allFeatures("ch.layer", { fetch, userAgent: "test" })).toHaveLength(226);
+    const asked = fetch.mock.calls.map(([url]) => new URL(String(url)).searchParams);
+    expect(asked.map((query) => query.get("offset"))).toEqual(["0", "200"]);
+    expect(asked[0]?.get("layers")).toBe("all:ch.layer");
+  });
+
+  it("fails when the API does", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 500 }));
+    await expect(allFeatures("ch.layer", { fetch, sleep: async () => {}, userAgent: "test" })).rejects.toThrow("500");
+  });
+});

@@ -314,3 +314,13 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("marks a closure on the chosen tour's card", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock&view=map");
+  await pins(page).first().click();
+  await card(page).getByRole("button", { name: "Gesperrter Wegabschnitt auf der Route" }).click();
+  await expect(page.getByRole("dialog", { name: "Gesperrter Wegabschnitt auf der Route" })).toContainText(
+    "Mit Umleitung",
+  );
+});
