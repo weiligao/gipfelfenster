@@ -133,7 +133,7 @@ export function StagesOverview({
         <dl className="divide-y divide-rock-100">
           {connections.map(({ relation, place, isHut, routes: [first, ...others] }) =>
             first
-              ? row(relation, fill(text[relation], { place }), first, others, text.more, {
+              ? row(`${relation} ${place}`, fill(text[relation], { place }), first, others, text.more, {
                   sides: SIDES[relation],
                   night: isHut,
                 })

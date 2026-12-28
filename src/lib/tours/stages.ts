@@ -7,8 +7,8 @@ import type { PointKind } from "./waypoint-kinds";
 
 /**
  * The tours one can do right before or after another: the stages next to it in its signposted route, and where it
- * starts or ends at a hut, summit or pass without a stop, the tours that lead there or on. Whether that is one day or
- * several is for the user to decide.
+ * starts or ends at a hut, summit or pass without a stop, the tours that lead there or on; for a tour to such a hut and
+ * back also those that start there. Whether that is one day or several is for the user to decide.
  */
 
 /** The sources place the same hut up to this far apart. */
@@ -59,6 +59,22 @@ function passage(tour: Tour, place: Place): { ends: boolean; starts: boolean } {
   return { ends: toThere || !tour.oneWay, starts: fromThere || (!tour.oneWay && end !== undefined) };
 }
 
+type End = Tour["accessPoints"][number];
+
+/** Whether one gets to a start or end only on foot, by another tour. */
+const isOpen = (end: End | undefined) => !!end && end.remote !== null && HIGH_PLACES.has(end.kind);
+
+/** Whether a tour starts at the hut at `place`, also a loop from there: one can do it after a night. */
+function startsAtHut(tour: Tour, place: Place): boolean {
+  const isThere = (end: End | undefined) => isOpen(end) && samePlace(end, place);
+  return (
+    place.kind === "hut" &&
+    (tour.routeType === "round-trip"
+      ? isThere(tour.accessPoints[0])
+      : tour.accessPoints.some(isThere) && passage(tour, place).starts)
+  );
+}
+
 /** Those with a stop first, so one gets there or home, then the easiest. */
 function inOrder(tours: Tour[]): Tour[] {
   const remote = (tour: Tour) => (tour.accessPoints.some(({ stops }) => stops.length > 0) ? 0 : 1);
@@ -71,9 +87,12 @@ export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
   if (isClimb(tour.activity)) {
     return [];
   }
-  const others = tours.filter((other) => other.activity === tour.activity && !areVariants(tour, other));
-  const at = (place: Place, way: "ends" | "starts") =>
-    inOrder(others.filter((other) => other.id !== tour.id && passage(other, place)[way]));
+  const others = tours.filter(
+    (other) => other.id !== tour.id && other.activity === tour.activity && !areVariants(tour, other),
+  );
+  const at = (place: Place, way: "ends" | "starts") => inOrder(others.filter((other) => passage(other, place)[way]));
+  const onFrom = (place: Place) =>
+    inOrder(others.filter((other) => passage(other, place).starts || startsAtHut(other, place)));
   const found: Connection[] = [];
   const add = (relation: Connection["relation"], place: Place, there: Tour[]) => {
     if (there.length > 0) {
@@ -82,7 +101,6 @@ export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
   };
   const [start, end] = tour.accessPoints;
   const target = knownTarget(tour);
-  const isOpen = (place: typeof start) => !!place && place.remote !== null && HIGH_PLACES.has(place.kind);
   const isDescent = startsAtTarget(tour);
   const before = start && (isOpen(start) || isDescent) ? at(start, "ends") : [];
   if (tour.routeType === "round-trip") {
@@ -100,16 +118,19 @@ export function connections(tour: Tour, tours: readonly Tour[]): Connection[] {
       add("before", start, before);
     }
     if (end && isOpen(end)) {
-      add("after", end, at(end, "starts"));
+      add("after", end, onFrom(end));
     }
   }
   if (target && !isDescent && !samePlace(end, target)) {
-    const isWayDownMissing = unknownEnd(tour) === "descent";
-    add(
-      isWayDownMissing ? "after" : "descent",
-      target,
-      at(target, "starts").filter((other) => isWayDownMissing || startsAtTarget(other)),
-    );
+    if (unknownEnd(tour) === "descent") {
+      add("after", target, onFrom(target));
+    } else {
+      // Only a tour there and back can end at its target for the night (`usesOf` in combined.ts).
+      if (tour.routeType === "round-trip" && !samePlace(start, target)) {
+        add("after", target, inOrder(others.filter((other) => startsAtHut(other, target) && !startsAtTarget(other))));
+      }
+      add("descent", target, at(target, "starts").filter(startsAtTarget));
+    }
   }
   return found;
 }

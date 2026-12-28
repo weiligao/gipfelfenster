@@ -53,7 +53,6 @@ The pages in German, English, French and Italian, chosen by the visitor.
 A tour's page lists what one can do before and after it, and the visitor puts stages together on a page of their own (ARCHITECTURE "A tour put together"). The list still rates and filters every stage alone.
 
 - **Search for several days:** for example two days with good weather on both. Needs combinations in the list, which no source describes; a stage often has two others at an open end, and up to 12.
-- **From the hut on:** a tour from the valley to a hut doesn't list the tours that start there, only the other way around.
 - **Hints from Camptocamp:** its routes link related ones (`associations.routes`), stages as well as variants, without an order. The import doesn't keep these links yet.
 
 ### 7. More about a tour

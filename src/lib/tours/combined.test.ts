@@ -125,6 +125,7 @@ it("offers what goes on from the open ends only", () => {
     ["before", "Hütte SAC"],
     ["after", "Hütte SAC"],
   ]);
+  expect(open(toHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut)).toEqual([["after", "Hütte SAC"]]);
   expect(open(toHut, fromHut, toHut)).toEqual([]);
 });
