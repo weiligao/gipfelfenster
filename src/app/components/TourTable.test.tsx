@@ -31,6 +31,7 @@ const tour = (id: number): TourSummary => ({
   noConnection: null,
   weather: null,
   reports: null,
+  moreReports: false,
 });
 
 const results = (page: number, tours: TourSummary[]): TourResults => ({

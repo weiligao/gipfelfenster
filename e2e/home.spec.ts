@@ -248,25 +248,31 @@ test("rates weather and conditions, and shows only good days by default", async 
   );
 });
 
-test("shows the last three reports of a tour, each linked to Camptocamp", async ({ page }) => {
+test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({ page }) => {
   await page.goto("/");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
   await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
-  // The sample's two outings, two and five days ago: newest first, with the reporter's rating and snow line.
+  // The sample's two outings, two and five days ago: newest first, with the difficulty, the reporter's rating and the snow line.
   const items = details.getByRole("listitem").filter({ hasText: "Verhältnisse:" });
   await expect(items).toHaveCount(2);
-  await expect(items.first()).toContainText(/Verhältnisse: gut · Schnee ab 1.530 m/);
-  await expect(items.nth(1)).toContainText(/Verhältnisse: mittel · Schnee ab 1.265 m/);
+  await expect(items.first()).toContainText(/Schwierigkeit: L · Verhältnisse: gut · Schnee ab 1.530 m/);
+  await expect(items.nth(1)).toContainText(/Schwierigkeit: L · Verhältnisse: mittel · Schnee ab 1.265 m/);
   await expect(items.first().getByRole("link", { name: /^Bericht vom .+ auf Camptocamp/ })).toHaveAttribute(
     "href",
     "https://www.camptocamp.org/outings/1864292",
   );
-  // Of the older one only the day, and all of them below the links to the tour's descriptions.
-  await expect(details.getByRole("listitem").filter({ hasText: /^Sa., 10\.2\.2024/ })).not.toContainText(
-    "Verhältnisse",
-  );
+  // Of the older one only the day and the difficulty, and all of them below the links to the tour's descriptions.
+  const older = details.getByRole("listitem").filter({ hasText: /^Sa., 10\.2\.2024/ });
+  await expect(older).toContainText("Schwierigkeit: L");
+  await expect(older).not.toContainText("Verhältnisse");
   await expect(details.getByRole("heading").last()).toHaveText("Tourenberichte");
+  const oldest = details.getByRole("link", { name: "Bericht vom Sa., 10.2.2018 auf Camptocamp" });
+  await expect(oldest).toHaveCount(0);
+  const all = details.getByRole("button", { name: "Alle Berichte anzeigen" });
+  await all.press("Enter");
+  await expect(oldest).toBeFocused();
+  await expect(all).toHaveCount(0);
 });
 
 test("shows a tour's last report when none is recent, and says when there is none", async ({ page }) => {
@@ -274,6 +280,7 @@ test("shows a tour's last report when none is recent, and says when there is non
   await openTour(page, /Maighels/);
   const details = page.getByRole("article");
   await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
+  await expect(details.getByRole("button", { name: "Alle Berichte anzeigen" })).toHaveCount(0);
   // How it was years ago says nothing about today.
   await expect(details.getByText(/Verhältnisse nicht bewertet|Verhältnisse: /)).toHaveCount(0);
   await page.goto("/");

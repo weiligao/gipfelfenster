@@ -29,7 +29,7 @@ async function main(url: string) {
     `## Reports (version ${result.version})`,
     "",
     `${result.listed} outings listed, ${result.fetched} of them fetched in this run; ${result.tours} tours with a report.`,
-    `${result.asked} routes asked for their last reports, ${result.toAsk} still to ask.`,
+    `${result.asked} routes asked for all their reports, ${result.toAsk} still to ask.`,
     "",
   ].join("\n");
   log(summary);

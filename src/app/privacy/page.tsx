@@ -134,9 +134,9 @@ export default function PrivacyPage() {
           zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu einer Messstation, gelten deren
           Datenschutzbestimmungen. Mit «Teilen» gibst du einen Link zur Seite weiter, der den Tag und deine gewählte
           Starthaltestelle enthält. Eine App erhält ihn erst, wenn du sie im Dialog deines Geräts auswählst. Von
-          Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den Tourenberichten nur Datum, Bewertung der
-          Verhältnisse und Schneegrenze; keine Namen oder Konten von Autorinnen und Autoren, keine Texte und keine
-          Bilder.
+          Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den Tourenberichten nur Datum, Schwierigkeit,
+          Bewertung der Verhältnisse und Schneegrenze; keine Namen oder Konten von Autorinnen und Autoren, keine Texte
+          und keine Bilder.
         </p>
       </section>
 

@@ -43,8 +43,8 @@ import { saveMeasuredSnow, snowTours } from "@/server/snow/store";
 import outing1864292 from "@/lib/sources/camptocamp/fixtures/outing-1864292.json";
 import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json";
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
-import { daysBefore, type RecentReports } from "@/lib/reports/recent";
-import { saveRecentReports } from "@/server/reports/store";
+import { daysBefore, MAX_REPORTS, type RecentReports } from "@/lib/reports/recent";
+import { saveRecentReports, saveRouteReports } from "@/server/reports/store";
 
 /** Some lines of swissNAMES3D, read like the real file. */
 const NAMES = "src/lib/sources/swissnames/fixtures/places.csv";
@@ -198,7 +198,7 @@ function sampleSnow(tours: readonly SnowTour[], now: Date): MeasuredSnow {
 
 /**
  * Two Camptocamp outings of the ski tour from Lauenen (route 1190193), moved to two and five
- * days before `today` so they count as recent whenever the browser tests run, with one from 2024, and one from
+ * days before `today` so they count as recent whenever the browser tests run, with two older ones, and one from
  * 2019 on the ski tour from the Oberalppass (route 157754). The other tours have none.
  */
 async function sampleReports(db: Db, today: string): Promise<RecentReports> {
@@ -207,6 +207,7 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
     { ...outing1725686, date_end: daysBefore(today, 5) },
     { ...outing1725686, document_id: 1, date_end: "2019-03-02" },
     { ...outing1725686, document_id: 2, date_end: "2024-02-10" },
+    { ...outing1725686, document_id: 3, date_end: "2018-02-10", labande_global_rating: null },
   ].flatMap((raw) => parseOuting(raw) ?? []);
   const rows = await queryRows<{ id: number; route: string }>(
     db,
@@ -214,12 +215,31 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
         FROM legs l JOIN leg_links ll ON ll.leg_id = l.id WHERE ll.source = 'camptocamp'`,
   );
   const ofRoute: Record<string, number[]> = {
-    "1190193": [outing1864292.document_id, outing1725686.document_id, 2],
+    "1190193": [outing1864292.document_id, outing1725686.document_id, 2, 3],
     "157754": [1],
   };
+  await saveRouteReports(
+    db,
+    Object.entries(ofRoute).map(([externalId, ids]) => ({
+      externalId,
+      activity: "skitouring",
+      reports: reports
+        .filter(({ id }) => ids.includes(id))
+        .map(({ id, date, grades, rating, snowFromM }) => ({
+          id,
+          date,
+          grade: grades?.skitouring ?? null,
+          rating,
+          snowFromM,
+        })),
+    })),
+    new Date(`${today}T00:00:00Z`),
+  );
+  const all = rows.map(({ id, route }) => [id, ofRoute[route] ?? []] as const);
   return {
     reports: Object.fromEntries(reports.map((report) => [report.id, report])),
-    tours: Object.fromEntries(rows.map(({ id, route }) => [id, ofRoute[route] ?? []])),
+    tours: Object.fromEntries(all.map(([id, ids]) => [id, ids.slice(0, MAX_REPORTS)])),
+    totals: Object.fromEntries(all.flatMap(([id, ids]) => (ids.length > MAX_REPORTS ? [[id, ids.length]] : []))),
   };
 }
 

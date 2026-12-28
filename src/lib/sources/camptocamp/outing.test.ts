@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import outing1864292 from "./fixtures/outing-1864292.json";
 import outing1725686 from "./fixtures/outing-1725686.json";
 import listing from "./fixtures/outings-skitouring-2026-12-16.json";
-import { parseOuting, parseOutingList } from "./outing";
+import { parseOuting, parseOutingList, parseRouteOutings } from "./outing";
 
 describe("parseOutingList", () => {
   it("reads the IDs and the total", () => {
@@ -23,6 +23,7 @@ describe("parseOuting", () => {
       snowFromM: 1530,
       routeIds: [1190193],
       activities: ["skitouring"],
+      grades: { skitouring: "L" },
     });
   });
 
@@ -41,6 +42,16 @@ describe("parseOuting", () => {
     expect(alpine?.activities).toEqual(["mountaineering"]);
   });
 
+  it("reads the difficulty of each tour type on its own scale", () => {
+    const both = {
+      ...outing1864292,
+      activities: ["skitouring", "snowshoeing", "hiking"],
+      snowshoe_rating: "R2",
+      hiking_rating: null,
+    };
+    expect(parseOuting(both)?.grades).toEqual({ skitouring: "L", snowshoeing: "WT2" });
+  });
+
   it("is null for an outing without an imported activity", () => {
     expect(parseOuting({ ...outing1864292, activities: ["paragliding", "slacklining"] })).toBeNull();
   });
@@ -48,5 +59,24 @@ describe("parseOuting", () => {
   it("is null for a record of another shape", () => {
     expect(parseOuting({ document_id: 1 })).toBeNull();
     expect(parseOuting({ ...outing1864292, condition_rating: "splendid" })).toBeNull();
+  });
+});
+
+describe("parseRouteOutings", () => {
+  it("reads a listing's outings, without those of another shape or activity", () => {
+    const listed = { document_id: 9, activities: ["snowshoeing"], date_end: "2019-03-02", snowshoe_rating: "R3" };
+    const documents = [listed, { document_id: 7 }, { ...listed, document_id: 8, activities: ["paragliding"] }];
+    expect(parseRouteOutings(documents, 5)).toEqual([
+      {
+        id: 9,
+        url: "https://www.camptocamp.org/outings/9",
+        date: "2019-03-02",
+        rating: null,
+        snowFromM: null,
+        routeIds: [5],
+        activities: ["snowshoeing"],
+        grades: { snowshoeing: "WT3" },
+      },
+    ]);
   });
 });

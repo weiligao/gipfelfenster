@@ -597,6 +597,7 @@ describe("searchDay", () => {
         id: 5,
         url: "https://www.camptocamp.org/outings/5",
         date: "2026-12-11",
+        grade: null,
         rating: "good",
         snowFromM: 1400,
         recent: true,

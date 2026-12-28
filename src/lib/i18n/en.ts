@@ -244,6 +244,7 @@ export const en: Messages = {
     reports: {
       none: "No tour reports available.",
       reportLabel: "Report of {date} on Camptocamp",
+      grade: "Difficulty: {grade}",
       rating: "Conditions: {rating}",
       noRating: "Conditions not rated",
       ratings: {
@@ -254,6 +255,8 @@ export const en: Messages = {
         awful: "awful",
       },
       snowFrom: "Snow from {elevation}",
+      showAll: "Show all reports",
+      loadError: "The reports could not be loaded. Reload the page to try again.",
     },
     /** After a tour's title, for screen readers: the site it links to. */
     onSource: "{source}: {title}",

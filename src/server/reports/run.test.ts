@@ -9,13 +9,14 @@ import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route1190193 from "@/lib/sources/camptocamp/fixtures/route-1190193.json";
 import outing1864292 from "@/lib/sources/camptocamp/fixtures/outing-1864292.json";
 import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json";
+import type { RecentReports } from "@/lib/reports/recent";
 import type { WithDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import type { CamptocampClient } from "@/server/sources/camptocamp/client";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import { runReports } from "./run";
-import { loadRecentReports, reportsMeta } from "./store";
+import { loadRecentReports, loadTourReports, reportsMeta, saveRecentReports } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
 /** Without swisstopo's names, a route has Camptocamp's waypoints. */
@@ -44,7 +45,7 @@ function fakeCamptocamp(
     listOutings: vi.fn(async (activity: string) =>
       (outings[activity] ?? []).map((outing) => (outing as { document_id: number }).document_id),
     ),
-    listRouteOutings: vi.fn(async () => ({ documents: last })),
+    listRouteOutings: vi.fn(async () => last),
     getOuting: vi.fn(async (id: number) => all.find((outing) => outing.document_id === id) ?? null),
   };
 }
@@ -108,9 +109,10 @@ describe("runReports", () => {
   const start = async () => {
     await db.delete(schema.meta).where(eq(schema.meta.key, "reports"));
     await db.delete(schema.recentReports);
+    await db.delete(schema.routeReports);
   };
 
-  it("asks once for a route's last reports, and shows none where there is none", async () => {
+  it("asks once for all of a route's reports, and shows none where there is none", async () => {
     await start();
     const older = { ...LISTED, document_id: 8, date_end: "2015-01-01" };
     const camptocamp = fakeCamptocamp({}, [LISTED, older, { document_id: 7 }]);
@@ -130,7 +132,7 @@ describe("runReports", () => {
     await start();
     const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), maxRoutes: 0, now: () => T1 });
     expect(result).toMatchObject({ asked: 0, toAsk: 1, tours: 0 });
-    expect(await loadRecentReports(db, result.version)).toEqual({ reports: {}, tours: {}, listed: [] });
+    expect(await loadRecentReports(db, result.version)).toMatchObject({ reports: {}, tours: {}, complete: [] });
   });
 
   it("keeps the last ones once it is older than 14 days", async () => {
@@ -160,31 +162,72 @@ describe("runReports", () => {
     expect(Object.keys(data?.reports ?? {})).toEqual(["11", "12", "1864292"]);
   });
 
-  it("asks again for a route of which only the last report was kept, and shows that one until then", async () => {
+  it("asks every route of what was stored before all reports were kept, and shows the last ones until then", async () => {
     await start();
-    const first = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), now: () => T1 });
-    // As stored before January 2027.
-    const stored = await loadRecentReports(db, first.version);
-    await db
-      .update(schema.recentReports)
-      .set({ data: { reports: stored?.reports ?? {}, tours: stored?.tours ?? {} } })
-      .where(eq(schema.recentReports.version, first.version));
+    const known = { id: 9, url: "", date: "2019-03-02", rating: "good" as const, snowFromM: null };
+    await saveRecentReports(
+      db,
+      {
+        reports: { 9: { ...known, routeIds: [1190193], activities: ["snowshoeing"] } },
+        tours: { [tourId("skitouring")]: [], [tourId("snowshoeing")]: [9] },
+      },
+      T1,
+    );
     const waiting = await runReports({ withDb, camptocamp: fakeCamptocamp({}), maxRoutes: 0, now: () => T1 });
     expect(waiting).toMatchObject({ asked: 0, toAsk: 1 });
-    expect((await loadRecentReports(db, waiting.version))?.tours[tourId("snowshoeing")]).toEqual([9]);
+    expect((await loadRecentReports(db, waiting.version))?.tours).toEqual({
+      [tourId("skitouring")]: [],
+      [tourId("snowshoeing")]: [9],
+    });
     const older = { ...LISTED, document_id: 8, date_end: "2015-01-01" };
     const asked = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED, older]), now: () => T1 });
     expect((await loadRecentReports(db, asked.version))?.tours[tourId("snowshoeing")]).toEqual([9, 8]);
   });
 
-  it("asks again when a recent report was deleted", async () => {
+  it("fetches a recent report again that was stored without its difficulty", async () => {
     await start();
-    await runReports({
+    const first = await runReports({ withDb, camptocamp: fakeCamptocamp({ skitouring: [SKI] }), now: () => T1 });
+    const stored = await loadRecentReports(db, first.version);
+    const { grades: _, ...report } = stored?.reports[1864292] ?? {};
+    await db
+      .update(schema.recentReports)
+      .set({ data: { reports: { 1864292: report }, tours: {} } as unknown as RecentReports })
+      .where(eq(schema.recentReports.version, first.version));
+    const camptocamp = fakeCamptocamp({ skitouring: [SKI] });
+    const next = await runReports({ withDb, camptocamp, now: () => T1 });
+    expect(camptocamp.getOuting).toHaveBeenCalledOnce();
+    expect((await loadRecentReports(db, next.version))?.reports[1864292]?.grades).toEqual({ skitouring: "L" });
+  });
+
+  it("keeps all reports of a route, adds new ones and drops a deleted one", async () => {
+    await start();
+    const old = [2024, 2023, 2022, 2021].map((year) => ({
+      ...LISTED,
+      document_id: year,
+      activities: ["skitouring"],
+      date_end: `${year}-03-02`,
+      labande_global_rating: "PD",
+    }));
+    const all = async () =>
+      (await loadTourReports(db, tourId("skitouring"), "2026-12-16")).map(({ id, grade }) => [id, grade]);
+    const rest = old.map(({ document_id: id }) => [id, "WS"]);
+    const first = await runReports({
       withDb,
-      camptocamp: fakeCamptocamp({ snowshoeing: [{ ...SKI, activities: ["snowshoeing"] }] }),
+      camptocamp: fakeCamptocamp({ skitouring: [SKI] }, [SKI, ...old]),
       now: () => T1,
     });
-    const result = await runReports({ withDb, camptocamp: fakeCamptocamp({}, [LISTED]), now: () => T1 });
-    expect((await loadRecentReports(db, result.version))?.tours[tourId("snowshoeing")]).toEqual([9]);
+    expect(await all()).toEqual([[1864292, "L"], ...rest]);
+    // The lists have the last three, and how many there are.
+    const data = await loadRecentReports(db, first.version);
+    expect(data?.tours[tourId("skitouring")]).toEqual([1864292, 2024, 2023]);
+    expect(data?.totals).toEqual({ [tourId("skitouring")]: 5 });
+    expect(await loadTourReports(db, tourId("snowshoeing"), "2026-12-16")).toEqual([]);
+
+    // One is deleted, and one is new: without asking for the route again.
+    const camptocamp = fakeCamptocamp({ skitouring: [OLDER] });
+    const next = await runReports({ withDb, camptocamp, now: () => T1 });
+    expect(camptocamp.listRouteOutings).not.toHaveBeenCalled();
+    expect(await all()).toEqual([[1725686, "L"], ...rest]);
+    expect((await loadRecentReports(db, next.version))?.tours[tourId("skitouring")]).toEqual([1725686, 2024, 2023]);
   });
 });
