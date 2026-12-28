@@ -65,7 +65,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 30;
+export const PACK_FORMAT = 31;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];

@@ -89,6 +89,13 @@ export function distinctEnds(ends: readonly ImportedEnd[]): ImportedEnd[] {
 /** How far an access point may be from its stop, in a straight line. */
 export const MAX_STOP_DISTANCE_M = 2000;
 
+/**
+ * Where the nearest stop has no connection that day, the next ones count, but only this close: farther ones are often
+ * across a valley. Three stops reach 366 of the 387 tours that gain a journey from any stop this close (December 2026).
+ */
+export const MAX_NEXT_STOP_DISTANCE_M = 1000;
+export const MAX_NEXT_STOPS = 2;
+
 /** Whether one can get to a leg's start and home from its end by public transport. */
 export function hasTransport(leg: ImportedLeg, hasStop: (externalId: string) => boolean): boolean {
   const needed = leg.routeType === "traverse" ? 2 : 1;

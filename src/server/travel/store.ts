@@ -44,7 +44,7 @@ export async function inputHashes(db: Db, version: number): Promise<Map<string, 
   return new Map(rows.map((row) => [`${row.origin}|${row.serviceDate}`, row.inputHash ?? ""]));
 }
 
-/** Swiss stop numbers of every stop where a tour of one of these types starts or ends. */
+/** Swiss stop numbers of every stop where a tour of one of these types starts or ends, with those to try next. */
 export async function trailheadStops(db: Db, activities: readonly TourActivity[]): Promise<string[]> {
   const types = sql.join(
     activities.map((activity) => sql`${activity}`),
@@ -52,7 +52,7 @@ export async function trailheadStops(db: Db, activities: readonly TourActivity[]
   );
   const rows = await queryRows<{ stop_id: string }>(
     db,
-    sql`SELECT DISTINCT n.stop_id FROM leg_access_points lap
+    sql`SELECT DISTINCT unnest(n.stop_id || n.next_stop_ids) AS stop_id FROM leg_access_points lap
         JOIN nodes n ON n.id = lap.node_id JOIN legs l ON l.id = lap.leg_id
         WHERE n.stop_id IS NOT NULL AND l.activity IN (${types})`,
   );
