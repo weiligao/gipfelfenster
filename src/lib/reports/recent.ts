@@ -13,7 +13,7 @@ export const MAX_REPORTS = 3;
 
 /** The reporter's own rating of the conditions, as Camptocamp asks for it. */
 export const CONDITION_RATINGS = ["excellent", "good", "average", "poor", "awful"] as const;
-export type ConditionRating = (typeof CONDITION_RATINGS)[number];
+type ConditionRating = (typeof CONDITION_RATINGS)[number];
 
 export interface Report {
   id: number;

@@ -3,29 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { Rating } from "@/lib/ratings";
-import type { ConditionRating, ShownReport } from "@/lib/reports/recent";
+import type { ShownReport } from "@/lib/reports/recent";
 import { ExternalLink } from "./ExternalLink";
-import { RatingIcon } from "./WeatherIcons";
 import { useJson } from "./useJson";
 
 const cell = "py-2 pr-4 align-top max-sm:pr-3";
 /** On narrow phones the headings are wider than their values. */
 const head = `${cell} font-medium hyphens-auto`;
 
-/** Camptocamp's five steps with the icons of the app's three; the word beside it stays the reporter's. */
-const ICON: Record<ConditionRating, Rating> = {
-  excellent: "good",
-  good: "good",
-  average: "fair",
-  poor: "poor",
-  awful: "poor",
-};
-
 /**
  * A tour's last reports, and all of them when one asks, as a table: the date, linked to the report on Camptocamp, the
- * reported difficulty and the reporter's rating of the conditions. Outings are CC BY-NC-ND, so nothing is derived from
- * them: no summary, no score.
+ * reported difficulty and the reporter's rating of the conditions, as a word without the icon of the app's
+ * own ratings. Outings are CC BY-NC-ND, so nothing is derived from them: no summary, no score.
  */
 export function RecentReports({
   tourId,
@@ -81,16 +70,7 @@ export function RecentReports({
                   </ExternalLink>
                 </td>
                 <td className={cell}>{grade ?? "–"}</td>
-                <td className={cell}>
-                  {rating ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <RatingIcon rating={ICON[rating]} />
-                      {text.ratings[rating]}
-                    </span>
-                  ) : (
-                    "–"
-                  )}
-                </td>
+                <td className={cell}>{rating ? text.ratings[rating] : "–"}</td>
               </tr>
             );
           })}

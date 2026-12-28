@@ -838,11 +838,11 @@ export default function CalculationsPage() {
         <More>
           <p>
             Zu jedem siehst du das Datum, die Schwierigkeit, welche die Verfassenden angeben, umgeschrieben auf die
-            Skala der Tour, und, falls angegeben, wie sie die Verhältnisse bewerten: in fünf Stufen, ergänzt mit dem
-            Symbol für gut, mittel oder schlecht. Das gilt für den Tag des Berichts und sagt bei älteren nichts über
-            heute. Die Berichte erscheinen auch, wenn du einen späteren Tag suchst. Gipfelfenster übernimmt diese
-            Angaben, wie sie im Bericht stehen; sie zählen weder für die Bewertung noch für die Sortierung. Unter
-            «Erweiterte Filter» kannst du nur Touren mit einem Bericht der letzten {REPORT_DAYS} Tage anzeigen lassen.
+            Skala der Tour, und, falls angegeben, wie sie die Verhältnisse bewerten. Das gilt für den Tag des Berichts
+            und sagt bei älteren nichts über heute. Die Berichte erscheinen auch, wenn du einen späteren Tag suchst.
+            Gipfelfenster übernimmt diese Angaben, wie sie im Bericht stehen; sie zählen weder für die Bewertung noch
+            für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren mit einem Bericht der letzten{" "}
+            {REPORT_DAYS} Tage anzeigen lassen.
           </p>
         </More>
       </section>
