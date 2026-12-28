@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** A tour's own page. No request reaches swisstopo. */
 
@@ -131,6 +131,38 @@ test("shows another day and station, and shares a link to both", async ({ page, 
   await page.route("**/api/stops?q=*", (route) => route.fulfill({ json: [{ id: "8503000", name: "Zürich HB" }] }));
   await station.fill("Zürich HB");
   await expect(page).toHaveURL(new RegExp(`date=${today}$`));
+});
+
+test("has sharing and the GPX file at the top right, and the fields in line", async ({ page, isMobile }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+$/);
+  const box = async (locator: Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) {
+      throw new Error("Not on the page");
+    }
+    return { ...found, right: found.x + found.width, middle: found.y + found.height / 2 };
+  };
+  const share = await box(page.getByRole("button", { name: "Teilen", exact: true }));
+  const gpx = await box(page.getByRole("link", { name: "GPX herunterladen" }));
+  const back = await box(page.getByRole("link", { name: "Zurück zu den Touren" }));
+  const heading = await box(title(page));
+  const card = await box(page.getByRole("article"));
+  const day = await box(page.getByRole("combobox", { name: "Datum" }));
+  const station = await box(page.getByRole("combobox", { name: "Haltestelle, ab der du reist" }));
+  expect(gpx.x - share.right).toBeCloseTo(8, 0);
+  expect(card.right - gpx.right).toBeLessThanOrEqual(26);
+  if (isMobile) {
+    expect(Math.abs(share.middle - back.middle)).toBeLessThan(2);
+    expect(Math.min(share.width, share.height, gpx.height)).toBeGreaterThanOrEqual(44);
+    expect(station.x).toBeCloseTo(day.x, 0);
+    expect(station.right).toBeCloseTo(day.right, 0);
+  } else {
+    expect(share.y).toBeLessThan(heading.y + heading.height);
+    expect(share.x).toBeGreaterThan(heading.right);
+    expect(day.middle).toBeCloseTo(station.middle, 0);
+  }
 });
 
 test("shows the disclaimer before the tour's ratings", async ({ page }) => {
