@@ -344,6 +344,7 @@ export const de = {
       crag: "Klettergebiet",
       waterfall: "Wasserfall",
       lake: "See",
+      bisse: "Bisse (Suone)",
       lift: "Bergbahn",
       stop: "Haltestelle",
       place: "Ort",

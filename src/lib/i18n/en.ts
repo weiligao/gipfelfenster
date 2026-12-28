@@ -325,6 +325,7 @@ export const en: Messages = {
       crag: "Crag",
       waterfall: "Waterfall",
       lake: "Lake",
+      bisse: "Bisse (irrigation channel)",
       lift: "Lift station",
       stop: "Stop",
       place: "Place",

@@ -194,9 +194,8 @@ describe("mapRoute", () => {
     };
 
     it("are waypoints", () => {
-      for (const type of ["bisse", "locality"]) {
-        expect(map(bisse(1600, type))?.points).toMatchObject([{ kind: "place", name: "Bisse de Milleri" }]);
-      }
+      expect(map(bisse(1600))?.points).toMatchObject([{ kind: "bisse", name: "Bisse de Milleri" }]);
+      expect(map(bisse(1600, "locality"))?.points).toMatchObject([{ kind: "place", name: "Bisse de Milleri" }]);
     });
 
     it("are left out far from the route's line, but not without one", () => {

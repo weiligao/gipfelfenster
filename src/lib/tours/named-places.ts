@@ -1,7 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
 import { alongKm, samplesAlong, type LinePoint } from "./line";
-import type { NamedKind, PointKind } from "./waypoint-kinds";
+import { isLocalPlace, type NamedKind, type PointKind } from "./waypoint-kinds";
 
 /**
  * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
@@ -304,7 +304,7 @@ export function isSimilar(a: Omit<Known, "elevationM">, b: Omit<Known, "elevatio
  */
 export function officialPoint(point: ImportedPoint, places: NamedPlaces): ImportedPoint | null {
   const { kind } = point;
-  if (kind === "place") {
+  if (isLocalPlace(kind)) {
     const there = places
       .near(point.position, SAME_WAYPOINT_KM, ORDER)
       .find(({ place }) => isSimilar(place, point) && asHigh(place, point.elevationM));
