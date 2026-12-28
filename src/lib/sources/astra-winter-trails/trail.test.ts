@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NamedPlaces } from "../../tours/named-places";
+import { lv95ToLonLat } from "../../geo";
+import { NamedPlaces, type NamedPlace } from "../../tours/named-places";
 import { siteOf } from "../../tours/sources";
 import { lineBlob } from "../line-blob";
 import realp from "./fixtures/snowshoe-78310.json";
@@ -71,9 +72,24 @@ describe("mapTrails", () => {
     );
   });
 
-  it("doesn't take a signpost's number for the name of an end", () => {
-    const [leg] = map({ ...trail, AOrt: "156284", ZOrt: "BE-97602" });
-    expect(leg?.accessPoints.map((end) => end.name)).toEqual(["Start", "Ende"]);
+  it.each([
+    ["Westdorf–Hügel–Ostdorf", ["Westdorf", "Ostdorf"]],
+    ["West-Dorf - Hügel - Ostdorf, Kirche", ["West-Dorf", "Ostdorf, Kirche"]],
+    ["Stichroute: Westdorf–Ostdorf", ["Westdorf", "Ostdorf"]],
+    ["Accès Ostdorf", ["Start", "Ende"]],
+  ])("names an end that has only a signpost's number from the description %s", (BeschreibR, names) => {
+    const [leg] = map({ ...trail, AOrt: "156284", ZOrt: "BE-97602", BeschreibR });
+    expect(leg?.accessPoints.map((end) => end.name)).toEqual(names);
+  });
+
+  it("puts swisstopo's name first, of several places the one the description names", () => {
+    const position = lv95ToLonLat([2_600_000, 1_200_000]);
+    const inn = { id: "1", kind: "hut", name: "Gasthaus", position, elevationM: 1200 } as const;
+    const stop = { id: "2", kind: "stop", name: "Westdorf, Post", position, elevationM: 1200 } as const;
+    const startOf = (...places: NamedPlace[]) =>
+      mapTrails([{ ...trail, AOrt: "156284" }], new NamedPlaces(places), AS_OF)[0]?.leg.accessPoints[0];
+    expect(startOf(inn)).toMatchObject({ name: "Gasthaus", placeKind: "hut" });
+    expect(startOf(inn, stop)).toMatchObject({ name: "Westdorf, Post", placeKind: "stop" });
   });
 
   it("goes only one way where the signs do", () => {

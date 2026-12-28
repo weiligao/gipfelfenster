@@ -119,16 +119,23 @@ export function sacSnowshoeGrade(original: string): Grade | null {
   return { scale: "sac-snowshoe", label: original, original, rank: Number(match[1]) + offset };
 }
 
-const SNOWSHOE_TRAIL_GRADES = { leicht: "WT1", mittel: "WT2", schwer: "WT3" } as const;
+const SNOWSHOE_TRAIL_GRADES = {
+  leicht: { label: "WT1–WT2", rank: 1.5 },
+  mittel: { label: "WT2", rank: 2 },
+  schwer: { label: "WT3", rank: 3 },
+} as const;
+
+/** The rank of a trail that is WT1 or WT2. */
+const WT_SPAN = SNOWSHOE_TRAIL_GRADES.leicht.rank;
 
 /**
  * The technique of ASTRA's signposted snowshoe trails on the SAC snowshoe scale. No official conversion exists; from
  * SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 9): leicht is not steep and mostly safe
- * ground, mittel moderately steep and exposed in places, schwer often steep and exposed.
+ * ground, mittel moderately steep and exposed in places, schwer often steep and exposed. WT1 and WT2 are equally
+ * steep, but only WT1 has no avalanche danger, which leicht doesn't promise.
  */
 export function snowshoeTrailGrade(original: keyof typeof SNOWSHOE_TRAIL_GRADES): Grade {
-  const label = SNOWSHOE_TRAIL_GRADES[original];
-  return { scale: "sac-snowshoe", label, original, rank: Number(label[2]) };
+  return { scale: "sac-snowshoe", ...SNOWSHOE_TRAIL_GRADES[original], original };
 }
 
 /** The SAC hiking grade (T1 … T6), or null if unknown. */
@@ -232,10 +239,15 @@ export interface GradeGroup {
 export function gradeGroups(scale: GradeScale): GradeGroup[] {
   switch (scale) {
     case "sac-snowshoe":
-      // WT6 too, though Camptocamp's grades stop at R5 (WT5).
+      // WT6 too, though Camptocamp's grades stop at R5 (WT5). A grade that spans two counts as both.
       return [1, 2, 3, 4, 5, 6].map((level) => ({
         label: `WT${level}`,
-        ranks: [level - WT_MODIFIER_RANK, level, level + WT_MODIFIER_RANK],
+        ranks: [
+          level - WT_MODIFIER_RANK,
+          level,
+          level + WT_MODIFIER_RANK,
+          ...(Math.abs(WT_SPAN - level) < 1 ? [WT_SPAN] : []),
+        ],
       }));
     case "sac-hiking":
       // A grade that spans two counts as both.

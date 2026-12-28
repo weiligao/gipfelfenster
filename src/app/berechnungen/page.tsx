@@ -389,7 +389,8 @@ export default function CalculationsPage() {
             schwierig sie im Rollstuhl sind.
           </li>
           <li>
-            <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1, «mittel» zu WT2 und «schwer» zu WT3.
+            <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1–WT2, «mittel» zu WT2 und «schwer» zu
+            WT3; eine Tour mit WT1–WT2 findest du unter beiden Stufen.
           </li>
           <li>
             <strong>Mountainbikeland Schweiz:</strong> «Leicht» wird zu S0, «mittel» zu S1 und «schwierig» zu S2. Auf
@@ -414,7 +415,8 @@ export default function CalculationsPage() {
           <p>
             Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich
             auf seine Beschreibungen: Leicht ist nicht steil und in der Regel ungefährlich, mittel ist mässig steil und
-            teilweise exponiert, schwer ist oft steil und exponiert.
+            teilweise exponiert, schwer ist oft steil und exponiert. WT1 und WT2 sind gleich steil, aber nur bei WT1
+            besteht laut SAC keine Lawinengefahr. Das sagt «leicht» nicht aus, deshalb steht es für beide.
           </p>
         </More>
       </section>

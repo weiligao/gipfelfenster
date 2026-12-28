@@ -86,14 +86,14 @@ describe("runSnowshoeTrailsImport", () => {
         title: "Trail 69001",
         routeType: "traverse",
         oneWay: false,
-        grade: { label: "WT1", original: "leicht" },
+        grade: { label: "WT1–WT2", original: "leicht" },
         sources: [{ url: PAGE }],
         alsoAt: [{ source: "snowshoe_trails", title: "Trail 78001" }],
       },
     ]);
     expect(trails[0]?.accessPoints.map((end) => [end.name, end.stops[0]?.name])).toEqual([
       ["Andermatt", "Andermatt"],
-      ["Ende", "Oberalppass"],
+      ["Oberalp", "Oberalppass"],
     ]);
     // Its own page and the federal map's survive the cache.
     expect(unpackTours(packTours("snowshoeing", tours))).toEqual(tours);

@@ -43,11 +43,19 @@ describe("wanderlandGrade", () => {
 
 describe("snowshoeTrailGrade", () => {
   it.each([
-    ["leicht", "WT1"],
     ["mittel", "WT2"],
     ["schwer", "WT3"],
   ] as const)("shows %s as %s, on the SAC's ranks", (original, label) => {
     expect(snowshoeTrailGrade(original)).toEqual({ ...sacSnowshoeGrade(label), original });
+  });
+
+  it("shows WT1–WT2 for leicht, and finds it under both", () => {
+    const grade = snowshoeTrailGrade("leicht");
+    expect(grade).toMatchObject({ scale: "sac-snowshoe", label: "WT1–WT2", original: "leicht" });
+    const chips = gradeGroups("sac-snowshoe").flatMap(({ label, ranks }) =>
+      ranks.includes(grade.rank) ? [label] : [],
+    );
+    expect(chips).toEqual(["WT1", "WT2"]);
   });
 });
 

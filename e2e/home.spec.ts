@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC), a signposted snowshoe trail without a stop (WT1) and 22 hikes (one,
+// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC), a signposted snowshoe trail without a stop (WT1–WT2) and 22 hikes (one,
 // 19 copies of it and two of Wanderland, so they fill two pages), with hourly
 // connections from Zürich HB for 14 days from today. Travel there and back: Goretzmettlen
 // 220 minutes, the Oberalp traverse 270, Rügge Tälti 300, Uf der Flue 500.
