@@ -166,12 +166,8 @@ export const en: Messages = {
   },
   share: {
     title: "Share",
-    copy: "Copy link",
     copied: "Link copied",
     copyFailed: "That didn't work. Copy the address from the browser.",
-    email: "Email",
-    whatsApp: "WhatsApp",
-    otherApp: "Other app …",
   },
   combined: {
     title: "Your tour",

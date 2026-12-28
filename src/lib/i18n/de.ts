@@ -172,12 +172,8 @@ export const de = {
   },
   share: {
     title: "Teilen",
-    copy: "Link kopieren",
     copied: "Link kopiert",
     copyFailed: "Das hat nicht geklappt. Kopiere die Adresse aus dem Browser.",
-    email: "E-Mail",
-    whatsApp: "WhatsApp",
-    otherApp: "Andere App …",
   },
   /** A tour the visitor puts together from stages. */
   combined: {
