@@ -6,8 +6,7 @@
  * container of the CI job. Run with `npm run e2e:db`.
  */
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { swissDate } from "@/lib/tour-search";
-import { seedSample } from "@/server/tours/sample";
+import { seedLocalSample } from "@/server/tours/sample";
 import { createDb } from "@/server/db/client";
 
 const url = process.env.E2E_DATABASE_URL;
@@ -24,10 +23,7 @@ async function main(url: string) {
   const { db, close } = createDb(url);
   try {
     await migrate(db, { migrationsFolder: "drizzle" });
-    await seedSample(db, new Date("2026-12-14T03:00:00Z"), swissDate(new Date()), {
-      hikeCopies: 19,
-      stages: true,
-    });
+    await seedLocalSample(db);
     process.stdout.write("Sample tours loaded.\n");
   } finally {
     await close();
