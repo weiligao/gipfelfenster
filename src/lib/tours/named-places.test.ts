@@ -70,6 +70,15 @@ describe("waypointsAlong", () => {
     expect(twice(3.5, 1700)).toEqual(["Pass", "Pass", "Gipfel"]);
   });
 
+  it("keeps a place next to the source's own waypoint, unless it is most likely that one", () => {
+    const passed = new NamedPlaces([summit, place("hut", "Restaurant Gimmelen", 2, 0, 1400)]);
+    const next = (name: string, x: number) =>
+      waypointsAlong(line, ends, passed, [{ name, position: at(x), elevationM: 1400 }]).map(({ point }) => point.name);
+    expect(next("Bisse de Trient", 2.14)).toEqual(["Restaurant Gimmelen", "Gipfel"]);
+    expect(next("Bisse de Trient", 2.04)).toEqual(["Gipfel"]);
+    expect(next("Gimmelen", 2.14)).toEqual(["Gipfel"]);
+  });
+
   it("has the highest place where nothing named is about as high, with a local name if there is one", () => {
     expect(waypoints()).toEqual([["top", "", 2000]]);
     expect(waypoints(place("place", "Tegia Culm", 5, 0.15, 1900))).toEqual([["top", "Tegia Culm", 2000]]);
@@ -120,6 +129,15 @@ describe("officialPoint", () => {
     );
     expect(nameFor("Grossi Nadla", "summit", place("summit", "Grossi Nadla", 0.3, 0, 2040))).toBeUndefined();
     expect(nameFor("Grossi Nadla", "summit", place("summit", "Grossi Nadla", 0.6, 0, 2000))).toBeUndefined();
+  });
+
+  it("takes any kind for a place that is none of them, if it is as high: Stoos is the lift station", () => {
+    const stoos = place("lift", "Stoos Bergstation", 0.08, 0, 1284);
+    const point = (name: string, elevationM: number) =>
+      officialPoint({ externalId: "1", kind: "place", name, position: at(0), elevationM }, new NamedPlaces([stoos]));
+    expect(point("Stoos", 1270)?.name).toBe("Stoos Bergstation");
+    expect(point("Stoos", 1100)).toBeNull();
+    expect(point("Bisse de Gadu", 1270)).toBeNull();
   });
 
   it("never takes another kind of place", () => {

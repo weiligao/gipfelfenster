@@ -499,9 +499,9 @@ export default function CalculationsPage() {
             </li>
           </ul>
           <p>
-            Camptocamp nennt eigene Wegpunkte, auch Klettergebiete, Wasserfälle und Seen. Kennt swisstopo denselben
-            Gipfel, denselben Pass oder dieselbe Hütte, gelten Name und Höhe von swisstopo. Touren ohne eingezeichnete
-            Route haben nur die Wegpunkte von Camptocamp.
+            Camptocamp nennt eigene Wegpunkte, auch Klettergebiete, Wasserfälle, Seen, Suonen und Flurnamen. Kennt
+            swisstopo denselben Gipfel, denselben Pass oder dieselbe Hütte, gelten Name und Höhe von swisstopo. Touren
+            ohne eingezeichnete Route haben nur die Wegpunkte von Camptocamp.
           </p>
           <p>
             Den höchsten Punkt der Touren von Wanderland und Mountainbikeland Schweiz berechnet Gipfelfenster aus dem

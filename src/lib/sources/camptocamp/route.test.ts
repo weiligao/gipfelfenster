@@ -168,6 +168,50 @@ describe("mapRoute", () => {
     });
   });
 
+  describe("bisses and localities", () => {
+    const [base] = hike.associations.waypoints;
+    /** On a line to the north, 2.2 km long; Web Mercator meters from its start. */
+    const START = [830_000, 5_830_000] as const;
+    const bisse = (north: number, type = "bisse", east = 0) => ({
+      ...base,
+      document_id: 7,
+      waypoint_type: type,
+      elevation: 1500,
+      locales: [{ lang: "fr", title: "Bisse de Milleri" }],
+      geometry: { geom: JSON.stringify({ type: "Point", coordinates: [START[0] + east, START[1] + north] }) },
+    });
+    const line = {
+      geom_detail: JSON.stringify({
+        type: "LineString",
+        coordinates: [
+          [START[0], START[1], 1500],
+          [START[0], START[1] + 3200, 1550],
+        ],
+      }),
+    };
+    const map = (waypoint: ReturnType<typeof bisse>, geometry: object | null = line) => {
+      const raw = { ...hike, route_types: ["traverse"], geometry, associations: { waypoints: [waypoint] } };
+      return tours(mapRoute(raw, NO_NAMES, AS_OF))[0];
+    };
+
+    it("are waypoints", () => {
+      for (const type of ["bisse", "locality"]) {
+        expect(map(bisse(1600, type))?.points).toMatchObject([{ kind: "place", name: "Bisse de Milleri" }]);
+      }
+    });
+
+    it("are left out far from the route's line, but not without one", () => {
+      expect(map(bisse(1600, "bisse", 1500))?.points).toEqual([]);
+      expect(map(bisse(1600, "bisse", 1500), null)?.points).toHaveLength(1);
+    });
+
+    it("name an end that has no name, as one waypoint", () => {
+      const tour = map(bisse(80));
+      expect(tour?.accessPoints[0]?.name).toBe("Bisse de Milleri");
+      expect(tour?.points.map(({ externalId }) => externalId)).toEqual([tour?.accessPoints[0]?.externalId]);
+    });
+  });
+
   it("orders the waypoints along the route's line, where it has one", () => {
     const name = (leg: ImportedLeg | undefined, id: string) =>
       [...(leg?.accessPoints ?? []), ...(leg?.points ?? [])].find((place) => place.externalId === id)?.name;
