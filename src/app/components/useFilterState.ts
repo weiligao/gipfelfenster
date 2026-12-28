@@ -2,18 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STOP_ENDS, type StopEnds } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "@/lib/tours/data-check";
 import type { TourSource } from "@/lib/tours/sources";
-import { gradeGroups } from "@/lib/grades";
 import {
   ACTIVITY_SLUG,
-  ASCENT_BOUNDS,
-  GRADE_SCALE,
+  CLIMB_BOUNDS,
+  gradeBounds,
   nextDay,
   parseTourQuery,
   parseTourSearch,
   tourSearchQuery,
   TRAVEL_BOUNDS,
-  UNKNOWN,
   type MinRating,
+  type Range,
+  type RangeBounds,
   type TourSearch,
 } from "@/lib/tour-search";
 import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
@@ -27,11 +27,12 @@ export interface FilterState {
   /** The station travel starts from; null for the default. */
   from: string | null;
   activity: TourActivity;
-  /** The labels chosen, with UNKNOWN for tours without a grade. */
-  grades: Record<TourActivity, string[]>;
+  /** Each activity's slider, as places on its scale. */
+  grades: Record<TourActivity, Span>;
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
+  descentM: Span;
   stops: StopEnds[];
   withoutConnection: boolean;
   withReports: boolean;
@@ -41,6 +42,16 @@ export interface FilterState {
   minConditions: MinRating;
 }
 
+const OPEN: Range = { min: null, max: null };
+
+/** A slider's handles for a range: an open side is at the track's end. */
+const toSpan = ({ min, max }: Range, bounds: RangeBounds): Span => ({ min: min ?? bounds.min, max: max ?? bounds.max });
+
+const toRange = ({ min, max }: Span, bounds: RangeBounds): Range => ({
+  min: min > bounds.min ? min : null,
+  max: max < bounds.max ? max : null,
+});
+
 export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
   return {
     date: search.date ?? tomorrow,
@@ -49,13 +60,12 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     grades: Object.fromEntries(
       TOUR_ACTIVITIES.map((activity) => [
         activity,
-        activity === search.activity
-          ? [...search.grades.map((grade) => grade.label), ...(search.unknownGrade ? [UNKNOWN] : [])]
-          : [],
+        toSpan(activity === search.activity ? search.grade : OPEN, gradeBounds(activity)),
       ]),
-    ) as Record<TourActivity, string[]>,
+    ) as Record<TourActivity, Span>,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
-    ascentM: { min: search.ascentM.min ?? ASCENT_BOUNDS.min, max: search.ascentM.max ?? ASCENT_BOUNDS.max },
+    ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
+    descentM: toSpan(search.descentM, CLIMB_BOUNDS),
     stops: search.stops,
     withoutConnection: search.withoutConnection,
     withReports: search.withReports,
@@ -71,18 +81,14 @@ type Display = Pick<TourSearch, "sort" | "order" | "view">;
 
 /** The search the filters ask for. */
 function toSearch(state: FilterState, tomorrow: string, display: Display): TourSearch {
-  const chosen = new Set(state.grades[state.activity]);
   return {
     date: state.date === tomorrow ? null : state.date,
     from: state.from,
     activity: state.activity,
-    grades: gradeGroups(GRADE_SCALE[state.activity]).filter((group) => chosen.has(group.label)),
-    unknownGrade: chosen.has(UNKNOWN),
+    grade: toRange(state.grades[state.activity], gradeBounds(state.activity)),
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
-    ascentM: {
-      min: state.ascentM.min > ASCENT_BOUNDS.min ? state.ascentM.min : null,
-      max: state.ascentM.max < ASCENT_BOUNDS.max ? state.ascentM.max : null,
-    },
+    ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
+    descentM: toRange(state.descentM, CLIMB_BOUNDS),
     stops: STOP_ENDS.filter((ends) => state.stops.includes(ends)),
     withoutConnection: state.withoutConnection,
     withReports: state.withReports,
@@ -99,7 +105,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
   };
 }
 
-type Slider = "travelHours" | "ascentM";
+type Slider = "travelHours" | "grades" | "ascentM" | "descentM";
 
 /**
  * The filters' state, kept in step with the URL: a change updates the URL shortly after, and

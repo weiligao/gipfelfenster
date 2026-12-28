@@ -132,15 +132,25 @@ describe("filterTours by stops and connection", () => {
 });
 
 describe("filterTours by values that can be missing", () => {
-  it("shows a tour without an ascent only while the range is open", () => {
+  it("shows a tour without an ascent or descent only while the range is open", () => {
     expect(titles(ALL)).toContain("Abfahrt vom Gipfel");
     expect(titles({ ...ALL, "ascent-max": "2000" })).not.toContain("Abfahrt vom Gipfel");
+    const tours = [
+      tour("Mit", { descentM: 800 }),
+      tour("Ohne", { descentM: null }),
+      tour("Zu viel", { descentM: 1500 }),
+    ];
+    const found = filterTours(tours, parseTourSearch({ ...ALL, "descent-max": "1000" }), NO_DATA).tours;
+    expect(found.map(({ title }) => title)).toEqual(["Mit"]);
   });
 
-  it("shows tours without a grade when no grade or the chip for them is chosen", () => {
-    expect(titles({ ...ALL, grade: "WS" })).not.toContain("Start unbekannt");
-    expect(titles({ ...ALL, grade: "unknown" })).toEqual(["Start unbekannt"]);
-    expect(titles({ ...ALL, grade: ["WS", "unknown"] })).toHaveLength(TOURS.length);
+  it("shows a tour without a grade only while the range is open, the others from the easiest to the hardest chosen", () => {
+    expect(titles(ALL)).toContain("Start unbekannt");
+    // All others are WS, the second.
+    expect(titles({ ...ALL, "grade-min": "2", "grade-max": "2" })).toHaveLength(TOURS.length - 1);
+    expect(titles({ ...ALL, "grade-max": "2" })).not.toContain("Start unbekannt");
+    expect(titles({ ...ALL, "grade-max": "1" })).toEqual([]);
+    expect(titles({ ...ALL, "grade-min": "3" })).toEqual([]);
   });
 
   it("shows tours without a rating only with any rating", () => {

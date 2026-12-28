@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** A tour's own page. No request reaches swisstopo. */
 
-const LIST = "/?activity=snowshoe-tour&grade=WT3&weather=any&conditions=any";
+const LIST = "/?activity=snowshoe-tour&grade-min=3&grade-max=3&weather=any&conditions=any";
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
 test.beforeEach(async ({ page }) => {
@@ -26,7 +26,7 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
 
   await page.getByRole("link", { name: "Zurück zu den Touren" }).click();
-  await expect(page).toHaveURL(/grade=WT3.*#tour-\d+$/);
+  await expect(page).toHaveURL(/grade-min=3&grade-max=3.*#tour-\d+$/);
   await expect(page.getByRole("link", { name: /Von Les Rosalys$/ })).toBeInViewport();
 });
 

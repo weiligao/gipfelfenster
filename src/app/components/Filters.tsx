@@ -11,28 +11,27 @@ import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
 import {
   ACTIVITIES,
-  ASCENT_BOUNDS,
+  CLIMB_BOUNDS,
   DEFAULT_STOPS,
   ACTIVITY_SLUG,
-  GRADE_PARAM,
+  gradeBounds,
   GRADE_SCALE,
   isDefault,
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
   TRAVEL_BOUNDS,
-  UNKNOWN,
   type TourSearch,
 } from "@/lib/tour-search";
 import { dayLabel } from "./day-label";
-import { advancedChips, rangeSummary } from "./filters/chips";
+import { advancedChips, isLimited, rangeSummary } from "./filters/chips";
 import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
 import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { Select } from "./Select";
 import { StationField } from "./StationField";
-import { useFilterState, type FilterState } from "./useFilterState";
+import { useFilterState, type FilterState, type Span } from "./useFilterState";
 
 /**
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
@@ -42,11 +41,11 @@ import { useFilterState, type FilterState } from "./useFilterState";
  * without JavaScript it is a plain GET form.
  */
 
-/** A chip's size: at least 32 px high and wide on phones, for a thumb; from sm up as big as its text and padding, 26 px high. */
-const chipSize = "justify-center max-sm:min-h-8 max-sm:min-w-8";
+/** A chip's size: at least 32 px high on phones, for a thumb; from sm up as high as its text and padding, 26 px. */
+const chipSize = "justify-center max-sm:min-h-8";
 const chip = `${chipSize} inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600`;
 /**
- * The grade chips of the chosen activity only, also without JavaScript: the checked activity
+ * The grade slider of the chosen activity only, also without JavaScript: the checked activity
  * radio shows its row. Written out in full so Tailwind finds the classes; the radios' ids use
  * the URL's names (`activity-ski-tour`), which have no underscore Tailwind would read as a
  * space.
@@ -80,6 +79,35 @@ function Chevron({ className = "" }: { className?: string }) {
 /** A chip group's choice after one of its chips was switched. */
 function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
   return on ? [...chosen, value] : chosen.filter((other) => other !== value);
+}
+
+/** The slider over an activity's main grades. */
+function GradeRange({
+  activity,
+  value,
+  onChange,
+  text,
+}: {
+  activity: TourActivity;
+  value: Span;
+  onChange: (value: Span) => void;
+  text: Messages["filters"];
+}) {
+  const grades = gradeGroups(GRADE_SCALE[activity]).map(({ label }) => label);
+  const bounds = gradeBounds(activity);
+  const format = (place: number) => grades[place - 1] ?? "";
+  return (
+    <RangeField
+      names={RANGE_PARAMS.grade}
+      labels={{ min: fill(text.rangeFrom, { label: text.grade }), max: fill(text.rangeTo, { label: text.grade }) }}
+      bounds={bounds}
+      value={value}
+      onChange={onChange}
+      format={format}
+      summary={rangeSummary(value, bounds, format, text)}
+      marks={grades}
+    />
+  );
 }
 
 /** What the data check opens, so the filters set by default hide none of the tours to check. */
@@ -118,6 +146,8 @@ export function Filters({
     () =>
       search.ascentM.min !== null ||
       search.ascentM.max !== null ||
+      search.descentM.min !== null ||
+      search.descentM.max !== null ||
       !isDefault(search.stops, DEFAULT_STOPS) ||
       search.withoutConnection ||
       search.withReports ||
@@ -132,7 +162,7 @@ export function Filters({
   const advanced = advancedChips(state, messages);
   const active =
     advanced.length +
-    (state.grades[state.activity].length > 0 ? 1 : 0) +
+    (isLimited(state.grades[state.activity], gradeBounds(state.activity)) ? 1 : 0) +
     (state.travelHours < TRAVEL_BOUNDS.max ? 1 : 0);
 
   return (
@@ -268,29 +298,12 @@ export function Filters({
           {ACTIVITIES.map((activity) => (
             <div key={activity} className={GRADE_ROW_CLASS[activity]}>
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
-                {[
-                  ...gradeGroups(GRADE_SCALE[activity]).map(({ label }) => ({ value: label, label })),
-                  { value: UNKNOWN, label: text.unknownGrade },
-                ].map(({ value, label }) => (
-                  <label key={value} className={chip}>
-                    <input
-                      type="checkbox"
-                      name={GRADE_PARAM}
-                      value={value}
-                      checked={state.grades[activity].includes(value)}
-                      onChange={(event) =>
-                        update({
-                          grades: {
-                            ...state.grades,
-                            [activity]: toggled(state.grades[activity], value, event.target.checked),
-                          },
-                        })
-                      }
-                      className="sr-only"
-                    />
-                    {label}
-                  </label>
-                ))}
+                <GradeRange
+                  activity={activity}
+                  value={state.grades[activity]}
+                  onChange={(value) => slide("grades", { ...state.grades, [activity]: value })}
+                  text={text}
+                />
               </FilterRow>
             </div>
           ))}
@@ -341,20 +354,27 @@ export function Filters({
                 {text.withReports}
               </Switch>
 
-              <FilterRow id="filter-ascent" label={text.ascent}>
-                <RangeField
-                  names={RANGE_PARAMS.ascentM}
-                  labels={{
-                    min: fill(text.rangeFrom, { label: text.ascent }),
-                    max: fill(text.rangeTo, { label: text.ascent }),
-                  }}
-                  bounds={ASCENT_BOUNDS}
-                  value={state.ascentM}
-                  onChange={(value) => slide("ascentM", value)}
-                  format={meters}
-                  summary={rangeSummary(state.ascentM, ASCENT_BOUNDS, meters, text)}
-                />
-              </FilterRow>
+              {(
+                [
+                  ["ascentM", "ascent"],
+                  ["descentM", "descent"],
+                ] as const
+              ).map(([key, name]) => (
+                <FilterRow key={key} id={`filter-${name}`} label={text[name]}>
+                  <RangeField
+                    names={RANGE_PARAMS[key]}
+                    labels={{
+                      min: fill(text.rangeFrom, { label: text[name] }),
+                      max: fill(text.rangeTo, { label: text[name] }),
+                    }}
+                    bounds={CLIMB_BOUNDS}
+                    value={state[key]}
+                    onChange={(value) => slide(key, value)}
+                    format={meters}
+                    summary={rangeSummary(state[key], CLIMB_BOUNDS, meters, text)}
+                  />
+                </FilterRow>
+              ))}
 
               {(["minWeather", "minConditions"] as const).map((key) => {
                 const isWeather = key === "minWeather";
