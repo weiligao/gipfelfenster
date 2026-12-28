@@ -20,6 +20,9 @@ export default defineConfig({
     locale: "de-CH",
     timezoneId: "Europe/Zurich",
     trace: "retain-on-failure",
+    // Claude Code's cloud sessions come with a Chromium that is rarely the build this Playwright
+    // version looks for. CI and local runs use the matching one.
+    launchOptions: process.env.CLAUDE_CODE_REMOTE ? { executablePath: "/opt/pw-browsers/chromium" } : {},
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
