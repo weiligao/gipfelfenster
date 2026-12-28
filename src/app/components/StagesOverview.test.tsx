@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import type { OtherRoute, TourStages } from "@/lib/tours/summary";
 import { hasStages, StagesOverview } from "./StagesOverview";
@@ -17,10 +17,14 @@ const route = (id: number): OtherRoute => ({
   grade: null,
 });
 
-const render = (stages: TourStages) => {
+let root: Root | undefined;
+
+const render = async (stages: TourStages) => {
   const container = document.createElement("div");
-  act(() =>
-    createRoot(container).render(
+  const created = createRoot(container);
+  root = created;
+  await act(async () =>
+    created.render(
       <StagesOverview
         chosen={[{ id: 2, night: false }]}
         stages={stages}
@@ -31,11 +35,17 @@ const render = (stages: TourStages) => {
   );
   return container;
 };
+
+// Otherwise React may still work when the test's window is gone.
+afterEach(async () => {
+  await act(async () => root?.unmount());
+});
+
 const texts = (container: Element, selector: string) =>
   [...container.querySelectorAll(selector)].map((element) => element.textContent);
 
-it("shows the first tour of each place, and the others when one opens them", () => {
-  const container = render({
+it("shows the first tour of each place, and the others when one opens them", async () => {
+  const container = await render({
     connections: [
       { relation: "before", place: "Hütte SAC", isHut: true, routes: [route(5), route(6), route(7)] },
       { relation: "after", place: "Gipfel", isHut: false, routes: [route(8)] },
@@ -53,8 +63,8 @@ it("shows the first tour of each place, and the others when one opens them", () 
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/tour/5?date=2026-12-22");
 });
 
-it("shows the stages next to one with their variants, and the whole route with the current one marked", () => {
-  const container = render({
+it("shows the stages next to one with their variants, and the whole route with the current one marked", async () => {
+  const container = await render({
     connections: [],
     series: [
       {
