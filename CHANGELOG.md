@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.26.0](https://github.com/weiligao/gipfelfenster/compare/v1.25.0...v1.26.0) (2026-12-28)
+
+
+### Features
+
+* filter by difficulty and descent with sliders ([#252](https://github.com/weiligao/gipfelfenster/issues/252)) ([fbe7e98](https://github.com/weiligao/gipfelfenster/commit/fbe7e9838f2d3ad9e53af506bedc807a5874b8f1))
+* list a tour's last three reports and space the dropdowns' chevron ([#251](https://github.com/weiligao/gipfelfenster/issues/251)) ([1e03faf](https://github.com/weiligao/gipfelfenster/commit/1e03faf4a045f67658bbc50c88a019603f5d00f1))
+* list a tour's sources together, choose the station and share its page ([#247](https://github.com/weiligao/gipfelfenster/issues/247)) ([8652b84](https://github.com/weiligao/gipfelfenster/commit/8652b8425ea9f493fd816d0cef51738073a4ae6c))
+* list Camptocamp's bisses and localities as waypoints ([#244](https://github.com/weiligao/gipfelfenster/issues/244)) ([7834649](https://github.com/weiligao/gipfelfenster/commit/7834649c5ca3d8fbe9ecd822d3b355b289c51be0))
+* list tours with their target, without durations or route types ([#246](https://github.com/weiligao/gipfelfenster/issues/246)) ([4051f76](https://github.com/weiligao/gipfelfenster/commit/4051f7608f019d6533af5faa997373b1889aa1ef))
+* mark start and end on the map, export routes as GPX and keep the variants' numbers ([#248](https://github.com/weiligao/gipfelfenster/issues/248)) ([f9fef78](https://github.com/weiligao/gipfelfenster/commit/f9fef78c714021cb9209f6cb46ceaf11ea46f4ab))
+* share tours directly, and clearer sources and targets ([#250](https://github.com/weiligao/gipfelfenster/issues/250)) ([cf618d2](https://github.com/weiligao/gipfelfenster/commit/cf618d2ae83121eb9412534a273e804d9edc41f1))
+* show the disclaimer before a tour's ratings ([#249](https://github.com/weiligao/gipfelfenster/issues/249)) ([1712c72](https://github.com/weiligao/gipfelfenster/commit/1712c72dbe7fe6b882efa5f6182dc39868939384))
+* use the next stop where the nearest has no connection ([#242](https://github.com/weiligao/gipfelfenster/issues/242)) ([4bd043f](https://github.com/weiligao/gipfelfenster/commit/4bd043f66886cba9aaba141c96944f1e9413791e))
+
+
+### Bug Fixes
+
+* list a place once that Camptocamp has as two types ([#243](https://github.com/weiligao/gipfelfenster/issues/243)) ([421d935](https://github.com/weiligao/gipfelfenster/commit/421d9356432ccc61d2279dc9d3651186afa8bb73))
+
 ## [1.25.0](https://github.com/weiligao/gipfelfenster/compare/v1.24.0...v1.25.0) (2026-12-27)
 
 
