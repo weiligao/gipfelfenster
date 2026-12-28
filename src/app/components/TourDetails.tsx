@@ -24,7 +24,7 @@ function meters(value: Sourced<number> | null, messages: Messages) {
 }
 
 /** «Kronberg, 1'662 m» */
-export function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
+function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
   if (!target) {
     return null;
   }
@@ -36,7 +36,7 @@ export function targetText({ target }: Pick<TourSummary, "target">, messages: Me
 }
 
 /** Why a tour has no target, with its highest point instead. */
-export function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, messages: Messages): string {
+function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, messages: Messages): string {
   const elevation = meters(highestPointM, messages);
   return elevation ? fill(messages.tour.noTargetHighest, { elevation }) : messages.tour.noTarget;
 }

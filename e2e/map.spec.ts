@@ -51,6 +51,15 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await expect(card(page)).toBeFocused();
   await expect(card(page)).toContainText("Höchster Punkt: 2'309 m");
   await expect(card(page)).toContainText("1'300 m");
+  await expect(card(page).getByRole("term")).toHaveText([
+    "Ziel",
+    "Schwierigkeit",
+    "Aufstieg",
+    "Abstieg",
+    "Reisezeit",
+    "Wetter",
+    "Verhältnisse",
+  ]);
   const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
   expect(value.line.length).toBeGreaterThan(1);
   await expect(card(page)).not.toContainText("Route fehlt");
