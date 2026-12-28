@@ -154,13 +154,15 @@ function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
 
 /** The tour's variants, or a climb's others at the same place, in the order of their numbers. */
 function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
+  return inGroupOrder(tours.filter((other) => areVariants(tour, other))).map((other) => asRouteBeside(tour, other));
+}
+
+/** Another route next to `tour`: "Target: route", without the target where it is the same. */
+function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
   const [heading] = tour.title.split(": ");
-  return inGroupOrder(tours.filter((other) => areVariants(tour, other))).map((other) => {
-    const route = asRoute(other);
-    const { title } = route;
-    // "Target: route", without the target where it is the same.
-    return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
-  });
+  const route = asRoute(other);
+  const { title } = route;
+  return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
 }
 
 function asRoute(tour: Tour): OtherRoute {
@@ -459,11 +461,9 @@ export function tourSummary(
   }
   const own = match.tour;
   const group = inGroupOrder(tours.filter((other) => other === own || areVariants(own, other)));
-  const byId = new Map(group.map((other) => [other.id, other]));
-  const moreRoutes = otherRoutes(own, tours).flatMap((route) => {
-    const other = byId.get(route.id);
-    return other ? [{ ...route, ...onDay(other, data) }] : [];
-  });
+  const moreRoutes = group
+    .filter((other) => other !== own)
+    .map((other) => ({ ...asRouteBeside(own, other), ...onDay(other, data) }));
   return { ...withWays(match, data), moreRoutes, group: group.map((other) => other.id) };
 }
 
