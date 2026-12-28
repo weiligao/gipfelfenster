@@ -256,6 +256,42 @@ test("the URL's tour goes when its card is closed or another tour is chosen", as
   await expect(card(page)).toContainText("Niremont");
 });
 
+test("shows a layer with its legend only once it is switched on, on the map and on a tour's page", async ({ page }) => {
+  const tiles = await mockTiles(page);
+  const slopes = () => tiles.filter((url) => url.includes("/ch.swisstopo.hangneigung-ueber_30/"));
+  const trails = () => tiles.filter((url) => url.includes("/ch.swisstopo.swisstlm3d-wanderwege/"));
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
+  const tour = await page.getByRole("link", { name: /^Furka Bike/ }).getAttribute("href");
+  for (const path of ["/?activity=mountain-bike-tour&weather=any&conditions=any&view=map", tour ?? ""]) {
+    tiles.length = 0;
+    await page.goto(path);
+    await expect.poll(() => tiles.length).toBeGreaterThan(0);
+    await page.waitForLoadState("networkidle");
+    expect([...slopes(), ...trails()]).toEqual([]);
+
+    const button = page.getByRole("button", { name: "Kartenebenen" });
+    await button.evaluate((element) => {
+      window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 150);
+    });
+    await button.press("Enter");
+    const layers = page.getByRole("dialog", { name: "Kartenebenen" });
+    await expect(layers.getByText("30–35°")).toHaveCount(0);
+    await layers.getByRole("checkbox", { name: "Hänge über 30°" }).press("Space");
+    await expect(layers.getByText("30–35°")).toBeVisible();
+    await expect.poll(() => slopes().length).toBeGreaterThan(0);
+    expect(trails()).toEqual([]);
+    await layers.getByRole("checkbox", { name: "Wanderwege" }).check();
+    await expect(layers.getByText("Bergwanderweg")).toBeVisible();
+    await expect.poll(() => trails().length).toBeGreaterThan(0);
+    // The legends don't grow out of the window, wherever the button is.
+    await expect(layers.getByText("ohne Sperrungen")).toBeInViewport({ ratio: 1 });
+    await layers.getByRole("checkbox", { name: "Hänge über 30°" }).uncheck();
+    await expect(layers.getByText("30–35°")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(layers).toBeHidden();
+  }
+});
+
 test("says so when the tours can't be loaded", async ({ page }) => {
   await mockTiles(page);
   await page.route("**/api/tours/map?**", (route) => route.fulfill({ status: 500, body: "{}" }));
@@ -268,6 +304,9 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any&view=map");
   await pins(page).click();
   await expect(card(page).getByText("1'300 m").first()).toBeVisible();
+  await page.getByRole("button", { name: "Kartenebenen" }).click();
+  await page.getByRole("checkbox", { name: "Hänge über 30°" }).check();
+  await page.getByRole("checkbox", { name: "Wanderwege" }).check();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

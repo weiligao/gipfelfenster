@@ -12,6 +12,7 @@ import { ExternalLink } from "../ExternalLink";
 import { useUpcomingQuery } from "../SearchShell";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import { MapPin } from "./MapPin";
+import { MapLayers } from "./MapLayers";
 import { RouteLabels } from "./RouteLabels";
 import { PlaceCard, TourCard } from "./TourCard";
 import { useJson } from "../useJson";
@@ -226,6 +227,7 @@ export function TourMap({
           messages={messages}
         />
       )}
+      {map && <MapLayers map={map} messages={messages} />}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href="https://www.swisstopo.admin.ch" messages={messages}>
           © swisstopo
