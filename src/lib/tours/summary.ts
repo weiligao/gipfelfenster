@@ -30,6 +30,9 @@ export interface TourSummary {
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
+  /** Where it leads (`shownTarget`); null for a loop without one place its title or waypoints single out. */
+  target: Sourced<{ name: string; elevationM: number | null }> | null;
+  /** Shown only where there is no target. */
   highestPointM: Sourced<number> | null;
   /** Its starts and ends without a stop near them. */
   remoteEnds: RemoteEnd[];

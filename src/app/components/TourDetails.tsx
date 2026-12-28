@@ -9,16 +9,32 @@ import type { TourSummary, TripHalf } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
+import { MissingValue } from "./MissingValue";
 import { RecentReports } from "./RecentReports";
 import { noTravelReason } from "./tour-texts";
 import { TourSources } from "./TourTitle";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
 /** Values whose columns need 900 px; below that only the tour's page has them. */
-export const widerKeys = new Set(["descent", "highest"]);
+export const widerKeys = new Set(["descent", "target"]);
 
 function meters(value: Sourced<number> | null, messages: Messages) {
   return value ? formatMeters(value.value, messages.intlLocale) : null;
+}
+
+/** «Kronberg (1'662 m)» */
+export function targetText({ target }: Pick<TourSummary, "target">, messages: Messages): string | null {
+  if (!target) {
+    return null;
+  }
+  const { name, elevationM } = target.value;
+  return elevationM === null ? name : `${name} (${formatMeters(elevationM, messages.intlLocale)})`;
+}
+
+/** Why a tour has no target, with its highest point instead. */
+export function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, messages: Messages): string {
+  const elevation = meters(highestPointM, messages);
+  return elevation ? fill(messages.tour.noTargetHighest, { elevation }) : messages.tour.noTarget;
 }
 
 /** What a tour's row and its page both show. */
@@ -26,12 +42,12 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   const text = messages.tour;
   const noSourceValue = fill(text.noSourceValue, { source: tour.site });
   const travel = tour.travel;
-  // [key, label, value or null when its source doesn't give it]: columns in the list, below the title on phones.
-  const values: [string, string, ReactNode][] = [
-    ["grade", text.grade, tour.grade?.value.label ?? null],
-    ["ascent", text.ascent, meters(tour.ascentM, messages)],
-    ["descent", text.descent, meters(tour.descentM, messages)],
-    ["highest", text.highestPoint, meters(tour.highestPointM, messages)],
+  // Columns in the list, on phones below the title; `missing` says why there is no value.
+  const values: { key: string; label: string; value: string | null; missing: string }[] = [
+    { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
+    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noSourceValue },
+    { key: "ascent", label: text.ascent, value: meters(tour.ascentM, messages), missing: noSourceValue },
+    { key: "descent", label: text.descent, value: meters(tour.descentM, messages), missing: noSourceValue },
   ];
   const noTravel = noTravelReason(tour, messages);
   const travelTime = travel ? formatHoursMinutes(travel.minutes) : null;
@@ -60,7 +76,7 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
       missing: conditionsMissing,
     },
   ];
-  return { values, noSourceValue, travelTime, noTravel, ratings };
+  return { values, travelTime, noTravel, ratings };
 }
 
 /** A part of the page, with its heading. */
@@ -99,7 +115,7 @@ export function TourDetails({
   messages: Messages;
 }) {
   const text = messages.tour;
-  const { values, noSourceValue, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
+  const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
   const { travel, weather } = tour;
   // With both ways the tour's own, else the one it has.
   const there = travel && {
@@ -117,23 +133,27 @@ export function TourDetails({
     >
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
       <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
-        {values.map(([, label, value]) => (
-          <div key={label} className={value === null ? "col-span-2" : ""}>
+        {[
+          ...values,
+          {
+            key: "travel",
+            label: text.travel,
+            value: travelTime,
+            missing: withTravel ? noTravel : messages.tourPage.noTravel,
+          },
+          ...ratings.map(({ key, label, rated, missing }) => ({
+            key,
+            label,
+            value: rated && <RatingValue rated={rated} missing={missing} messages={messages} />,
+            missing,
+          })),
+        ].map(({ key, label, value, missing }) => (
+          <div key={key} className={key === "target" ? "max-sm:col-span-2" : ""}>
             <dt className="font-medium text-rock-500">{label}</dt>
-            <dd className="text-rock-800 tabular-nums">{value ?? noSourceValue}</dd>
-          </div>
-        ))}
-        {withTravel && !isMissingEnds && !tour.noConnection && (
-          <div className={travelTime === null ? "col-span-2" : ""}>
-            <dt className="font-medium text-rock-500">{text.travel}</dt>
-            <dd className="text-rock-800 tabular-nums">{travelTime ?? noTravel}</dd>
-          </div>
-        )}
-        {ratings.map(({ key, label, rated, missing: reason }) => (
-          <div key={key}>
-            <dt className="font-medium text-rock-500">{label}</dt>
-            <dd className="text-rock-800">
-              <RatingValue rated={rated} missing={reason} messages={messages} />
+            <dd className="text-rock-800 tabular-nums [&>button]:-ml-1">
+              {value ?? (
+                <MissingValue id={`missing-${key}`} label={label} reason={missing} align="start" messages={messages} />
+              )}
             </dd>
           </div>
         ))}

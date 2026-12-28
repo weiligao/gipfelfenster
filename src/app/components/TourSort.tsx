@@ -112,7 +112,7 @@ export function SortBar({
     grade: columns.grade,
     ascent: columns.ascent,
     descent: columns.descent,
-    highest: columns.highestPoint,
+    target: columns.targetElevation,
     travel: columns.travel,
     weather: columns.weather,
     conditions: columns.conditions,

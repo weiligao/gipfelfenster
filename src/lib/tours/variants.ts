@@ -62,6 +62,11 @@ export function knownTarget(tour: Tour): Target | null {
   return target;
 }
 
+/** What the list shows as a tour's target: without a known one, a route from place to place leads to its end. */
+export function shownTarget(tour: Tour): Pick<Target, "name" | "elevationM"> | null {
+  return knownTarget(tour) ?? (tour.routeType === "traverse" ? (tour.accessPoints[1] ?? null) : null);
+}
+
 /** Whether a tour starts where it leads: a descent, which goes with the ways up instead of being one of them (stages.ts). */
 export function startsAtTarget(tour: Tour): boolean {
   const target = knownTarget(tour);

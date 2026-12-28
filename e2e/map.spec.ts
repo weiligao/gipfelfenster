@@ -49,7 +49,7 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await pins(page).focus();
   await page.keyboard.press("Enter");
   await expect(card(page)).toBeFocused();
-  await expect(card(page)).toContainText("SchweizMobil");
+  await expect(card(page)).toContainText("Höchster Punkt: 2'309 m");
   await expect(card(page)).toContainText("1'300 m");
   const { value } = (await (await geometry).json()) as { value: { line: unknown[] } };
   expect(value.line.length).toBeGreaterThan(1);
