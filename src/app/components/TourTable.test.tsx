@@ -17,6 +17,8 @@ const tour = (id: number): TourSummary => ({
   title: `Tour ${id}`,
   url: `https://www.camptocamp.org/routes/${id}`,
   site: "camptocamp.org",
+  source: "camptocamp",
+  readAt: "2026-12-14T03:00:00.000Z",
   similar: [],
   approachUrl: null,
   hasLine: true,

@@ -8,6 +8,7 @@ import type { UnknownEnd } from "./ends";
 import type { StageRef, StageWay } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
+import type { TourSource } from "./sources";
 import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
 
@@ -23,6 +24,9 @@ export interface TourSummary {
   url: string;
   /** The site `url` is on. */
   site: string;
+  /** Its primary source, and when the record was read there (ISO): what a tour without any value is credited with. */
+  source: TourSource;
+  readAt: string;
   /** Its pages at other sources, whose entries are by their line the same tour. */
   similar: SimilarTour[];
   /** A climb: the page on Camptocamp that describes the way to its crag. */
@@ -80,6 +84,8 @@ export interface OtherRoute {
   title: string;
   /** The site its own page is on. */
   site: string;
+  source: TourSource;
+  readAt: string;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
   grade: Sourced<string> | null;

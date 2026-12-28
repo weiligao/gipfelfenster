@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
+import { APP_URL } from "@/lib/app-url";
 import { getMessages } from "@/lib/i18n";
 
 // Search engine and link preview metadata, the same structure as UtoTouren's seo.ts.
 // German only, so no language alternates.
-
-/** Public address of the site, for absolute URLs (metadataBase, sitemap, robots). */
-export const APP_URL = "https://gipfelfenster.vercel.app";
 
 /** Open Graph fields every page shares. */
 const SITE_OPEN_GRAPH = {

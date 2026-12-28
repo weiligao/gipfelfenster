@@ -12,6 +12,8 @@ const route = (id: number): OtherRoute => ({
   id,
   title: `Tour ${id}`,
   site: "SAC",
+  source: "swisstopo",
+  readAt: "2026-12-14T03:00:00.000Z",
   ascentM: null,
   descentM: null,
   grade: null,

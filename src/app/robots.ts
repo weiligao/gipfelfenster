@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { APP_URL } from "@/app/seo";
+import { APP_URL } from "@/lib/app-url";
 
 /**
  * The links that sort, show more and open the map are real links, so every sort, order, page and view of every
