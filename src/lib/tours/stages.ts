@@ -1,12 +1,13 @@
+import { HIGH_PLACES } from "./ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { samePlace, usesOf, type Place, type Use } from "./uses";
-import { areVariants } from "./variants";
+import { areVariants, knownTarget } from "./variants";
 
 /**
  * The tours one can do right before or after another: the stages next to it in its signposted route, and the tours that
- * end where it starts or start where it ends, whatever is there. Whether that is one day or several is for the user to
- * decide.
+ * end where it starts or start where it ends, if that is a place to go on from (`goesOnFrom`). Whether that is one day
+ * or several is for the user to decide.
  */
 
 export interface Connection {
@@ -28,7 +29,21 @@ function inOrder(tours: Tour[]): Tour[] {
   return tours.sort((a, b) => remote(a) - remote(b) || rank(a) - rank(b) || a.id - b.id);
 }
 
-/** The places in `after` that aren't null, each with the tours that start there, and the same for `before` and those that end there. */
+/**
+ * Whether tours are listed at a place where `tour` starts or ends: at a hut, where one can stay, at a summit or pass
+ * without a stop, and where the tour leads. In a village, at a station or at a pass with a bus, one travels on, and the
+ * tours there have nothing else in common. A loop from such a pass doesn't lead there, even if it is its highest place.
+ */
+function goesOnFrom(tour: Tour, place: Place): boolean {
+  const end = tour.accessPoints.find((each) => samePlace(each, place));
+  if (end && (end.kind === "hut" || (HIGH_PLACES.has(end.kind) && end.remote !== null))) {
+    return true;
+  }
+  const isLoop = tour.routeType === "round-trip" && end !== undefined;
+  return !isLoop && samePlace(knownTarget(tour), place);
+}
+
+/** The places in `after` one can go on from, each with the tours that start there, and the same for `before` and those that end there. */
 function connectionsAt(
   before: { tour: Tour; place: Place | null },
   after: { tour: Tour; places: readonly (Place | null)[] },
@@ -42,9 +57,11 @@ function connectionsAt(
         !areVariants(tour, other) &&
         usesOf(other).some((use) => samePlace(use[way], place)),
     );
-  const start = before.place;
+  const start = before.place && goesOnFrom(before.tour, before.place) ? before.place : null;
   const toStart = start ? at(before.tour, start, "to") : [];
-  const onward = after.places.flatMap((place) => (place ? [{ place, there: at(after.tour, place, "from") }] : []));
+  const onward = after.places.flatMap((place) =>
+    place && goesOnFrom(after.tour, place) ? [{ place, there: at(after.tour, place, "from") }] : [],
+  );
   // Where one comes back to the start, most tours can come before as well as after: those are listed once.
   const back = start ? onward.find(({ place }) => samePlace(start, place)) : undefined;
   const both = back ? toStart.filter((tour) => back.there.includes(tour)) : [];

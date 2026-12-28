@@ -30,7 +30,7 @@ function More({ summary, children }: { summary: string; children: ReactNode }) {
   );
 }
 
-/** What comes before and after a tour: its neighbors in a signposted route, and tours that end where it starts or start where it ends. */
+/** What comes before and after a tour: its neighbors in a signposted route, and tours that end where it starts or start where it ends, at a hut, summit or pass. */
 export function StagesOverview({
   chosen,
   stages: { connections, series },

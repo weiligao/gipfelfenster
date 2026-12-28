@@ -443,8 +443,10 @@ export default function CalculationsPage() {
           <p>
             Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer
             signalisierten Route. Dazu kommen Touren desselben Typs, die dort enden, wo die Tour beginnt, oder dort
-            beginnen, wo sie endet, egal ob im Tal, bei einer Hütte oder auf einem Gipfel. Eine Tour hin und zurück kann
-            auch an ihrem Ziel enden. Ob sich das an einem Tag machen lässt, entscheidest du.
+            beginnen, wo sie endet: bei einer Hütte, auf einem Gipfel oder Pass ohne Haltestelle oder am Ziel der Tour.
+            Eine Tour hin und zurück kann auch an ihrem Ziel enden. In einem Dorf oder an einem Bahnhof stehen keine,
+            weil dort viele Touren beginnen, die sonst nichts verbindet. Ob sich das an einem Tag machen lässt,
+            entscheidest du.
           </p>
           <p>
             Aus solchen Etappen kannst du eine eigene Tour zusammenstellen. Die Reisezeit zählt dann die Hinfahrt am
