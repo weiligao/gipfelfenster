@@ -1,7 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
 import { alongKm, samplesAlong, type LinePoint } from "./line";
-import type { NamedKind } from "./waypoint-kinds";
+import type { NamedKind, PointKind } from "./waypoint-kinds";
 
 /**
  * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
@@ -116,7 +116,7 @@ const toPoint = ({ id, kind, name, elevationM, position }: NamedPlace): Imported
 });
 
 /** A waypoint a route already has: its ends, and the points its source gives. */
-type Known = Pick<ImportedPlace, "name" | "position" | "elevationM">;
+type Known = Pick<ImportedPlace, "name" | "position" | "elevationM"> & { kind?: PointKind };
 
 /** Every how many kilometers a line is checked for places next to it, and for gaps. */
 const STEP_KM = 0.025;
@@ -210,7 +210,14 @@ function topOf(line: readonly LinePoint[], waypoints: readonly Known[]): { place
   const topM = elevations.reduce((a, b) => Math.max(a, b), -Infinity);
   const index = elevations.indexOf(topM);
   const place = line[index];
-  return place && topM > highest + TOP_ABOVE_M ? { place, km: alongKm(line)[index] ?? 0 } : null;
+  if (!place || topM <= highest + TOP_ABOVE_M) {
+    return null;
+  }
+  // A summit or pass right there is the highest place, and the line's elevation is wrong: the Piz Lunghin's by 200 m.
+  const isThere = waypoints.some(
+    ({ kind, position }) => (kind === "summit" || kind === "pass") && distanceKm(position, place) <= SAME_WAYPOINT_KM,
+  );
+  return isThere ? null : { place, km: alongKm(line)[index] ?? 0 };
 }
 
 /** The waypoint at a route's highest place: swisstopo's point there, else the place itself, with the local name if it has one. */

@@ -222,7 +222,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   const line = route.geometry?.geom_detail;
   const routeType = routeTypeOf(route, line ?? []);
   const listedPoints = pointsOf(route, line ?? [], places);
-  const ends = endsOf(route, routeType, listedPoints, line ?? []).map((end): ImportedEnd => {
+  const ends = endsOf(route, routeType, listedPoints, line ?? [], places).map((end): ImportedEnd => {
     if (listedPoints.some(({ externalId }) => externalId === end.externalId)) {
       return end;
     }
@@ -473,6 +473,7 @@ function endsOf(
   routeType: RouteType,
   points: readonly ImportedPoint[],
   line: readonly LinePoint[],
+  places: NamedPlaces,
 ): ImportedEnd[] {
   const access = accessPointsOf(route);
   if (access.length >= (routeType === "traverse" ? 2 : 1)) {
@@ -480,15 +481,18 @@ function endsOf(
   }
   const endAt = (id: string, name: string, { lon, lat, elevationM }: LinePoint): ImportedEnd => {
     const position = { lon, lat };
-    const near = points
+    const end = { externalId: `${route.document_id}-${id}`, name, elevationM, position };
+    // As everywhere: swisstopo's place there, else Camptocamp's, else no name.
+    if (namedEnd(end, places).placeKind) {
+      return end;
+    }
+    const [near] = points
       .filter(
         (point) =>
           point.kind !== "crag" && point.kind !== "lake" && distanceKm(point.position, position) <= SAME_PLACE_KM,
       )
       .sort((a, b) => distanceKm(a.position, position) - distanceKm(b.position, position));
-    const there = near.find(({ kind }) => kind !== "place");
-    // A bisse or locality only gives its name, which swisstopo's goes before.
-    return there ?? { externalId: `${route.document_id}-${id}`, name: near[0]?.name ?? name, elevationM, position };
+    return near ?? end;
   };
   const [first, last] = [line[0], line[line.length - 1]];
   const huts = points.filter((point) => point.kind === "hut");

@@ -87,6 +87,13 @@ describe("waypointsAlong", () => {
     expect(names(place("pass", "Pass", 4, 0, 1800))).toEqual(["Pass", ""]);
   });
 
+  it("has no highest place beside a summit there, however high the line says it is: the Piz Lunghin", () => {
+    const own = (kind: "summit" | "hut") => [{ kind, name: "Piz Lunghin", position: at(5, 0.05), elevationM: 1800 }];
+    const along = (kind: "summit" | "hut") => waypointsAlong(line, ends, new NamedPlaces([]), own(kind));
+    expect(along("summit")).toEqual([]);
+    expect(along("hut")).toHaveLength(1);
+  });
+
   it("fills gaps of more than 3 km with a stop, else a local name, and nothing else with them", () => {
     const long: LinePoint[] = [
       { ...at(0), elevationM: 1000 },

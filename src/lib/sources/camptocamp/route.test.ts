@@ -205,6 +205,14 @@ describe("mapRoute", () => {
       expect(map(bisse(1600, "bisse", 1500), null)?.points).toHaveLength(1);
     });
 
+    it("name an end only where swisstopo has no place", () => {
+      const raw = { ...hike, route_types: ["traverse"], geometry: line, associations: { waypoints: [bisse(80)] } };
+      const { position } = map(bisse(0))!.accessPoints[0]!;
+      const stop = { id: "1", kind: "stop" as const, name: "Halt", position, elevationM: 1500 };
+      const [tour] = tours(mapRoute(raw, new NamedPlaces([stop]), AS_OF));
+      expect(tour?.accessPoints[0]?.name).toBe("Halt");
+    });
+
     it("name an end that has no name, as one waypoint", () => {
       const tour = map(bisse(80));
       expect(tour?.accessPoints[0]?.name).toBe("Bisse de Milleri");
