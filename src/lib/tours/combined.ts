@@ -50,6 +50,19 @@ export function stageDays(stages: readonly StageRef[]): number[] {
   return stages.map(({ night }, i) => (i > 0 && night ? ++day : day));
 }
 
+/** The tours of `refs` in order, each with its day counted from 0; those not in `tours` are left out. */
+export function chosenStages(
+  refs: readonly StageRef[],
+  tours: readonly Tour[],
+): { tour: Tour; ref: StageRef; day: number }[] {
+  const days = stageDays(refs);
+  return refs.flatMap((ref, i) => {
+    // An entry can have been listed under its own ID when the link was made.
+    const tour = tours.find(({ id, alsoAt }) => id === ref.id || alsoAt.some((other) => other.id === ref.id));
+    return tour ? [{ tour, ref: { ...ref, id: tour.id }, day: days[i] ?? 0 }] : [];
+  });
+}
+
 /** How a stage is done: all of it, only the way to its target or down from there, or against the direction it is described in. */
 export type StageWay = "whole" | "up" | "down" | "reverse";
 
@@ -105,6 +118,45 @@ export function combine(tours: readonly Tour[]): Use[] {
   }
   const most = Math.max(...chains.map(({ meeting }) => meeting));
   return chains.find(({ meeting }) => meeting === most)?.uses ?? [];
+}
+
+type Vertex = readonly number[];
+
+const placeOf = ([lon = 0, lat = 0]: Vertex) => ({ lon, lat });
+
+/** Whether the line starts nearer `to` than `from`. */
+function isBackwards(line: readonly Vertex[], from: Place, to: Place): boolean {
+  const [first, last] = [line[0], line.at(-1)];
+  if (!first || !last) {
+    return false;
+  }
+  const along = distanceKm(placeOf(first), from.position) + distanceKm(placeOf(last), to.position);
+  const against = distanceKm(placeOf(first), to.position) + distanceKm(placeOf(last), from.position);
+  return against < along;
+}
+
+/**
+ * The part of a stage's line that is done, in that direction. The way up ends and the way down starts at the vertex
+ * nearest the target. Many sources draw only the way up: the way down is then the same way back.
+ */
+export function lineAsDone(line: readonly Vertex[], { way, from, to }: Pick<Use, "way" | "from" | "to">): Vertex[] {
+  if (!from || !to || samePlace(from, to)) {
+    return [...line];
+  }
+  if (way === "whole" || way === "reverse") {
+    return isBackwards(line, from, to) ? line.toReversed() : [...line];
+  }
+  const [target, valley] = way === "up" ? [to, from] : [from, to];
+  const distances = line.map((vertex) => distanceKm(placeOf(vertex), target.position));
+  const top = distances.indexOf(Math.min(...distances));
+  const leadsToValley = (end: Vertex | undefined) =>
+    !!end && distanceKm(placeOf(end), valley.position) < distanceKm(placeOf(end), target.position);
+  const before = leadsToValley(line[0]) ? line.slice(0, top + 1) : null;
+  const after = leadsToValley(line.at(-1)) ? line.slice(top) : null;
+  if (way === "up") {
+    return before ?? after?.toReversed() ?? [...line];
+  }
+  return after ?? before?.toReversed() ?? [...line];
 }
 
 /** Signposted stages often go on across the village they ended in. */

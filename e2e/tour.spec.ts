@@ -187,6 +187,19 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
   );
 });
 
+test("has a tour put together as one GPX file", async ({ page, request }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
+  await expect(title(page)).toHaveText("Deine Tour");
+  const link = page.getByRole("link", { name: "GPX herunterladen" });
+  const file = await request.get((await link.getAttribute("href")) ?? "");
+  expect(await file.text()).toMatch(/<trk><name>Pazolastock[^]*<trk><name>Rheinquelle-Rundweg, Etappe 2/);
+  const download = page.waitForEvent("download");
+  await link.click();
+  expect((await download).suggestedFilename()).toBe("deine-tour.gpx");
+});
+
 test("has the route as a GPX file, and says so when its source has none", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();

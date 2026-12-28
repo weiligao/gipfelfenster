@@ -193,6 +193,8 @@ export const de = {
     removeLabel: "{title} entfernen",
     instead: "Stattdessen ({count})",
     unknown: "nicht bekannt",
+    /** Its stages without a line are missing in the GPX file. */
+    gpxWithout: "Ohne Route, also auch nicht als GPX: {titles}",
   },
   tour: {
     title: "Tour",
