@@ -29,6 +29,7 @@ import {
   type CombinedTour,
   type TourStages,
   type TripHalf,
+  type Variant,
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
@@ -153,13 +154,15 @@ function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
 
 /** The tour's variants, or a climb's others at the same place, in the order of their numbers. */
 function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
+  return inGroupOrder(tours.filter((other) => areVariants(tour, other))).map((other) => asRouteBeside(tour, other));
+}
+
+/** Another route next to `tour`: "Target: route", without the target where it is the same. */
+function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
   const [heading] = tour.title.split(": ");
-  return inGroupOrder(tours.filter((other) => areVariants(tour, other))).map((other) => {
-    const route = asRoute(other);
-    const { title } = route;
-    // "Target: route", without the target where it is the same.
-    return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
-  });
+  const route = asRoute(other);
+  const { title } = route;
+  return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
 }
 
 function asRoute(tour: Tour): OtherRoute {
@@ -458,7 +461,26 @@ export function tourSummary(
   }
   const own = match.tour;
   const group = inGroupOrder(tours.filter((other) => other === own || areVariants(own, other)));
-  return { ...withWays(match, data), moreRoutes: otherRoutes(own, tours), group: group.map((other) => other.id) };
+  const moreRoutes = group
+    .filter((other) => other !== own)
+    .map((other) => ({ ...asRouteBeside(own, other), ...onDay(other, data) }));
+  return { ...withWays(match, data), moreRoutes, group: group.map((other) => other.id) };
+}
+
+/** What a variant is compared by on the day. */
+function onDay(tour: Tour, { travel, weather, avalanche, snow }: DayData): Omit<Variant, keyof OtherRoute> {
+  const { remoteEnds, unknownEnd: unknown } = summary(tour);
+  const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
+  const forecast = weatherOf(tour, weather, avalanche, snow);
+  return {
+    remoteEnds,
+    unknownEnd: unknown,
+    travel: day && { minutes: day.minutes },
+    weather: forecast && {
+      ...forecast,
+      value: { weather: forecast.value.weather, conditions: forecast.value.conditions },
+    },
+  };
 }
 
 /** One page of the tours matching `search`, sorted. */

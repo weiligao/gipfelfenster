@@ -255,6 +255,15 @@ describe("searchTour", () => {
   });
 });
 
+it("has a variant's travel time and ratings, without its waypoints' values", async () => {
+  const variant = { ...TOUR, id: 2, variants: [1] };
+  vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, variants: [2] }, variant]);
+  const found = await searchTour(1, parseTourSearch({}), "2026-12-14");
+  const [route] = found?.moreRoutes ?? [];
+  expect(route).toMatchObject({ id: 2, travel: { minutes: found?.travel?.minutes }, remoteEnds: [] });
+  expect(Object.keys(route?.weather?.value ?? {})).toEqual(["weather", "conditions"]);
+});
+
 describe("searchTourPage", () => {
   const search = { date: null, from: null };
 

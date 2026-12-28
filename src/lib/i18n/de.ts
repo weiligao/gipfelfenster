@@ -163,7 +163,6 @@ export const de = {
   },
   tourPage: {
     back: "Zurück zu den Touren",
-    source: "Quelle",
     noTravel: "Für diesen Tag gibt es noch keine Verbindungen.",
     /** The map's name for screen readers. */
     map: "Karte mit der Route",

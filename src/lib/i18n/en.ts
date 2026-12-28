@@ -158,7 +158,6 @@ export const en: Messages = {
   },
   tourPage: {
     back: "Back to the tours",
-    source: "Source",
     noTravel: "There are no connections for this day yet.",
     map: "Map with the route",
     mapUnsupported: "Your browser can't show the map.",
