@@ -127,6 +127,36 @@ test("shows another day and station, and shares a link to both", async ({ page, 
   await expect(page).toHaveURL(new RegExp(`date=${today}$`));
 });
 
+test("has the same gap between all controls in a row", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page).toHaveURL(/\/tour\/\d+$/);
+  const row = page.getByRole("article").locator("header > div");
+  await expect(row.getByRole("link", { name: "GPX herunterladen" })).toBeVisible();
+  // Between what one sees: an empty text beside a button would widen the gap after it.
+  const gaps = await row.evaluate((element) => {
+    const boxes = [...element.children].map((control) => {
+      const seen = [...control.querySelectorAll("label, span, select, input, button, a"), control]
+        .filter((part) => part.matches("select, input, button, a") || part.textContent.trim() !== "")
+        .filter((part) => part !== control || part.matches("a"))
+        .map((part) => part.getBoundingClientRect())
+        .filter(({ width }) => width > 1);
+      return {
+        top: control.getBoundingClientRect().top,
+        left: Math.min(...seen.map(({ left }) => left)),
+        right: Math.max(...seen.map(({ right }) => right)),
+        bottom: control.getBoundingClientRect().bottom,
+      };
+    });
+    return boxes.slice(1).flatMap((box, i) => {
+      const before = boxes[i];
+      return before && box.top < before.bottom ? [Math.round(box.left - before.right)] : [];
+    });
+  });
+  expect(gaps.length).toBeGreaterThan(0);
+  expect(gaps).toEqual(gaps.map(() => 24));
+});
+
 test("shows the disclaimer before the tour's ratings", async ({ page }) => {
   await page.goto("/?activity=ski-tour");
   await page.getByRole("link", { name: /Rügge Tälti/ }).click();

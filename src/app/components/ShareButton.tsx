@@ -35,7 +35,7 @@ export function ShareButton({ path, title, messages }: { path: string; title: st
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center">
       <button
         type="button"
         onClick={() => void share()}
@@ -55,7 +55,8 @@ export function ShareButton({ path, title, messages }: { path: string; title: st
         </svg>
         {text.title}
       </button>
-      <span role="status" className="text-sm text-rock-600">
+      {/* Always there, so screen readers announce its text; empty it takes no room. */}
+      <span role="status" className={`text-sm text-rock-600 ${state === "idle" ? "" : "ml-2"}`}>
         {state === "copied" && text.copied}
         {state === "failed" && text.copyFailed}
       </span>
