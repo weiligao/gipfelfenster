@@ -1,4 +1,4 @@
-import { APP_URL } from "@/app/seo";
+import { APP_URL } from "@/lib/app-url";
 import robots from "@/app/robots";
 import { tourSearchQuery, parseTourSearch } from "@/lib/tour-search";
 import { describe, expect, it } from "vitest";

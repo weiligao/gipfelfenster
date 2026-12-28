@@ -9,6 +9,7 @@ const PAGES = [
   "/privacy",
   "/legal",
   "/berechnungen",
+  "/mcp",
   "/gibt-es-nicht",
 ];
 

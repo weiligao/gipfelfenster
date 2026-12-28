@@ -65,6 +65,13 @@ export const WEATHER_SOURCE = {
   license: { name: "CC BY 4.0", url: "https://opendatadocs.meteoswiss.ch/general/terms-of-use" },
 } as const;
 
+/** The source of stops and travel times: the timetable (GTFS) of the open data platform for Swiss public transport. */
+export const TRAVEL_SOURCE = {
+  name: "opentransportdata.swiss",
+  url: "https://opentransportdata.swiss",
+  license: { name: "Terms of use. Must provide the source.", url: "https://opentransportdata.swiss/en/terms-of-use/" },
+} as const;
+
 /** The avalanche bulletin's source: SLF, the WSL Institute for Snow and Avalanche Research. */
 export const AVALANCHE_SOURCE = {
   name: "SLF",

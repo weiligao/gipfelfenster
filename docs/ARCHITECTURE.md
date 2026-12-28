@@ -23,8 +23,8 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`):
 
 - `src/lib/`: pure logic: travel time per tour, ratings, activity profiles, grades, `Sourced<T>`, deep links, travel-row decoding, i18n.
-- `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration).
-- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map`, `api/tours/<id>`, `api/tours/<id>/geometry`, `api/tours/<id>/gpx` and the same for a tour put together), `api/stops` and `api/health`.
+- `src/server/`: `db/` (Drizzle schema and queries), the clients of each source (`sources/<source>/`, each with a timeout and retries), `search.ts` (orchestration), `mcp/` (the tools for AI assistants).
+- `src/app/`: pages and the API routes `api/tours` (with `api/tours/map`, `api/tours/<id>`, `api/tours/<id>/geometry`, `api/tours/<id>/gpx` and the same for a tour put together), `api/stops`, `api/mcp` and `api/health`.
 - `pipelines/`: jobs that run only in GitHub Actions. They write data; they never change the schema.
 
 Within `src/lib/` and `src/server/`, code is named by where data comes from and what it becomes:
@@ -42,7 +42,8 @@ flowchart LR
   U -->|station field| S[/api/stops/]
   U -->|map| K[/api/tours/map/]
   U -->|map tiles| T[swisstopo]
-  P & A & S & K --> M[Memory and data cache]
+  I[AI assistant] --> X[/api/mcp/]
+  P & A & S & K & X --> M[Memory and data cache]
   M -. new version .-> C[(Postgres: tours, travel_rows, weather_days)]
 ```
 
@@ -530,7 +531,25 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
 | `GET /api/tours/combined/gpx?stages=…` | Public | A tour put together as one GPX file: a track per stage, each with its source and license, turned or cut at the target as it is done there (`lineAsDone` in `src/lib/tours/combined.ts`); a stage without a line is left out, 404 when none has one; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
+| `/api/mcp` | Public | The search and a tour's values for AI assistants, over MCP (see "MCP endpoint"); answered like `/api/tours` |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Background jobs"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
+
+### MCP endpoint
+
+A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HTTP) at `/api/mcp`, built with [mcp-handler](https://github.com/vercel/mcp-handler) like UtoTouren's. `/mcp` (`src/app/mcp/page.tsx`) explains to visitors how to connect an assistant.
+
+| Tool | What it answers |
+|---|---|
+| `search_tours` | One activity on one day, with the home page's filters, defaults and pages of 20 (`searchDay`). It names the defaults it applied and links the same search on the site |
+| `get_tour_details` | One tour on one day (`searchTourPage`): the journeys, the values at each waypoint that the tour type rates, up to 10 variants |
+| `get_reference_data` | The activities with their grades, and the sources with their licenses |
+
+- **Same values as the pages:** the tools (`src/server/mcp/tools.ts`) call the functions behind the pages, and `src/server/mcp/tours.ts` names the values in English. The steps of the filters are the sliders', so the link finds the same tours.
+- **Sources:** values go in plain, and `src/server/mcp/credits.ts` collects their `Sourced<T>`: each answer lists every source once, with its license, its as-of time and which fields are stated, parsed or calculated. Each tour links its page here and at its source.
+- **Reports:** links only, because of their license (CC BY-NC-ND).
+- **Arguments:** where the site ignores a parameter it can't read, a tool answers with an error that says what is valid, so an assistant doesn't take the answer to another question for its own. A station can be given by name; the answer says which one was used and which others are similar.
+- **No rate limit:** it costs what `/api/tours` costs and calls no third party. It stores and logs nothing.
+- **Try it:** `npm run dev:sample`, then `npx @modelcontextprotocol/inspector` with `http://localhost:3000/api/mcp`; in Claude Code, `claude mcp add --transport http gipfelfenster https://gipfelfenster.vercel.app/api/mcp`.
 
 ## Environment variables
 
@@ -555,4 +574,4 @@ Recorded now, so that the work in the roadmap doesn't need a refactor:
 - **Activity profiles** (`src/lib/activities.ts`): one profile per activity holds what differs between activities: travel bounds, weather window and limits, snow as a need or a hazard, wet ground, the cold spell, and whether avalanche danger applies. Code asks the profile instead of checking for an activity.
   - **Coverage:** every activity in `TOUR_ACTIVITIES` (`src/lib/tours/tour.ts`) has one, with its grade scale in `src/lib/grades.ts` (SAC ski, snowshoe, hiking and alpine scales, the K scale for via ferratas, the French rock scale, WI for ice).
   - **Offered:** the search offers those in `ACTIVITIES` (`src/lib/tour-search.ts`), the ones with imported tours.
-- **License and attribution of published data** (with `/api/search` and the MCP endpoint): every response states its sources and their licenses (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.
+- **License and attribution of published data** (in place for the MCP endpoint): every response states its sources and their licenses (Camptocamp CC BY-SA, OSM ODbL, swisstopo) and links each tour to its source. A database derived from OSM or Camptocamp that is published is shared alike. Camptocamp outings are never published, only linked.

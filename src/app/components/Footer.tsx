@@ -26,6 +26,9 @@ export function Footer({ messages }: { messages: Messages }) {
             <Link href="/berechnungen" className={footerLink}>
               {text.calculations}
             </Link>
+            <Link href="/mcp" className={footerLink}>
+              {text.mcp}
+            </Link>
             <ExternalLink href={REPO} messages={messages} className={footerLink}>
               {text.github}
             </ExternalLink>

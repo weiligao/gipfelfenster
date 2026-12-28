@@ -27,6 +27,7 @@ export const en: Messages = {
     privacy: "Privacy",
     legal: "Legal notice",
     calculations: "How Gipfelfenster calculates",
+    mcp: "MCP endpoint",
     github: "GitHub",
     releaseNotes: "Release notes",
   },

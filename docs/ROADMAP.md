@@ -28,23 +28,19 @@ ASTRA's 687 signposted trails, without a grade: a new tour type, with limits and
 
 - **Links:** 509 have no page on SchweizMobil and can link to swisstopo's map, as the snowshoe trails do. The others have one in German, French, Italian and English.
 
-### 4. MCP endpoint
-
-The search for AI assistants, with sources and licenses in every response.
-
-### 5. Four languages
+### 4. Four languages
 
 The pages in German, English, French and Italian, chosen by the visitor.
 
 - **Addresses:** German stays at `/`, the others get `/en`, `/fr` and `/it`; `/de/…` redirects to `/…`.
 - **Choice:** a menu in the header that keeps the page and the filters, and a bar that suggests the browser's language without redirecting, both like UtoTouren's.
-- **Texts:** `src/lib/i18n/en.ts` is ready, French and Italian need a dictionary each. The page on how Gipfelfenster calculates is German only and gets translated too. The privacy and legal pages stay in German, as on UtoTouren: a visitor who comes from another language sees a notice in that language that the page is in German.
+- **Texts:** `src/lib/i18n/en.ts` is ready, French and Italian need a dictionary each. The pages on how Gipfelfenster calculates and on the MCP endpoint are German only and get translated too. The privacy and legal pages stay in German, as on UtoTouren: a visitor who comes from another language sees a notice in that language that the page is in German.
 - **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.
   - **Coverage (December 2026):** of the SAC's 3,452 routes 92 % have a German title, 29 % a French, 16 % an Italian and 9 % an English one. Of 800 Camptocamp routes from its lists (not a random sample), about 3 % have a German title and about 5 % one in more than one of the four languages; most have only a French one. ASTRA has one name per route and stage; "Etappe" is our word.
   - **Storage:** `legs.title` and `legs.lang` stay, and a nullable JSON column holds only the extra titles by language. Camptocamp's lists say in `available_langs` which routes need another request. What reads a title to find the direction, ends, variants or stages keeps reading `title`; the search looks in both.
 
-### 6. Tours joined from several routes
+### 5. Tours joined from several routes
 
 A tour's page lists what one can do before and after it, and the visitor puts stages together on a page of their own (ARCHITECTURE "A tour put together"). The list still rates and filters every stage alone.
 
@@ -52,7 +48,7 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 - **From the hut on:** a tour from the valley to a hut doesn't list the tours that start there, only the other way around.
 - **Hints from Camptocamp:** its routes link related ones (`associations.routes`), stages as well as variants, without an order. The import doesn't keep these links yet.
 
-### 7. More about a tour
+### 6. More about a tour
 
 - **Times stated by the source:** the ascent and descent times, on the tour's page only and named as the source's; not in the list, the filters or the ratings. The app still calculates none ("No durations" in ARCHITECTURE changes with this). swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. All of ASTRA's snowshoe trails state the time in both directions; how many of its other routes do isn't checked.
 - **Links to huts and lifts:** to a hut's own website, and to that of a lift's operator, where the data has one. Whether the links work has to be checked, as some are old (counts of December 2026).
@@ -65,7 +61,7 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 - **The approach of more climbs:** only climbs at the 23 crags whose approach is a described entry of its own on Camptocamp link it (137 climbs in December 2026). 615 of its 1,781 rock climbs name neither a starting point nor an approach, most of them single-pitch. Linking the crag's own page may help them; how many of those pages describe the way isn't checked.
 - **Clean-up once 1.27.0 is live:** `saveRecentReports` (`src/server/reports/store.ts`) no longer needs to write the empty `snowFromM`, which only 1.26.0 reads.
 
-### 8. Favorites
+### 7. Favorites
 
 Tours marked as favorites, and a filter for them, for visitors signed in with Google or a passkey, like UtoTouren, whose code for accounts and favorites can be the start.
 
@@ -74,7 +70,7 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 - **Which tour:** the source's ID and the activity, as a tour that is withdrawn and comes back gets a new ID of ours.
 - **Google:** needs an OAuth client set up by the owner.
 
-### 9. Clean-up
+### 8. Clean-up
 
 - **Tours with wrong values (cross-check of December 2026):**
   - **Ascent from elsewhere:** about 820 of 7,863 Camptocamp day tours state an ascent that is much less than from our start to the top; for about 340 it fits a linked hut (Allalinhorn: from the Britanniahütte, while the tour starts in Saas-Fee). They look shorter than they are.

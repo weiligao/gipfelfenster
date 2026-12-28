@@ -31,6 +31,7 @@ Every filter but the day is remembered in your browser; the search itself lives 
 - **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start and the waypoints, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
 - **Measured snow depth** at the SLF and MeteoSwiss stations near the route (within 5 km and 300 m of elevation) on ski and snowshoe tours; shown, not rated
 - **Reports** from Camptocamp, the recent ones or the last: the day, the reported difficulty and the reporter's rating of the conditions, linked to the report
+- **Tour search for AI assistants:** a public [MCP](https://modelcontextprotocol.io) endpoint with the same search and values, and the sources and licenses in every answer; [how to connect one](https://gipfelfenster.vercel.app/mcp)
 - **A page that explains** how the travel time and the ratings are calculated
 
 What comes next is in the [roadmap](docs/ROADMAP.md).

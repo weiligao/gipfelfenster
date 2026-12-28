@@ -161,8 +161,8 @@ function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
 }
 
 function asRoute(tour: Tour): OtherRoute {
-  const { id, title, site, ascentM, descentM, grade } = summary(tour);
-  return { id, title, site, ascentM, descentM, grade: grade && { ...grade, value: grade.value.label } };
+  const { id, title, site, source, readAt, ascentM, descentM, grade } = summary(tour);
+  return { id, title, site, source, readAt, ascentM, descentM, grade: grade && { ...grade, value: grade.value.label } };
 }
 
 /** The tours right before and after one, those next to it in its signposted routes with their variants. */
@@ -284,6 +284,8 @@ function summary(
     title: tour.title,
     url: primary.url,
     site: siteOf(primary),
+    source: primary.source,
+    readAt: primary.fetchedAt,
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
     hasLine: tour.hasLine,
