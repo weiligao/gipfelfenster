@@ -17,7 +17,7 @@ import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
-import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import { REPORT_SOURCE, siteOf, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
 import type { Tour, TourSourceLink } from "./loaded";
@@ -141,7 +141,7 @@ function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
   return alsoAt
     .filter(({ url }) => !own.has(url))
     .map((link) => ({
-      site: TOUR_SOURCES[link.source].site,
+      site: siteOf(link),
       url: link.url,
       title: link.title,
     }));
@@ -161,8 +161,8 @@ function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
 }
 
 function asRoute(tour: Tour): OtherRoute {
-  const { id, title, site, ascentM, descentM, grade } = summary(tour);
-  return { id, title, site, ascentM, descentM, grade: grade && { ...grade, value: grade.value.label } };
+  const { id, title, site, source, readAt, ascentM, descentM, grade } = summary(tour);
+  return { id, title, site, source, readAt, ascentM, descentM, grade: grade && { ...grade, value: grade.value.label } };
 }
 
 /** The tours right before and after one, those next to it in its signposted routes with their variants. */
@@ -219,7 +219,7 @@ function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: To
     travel: found,
     stop: end?.stops[0] ?? null,
     remote: end?.remote ? { name: end.name, ...end.remote } : null,
-    page: { url: tour.sources[0].url, site: TOUR_SOURCES[tour.sources[0].source].site },
+    page: { url: tour.sources[0].url, site: siteOf(tour.sources[0]) },
     isKnown: end !== null,
     hasTimes: travel !== null,
   };
@@ -302,7 +302,9 @@ function summary(
     activity: tour.activity,
     title: tour.title,
     url: primary.url,
-    site: TOUR_SOURCES[primary.source].site,
+    site: siteOf(primary),
+    source: primary.source,
+    readAt: primary.fetchedAt,
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
     hasLine: tour.hasLine,

@@ -12,20 +12,20 @@ const route = (id: number): OtherRoute => ({
   id,
   title: `Tour ${id}`,
   site: "SAC",
+  source: "swisstopo",
+  readAt: "2026-12-14T03:00:00.000Z",
   ascentM: null,
   descentM: null,
   grade: null,
 });
 
 let root: Root | undefined;
-// Work React still has planned would otherwise run after jsdom is gone.
-afterEach(() => act(() => root?.unmount()));
 
-const render = (stages: TourStages) => {
+const render = async (stages: TourStages) => {
   const container = document.createElement("div");
   const created = createRoot(container);
   root = created;
-  act(() =>
+  await act(async () =>
     created.render(
       <StagesOverview
         chosen={[{ id: 2, night: false }]}
@@ -37,11 +37,17 @@ const render = (stages: TourStages) => {
   );
   return container;
 };
+
+// Otherwise React may still work when the test's window is gone.
+afterEach(async () => {
+  await act(async () => root?.unmount());
+});
+
 const texts = (container: Element, selector: string) =>
   [...container.querySelectorAll(selector)].map((element) => element.textContent);
 
-it("shows the first tour of each place, and the others when one opens them", () => {
-  const container = render({
+it("shows the first tour of each place, and the others when one opens them", async () => {
+  const container = await render({
     connections: [
       { relation: "before", place: "Hütte SAC", routes: [route(5), route(6), route(7)] },
       { relation: "after", place: "Gipfel", routes: [route(8)] },
@@ -59,8 +65,8 @@ it("shows the first tour of each place, and the others when one opens them", () 
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/tour/5?date=2026-12-22");
 });
 
-it("shows the stages next to one with their variants, and the whole route with the current one marked", () => {
-  const container = render({
+it("shows the stages next to one with their variants, and the whole route with the current one marked", async () => {
+  const container = await render({
     connections: [],
     series: [
       {

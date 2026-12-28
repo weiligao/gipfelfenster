@@ -285,8 +285,8 @@ interface SearchedDay {
   origin: TravelStop;
   /** The day searched, YYYY-MM-DD. */
   date: string;
-  /** The dates travel times exist for, or null before the first nightly run. */
-  travelDates: Pick<TravelMeta, "firstDate" | "lastDate"> | null;
+  /** The dates travel times exist for and when they were computed, or null before the first nightly run. */
+  travelDates: Pick<TravelMeta, "firstDate" | "lastDate" | "computedAt"> | null;
   /** Whether the results include the day by public transport. */
   withTravel: boolean;
   /** Whether there is a forecast for the day, so the results carry weather and ratings. */
@@ -336,7 +336,7 @@ function described({ data, from, date, meta }: Awaited<ReturnType<typeof dayOf>>
   return {
     origin: from,
     date,
-    travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate },
+    travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate, computedAt: meta.computedAt },
     withTravel: data.travel !== null,
     withWeather: data.weather !== null,
   };

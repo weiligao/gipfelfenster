@@ -8,7 +8,12 @@ on:
     - cron: "30 2 * * *" # 02:30 UTC, after the feed's nightly update
   # An import can bring tours at stops that have no journeys yet. Without new stops, every day is reused.
   workflow_run:
-    workflows: ["Import: Camptocamp", "Import: Mountainbikeland", "Import: swisstopo", "Import: Wanderland"]
+    workflows:
+      - "Import: Camptocamp"
+      - "Import: Mountainbikeland"
+      - "Import: snowshoe trails"
+      - "Import: swisstopo"
+      - "Import: Wanderland"
     types: [completed]
     branches: [main]
   workflow_dispatch:

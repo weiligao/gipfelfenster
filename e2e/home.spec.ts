@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
-// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC) and 22 hikes (one,
+// one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC), a signposted snowshoe trail without a stop (WT1–WT2) and 22 hikes (one,
 // 19 copies of it and two of Wanderland, so they fill two pages), with hourly
 // connections from Zürich HB for 14 days from today. Travel there and back: Goretzmettlen
 // 220 minutes, the Oberalp traverse 270, Rügge Tälti 300, Uf der Flue 500.
@@ -514,14 +514,14 @@ test("both handles of the grade slider can be moved off its hard end again", asy
 
 test("lists tours with a stop at both ends until others are chosen", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
-  await count(page, 4, 5);
+  await count(page, 4, 6);
   await advanced(page);
   await page.getByText("Keine oder unbekannt", { exact: true }).click();
   await expect(page).toHaveURL(/stops=both&stops=none/);
-  await count(page, 5, 5);
+  await count(page, 6, 6);
   await page.getByRole("button", { name: /^Haltestelle: .* entfernen$/ }).click();
   await expect(page).not.toHaveURL(/stops=/);
-  await count(page, 4, 5);
+  await count(page, 4, 6);
 });
 
 test("the data check opens the filters set by default", async ({ page }) => {
@@ -529,7 +529,7 @@ test("the data check opens the filters set by default", async ({ page }) => {
   await advanced(page);
   await page.getByText("Mehrere Varianten", { exact: true }).click();
   await expect(page).toHaveURL(/stops=all&connection=any&check=variants&weather=any&conditions=any/);
-  await count(page, 2, 5);
+  await count(page, 2, 6);
   expect(await titles(page)).toEqual([expect.stringContaining("Moléson"), expect.stringContaining("Moléson")]);
 });
 
@@ -543,13 +543,22 @@ test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal",
   );
 });
 
+test("links a signposted snowshoe trail without a page on SchweizMobil to swisstopo's map", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&source=snowshoe_trails&stops=all&weather=any&conditions=any");
+  await openTour(page, /Realp-Goldfinger/);
+  await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Realp-Goldfinger/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/map\.geo\.admin\.ch\/#\/map\?.*layers=ch\.astra\.schneeschuhwanderwege$/,
+  );
+});
+
 test("filters snowshoe tours by grade", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Schneeschuhtour", { exact: true }).click();
   await expect(page.locator("#filter-grade-skitouring")).toBeHidden();
   await page.getByRole("slider", { name: "Schwierigkeit bis" }).fill("1");
   await expect(page).toHaveURL(/activity=snowshoe-tour&grade-max=1/);
-  await count(page, 1, 5);
+  await count(page, 1, 6);
 });
 
 test("shows the grade slider of each tour type", async ({ page }) => {
@@ -601,7 +610,7 @@ test.describe("without JavaScript", () => {
     await page.getByRole("slider", { name: "Schwierigkeit bis" }).fill("2");
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/grade-max=2/);
-    await count(page, 1, 5);
+    await count(page, 1, 6);
   });
 });
 

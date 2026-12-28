@@ -31,6 +31,7 @@
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
     "import:camptocamp": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-camptocamp/main.ts",
     "import:mountainbikeland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source mountainbikeland",
+    "import:snowshoe-trails": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-snowshoe-trails/main.ts",
     "import:swisstopo": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-swisstopo/main.ts",
     "import:wanderland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source wanderland",
     "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts",
@@ -40,10 +41,12 @@
     "weather": "NODE_OPTIONS=--conditions=react-server tsx pipelines/weather/main.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "maplibre-gl": "^6.23.1",
+    "mcp-handler": "^2.6.0",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",

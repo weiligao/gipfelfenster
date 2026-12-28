@@ -38,9 +38,11 @@ export const MAX_ENDS_KM = 1.5;
  * Then the path is enough: start, ascent and grade differ between sources that describe the same tour.
  * Of 770 ski tours of Camptocamp's with a line, 106 matched one of the SAC's in December 2026: about 6 of them
  * finish another way, such as through a couloir. At 80 %, half of those would go, and 13 right ones.
- * Two routes of one source stay apart: they were variants.
+ * Two routes of one source stay apart: they were variants. Only a signposted trail that a canton and SchweizMobil
+ * both have is one tour: 2 pairs in December 2026, on the same line; the next most alike shared 85 %.
  */
 const BY_SUMMIT: ReadonlySet<TourActivity> = new Set(["skitouring", "snowshoeing"]);
+const SAME_TRAIL_SHARE = 0.95;
 /** How far a tour's summit may be from the other's line, and from its summit's elevation. */
 const MAX_SUMMIT_KM = 0.15;
 const MAX_SUMMIT_M = 15;
@@ -180,6 +182,10 @@ function sameSummit(a: SampledLeg, b: SampledLeg): boolean {
   );
 }
 
+/** Whether two ski or snowshoe tours come from one source that has them as two routes. */
+const areTwoRoutes = (a: ComparableLeg, b: ComparableLeg, shared: number): boolean =>
+  a.source === b.source && !(a.source === "snowshoe_trails" && shared >= SAME_TRAIL_SHARE);
+
 /** Which legs belong together, by ID. */
 export interface RelatedTours {
   /** The legs that are the same tour as another one, each with the leg shown for it. */
@@ -213,7 +219,8 @@ export function relatedTours(activity: TourActivity, legs: readonly ComparableLe
       }
       const back = own.shares(other.places).get(leg.id) ?? 0;
       const shared = Math.min(there, back);
-      const isSame = shared >= share && compatible(leg, other.leg) && !(bySummit && leg.source === other.leg.source);
+      const isSame =
+        shared >= share && compatible(leg, other.leg) && !(bySummit && areTwoRoutes(leg, other.leg, shared));
       if (isSame && (best === null || shared > best.shared)) {
         best = { id, shared };
       }
