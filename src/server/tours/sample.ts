@@ -13,7 +13,7 @@ import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json"
 import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
-import { nextDay } from "@/lib/tour-search";
+import { nextDay, swissDate } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { sql } from "drizzle-orm";
@@ -372,4 +372,9 @@ export async function seedSample(
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
   await saveMeasuredSnow(db, sampleSnow(await snowTours(db), now), now);
   await saveRecentReports(db, await sampleReports(db, today), now);
+}
+
+/** The sample of `npm run dev:sample` and `npm run e2e:db`: the same, so the browser tests pass on either database. */
+export function seedLocalSample(db: Db, today = swissDate(new Date())): Promise<void> {
+  return seedSample(db, new Date("2026-12-14T03:00:00Z"), today, { hikeCopies: 19, stages: true });
 }
