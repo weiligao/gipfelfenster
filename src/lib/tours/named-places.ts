@@ -1,7 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
 import { alongKm, samplesAlong, type LinePoint } from "./line";
-import type { NamedKind } from "./waypoint-kinds";
+import type { NamedKind, PointKind } from "./waypoint-kinds";
 
 /**
  * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
@@ -116,7 +116,7 @@ const toPoint = ({ id, kind, name, elevationM, position }: NamedPlace): Imported
 });
 
 /** A waypoint a route already has: its ends, and the points its source gives. */
-type Known = Pick<ImportedPlace, "name" | "position" | "elevationM">;
+type Known = Pick<ImportedPlace, "name" | "position" | "elevationM"> & { kind?: PointKind };
 
 /** Every how many kilometers a line is checked for places next to it, and for gaps. */
 const STEP_KM = 0.025;
@@ -126,11 +126,13 @@ const GAP_STEPS = 4;
  * The waypoints swisstopo names along a line, besides those it already has (`known`), with how far
  * along it they are: the summits, passes, huts and lift stations it passes; its highest
  * place where it is well above all of them; and stops or else local names where it is far from these.
+ * `own` are the source's waypoints that aren't swisstopo's: another place next to one of them is still a waypoint.
  */
 export function waypointsAlong(
   line: readonly LinePoint[],
   known: readonly Known[],
   places: NamedPlaces,
+  own: readonly Known[] = [],
 ): { km: number; point: ImportedPoint }[] {
   const samples = samplesAlong(line, STEP_KM).map((place, i) => ({ place, km: i * STEP_KM }));
   const passed = new Map<string, { place: NamedPlace; km: number; offKm: number }>();
@@ -146,7 +148,7 @@ export function waypointsAlong(
     }
   }
 
-  const taken: Known[] = [...known];
+  const taken: Known[] = [...known, ...own];
   const waypoints: { km: number; point: ImportedPoint }[] = [];
   const add = (km: number, point: ImportedPoint) => {
     taken.push(point);
@@ -157,10 +159,13 @@ export function waypointsAlong(
     .filter(({ place }) => rank(place) >= 0)
     .sort((a, b) => rank(a.place) - rank(b.place) || a.km - b.km);
   for (const { place, km } of inOrder) {
-    const isNew = taken.every(
-      (other) =>
-        distanceKm(other.position, place.position) > (sameName(other, place) ? SAME_NAME_KM : SAME_WAYPOINT_KM),
-    );
+    const isNew = taken.every((other) => {
+      const km = distanceKm(other.position, place.position);
+      if (sameName(other, place)) {
+        return km > SAME_NAME_KM;
+      }
+      return own.includes(other) ? !isSimilar(other, place) : km > SAME_WAYPOINT_KM;
+    });
     if (isNew) {
       add(km, toPoint(place));
     }
@@ -205,7 +210,14 @@ function topOf(line: readonly LinePoint[], waypoints: readonly Known[]): { place
   const topM = elevations.reduce((a, b) => Math.max(a, b), -Infinity);
   const index = elevations.indexOf(topM);
   const place = line[index];
-  return place && topM > highest + TOP_ABOVE_M ? { place, km: alongKm(line)[index] ?? 0 } : null;
+  if (!place || topM <= highest + TOP_ABOVE_M) {
+    return null;
+  }
+  // A summit or pass right there is the highest place, and the line's elevation is wrong: the Piz Lunghin's by 200 m.
+  const isThere = waypoints.some(
+    ({ kind, position }) => (kind === "summit" || kind === "pass") && distanceKm(position, place) <= SAME_WAYPOINT_KM,
+  );
+  return isThere ? null : { place, km: alongKm(line)[index] ?? 0 };
 }
 
 /** The waypoint at a route's highest place: swisstopo's point there, else the place itself, with the local name if it has one. */
@@ -278,13 +290,26 @@ function alike(a: { name: string }, b: { name: string }): boolean {
   );
 }
 
+/** Whether two places are most likely one: next to each other, or near with spellings of one name. */
+export function isSimilar(a: Omit<Known, "elevationM">, b: Omit<Known, "elevationM">): boolean {
+  const km = distanceKm(a.position, b.position);
+  return km <= OTHER_NAME_KM || (km <= SAME_WAYPOINT_KM && alike(a, b));
+}
+
 /**
  * The point of swisstopo's that is a source's summit, pass or hut: of the same kind and with its name, however
  * spelled, or at the same spot under another name. Farther away, another name is most likely a neighbor's, and
- * only the same name at the same elevation is still the same place.
+ * only the same name at the same elevation is still the same place. A place that is none of these is swisstopo's
+ * point of any kind that is most likely the same: «Stoos» is the lift station there.
  */
 export function officialPoint(point: ImportedPoint, places: NamedPlaces): ImportedPoint | null {
   const { kind } = point;
+  if (kind === "place") {
+    const there = places
+      .near(point.position, SAME_WAYPOINT_KM, ORDER)
+      .find(({ place }) => isSimilar(place, point) && asHigh(place, point.elevationM));
+    return there ? toPoint(there.place) : null;
+  }
   if (kind !== "summit" && kind !== "pass" && kind !== "hut") {
     return null;
   }
