@@ -45,6 +45,7 @@ Write code and tests for what can happen in this setup. Before adding a guard, f
 - **Schema changes** go through Drizzle Kit migrations; migrations run in GitHub Actions on `main`, never `drizzle-kit push`. Breaking changes are expand and contract: expand, deploy, contract.
 - **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the German-only content pages (privacy, legal, calculations) write theirs inline.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
+- **Report friction:** if something in the repo, its docs or the environment cost you time (a misleading instruction, a check that fails for no good reason, a missing permission), say so at the end of your final message to the user: what happened, and the smallest fix. Leave it out if there was nothing. Don't fix it in the same PR.
 
 ## Roadmap
 
