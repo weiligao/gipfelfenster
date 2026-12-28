@@ -9,8 +9,10 @@ import type { TourSummary, TripHalf } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
+import { MissingValue } from "./MissingValue";
 import { RecentReports } from "./RecentReports";
 import { noTravelReason } from "./tour-texts";
+import { TourSources } from "./TourTitle";
 import { RatingValue, WaypointTable } from "./WeatherDetails";
 
 /** Values whose columns need 900 px; below that only the tour's page has them. */
@@ -134,23 +136,27 @@ export function TourDetails({
     >
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
       <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
-        {values.map(({ key, label, value, missing }) => (
-          <div key={key} className={value === null ? "col-span-2" : ""}>
+        {[
+          ...values,
+          {
+            key: "travel",
+            label: text.travel,
+            value: travelTime,
+            missing: withTravel ? noTravel : messages.tourPage.noTravel,
+          },
+          ...ratings.map(({ key, label, rated, missing }) => ({
+            key,
+            label,
+            value: rated && <RatingValue rated={rated} missing={missing} messages={messages} />,
+            missing,
+          })),
+        ].map(({ key, label, value, missing }) => (
+          <div key={key} className={key === "target" ? "max-sm:col-span-2" : ""}>
             <dt className="font-medium text-rock-500">{label}</dt>
-            <dd className="text-rock-800 tabular-nums">{value ?? missing}</dd>
-          </div>
-        ))}
-        {withTravel && !isMissingEnds && !tour.noConnection && (
-          <div className={travelTime === null ? "col-span-2" : ""}>
-            <dt className="font-medium text-rock-500">{text.travel}</dt>
-            <dd className="text-rock-800 tabular-nums">{travelTime ?? noTravel}</dd>
-          </div>
-        )}
-        {ratings.map(({ key, label, rated, missing: reason }) => (
-          <div key={key}>
-            <dt className="font-medium text-rock-500">{label}</dt>
-            <dd className="text-rock-800">
-              <RatingValue rated={rated} missing={reason} messages={messages} />
+            <dd className="text-rock-800 tabular-nums [&>button]:-ml-1">
+              {value ?? (
+                <MissingValue id={`missing-${key}`} label={label} reason={missing} align="start" messages={messages} />
+              )}
             </dd>
           </div>
         ))}
@@ -182,6 +188,9 @@ export function TourDetails({
           <RecentReports reports={tour.reports} messages={messages} />
         </Section>
       )}
+      <Section heading={text.sections.sources} className={fullWidth}>
+        <TourSources tour={tour} messages={messages} />
+      </Section>
     </div>
   );
 }

@@ -154,14 +154,20 @@ export const en: Messages = {
   },
   tourPage: {
     back: "Back to the tours",
-    copyLink: "Copy link",
-    copied: "Link copied",
-    copyFailed: "That didn't work. Copy the address from the browser.",
     source: "Source",
     noTravel: "There are no connections for this day yet.",
     map: "Map with the route",
     mapUnsupported: "Your browser can't show the map.",
     mapNeedsJavaScript: "The map needs JavaScript.",
+  },
+  share: {
+    title: "Share",
+    copy: "Copy link",
+    copied: "Link copied",
+    copyFailed: "That didn't work. Copy the address from the browser.",
+    email: "Email",
+    whatsApp: "WhatsApp",
+    otherApp: "Other app …",
   },
   combined: {
     title: "Your tour",
@@ -212,7 +218,8 @@ export const en: Messages = {
     sections: {
       travel: "Travel",
       waypoints: "Waypoints",
-      reports: "Camptocamp reports",
+      reports: "Reports",
+      sources: "Sources",
       moreRoutes: "More variants",
       moreClimbs: "More routes",
       stages: "Before and after",

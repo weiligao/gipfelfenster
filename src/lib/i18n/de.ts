@@ -157,15 +157,21 @@ export const de = {
   },
   tourPage: {
     back: "Zurück zu den Touren",
-    copyLink: "Link kopieren",
-    copied: "Link kopiert",
-    copyFailed: "Das hat nicht geklappt. Kopiere die Adresse aus dem Browser.",
     source: "Quelle",
     noTravel: "Für diesen Tag gibt es noch keine Verbindungen.",
     /** The map's name for screen readers. */
     map: "Karte mit der Route",
     mapUnsupported: "Dein Browser kann die Karte nicht anzeigen.",
     mapNeedsJavaScript: "Die Karte braucht JavaScript.",
+  },
+  share: {
+    title: "Teilen",
+    copy: "Link kopieren",
+    copied: "Link kopiert",
+    copyFailed: "Das hat nicht geklappt. Kopiere die Adresse aus dem Browser.",
+    email: "E-Mail",
+    whatsApp: "WhatsApp",
+    otherApp: "Andere App …",
   },
   /** A tour the visitor puts together from stages. */
   combined: {
@@ -223,7 +229,8 @@ export const de = {
     sections: {
       travel: "Reise",
       waypoints: "Wegpunkte",
-      reports: "Camptocamp-Berichte",
+      reports: "Berichte",
+      sources: "Quellen",
       moreRoutes: "Weitere Varianten",
       moreClimbs: "Weitere Routen",
       stages: "Davor und danach",

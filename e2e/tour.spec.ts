@@ -74,7 +74,7 @@ test("opens from the map's card, and Back opens the map with the tour chosen", a
   await expect(card.getByRole("link", { name: "Furka Bike", exact: true })).toBeVisible();
 });
 
-test("shows another day, and copies a link to it without the station", async ({ page, context, browserName }) => {
+test("shows another day and station, and shares a link to both", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(LIST);
@@ -85,9 +85,29 @@ test("shows another day, and copies a link to it without the station", async ({ 
   const today = await day.locator("option").first().getAttribute("value");
   await day.selectOption(today);
   await expect(page).toHaveURL(new RegExp(`date=${today}&from=8509000$`));
-  await page.getByRole("button", { name: "Link kopieren" }).click();
-  await expect(page.getByText("Link kopiert", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/tour/\\d+\\?date=${today}$`));
+  const station = page.getByRole("combobox", { name: "Haltestelle, ab der du reist" });
+  await station.fill("Andermatt");
+  await expect(page).toHaveURL(new RegExp(`date=${today}&from=8501003$`));
+  await expect(station).toHaveValue("Andermatt");
+  await page.getByRole("button", { name: "Teilen", exact: true }).click();
+  const share = page.getByRole("dialog", { name: "Teilen" });
+  await share.getByRole("button", { name: "Link kopieren" }).click();
+  await expect(share.getByText("Link kopiert", { exact: true })).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(page.url());
+  await expect(share.getByRole("link", { name: "E-Mail" })).toHaveAttribute(
+    "href",
+    new RegExp(`^mailto:\\?subject=.+&body=.+${encodeURIComponent(link)}$`),
+  );
+  await expect(share.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute(
+    "href",
+    new RegExp(`^https://wa\\.me/\\?text=.+${encodeURIComponent(link)}$`),
+  );
+  // Back to the default station, which isn't in the URL; the sample's stops don't include it.
+  await page.keyboard.press("Escape");
+  await page.route("**/api/stops?q=*", (route) => route.fulfill({ json: [{ id: "8503000", name: "Zürich HB" }] }));
+  await station.fill("Zürich HB");
+  await expect(page).toHaveURL(new RegExp(`date=${today}$`));
 });
 
 test("keeps the tour's page out of search engines, and has none for an unknown tour", async ({ page }) => {
@@ -116,7 +136,16 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.
-  await expect(page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten")).toBeVisible();
+  const reason = page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten").filter({ visible: true });
+  await expect(reason).toHaveCount(1);
+  // At the top the travel time has the list's gray icon, whose note says so too.
+  const travel = page
+    .getByRole("article")
+    .locator("dl > div")
+    .filter({ hasText: /^Reisezeit/ });
+  await travel.getByRole("button", { name: "Keine Angabe" }).click();
+  await expect(page.getByRole("dialog", { name: "Reisezeit" })).toBeVisible();
+  await expect(reason).toHaveCount(2);
   await expect(page.getByRole("link", { name: /Les Diablerets, Isenau auf sbb.ch/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,
