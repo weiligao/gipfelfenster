@@ -44,7 +44,8 @@ function styleFor(activity: TourActivity): StyleSpecification {
       route: { type: "geojson", data: NOTHING },
     },
     layers: [
-      { id: "base", type: "raster", source: "base" },
+      // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
+      { id: "base", type: "raster", source: "base", layout: { visibility: "none" } },
       {
         id: "variants-casing",
         type: "line",
@@ -88,7 +89,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         source: "route",
         filter: ["==", ["geometry-type"], "Point"],
         paint: {
-          "circle-radius": 5,
+          "circle-radius": ["get", "radius"],
           "circle-color": "#ffffff",
           "circle-stroke-color": COLOR,
           "circle-stroke-width": 3,
@@ -106,7 +107,7 @@ export function useMapLibre(
   messages: Messages,
 ) {
   const [map, setMap] = useState<MapLibre | "failed" | null>(null);
-  // What the map starts with; later changes of the activity change its tiles below.
+  // What the map starts with; a later change of the activity changes its tiles below.
   const initial = useRef({ activity, title, text: messages.map });
   useEffect(() => {
     if (!container.current) {
@@ -139,7 +140,8 @@ export function useMapLibre(
     created.touchZoomRotate.disableRotation();
     created.keyboard.disableRotation();
     created.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    void created.once("load").then(() => setMap(created));
+    // Not "load", which waits for the tiles.
+    void created.once("style.load").then(() => setMap(created));
     return () => {
       setMap(null);
       created.remove();
@@ -147,7 +149,9 @@ export function useMapLibre(
   }, [container]);
 
   useEffect(() => {
-    if (map !== null && map !== "failed") {
+    // Only when it changes: the same tiles again would load twice.
+    if (map !== null && map !== "failed" && initial.current.activity !== activity) {
+      initial.current.activity = activity;
       map.getSource<RasterTileSource>("base")?.setTiles([tilesFor(activity)]);
     }
   }, [map, activity]);

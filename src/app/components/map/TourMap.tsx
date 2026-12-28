@@ -7,12 +7,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
-import { MAX_OTHER_ROUTES, type TourMarker, type TourWithRoutes } from "@/lib/tours/summary";
+import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { ExternalLink } from "../ExternalLink";
 import { useUpcomingQuery } from "../SearchShell";
-import { RouteNumber } from "../TourLinks";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
-import { MapLabel, MapPin } from "./MapPin";
+import { MapPin } from "./MapPin";
+import { RouteLabels } from "./RouteLabels";
 import { PlaceCard, TourCard } from "./TourCard";
 import { useJson } from "../useJson";
 import { MAX_ZOOM, useMapLibre } from "./useMapLibre";
@@ -119,15 +119,13 @@ export function TourMap({
     chosenId === undefined ? null : `/api/tours/${chosenId}${tourSearchQuery({ ...search, view: "list", tour: null })}`;
   const tourAnswer = useJson<TourWithRoutes>(tourUrl);
   // The last tour loaded: while the next one loads, its variants tell whether that is one of them.
-  const answered = tourAnswer?.data ?? null;
-  // The map has a color for each of the first variants only.
-  const last = answered && { ...answered, moreRoutes: answered.moreRoutes.slice(0, MAX_OTHER_ROUTES) };
+  const last = tourAnswer?.data ?? null;
   const target = last ? [{ id: last.id, title: last.title }, ...last.moreRoutes] : [];
   const selectedId = chosenId ?? null;
   // Its title is known from the map, or from the tour itself or one of its variants if the filters leave it out.
   const selected: Pick<TourMarker, "id" | "title"> | undefined = [...open, ...target].find(({ id }) => id === chosenId);
-  const variantsKnown = target.some(({ id }) => id === selectedId);
-  const variantIds = variantsKnown ? target.map(({ id }) => id).filter((id) => id !== selectedId) : [];
+  const own = selectedId === null ? [] : [selectedId];
+  const routeIds = last?.group.some((id) => id === selectedId) ? last.group : own;
   const tourFailed = tourAnswer?.url === tourUrl && tourAnswer.data === null;
 
   /** Switches to a variant of the tour chosen; the URL names it, as the filters may leave it out. The page stays the same, so the server isn't asked. */
@@ -136,8 +134,9 @@ export function TourMap({
     setSwitching(id);
     window.history.pushState(null, "", `/${tourSearchQuery({ ...search, tour: id })}`);
   };
-  const { geometry, marks, labels } = useRoutesOnMap(map, selectedId, variantIds, {
+  const { geometry, marks, places, isOpening } = useRoutesOnMap(map, selectedId, routeIds, {
     hasCard: true,
+    areVariantsKnown: tourAnswer?.url === tourUrl,
     onVariant: showVariant,
   });
 
@@ -178,8 +177,9 @@ export function TourMap({
   const inView = ({ position: { lon, lat } }: Cluster<TourMarker>) =>
     view !== null && lon >= view.box[0] && lat >= view.box[1] && lon <= view.box[2] && lat <= view.box[3];
   return (
-    <div className="relative h-[70svh] min-h-96 overflow-hidden rounded-b-lg">
-      <div ref={container} className="h-full w-full bg-rock-100" />
+    <div className="relative h-[70svh] min-h-96 overflow-hidden rounded-b-lg bg-rock-100">
+      {/* Not by a class: MapLibre adds its own to this element. */}
+      <div ref={container} className="h-full w-full" style={{ visibility: isOpening ? "hidden" : undefined }} />
       {map &&
         clusters.filter(inView).map((cluster) => {
           const [first] = cluster.markers;
@@ -215,17 +215,17 @@ export function TourMap({
             </MapPin>
           );
         })}
-      {map &&
-        labels.map(([id, position]) => {
-          const mark = marks.get(id);
-          return (
-            mark && (
-              <MapLabel key={id} map={map} position={position}>
-                <RouteNumber mark={mark} isChosen={id === selectedId} />
-              </MapLabel>
-            )
-          );
-        })}
+      {map && (
+        <RouteLabels
+          map={map}
+          selectedId={selectedId}
+          route={geometry?.value}
+          marks={marks}
+          places={places}
+          onVariant={showVariant}
+          messages={messages}
+        />
+      )}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href="https://www.swisstopo.admin.ch" messages={messages}>
           © swisstopo

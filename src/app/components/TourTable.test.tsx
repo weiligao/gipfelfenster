@@ -19,6 +19,7 @@ const tour = (id: number): TourSummary => ({
   site: "camptocamp.org",
   similar: [],
   approachUrl: null,
+  hasLine: true,
   remoteEnds: [],
   unknownEnd: null,
   grade: null,

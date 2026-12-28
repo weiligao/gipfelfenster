@@ -1,3 +1,5 @@
+import { shownWith } from "@/lib/tours/variant-group";
+
 /**
  * The colors of a tour's route and its variants on the map, at most seven, the most different ones first.
  * Searched by computer (December 2026): any two also differ with red, green and blue color blindness. None is blue,
@@ -12,17 +14,14 @@ export interface RouteMark {
   color: string;
 }
 
+const colorAt = (index: number) => ROUTE_COLORS[index % ROUTE_COLORS.length] ?? ROUTE_COLORS[0];
+
 /** The number and color of each stage of a tour, in this order. */
 export function stageMarks(ids: readonly number[]): ReadonlyMap<number, RouteMark> {
-  return new Map(
-    [...new Set(ids)].map((id, i) => [
-      id,
-      { number: i + 1, color: ROUTE_COLORS[i % ROUTE_COLORS.length] ?? ROUTE_COLORS[0] },
-    ]),
-  );
+  return new Map([...new Set(ids)].map((id, i) => [id, { number: i + 1, color: colorAt(i) }]));
 }
 
-/** Each route's number and color, the same whichever of them is chosen. */
-export function routeMarks(ids: readonly number[]): ReadonlyMap<number, RouteMark> {
-  return stageMarks(ids.toSorted((a, b) => a - b));
+/** The number and color of each route shown with the tour `id`: the same whichever of them is chosen. */
+export function routeMarks(id: number, group: readonly number[]): ReadonlyMap<number, RouteMark> {
+  return new Map(shownWith(id, group).map((route, i) => [route.id, { number: route.number, color: colorAt(i) }]));
 }

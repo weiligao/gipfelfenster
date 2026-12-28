@@ -35,13 +35,16 @@ export function MoreRoutes({
   messages: Messages;
 }) {
   const numbered = tour.moreRoutes
-    .map((route) => ({ route, mark: marks.get(route.id) }))
-    .sort((a, b) => (a.mark?.number ?? 0) - (b.mark?.number ?? 0));
+    .flatMap((route) => {
+      const mark = marks.get(route.id);
+      return mark ? [{ route, mark }] : [];
+    })
+    .sort((a, b) => a.mark.number - b.mark.number);
   return (
     <ul className="space-y-1.5 text-rock-800">
       {numbered.map(({ route, mark }) => (
         <li key={route.id} className="flex items-start gap-1.5">
-          {mark && <RouteNumber mark={mark} />}
+          <RouteNumber mark={mark} />
           <span className="min-w-0 py-0.5">
             {/* Its address on the map, for a new tab; otherwise the map just switches to it. */}
             <a

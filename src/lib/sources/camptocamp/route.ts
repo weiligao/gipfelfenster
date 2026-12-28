@@ -490,7 +490,7 @@ function endsOf(
 
   if (routeType === "traverse") {
     if (first && last && line.length > 1 && !isStub(line)) {
-      const drawn = [endAt("start", "Start", first), endAt("end", "Ziel", last)];
+      const drawn = [endAt("start", "Start", first), endAt("end", "Ende", last)];
       if (!known) {
         return endsAtStart(line) ? drawn.slice(0, 1) : distinctEnds(drawn);
       }

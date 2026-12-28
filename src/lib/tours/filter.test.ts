@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gradeGroups } from "../grades";
-import { GRADE_SCALE, parseTourSearch } from "../tour-search";
+import { ACTIVITY_SLUG, GRADE_SCALE, parseTourSearch } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
 import { filterTours, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
@@ -184,18 +184,33 @@ describe("filterTours for the data check", () => {
     ]);
   });
 
-  it("lists the climbs at the same place by how close their grade is", () => {
-    const crag = { ...end("Wand", { kind: null }), kind: "crag" as const };
-    const climb = (name: string, rank: number | null) =>
-      tour(`Wand: ${name}`, {
-        activity: "rock_climbing",
-        points: [crag],
+  it.each([
+    { activity: "skitouring", kind: "summit" },
+    { activity: "rock_climbing", kind: "crag" },
+  ] as const)("lists the variants from the easiest, whichever is chosen: $activity", ({ activity, kind }) => {
+    const variant = (name: string, rank: number | null, lon: number) =>
+      tour(`Ziel: ${name}`, {
+        activity,
+        accessPoints: [end(name, { position: { lat: 46.5, lon } })],
+        points: [{ ...end("Ziel", { kind: null }), kind }],
         grade: rank === null ? null : { label: name, original: name, rank },
       });
-    const climbs = [climb("Mittel", 10), climb("Ohne Grad", null), climb("Schwer", 16), climb("Leicht", 8)];
-    const search = parseTourSearch({ ...ALL, activity: "climbing", sort: "name" });
-    const middle = tourSummary(climbs, climbs[0]?.id ?? 0, search, NO_DATA);
-    expect(middle?.moreRoutes.map(({ title }) => title)).toEqual(["Leicht", "Schwer", "Ohne Grad"]);
+    const variants = [
+      variant("Mittel, im Osten", 10, 8.9),
+      variant("Ohne Grad", null, 8.1),
+      variant("Schwer", 16, 8.2),
+      variant("Mittel, im Westen", 10, 8.3),
+      variant("Leicht", 8, 9),
+    ];
+    const search = parseTourSearch({ ...ALL, activity: ACTIVITY_SLUG[activity], sort: "name" });
+    const inOrder = ["Leicht", "Mittel, im Westen", "Mittel, im Osten", "Schwer", "Ohne Grad"];
+    for (const { id, title } of variants) {
+      const shown = tourSummary(variants, id, search, NO_DATA);
+      expect(shown?.moreRoutes.map((route) => route.title)).toEqual(
+        inOrder.filter((name) => title !== `Ziel: ${name}`),
+      );
+      expect(shown?.group).toEqual(inOrder.map((name) => variants.find((one) => one.title === `Ziel: ${name}`)?.id));
+    }
   });
 
   it("links tours that share most of the way, without the target only where it is the same", () => {

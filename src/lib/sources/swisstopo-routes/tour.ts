@@ -256,7 +256,7 @@ function courseOf({ file, row, target: number, parts }: Route, target: Vertex | 
     return end.is === "target" && reached ? reached : namedEnd(placeOf(`${externalId}-${id}`, name, end.at), places);
   };
   const from = start && accessPoint("start", "Start", start);
-  const to = end && end !== start ? accessPoint("end", "Ziel", end) : null;
+  const to = end && end !== start ? accessPoint("end", "Ende", end) : null;
   const accessPoints = from ? [from, ...(to ? [to] : [])] : [];
   const targetKm = alongKm(line)[nearestTo(goal, way).index] ?? 0;
   const inOrder = [

@@ -1,5 +1,4 @@
 import { ACTIVITY_PROFILES } from "../activities";
-import { distanceKm } from "../geo";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
 import { PAGE_SIZE, type MinRating, type Range, type SortOrder, type TourSearch, type TourSort } from "../tour-search";
@@ -12,7 +11,6 @@ import { REPORT_SOURCE, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
 import type { Tour, TourSourceLink } from "./loaded";
-import { isClimb } from "./tour";
 import {
   type OtherRoute,
   type SimilarTour,
@@ -26,7 +24,8 @@ import {
 } from "./summary";
 import { combine, gapBetween, openConnections, stageDays, total, type StageRef } from "./combined";
 import { connections, seriesOf, type Connection, type Series } from "./stages";
-import { areVariants, toursWithVariants, shownTarget } from "./variants";
+import { inGroupOrder } from "./variant-group";
+import { areVariants, shownTarget, toursWithVariants } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -123,26 +122,15 @@ function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
     }));
 }
 
-/**
- * The tour's variants, the nearest start first; a climb's others at the same place, which mostly share the start,
- * the closest grade first.
- */
+/** The tour's variants, or a climb's others at the same place, in the order of their numbers. */
 function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
   const [heading] = tour.title.split(": ");
-  const start = tour.accessPoints[0]?.position;
-  const away = ({ accessPoints: [first] }: Tour) =>
-    start && first ? distanceKm(start, first.position) : Number.MAX_VALUE;
-  const gradesApart = ({ grade }: Tour) =>
-    isClimb(tour.activity) && tour.grade && grade ? Math.abs(grade.rank - tour.grade.rank) : Number.MAX_VALUE;
-  return tours
-    .filter((other) => areVariants(tour, other))
-    .sort((a, b) => gradesApart(a) - gradesApart(b) || away(a) - away(b) || a.id - b.id)
-    .map((other) => {
-      const route = asRoute(other);
-      const { title } = route;
-      // "Target: route", without the target where it is the same.
-      return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
-    });
+  return inGroupOrder(tours.filter((other) => areVariants(tour, other))).map((other) => {
+    const route = asRoute(other);
+    const { title } = route;
+    // "Target: route", without the target where it is the same.
+    return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
+  });
 }
 
 function asRoute(tour: Tour): OtherRoute {
@@ -273,6 +261,7 @@ function summary(tour: Tour): Omit<TourSummary, "kind" | "travel" | "noConnectio
     site: TOUR_SOURCES[primary.source].site,
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
+    hasLine: tour.hasLine,
     remoteEnds: tour.accessPoints.flatMap(({ name, remote }) => (remote ? [{ name, ...remote }] : [])),
     unknownEnd: unknownEnd(tour),
     grade:
@@ -432,7 +421,12 @@ export function tourSummary(
 ): TourWithRoutes | null {
   const tour = tours.filter((candidate) => candidate.id === id);
   const [match] = matchingTours(tour, { ...search, tour: id }, data);
-  return match ? { ...withWays(match, data), moreRoutes: otherRoutes(match.tour, tours) } : null;
+  if (!match) {
+    return null;
+  }
+  const own = match.tour;
+  const group = inGroupOrder(tours.filter((other) => other === own || areVariants(own, other)));
+  return { ...withWays(match, data), moreRoutes: otherRoutes(own, tours), group: group.map((other) => other.id) };
 }
 
 /** One page of the tours matching `search`, sorted. */

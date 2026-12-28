@@ -8,7 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
-import { MAX_OTHER_ROUTES } from "@/lib/tours/summary";
+import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
@@ -437,10 +437,11 @@ export default function CalculationsPage() {
           <p>
             Führen mehrere Touren zum selben Ziel, verweisen sie auf ihren Seiten unter «{de.tour.sections.moreRoutes}»
             aufeinander, auch wenn sie an verschiedenen Orten beginnen oder aus verschiedenen Quellen stammen. Als Ziel
-            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Zuerst stehen
-            die {MAX_OTHER_ROUTES} Varianten mit dem nächstgelegenen Start, die übrigen erscheinen mit «Alle anzeigen».
-            Bei Fels- und Eisklettereien stehen unter «{de.tour.sections.moreClimbs}» die {MAX_OTHER_ROUTES} anderen am
-            selben Ort, deren Schwierigkeit am nächsten liegt.
+            gilt der Wegpunkt, den der Titel nennt, sonst der höchste Gipfel, Pass oder die höchste Hütte. Sie sind nach
+            Schwierigkeit nummeriert, die leichteste zuerst, bei gleicher Schwierigkeit von Westen nach Osten nach ihrem
+            Start. Zuerst stehen höchstens {MAX_ON_MAP} davon, dieselben wie auf der Karte, die übrigen erscheinen mit
+            «Alle anzeigen». Bei Fels- und Eisklettereien stehen unter «{de.tour.sections.moreClimbs}» die anderen am
+            selben Ort.
           </p>
           <p>
             Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer

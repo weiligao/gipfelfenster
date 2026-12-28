@@ -63,11 +63,12 @@ function difference(a: string, b: string, blindness?: Rgb[]): number {
 
 describe("routeMarks", () => {
   const seven = [70, 10, 30, 20, 60, 50, 40];
-  const colors = [...routeMarks(seven).values()].map(({ color }) => color);
+  const marksOf = (id: number) => routeMarks(id, seven);
+  const colors = [...marksOf(10).values()].map(({ color }) => color);
   const pairs = colors.flatMap((a, i) => colors.slice(i + 1).map((b) => [a, b] as const));
 
   it("numbers the routes and gives each a color readable on white", () => {
-    expect([...routeMarks(seven).values()].map(({ number }) => number)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect([...marksOf(10).values()].map(({ number }) => number)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     for (const color of colors) {
       expect(contrastWithWhite(color)).toBeGreaterThan(4.5);
     }
@@ -83,10 +84,9 @@ describe("routeMarks", () => {
     }
   });
 
-  it("keeps them when another route is chosen, which comes first then", () => {
-    const [first, ...others] = seven;
-    const before = routeMarks(seven);
-    const after = routeMarks([...others, first ?? 0]);
-    expect(seven.map((id) => after.get(id))).toEqual(seven.map((id) => before.get(id)));
+  it("keeps them when another route is chosen", () => {
+    for (const id of seven) {
+      expect(marksOf(id)).toEqual(marksOf(10));
+    }
   });
 });

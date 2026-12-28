@@ -151,3 +151,17 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
     /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,
   );
 });
+
+test("has the route as a GPX file, and says so when its source has none", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "GPX herunterladen" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^rheinquelle-rundweg-etappe-2.*\.gpx$/);
+
+  await page.goto("/?activity=ski-tour");
+  await page.getByRole("link", { name: /Rügge Tälti/ }).click();
+  await expect(page.getByText("Route fehlt bei Camptocamp")).toBeVisible();
+  await expect(page.getByRole("link", { name: "GPX herunterladen" })).toHaveCount(0);
+  await expect(page.getByText(/^Route fehlt: /)).toBeVisible();
+});

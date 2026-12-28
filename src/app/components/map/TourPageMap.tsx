@@ -23,9 +23,8 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
   const [shown, setShown] = useState<Shown | null>(null);
   const show = (id: number) => {
     if (shown) {
-      // At once; its page then says which variants it has itself.
-      const variants = shown.id === null ? [] : [shown.id, ...shown.variantIds];
-      setShown({ ...shown, id, variantIds: variants.filter((other) => other !== id) });
+      // At once, without waiting for its page.
+      setShown({ ...shown, id, routeIds: shown.id === null ? [id] : shown.routeIds });
       router.push(tourPagePath(id, shown), { scroll: false });
     }
   };
@@ -43,11 +42,11 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
 }
 
 /** Tells the map which tour the page shows. */
-export function ShowOnMap({ id, activity, variantIds, date, from }: Shown) {
+export function ShowOnMap({ id, activity, routeIds, date, from }: Shown) {
   const show = use(ShowContext);
-  const variants = variantIds.join();
+  const routes = routeIds.join();
   useEffect(() => {
-    show({ id, activity, variantIds: variants ? variants.split(",").map(Number) : [], date, from });
-  }, [show, id, activity, variants, date, from]);
+    show({ id, activity, routeIds: routes ? routes.split(",").map(Number) : [], date, from });
+  }, [show, id, activity, routes, date, from]);
   return null;
 }
