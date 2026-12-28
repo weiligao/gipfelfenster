@@ -8,24 +8,33 @@ import type { Sourced } from "@/lib/sourced";
 import { tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { TourWithRoutes } from "@/lib/tours/summary";
 import { routeMarks } from "./map/colors";
+import { MissingValue } from "./MissingValue";
+import { RatingNote } from "./RatingNote";
+import { dayValues } from "./TourDetails";
 import { RouteNumber } from "./TourLinks";
 
 const cell = "py-2 pr-4 align-top";
 /** Of the variants that aren't on the map. */
 const OFF_MAP = "#555555";
 const wide = "hidden sm:table-cell";
+/** As in the list, the descent needs more room. */
+const wider = "hidden min-[900px]:table-cell";
 
 /**
- * A tour next to its variants, to compare them: those on the map by their number there, and all of them, in the same
+ * A tour next to its variants, to compare them by the values the list has: those on the map by their number there, and all of them, in the same
  * order, when one asks for them.
  */
 export function VariantsTable({
   tour,
   search,
+  withTravel,
+  withWeather,
   messages,
 }: {
   tour: TourWithRoutes;
   search: Pick<TourSearch, "date" | "from">;
+  withTravel: boolean;
+  withWeather: boolean;
   messages: Messages;
 }) {
   const text = messages.tour;
@@ -53,16 +62,24 @@ export function VariantsTable({
               {text.title}
             </th>
             <th scope="col" className={`${cell} ${wide} font-medium`}>
-              {messages.tourPage.source}
-            </th>
-            <th scope="col" className={`${cell} ${wide} font-medium`}>
               {text.grade}
             </th>
             <th scope="col" className={`${cell} ${wide} text-right font-medium`}>
               {text.ascent}
             </th>
-            <th scope="col" className={`${cell} ${wide} text-right font-medium`}>
+            <th scope="col" className={`${cell} ${wider} text-right font-medium`}>
               {text.descent}
+            </th>
+            {withTravel && (
+              <th scope="col" className={`${cell} ${wide} text-right font-medium`}>
+                {text.travel}
+              </th>
+            )}
+            <th scope="col" className={`${cell} ${wide} text-center font-medium`}>
+              {text.weather}
+            </th>
+            <th scope="col" className={`${cell} ${wide} text-center font-medium`}>
+              {text.conditions}
             </th>
           </tr>
         </thead>
@@ -74,12 +91,22 @@ export function VariantsTable({
             }
             const isShown = route.id === tour.id;
             const [ascent, descent] = [meters(route.ascentM), meters(route.descentM)];
+            const { travelTime, noTravel, ratings } = dayValues(route, withWeather, messages);
             const facts = [
-              route.site,
               route.grade,
               ascent && `${text.ascent} ${ascent}`,
               descent && `${text.descent} ${descent}`,
+              withTravel && travelTime && `${text.travel} ${travelTime}`,
             ].filter(Boolean);
+            const note = ({ key, label, rated, missing }: (typeof ratings)[number], at: string) => (
+              <RatingNote
+                id={`variant-${key}-${route.id}${at}`}
+                label={label}
+                rated={rated}
+                missing={missing}
+                messages={messages}
+              />
+            );
             return (
               <tr key={route.id} className={`border-b border-rock-100 ${isShown ? "bg-rock-50 font-semibold" : ""}`}>
                 <td className={cell}>
@@ -101,13 +128,36 @@ export function VariantsTable({
                         </Link>
                       )}
                       <span className="block text-xs font-normal text-rock-600 sm:hidden">{facts.join(" · ")}</span>
+                      <span className="flex flex-wrap gap-x-4 text-xs font-normal text-rock-600 sm:hidden">
+                        {ratings.map((rating) => (
+                          <span key={rating.key} className="inline-flex min-h-6 items-center gap-1">
+                            {rating.label} {note(rating, "-phone")}
+                          </span>
+                        ))}
+                      </span>
                     </span>
                   </span>
                 </td>
-                <td className={`${cell} ${wide}`}>{route.site}</td>
                 <td className={`${cell} ${wide} whitespace-nowrap`}>{route.grade ?? "–"}</td>
                 <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>{ascent ?? "–"}</td>
-                <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>{descent ?? "–"}</td>
+                <td className={`${cell} ${wider} text-right whitespace-nowrap tabular-nums`}>{descent ?? "–"}</td>
+                {withTravel && (
+                  <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
+                    {travelTime ?? (
+                      <MissingValue
+                        id={`variant-travel-${route.id}`}
+                        label={text.travel}
+                        reason={noTravel}
+                        messages={messages}
+                      />
+                    )}
+                  </td>
+                )}
+                {ratings.map((rating) => (
+                  <td key={rating.key} className={`${cell} ${wide} text-center`}>
+                    {note(rating, "")}
+                  </td>
+                ))}
               </tr>
             );
           })}

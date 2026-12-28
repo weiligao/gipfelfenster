@@ -29,6 +29,7 @@ import {
   type CombinedTour,
   type TourStages,
   type TripHalf,
+  type Variant,
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
@@ -458,7 +459,28 @@ export function tourSummary(
   }
   const own = match.tour;
   const group = inGroupOrder(tours.filter((other) => other === own || areVariants(own, other)));
-  return { ...withWays(match, data), moreRoutes: otherRoutes(own, tours), group: group.map((other) => other.id) };
+  const byId = new Map(group.map((other) => [other.id, other]));
+  const moreRoutes = otherRoutes(own, tours).flatMap((route) => {
+    const other = byId.get(route.id);
+    return other ? [{ ...route, ...onDay(other, data) }] : [];
+  });
+  return { ...withWays(match, data), moreRoutes, group: group.map((other) => other.id) };
+}
+
+/** What a variant is compared by on the day. */
+function onDay(tour: Tour, { travel, weather, avalanche, snow }: DayData): Omit<Variant, keyof OtherRoute> {
+  const { remoteEnds, unknownEnd: unknown } = summary(tour);
+  const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
+  const forecast = weatherOf(tour, weather, avalanche, snow);
+  return {
+    remoteEnds,
+    unknownEnd: unknown,
+    travel: day && { minutes: day.minutes },
+    weather: forecast && {
+      ...forecast,
+      value: { weather: forecast.value.weather, conditions: forecast.value.conditions },
+    },
+  };
 }
 
 /** One page of the tours matching `search`, sorted. */
