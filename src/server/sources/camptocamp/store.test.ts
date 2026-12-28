@@ -16,6 +16,7 @@ import type { ImportedLeg } from "@/lib/tours/imported";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { setMeta } from "@/server/db/meta";
+import { trailheadStops } from "@/server/travel/store";
 import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
@@ -175,6 +176,24 @@ describe("Camptocamp store", () => {
     );
     expect(stored.map((row) => row.external_id)).toEqual(["108245", "120527", "39828", "39570", "108247"]);
     expect(new Set(stored.map((row) => row.method))).toEqual(new Set(["distance"]));
+  });
+
+  it("keeps the next two stops within 1 km, nearest first, and computes their journeys", async () => {
+    const north = (id: string, km: number) => ({ id, name: id, lon: 7.4854, lat: 46.5185 + km / 111.2 });
+    // Gruebe's own is about 300 m from the start.
+    await replaceStops(db, [...STOPS, north("8502003", -1.5), north("8502002", 0.7), north("8502001", 0.5)], T1);
+    try {
+      await writeDayTours(db, ROUTES.map(map), T1);
+      const [gruebe] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "133654"));
+      expect(gruebe).toMatchObject({ stopId: "8501001", nextStopIds: ["8502001", "8502002"] });
+      expect(await trailheadStops(db, ["skitouring"])).toEqual(
+        expect.arrayContaining(["8501001", "8502001", "8502002"]),
+      );
+      expect(await trailheadStops(db, ["skitouring"])).not.toContain("8502003");
+    } finally {
+      await replaceStops(db, STOPS, T2);
+      await writeDayTours(db, ROUTES.map(map), T1);
+    }
   });
 
   it("finds the stop at a place that only the official list has, never as a stop with travel times", async () => {

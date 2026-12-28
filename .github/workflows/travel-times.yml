@@ -6,6 +6,11 @@ name: "Data: travel times"
 on:
   schedule:
     - cron: "30 2 * * *" # 02:30 UTC, after the feed's nightly update
+  # An import can bring tours at stops that have no journeys yet. Without new stops, every day is reused.
+  workflow_run:
+    workflows: ["Import: Camptocamp", "Import: Mountainbikeland", "Import: swisstopo", "Import: Wanderland"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       full:
@@ -23,6 +28,7 @@ concurrency:
 jobs:
   travel-times:
     name: Compute travel times (Production)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

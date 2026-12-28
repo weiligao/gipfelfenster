@@ -215,6 +215,18 @@ describe("tourTravel", () => {
     ).toBeNull();
   });
 
+  it("goes to the next stop only where the nearest has no connection then, there and back on their own", () => {
+    const stops = [A, B];
+    const tour: Access = { routeType: "round-trip", oneWay: false, accessPoints: [{ position: AT, stops }] };
+    // Andermatt is faster, but Oberalppass is nearer.
+    expect(tourTravel(tour, travel)).toMatchObject({ startStop: A, endStop: A });
+    // Guarda, Pitschen (December 2026): one can get off there, but not on.
+    const onlyThere = { ...travel, back: new Map([[B.id, travel.back.get(B.id) ?? []]]) };
+    expect(tourTravel(tour, onlyThere)).toMatchObject({ startStop: A, endStop: B, minutes: 150 + 120 });
+    const tooLate = { ...travel, out: new Map([...travel.out, [A.id, [{ departure: h(10), arrival: h(12, 5) }]]]) };
+    expect(tourTravel(tour, tooLate)).toMatchObject({ startStop: B, endStop: A });
+  });
+
   it("is null for a stop without connections", () => {
     const tour = {
       routeType: "round-trip" as const,
