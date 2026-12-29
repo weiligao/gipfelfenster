@@ -1,17 +1,17 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notInArray, sql, type SQL } from "drizzle-orm";
 import {
   MAX_NEXT_STOP_DISTANCE_M,
   MAX_NEXT_STOPS,
+  MAX_STOP_CLIMB_M,
   MAX_STOP_DISTANCE_M,
   preferStops,
+  STOP_THERE_M,
   type ImportedEnd,
   type ImportedLeg,
 } from "@/lib/tours/imported";
-import { HIGH_PLACES, MAX_STOP_AT_HIGH_PLACE_M, servesEnd } from "@/lib/tours/ends";
 import { simplifyLine } from "@/lib/tours/line";
 import type { TourSource } from "@/lib/tours/sources";
-import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
 import { mergeSameTours } from "./merge";
@@ -78,32 +78,33 @@ export async function writePlaces(
   }
   await db.delete(nodes).where(and(eq(nodes.source, source), notInArray(nodes.id, nodeIds)));
 
-  const highKinds = sql.join(
-    [...HIGH_PLACES].map((kind) => sql`${kind}`),
-    sql`, `,
-  );
-  /** How far a stop may be: `meters`, or less at a hut, summit or pass. */
-  const within = (meters: number) => sql`CASE WHEN coalesce(n2.place_kind, n2.kind) IN (${highKinds})
-    THEN ${MAX_STOP_AT_HIGH_PLACE_M}::int ELSE ${meters}::int END`;
+  /** Whether a stop serves the place: right there, or within `meters` and about as high, if both elevations are known. */
+  const serves = (distance: SQL, elevation: SQL, meters: number) => sql`(${distance} <= ${STOP_THERE_M}::int
+    OR ${distance} <= ${meters}::int AND coalesce(abs(n2.elevation_m - ${elevation}) <= ${MAX_STOP_CLIMB_M}::int, true))`;
+  const nearestServes = serves(sql`near.distances[1]`, sql`near.elevations[1]`, MAX_STOP_DISTANCE_M);
   // Nearest stops of each place: the closest of the 8 nearest by the index, measured on the
   // ellipsoid. Of points too, since a tour can start at one.
   await db.execute(sql`
     UPDATE ${nodes} AS n
     SET nearest_stop_m = near.distances[1],
-      stop_id = CASE WHEN near.distances[1] <= ${MAX_STOP_DISTANCE_M} THEN near.ids[1] END,
-      stop_distance_m = CASE WHEN near.distances[1] <= ${MAX_STOP_DISTANCE_M} THEN near.distances[1] END,
+      stop_id = CASE WHEN ${nearestServes} THEN near.ids[1] END,
+      stop_distance_m = CASE WHEN ${nearestServes} THEN near.distances[1] END,
       next_stop_ids = ARRAY(
-        SELECT next.id FROM unnest(near.ids, near.distances) WITH ORDINALITY AS next (id, distance, nr)
-        WHERE next.nr BETWEEN 2 AND ${1 + MAX_NEXT_STOPS}::int AND next.distance <= ${within(MAX_NEXT_STOP_DISTANCE_M)}
+        SELECT next.id
+        FROM unnest(near.ids, near.distances, near.elevations) WITH ORDINALITY AS next (id, distance, elevation, nr)
+        WHERE ${nearestServes} AND next.nr BETWEEN 2 AND ${1 + MAX_NEXT_STOPS}::int
+          AND ${serves(sql`next.distance`, sql`next.elevation`, MAX_NEXT_STOP_DISTANCE_M)}
         ORDER BY next.nr
       ),
-      untimed_stop_id = CASE WHEN untimed.distance <= ${within(MAX_STOP_DISTANCE_M)} THEN untimed.id END
+      untimed_stop_id = CASE WHEN ${serves(sql`untimed.distance`, sql`untimed.elevation_m`, MAX_STOP_DISTANCE_M)}
+        THEN untimed.id END
     FROM ${nodes} AS n2
     LEFT JOIN LATERAL (
       SELECT array_agg(candidate.id ORDER BY candidate.distance, candidate.id) AS ids,
-        array_agg(candidate.distance ORDER BY candidate.distance, candidate.id) AS distances
+        array_agg(candidate.distance ORDER BY candidate.distance, candidate.id) AS distances,
+        array_agg(candidate.elevation_m ORDER BY candidate.distance, candidate.id) AS elevations
       FROM (
-        SELECT s.id, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
+        SELECT s.id, s.elevation_m, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
         FROM ${stops} AS s
         WHERE s.has_timetable
         ORDER BY s.position <-> n2.position
@@ -111,8 +112,8 @@ export async function writePlaces(
       ) AS candidate
     ) AS near ON true
     LEFT JOIN LATERAL (
-      SELECT candidate.id, candidate.distance FROM (
-        SELECT s.id, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
+      SELECT candidate.id, candidate.elevation_m, candidate.distance FROM (
+        SELECT s.id, s.elevation_m, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
         FROM ${stops} AS s
         WHERE NOT s.has_timetable
         ORDER BY s.position <-> n2.position
@@ -124,16 +125,10 @@ export async function writePlaces(
     WHERE n.id = n2.id AND n.source = ${source}
   `);
   const rows = await db
-    .select({
-      externalId: nodes.externalId,
-      kind: sql<PointKind | null>`CASE WHEN ${nodes.kind} = 'access-point' THEN ${nodes.placeKind} ELSE ${nodes.kind} END`,
-      distanceM: nodes.stopDistanceM,
-    })
+    .select({ externalId: nodes.externalId })
     .from(nodes)
     .where(and(eq(nodes.source, source), isNotNull(nodes.stopId)));
-  const withStop = new Set(
-    rows.filter(({ kind, distanceM }) => servesEnd(kind, distanceM)).map(({ externalId }) => externalId),
-  );
+  const withStop = new Set(rows.map(({ externalId }) => externalId));
   return (externalId) => withStop.has(externalId);
 }
 

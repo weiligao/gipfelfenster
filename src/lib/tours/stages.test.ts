@@ -14,6 +14,7 @@ const end = (name: string, elevationM: number, north: number, kind: PointKind, s
   position: { lon: 8, lat: 46.5 + north / 111.2 },
   forecastPage: null,
   stops: stop ? [{ id: "8501001", name }] : [],
+  stopIsThere: stop,
   remote: stop ? null : { untimed: null },
 });
 const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Partial<Tour> = {}): Tour => ({
@@ -34,7 +35,7 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   aspects: [],
   waypointOrder: null,
   accessPoints,
-  points: points.map(({ stops: _stops, remote: _remote, ...point }) => point),
+  points: points.map(({ stops: _stops, stopIsThere: _there, remote: _remote, ...point }) => point),
   hasLine: true,
   ...rest,
 });
@@ -97,6 +98,13 @@ describe("connections", () => {
     ];
     expect(atPlace(end("Ort", 2000, 0, "hut"))).toEqual(all);
     expect(atPlace(end("Ort", 2000, 0, "pass"))).toEqual(all);
+  });
+
+  it("goes on from a hut whose stop is near but not right there, as the Britanniahütte's at Felskinn", () => {
+    const near = { ...HUT, stops: [{ id: "8501002", name: "Bergstation" }], remote: null };
+    const other = tour("Horn: Von der Hütte", [near], [SUMMIT]);
+    expect(listed(other, [toHut])).toEqual([["both", "Hütte SAC", "Hütte SAC: Von Dorf"]]);
+    expect(listed({ ...other, accessPoints: [{ ...near, stopIsThere: true }] }, [toHut])).toEqual([]);
   });
 
   it("has none in a village, at a car park without a stop or at a pass or inn with one", () => {
