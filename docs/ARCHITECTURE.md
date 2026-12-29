@@ -454,6 +454,17 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 - **Winter hikes:** none; ASTRA states no technique level and no scale exists. Their entry in `GRADE_SCALE` (`src/lib/tour-search.ts`) is null, so they have no grade filter, and the gray icon's note says that these trails have no grade.
 - **Without a grade:** listed as long as the grade filter is open.
 
+### Ascents counted from elsewhere
+
+About 820 of 7,863 Camptocamp day tours state an ascent that is much less than from the start to the highest point (December 2026): the Allalinhorn's 1,100 m are from the Britanniahütte, while the tour starts in Saas-Fee. They often take two days, or use a lift. The stated value stays, also in the filters and the sorting, and a note next to it says from where it is most likely counted (`climbNote` in `src/lib/tours/climb-from.ts`): in the list, on the map's card, on the tour's page, for its variants and in the MCP answers (`ascent_counted_from`).
+
+- **Which tours:** those of Camptocamp whose ascent is more than 150 m and more than 20 % below the height from the start to the highest point. Of several starts the highest counts.
+- **From where** (`src/lib/sources/camptocamp/climb-from.ts`): the route's lowest point where the ascent leads from there to the highest (within 100 m or 10 %), else a linked hut that fits. Of several huts it is the one the title goes from, or the first the description mentions. By elevation alone it was often the hut where a traverse ends.
+- **Name:** that of the hut or of the waypoint there, else swisstopo's name for a place at that elevation if the text names it too. Without the text it was often wrong: the Lämmerenhorn would get Daubensee, not the Gemmi. The import stores only the name (`climb_start`), not the text.
+- **Not known:** then the note says only that the ascent is less than from the start. Of 93 such tours in a random sample, 47 got a name, 23 only an elevation and 23 neither.
+- **Lift:** the note says so where Camptocamp's `lift_access` is set.
+- **Descent:** it has the same note on a round trip whose descent is as much as its ascent (within 100 m).
+
 ### Times and lengths
 
 The app calculates no duration. It shows what a source states, in the values at the top of the tour's page: ascent and descent time in brackets after the meters («810 m (3:30 h)»), length and walking time as values of their own. The labels don't name the source: it is the one the other values come from, linked under "Tour descriptions". A value it doesn't state is left out, without a gray icon. Two kinds, which aren't comparable and so have columns of their own in `legs`:
@@ -472,7 +483,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 ### Data model
 
 - `nodes`: access points and waypoints (`POINT_KINDS` in `src/lib/tours/waypoint-kinds.ts`); access points with the nearest stop within 2 km and its distance, the stops to try next (`next_stop_ids`), how far the nearest stop is at all, and what is there (`place_kind`: hut, summit, pass, stop, lift station or local name; the page shows its icon); all of them with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
-- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse: not shown, but the way home and the links between tours need it), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, the times and the length the source states (see "Times and lengths"), highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse: not shown, but the way home and the links between tours need it), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, the times and the length the source states (see "Times and lengths"), highest point, where the ascent is counted from if not from its start (`climb_from_m`, `climb_from_name`, `climb_with_lift`; see "Ascents counted from elsewhere"), aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
   - **Along the line** (`orderAlongLine`, method `line`), where the route has one.
   - **Shortest way** (`orderByDistance`, method `distance`), otherwise: on a traverse from the first access point to the last, on a round trip back to the start, with ties broken by the least climb wasted (down before the top, up after it).
 - `leg_links`: the source records a leg comes from (source, kind and ID in `source_records`), each with the leg's page there. One per leg. `loadTours` reads a tour's sources and their fetch times from here.

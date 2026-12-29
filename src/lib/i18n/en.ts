@@ -352,6 +352,17 @@ export const en: Messages = {
     bothWays: "{time}, other direction {back}",
     eachWay: "{time} in each direction",
     noSourceValue: "The source ({source}) doesn't give this value.",
+    climbNote: {
+      from: {
+        ascent: "Probably counted from {from}, not from {start}.",
+        descent: "Probably counted to {from}, not to {start}.",
+      },
+      unknown: {
+        ascent: "Less than from {start} to the highest point. {source} doesn't say from where the ascent is counted.",
+        descent: "Less than from the highest point to {start}. {source} doesn't say to where the descent is counted.",
+      },
+      withLift: "With a lift, according to {source}.",
+    },
     noGrades: "Signposted winter hiking trails have no grade.",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "There is no forecast for this day yet, only up to about 5 days ahead.",

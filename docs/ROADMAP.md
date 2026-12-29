@@ -56,10 +56,6 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 
 ### 6. Clean-up
 
-- **Tours with wrong values (cross-check of December 2026):**
-  - **Ascent from elsewhere:** about 820 of 7,863 Camptocamp day tours state an ascent that is much less than from our start to the top (Allalinhorn: 1,100 m, from the Britanniahütte, while the tour starts in Saas-Fee). In a sample of 84, about 40 % count it from a hut, 30 % from a higher place such as the end of a road and 20 % from the top of a lift. Decided: Camptocamp's value stays, also in the filter and the sorting, and a note next to it says from where it is counted.
-    - **From where:** the route's lowest point (`elevation_min`) where it fits the ascent, else a linked hut. Camptocamp's `lift_access` says whether a lift is used; the import doesn't keep it yet.
-    - **Name:** the linked hut, else swisstopo's place at that elevation if the description mentions it too (about 10 of 47). swisstopo's alone was wrong: the Lämmerenhorn would get Daubensee, not the Gemmi.
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 439 MB of 1 GB on Neon's free plan in December 2026, most of it travel times; the summaries of the import and weather jobs show it.
 

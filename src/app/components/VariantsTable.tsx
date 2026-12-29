@@ -7,6 +7,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import { tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { TourWithRoutes } from "@/lib/tours/summary";
+import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { routeMarks } from "./map/colors";
 import { MissingValue } from "./MissingValue";
 import { RatingNote } from "./RatingNote";
@@ -91,7 +92,18 @@ export function VariantsTable({
             if (!mark && !all) {
               return null;
             }
-            const [ascent, descent] = [meters(route.ascentM), meters(route.descentM)];
+            const climb = (key: "ascent" | "descent", value: string | null) =>
+              value === null ? (
+                "–"
+              ) : (
+                <ClimbValue
+                  id={`variant-${key}-${route.id}`}
+                  label={text[key]}
+                  value={value}
+                  note={climbNoteText(route, key, messages)}
+                  messages={messages}
+                />
+              );
             const { travelTime, noTravel, ratings } = dayValues(route, withWeather, messages);
             return (
               <tr key={route.id} className="border-b border-rock-100">
@@ -120,8 +132,12 @@ export function VariantsTable({
                   </div>
                 </td>
                 <td className={`${cell} ${wide} whitespace-nowrap`}>{route.grade?.value ?? "–"}</td>
-                <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>{ascent ?? "–"}</td>
-                <td className={`${cell} ${wider} text-right whitespace-nowrap tabular-nums`}>{descent ?? "–"}</td>
+                <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
+                  {climb("ascent", meters(route.ascentM))}
+                </td>
+                <td className={`${cell} ${wider} text-right whitespace-nowrap tabular-nums`}>
+                  {climb("descent", meters(route.descentM))}
+                </td>
                 {withTravel && (
                   <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
                     {travelTime ?? (

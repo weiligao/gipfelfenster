@@ -159,6 +159,10 @@ export const legs = pgTable(
     ascentM: integer("ascent_m"),
     descentM: integer("descent_m"),
     highestPointM: integer("highest_point_m"),
+    /** Where the ascent is counted from, if that isn't each of its starts, and whether with a lift; null where not known. */
+    climbFromM: integer("climb_from_m"),
+    climbFromName: text("climb_from_name"),
+    climbWithLift: boolean("climb_with_lift"),
     /** Horizontal distances (see `horizontalKm`), with how they were obtained. */
     ascentKm: doublePrecision("ascent_km"),
     descentKm: doublePrecision("descent_km"),

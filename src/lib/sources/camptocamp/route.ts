@@ -22,6 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
 import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import { climbOrigin } from "./climb-from";
 import { isReversed, titleEnds } from "./direction";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
@@ -185,6 +186,7 @@ const routeSchema = z.object({
   document_id: z.number().int(),
   activities: z.array(z.string()),
   elevation_max: z.number().nullish(),
+  elevation_min: z.number().nullish(),
   height_diff_up: z.number().nullish(),
   height_diff_down: z.number().nullish(),
   route_length: z.number().nullish(),
@@ -198,6 +200,10 @@ const routeSchema = z.object({
   mentioned: z.array(z.number()).optional(),
   /** Set likewise: its description ends at its only access point. */
   returns: z.boolean().optional(),
+  /** Set likewise: swisstopo's name for where the ascent is counted from, if the text names it. */
+  climb_start: z.string().nullish(),
+  /** Kept since then too. */
+  lift_access: z.boolean().nullish(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -261,6 +267,16 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   // Empty for most out-and-back routes; then the page says so.
   const descentM = route.height_diff_down ?? null;
   const url = pageOf(route, locale);
+  const climbFrom = climbOrigin(
+    { topM: route.elevation_max, lowestM: route.elevation_min, ascentM },
+    accessPoints,
+    {
+      places: [...accessPoints, ...listedPoints.filter(({ kind }) => kind !== "hut" && kind !== "summit")],
+      hut: startHut(route, locale.title, places),
+      inText: route.climb_start ?? null,
+    },
+    route.lift_access ?? false,
+  );
   const horizontal = horizontalKmOf(route, routeType, accessPoints);
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
@@ -311,6 +327,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       ascentM,
       descentM,
       highestPointM: route.elevation_max ?? null,
+      climbFrom,
       horizontalKm: horizontal && sourced(horizontal.value, horizontal.method),
       aspects: route.orientations ?? [],
       // Read from Camptocamp's own field and, for ski, snowshoe and alpine tours, converted to
@@ -413,6 +430,19 @@ function routeTypeOf(route: Route, line: readonly LinePoint[]): RouteType {
   return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) && !isDescribedLoop(route, line)
     ? "traverse"
     : "round-trip";
+}
+
+/**
+ * The hut a route can start from: its only one, else the one its title goes from («Vignettes → Bouquetins»), else the
+ * first its description mentions. By elevation alone it would often be the one where a traverse ends.
+ */
+function startHut(route: Route, title: string, places: NamedPlaces): ImportedPlace | null {
+  const huts = waypointsOf(route, HUTS);
+  const named = huts.map(({ externalId, name }) => ({ id: Number(externalId), name }));
+  const from = titleEnds(title, named)?.from ?? [];
+  const [first] = from.length > 0 ? from : (route.mentioned ?? []).filter((id) => named.some((hut) => hut.id === id));
+  const hut = huts.length === 1 ? huts[0] : huts.find(({ externalId }) => externalId === String(first));
+  return hut ? (officialPoint({ ...hut, kind: "hut" }, places) ?? hut) : null;
 }
 
 /** Whether a line ends where it starts, so it doesn't show another end. */

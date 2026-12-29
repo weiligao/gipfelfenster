@@ -27,6 +27,7 @@ const tour = (id: number): TourSummary => ({
   grade: null,
   ascentM: null,
   descentM: null,
+  climbNote: null,
   target: null,
   highestPointM: null,
   travel: null,

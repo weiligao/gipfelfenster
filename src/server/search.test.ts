@@ -64,6 +64,7 @@ const TOUR: Tour = {
   ascentM: 1000,
   descentM: 1000,
   highestPointM: 2500,
+  climbFrom: null,
   aspects: ["N"],
   waypointOrder: null,
   accessPoints: [

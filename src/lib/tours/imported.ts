@@ -54,6 +54,14 @@ export interface StatedValues {
   distanceKm: number | null;
 }
 
+/** Where a stated ascent is most likely counted from, found at import; what isn't known is null. */
+export interface ClimbOrigin {
+  elevationM: number | null;
+  name: string | null;
+  /** Whether the source lists the tour with a lift. */
+  withLift: boolean;
+}
+
 export interface ImportedLeg {
   source: TourSource;
   /** The source record the leg comes from: its kind and ID in `source_records`. */
@@ -85,6 +93,8 @@ export interface ImportedLeg {
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;
+  /** Where its ascent is counted from, if that isn't each of its starts; only Camptocamp's. */
+  climbFrom?: ClimbOrigin | null;
   horizontalKm: Sourced<HorizontalKm> | null;
   /** Times and length; left out by a source that states none. */
   stated?: Partial<StatedValues>;

@@ -51,6 +51,9 @@ interface Row {
   ascent_m: number | null;
   descent_m: number | null;
   highest_point_m: number | null;
+  climb_from_m: number | null;
+  climb_from_name: string | null;
+  climb_with_lift: boolean | null;
   aspects: string[];
   waypoint_order: number[] | null;
   access_points: {
@@ -116,6 +119,10 @@ function toTour(row: Row): Tour {
     ascentM: row.ascent_m,
     descentM: row.descent_m,
     highestPointM: row.highest_point_m,
+    climbFrom:
+      row.climb_with_lift === null
+        ? null
+        : { elevationM: row.climb_from_m, name: row.climb_from_name, withLift: row.climb_with_lift },
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
     waypointOrder: row.waypoint_order,
@@ -190,7 +197,8 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     sql`
     SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way,
       EXISTS (SELECT 1 FROM leg_lines ll WHERE ll.leg_id = l.id) AS has_line, l.grade_label, l.grade_original, l.grade_rank,
-      l.ascent_m, l.descent_m, l.highest_point_m, l.aspects, l.waypoint_order,
+      l.ascent_m, l.descent_m, l.highest_point_m, l.climb_from_m, l.climb_from_name, l.climb_with_lift,
+      l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,

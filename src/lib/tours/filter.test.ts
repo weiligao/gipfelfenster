@@ -43,6 +43,7 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   ascentM: 1000,
   descentM: 1000,
   highestPointM: 2500,
+  climbFrom: null,
   aspects: [],
   waypointOrder: null,
   accessPoints: [end("Dorf")],
