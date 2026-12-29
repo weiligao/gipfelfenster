@@ -71,14 +71,17 @@ describe("mapStages", () => {
     expect(leg?.grade?.value.label).toBe("T1");
   });
 
-  it("takes ends less than 1 km apart for a loop only in the same place", () => {
-    const geom = lineBlob([
-      [2_600_000, 1_200_000, 600],
-      [2_605_000, 1_200_000, 1500],
-      [2_600_900, 1_200_000, 620],
-    ]);
-    expect(map([route], [{ ...stage, geom }])[0]?.routeType).toBe("traverse");
-    expect(map([route], [{ ...stage, geom, NameZ: stage.NameS }])[0]?.routeType).toBe("round-trip");
+  it("takes ends less than 200 m apart for a loop, and none farther apart, also in the same place", () => {
+    const typeEndingAt = (x: number) => {
+      const geom = lineBlob([
+        [2_600_000, 1_200_000, 600],
+        [2_605_000, 1_200_000, 1500],
+        [x, 1_200_000, 620],
+      ]);
+      return map([route], [{ ...stage, geom, NameZ: stage.NameS }])[0]?.routeType;
+    };
+    expect(typeEndingAt(2_600_150)).toBe("round-trip");
+    expect(typeEndingAt(2_600_900)).toBe("traverse");
   });
 
   it("maps a stage of a longer route, from its start to its end only", () => {

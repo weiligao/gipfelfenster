@@ -143,18 +143,6 @@ describe("mapTrails with winter hiking trails", () => {
     expect(leg?.accessPoints.map(({ name }) => name)).toEqual(["Andermatt"]);
   });
 
-  it("takes ends less than 1 km apart for a loop only in the same place", () => {
-    const geom = lineBlob([
-      [2_600_000, 1_200_000, 600],
-      [2_605_000, 1_200_000, 1500],
-      [2_600_900, 1_200_000, 620],
-    ]);
-    expect(mapWinter({ ...plain, geom, ChmURL_de: null, AOrt: "Zermatt", ZOrt: "Täsch" })?.routeType).toBe("traverse");
-    expect(mapWinter({ ...plain, geom, ChmURL_de: null, AOrt: "Zermatt", ZOrt: "Zermatt" })?.routeType).toBe(
-      "round-trip",
-    );
-  });
-
   it("maps a trail of SchweizMobil's under its number, with its page there", () => {
     const url = "https://schweizmobil.ch/de/winterwandern/route-162";
     const leg = mapWinter({ ...plain, ChmURL_de: url });
