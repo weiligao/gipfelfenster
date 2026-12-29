@@ -78,6 +78,20 @@ export async function writePlaces(
   }
   await db.delete(nodes).where(and(eq(nodes.source, source), notInArray(nodes.id, nodeIds)));
 
+  await assignStops(db, source);
+  const rows = await db
+    .select({ externalId: nodes.externalId })
+    .from(nodes)
+    .where(and(eq(nodes.source, source), isNotNull(nodes.stopId)));
+  const withStop = new Set(rows.map(({ externalId }) => externalId));
+  return (externalId) => withStop.has(externalId);
+}
+
+/**
+ * Finds the nearest stops anew: of one source's places when an import has written them, of every source's when the
+ * stops themselves have changed.
+ */
+export async function assignStops(db: Db, source?: TourSource): Promise<void> {
   /** Whether a stop serves the place: right there, or within `meters` and about as high, if both elevations are known. */
   const serves = (distance: SQL, elevation: SQL, meters: number) => sql`(${distance} <= ${STOP_THERE_M}::int
     OR ${distance} <= ${meters}::int AND coalesce(abs(n2.elevation_m - ${elevation}) <= ${MAX_STOP_CLIMB_M}::int, true))`;
@@ -122,14 +136,8 @@ export async function writePlaces(
       ORDER BY candidate.distance
       LIMIT 1
     ) AS untimed ON true
-    WHERE n.id = n2.id AND n.source = ${source}
+    WHERE n.id = n2.id ${source === undefined ? sql`` : sql`AND n.source = ${source}`}
   `);
-  const rows = await db
-    .select({ externalId: nodes.externalId })
-    .from(nodes)
-    .where(and(eq(nodes.source, source), isNotNull(nodes.stopId)));
-  const withStop = new Set(rows.map(({ externalId }) => externalId));
-  return (externalId) => withStop.has(externalId);
 }
 
 /** The columns an import sets; the rest of a leg's row is the database's. */

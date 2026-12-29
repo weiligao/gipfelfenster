@@ -70,10 +70,7 @@ jobs:
             "https://data.geo.admin.ch/ch.meteoschweiz.ogd-local-forecasting/ogd-local-forecasting_meta_point.csv"
 
       - name: Download swisstopo's names
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/names.zip" \
-            "https://data.geo.admin.ch/ch.swisstopo.swissnames3d/swissnames3d_2026/swissnames3d_2026_2056.csv.zip"
-          unzip -p "$RUNNER_TEMP/names.zip" swissNAMES3D_PKT.csv > "$RUNNER_TEMP/names.csv"
+        run: scripts/download-names.sh "$RUNNER_TEMP/names.csv"
 
       - name: Import
         env:

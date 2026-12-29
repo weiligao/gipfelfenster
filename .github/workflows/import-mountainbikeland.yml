@@ -34,12 +34,10 @@ jobs:
 
       - name: Download the routes and the names
         run: |
+          scripts/download-names.sh "$RUNNER_TEMP/names.csv"
           cd "$RUNNER_TEMP"
           data=https://data.geo.admin.ch
           curl -fsSL --retry 3 -o mountainbikeland.gpkg "$data/ch.astra.mountainbikeland/mountainbikeland/mountainbikeland_2056.gpkg"
-          curl -fsSL --retry 3 -o names.zip \
-            "$data/ch.swisstopo.swissnames3d/swissnames3d_2026/swissnames3d_2026_2056.csv.zip"
-          unzip -p names.zip swissNAMES3D_PKT.csv > names.csv
 
       - name: Import
         env:

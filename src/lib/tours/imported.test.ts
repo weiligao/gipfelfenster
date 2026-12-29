@@ -59,4 +59,23 @@ describe("preferStops", () => {
   it("keeps both ends of a traverse with a stop at one", () => {
     expect(kept(leg("traverse", ["a", "b"]), "a")).toEqual(["a", "b"]);
   });
+
+  // Listed in another order than one does them.
+  const ordered: ImportedLeg = {
+    ...leg("traverse", ["b", "c", "a"]),
+    waypointOrder: { externalIds: ["a", "b", "c"], method: "line" },
+  };
+
+  it.each([
+    { stops: ["a", "b"], isServed: false },
+    { stops: ["b", "c"], isServed: false },
+    { stops: ["a", "c"], isServed: true },
+  ])("keeps the ends of a traverse through a third place with stops at $stops", ({ stops, isServed }) => {
+    expect(kept(ordered, ...stops)).toEqual(["b", "c", "a"]);
+    expect(hasTransport(ordered, stopAt(...stops))).toBe(isServed);
+  });
+
+  it("keeps the places with a stop where the order isn't known", () => {
+    expect(kept(leg("traverse", ["a", "b", "c"]), "a", "c")).toEqual(["a", "c"]);
+  });
 });

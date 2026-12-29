@@ -9,14 +9,16 @@ import type { StoredVersion } from "@/lib/sources/camptocamp/plan";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
 import { sourceRecords, stops } from "@/server/db/schema";
-import { writeLegs, writePlaces } from "@/server/tours/store";
+import { assignStops, writeLegs, writePlaces } from "@/server/tours/store";
 
 /** Database writes and reads of the Camptocamp import. Works with any Postgres driver Drizzle supports. */
 
 const SOURCE = "camptocamp" as const;
 
-/** Replaces the stops with the feed's: updates those still there, deletes the rest. */
 /**
+ * Replaces the stops with the feed's: updates those still there, deletes the rest. Then finds every place's stops anew,
+ * also those of the sources whose own imports are weeks apart.
+ *
  * `official`: the Federal Office of Transport's; those the feed has too are the feed's, with the elevation it lacks.
  * Returns how many the feed lacks.
  */
@@ -55,6 +57,7 @@ export async function replaceStops(
         });
     }
     await tx.delete(stops).where(sql`${stops.updatedAt} < ${now}`);
+    await assignStops(tx);
   });
   return untimed.length;
 }

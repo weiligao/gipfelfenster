@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Polygon } from "../../notices/crossing";
+import type { Polygon } from "../../polygon";
 import type { FiringDay, FiringZones } from "../../notices/firing";
 
 /**

@@ -1,4 +1,5 @@
 import { isOnTheWay } from "./ends";
+import { journeyEnds } from "./journey-ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { samePlace, usesOf, type Place, type Use } from "./uses";
@@ -24,7 +25,7 @@ export interface Series {
 
 /** Those with a stop first, so one gets there or home, then the easiest. */
 function inOrder(tours: Tour[]): Tour[] {
-  const remote = (tour: Tour) => (tour.accessPoints.some(({ stops }) => stops.length > 0) ? 0 : 1);
+  const remote = (tour: Tour) => (journeyEnds(tour).some(({ stops }) => stops.length > 0) ? 0 : 1);
   const rank = (tour: Tour) => tour.grade?.rank ?? Number.MAX_VALUE;
   return tours.sort((a, b) => remote(a) - remote(b) || rank(a) - rank(b) || a.id - b.id);
 }

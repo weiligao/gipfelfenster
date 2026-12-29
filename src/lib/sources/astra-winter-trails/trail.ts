@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { distanceKm, lonLatToLv95 } from "../../geo";
+import { lonLatToLv95 } from "../../geo";
 import { snowshoeTrailGrade } from "../../grades";
-import type { ImportedLeg, ImportedPlace } from "../../tours/imported";
+import type { ImportedLeg } from "../../tours/imported";
 import type { LinePoint } from "../../tours/line";
-import { namedEnd, UNNAMED, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import { UNNAMED, type NamedPlaces } from "../../tours/named-places";
+import { signpostedCourse } from "../../tours/signposted-course";
 import { SWISSTOPO_MAP, TOUR_SOURCES, type TourSource } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
@@ -123,29 +124,16 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
   const { geom, ...attributes } = trail;
   const { activity, pages, mapLayer } = TRAIL_SOURCES[source];
   const line = readLine(geom);
-  const [first, last] = [line[0], line.at(-1)];
-  if (!first || !last) {
-    throw new Error(`Trail ${trail.NrR_ID} has an empty line`);
-  }
   if (trail.ChmURL_de !== null && !trail.ChmURL_de.startsWith(pages)) {
     throw new Error(`Trail ${trail.NrR_ID} has an unknown page: ${trail.ChmURL_de}`);
   }
   // SchweizMobil's own number, which is lower than any of ASTRA's: of two entries of one trail, its is listed.
   const externalId = trail.ChmURL_de?.slice(pages.length) ?? trail.NrR_ID;
-  const place = (id: string, name: string, { lon, lat, elevationM }: LinePoint): ImportedPlace => ({
-    externalId: `${externalId}-${id}`,
-    name,
-    elevationM,
-    position: { lon, lat },
-  });
-  const isLoop = distanceKm(first, last) < MAX_LOOP_GAP_KM;
   const described = describedEnds(trail.BeschreibR);
   const nameOf = (name: string, instead: string) => (NOT_A_NAME.test(name) ? instead : name);
-  const start = namedEnd(place("start", nameOf(trail.AOrt, described.start ?? UNNAMED.start), first), places);
-  const end = namedEnd(place("end", nameOf(trail.ZOrt, described.end ?? UNNAMED.end), last), places);
-  const accessPoints = isLoop ? [start] : [start, end];
+  const from = nameOf(trail.AOrt, described.start ?? UNNAMED.start);
+  const to = nameOf(trail.ZOrt, described.end ?? UNNAMED.end);
   const oneWay = trail.Richtung !== "beide";
-  const points = waypointsAlong(line, accessPoints, places).map(({ point }) => point);
   return {
     attributes,
     leg: {
@@ -155,15 +143,8 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
       title: trail.NameR,
       lang: "de",
       url: trail.ChmURL_de ?? mapPage(line, mapLayer),
-      routeType: isLoop ? "round-trip" : "traverse",
       oneWay,
-      accessPoints,
-      points,
-      waypointOrder: {
-        externalIds: [start, ...points, ...(isLoop ? [] : [end])].map((waypoint) => waypoint.externalId),
-        method: "line",
-      },
-      line,
+      ...signpostedCourse(externalId, { line, from, to, loopGapKm: MAX_LOOP_GAP_KM }, places),
       ascentM: trail.HoeheAufR,
       descentM: trail.HoeheAbR,
       highestPointM: trail.HoeheMaxR,

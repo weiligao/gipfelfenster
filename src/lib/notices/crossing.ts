@@ -1,5 +1,6 @@
 import { distanceKm, type LonLat } from "../geo";
 import { Grid } from "../grid";
+import { isInside, type Polygon } from "../polygon";
 import { alongKm, samplesAlong, simplifyLine, type LinePoint } from "../tours/line";
 import type { NoticeTour } from "./tour";
 
@@ -111,9 +112,6 @@ export class NoticeLines<Key> {
   }
 }
 
-/** A polygon as GeoJSON coordinates: its outline, then its holes. */
-export type Polygon = [lon: number, lat: number][][];
-
 /** A part of a tour inside an area. */
 export type Inside = Pick<Stretch, "fromKm" | "toKm">;
 
@@ -137,20 +135,6 @@ function boxOf(places: readonly LonLat[]): Box {
 }
 
 const overlap = (a: Box, b: Box) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
-
-/** Counts the edges east of the place: an odd number means inside, and a hole's edges count like the outline's. */
-function isInside({ lon, lat }: LonLat, rings: Polygon): boolean {
-  let inside = false;
-  for (const ring of rings) {
-    ring.forEach(([x, y], i) => {
-      const [px, py] = ring.at(i - 1) ?? [x, y];
-      if (y > lat !== py > lat && lon < ((px - x) * (lat - y)) / (py - y) + x) {
-        inside = !inside;
-      }
-    });
-  }
-  return inside;
-}
 
 /** The areas notices are about, such as a firing range's danger zones. Crossing one is enough. */
 export class NoticeAreas<Key> {
