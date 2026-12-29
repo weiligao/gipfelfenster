@@ -5,19 +5,22 @@ import type { TourSource } from "@/lib/tours/sources";
 import {
   ACTIVITY_SLUG,
   CLIMB_BOUNDS,
+  GRADED_ACTIVITIES,
   gradeBounds,
+  hasGrades,
   nextDay,
   parseTourQuery,
   parseTourSearch,
   searchText,
   tourSearchQuery,
   TRAVEL_BOUNDS,
+  type GradedActivity,
   type MinRating,
   type Range,
   type RangeBounds,
   type TourSearch,
 } from "@/lib/tour-search";
-import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
+import type { TourActivity } from "@/lib/tours/tour";
 import { useApplySearch } from "./SearchShell";
 import { useRememberedFilters } from "./useRememberedFilters";
 
@@ -30,8 +33,8 @@ export interface FilterState {
   activity: TourActivity;
   /** The text search as typed. */
   text: string;
-  /** Each activity's slider, as places on its scale. */
-  grades: Record<TourActivity, Span>;
+  /** The slider of each activity with grades, as places on its scale. */
+  grades: Record<GradedActivity, Span>;
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
@@ -62,11 +65,11 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     activity: search.activity,
     text: search.text,
     grades: Object.fromEntries(
-      TOUR_ACTIVITIES.map((activity) => [
+      GRADED_ACTIVITIES.map((activity) => [
         activity,
         toSpan(activity === search.activity ? search.grade : OPEN, gradeBounds(activity)),
       ]),
-    ) as Record<TourActivity, Span>,
+    ) as Record<GradedActivity, Span>,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
@@ -90,7 +93,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     from: state.from,
     activity: state.activity,
     text: searchText(state.text),
-    grade: toRange(state.grades[state.activity], gradeBounds(state.activity)),
+    grade: hasGrades(state.activity) ? toRange(state.grades[state.activity], gradeBounds(state.activity)) : OPEN,
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
     descentM: toRange(state.descentM, CLIMB_BOUNDS),

@@ -152,6 +152,7 @@ describe("searchTours", () => {
     expect(await refused({ station: "8599999" })).toContain("8599999");
     expect(await refused({ grade_max: "T3" })).toContain("Valid are: L, WS, ZS, S, SS, AS, EX");
     expect(await refused({ grade_min: "ZS", grade_max: "L" })).toContain("must not be above");
+    expect(await refused({ activity: "winter-hike", grade_min: "T1" })).toContain("have no grades");
     expect(await refused({ ascent_min_m: 1000, ascent_max_m: 500 })).toContain("must not be above");
   });
 

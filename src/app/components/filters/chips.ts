@@ -1,16 +1,16 @@
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import { gradeGroups } from "@/lib/grades";
 import {
   CLIMB_BOUNDS,
   DEFAULT_STOPS,
   gradeBounds,
-  GRADE_SCALE,
+  gradesOf,
+  hasGrades,
   isDefault,
   TRAVEL_BOUNDS,
+  type GradedActivity,
   type RangeBounds,
 } from "@/lib/tour-search";
-import type { TourActivity } from "@/lib/tours/tour";
 import type { FilterState, Span } from "../useFilterState";
 
 /** Whether a slider has a handle away from the track's ends. */
@@ -40,8 +40,8 @@ export function rangeSummary(
 }
 
 /** The labels of an activity's main grades, by their place on the slider (from 1). */
-export function gradeLabels(activity: TourActivity) {
-  const grades = gradeGroups(GRADE_SCALE[activity]).map(({ label }) => label);
+export function gradeLabels(activity: GradedActivity) {
+  const grades = gradesOf(activity).map(({ label }) => label);
   return { grades, format: (place: number) => grades[place - 1] ?? "" };
 }
 
@@ -61,15 +61,19 @@ export function mainChips(state: FilterState, messages: Messages): Chip[] {
       clear: { travelHours: TRAVEL_BOUNDS.max },
     });
   }
-  const grade = state.grades[state.activity];
-  const bounds = gradeBounds(state.activity);
+  const { activity } = state;
+  if (!hasGrades(activity)) {
+    return chips;
+  }
+  const grade = state.grades[activity];
+  const bounds = gradeBounds(activity);
   if (isLimited(grade, bounds)) {
     chips.push({
       label: fill(text.chip, {
         label: text.grade,
-        value: rangeSummary(grade, bounds, gradeLabels(state.activity).format, text),
+        value: rangeSummary(grade, bounds, gradeLabels(activity).format, text),
       }),
-      clear: { grades: { ...state.grades, [state.activity]: { min: bounds.min, max: bounds.max } } },
+      clear: { grades: { ...state.grades, [activity]: { min: bounds.min, max: bounds.max } } },
     });
   }
   return chips;

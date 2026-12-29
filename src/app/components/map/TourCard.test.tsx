@@ -66,7 +66,7 @@ it("closes only an open note on Escape, and itself on the next", async () => {
   const tour = {
     ...marker(7),
     site: "SAC",
-    activity: "hike",
+    activity: "hiking",
     target: null,
     grade: null,
     ascentM: null,

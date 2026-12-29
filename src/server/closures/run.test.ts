@@ -57,6 +57,7 @@ describe("runClosures", () => {
     const checked = new Set((await closureTours(db)).map(({ id }) => id));
     const types = new Set(activities.filter(({ id }) => checked.has(id)).map(({ activity }) => activity));
     expect(types).toContain("hiking");
+    expect(types).toContain("winter_hiking");
     expect(types).not.toContain("skitouring");
     expect(types).not.toContain("snowshoeing");
   });

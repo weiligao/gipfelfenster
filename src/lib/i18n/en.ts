@@ -10,7 +10,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski and snowshoe tours, hikes, via ferrata tours, high alpine tours, climbs and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Ski and snowshoe tours, winter hikes, hikes, via ferrata tours, high alpine tours, climbs and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
@@ -77,6 +77,7 @@ export const en: Messages = {
     activities: {
       skitouring: "Ski tour",
       snowshoeing: "Snowshoe tour",
+      winter_hiking: "Winter hike",
       hiking: "Hike",
       via_ferrata: "Via ferrata tour",
       mountaineering: "High alpine tour",
@@ -110,6 +111,7 @@ export const en: Messages = {
       mountainbikeland: "Mountainbikeland",
       wanderland: "Wanderland",
       snowshoe_trails: "Snowshoe trails",
+      winter_trails: "Winter hiking trails",
       camptocamp: "Camptocamp",
     },
     withReports: "Only tours with a report from the last 14 days",
@@ -215,6 +217,11 @@ export const en: Messages = {
         ],
         note: "Routes without a tour have no name or grade. The other cantons show SwitzerlandMobility's trails only.",
       },
+      winterTrails: {
+        name: "Winter hiking trails",
+        legend: ["Signposted winter hiking trail", "Canton with more trails (zoomed out)"],
+        note: "The other cantons show SwitzerlandMobility's trails only.",
+      },
       wildlife: {
         name: "Wildlife rest zones",
         legend: [
@@ -287,6 +294,8 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
+    noDescription: "No tour description available.",
+    mapSource: "Source:",
     gettingThere: "More on getting there on {site}",
     via: "Calculated with a change at {hub}.",
     allDetails: "All details",
@@ -339,10 +348,13 @@ export const en: Messages = {
     later: "{count} later",
     missing: "No data",
     noSourceValue: "The source ({source}) doesn't give this value.",
+    noGrades: "Signposted winter hiking trails have no grade.",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "There is no forecast for this day yet, only up to about 5 days ahead.",
     noForecastTour: "There is no forecast for this tour's points.",
     noSnowDepth: "There is no snow depth for this tour's points.",
+    noBulletin:
+      "On winter hiking trails only the avalanche danger is rated, and there is no avalanche bulletin for it here. The bulletin covers only today and tomorrow, and not every place.",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
     weatherHalves: { morning: "Weather morning", afternoon: "Weather afternoon" },

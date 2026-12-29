@@ -1,10 +1,9 @@
-import { ACTIVITY_PROFILES } from "../activities";
+import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "../activities";
 import type { Sourced } from "../sourced";
-import { gradeGroups } from "../grades";
 import { ratingRank, type Rating } from "../ratings";
 import { fold, wordsOf } from "../search-words";
 import {
-  GRADE_SCALE,
+  gradesOf,
   PAGE_SIZE,
   type MinRating,
   type Range,
@@ -68,7 +67,7 @@ function gradeRanks({ activity, grade: { min, max } }: TourSearch): Set<number> 
     return null;
   }
   // The places count from 1.
-  const chosen = gradeGroups(GRADE_SCALE[activity]).slice((min ?? 1) - 1, max ?? undefined);
+  const chosen = gradesOf(activity).slice((min ?? 1) - 1, max ?? undefined);
   return new Set(chosen.flatMap(({ ranks }) => ranks));
 }
 
@@ -392,6 +391,13 @@ function atLeast(rating: Rating | null, min: MinRating): boolean {
   return rating !== null && ratingRank(rating) <= ratingRank(min);
 }
 
+/** Whether the tour's conditions are at least `min`, or there is nothing to rate: a winter hiking trail without a bulletin. */
+function conditionsPass({ activity }: Tour, forecast: TourSummary["weather"], min: MinRating): boolean {
+  const conditions = forecast?.value.conditions ?? null;
+  const nothingToRate = forecast !== null && conditions === null && ratesOnlyAvalanche(ACTIVITY_PROFILES[activity]);
+  return nothingToRate || atLeast(conditions?.rating ?? null, min);
+}
+
 /** By `sort` in `order`; unknown values last either way, equal values by title. */
 function sorter(sort: TourSort, order: SortOrder) {
   const sign = order === "desc" ? -1 : 1;
@@ -464,7 +470,7 @@ function matchingTours(
       !chosen &&
       weather !== null &&
       (!atLeast(forecast?.value.weather.rating ?? null, search.minWeather) ||
-        !atLeast(forecast?.value.conditions?.rating ?? null, search.minConditions))
+        !conditionsPass(tour, forecast, search.minConditions))
     ) {
       continue;
     }
@@ -542,6 +548,7 @@ function onDay(tour: Tour, { travel, weather, avalanche, snow }: DayData): Omit<
   const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
   const forecast = weatherOf(tour, weather, avalanche, snow);
   return {
+    activity: tour.activity,
     remoteEnds,
     unknownEnd: unknown,
     travel: day && { minutes: day.minutes },

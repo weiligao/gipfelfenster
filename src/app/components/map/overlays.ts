@@ -59,6 +59,17 @@ export const OVERLAYS = [
     ],
   },
   {
+    id: "winterTrails",
+    layers: ["ch.astra.winterwanderwege"],
+    activities: ["winter_hiking"],
+    maxTileZoom: 17,
+    opacity: 0.8,
+    legend: [
+      { color: "#e044c2", shape: "line" },
+      { color: "#f8b2f84d", shape: "area" },
+    ],
+  },
+  {
     id: "wildlife",
     // The cantons' rest zones and the federal game reserves, where the same limits apply to snow sports.
     layers: ["ch.bafu.wrz-jagdbanngebiete_select", "ch.bafu.wrz-wildruhezonen_portal"],

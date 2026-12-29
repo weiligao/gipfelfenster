@@ -1,0 +1,49 @@
+name: "Import: winter hiking trails"
+
+# Imports ASTRA's signposted winter hiking trails into the production database. The data changes
+# once or twice a year; the stops come from the Camptocamp import.
+on:
+  schedule:
+    - cron: "47 3 6 * *" # The 6th of each month, 03:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-winter-trails
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import winter hiking trails (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the trails and the names
+        run: |
+          cd "$RUNNER_TEMP"
+          data=https://data.geo.admin.ch
+          curl -fsSL --retry 3 -o trails.gpkg \
+            "$data/ch.astra.winterwanderwege/winterwanderwege/winterwanderwege_2056.gpkg"
+          curl -fsSL --retry 3 -o names.zip \
+            "$data/ch.swisstopo.swissnames3d/swissnames3d_2026/swissnames3d_2026_2056.csv.zip"
+          unzip -p names.zip swissNAMES3D_PKT.csv > names.csv
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npm run import:winter-trails -- --geopackage "$RUNNER_TEMP/trails.gpkg" --names "$RUNNER_TEMP/names.csv"

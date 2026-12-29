@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CONDITION_RATINGS, type StoredReport } from "../../reports/recent";
-import type { TourActivity } from "../../tours/tour";
-import { GRADE_FIELDS, gradeOf, tourActivitiesOf } from "./route";
+
+import { GRADE_FIELDS, gradeOf, tourActivitiesOf, type CamptocampTourActivity } from "./route";
 
 /**
  * Camptocamp outings (`GET https://api.camptocamp.org/outings?…` and `/outings/<id>`): the
@@ -30,7 +30,10 @@ const listedSchema = z.object({
 });
 
 /** The reported difficulty for each tour type of the outing that has one. */
-function gradesOf(outing: z.infer<typeof listedSchema>, activities: readonly TourActivity[]): StoredReport["grades"] {
+function gradesOf(
+  outing: z.infer<typeof listedSchema>,
+  activities: readonly CamptocampTourActivity[],
+): StoredReport["grades"] {
   return Object.fromEntries(
     activities.flatMap((activity) => {
       const grade = gradeOf(outing, activity);

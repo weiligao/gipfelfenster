@@ -4,6 +4,7 @@ import { NamedPlaces, type NamedPlace } from "../../tours/named-places";
 import { siteOf } from "../../tours/sources";
 import { lineBlob } from "../line-blob";
 import realp from "./fixtures/snowshoe-78310.json";
+import reussenbiel from "./fixtures/winter-78312.json";
 import { mapTrails } from "./trail";
 
 const AS_OF = "2027-01-05T03:47:00.000Z";
@@ -28,7 +29,8 @@ const trail = {
     [2_604_000, 1_200_000, 1300],
   ]),
 };
-const map = (...rows: unknown[]) => mapTrails(rows, new NamedPlaces([]), AS_OF).map(({ leg }) => leg);
+const map = (...rows: unknown[]) =>
+  mapTrails("snowshoe_trails", rows, new NamedPlaces([]), AS_OF).map(({ leg }) => leg);
 
 describe("mapTrails", () => {
   it("maps a real trail of a canton, linked to the federal map as SchweizMobil has no page on it", () => {
@@ -87,7 +89,8 @@ describe("mapTrails", () => {
     const inn = { id: "1", kind: "hut", name: "Gasthaus", position, elevationM: 1200 } as const;
     const stop = { id: "2", kind: "stop", name: "Westdorf, Post", position, elevationM: 1200 } as const;
     const startOf = (...places: NamedPlace[]) =>
-      mapTrails([{ ...trail, AOrt: "156284" }], new NamedPlaces(places), AS_OF)[0]?.leg.accessPoints[0];
+      mapTrails("snowshoe_trails", [{ ...trail, AOrt: "156284" }], new NamedPlaces(places), AS_OF)[0]?.leg
+        .accessPoints[0];
     expect(startOf(inn)).toMatchObject({ name: "Gasthaus", placeKind: "hut" });
     expect(startOf(inn, stop)).toMatchObject({ name: "Westdorf, Post", placeKind: "stop" });
   });
@@ -98,5 +101,36 @@ describe("mapTrails", () => {
 
   it("throws on a value it doesn't know, so a changed format fails the import", () => {
     expect(() => map({ ...trail, TechnikR: "extrem" })).toThrow();
+    expect(() => map({ ...trail, ChmURL_de: "https://schweizmobil.ch/de/winterwandern/route-377" })).toThrow("page");
+  });
+});
+
+describe("mapTrails with winter hiking trails", () => {
+  const { TechnikR: _, ...plain } = trail;
+  const mapWinter = (row: unknown) => mapTrails("winter_trails", [row], new NamedPlaces([]), AS_OF)[0]?.leg;
+
+  it("maps a real trail of a canton without a grade, linked to its layer on the federal map", () => {
+    const leg = mapWinter({ ...reussenbiel, geom: Buffer.from(reussenbiel.geom, "base64") });
+    expect(leg).toMatchObject({
+      source: "winter_trails",
+      record: { kind: "trail", externalId: "78312" },
+      activity: "winter_hiking",
+      title: reussenbiel.NameR,
+      url: expect.stringMatching(/layers=ch\.astra\.winterwanderwege$/),
+      routeType: "round-trip",
+      ascentM: 40,
+      descentM: 40,
+      highestPointM: 1446,
+      grade: null,
+    });
+    // Its ends have only a signpost's number.
+    expect(leg?.accessPoints.map(({ name }) => name)).toEqual(["Andermatt"]);
+  });
+
+  it("maps a trail of SchweizMobil's under its number, with its page there", () => {
+    const url = "https://schweizmobil.ch/de/winterwandern/route-162";
+    const leg = mapWinter({ ...plain, ChmURL_de: url });
+    expect(leg).toMatchObject({ record: { externalId: "162" }, url });
+    expect(leg && siteOf(leg)).toBe("SchweizMobil");
   });
 });

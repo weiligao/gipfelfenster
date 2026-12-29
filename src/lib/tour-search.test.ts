@@ -122,6 +122,9 @@ describe("parseTourSearch", () => {
     };
     expect(parseTourSearch({ activity: "ski-tour", ...params }).grade).toEqual({ min: 2, max: null });
     expect(parseTourSearch({ activity: "snowshoe-tour", ...params }).grade).toEqual({ min: 3, max: 4 });
+    // Winter hikes have no grades, so no slider either: those after it don't move up.
+    expect(parseTourSearch({ activity: "climbing", ...params }).grade).toEqual(OPEN);
+    expect(parseTourSearch({ activity: "winter-hike", ...params }).grade).toEqual(OPEN);
   });
 
   it("leaves a range end open at the slider's end", () => {

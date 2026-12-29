@@ -9,6 +9,7 @@ import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
 import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
+import reussenbiel from "@/lib/sources/astra-winter-trails/fixtures/winter-78312.json";
 import realp from "@/lib/sources/astra-winter-trails/fixtures/snowshoe-78310.json";
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
 import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
@@ -29,7 +30,7 @@ import { saveWeatherDays, waypointNodes, type WeatherDayRecord } from "@/server/
 import { setMeta } from "@/server/db/meta";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
-import { runSnowshoeTrailsImport } from "@/server/sources/astra-winter-trails/import";
+import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
@@ -434,12 +435,18 @@ export async function seedSample(
     places,
     now: () => now,
   });
-  await runSnowshoeTrailsImport({
-    db,
-    trails: [{ ...realp, geom: Buffer.from(realp.geom, "base64") }],
-    places,
-    now: () => now,
-  });
+  for (const [source, trail] of [
+    ["snowshoe_trails", realp],
+    ["winter_trails", reussenbiel],
+  ] as const) {
+    await runTrailsImport({
+      db,
+      source,
+      trails: [{ ...trail, geom: Buffer.from(trail.geom, "base64") }],
+      places,
+      now: () => now,
+    });
+  }
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
   // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;

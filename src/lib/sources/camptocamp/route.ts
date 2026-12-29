@@ -52,6 +52,8 @@ const CAMPTOCAMP_ACTIVITIES = {
 } as const satisfies Record<string, TourActivity>;
 
 export type CamptocampActivity = keyof typeof CAMPTOCAMP_ACTIVITIES;
+/** The tour types Camptocamp has tours of. */
+export type CamptocampTourActivity = (typeof CAMPTOCAMP_ACTIVITIES)[CamptocampActivity];
 
 /** Camptocamp's activities whose tours are of one of these types. */
 export function camptocampActivitiesOf(types: readonly TourActivity[]): CamptocampActivity[] {
@@ -65,7 +67,7 @@ function isCamptocampActivity(activity: string): activity is CamptocampActivity 
 }
 
 /** The tour types of Camptocamp's activities, each once; activities it doesn't import are left out. */
-export function tourActivitiesOf(activities: readonly string[]): TourActivity[] {
+export function tourActivitiesOf(activities: readonly string[]): CamptocampTourActivity[] {
   return [...new Set(activities.filter(isCamptocampActivity).map((activity) => CAMPTOCAMP_ACTIVITIES[activity]))];
 }
 
@@ -589,7 +591,7 @@ function titleOf(locale: z.infer<typeof localeSchema>): string {
 }
 
 /** Each tour type's grade field on Camptocamp and how it's read. */
-const GRADES: Record<TourActivity, { field: keyof GradeFields; read: (original: string) => Grade | null }> = {
+const GRADES: Record<CamptocampTourActivity, { field: keyof GradeFields; read: (original: string) => Grade | null }> = {
   skitouring: { field: "labande_global_rating", read: skiGrade },
   snowshoeing: { field: "snowshoe_rating", read: snowshoeGrade },
   hiking: { field: "hiking_rating", read: hikingGrade },
@@ -600,7 +602,7 @@ const GRADES: Record<TourActivity, { field: keyof GradeFields; read: (original: 
   mountain_biking: { field: "mtb_down_rating", read: mtbGrade },
 };
 
-export function gradeOf(record: GradeFields, activity: TourActivity): Grade | null {
+export function gradeOf(record: GradeFields, activity: CamptocampTourActivity): Grade | null {
   const { field, read } = GRADES[activity];
   const original = record[field];
   return original ? read(original) : null;

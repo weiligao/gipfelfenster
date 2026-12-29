@@ -116,6 +116,8 @@ describe("tourWeather", () => {
     });
     // 60 cm measured, but the forecast's 30 cm is what is rated.
     expect(result?.conditions).toEqual(tourWeather(TOUR, weather, SKI, null)?.conditions);
+    const winterHike = tourWeather(TOUR, weather, ACTIVITY_PROFILES.winter_hiking, null, snow);
+    expect(winterHike?.points[0]?.stations.map(({ value }) => value.code)).toEqual(["LOW", "HIGH"]);
     for (const activity of ["hiking", "ice_climbing", "mountaineering"] as const) {
       const others = tourWeather(TOUR, weather, ACTIVITY_PROFILES[activity], null, snow)?.points;
       expect(others?.flatMap(({ stations }) => stations)).toEqual([]);
