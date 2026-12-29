@@ -1,6 +1,7 @@
 "use client";
 
 import type { Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourWithRoutes } from "@/lib/tours/summary";
 import type { RouteMark } from "./map/colors";
@@ -52,7 +53,7 @@ export function MoreRoutes({
           <div className="min-w-0 py-0.5">
             {/* Its address on the map, for a new tab; otherwise the map just switches to it. */}
             <a
-              href={`/${tourSearchQuery({ ...search, view: "map", tour: route.id })}`}
+              href={localePath(messages.locale, `/${tourSearchQuery({ ...search, view: "map", tour: route.id })}`)}
               onClick={(event) => {
                 if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
                   event.preventDefault();

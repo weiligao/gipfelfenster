@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
+import { frameLocale } from "@/app/page-locale";
 import { BrandHeader } from "@/app/components/BrandHeader";
 import { TourPageMap } from "@/app/components/map/TourPageMap";
 
 /** Keeps the map while one switches between the variants of a tour. */
-export default function TourLayout({ children }: { children: ReactNode }) {
-  const messages = getMessages("de");
+export default async function TourLayout({ children }: { children: ReactNode }) {
+  const messages = getMessages(await frameLocale());
   return (
     <>
       <BrandHeader messages={messages} />

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
+import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locale";
 import {
   combinedTourPath,
   dateChoices,
@@ -22,6 +23,7 @@ import { dayLabel } from "@/app/components/day-label";
 import { TripJourneys } from "@/app/components/Journeys";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
 import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
+import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 
 /** A tour the visitor puts together from stages. The URL holds it, so it can be bookmarked and shared; nothing is stored. */
@@ -35,9 +37,11 @@ const load = cache((stages: string, date: string | null, from: string | null) =>
   return refs && searchCombinedTour(refs, { date, from }, swissDate(new Date()));
 });
 
-export function generateMetadata(): Metadata {
-  const messages = getMessages("de");
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await pageLocale();
+  const messages = getMessages(locale);
   return pageMetadata({
+    locale,
     path: "/tour/combined",
     title: messages.combined.title,
     description: messages.meta.description,
@@ -46,7 +50,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function CombinedTourPage({ searchParams }: Props) {
-  const query = await searchParams;
+  const [locale, query] = await Promise.all([pageLocale(), searchParams]);
   const { date: asked, from } = parseTourSearch(query);
   const search = { date: asked, from };
   const found = typeof query.stages === "string" ? await load(query.stages, asked, from) : null;
@@ -57,15 +61,15 @@ export default async function CombinedTourPage({ searchParams }: Props) {
   const { refs, stages, out, back } = combined;
   const [first] = refs;
   if (refs.length === 1 && first) {
-    redirect(tourPagePath(first.id, search));
+    redirect(localePath(locale, tourPagePath(first.id, search)));
   }
-  const messages = getMessages("de");
+  const messages = getMessages(locale);
   const text = messages.combined;
   const today = swissDate(new Date());
   const dates = dateChoices(today, travelDates?.lastDate ?? null, date).map((choice) => ({
     date: choice,
     label: dayLabel(choice, today, messages),
-    href: combinedTourPath(refs, { ...search, date: choice }),
+    href: localePath(locale, combinedTourPath(refs, { ...search, date: choice })),
   }));
   const withoutLine = [...new Set(stages.flatMap(({ tour }) => (tour.hasLine ? [] : [`«${tour.title}»`])))];
   const meters = (value: number | null) => (value === null ? text.unknown : formatMeters(value, messages.intlLocale));
@@ -94,9 +98,13 @@ export default async function CombinedTourPage({ searchParams }: Props) {
         activity={activity}
         title={text.title}
         // With the station too, as chosen on the page.
-        sharePath={combinedTourPath(refs, { date, from: search.from })}
+        sharePath={localePath(locale, combinedTourPath(refs, { date, from: search.from }))}
         // The stages without a line are left out.
-        gpxPath={withoutLine.length < stages.length ? `/api/tours/combined/gpx?stages=${stagesParam(refs)}` : null}
+        gpxPath={
+          withoutLine.length < stages.length
+            ? `/api/tours/combined/gpx?stages=${stagesParam(refs)}${locale === DEFAULT_LOCALE ? "" : `&lang=${locale}`}`
+            : null
+        }
         fields={
           <>
             <DateSelect

@@ -26,7 +26,7 @@ If every answer is "no", say so and stop.
 
 ## 3. Update the privacy page
 
-The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted. Update its `Stand: Dezember 2026` when the content changes. Check claims against the code: a stated retention time must match the actual one.
+The privacy page is `src/app/[lang]/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted. Update its `Stand: Dezember 2026` when the content changes. Check claims against the code: a stated retention time must match the actual one.
 
 ## 4. Report
 

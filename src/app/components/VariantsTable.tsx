@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import type { Sourced } from "@/lib/sourced";
 import { tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { TourWithRoutes } from "@/lib/tours/summary";
@@ -112,7 +113,7 @@ export function VariantsTable({
                     <RouteNumber mark={mark ?? { number: route.index + 1, color: OFF_MAP }} />
                     <div className="min-w-0">
                       <Link
-                        href={tourPagePath(route.id, search)}
+                        href={localePath(messages.locale, tourPagePath(route.id, search))}
                         prefetch={false}
                         rel="nofollow"
                         // The table stays in view to compare further.

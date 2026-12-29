@@ -39,16 +39,36 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/** The folders of src/app/[lang]/ (src/app/pages.test.ts compares them): a page that isn't here answers 404 in German. */
+const PAGES = ["tour", "berechnungen", "mcp", "privacy", "legal"];
+
 const nextConfig: NextConfig = {
   // Don't generate AGENTS.md in the repo root on `next dev`.
   agentRules: false,
   experimental: {
     // Don't add upgrade instructions to AGENTS.md on `next dev`: Dependabot proposes upgrades.
     agentUpgrade: false,
+    // The root layout is in [lang]/, so an address without a page needs its own.
+    globalNotFound: true,
   },
   // Shown in the footer next to the release notes link.
   env: {
     NEXT_PUBLIC_APP_VERSION: `v${version}`,
+  },
+  // The pages are in src/app/[lang]/. German ones have no language in the address: "/tour/1" is
+  // served by "/de/tour/1", and a visible "/de/…" leads to "/…". Redirects only look at the
+  // address asked for, never at a rewritten one, so the two don't loop.
+  async redirects() {
+    return [
+      { source: "/de", destination: "/", permanent: true },
+      { source: "/de/:path*", destination: "/:path*", permanent: true },
+    ];
+  },
+  async rewrites() {
+    return [
+      { source: "/", destination: "/de" },
+      { source: `/:page(${PAGES.join("|")})/:path*`, destination: "/de/:page/:path*" },
+    ];
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

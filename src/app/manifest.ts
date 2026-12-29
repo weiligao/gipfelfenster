@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
 import { getMessages } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
 
 export default function manifest(): MetadataRoute.Manifest {
-  const messages = getMessages("de");
+  // One for the site, not one per language: it only names the app and its icons.
+  const messages = getMessages(DEFAULT_LOCALE);
   return {
     name: messages.meta.title,
     short_name: messages.meta.title,

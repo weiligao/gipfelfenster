@@ -1,6 +1,7 @@
 "use client";
 
 import type { Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { tourSearchQuery, type ResultView, type TourSearch } from "@/lib/tour-search";
 import { useApplySearch } from "./SearchShell";
 
@@ -19,7 +20,7 @@ export function ViewSwitch({ search, messages }: { search: TourSearch; messages:
           return (
             <li key={view}>
               <a
-                href={`/${query}`}
+                href={localePath(messages.locale, `/${query}`)}
                 aria-current={current ? "page" : undefined}
                 onClick={(event) => {
                   event.preventDefault();

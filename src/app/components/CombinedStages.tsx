@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDay, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_OTHER_ROUTES, type CombinedTour } from "@/lib/tours/summary";
 import { stageMarks } from "./map/colors";
@@ -27,7 +28,8 @@ export function CombinedStages({
   const days = [...new Set(stages.map(({ day }) => day))];
   const pageWith = (changed: CombinedTour["refs"]) => {
     const [only] = changed;
-    return changed.length === 1 && only ? tourPagePath(only.id, search) : combinedTourPath(changed, search);
+    const path = changed.length === 1 && only ? tourPagePath(only.id, search) : combinedTourPath(changed, search);
+    return localePath(messages.locale, path);
   };
   const meters = (value: number | null) => (value === null ? text.unknown : formatMeters(value, messages.intlLocale));
   return (
@@ -57,7 +59,7 @@ export function CombinedStages({
                       {mark && <RouteNumber mark={mark} />}
                       <p className="min-w-0">
                         <Link
-                          href={tourPagePath(tour.id, { ...search, date: stage.date })}
+                          href={localePath(messages.locale, tourPagePath(tour.id, { ...search, date: stage.date }))}
                           prefetch={false}
                           rel="nofollow"
                           className="inline-block min-h-6 text-glacier-600 hover:underline"

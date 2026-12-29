@@ -53,7 +53,7 @@ flowchart LR
 3. Weather and snow at the tour's weather points over the activity's window, rated good / fair / poor (see "Ratings").
 4. Sorted, then the first 20 rendered.
 
-The search lives in the URL (`src/lib/tour-search.ts`), and the server renders the first page of the fitting tours into the home page (`src/app/page.tsx`, `src/server/search.ts`). "Show more" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache, with no cap.
+The search lives in the URL (`src/lib/tour-search.ts`), and the server renders the first page of the fitting tours into the home page (`src/app/[lang]/page.tsx`, `src/server/search.ts`). "Show more" appends the next 20 from `GET /api/tours` (`src/app/api/tours/route.ts`), the same search answered from the same memory and cache, with no cap.
 
 **Caching, in three layers** (`src/server/search.ts`), so a search usually reads nothing:
 
@@ -110,9 +110,9 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Wildlife zones** (`Wildlife.tsx`), only for a ski or snowshoe tour or winter hike through a zone, or with a waypoint in one: each rest zone or game reserve in season with its rule and season in the source's words, whether it is binding or recommended, the kilometers and the canton's page if there is one; those out of season in one line. Always a link to the federal map, which has the marked ways through the zones, and the cantons whose zones are missing. A tour without a zone has no section, also in those cantons; the calculations page says so. The page never says itself that something is forbidden or allowed: cleared roads and winter trails aren't in the data. The source has its rules in German, French and Italian only, so other languages show the German ones, marked as German. No sign in the list.
   - **Reports:** the tour's last three reports on Camptocamp, newest first, as a table: the day, linked to the report, the reported difficulty and the reporter's rating of the conditions: the reporter's word, without the icon of the app's own ratings. "Show all reports" loads the others from `/api/tours/<id>/reports`. Without any, or for a tour that isn't on Camptocamp, a line that says so. See "Recent reports".
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, and the reports follow below at full width; below xl all sections follow one another. The sections start with the row's values, the weather and conditions ratings as icon and word, whose note gives the reasons as in the list (the map's card shows the same values in the same way), and on phones each waypoint's name has a row of its own above its morning and afternoon.
-- **A tour's page** (`src/app/tour/[id]/page.tsx`): one tour on one day, to look at closely, bookmark or share, with its values for the day, the map, the variants and the tours before and after it. In front of the title stands the tour's type, as an icon of its gear (`ActivityIcon.tsx`) that is named on hover and to screen readers; the activity filter has the same icons beside their names.
+- **A tour's page** (`src/app/[lang]/tour/[id]/page.tsx`): one tour on one day, to look at closely, bookmark or share, with its values for the day, the map, the variants and the tours before and after it. In front of the title stands the tour's type, as an icon of its gear (`ActivityIcon.tsx`) that is named on hover and to screen readers; the activity filter has the same icons beside their names.
   - **URL:** `/tour/<id>` with the day and the station, if they aren't the defaults, and none of the filters. Both can be changed on the page. "Share" (`ShareButton.tsx`), an icon beside the GPX file at the top right (`TourPageTop.tsx`), passes on this link, with the day and a chosen station: with the device's own dialog or, in a browser that has none or refuses it, copied; nothing goes to a third party before the visitor picks an app. The ID is the leg's, which stays the same across imports; an entry that is listed under another one's (`legs.same_as`) redirects there.
-  - **Map** (`map/TourPageMap.tsx`): the tour's line and its variants' as on the map of all tours, without those. It is in the layout (`src/app/tour/layout.tsx`), so switching to a variant changes the page and not the map. Its header has the route as a GPX file, or says which source has none.
+  - **Map** (`map/TourPageMap.tsx`): the tour's line and its variants' as on the map of all tours, without those. It is in the layout (`src/app/[lang]/tour/layout.tsx`), so switching to a variant changes the page and not the map. Its header has the route as a GPX file, or says which source has none.
   - **Variants:** a table that compares its variants by the values the list has (the descent from 900 px up, ratings with the same notes): tours of any source to the same target and hikes and rides that share most of the way (`src/lib/tours/variants.ts`, see `legs.variants`); with rock and ice climbs the others at the same place. It has those on the map with their number there; "show all" adds the others in the same order (up to 39 at one crag), with a gray number. The map's card lists those on the map with the same values. Not on the SAC's pages alone, because most of them need a login (sampled in December 2026: 6 of 6 of routes to huts were free, 2 of 18 others).
   - **Before and after** (`src/lib/tours/stages.ts`, `StagesOverview.tsx`): what one can do right before or after the tour, found per request; whether in one day or several is for the user to decide.
     - **Signposted route:** the previous and the next stage with their variants, and all its stages (up to 43) in a list to open. A tour can be a stage of several routes.
@@ -120,7 +120,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
     - **Not joined:** each keeps its own values and stays a row of its own in the list. "Add before" and "add after" put them together on another page.
   - **Way back** (`list-place.ts`): to the place one came from, in the browser's memory only: the list with the rows "show more" added, at the tour's row, or the map with the tour chosen. For someone who came by a link, the tours of the same activity.
   - **Search engines:** `noindex`, and links to it are `nofollow`: tens of thousands of pages, each rendered per request, with data the sources publish themselves. `robots.ts` doesn't block them, as link previews read them.
-- **A tour put together** (`src/app/tour/combined/page.tsx`, `src/lib/tours/combined.ts`): up to ten stages one after another, chosen by the visitor on the tours' pages.
+- **A tour put together** (`src/app/[lang]/tour/combined/page.tsx`, `src/lib/tours/combined.ts`): up to ten stages one after another, chosen by the visitor on the tours' pages.
   - **URL:** it holds the tour, so it can be shared and nothing is stored: `stages=12_34-56` is 12, a night, then 34 and 56 on one day; `date` is the first day. Every change (add, remove, a night or not, a variant instead) is a link to another such URL. A stage is added on the same day, also at a hut; the visitor chooses the nights.
   - **Way of each stage:** the one that meets its neighbors. A tour to a hut and back counts as only the ascent when the next stage starts at the hut, and as only the descent after it; a traverse is never turned around: Camptocamp doesn't say whether one goes the other way, and a ski tour is chosen for its descent. Where two stages lie more than 1 km apart, the page says so.
   - **GPX:** one file with a track per stage, so nothing is drawn where two don't meet. Where a source draws only the way up, the way down is the same line turned around. The page names the stages without a line.
@@ -128,6 +128,17 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Weather and conditions:** each stage's on its own day; past the forecast it says so. There is no rating of the whole.
   - **Not in the list:** combinations aren't searched or filtered.
 - **JavaScript:** the controls use it (the filter toggles, appending rows, the back-to-top button). The first page of results renders on the server, so the list shows before the scripts load.
+
+### Languages
+
+German only so far; the addresses are ready for more ([ROADMAP.md](ROADMAP.md), "Four languages").
+
+- **Addresses** (`src/lib/i18n/locale.ts`): German has no language in the address (`/tour/1`), the others come first (`/en/tour/1`). `PUBLIC_LOCALES` lists the languages with pages; any other answers 404.
+- **Routing:** all pages are in `src/app/[lang]/`. `next.config.ts` rewrites the German addresses to `/de/…` and redirects a visible `/de/…` to `/…`. The two don't loop, as redirects only look at the address asked for. A new page's folder goes into the list there (`src/app/pages.test.ts` checks it).
+- **The page's language:** pages read it with `pageLocale` (`src/app/page-locale.ts`) and pass the texts on; components in the browser that get none use `useMessages` (`LocaleProvider.tsx`). Every internal link goes through `localePath`.
+- **Choice:** a menu in the header (`LanguageMenu.tsx`) leads to the same page with the same query. A bar at the bottom (`LanguageSuggestion.tsx`, the same as UtoTouren's) offers the page in the browser's language, never redirects, and stays away once dismissed or once a language is chosen, which the browser's `localStorage` remembers (`language-suggestion`). Both show only with more than one public language.
+- **Search engines** (`src/app/seo.ts`): each language has its own canonical address; `hreflang` links them, with German for all others.
+- **Not found:** `src/app/[lang]/not-found.tsx` for a page's `notFound()`, `src/app/global-not-found.tsx` (a Next experiment) for an address no route fits.
 
 ## Background jobs
 
@@ -440,7 +451,7 @@ One profile scan per direction covers one origin and every trailhead, for every 
 
 ## Ratings
 
-Two ratings per tour and day, weather and conditions, each good / fair / poor, from the forecast at the tour's waypoints over the activity's window (08–16, split at 12; alpine tours, which start at night, from 04). The limits live in each activity's profile in `src/lib/activities.ts`, with the reason for each; the calculations page (`src/app/berechnungen/page.tsx`) shows them per value and what the values mean in practice. This doc names the limits and doesn't repeat their numbers. The app doesn't estimate when you are where (see "Times and lengths").
+Two ratings per tour and day, weather and conditions, each good / fair / poor, from the forecast at the tour's waypoints over the activity's window (08–16, split at 12; alpine tours, which start at night, from 04). The limits live in each activity's profile in `src/lib/activities.ts`, with the reason for each; the calculations page (`src/app/[lang]/berechnungen/page.tsx`) shows them per value and what the values mean in practice. This doc names the limits and doesn't repeat their numbers. The app doesn't estimate when you are where (see "Times and lengths").
 
 | Value | Rating | Rated for | Where | Code |
 |---|---|---|---|---|
@@ -576,7 +587,7 @@ Values are stored as plain columns; queries put them together as `Sourced` value
 
 ## Sources
 
-Checked in December 2026; check terms, limits and endpoints again before relying on a source for something new. All are credited on the legal page (`src/app/legal/page.tsx`); sources planned for later are in [ROADMAP.md](ROADMAP.md). Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymized.
+Checked in December 2026; check terms, limits and endpoints again before relying on a source for something new. All are credited on the legal page (`src/app/[lang]/legal/page.tsx`); sources planned for later are in [ROADMAP.md](ROADMAP.md). Tests and builds never contact a source: `fetch` is mocked and fixtures are saved and anonymized.
 
 | Data | Source | Contacted by, when | Access | License / credit |
 |---|---|---|---|---|

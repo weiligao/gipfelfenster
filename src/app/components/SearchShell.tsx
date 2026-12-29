@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useOptimistic, useTransition, type ReactNode } from "react";
+import { localePath } from "@/lib/i18n/locale";
+import { useMessages } from "./LocaleProvider";
 
 /** `step` adds a step to the browser's history, so Back undoes it; without it the URL is replaced. */
 type ApplySearch = (query: string, options?: { step: boolean }) => void;
@@ -25,15 +27,16 @@ export function useUpcomingQuery() {
  */
 export function SearchShell({ filters, children }: { filters: ReactNode; children: ReactNode }) {
   const router = useRouter();
+  const { locale } = useMessages();
   const [pending, startTransition] = useTransition();
   const [upcoming, setUpcoming] = useOptimistic<string | null>(null);
   const apply = useCallback<ApplySearch>(
     (query, { step } = { step: false }) =>
       startTransition(() => {
         setUpcoming(query);
-        (step ? router.push : router.replace)(`/${query}`, { scroll: false });
+        (step ? router.push : router.replace)(localePath(locale, `/${query}`), { scroll: false });
       }),
-    [router, setUpcoming],
+    [router, setUpcoming, locale],
   );
   return (
     <SearchContext value={apply}>

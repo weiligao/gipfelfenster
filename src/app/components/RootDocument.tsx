@@ -1,21 +1,21 @@
-import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { getMessages } from "@/lib/i18n";
+import { getMessages, type Messages } from "@/lib/i18n";
+import { PUBLIC_LOCALES } from "@/lib/i18n/locale";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
-import { Footer } from "./components/Footer";
-import { Statistics } from "./components/Statistics";
-import { siteJsonLd, siteMetadata } from "./seo";
-import "./globals.css";
-
-const messages = getMessages("de");
+import { siteJsonLd } from "../seo";
+import "../globals.css";
+import { Footer } from "./Footer";
+import { LanguageSuggestion } from "./LanguageSuggestion";
+import { LocaleProvider } from "./LocaleProvider";
+import { Statistics } from "./Statistics";
 
 // Designed for legibility at small sizes and for low-vision readers: suits a dense
 // tour table read on a phone outdoors. The variable font's files in src/app/fonts/ are
 // Google Fonts' two subsets, kept here so that a build downloads nothing. unicode-range
 // is theirs too: the browser takes each character from the file that has it.
 const atkinson = localFont({
-  src: "./fonts/atkinson-hyperlegible-next-latin.woff2",
+  src: "../fonts/atkinson-hyperlegible-next-latin.woff2",
   variable: "--font-atkinson",
   weight: "200 800",
   display: "swap",
@@ -34,7 +34,7 @@ const atkinson = localFont({
 // No preload: umlauts and French accents are in the first file, and few pages have a
 // letter such as "Ł".
 const atkinsonExt = localFont({
-  src: "./fonts/atkinson-hyperlegible-next-latin-ext.woff2",
+  src: "../fonts/atkinson-hyperlegible-next-latin-ext.woff2",
   variable: "--font-atkinson-ext",
   weight: "200 800",
   display: "swap",
@@ -50,14 +50,13 @@ const atkinsonExt = localFont({
   ],
 });
 
-export const metadata: Metadata = siteMetadata();
-
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+/** The whole document around a page, for the root layout and for the page of an address that leads nowhere. */
+export function RootDocument({ messages, children }: { messages: Messages; children: ReactNode }) {
   return (
     // suppressHydrationWarning: the theme script below may add data-theme to <html>
     // before React hydrates (this element only; children are still checked).
     <html
-      lang="de-CH"
+      lang={messages.intlLocale}
       className={`${atkinson.variable} ${atkinsonExt.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -69,7 +68,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()).replace(/</g, "\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(messages.locale)).replace(/</g, "\\u003c") }}
         />
       </head>
       <body className="flex min-h-full flex-col">
@@ -79,7 +78,15 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         >
           {messages.common.skipToContent}
         </a>
-        {children}
+        {PUBLIC_LOCALES.length > 1 && (
+          <LanguageSuggestion
+            locale={messages.locale}
+            suggestions={Object.fromEntries(
+              PUBLIC_LOCALES.map((locale) => [locale, getMessages(locale).languageSuggestion]),
+            )}
+          />
+        )}
+        <LocaleProvider messages={messages}>{children}</LocaleProvider>
         <Footer messages={messages} />
         <Statistics />
       </body>

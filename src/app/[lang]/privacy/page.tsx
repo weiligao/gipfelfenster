@@ -1,24 +1,29 @@
 import Link from "next/link";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 // Update it in the same PR whenever what is collected, stored or sent changes.
 
-export const metadata = pageMetadata({
-  path: "/privacy",
-  title: "Datenschutz",
-  description:
-    "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, minimale Datenerhebung. Gehostet auf Vercel mit anonymisierten Analysen.",
-  noindex: true,
-});
+export async function generateMetadata() {
+  return pageMetadata({
+    locale: await pageLocale(),
+    path: "/privacy",
+    title: "Datenschutz",
+    description:
+      "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, minimale Datenerhebung. Gehostet auf Vercel mit anonymisierten Analysen.",
+    noindex: true,
+  });
+}
 
 const REPO = "https://github.com/weiligao/gipfelfenster";
 
-export default function PrivacyPage() {
-  const messages = getMessages("de");
+export default async function PrivacyPage() {
+  const messages = getMessages(await pageLocale());
   return (
     <ContentPage messages={messages} title="Datenschutzerklärung" updated="Stand: Dezember 2026">
       <section>
@@ -84,7 +89,10 @@ export default function PrivacyPage() {
         <h2>MCP-Schnittstelle für KI-Assistenten</h2>
         <p>
           Ein KI-Assistent, den du mit der{" "}
-          <Link href="/mcp" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+          <Link
+            href={localePath(messages.locale, "/mcp")}
+            className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
             MCP-Schnittstelle
           </Link>{" "}
           verbindest, schickt uns nur die Suchangaben, zum Beispiel Tag, Tourenart, Starthaltestelle und Suchtext, nicht
@@ -145,7 +153,10 @@ export default function PrivacyPage() {
         <h2>Datenquellen und Links</h2>
         <p>
           Gipfelfenster lädt die Daten seiner{" "}
-          <Link href="/legal" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+          <Link
+            href={localePath(messages.locale, "/legal")}
+            className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
             Quellen
           </Link>{" "}
           auf eigenen Servern. Dein Browser verbindet sich dafür nicht mit ihnen, und sie erfahren nichts über dich.

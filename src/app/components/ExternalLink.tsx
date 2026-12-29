@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { getMessages, type Messages } from "@/lib/i18n";
+import type { Messages } from "@/lib/i18n";
+import { de } from "@/lib/i18n/de";
 
 /** The default look: a link in running text. */
 const TEXT_LINK = "text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
@@ -35,7 +36,7 @@ export function ExternalLink({
   className = TEXT_LINK,
   label,
   hint,
-  messages = getMessages("de"),
+  messages = de,
 }: {
   href: string;
   children: ReactNode;
@@ -44,6 +45,7 @@ export function ExternalLink({
   label?: string;
   /** More for screen readers after the text, e.g. "auf Camptocamp". */
   hint?: string;
+  /** Left out on the content pages in German. */
   messages?: Messages;
 }) {
   const newTab = messages.common.opensInNewTab;

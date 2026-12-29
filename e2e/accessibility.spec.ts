@@ -12,6 +12,7 @@ const PAGES = [
   "/berechnungen",
   "/mcp",
   "/gibt-es-nicht",
+  "/gibt/es/nicht",
 ];
 
 for (const path of PAGES) {

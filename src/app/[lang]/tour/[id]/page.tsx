@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatMeters } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { noticeShapes } from "@/lib/notices/shapes";
 import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "@/lib/tour-search";
 import { searchTourPage } from "@/server/search";
@@ -15,6 +16,7 @@ import { StationSelect } from "@/app/components/StationSelect";
 import { TourDetails } from "@/app/components/TourDetails";
 import { moreRoutesHeading } from "@/app/components/tour-texts";
 import { VariantsTable } from "@/app/components/VariantsTable";
+import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 
 /** One tour on one day, to look at closely, bookmark or share. The import keeps the ID as long as the source keeps the route. */
@@ -30,21 +32,21 @@ const load = cache((id: string, date: string | null, from: string | null) =>
 );
 
 async function request({ params, searchParams }: Props) {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [locale, { id }, query] = await Promise.all([pageLocale(), params, searchParams]);
   const { date, from } = parseTourSearch(query);
   const found = await load(id, date, from);
   if (!found) {
     notFound();
   }
   if ("listedAs" in found) {
-    redirect(tourPagePath(found.listedAs, { date, from }));
+    redirect(localePath(locale, tourPagePath(found.listedAs, { date, from })));
   }
-  return { ...found, search: { date, from } };
+  return { ...found, locale, search: { date, from } };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { tour } = await request(props);
-  const messages = getMessages("de");
+  const { tour, locale } = await request(props);
+  const messages = getMessages(locale);
   // For link previews: only what stays the same from day to day.
   const facts = [
     messages.filters.activities[tour.activity],
@@ -52,6 +54,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     tour.ascentM && `${messages.tour.ascent} ${formatMeters(tour.ascentM.value, messages.intlLocale)}`,
   ].filter(Boolean);
   return pageMetadata({
+    locale,
     path: tourPagePath(tour.id, { date: null, from: null }),
     title: tour.title,
     description: facts.join(" · "),
@@ -61,14 +64,27 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TourPage(props: Props) {
-  const { tour, stated, wildlife, stages, out, back, search, origin, date, travelDates, withTravel, withWeather } =
-    await request(props);
-  const messages = getMessages("de");
+  const {
+    locale,
+    tour,
+    stated,
+    wildlife,
+    stages,
+    out,
+    back,
+    search,
+    origin,
+    date,
+    travelDates,
+    withTravel,
+    withWeather,
+  } = await request(props);
+  const messages = getMessages(locale);
   const today = swissDate(new Date());
   const dates = dateChoices(today, travelDates?.lastDate ?? null, date).map((choice) => ({
     date: choice,
     label: dayLabel(choice, today, messages),
-    href: tourPagePath(tour.id, { ...search, date: choice }),
+    href: localePath(locale, tourPagePath(tour.id, { ...search, date: choice })),
   }));
   const list = `/${tourSearchQuery({ ...parseTourSearch({}), activity: tour.activity, ...search })}`;
   return (
@@ -85,7 +101,7 @@ export default async function TourPage(props: Props) {
         activity={tour.activity}
         title={tour.title}
         // With the station too, as chosen on the page.
-        sharePath={tourPagePath(tour.id, { date, from: search.from })}
+        sharePath={localePath(locale, tourPagePath(tour.id, { date, from: search.from }))}
         // Without a line there is none; the map says so.
         gpxPath={tour.hasLine ? `/api/tours/${tour.id}/gpx` : null}
         fields={

@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { STOP_ENDS } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
 import {
@@ -209,7 +210,7 @@ export function Filters({
 
       <form
         method="get"
-        action="/"
+        action={localePath(messages.locale, "/")}
         aria-label={text.title}
         onSubmit={(event) => {
           event.preventDefault();
