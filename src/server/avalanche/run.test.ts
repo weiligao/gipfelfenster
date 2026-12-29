@@ -75,8 +75,8 @@ describe("runAvalanche", () => {
   it("stores today's bulletin with every weather point's region, and skips tomorrow before it is out", async () => {
     const slf = fakeSlf();
     const result = await runAvalanche({ withDb, client: slf, today: "2026-12-15", now: () => T1 });
-    expect(slf.bulletin).toHaveBeenCalledWith("2026-12-15T11:00:00Z");
-    expect(slf.bulletin).toHaveBeenCalledWith("2026-12-16T11:00:00Z");
+    expect(slf.bulletin).toHaveBeenCalledWith("2026-12-15T11:00:00Z", "de");
+    expect(slf.bulletin).toHaveBeenCalledWith("2026-12-16T11:00:00Z", "de");
     expect(result.days).toEqual([{ day: "2026-12-15", publishedAt: "2026-12-15T07:00:00Z", regions: 7 }]);
 
     const meta = await avalancheMeta(db);
@@ -107,6 +107,30 @@ describe("runAvalanche", () => {
     expect(result.version).toBe(before + 1);
     expect(result.days.map((day) => day.day)).toEqual(["2026-12-15", "2026-12-16"]);
     expect(await avalancheMeta(db)).toMatchObject({ firstDate: "2026-12-15", lastDate: "2026-12-16" });
+  });
+
+  it("stores a region's name in the languages where it is another one, without those SLF doesn't answer in", async () => {
+    const inFrench = structuredClone(winter);
+    for (const { properties } of inFrench.features) {
+      for (const region of properties.regions) {
+        region.name = region.regionID === "CH-1111" ? "Préalpes vaudoises" : region.name;
+      }
+    }
+    const slf = fakeSlf();
+    const german = slf.bulletin;
+    slf.bulletin = vi.fn((activeAt, locale) => {
+      if (locale === "it") {
+        return Promise.reject(new Error("SLF answered 503"));
+      }
+      return locale === "fr" ? Promise.resolve(inFrench) : german(activeAt, locale);
+    });
+    const log = vi.fn();
+    const { version } = await runAvalanche({ withDb, client: slf, today: "2026-12-15", now: () => T1, log });
+    const regions = (await loadAvalancheDay(db, version, "2026-12-15"))?.regions;
+    expect(regions?.["1111"]).toMatchObject({ name: "Waadtländer Voralpen", names: { fr: "Préalpes vaudoises" } });
+    expect(regions?.["1111"]?.names).not.toHaveProperty("it");
+    expect(regions?.["2224"]).not.toHaveProperty("names");
+    expect(log).toHaveBeenCalledWith("No region names in it: Error: SLF answered 503");
   });
 
   it("stores nothing when SLF has no bulletin for today", async () => {

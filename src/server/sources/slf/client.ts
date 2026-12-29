@@ -1,19 +1,19 @@
 import "server-only";
+import type { Locale } from "@/lib/i18n";
 
 /**
- * SLF bulletin client for the avalanche pipeline (GitHub Actions only, never the app): two
- * requests a run, so a failed one is tried once more after a pause; if that fails too, the run
- * fails and the page keeps the bulletin it has.
+ * SLF bulletin client for the avalanche pipeline (GitHub Actions only, never the app): five
+ * requests a run, so a failed one is tried once more after a pause.
  */
 
-const API = "https://aws.slf.ch/api/bulletin/caaml/de/geojson";
+const API = "https://aws.slf.ch/api/bulletin/caaml";
 const TIMEOUT_MS = 60_000;
 const RETRY_AFTER_MS = 30_000;
 const USER_AGENT = "Gipfelfenster avalanche pipeline (+https://github.com/weiligao/gipfelfenster)";
 
 export interface SlfClient {
-  /** The bulletin in German, as CAAML GeoJSON, valid at `activeAt` (an ISO time). */
-  bulletin(activeAt: string): Promise<unknown>;
+  /** The bulletin in a language, as CAAML GeoJSON, valid at `activeAt` (an ISO time). */
+  bulletin(activeAt: string, locale: Locale): Promise<unknown>;
 }
 
 interface ClientOptions {
@@ -25,8 +25,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 export function createSlfClient({ fetch: fetchFn = fetch, sleep = wait }: ClientOptions = {}): SlfClient {
   return {
-    async bulletin(activeAt) {
-      const url = `${API}?activeAt=${encodeURIComponent(activeAt)}`;
+    async bulletin(activeAt, locale) {
+      const url = `${API}/${locale}/geojson?activeAt=${encodeURIComponent(activeAt)}`;
       let failure: unknown;
       for (let attempt = 1; attempt <= 2; attempt++) {
         if (attempt > 1) {
