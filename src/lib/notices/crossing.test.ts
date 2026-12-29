@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LonLat } from "../geo";
-import { NoticeAreas, NoticeLines, type Polygon } from "./crossing";
+import type { Polygon } from "../polygon";
+import { NoticeAreas, NoticeLines } from "./crossing";
 
 /** `east` and `north` in meters from 46.6° N, 8.6° E. */
 const at = (east: number, north: number): LonLat => ({

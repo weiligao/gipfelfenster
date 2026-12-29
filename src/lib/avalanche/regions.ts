@@ -1,30 +1,14 @@
 import { distanceKm, type LonLat } from "../geo";
+import { isInside, type Polygon } from "../polygon";
 
-/** A warning region's outline: GeoJSON polygon rings of [lon, lat], the first the outer one. */
+/** A warning region with its outline. */
 export interface RegionShape {
   id: string;
-  rings: readonly (readonly (readonly [number, number])[])[];
+  rings: Polygon;
 }
 
 /** SLF's outlines are simplified, so a point near a border can fall into no region: take the nearest within this. */
 const NEAREST_WITHIN_KM = 1;
-
-function inRing(point: LonLat, ring: readonly (readonly [number, number])[]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const [xi, yi] = ring[i] ?? [0, 0];
-    const [xj, yj] = ring[j] ?? [0, 0];
-    if (yi > point.lat !== yj > point.lat && point.lon < ((xj - xi) * (point.lat - yi)) / (yj - yi) + xi) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
-function inShape(point: LonLat, shape: RegionShape): boolean {
-  const [outer, ...holes] = shape.rings;
-  return outer !== undefined && inRing(point, outer) && !holes.some((hole) => inRing(point, hole));
-}
 
 /** Distance from `point` to the segment a–b, in km (flat over a few km, which is all this needs). */
 function segmentKm(point: LonLat, a: readonly [number, number], b: readonly [number, number]): number {
@@ -53,7 +37,7 @@ function shapeKm(point: LonLat, shape: RegionShape): number {
 
 /** The id of the region `point` lies in, or of the nearest within 1 km; null outside them all. */
 export function regionAt(point: LonLat, shapes: readonly RegionShape[]): string | null {
-  const containing = shapes.find((shape) => inShape(point, shape));
+  const containing = shapes.find((shape) => isInside(point, shape.rings));
   if (containing) {
     return containing.id;
   }
