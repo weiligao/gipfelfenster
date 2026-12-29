@@ -9,7 +9,7 @@ describe("noTravelReason", () => {
       { name: "Berghaus", untimed: { id: "8510414", name: "Zweisimmen, Sparenmoos" } },
     ];
     expect(noTravelReason({ remoteEnds, unknownEnd: "descent" }, de)).toBe(
-      "Konkordiahütte: keine Haltestelle in der Nähe; Haltestelle Zweisimmen, Sparenmoos: keine Fahrplandaten; Abfahrt nicht eingezeichnet",
+      "Konkordiahütte: keine Haltestelle in der Nähe; Haltestelle Zweisimmen, Sparenmoos: keine Fahrplandaten, Betrieb selbst prüfen; Abfahrt nicht eingezeichnet",
     );
   });
 

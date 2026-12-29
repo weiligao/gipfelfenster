@@ -318,7 +318,8 @@ export default function CalculationsPage() {
           <li>
             <strong>{de.filters.stops}:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
             und vom Ende liegt eine Haltestelle. Ist sie mehr als {number(STOP_THERE_M)} m entfernt, zählt sie nur, wenn
-            sie höchstens {number(MAX_STOP_CLIMB_M)} m höher oder tiefer liegt. Das hängt nicht vom gewählten Tag ab.
+            sie höchstens {number(MAX_STOP_CLIMB_M)} m höher oder tiefer liegt. Es zählt nur die nächste Haltestelle,
+            auch wenn eine andere etwas weiter weg besser passt. Das hängt nicht vom gewählten Tag ab.
           </li>
           <li>
             <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
