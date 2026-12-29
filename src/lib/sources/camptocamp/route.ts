@@ -196,6 +196,8 @@ const routeSchema = z.object({
   described: z.boolean().optional(),
   /** Set likewise: the waypoints its description mentions, by first mention. */
   mentioned: z.array(z.number()).optional(),
+  /** Set likewise: its description ends at its only access point. */
+  returns: z.boolean().optional(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -408,7 +410,9 @@ function topOf(route: Route): LonLat | null {
 function routeTypeOf(route: Route, line: readonly LinePoint[]): RouteType {
   const types = route.route_types ?? [];
   const roundTrip = ["return_same_way", "loop", "loop_hut"].some((type) => types.includes(type));
-  return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) ? "traverse" : "round-trip";
+  return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) && !isDescribedLoop(route, line)
+    ? "traverse"
+    : "round-trip";
 }
 
 /** Whether a line ends where it starts, so it doesn't show another end. */
@@ -428,6 +432,24 @@ function isDrawnLoop(route: Route, line: readonly LinePoint[]): boolean {
   const { height_diff_up: up, height_diff_down: down } = route;
   const endsElsewhere = up && down && Math.abs(up - down) > MAX_LOOP_DIFFERENCE_M;
   return endsAtStart(line) && !isStub(line) && !endsElsewhere && accessPointsOf(route).length < 2;
+}
+
+/**
+ * Others are only described as one: as much up as down, and the text ends where they start. Each alone isn't enough:
+ * «Boucle Stutzalp» goes from Splügen to Medels with 1300 m up and down, and a title's "loop" is as unreliable. With a
+ * hut they mostly end there. In December 2026, 37 tours came back this way.
+ */
+function isDescribedLoop(route: Route, line: readonly LinePoint[]): boolean {
+  const { height_diff_up: up, height_diff_down: down } = route;
+  const endsElsewhere = line.length > 1 && !isStub(line) && !endsAtStart(line);
+  return (
+    Boolean(route.returns) &&
+    Boolean(up) &&
+    up === down &&
+    !endsElsewhere &&
+    accessPointsOf(route).length === 1 &&
+    waypointsOf(route, HUTS).length === 0
+  );
 }
 
 type Waypoint = Route["associations"]["waypoints"][number];
@@ -459,6 +481,8 @@ function accessPointsOf(route: Route): ImportedPlace[] {
 const SAME_PLACE_KM = 0.2;
 /** The line starts at most this far from the route's access point: often at the stop or the parking lot. */
 const MAX_LINE_GAP_KM = 1.5;
+/** Camptocamp's types of waypoints one can sleep at. */
+const HUTS = ["hut", "gite", "shelter", "bivouac"] as const;
 /** Tours that climb at a crag or waterfall, which often is all Camptocamp names. */
 const CLIMBS: readonly TourActivity[] = ["rock_climbing", "ice_climbing", "mountaineering", "via_ferrata"];
 
