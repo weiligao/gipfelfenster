@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { lonLatToLv95, type LonLat } from "../../geo";
+import type { Locale } from "../../i18n";
 import type { ClosedTrail, ClosureTexts, TrailNetwork } from "../../notices/closures";
 import { SWISSTOPO_MAP } from "../../tours/sources";
 
@@ -32,16 +33,28 @@ const featureSchema = z.object({
     sperrungen_type_en: z.string(),
     title_de: text,
     title_en: text,
+    title_fr: text,
+    title_it: text,
     reason_de: text,
     reason_en: text,
+    reason_fr: text,
+    reason_it: text,
     duration_de: text,
     duration_en: text,
+    duration_fr: text,
+    duration_it: text,
     abstract_de: text,
     abstract_en: text,
+    abstract_fr: text,
+    abstract_it: text,
     file_de: text,
     file_en: text,
+    file_fr: text,
+    file_it: text,
     url1_link_de: text,
     url1_link_en: text,
+    url1_link_fr: text,
+    url1_link_it: text,
   }),
 });
 type Properties = z.infer<typeof featureSchema>["properties"];
@@ -80,7 +93,7 @@ export function withoutContacts(words: string | null): string | null {
   return kept.join("\n").trim() || null;
 }
 
-function textsIn(properties: Properties, language: "de" | "en"): ClosureTexts {
+function textsIn(properties: Properties, language: Locale): ClosureTexts {
   const own = (field: "title" | "reason" | "duration" | "abstract" | "file" | "url1_link") =>
     properties[`${field}_${language}`] ?? properties[`${field}_de`];
   return {
@@ -115,7 +128,12 @@ export function parseClosures(features: readonly unknown[], network: TrailNetwor
         network,
         hasDetour: properties.sperrungen_type_en === "Closure with detour" || detours.has(properties.title_de),
         period: parsePeriod(properties.duration_de),
-        texts: { de: textsIn(properties, "de"), en: textsIn(properties, "en") },
+        texts: {
+          de: textsIn(properties, "de"),
+          fr: textsIn(properties, "fr"),
+          it: textsIn(properties, "it"),
+          en: textsIn(properties, "en"),
+        },
         mapUrl: mapPage(network, line),
       },
       line,

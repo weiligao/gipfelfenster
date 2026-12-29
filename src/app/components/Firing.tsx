@@ -1,6 +1,7 @@
 import { formatAsOf } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourFiring, ZoneFiring } from "@/lib/notices/firing";
+import { inLanguage, type Translated } from "@/lib/notices/translated";
 import type { Sourced } from "@/lib/sourced";
 import { ExternalLink } from "./ExternalLink";
 import { kilometers } from "./notice-texts";
@@ -13,8 +14,12 @@ function insidePart({ parts, waypoints }: ZoneFiring, messages: Messages): strin
     : fill(messages.closures.atWaypoints, { names: waypoints.join(", ") });
 }
 
-const rangePage = (name: string, page: Record<Messages["locale"], string>, messages: Messages) => (
-  <ExternalLink href={page[messages.locale]} label={fill(messages.firing.pageOf, { name })} messages={messages}>
+const rangePage = (name: string, page: Translated<string>, messages: Messages) => (
+  <ExternalLink
+    href={inLanguage(page, messages.locale)}
+    label={fill(messages.firing.pageOf, { name })}
+    messages={messages}
+  >
     {messages.firing.page}
   </ExternalLink>
 );
@@ -41,7 +46,7 @@ export function FiringText({
         {/* The notice covers the days around too, so the range's page only stands in for a missing one. */}
         {zone.notice ? (
           <ExternalLink
-            href={zone.notice[messages.locale]}
+            href={inLanguage(zone.notice, messages.locale)}
             label={fill(text.noticeOf, { name: `${zone.range}, ${zone.zone}` })}
             messages={messages}
           >

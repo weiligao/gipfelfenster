@@ -20,6 +20,20 @@ const PAGES = [
   "/en/berechnungen",
   "/en/mcp",
   "/en/no-such-page",
+  "/fr",
+  "/fr?activity=snowshoe-tour&weather=any&conditions=any",
+  "/fr/privacy",
+  "/fr/legal",
+  "/fr/berechnungen",
+  "/fr/mcp",
+  "/fr/no-such-page",
+  "/it",
+  "/it?activity=snowshoe-tour&weather=any&conditions=any",
+  "/it/privacy",
+  "/it/legal",
+  "/it/berechnungen",
+  "/it/mcp",
+  "/it/no-such-page",
 ];
 
 for (const path of PAGES) {
@@ -124,7 +138,7 @@ test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", as
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-for (const home of ["/", "/en"]) {
+for (const home of ["/", "/en", "/fr", "/it"]) {
   test(`a tour's page with the avalanche danger has no WCAG 2.2 AA violations, from ${home}`, async ({ page }) => {
     // The sample's tomorrow, the default date, has an avalanche bulletin.
     await page.goto(home);

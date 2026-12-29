@@ -35,15 +35,24 @@ describe("parseClosures", () => {
     expect(closure("hiking", 2123625)).toMatchObject({
       hasDetour: false,
       period: null,
-      texts: { de: { dates: "bis auf Weiteres", url: null }, en: { dates: "until further notice" } },
+      texts: {
+        de: { dates: "bis auf Weiteres", url: null },
+        en: { dates: "until further notice" },
+        fr: { reason: "Structure démontée ou fermé", dates: "jusqu'à nouvel ordre" },
+        it: { reason: "Struttura rimossa o chiusa", dates: "fino a nuovo avviso" },
+      },
     });
   });
 
   it("takes the German words where the others are missing, and only web addresses as links", () => {
     const [first] = fixtures.hiking;
-    const properties = { ...first?.properties, title_en: null, url1_link_de: "javascript:alert(1)" };
+    const properties = { ...first?.properties, title_en: null, title_fr: " ", url1_link_de: "javascript:alert(1)" };
     const [parsed] = parseClosures([{ ...first, properties }], "hiking");
-    expect(parsed?.closure.texts).toMatchObject({ de: { url: null }, en: { title: "Brücke Mühlau", url: null } });
+    expect(parsed?.closure.texts).toMatchObject({
+      de: { url: null },
+      en: { title: "Brücke Mühlau", url: null },
+      fr: { title: "Brücke Mühlau" },
+    });
   });
 
   it("fails on a type it doesn't know", () => {

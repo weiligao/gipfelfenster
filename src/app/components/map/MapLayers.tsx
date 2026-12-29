@@ -97,7 +97,7 @@ export function MapLayers({ map, activity, messages }: { map: Map; activity: Tou
                   <p className="mt-1 text-rock-600">{text[id].note}</p>
                   {id === "wildlife" && (
                     <p className="mt-1">
-                      <ExternalLink href="https://www.wildruhezonen.ch" messages={messages}>
+                      <ExternalLink href={`https://www.${text.wildlife.link}`} messages={messages}>
                         {text.wildlife.link}
                       </ExternalLink>
                     </p>

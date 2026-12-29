@@ -1,4 +1,12 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+
+/** Opens the menu on a German page with filters, once its links have them: React first shows one without, then replaces it. */
+async function openMenu(page: Page) {
+  const header = page.getByRole("banner");
+  await expect(header.locator('a[hreflang="en"][href*="activity="]')).toHaveCount(1);
+  await header.getByText("Sprache: Deutsch").click();
+}
 
 test("German pages have no language in the address, and /de leads there with the query", async ({ page, request }) => {
   for (const [from, to] of [
@@ -18,7 +26,7 @@ test("German pages have no language in the address, and /de leads there with the
 });
 
 test("a language without pages answers 404", async ({ page }) => {
-  for (const path of ["/fr", "/fr/privacy", "/fr/tour/1"]) {
+  for (const path of ["/rm", "/rm/privacy", "/rm/tour/1"]) {
     expect((await page.goto(path))?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
   }
@@ -28,16 +36,22 @@ test("each page is in its address's language and names the others for search eng
   for (const [path, lang, heading] of [
     ["/berechnungen", "de-CH", "So rechnet Gipfelfenster"],
     ["/en/berechnungen", "en-US", "How Gipfelfenster calculates"],
+    ["/fr/berechnungen", "fr-CH", "Les calculs de Gipfelfenster"],
+    ["/it/berechnungen", "it-CH", "I calcoli di Gipfelfenster"],
     ["/mcp", "de-CH", "MCP-Schnittstelle für KI-Assistenten"],
     ["/en/mcp", "en-US", "MCP interface for AI assistants"],
+    ["/fr/mcp", "fr-CH", "Interface MCP pour assistants IA"],
+    ["/it/mcp", "it-CH", "Interfaccia MCP per assistenti IA"],
   ] as const) {
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`app${path}$`));
-    const german = path.replace("/en", "");
+    const german = path.replace(/^\/(en|fr|it)/, "");
     for (const [language, address] of [
       ["de-CH", german],
+      ["fr", `/fr${german}`],
+      ["it", `/it${german}`],
       ["en", `/en${german}`],
       ["x-default", german],
     ]) {
@@ -48,7 +62,7 @@ test("each page is in its address's language and names the others for search eng
 
 test("the menu switches the language and keeps the filters", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
-  await page.getByText("Sprache: Deutsch").click();
+  await openMenu(page);
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL("/en?activity=snowshoe-tour&weather=any&conditions=any");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
@@ -60,20 +74,49 @@ test("the menu switches the language and keeps the filters", async ({ page }) =>
   await page.getByRole("link", { name: "Back to the tours" }).click();
   await expect(page).toHaveURL(/\/en\?.*activity=snowshoe-tour/);
 
-  await page.getByText("Language: English").click();
+  await page.getByRole("banner").getByText("Language: English").click();
   await page.getByRole("link", { name: "Deutsch" }).click();
   await expect(page).toHaveURL(/\/\?.*activity=snowshoe-tour/);
   await expect(page.locator("html")).toHaveAttribute("lang", "de-CH");
 });
+
+for (const [locale, name, menu, back] of [
+  ["fr", "Français", "Langue", "Retour aux courses"],
+  ["it", "Italiano", "Lingua", "Torna alle gite"],
+] as const) {
+  test(`everything on the pages in ${name} stays in the language`, async ({ page }) => {
+    // Such as React's, when the browser formats a number unlike the server.
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => errors.push(error));
+    await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
+    await openMenu(page);
+    await page.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(`/${locale}?activity=snowshoe-tour&weather=any&conditions=any`);
+    await expect(page.locator("html")).toHaveAttribute("lang", `${locale}-CH`);
+    await page.locator(`tbody tr a[href^="/${locale}/tour/"]`).first().click();
+    await page.getByRole("link", { name: back }).click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}\\?.*activity=snowshoe-tour`));
+    await expect(page.getByRole("banner").getByText(`${menu}: ${name}`)).toBeVisible();
+    await page.reload();
+    await expect(page.locator("tbody tr").first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
 
 test("the privacy and legal pages stay German, with a note in the visitor's language", async ({ page }) => {
   for (const [path, title] of [
     ["privacy", "Datenschutzerklärung"],
     ["legal", "Impressum"],
   ] as const) {
-    await page.goto(`/en/${path}`);
-    await expect(page.getByText("This page is available in German only.")).toBeVisible();
-    await expect(page.locator('main [lang="de-CH"]').getByRole("heading", { level: 1, name: title })).toBeVisible();
+    for (const [locale, note] of [
+      ["en", "This page is available in German only."],
+      ["fr", "Cette page n'existe qu'en allemand."],
+      ["it", "Questa pagina esiste solo in tedesco."],
+    ] as const) {
+      await page.goto(`/${locale}/${path}`);
+      await expect(page.getByText(note)).toBeVisible();
+      await expect(page.locator('main [lang="de-CH"]').getByRole("heading", { level: 1, name: title })).toBeVisible();
+    }
     await page.goto(`/${path}`);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByText("gibt es nur auf Deutsch")).toBeHidden();

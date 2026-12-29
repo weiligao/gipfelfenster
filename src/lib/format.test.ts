@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatAsOf, formatDay, formatHoursMinutes, formatMeters, formatNumber } from "./format";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("formatMeters", () => {
   it("adds the unit", () => {
@@ -9,10 +11,21 @@ describe("formatMeters", () => {
 
 describe("formatNumber", () => {
   it("groups thousands the Swiss way", () => {
-    // The separator is an apostrophe; which one depends on the ICU version.
-    expect(formatNumber(1250, "de-CH")).toMatch(/^1['’]250$/);
+    expect(formatNumber(1250, "de-CH")).toBe("1'250");
     expect(formatNumber(270, "de-CH")).toBe("270");
     expect(formatNumber(4.5, "de-CH")).toBe("4.5");
+  });
+
+  it("writes the same in a browser that groups Swiss French with a space", () => {
+    const parts = [
+      { type: "integer", value: "1" },
+      { type: "group", value: "\u202f" },
+      { type: "integer", value: "250" },
+    ];
+    vi.spyOn(Intl, "NumberFormat").mockImplementation(function () {
+      return { format: () => "1\u202f250", formatToParts: () => parts } as unknown as Intl.NumberFormat;
+    });
+    expect(formatNumber(1250, "fr-CH")).toBe("1'250");
   });
 });
 

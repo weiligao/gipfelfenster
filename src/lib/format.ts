@@ -5,9 +5,15 @@ export function formatMeters(meters: number, locale: string): string {
   return `${formatNumber(meters, locale)} m`;
 }
 
-/** "1'250" or "4.5" in de-CH. */
+/**
+ * "1'250" or "4.5" in de-CH. In fr-CH, Node groups with an apostrophe and Chrome with a space (December 2026), and React
+ * would render the page again: Swiss numbers always get the apostrophe.
+ */
 export function formatNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+    .formatToParts(value)
+    .map((part) => (part.type === "group" && locale.endsWith("-CH") ? "'" : part.value))
+    .join("");
 }
 
 /** "4:05 h" for a time span that isn't rounded, such as travel time. */
