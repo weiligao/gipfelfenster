@@ -24,6 +24,8 @@ export const MAX_AGE_HOURS = {
   snow: 26,
   /** Twice a day (`reports.yml`). */
   reports: 26,
+  /** Daily (`closures.yml`). */
+  closures: 52,
 } as const;
 
 type DataName = keyof typeof MAX_AGE_HOURS;

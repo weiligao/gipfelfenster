@@ -4,6 +4,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_OTHER_ROUTES, type CombinedTour } from "@/lib/tours/summary";
 import { stageMarks } from "./map/colors";
+import { ClosureNote } from "./Closures";
 import { RatingWithNote } from "./RatingNote";
 import { RouteNumber } from "./TourLinks";
 import { variantFacts } from "./tour-texts";
@@ -63,6 +64,7 @@ export function CombinedStages({
                         >
                           {tour.title}
                         </Link>
+                        <ClosureNote id={`closures-${i}`} closures={tour.closures} messages={messages} />
                         <span className="text-rock-600">
                           {[
                             wayText,

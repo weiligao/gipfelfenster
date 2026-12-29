@@ -1,3 +1,4 @@
+import type { TrailNetwork } from "./notices/closures";
 import type { TourActivity } from "./tours/tour";
 
 /** From which value on a cause is "fair" or "poor". */
@@ -103,6 +104,8 @@ export interface ActivityProfile {
   wetGround: WetGroundLimits | null;
   /** How long a cold spell an icefall needs; null where it doesn't matter. */
   coldSpell: ColdSpellLimits | null;
+  /** The signposted trails whose closures matter for the tour (src/lib/notices/closures.ts); they never change a rating. */
+  closuresOn: readonly TrailNetwork[];
 }
 
 const DAY_TRAVEL = { arriveBy: 12 * 60, leaveFrom: 14 * 60, leaveByAfterSunset: 30 };
@@ -136,6 +139,8 @@ const WINTER_DAY_TOUR = {
   avalanche: AVALANCHE,
   wetGround: null,
   coldSpell: null,
+  // The way leads over snow, not along the trail.
+  closuresOn: [],
 } satisfies Omit<ActivityProfile, "snow">;
 
 /** The profile of every activity. */
@@ -162,6 +167,7 @@ export const ACTIVITY_PROFILES = {
     // Wet grass, roots and slabs are slippery.
     wetGround: { fairFromMm: 5, poorFromMm: 15 },
     coldSpell: null,
+    closuresOn: ["hiking"],
   },
   via_ferrata: {
     travel: DAY_TRAVEL,
@@ -182,6 +188,7 @@ export const ACTIVITY_PROFILES = {
     // Wet rock and cables stay slippery after rain.
     wetGround: { fairFromMm: 1, poorFromMm: 5 },
     coldSpell: null,
+    closuresOn: ["hiking"],
   },
   mountaineering: {
     travel: DAY_TRAVEL,
@@ -204,6 +211,7 @@ export const ACTIVITY_PROFILES = {
     // Wet rock on ridges, and ice where it freezes overnight.
     wetGround: { fairFromMm: 2, poorFromMm: 10 },
     coldSpell: null,
+    closuresOn: ["hiking"],
   },
   rock_climbing: {
     travel: DAY_TRAVEL,
@@ -223,6 +231,7 @@ export const ACTIVITY_PROFILES = {
     // Climbing needs dry rock; cracks and slabs stay wet for a day or more after real rain.
     wetGround: { fairFromMm: 1, poorFromMm: 3 },
     coldSpell: null,
+    closuresOn: ["hiking"],
   },
   ice_climbing: {
     travel: DAY_TRAVEL,
@@ -245,6 +254,7 @@ export const ACTIVITY_PROFILES = {
     // Ice forms in about a week of frost and holds while it lasts; a thaw rots it and brings
     // it down. A full week in a row good, four to six fair (thin or recovering ice), less poor.
     coldSpell: { goodFromDays: 7, fairFromDays: 4 },
+    closuresOn: ["hiking"],
   },
   mountain_biking: {
     travel: DAY_TRAVEL,
@@ -263,5 +273,7 @@ export const ACTIVITY_PROFILES = {
     // Mud and slick roots, and riding soaked trails damages them.
     wetGround: { fairFromMm: 3, poorFromMm: 10 },
     coldSpell: null,
+    // Bikes share many hiking trails.
+    closuresOn: ["hiking", "mountain-bike"],
   },
 } satisfies Record<TourActivity, ActivityProfile>;

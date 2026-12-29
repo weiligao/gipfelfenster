@@ -5,6 +5,7 @@ import type { Messages } from "./de";
  * string fails the type check. Not routed yet: the UI is German only for now.
  */
 export const en: Messages = {
+  locale: "en",
   intlLocale: "en-US",
   meta: {
     title: "Gipfelfenster",
@@ -136,6 +137,24 @@ export const en: Messages = {
     loadedOne: "1 more tour loaded, {shown} of {total} shown.",
     loadedNone: "No more tours loaded, {shown} of {total} shown.",
     loadError: "More tours could not be loaded. Please try again.",
+  },
+  closures: {
+    heading: "Closures",
+    note: "Closed stretch of trail on the route",
+    reason: "Reason: {reason}",
+    withDetour: "With a detour.",
+    withoutDetour: "No detour reported.",
+    onRoute: "On the route {parts} (calculated from the lines, dashed on the map).",
+    stretch: "from kilometer {from} to {to}",
+    place: "at kilometer {at}",
+    atWaypoints: "At the waypoint {names}.",
+    document: "More about it",
+    documentOf: "More about the closure: {title}",
+    onMap: "On map.geo.admin.ch",
+    onMapOf: "Closure on map.geo.admin.ch: {title}",
+    none: "No closure is reported on this route for this day.",
+    waypointsOnly: "The route is missing for this tour: only its waypoints are checked.",
+    asOf: "As of {time}. The reports may be incomplete.",
   },
   map: {
     view: "View",

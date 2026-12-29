@@ -28,6 +28,9 @@ export const NOTHING = { type: "FeatureCollection" as const, features: [] };
 /** Set on each feature: a route and its variants have a color each. */
 const COLOR: ExpressionSpecification = ["get", "color"];
 
+/** Closed stretches of the chosen tour. */
+const CLOSED_COLOR = "#c80000";
+
 /** The layer that takes the clicks on the variants. */
 export const VARIANT_TARGETS = "variant-targets";
 /** The one that takes those on the other tours' lines. */
@@ -76,6 +79,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
       lines: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
+      closures: { type: "geojson", data: NOTHING },
     },
     layers: [
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
@@ -149,6 +153,21 @@ function styleFor(activity: TourActivity): StyleSpecification {
         filter: ["==", ["geometry-type"], "LineString"],
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": COLOR, "line-width": 5 },
+      },
+      {
+        // Over the route: told apart by its dashes, not only by its color.
+        id: "closures-casing",
+        type: "line",
+        source: "closures",
+        layout: { "line-join": "round" },
+        paint: { "line-color": "#ffffff", "line-width": 9 },
+      },
+      {
+        id: "closures",
+        type: "line",
+        source: "closures",
+        layout: { "line-join": "round" },
+        paint: { "line-color": CLOSED_COLOR, "line-width": 5, "line-dasharray": [1.6, 1] },
       },
       {
         id: "waypoints",

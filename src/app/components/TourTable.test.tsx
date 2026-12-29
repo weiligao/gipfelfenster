@@ -33,6 +33,7 @@ const tour = (id: number): TourSummary => ({
   noConnection: null,
   weather: null,
   reports: null,
+  closures: null,
   moreReports: false,
 });
 

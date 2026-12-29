@@ -7,6 +7,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
+import { Closures } from "./Closures";
 import { ExternalLink } from "./ExternalLink";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { MissingValue } from "./MissingValue";
@@ -173,6 +174,11 @@ export function TourDetails({
           </div>
         ))}
       </dl>
+      {tour.closures && (
+        <Section heading={messages.closures.heading} className={fullWidth}>
+          <Closures closures={tour.closures} hasLine={tour.hasLine} messages={messages} />
+        </Section>
+      )}
       {tour.approachUrl && (
         <Section heading={text.sections.approach} className={fullWidth}>
           <ExternalLink href={tour.approachUrl} messages={messages}>

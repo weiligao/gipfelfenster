@@ -1,4 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
+import { Grid } from "../grid";
 import { samplesAlong, type LinePoint } from "./line";
 import { TOUR_SOURCES, type TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
@@ -72,30 +73,17 @@ function byPrecedence(a: ComparableLeg, b: ComparableLeg): number {
   );
 }
 
-/**
- * Places on lines, found by where they are. A cell is as wide as `reachKm`: whatever is that near
- * lies in a place's cell or one next to it.
- */
-class Grid {
-  private readonly cells = new Map<number, { place: LonLat; legId: number }[]>();
-  private readonly cellLat: number;
-  private readonly cellLon: number;
+/** Places on the legs' lines. */
+class LegGrid {
+  private readonly grid: Grid<number>;
 
-  constructor(private readonly reachKm: number) {
-    this.cellLat = reachKm / 111;
-    // At 45.5° N, south of Switzerland, where a degree of longitude is longest.
-    this.cellLon = reachKm / (111 * Math.cos((45.5 * Math.PI) / 180));
+  constructor(reachKm: number) {
+    this.grid = new Grid(reachKm);
   }
 
   add(places: readonly LonLat[], legId: number): void {
     for (const place of places) {
-      const key = this.key(place);
-      const cell = this.cells.get(key);
-      if (cell) {
-        cell.push({ place, legId });
-      } else {
-        this.cells.set(key, [{ place, legId }]);
-      }
+      this.grid.add(place, legId);
     }
   }
 
@@ -108,20 +96,12 @@ class Grid {
     return new Map([...counts].map(([legId, count]) => [legId, count / places.length]));
   }
 
-  private key(place: LonLat, dx = 0, dy = 0): number {
-    return (Math.floor(place.lon / this.cellLon) + dx) * 1e6 + Math.floor(place.lat / this.cellLat) + dy;
-  }
-
   /** The legs within reach. */
   private near(place: LonLat): Set<number> {
     const found = new Set<number>();
-    for (const dx of [-1, 0, 1]) {
-      for (const dy of [-1, 0, 1]) {
-        for (const other of this.cells.get(this.key(place, dx, dy)) ?? []) {
-          if (!found.has(other.legId) && distanceKm(place, other.place) <= this.reachKm) {
-            found.add(other.legId);
-          }
-        }
+    for (const other of this.grid.around(place)) {
+      if (!found.has(other.value) && distanceKm(place, other.place) <= this.grid.reachKm) {
+        found.add(other.value);
       }
     }
     return found;
@@ -204,10 +184,10 @@ export function relatedTours(activity: TourActivity, legs: readonly ComparableLe
   const same = new Map<number, number>();
   const variants = new Map<number, number[]>();
   const shown = new Map<number, SampledLeg>();
-  const grid = new Grid(km);
+  const grid = new LegGrid(km);
   for (const leg of [...legs].sort(byPrecedence)) {
     const places = samplesAlong(leg.line, STEP_KM);
-    const own = new Grid(km);
+    const own = new LegGrid(km);
     own.add(places, leg.id);
     const sampled = { leg, places };
     let best: { id: number; shared: number } | null = null;

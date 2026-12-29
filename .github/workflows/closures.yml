@@ -1,0 +1,40 @@
+name: "Data: trail closures"
+
+# Fetches ASTRA's closures on the hiking and mountain bike trails, finds the tours that run along
+# them, and stores both in the production database under a new version (see docs/ARCHITECTURE.md,
+# "Trail closures").
+on:
+  schedule:
+    - cron: "10 5 * * *" # 05:10 UTC, after the monthly and weekly tour imports
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: closures
+  cancel-in-progress: false
+
+jobs:
+  closures:
+    name: Fetch trail closures (Production)
+    runs-on: ubuntu-latest
+    # Seven requests to geo.admin.ch and the comparison with every tour's line: a minute or two.
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run closures

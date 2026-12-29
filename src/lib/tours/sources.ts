@@ -93,6 +93,16 @@ export const MEASURED_SNOW_SOURCES = {
   },
 } as const;
 
+/** The source of closed hiking and mountain bike trails. */
+export const CLOSURE_SOURCE = {
+  name: "ASTRA, Kantone, Schweizer Wanderwege",
+  url: "https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a",
+  license: {
+    name: "Open use. Must provide the source.",
+    url: "https://opendata.swiss/en/terms-of-use#terms_by",
+  },
+} as const;
+
 /** The source of recent reports: Camptocamp outings, under another license than its routes. */
 export const REPORT_SOURCE = {
   name: "Camptocamp",

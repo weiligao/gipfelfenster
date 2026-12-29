@@ -15,7 +15,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
 | Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
-| Heavy jobs | GitHub Actions: Camptocamp import (weekly), Mountainbikeland, Wanderland, snowshoe trails and swisstopo imports (monthly), travel times (nightly, connection scan in TypeScript), weather (from MeteoSwiss's model files, a Python step, four times a day), avalanche bulletin, measured snow and recent reports (twice a day) |
+| Heavy jobs | GitHub Actions: Camptocamp import (weekly), Mountainbikeland, Wanderland, snowshoe trails and swisstopo imports (monthly), travel times (nightly, connection scan in TypeScript), weather (from MeteoSwiss's model files, a Python step, four times a day), avalanche bulletin, measured snow and recent reports (twice a day), trail closures (daily) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
 ## Code layers
@@ -31,6 +31,7 @@ Within `src/lib/` and `src/server/`, code is named by where data comes from and 
 
 - **`sources/<source>/`:** everything that knows one source's format: Camptocamp's client, record trimming, import plan and mapping (`src/lib/sources/camptocamp/`, `src/server/sources/camptocamp/`), the file reader and mapping of ASTRA's signposted routes (Mountainbikeland and Wanderland, two sources in one format: `src/lib/sources/astra-routes/`, `src/server/sources/astra-routes/`), those of its signposted snowshoe trails (`src/lib/sources/astra-winter-trails/`, `src/server/sources/astra-winter-trails/`), those of the ski and snowshoe routes of swisstopo and the SAC (`src/lib/sources/swisstopo-routes/`, `src/server/sources/swisstopo-routes/`), the GTFS stops (`src/lib/sources/gtfs/`). A new source (swissTLM3D, OSM) gets its own folder, its own `pipelines/import-<source>/` and its own `.github/workflows/import-<source>.yml`, stores its records in `source_records`, maps them to `ImportedLeg` (`src/lib/tours/imported.ts`) and writes them with `src/server/tours/store.ts`, like Camptocamp does, or, when it comes as a whole file, with `src/server/tours/replace.ts`.
 - **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), a tour as loaded from the database (`src/lib/tours/loaded.ts`), the legs an import hands over and the stop rule (`src/lib/tours/imported.ts`), writing them (`src/server/tours/store.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
+- **`notices/`:** what is reported along a tour, such as closed trails: which tours a line concerns (`src/lib/notices/crossing.ts`) and on which days (`closures.ts`). It doesn't depend on a source either.
 - **`travel/`:** travel times, from the GTFS timetable.
 
 ## Request flow
@@ -81,6 +82,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Markers:** one per tour at its highest waypoint, with the worse of its two ratings (`worse.ts`), or the only one it has. Close ones are grouped (`src/lib/tours/clusters.ts`): choosing a group zooms in, or lists its tours when they share one place. When a filter changes, they load while the server still renders the page (`useUpcomingQuery`). They are buttons of the page, not drawings on the map, so they work by keyboard and for screen readers.
   - **Chosen tour:** its line and waypoints from `/api/tours/<id>/geometry`, and a card with its values from `/api/tours/<id>`. `tour=<id>` in the URL opens the map with it chosen, also when the filters leave it out. Choosing another tour changes only the URL (`history.pushState`): neither the page nor the markers are asked for again. The line is drawn before the variants are known, so its color can change once. A map that opens with a tour, here or on its page, stays hidden until its routes are known and then starts there, without loading tiles for another place; only a tour chosen later is flown to. Its waypoints have their names, and "Start" and "Ende" stand where it starts and ends, both in one where it returns to its start. Where names would cover each other or a route's number, those of the ends and the summits come first and the others appear on zooming in (`src/lib/tours/name-room.ts`); "Start" and "Ende" are always there. A tour without a line shows its waypoints only, larger, and the card says that the route is missing.
   - **Its variants:** thinner lines beside the chosen tour's, with the map zoomed so that all fit. Each has a number and a color of its own, which it keeps when another is chosen and which the card shows before its name (`src/app/components/map/colors.ts`). The number is its place among all variants, from the easiest, with the same grade from west to east by their start, without a grade last; a group of more than seven, the number of colors, is split into even parts, and the map shows the chosen tour's (`src/lib/tours/variant-group.ts`). A variant without a line has its number at its start, as a button. The others' stands on a stretch the other lines don't share (`src/lib/tours/label-places.ts`), so the routes can be told apart without color; the colors also differ for the color-blind, and none is blue like the map's water or as dark as its paths. A click on one, or on its name in the card, makes it the chosen tour; the map stays where it is and the others stay in view, also when the filters leave them out. The card's list is the lines' equivalent for keyboards and screen readers.
+  - **Closed stretches:** a red dashed line over the chosen tour's, here and on the tour's page.
   - **All routes in view** (`useLinesInView.ts`): from zoom level 12 on, the other tours the filters leave have a thin line each, below the chosen tour's and its variants', in the markers' blue: a gray looks like the map's paths. Further out the lines would cover the map.
     - **Loading:** `/api/tours/lines/<activity>/<x>/<y>` has the lines that touch a tile of one fixed grid (Web Mercator zoom 10, about 27 km wide, `src/lib/tours/line-tiles.ts`), each as a whole. The answer doesn't depend on the filters, so the CDN keeps it; the browser draws only the lines of tours that have a marker. A view needs one to four tiles.
     - **Choosing:** a click on a line chooses its tour; where several share the way, the card lists them, as for tours at one place. The lines aren't reachable by keyboard: the markers and the list have the same tours. A tour without a line has only its marker.
@@ -93,6 +95,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Narrow screens:** on phones a button in the row opens the values below the title instead of columns; from there up to 900 px target and descent are left to the tour's page, so the table fits a tablet in portrait.
   - **Rating cells:** an icon whose shape tells the rating apart without color, with a dotted underline, which opens a note with the rating and every reason for it: each cause at the rating's level, where it is worst. It opens like a filter's note, on click, tap or Enter and never on hover, as does the gray icon of a missing value.
   - **Without travel times** for the chosen day, the list shows without them and says why.
+- **Closures:** a tour with a closed stretch on the day has a warning sign beside its title, in the list and on the map's card. Its note has the same text and links as the closures on the tour's page. No filter and no rating uses them (see "Trail closures").
 - **Title and sources:** the title leads to the tour's page, which links each source with an entry of the tour under "Tour descriptions": first the source whose values are shown, then those of `legs.same_as`. By name, as no source's terms found allow its logo. swisstopo's routes link to the SAC's page, which for most routes needs a login.
 - **Values for the day,** on a tour's page (`TourDetails.tsx`):
   - **At the top:** the same values as the list's, each missing one with the same gray icon and note; the two ratings with their reasons.
@@ -102,6 +105,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours also the fresh snow next to the forecast depth.
     - **Sources:** when the forecast was made, and under each name links to MeteoSwiss's forecast and the region's avalanche bulletin.
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
+  - **Closures,** on the tour types that have them: each closure on the day in the source's words, with where it is on the route in kilometers, its document and the federal map. That sentence is the text for the map's dashed line. Without one, a line that says none is reported, and always that the data may be incomplete.
   - **Reports:** the tour's last three reports on Camptocamp, newest first, as a table: the day, linked to the report, the reported difficulty and the reporter's rating of the conditions: the reporter's word, without the icon of the app's own ratings. "Show all reports" loads the others from `/api/tours/<id>/reports`. Without any, or for a tour that isn't on Camptocamp, a line that says so. See "Recent reports".
   - **Layout:** from sm up one row per waypoint, with a group of columns each for the morning, the afternoon and the conditions; from xl (1,280 px) waypoints and travel sit side by side, and the reports follow below at full width; below xl all sections follow one another. The sections start with the row's values, the weather and conditions ratings as icon and word, whose note gives the reasons as in the list (the map's card shows the same values in the same way), and on phones each waypoint's name has a row of its own above its morning and afternoon.
 - **A tour's page** (`src/app/tour/[id]/page.tsx`): one tour on one day, to look at closely, bookmark or share, with its values for the day, the map, the variants and the tours before and after it. In front of the title stands the tour's type, as an icon of its gear (`ActivityIcon.tsx`) that is named on hover and to screen readers; the activity filter has the same icons beside their names.
@@ -136,6 +140,7 @@ flowchart LR
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
   G -->|twice a day| R[Reports: Camptocamp outings, last 14 days and once all of each route]
+  G -->|daily| C[Trail closures: ASTRA, hiking and mountain bike trails]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -145,12 +150,13 @@ flowchart LR
   A --> PG
   S --> PG
   R --> PG
+  C --> PG
   M --> PG
 ```
 
 Each job writes a new version and switches to it in one transaction, so the site never reads a half-written run. Jobs open a database connection only to read and to save, never while they compute: Neon suspends an idle compute after 5 minutes and drops its connections. The Camptocamp import is the exception: it saves each route as it fetches it, so it keeps one connection for the run and uses it every second or so.
 
-**Health check:** a failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours after 8 days, the Mountainbikeland, Wanderland, snowshoe trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data health.
+**Health check:** a failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours after 8 days, the Mountainbikeland, Wanderland, snowshoe trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures after 52). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data health.
 
 ### Camptocamp import
 
@@ -296,6 +302,20 @@ At 05:00 and 17:00 UTC, for the reports of the evening before and of the day, an
 6. **Store:** all of them in `route_reports`, of which a run rewrites only the routes it asked and those with a recent or deleted report; the recent ones and each tour's last three together in one row of `recent_reports`, for the lists, under a new version named in `meta.reports`.
 
 The page counts a report's age from today, whatever day is searched. Outings are CC BY-NC-ND, so they are shown and linked, never summarized or scored: the reporter's rating isn't part of a rating, a filter or the order.
+
+### Trail closures
+
+Daily at 05:10 UTC, after the tour imports, and on demand (`.github/workflows/closures.yml`, code in `pipelines/closures`, `src/server/closures/`, `src/lib/notices/` and `src/lib/sources/astra-closures/`):
+
+1. **Fetch:** ASTRA's closures on the hiking trails and the mountain bike routes from geo.admin.ch's identify request, in pages of 200 (`src/server/sources/geo-admin/identify.ts`); there is no file. In December 2026: 1,026 and 67 entries, about 7 MB. A run that gets no closures for either fails and changes nothing.
+2. **Parse** (`src/lib/sources/astra-closures/closures.ts`): only the closed stretches (689 and 38). The other entries are detours: their line is the way around, and a closure with the same title has one (334 of the 727). Title, reason, dates and text stay in the source's words, in German and English (it also has French and Italian). Phone numbers and email addresses in the texts are dropped, with the line above that names whose they are.
+3. **Match** (`src/lib/notices/crossing.ts`): a tour has a closure when its line passes at least 100 m of the closed one, or 80 % of a shorter one, within 25 m. One that only crosses it doesn't. Without a line, only its waypoints are compared, and the page says so. Hiking closures count for hikes, via ferratas, alpine tours, climbs and bike tours, the bike routes' for bike tours only, none for ski and snowshoe tours (`closuresOn` in `src/lib/activities.ts`).
+   - **Why 25 m:** in December 2026 it gave 221 of the 1,380 official hikes and rides a closure (154 hikes, 67 rides). At 60 m there were 28 more, mostly on a different path beside the closed one. In a sample of 209 Camptocamp routes, 11 of the 190 tours checked had one, all but two of them along the line.
+4. **Store:** one row in `trail_closures` under a new version named in `meta.closures`: the closures on a tour and each tour's, with the shared stretch (about 360 kB).
+
+**In several stretches:** the source splits some closures; those with the same texts are shown as one.
+
+**Which days:** dates that are a plain range count only on those days; anything else ("bis auf Weiteres", "bis Mitte 2027") always counts. Some closures hold only on workdays or are open at weekends, which only their text says. So a closure is shown and never rated, and hides no tour.
 
 ## Travel times
 
@@ -447,6 +467,7 @@ It doesn't estimate a duration either. A calculated duration would be trusted as
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points). `meta.avalanche` names the version in use and the dates it covers.
 - `snow_measurements`: version → JSON with the latest snow depth of each station near a ski or snowshoe tour, and each tour's stations. `meta.snow` names the version in use and when it was fetched.
+- `trail_closures`: version → JSON with the closures on a tour, in the source's words, and each tour's with the closed stretch of its line. `meta.closures` names the version in use and when it was fetched.
 - `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
 - `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
 
@@ -485,6 +506,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Avalanche danger | [SLF](https://www.slf.ch) bulletin, CAAML GeoJSON (`https://aws.slf.ch/api/bulletin/caaml`) | Avalanche pipeline, twice a day | Free, no key | CC BY 4.0, credit SLF |
 | Measured snow depth, SLF | [SLF](https://www.slf.ch) measurement API, public endpoints (`https://measurement-api.slf.ch/public/api`): IMIS and manual stations, last 24 hours | Snow pipeline, twice a day, 4 requests | Free, no key; registration (`data@slf.ch`) recommended to hear of changes; SLF asks not to call it from user requests | CC BY 4.0, visible credit SLF with a link to `www.slf.ch` |
 | Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a ski or snowshoe tour | Free open government data | CC BY 4.0, credit MeteoSwiss |
+| Trail closures | ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972) (`ch.astra.wanderland-sperrungen_umleitungen`, `ch.astra.mountainbikeland-sperrungen_umleitungen`), geo.admin.ch API | Closures pipeline, daily, 7 requests, 7 MB | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists, each new outing and once all of each route | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
@@ -498,6 +520,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Travel time | Timetable from opentransportdata.swiss (calculated); each journey links SBB's timetable at that connection (`src/lib/travel/sbb-link.ts`, the format sbb.ch itself shares: the one in SBB's guide "Deep Linking SBB Fahrplan" ignores date and time) |
 | Weather, snow | Under the waypoint table, one line per source: «Prognose MeteoSwiss vom …», when the forecast was made. Under each waypoint's name, its MeteoSwiss forecast: its own page, or for a start without one its village's («Prognose Andermatt») |
 | Reports | Each report links its outing on Camptocamp |
+| Trail closures | Each closure its own document or page, if it names one, and its place on the federal map; one line with when they were fetched |
 | Measured snow | Under the waypoints in the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 

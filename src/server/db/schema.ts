@@ -4,6 +4,7 @@ import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
+import type { TrailClosures } from "@/lib/notices/closures";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
@@ -367,6 +368,16 @@ export const avalancheDays = pgTable(
 export const snowMeasurements = pgTable("snow_measurements", {
   version: integer("version").primaryKey(),
   data: jsonb("data").$type<MeasuredSnow>().notNull(),
+  createdAt,
+});
+
+/**
+ * Trail closures per run, under a version like `snow_measurements`: ASTRA's closed stretches that a tour runs along, and
+ * each tour's (`TrailClosures` in src/lib/notices/closures.ts). `meta.closures` names the version in use.
+ */
+export const trailClosures = pgTable("trail_closures", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<TrailClosures>().notNull(),
   createdAt,
 });
 
