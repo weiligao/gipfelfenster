@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { AvalancheDay, DangerLevel } from "../avalanche/bulletin";
 import { gradeGroups } from "../grades";
 import { ACTIVITY_SLUG, GRADE_SCALE, parseTourSearch } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
+import type { PointDay } from "../weather/day";
 import { filterTours, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import type { TourActivity } from "./tour";
@@ -68,7 +70,15 @@ const TOURS = [
   tour("Ende unbekannt", { routeType: "traverse", accessPoints: [end("Dorf 2")] }),
 ];
 
-const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null, closures: null };
+const NO_DATA: DayData = {
+  travel: null,
+  weather: null,
+  avalanche: null,
+  snow: null,
+  reports: null,
+  closures: null,
+  firing: null,
+};
 const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
   filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
@@ -181,6 +191,40 @@ describe("filterTours by values that can be missing", () => {
     expect(titles({ ...ALL, weather: "fair" }, noForecast)).toEqual([]);
     expect(titles({ ...ALL, conditions: "fair" }, noForecast)).toEqual([]);
     expect(titles(ALL, noForecast)).toHaveLength(TOURS.length);
+  });
+
+  it("keeps winter hiking trails without an avalanche bulletin, as they have nothing else to rate", () => {
+    const half = { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0, maxLpi: 0 };
+    const day: PointDay = {
+      halves: [half, half],
+      snowDepthCm: 20,
+      freshSnowCm: 0,
+      rainBeforeMm: 0,
+      rainEarlierMm: 0,
+      iceDays: null,
+    };
+    const ends = [end("Dorf")];
+    const [place] = ends;
+    const points = new Map(place ? [[place.id, day]] : []);
+    const avalanche = (level: DangerLevel): AvalancheDay => ({
+      publishedAt: "2026-12-14T07:00:00Z",
+      regions: { "2224": { name: "Region", level, subdivision: null, problems: [] } },
+      nodeRegions: place ? { [place.id]: "2224" } : {},
+    });
+    const found = (activity: TourActivity, bulletin: AvalancheDay | null, params: Record<string, string> = {}) =>
+      filterTours(
+        [tour("Weg", { activity, accessPoints: ends, grade: null })],
+        parseTourSearch({ activity: ACTIVITY_SLUG[activity], ...params }),
+        { ...NO_DATA, weather: { asOf: "2026-12-14T03:00:00Z", points }, avalanche: bulletin },
+      ).total;
+    expect(found("winter_hiking", null)).toBe(1);
+    // A bulletin that has no level there.
+    expect(found("winter_hiking", { ...avalanche(2), nodeRegions: {} })).toBe(1);
+    expect(found("winter_hiking", avalanche(2))).toBe(1);
+    expect(found("winter_hiking", avalanche(3))).toBe(0);
+    // The others rate the snow too: 20 cm are fair.
+    expect(found("snowshoeing", null)).toBe(0);
+    expect(found("snowshoeing", null, { conditions: "fair" })).toBe(1);
   });
 });
 

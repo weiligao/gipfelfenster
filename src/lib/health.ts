@@ -12,6 +12,8 @@ export const MAX_AGE_HOURS = {
   wanderland: 32 * 24,
   /** Monthly (`import-snowshoe-trails.yml`). */
   snowshoe_trails: 32 * 24,
+  /** Monthly (`import-winter-trails.yml`). */
+  winter_trails: 32 * 24,
   /** Monthly (`import-swisstopo.yml`). */
   swisstopo: 32 * 24,
   /** Nightly (`travel-times.yml`). */
@@ -26,6 +28,7 @@ export const MAX_AGE_HOURS = {
   reports: 26,
   /** Daily (`closures.yml`). */
   closures: 52,
+  firing: 52,
 } as const;
 
 type DataName = keyof typeof MAX_AGE_HOURS;

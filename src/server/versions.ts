@@ -3,6 +3,7 @@ import type { AvalancheMeta } from "./avalanche/store";
 import type { ClosuresMeta } from "./closures/store";
 import type { Db } from "./db/query";
 import { meta } from "./db/schema";
+import type { FiringMeta } from "./firing/store";
 import type { ReportsMeta } from "./reports/store";
 import type { SnowMeta } from "./snow/store";
 import type { TravelMeta } from "./travel/store";
@@ -18,6 +19,7 @@ export interface Versions {
   snow: SnowMeta | null;
   reports: ReportsMeta | null;
   closures: ClosuresMeta | null;
+  firing: FiringMeta | null;
 }
 
 /** Every live version, from one read of `meta` (a few small rows). */
@@ -27,7 +29,7 @@ export async function liveVersions(db: Db): Promise<Versions> {
   const value = <T>(key: string) => (byKey.get(key)?.value as T | undefined) ?? null;
   return {
     tours:
-      ["tours", "mountainbikeland", "wanderland", "snowshoe_trails", "swisstopo"]
+      ["tours", "mountainbikeland", "wanderland", "snowshoe_trails", "winter_trails", "swisstopo"]
         .flatMap((key) => byKey.get(key)?.updatedAt.toISOString() ?? [])
         .join("|") || null,
     travel: value<TravelMeta>("travel"),
@@ -36,5 +38,6 @@ export async function liveVersions(db: Db): Promise<Versions> {
     snow: value<SnowMeta>("snow"),
     reports: value<ReportsMeta>("reports"),
     closures: value<ClosuresMeta>("closures"),
+    firing: value<FiringMeta>("firing"),
   };
 }

@@ -85,13 +85,17 @@ export default function LegalPage() {
             ,{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c">
               Wanderland Schweiz
-            </ExternalLink>{" "}
-            und{" "}
+            </ExternalLink>
+            ,{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b">
               Schneeschuhwandern
+            </ExternalLink>{" "}
+            und{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/474c22a1-ad98-4c65-a9b5-b64ae64c3a97">
+              Winterwandern
             </ExternalLink>
-            , die signalisierten Mountainbike-, Wander- und Schneeschuhrouten (Daten von ASTRA und Kantonen); Open
-            Government Data,{" "}
+            , die signalisierten Mountainbike-, Wander-, Schneeschuh- und Winterwanderrouten (Daten von ASTRA und
+            Kantonen); Open Government Data,{" "}
             <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
               freie Nutzung mit Quellenangabe
             </ExternalLink>
@@ -104,6 +108,19 @@ export default function LegalPage() {
               auf Mountainbikerouten
             </ExternalLink>{" "}
             (Daten von ASTRA und Kantonen, gleiche Bedingungen).
+          </li>
+          <li>
+            <strong>
+              <ExternalLink href="https://www.armee.ch">Schweizer Armee</ExternalLink>:
+            </strong>{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc">
+              Schiessanzeigen und Gefahrenzonen
+            </ExternalLink>
+            ; Open Government Data,{" "}
+            <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
+              freie Nutzung mit Quellenangabe
+            </ExternalLink>
+            .
           </li>
           <li>
             <strong>

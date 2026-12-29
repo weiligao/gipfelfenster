@@ -9,11 +9,14 @@ import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
 import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
+import reussenbiel from "@/lib/sources/astra-winter-trails/fixtures/winter-78312.json";
 import realp from "@/lib/sources/astra-winter-trails/fixtures/snowshoe-78310.json";
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
 import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
+import type { LonLat } from "@/lib/geo";
+import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { nextDay, swissDate } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
@@ -27,7 +30,7 @@ import { saveWeatherDays, waypointNodes, type WeatherDayRecord } from "@/server/
 import { setMeta } from "@/server/db/meta";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
-import { runSnowshoeTrailsImport } from "@/server/sources/astra-winter-trails/import";
+import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
@@ -47,7 +50,11 @@ import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
 import { daysBefore, MAX_REPORTS, type RecentReports } from "@/lib/reports/recent";
 import { closureTours, saveTrailClosures } from "@/server/closures/store";
-import { matchClosures, type ClosedTrail, type NoticeTour } from "@/lib/notices/closures";
+import { matchClosures, type ClosedTrail } from "@/lib/notices/closures";
+import { matchFiring, type FiringZones } from "@/lib/notices/firing";
+import type { NoticeTour } from "@/lib/notices/tour";
+import { saveFiringNotices } from "@/server/firing/store";
+import { noticeTours } from "@/server/notices/tours";
 import { saveRecentReports, saveRouteReports } from "@/server/reports/store";
 
 /** Some lines of swissNAMES3D, read like the real file. */
@@ -323,6 +330,42 @@ const variantOf = (row: typeof moleson.row) => ({
   url_sac_de: row.url_sac_de.replace(/4775$/, "9004775"),
 });
 
+/** A made-up danger zone across the Furka Bike: firing tomorrow, and notices for ten days. */
+function sampleFiring(line: readonly LonLat[], today: string): FiringZones {
+  const { lon, lat } = line[Math.floor(line.length / 2)] ?? { lon: 0, lat: 0 };
+  const [west, east, south, north] = [lon - 0.01, lon + 0.01, lat - 0.007, lat + 0.007];
+  const page = {
+    de: "https://www.armee.ch/schiessanzeigen/0000.000",
+    en: "https://www.armee.ch/shootingrangebulletin/0000.000",
+  };
+  const times = [
+    { from: "08:00", to: "12:00" },
+    { from: "13:00", to: "17:00" },
+  ];
+  return {
+    until: daysBefore(today, -9),
+    zones: {
+      sample: {
+        range: "Furka",
+        zone: "Zielgebiet Nord",
+        outline: [
+          [
+            [
+              [west, south],
+              [east, south],
+              [east, north],
+              [west, north],
+              [west, south],
+            ],
+          ],
+        ],
+        page,
+        days: { [nextDay(today)]: { times, notice: page } },
+      },
+    },
+  };
+}
+
 /**
  * Copies of the hike, as hikes only, under new IDs and numbered titles: enough of them fill
  * more than one page of results, for the browser test of "Mehr anzeigen".
@@ -338,7 +381,7 @@ function hikeCopies(count: number): unknown[] {
 
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports and a closure: the browser tests
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure and firing: the browser tests
  * search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
  * of two stages.
  */
@@ -392,12 +435,18 @@ export async function seedSample(
     places,
     now: () => now,
   });
-  await runSnowshoeTrailsImport({
-    db,
-    trails: [{ ...realp, geom: Buffer.from(realp.geom, "base64") }],
-    places,
-    now: () => now,
-  });
+  for (const [source, trail] of [
+    ["snowshoe_trails", realp],
+    ["winter_trails", reussenbiel],
+  ] as const) {
+    await runTrailsImport({
+      db,
+      source,
+      trails: [{ ...trail, geom: Buffer.from(trail.geom, "base64") }],
+      places,
+      now: () => now,
+    });
+  }
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
   // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;
@@ -422,6 +471,9 @@ export async function seedSample(
   );
   const hikes = await closureTours(db);
   await saveTrailClosures(db, matchClosures(hikes, sampleClosure(hikes, hike?.id)), now);
+  const all = await noticeTours(db, TOUR_ACTIVITIES);
+  const bikeLine = all.find(({ activity, line }) => activity === "mountain_biking" && line)?.line ?? [];
+  await saveFiringNotices(db, matchFiring(all, sampleFiring(bikeLine, today)), now);
 }
 
 /** The sample of `npm run dev:sample` and `npm run e2e:db`: the same, so the browser tests pass on either database. */

@@ -1,5 +1,6 @@
 import type { LonLat } from "../geo";
 import type { TourClosure } from "../notices/closures";
+import type { TourFiring } from "../notices/firing";
 import type { Rating } from "../ratings";
 import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
@@ -56,6 +57,8 @@ export interface TourSummary {
    * (`closuresOn` in src/lib/activities.ts), and before the first closures run.
    */
   closures: Sourced<TourClosure[]> | null;
+  /** The firing that day in the danger zones it leads through; it changes nothing either. Null before the first run. */
+  firing: Sourced<TourFiring> | null;
   /**
    * Its last reports, newest first, each linked; the source links the route, whose
    * page lists all its reports. Null before the first reports run, and for a tour that isn't on
@@ -99,7 +102,7 @@ export interface OtherRoute {
 }
 
 /** A variant with its values for the day, to compare it: of the weather only the ratings, not every waypoint's values. */
-export interface Variant extends OtherRoute, Pick<TourSummary, "remoteEnds" | "unknownEnd"> {
+export interface Variant extends OtherRoute, Pick<TourSummary, "activity" | "remoteEnds" | "unknownEnd"> {
   travel: Pick<TourTravel, "minutes"> | null;
   weather: Sourced<Pick<TourWeather, "weather" | "conditions">> | null;
 }

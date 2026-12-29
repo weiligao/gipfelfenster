@@ -54,12 +54,12 @@ export function TourPageTop({
       <article className={`rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6 ${className}`}>
         <header className="space-y-3">
           <div className="flex items-start justify-between gap-6">
-            {/* The icon stays level with the title's first line. */}
-            <div className="flex min-w-0 items-start gap-3">
+            {/* The icon is centered on the title, also on one of several lines. */}
+            <div className="flex min-w-0 items-center gap-2.5">
               <ActivityIcon
                 activity={activity}
                 label={messages.filters.activities[activity]}
-                className="-my-0.5 size-8 text-rock-700 sm:size-9"
+                className="size-6 text-rock-700 sm:size-7"
               />
               <h1 className="min-w-0 text-xl font-semibold text-rock-900 sm:text-2xl">{title}</h1>
             </div>

@@ -134,6 +134,19 @@ describe("the same tour for ski and snowshoe tours", () => {
     expect(snowshoePairs(trail(1, "75394", [at(0, 1), at(0.25, 1), at(0.25), at(5)]), trail(2, "187"))).toEqual([]);
   });
 
+  it("keeps two winter hiking trails of one source apart below that, as variants, though hikes would be one tour", () => {
+    const trail = (id: number, line: ComparableLeg["line"]) =>
+      other(0, { id, externalId: String(id), line, source: "winter_trails" });
+    const [whole, start] = [
+      [at(0), at(5)],
+      [at(0, 0.5), at(0.5, 0.5), at(0.5), at(5)],
+    ];
+    const found = relatedTours("winter_hiking", [trail(1, whole), trail(2, start)]);
+    expect([...found.same]).toEqual([]);
+    expect(found.variants.get(1)).toEqual([2]);
+    expect([...relatedTours("winter_hiking", [trail(1, whole), trail(2, whole)]).same]).toEqual([[2, 1]]);
+  });
+
   it("lists the SAC's tour before a signposted trail, and that before Camptocamp's", () => {
     const trail = other(0, { source: "snowshoe_trails" });
     expect(skiPairs(known(), trail)).toEqual([[1, 2]]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LonLat } from "../geo";
-import { NoticeLines } from "./crossing";
+import { NoticeAreas, NoticeLines, type Polygon } from "./crossing";
 
 /** `east` and `north` in meters from 46.6° N, 8.6° E. */
 const at = (east: number, north: number): LonLat => ({
@@ -57,5 +57,40 @@ describe("NoticeLines.at", () => {
       ["far", [at(100, 0), at(100, 500)]],
     ]);
     expect(lines.at(at(10, 250))).toEqual(["near"]);
+  });
+});
+
+describe("NoticeAreas", () => {
+  /** A square with its southwest corner `east` and `north` of the start. */
+  const square = (east: number, north: number, size: number): Polygon[number] =>
+    [
+      at(east, north),
+      at(east + size, north),
+      at(east + size, north + size),
+      at(east, north + size),
+      at(east, north),
+    ].map(({ lon, lat }) => [lon, lat]);
+  const through = (polygons: Polygon[]) => new NoticeAreas([["zone", polygons]]).along(TOUR).get("zone");
+
+  it("finds each part of a tour inside, also where it only crosses a corner", () => {
+    expect(through([[square(-50, 500, 100)], [square(-10, 1000, 20)]])).toEqual([
+      { fromKm: 0.5, toKm: 0.59 },
+      { fromKm: 1, toKm: 1.01 },
+    ]);
+  });
+
+  it("leaves out an area beside the tour, and a hole", () => {
+    expect(through([[square(5, 500, 100)]])).toBeUndefined();
+    expect(through([[square(-100, 500, 300), square(-50, 600, 100)]])).toHaveLength(2);
+    expect(new NoticeAreas([["zone", [[square(-100, 0, 200), square(-50, 50, 100)]]]]).at(at(0, 100))).toEqual([]);
+  });
+
+  it("finds the areas a place is in", () => {
+    const areas = new NoticeAreas([
+      ["a", [[square(0, 0, 100)]]],
+      ["b", [[square(50, 50, 100)]]],
+    ]);
+    expect(areas.at(at(75, 75))).toEqual(["a", "b"]);
+    expect(areas.at(at(25, 25))).toEqual(["a"]);
   });
 });

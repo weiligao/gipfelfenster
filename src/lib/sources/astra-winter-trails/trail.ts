@@ -4,15 +4,30 @@ import { snowshoeTrailGrade } from "../../grades";
 import type { ImportedLeg, ImportedPlace } from "../../tours/imported";
 import type { LinePoint } from "../../tours/line";
 import { namedEnd, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
-import { SWISSTOPO_MAP, TOUR_SOURCES } from "../../tours/sources";
+import { SWISSTOPO_MAP, TOUR_SOURCES, type TourSource } from "../../tours/sources";
+import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
 
 /**
- * Maps ASTRA's signposted snowshoe trails to tours, one per row of the file's only table. About half are
- * SchweizMobil's, with a page there; the others are signposted by the cantons and have none.
+ * Maps ASTRA's signposted snowshoe and winter hiking trails to tours, one per row of the only table with trails in each
+ * file. Some are SchweizMobil's, with a page there; the others are signposted by the cantons and have none.
  */
 
-const SCHWEIZMOBIL_PAGES = "https://schweizmobil.ch/de/schneeschuhwandern/route-";
+/** What differs between the files, besides the snowshoe trails' technique. */
+export const TRAIL_SOURCES = {
+  snowshoe_trails: {
+    activity: "snowshoeing",
+    pages: "https://schweizmobil.ch/de/schneeschuhwandern/route-",
+    mapLayer: "ch.astra.schneeschuhwanderwege",
+  },
+  winter_trails: {
+    activity: "winter_hiking",
+    pages: "https://schweizmobil.ch/de/winterwandern/route-",
+    mapLayer: "ch.astra.winterwanderwege",
+  },
+} as const satisfies Partial<Record<TourSource, { activity: TourActivity; pages: string; mapLayer: string }>>;
+
+export type TrailSource = keyof typeof TRAIL_SOURCES;
 
 const trailSchema = z.object({
   /** ASTRA's number of the trail; `NrR` is the one on the signs, which some of the cantons' don't have or share. */
@@ -29,10 +44,19 @@ const trailSchema = z.object({
   HoeheAufR: z.number(),
   HoeheAbR: z.number(),
   HoeheMaxR: z.number(),
-  TechnikR: z.enum(["leicht", "mittel", "schwer"]),
-  ChmURL_de: z.string().startsWith(SCHWEIZMOBIL_PAGES).nullable(),
+  ChmURL_de: z.string().nullable(),
   geom: z.instanceof(Uint8Array),
 });
+
+const snowshoeTrailSchema = trailSchema.extend({ TechnikR: z.enum(["leicht", "mittel", "schwer"]) });
+
+/** The columns the import reads, as each file has them. */
+export const TRAIL_COLUMNS: Record<TrailSource, readonly string[]> = {
+  snowshoe_trails: Object.keys(snowshoeTrailSchema.shape),
+  winter_trails: Object.keys(trailSchema.shape),
+};
+
+type Trail = z.infer<typeof trailSchema>;
 
 const SIGNPOST_NUMBER = /^([A-Z]{2}-)?\d+$/;
 
@@ -57,30 +81,51 @@ export interface MappedTrail {
 }
 
 /** The tours of the table's rows. Throws when a row isn't as expected: the data's format has changed. */
-export function mapTrails(rows: readonly unknown[], places: NamedPlaces, asOf: string): MappedTrail[] {
-  return rows.map((row) => mapTrail(trailSchema.parse(row), places, asOf));
+export function mapTrails(
+  source: TrailSource,
+  rows: readonly unknown[],
+  places: NamedPlaces,
+  asOf: string,
+): MappedTrail[] {
+  return rows.map((row) => {
+    if (source === "winter_trails") {
+      return mapTrail(source, trailSchema.parse(row), places);
+    }
+    const trail = snowshoeTrailSchema.parse(row);
+    const { attributes, leg } = mapTrail(source, trail, places);
+    const { name, license } = TOUR_SOURCES[source];
+    const value = snowshoeTrailGrade(trail.TechnikR);
+    return {
+      attributes,
+      leg: { ...leg, grade: { value, source: { name, url: leg.url }, license, asOf, method: "parsed" } },
+    };
+  });
 }
 
 /** The trail on swisstopo's map, which shows ASTRA's trails: the only page there is for one without SchweizMobil's. */
-function mapPage(line: readonly LinePoint[]): string {
+function mapPage(line: readonly LinePoint[], layer: string): string {
   const vertices = line.map((vertex) => lonLatToLv95(vertex));
   const middle = (axis: 0 | 1) => {
     const values = vertices.map((vertex) => vertex[axis]);
     return Math.round((Math.min(...values) + Math.max(...values)) / 2);
   };
-  return `${SWISSTOPO_MAP}?lang=de&center=${middle(0)},${middle(1)}&z=6&topic=ech&layers=ch.astra.schneeschuhwanderwege`;
+  return `${SWISSTOPO_MAP}?lang=de&center=${middle(0)},${middle(1)}&z=6&topic=ech&layers=${layer}`;
 }
 
-function mapTrail(trail: z.infer<typeof trailSchema>, places: NamedPlaces, asOf: string): MappedTrail {
+/** What both files say of a trail, so without a grade. */
+function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): MappedTrail {
   const { geom, ...attributes } = trail;
+  const { activity, pages, mapLayer } = TRAIL_SOURCES[source];
   const line = readLine(geom);
   const [first, last] = [line[0], line.at(-1)];
   if (!first || !last) {
     throw new Error(`Trail ${trail.NrR_ID} has an empty line`);
   }
+  if (trail.ChmURL_de !== null && !trail.ChmURL_de.startsWith(pages)) {
+    throw new Error(`Trail ${trail.NrR_ID} has an unknown page: ${trail.ChmURL_de}`);
+  }
   // SchweizMobil's own number, which is lower than any of ASTRA's: of two entries of one trail, its is listed.
-  const externalId = trail.ChmURL_de?.slice(SCHWEIZMOBIL_PAGES.length) ?? trail.NrR_ID;
-  const url = trail.ChmURL_de ?? mapPage(line);
+  const externalId = trail.ChmURL_de?.slice(pages.length) ?? trail.NrR_ID;
   const place = (id: string, name: string, { lon, lat, elevationM }: LinePoint): ImportedPlace => ({
     externalId: `${externalId}-${id}`,
     name,
@@ -97,12 +142,12 @@ function mapTrail(trail: z.infer<typeof trailSchema>, places: NamedPlaces, asOf:
   return {
     attributes,
     leg: {
-      source: "snowshoe_trails",
+      source,
       record: { kind: "trail", externalId },
-      activity: "snowshoeing",
+      activity,
       title: trail.NameR,
       lang: "de",
-      url,
+      url: trail.ChmURL_de ?? mapPage(line, mapLayer),
       routeType: isLoop ? "round-trip" : "traverse",
       oneWay: trail.Richtung !== "beide",
       accessPoints,
@@ -117,13 +162,7 @@ function mapTrail(trail: z.infer<typeof trailSchema>, places: NamedPlaces, asOf:
       highestPointM: trail.HoeheMaxR,
       horizontalKm: null,
       aspects: [],
-      grade: {
-        value: snowshoeTrailGrade(trail.TechnikR),
-        source: { name: TOUR_SOURCES.snowshoe_trails.name, url },
-        license: TOUR_SOURCES.snowshoe_trails.license,
-        asOf,
-        method: "parsed",
-      },
+      grade: null,
     },
   };
 }

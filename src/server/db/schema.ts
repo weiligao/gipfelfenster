@@ -5,6 +5,7 @@ import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { TrailClosures } from "@/lib/notices/closures";
+import type { FiringNotices } from "@/lib/notices/firing";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
@@ -378,6 +379,17 @@ export const snowMeasurements = pgTable("snow_measurements", {
 export const trailClosures = pgTable("trail_closures", {
   version: integer("version").primaryKey(),
   data: jsonb("data").$type<TrailClosures>().notNull(),
+  createdAt,
+});
+
+/**
+ * Firing notices per run, under a version like `trail_closures`: the army's danger zones that a tour leads through, with
+ * their days with firing, and each tour's zones (`FiringNotices` in src/lib/notices/firing.ts). `meta.firing` names the
+ * version in use.
+ */
+export const firingNotices = pgTable("firing_notices", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<FiringNotices>().notNull(),
   createdAt,
 });
 

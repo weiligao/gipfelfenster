@@ -18,6 +18,7 @@ const route = (id: number): Variant => ({
   ascentM: null,
   descentM: null,
   grade: null,
+  activity: "skitouring",
   remoteEnds: [],
   unknownEnd: null,
   travel: null,

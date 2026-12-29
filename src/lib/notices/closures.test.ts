@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closuresOn, matchClosures, type ClosedTrail, type Closure, type NoticeTour } from "./closures";
+import { closuresOn, matchClosures, type ClosedTrail, type Closure, type ClosureTour } from "./closures";
 
 const texts = { title: "Weg", reason: "Steinschlag", dates: "", text: null, url: null };
 const trail = (key: string, lat: number, closure: Partial<Closure> = {}): ClosedTrail => ({
@@ -17,7 +17,7 @@ const trail = (key: string, lat: number, closure: Partial<Closure> = {}): Closed
     { lon: 8.6, lat: lat + 0.005 },
   ],
 });
-const tour = (id: number, own: Partial<NoticeTour> = {}): NoticeTour => ({
+const tour = (id: number, own: Partial<ClosureTour> = {}): ClosureTour => ({
   id,
   networks: ["hiking"],
   line: [

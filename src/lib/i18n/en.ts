@@ -10,7 +10,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski and snowshoe tours, hikes, via ferrata tours, high alpine tours, climbs and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Ski and snowshoe tours, winter hikes, hikes, via ferrata tours, high alpine tours, climbs and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
@@ -77,6 +77,7 @@ export const en: Messages = {
     activities: {
       skitouring: "Ski tour",
       snowshoeing: "Snowshoe tour",
+      winter_hiking: "Winter hike",
       hiking: "Hike",
       via_ferrata: "Via ferrata tour",
       mountaineering: "High alpine tour",
@@ -110,6 +111,7 @@ export const en: Messages = {
       mountainbikeland: "Mountainbikeland",
       wanderland: "Wanderland",
       snowshoe_trails: "Snowshoe trails",
+      winter_trails: "Winter hiking trails",
       camptocamp: "Camptocamp",
     },
     withReports: "Only tours with a report from the last 14 days",
@@ -140,7 +142,6 @@ export const en: Messages = {
   },
   closures: {
     heading: "Closures",
-    note: "Closed stretch of trail on the route",
     reason: "Reason: {reason}",
     withDetour: "With a detour.",
     withoutDetour: "No detour reported.",
@@ -155,6 +156,21 @@ export const en: Messages = {
     none: "No closure is reported on this route for this day.",
     waypointsOnly: "The route is missing for this tour: only its waypoints are checked.",
     asOf: "As of {time}. The reports may be incomplete.",
+  },
+  firing: {
+    heading: "Military firing",
+    both: "Closures and military firing",
+    range: "Firing range {name}",
+    times: "{times}",
+    onRoute: "On the route {parts} (calculated from the lines, the danger zone is red on the map).",
+    none: "The route leads through its danger zones. No firing is announced for this day.",
+    notPublished: "The route leads through its danger zones. The firing notices for this day aren't published yet.",
+    noZone: "None of the waypoints is in the danger zone of an army firing range.",
+    notice: "More in the firing notice (PDF)",
+    noticeOf: "More in the firing notice (PDF): {name}",
+    page: "All firing notices",
+    pageOf: "All firing notices: {name}",
+    asOf: "As of {time}.",
   },
   map: {
     view: "View",
@@ -200,6 +216,11 @@ export const en: Messages = {
           "Canton with more trails (zoomed out)",
         ],
         note: "Routes without a tour have no name or grade. The other cantons show SwitzerlandMobility's trails only.",
+      },
+      winterTrails: {
+        name: "Winter hiking trails",
+        legend: ["Signposted winter hiking trail", "Canton with more trails (zoomed out)"],
+        note: "The other cantons show SwitzerlandMobility's trails only.",
       },
       wildlife: {
         name: "Wildlife rest zones",
@@ -273,6 +294,8 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
+    noDescription: "No tour description available.",
+    mapSource: "Source:",
     gettingThere: "More on getting there on {site}",
     via: "Calculated with a change at {hub}.",
     allDetails: "All details",
@@ -325,10 +348,13 @@ export const en: Messages = {
     later: "{count} later",
     missing: "No data",
     noSourceValue: "The source ({source}) doesn't give this value.",
+    noGrades: "Signposted winter hiking trails have no grade.",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "There is no forecast for this day yet, only up to about 5 days ahead.",
     noForecastTour: "There is no forecast for this tour's points.",
     noSnowDepth: "There is no snow depth for this tour's points.",
+    noBulletin:
+      "On winter hiking trails only the avalanche danger is rated, and there is no avalanche bulletin for it here. The bulletin covers only today and tomorrow, and not every place.",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
     weatherHalves: { morning: "Weather morning", afternoon: "Weather afternoon" },

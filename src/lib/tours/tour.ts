@@ -4,12 +4,13 @@
  */
 
 /**
- * Every activity a tour can have. The first two follow Camptocamp's names; "mountaineering"
+ * Every activity a tour can have. Ski and snowshoe tours follow Camptocamp's names; "mountaineering"
  * covers its `mountain_climbing` and `snow_ice_mixed` (alpine tours, graded alike).
  */
 export const TOUR_ACTIVITIES = [
   "skitouring",
   "snowshoeing",
+  "winter_hiking",
   "hiking",
   "via_ferrata",
   "mountaineering",

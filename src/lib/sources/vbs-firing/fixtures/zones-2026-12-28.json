@@ -1,0 +1,284 @@
+[
+  {
+    "type": "Feature",
+    "featureId": "1312.030.02",
+    "bbox": [7.505372, 47.007677, 7.506818, 47.008613],
+    "layerBodId": "ch.vbs.schiessanzeigen",
+    "layerName": "Publizierte Schiessanzeigen, Gefahrenzonen",
+    "id": "1312.030.02",
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [7.505986, 47.007677, 0.0],
+            [7.505373, 47.00791, 0.0],
+            [7.506263, 47.008613, 0.0],
+            [7.506818, 47.008375, 0.0],
+            [7.505986, 47.007677, 0.0]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wochentag": [1, 2, 3],
+      "belplan_id": "1312.030",
+      "bezeichnung": "Sand",
+      "bezeichnung_ort": "Boxen Unten",
+      "url_de": "https://www.armee.ch/schiessanzeigen/1312.030",
+      "url_fr": "https://www.armee.ch/avisdetir/1312.030",
+      "url_it": "https://www.armee.ch/avvisoditiro/1312.030",
+      "url_en": "https://www.armee.ch/shootingrangebulletin/1312.030",
+      "belegungsdatum": ["04.01.2027", "05.01.2027", "06.01.2027"],
+      "zeit_von": ["0700", "0700", "0700"],
+      "zeit_bis": ["2100", "2100", "2100"],
+      "anmerkung": ["B", "B", "B"],
+      "pdf_de": [
+        "https://api.zensa.vbs.admin.ch/de/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1312.030/19565.pdf"
+      ],
+      "pdf_fr": [
+        "https://api.zensa.vbs.admin.ch/fr/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1312.030/19565.pdf"
+      ],
+      "pdf_it": [
+        "https://api.zensa.vbs.admin.ch/it/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1312.030/19565.pdf"
+      ],
+      "pdf_en": [
+        "https://api.zensa.vbs.admin.ch/en/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1312.030/19565.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1312.030/19565.pdf"
+      ],
+      "kein_schiessen": [false, false, false],
+      "label": "Sand"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": "4110.020.02",
+    "bbox": [8.896087, 47.57075, 8.899669, 47.576263],
+    "layerBodId": "ch.vbs.schiessanzeigen",
+    "layerName": "Publizierte Schiessanzeigen, Gefahrenzonen",
+    "id": "4110.020.02",
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [8.898121, 47.570724, 0.0],
+            [8.897644, 47.57104, 0.0],
+            [8.897185, 47.571271, 0.0],
+            [8.896687, 47.571525, 0.0],
+            [8.896563, 47.571823, 0.0],
+            [8.896546, 47.572201, 0.0],
+            [8.896556, 47.572547, 0.0],
+            [8.896615, 47.57278, 0.0],
+            [8.896686, 47.572941, 0.0],
+            [8.896789, 47.573304, 0.0],
+            [8.89631, 47.573742, 0.0],
+            [8.896216, 47.573959, 0.0],
+            [8.89623, 47.574229, 0.0],
+            [8.896342, 47.574425, 0.0],
+            [8.896357, 47.574749, 0.0],
+            [8.896314, 47.574884, 0.0],
+            [8.896207, 47.575102, 0.0],
+            [8.898041, 47.576284, 0.0],
+            [8.898207, 47.575324, 0.0],
+            [8.898167, 47.574569, 0.0],
+            [8.898716, 47.57351, 0.0],
+            [8.899297, 47.572166, 0.0],
+            [8.89955, 47.571947, 0.0],
+            [8.898121, 47.570724, 0.0]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wochentag": [2, 2, 3, 3, 3],
+      "belplan_id": "4110.020",
+      "bezeichnung": "Frauenfeld",
+      "bezeichnung_ort": "KD-Anlagen",
+      "url_de": "https://www.armee.ch/schiessanzeigen/4110.020",
+      "url_fr": "https://www.armee.ch/avisdetir/4110.020",
+      "url_it": "https://www.armee.ch/avvisoditiro/4110.020",
+      "url_en": "https://www.armee.ch/shootingrangebulletin/4110.020",
+      "belegungsdatum": ["05.01.2027", "05.01.2027", "06.01.2027", "06.01.2027", "06.01.2027"],
+      "zeit_von": ["0700", "1300", "0800", "1300", "1300"],
+      "zeit_bis": ["1200", "1800", "1200", "1700", "1800"],
+      "anmerkung": ["B", "B", "B", "B", "B"],
+      "pdf_de": [
+        "https://api.zensa.vbs.admin.ch/de/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/de/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/de/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/de/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/de/4110.020/19496.pdf"
+      ],
+      "pdf_fr": [
+        "https://api.zensa.vbs.admin.ch/fr/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/4110.020/19496.pdf"
+      ],
+      "pdf_it": [
+        "https://api.zensa.vbs.admin.ch/it/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/it/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/it/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/it/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/it/4110.020/19496.pdf"
+      ],
+      "pdf_en": [
+        "https://api.zensa.vbs.admin.ch/en/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/en/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/en/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/en/4110.020/19496.pdf",
+        "https://api.zensa.vbs.admin.ch/en/4110.020/19496.pdf"
+      ],
+      "kein_schiessen": [false, false, false, false, false],
+      "label": "Frauenfeld"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": "1117.010.04",
+    "bbox": [6.908137, 46.822802, 6.909222, 46.824341],
+    "layerBodId": "ch.vbs.schiessanzeigen",
+    "layerName": "Publizierte Schiessanzeigen, Gefahrenzonen",
+    "id": "1117.010.04",
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [6.908136, 46.82286, 0.0],
+            [6.908561, 46.824338, 0.0],
+            [6.909223, 46.824269, 0.0],
+            [6.908661, 46.822804, 0.0],
+            [6.908136, 46.82286, 0.0]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wochentag": null,
+      "belplan_id": "1117.010",
+      "bezeichnung": "Payerne (Les Avanturies)",
+      "bezeichnung_ort": "Stand de tir 30m (Boxes)",
+      "url_de": "https://www.armee.ch/schiessanzeigen/1117.010",
+      "url_fr": "https://www.armee.ch/avisdetir/1117.010",
+      "url_it": "https://www.armee.ch/avvisoditiro/1117.010",
+      "url_en": "https://www.armee.ch/shootingrangebulletin/1117.010",
+      "belegungsdatum": null,
+      "zeit_von": null,
+      "zeit_bis": null,
+      "anmerkung": null,
+      "pdf_de": null,
+      "pdf_fr": null,
+      "pdf_it": null,
+      "pdf_en": null,
+      "kein_schiessen": null,
+      "label": "Payerne (Les Avanturies)"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": "1204.100.08",
+    "bbox": [8.01046, 46.235218, 8.012673, 46.236061],
+    "layerBodId": "ch.vbs.schiessanzeigen",
+    "layerName": "Publizierte Schiessanzeigen, Gefahrenzonen",
+    "id": "1204.100.08",
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [8.010663, 46.236071, 0.0],
+            [8.012668, 46.235611, 0.0],
+            [8.012469, 46.235207, 0.0],
+            [8.010465, 46.235667, 0.0],
+            [8.010663, 46.236071, 0.0]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wochentag": [1, 2, 3, 4, 5, 6, 7, 1, 2, 3],
+      "belplan_id": "1204.100",
+      "bezeichnung": "Simplon (Artillerie Zielgebiete, Schiessort )",
+      "bezeichnung_ort": "Barralhaus, Art Stellungsraum",
+      "url_de": "https://www.armee.ch/schiessanzeigen/1204.100",
+      "url_fr": "https://www.armee.ch/avisdetir/1204.100",
+      "url_it": "https://www.armee.ch/avvisoditiro/1204.100",
+      "url_en": "https://www.armee.ch/shootingrangebulletin/1204.100",
+      "belegungsdatum": [
+        "28.12.2026",
+        "29.12.2026",
+        "30.12.2026",
+        "31.12.2026",
+        "01.01.2027",
+        "02.01.2027",
+        "03.01.2027",
+        "04.01.2027",
+        "05.01.2027",
+        "06.01.2027"
+      ],
+      "zeit_von": ["", "", "", "", "", "", "", "", "", ""],
+      "zeit_bis": ["", "", "", "", "", "", "", "", "", ""],
+      "anmerkung": ["I", "I", "I", "I", "I", "I", "I", "I", "I", "I"],
+      "pdf_de": [
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/de/1204.100/19086.pdf"
+      ],
+      "pdf_fr": [
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/fr/1204.100/19086.pdf"
+      ],
+      "pdf_it": [
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/it/1204.100/19086.pdf"
+      ],
+      "pdf_en": [
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19085.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19086.pdf",
+        "https://api.zensa.vbs.admin.ch/en/1204.100/19086.pdf"
+      ],
+      "kein_schiessen": [true, true, true, true, true, true, true, true, true, true],
+      "label": "Simplon (Artillerie Zielgebiete, Schiessort )"
+    }
+  }
+]

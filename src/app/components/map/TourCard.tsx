@@ -4,8 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
-import { ClosureNote } from "../Closures";
 import { MissingValue } from "../MissingValue";
+import { NoticeMark } from "../NoticeMark";
 import { RatingWithNote } from "../RatingNote";
 import { MoreRoutes, RouteNumber } from "../TourLinks";
 import { TourPageLink } from "../TourPageLink";
@@ -178,7 +178,7 @@ export function TourCard({
       <TourPageLink id={tour.id} search={search} className="min-w-0 hover:underline">
         {tour.title}
       </TourPageLink>
-      <ClosureNote id="card-closures" closures={tour.closures} messages={messages} />
+      <NoticeMark id={"card-notices"} tour={tour} messages={messages} />
     </span>
   ) : (
     title

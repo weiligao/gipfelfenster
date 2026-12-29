@@ -9,7 +9,6 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { APP_URL } from "@/lib/app-url";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { gradeGroups } from "@/lib/grades";
 import { getMessages } from "@/lib/i18n";
 import {
   ACTIVITIES,
@@ -17,6 +16,7 @@ import {
   CLIMB_BOUNDS,
   DEFAULT_STOPS,
   GRADE_SCALE,
+  gradesOf,
   MAX_TEXT,
   MIN_RATINGS,
   PAGE_SIZE,
@@ -73,7 +73,9 @@ export const searchToursInput = z.object({
     .string()
     .max(10)
     .optional()
-    .describe('Easiest main grade, e.g. "WS". Each activity has its own scale: see get_reference_data.'),
+    .describe(
+      'Easiest main grade, e.g. "WS". Each activity has its own scale, winter-hike none: see get_reference_data.',
+    ),
   grade_max: z.string().max(10).optional().describe("Hardest main grade, inclusive, on the same scale."),
   ascent_min_m: climb.describe("Least ascent in meters, in steps of 100."),
   ascent_max_m: climb.describe("Most ascent in meters, in steps of 100."),
@@ -90,7 +92,7 @@ export const searchToursInput = z.object({
     'Weather rated at least this good. Default "good"; "any" also lists tours without a rating. Ignored on days without a forecast.',
   ),
   min_conditions: minRating.describe(
-    'Conditions (snow, avalanche danger, wet ground, ice) rated at least this good. Default "good", otherwise like min_weather.',
+    'Conditions (snow, avalanche danger, wet ground, ice) rated at least this good. Default "good", otherwise like min_weather. Winter hiking trails rate only the avalanche danger: those without a bulletin for the day are listed too, with null conditions.',
   ),
   stops: z
     .array(z.enum(STOP_ENDS))
@@ -168,10 +170,15 @@ function checkStation(from: string | null, origin: DaySearch["origin"]) {
 
 /** The places of the grades on the activity's scale, counted from 1. */
 function gradeRange(activity: TourActivity, min: string | undefined, max: string | undefined): Range {
-  const labels = gradeGroups(GRADE_SCALE[activity]).map(({ label }) => label);
+  const labels = gradesOf(activity).map(({ label }) => label);
   const place = (grade: string | undefined) => {
     if (grade === undefined) {
       return null;
+    }
+    if (labels.length === 0) {
+      throw new InvalidArgument(
+        `The tours of ${ACTIVITY_SLUG[activity]} have no grades: leave out grade_min and grade_max.`,
+      );
     }
     const index = labels.indexOf(grade);
     if (index < 0) {
@@ -311,7 +318,7 @@ export function getReferenceData(): ToolResult {
       value: ACTIVITY_SLUG[activity],
       name: names[activity],
       grade_scale: GRADE_SCALE[activity],
-      grades: gradeGroups(GRADE_SCALE[activity]).map(({ label }) => label),
+      grades: gradesOf(activity).map(({ label }) => label),
     })),
     grades_note: 'Main grades, easiest first. Each includes its "-" and "+" steps: WS is WS-, WS and WS+.',
     ratings: MIN_RATINGS.filter((rating) => rating !== "any"),
@@ -322,7 +329,7 @@ export function getReferenceData(): ToolResult {
   });
 }
 
-export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: ski and snowshoe tours, hikes, via ferratas, alpine tours, rock and ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
+export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: ski and snowshoe tours, winter hiking trails, hikes, via ferratas, alpine tours, rock and ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
 Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint.
 By default only tours with good weather and conditions and a stop at both ends are listed. If few fit, say which filters applied before you loosen them.
 Forecasts reach about 5 days ahead, the avalanche bulletin covers today and tomorrow, and travel times about 2 weeks. Null means unknown, not zero or none.

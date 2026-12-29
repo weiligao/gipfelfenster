@@ -19,7 +19,15 @@ import { liveVersions } from "@/server/versions";
 import { findTour, loadTours } from "./load";
 
 /** No travel times, weather, avalanche bulletin, measured snow or reports for the day. */
-const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null, closures: null };
+const NO_DATA: DayData = {
+  travel: null,
+  weather: null,
+  avalanche: null,
+  snow: null,
+  reports: null,
+  closures: null,
+  firing: null,
+};
 
 let client: PGlite;
 let db: Db;
@@ -161,7 +169,7 @@ describe("loadTours", () => {
   });
 
   it("names every import, the key its cache is kept under", async () => {
-    expect((await liveVersions(db)).tours).toBe(Array(5).fill(NOW.toISOString()).join("|"));
+    expect((await liveVersions(db)).tours).toBe(Array(6).fill(NOW.toISOString()).join("|"));
   });
 });
 

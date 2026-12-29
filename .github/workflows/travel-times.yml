@@ -14,6 +14,7 @@ on:
       - "Import: snowshoe trails"
       - "Import: swisstopo"
       - "Import: Wanderland"
+      - "Import: winter hiking trails"
     types: [completed]
     branches: [main]
   workflow_dispatch:

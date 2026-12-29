@@ -100,6 +100,20 @@ describe("rateConditions", () => {
     expect(rateConditions([point("Gipfel", depth)], ACTIVITY_PROFILES[activity])?.rating).toBe(rating);
   });
 
+  it("doesn't rate the snow on a winter hiking trail, only the avalanche danger", () => {
+    const winter = ACTIVITY_PROFILES.winter_hiking;
+    const danger = (level: 2 | 3): PointDanger => ({ regionId: "2224", level, subdivision: null });
+    for (const depth of [0, 5, 200, null]) {
+      expect(rateConditions([point("Start", depth, danger(2))], winter)?.rating).toBe("good");
+      expect(rateConditions([point("Start", depth, danger(3))], winter)).toMatchObject({
+        rating: "poor",
+        reasons: [{ cause: "avalanche" }],
+        flagged: [{ cause: "avalanche" }],
+      });
+      expect(rateConditions([point("Start", depth)], winter)).toBeNull();
+    }
+  });
+
   it("rates thin snow up to 300 m above the lowest waypoint fair at worst, whatever its kind", () => {
     const ski = ACTIVITY_PROFILES.skitouring;
     const at = (elevationM: number | null, kind: ConditionsPoint["kind"]) =>

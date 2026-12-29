@@ -132,8 +132,9 @@ export default function PrivacyPage() {
           Bundesamt für Landestopografie <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>.
           Swisstopo erfährt dabei wie bei jedem Abruf einer Website deine IP-Adresse, deinen Browsertyp und dass die
           Anfrage von Gipfelfenster kommt, und zusätzlich, welchen Kartenausschnitt du anschaust und welche Kartenebenen
-          (Hangneigung, Wanderwege, Ski- und Schneeschuhrouten, Wildruhezonen) du einblendest. Deine Filter und deine
-          Starthaltestelle erfährt swisstopo nicht. In der Liste findet kein solcher Abruf statt. Es gilt die{" "}
+          (Hangneigung, Wander- und Winterwanderwege, Ski- und Schneeschuhrouten, Wildruhezonen) du einblendest. Deine
+          Filter und deine Starthaltestelle erfährt swisstopo nicht. In der Liste findet kein solcher Abruf statt. Es
+          gilt die{" "}
           <ExternalLink href="https://www.swisstopo.admin.ch/de/rechtliches">
             Datenschutzerklärung von swisstopo
           </ExternalLink>
@@ -145,20 +146,21 @@ export default function PrivacyPage() {
         <h2>Datenquellen und Links</h2>
         <p>
           Die Touren stammen von <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>, vom
-          Bundesamt für Strassen (ASTRA, Mountainbikeland und Wanderland Schweiz, Schneeschuhrouten) sowie von swisstopo
-          und dem SAC, die Haltestellen von{" "}
+          Bundesamt für Strassen (ASTRA, Mountainbikeland und Wanderland Schweiz, Schneeschuh- und Winterwanderrouten)
+          sowie von swisstopo und dem SAC, die Haltestellen von{" "}
           <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> und vom Bundesamt
           für Verkehr, die Wetterprognose von MeteoSchweiz, das Lawinenbulletin vom SLF und die gemessene Schneehöhe von
           Messstationen des SLF und von MeteoSchweiz. Vom ASTRA stammen auch die Sperrungen auf Wanderwegen und
-          Mountainbikerouten; Telefonnummern und E-Mail-Adressen in deren Texten lässt Gipfelfenster weg. Gipfelfenster
-          lädt diese Daten regelmässig auf eigenen Servern; dein Browser verbindet sich dafür nicht mit diesen Diensten,
-          und sie erhalten nichts über dich. Erst wenn du einem Link folgst, etwa zu Camptocamp, zu SchweizMobil, zur
-          Karte von swisstopo, zum SAC-Tourenportal, zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu
-          einer Messstation, gelten deren Datenschutzbestimmungen. Mit «Teilen» gibst du einen Link zur Seite weiter,
-          der den Tag und deine gewählte Starthaltestelle enthält. Eine App erhält ihn erst, wenn du sie im Dialog
-          deines Geräts auswählst. Von Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den
-          Tourenberichten nur Datum, Schwierigkeit und Bewertung der Verhältnisse; keine Namen oder Konten von
-          Autorinnen und Autoren, keine Texte und keine Bilder.
+          Mountainbikerouten; Telefonnummern und E-Mail-Adressen in deren Texten lässt Gipfelfenster weg. Von der
+          Schweizer Armee stammen die Schiessanzeigen, ohne die Kontaktangaben. Gipfelfenster lädt diese Daten
+          regelmässig auf eigenen Servern; dein Browser verbindet sich dafür nicht mit diesen Diensten, und sie erhalten
+          nichts über dich. Erst wenn du einem Link folgst, etwa zu Camptocamp, zu SchweizMobil, zur Karte von
+          swisstopo, zum SAC-Tourenportal, zur Prognose von MeteoSchweiz, zum Lawinenbulletin des SLF oder zu einer
+          Messstation, gelten deren Datenschutzbestimmungen. Mit «Teilen» gibst du einen Link zur Seite weiter, der den
+          Tag und deine gewählte Starthaltestelle enthält. Eine App erhält ihn erst, wenn du sie im Dialog deines Geräts
+          auswählst. Von Camptocamp übernimmt Gipfelfenster Angaben zu den Routen und aus den Tourenberichten nur Datum,
+          Schwierigkeit und Bewertung der Verhältnisse; keine Namen oder Konten von Autorinnen und Autoren, keine Texte
+          und keine Bilder.
         </p>
       </section>
 

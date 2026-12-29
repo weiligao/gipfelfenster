@@ -1,5 +1,5 @@
 import "server-only";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { APP_URL } from "@/lib/app-url";
 import { wetness, type ConditionsCause } from "@/lib/conditions/rating";
 import { fill, getMessages } from "@/lib/i18n";
@@ -112,6 +112,19 @@ function closures(tour: TourSummary, credits: Credits) {
   }));
 }
 
+/** The day's firing in the danger zones it leads through; left out for a tour through none. */
+function firing(tour: TourSummary, credits: Credits) {
+  if (!tour.firing || tour.firing.value.ranges.length === 0) {
+    return undefined;
+  }
+  const { ranges, isPublished, firing } = credits.take("firing", tour.firing) ?? tour.firing.value;
+  return {
+    ranges: ranges.map(({ name, page }) => ({ name, url: page.en })),
+    notices_published: isPublished,
+    on_this_day: firing.map(({ range, zone, times, notice }) => ({ range, zone, times, notice_url: notice?.en })),
+  };
+}
+
 /** What a list or a tour's own answer has of it. */
 export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) {
   const { travel, unknownEnd } = tour;
@@ -142,6 +155,7 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     unknown_end: unknownEnd ?? undefined,
     ...ratings(tour.weather, credits),
     closures: closures(tour, credits),
+    firing: firing(tour, credits),
   };
 }
 
@@ -216,7 +230,7 @@ function ground(day: PointDay, activity: TourActivity) {
   const { snow, wetGround, coldSpell } = ACTIVITY_PROFILES[activity];
   return {
     snow_depth_cm: snow ? day.snowDepthCm : undefined,
-    fresh_snow_24h_cm: snow?.kind === "need" ? day.freshSnowCm : undefined,
+    fresh_snow_24h_cm: isOnSnow(ACTIVITY_PROFILES[activity]) ? day.freshSnowCm : undefined,
     wet_ground_mm: wetGround ? (wetness(day)?.value ?? null) : undefined,
     ice_days_in_a_row: coldSpell ? (day.iceDays?.count ?? null) : undefined,
   };

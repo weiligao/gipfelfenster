@@ -9,7 +9,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Ski- und Schneeschuhtouren, Wanderungen, Klettersteigtouren, Hochtouren, Kletterrouten und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Ski- und Schneeschuhtouren, Winterwanderungen, Wanderungen, Klettersteigtouren, Hochtouren, Kletterrouten und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",
@@ -76,6 +76,7 @@ export const de = {
     activities: {
       skitouring: "Skitour",
       snowshoeing: "Schneeschuhtour",
+      winter_hiking: "Winterwandern",
       hiking: "Wandern",
       via_ferrata: "Klettersteigtour",
       mountaineering: "Hochtour",
@@ -110,6 +111,7 @@ export const de = {
       mountainbikeland: "Mountainbikeland",
       wanderland: "Wanderland",
       snowshoe_trails: "Schneeschuhwandern",
+      winter_trails: "Winterwandern",
       camptocamp: "Camptocamp",
     },
     withReports: "Nur Touren mit Bericht der letzten 14 Tage",
@@ -139,9 +141,8 @@ export const de = {
     loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
   },
   closures: {
+    /** The section on a tour's page, and the note of the warning sign beside its title. */
     heading: "Sperrungen",
-    /** The warning sign beside a tour's title. */
-    note: "Gesperrter Wegabschnitt auf der Route",
     reason: "Grund: {reason}",
     withDetour: "Mit Umleitung.",
     withoutDetour: "Keine Umleitung gemeldet.",
@@ -156,6 +157,23 @@ export const de = {
     none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
     waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
     asOf: "Stand {time}. Die Meldungen können unvollständig sein.",
+  },
+  firing: {
+    heading: "Militärisches Schiessen",
+    /** The note of a tour that also has a closure. */
+    both: "Sperrungen und militärisches Schiessen",
+    range: "Schiessplatz {name}",
+    times: "{times} Uhr",
+    onRoute: "Auf der Route {parts} (aus den Linien berechnet, die Gefahrenzone ist auf der Karte rot).",
+    none: "Die Route führt durch seine Gefahrenzonen. Für diesen Tag ist kein Schiessen angekündigt.",
+    notPublished:
+      "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
+    noZone: "Keiner der Wegpunkte liegt in der Gefahrenzone eines Schiessplatzes der Armee.",
+    notice: "Mehr in der Schiessanzeige (PDF)",
+    noticeOf: "Mehr in der Schiessanzeige (PDF): {name}",
+    page: "Alle Schiessanzeigen",
+    pageOf: "Alle Schiessanzeigen: {name}",
+    asOf: "Stand {time}.",
   },
   map: {
     /** The switch between the list and the map. */
@@ -207,6 +225,11 @@ export const de = {
           "Kanton mit weiteren Wegen (herausgezoomt)",
         ],
         note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
+      },
+      winterTrails: {
+        name: "Winterwanderwege",
+        legend: ["Signalisierter Winterwanderweg", "Kanton mit weiteren Wegen (herausgezoomt)"],
+        note: "In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
       },
       wildlife: {
         name: "Wildruhezonen",
@@ -287,6 +310,9 @@ export const de = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
+    /** Where no source describes the tour, and before the link to a map that is a source of its values. */
+    noDescription: "Keine Tourenbeschreibung verfügbar.",
+    mapSource: "Quelle:",
     /** To the tour's page at its source, where no travel time is known. */
     gettingThere: "Mehr zur Anreise auf {site}",
     via: "Gerechnet mit Umstieg in {hub}.",
@@ -344,10 +370,14 @@ export const de = {
     later: "noch {count} spätere",
     missing: "Keine Angabe",
     noSourceValue: "Die Quelle ({source}) gibt diesen Wert nicht an.",
+    noGrades: "Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Für diesen Tag gibt es noch keine Prognose, nur bis etwa 5 Tage im Voraus.",
     noForecastTour: "Für die Punkte dieser Tour gibt es keine Prognose.",
     noSnowDepth: "Für die Punkte dieser Tour gibt es keine Schneehöhe.",
+    /** Where the avalanche danger alone is rated. */
+    noBulletin:
+      "Auf Winterwanderwegen wird nur die Lawinengefahr bewertet, und dafür fehlt hier das Lawinenbulletin. Es gilt nur für heute und morgen und nicht überall.",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },

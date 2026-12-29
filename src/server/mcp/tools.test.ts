@@ -152,6 +152,7 @@ describe("searchTours", () => {
     expect(await refused({ station: "8599999" })).toContain("8599999");
     expect(await refused({ grade_max: "T3" })).toContain("Valid are: L, WS, ZS, S, SS, AS, EX");
     expect(await refused({ grade_min: "ZS", grade_max: "L" })).toContain("must not be above");
+    expect(await refused({ activity: "winter-hike", grade_min: "T1" })).toContain("have no grades");
     expect(await refused({ ascent_min_m: 1000, ascent_max_m: 500 })).toContain("must not be above");
   });
 
@@ -174,6 +175,18 @@ describe("getTourDetails", () => {
     expect(answer.sources).toContainEqual(expect.objectContaining({ stated: ["closures"] }));
     const ski = parse(await getTourDetails({ id: await idOf("ski-tour", "badus") }));
     expect(ski.tour).not.toHaveProperty("closures");
+  });
+
+  it("names the firing in the danger zones on a tour, and nothing for a tour through none", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("mountain-bike-tour", "furka"), date: "2026-12-15" }));
+    expect(answer.tour.firing).toMatchObject({
+      ranges: [{ name: "Furka" }],
+      notices_published: true,
+      on_this_day: [{ zone: "Zielgebiet Nord", times: [{ from: "08:00", to: "12:00" }, { from: "13:00" }] }],
+    });
+    expect(answer.sources).toContainEqual(expect.objectContaining({ name: "Schweizer Armee", stated: ["firing"] }));
+    const hike = parse(await getTourDetails({ id: await idOf("hike", "pazolastock") }));
+    expect(hike.tour).not.toHaveProperty("firing");
   });
 
   it("has the journeys and each waypoint's values, linked to their sources", async () => {
