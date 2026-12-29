@@ -23,7 +23,6 @@ import {
   type GradedActivity,
   type TourSearch,
 } from "@/lib/tour-search";
-import { ActivityIcon } from "./ActivityIcon";
 import { dayLabel } from "./day-label";
 import { advancedChips, gradeLabels, mainChips, rangeSummary } from "./filters/chips";
 import { FilterRow } from "./filters/FilterRow";
@@ -268,8 +267,6 @@ export function Filters({
                   onChange={() => update({ activity })}
                   className="sr-only"
                 />
-                {/* The negative margins keep the chip as high as the others. */}
-                <ActivityIcon activity={activity} className="-my-0.5 size-4.5 max-sm:size-5" />
                 {text.activities[activity]}
               </label>
             ))}

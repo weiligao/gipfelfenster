@@ -220,11 +220,14 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
   }
 });
 
-test("has the tour's type as an icon in front of its title", async ({ page }) => {
+test("has the tour's type above its title", async ({ page }) => {
   await page.goto(LIST);
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toBeVisible();
-  await expect(page.getByRole("article").getByRole("img", { name: "Schneeschuhtour", exact: true })).toBeVisible();
+  const type = page.getByRole("article").getByText("Schneeschuhtour", { exact: true });
+  await expect(type).toBeVisible();
+  const [above, heading] = [await type.boundingBox(), await title(page).boundingBox()];
+  expect((above?.y ?? Infinity) + (above?.height ?? 0)).toBeLessThanOrEqual(heading?.y ?? 0);
 });
 
 test("shows the disclaimer before the tour's ratings", async ({ page }) => {
