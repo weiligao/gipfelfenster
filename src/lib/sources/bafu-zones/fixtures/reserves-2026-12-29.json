@@ -1,0 +1,90 @@
+[
+  {
+    "type": "Feature",
+    "featureId": 1245,
+    "layerBodId": "ch.bafu.wrz-jagdbanngebiete_select",
+    "layerName": "Wildtierschutzgebiete",
+    "id": 1245,
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [7.034022, 47.126976],
+            [7.035359, 47.130091],
+            [7.033857, 47.131284],
+            [7.03086, 47.131142],
+            [7.013692, 47.144399],
+            [7.012543, 47.147924],
+            [7.01456, 47.14785],
+            [7.0153, 47.148036],
+            [7.017582, 47.14878],
+            [7.019773, 47.148951],
+            [7.022368, 47.150671],
+            [7.022952, 47.152966],
+            [7.024269, 47.151347],
+            [7.025341, 47.152109],
+            [7.026553, 47.151584],
+            [7.032733, 47.155059],
+            [7.035655, 47.155653],
+            [7.041396, 47.156988],
+            [7.04664, 47.153144],
+            [7.050966, 47.154054],
+            [7.053301, 47.154876],
+            [7.056167, 47.155526],
+            [7.059126, 47.156716],
+            [7.062825, 47.157123],
+            [7.063534, 47.158126],
+            [7.073953, 47.142924],
+            [7.069903, 47.135602],
+            [7.063649, 47.133927],
+            [7.05986, 47.133239],
+            [7.056542, 47.132596],
+            [7.052822, 47.131547],
+            [7.044787, 47.127239],
+            [7.034022, 47.126976]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "jb_name": "Combe-Grède (Nr. 2.00)",
+      "schutzs_de": "rechtsverbindlich",
+      "schutzs_it": "vincolante",
+      "schutzs_fr": "contraignant",
+      "bestimmung": "R170",
+      "best_de": "Schneesportarten verboten ausserhalb markierter Pisten, Routen und Loipen",
+      "best_it": "È vietata la pratica degli sport invernali al di fuori delle piste e degli itinerari segnalati",
+      "best_fr": "Interdiction de pratiquer des sports d'hiver en dehors de pistes et d’itinéraires balisés",
+      "schutzzeit": "01.01.-31.12.",
+      "grundlage": "Ordonnance concernant les districts francs fédéraux (ODF)",
+      "zusatzinformation": "les chiens doivent être tenus en laisse ; la circulation de drones est interdite ; interdiction de camper librement ; autorisation cantonale nécessaire pour des réunions sportives (selon art. 5 ODF)",
+      "beschlussjahr": "1991",
+      "kanton": "BE",
+      "url_kanton": "https://www.bafu.admin.ch/districts-francs",
+      "label": "Combe-Grède (Nr. 2.00)"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": 47749,
+    "layerBodId": "ch.bafu.wrz-jagdbanngebiete_select",
+    "layerName": "Wildtierschutzgebiete",
+    "id": 47749,
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [9.21274, 47.021717],
+        [9.21274, 47.021717]
+      ]
+    },
+    "properties": {
+      "weg_id": 62,
+      "wegtyp_de": "Erlaubter Weg / Route",
+      "wegtyp_it": "Sentiero / itinerario autorizzato",
+      "wegtyp_fr": "Chemin / itinéraire autorisé",
+      "einschraenkungen": null,
+      "label": 62
+    }
+  }
+]

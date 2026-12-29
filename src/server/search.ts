@@ -11,6 +11,7 @@ import {
   tourSummary,
   tourStages,
   tourTrip,
+  wildlifeAt,
   type DayData,
 } from "@/lib/tours/filter";
 import type { StatedValues } from "@/lib/tours/imported";
@@ -29,7 +30,7 @@ import { decodeTravelRow } from "@/lib/travel/rows";
 import { findStops, stopIndex, type StopIndex } from "@/lib/travel/stop-search";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { WeatherDay } from "@/lib/weather/tour";
 import { findTour, loadTours } from "@/server/tours/load";
@@ -46,6 +47,8 @@ import type { TrailClosures } from "@/lib/notices/closures";
 import type { FiringNotices } from "@/lib/notices/firing";
 import { loadTrailClosures } from "@/server/closures/store";
 import { loadFiringNotices } from "@/server/firing/store";
+import type { TourWildlife, WildlifeNotices } from "@/lib/notices/wildlife";
+import { loadWildlifeZones } from "@/server/wildlife/store";
 import type { RecentReports } from "@/lib/reports/recent";
 import { loadRecentReports } from "@/server/reports/store";
 import { liveVersions, type Versions } from "@/server/versions";
@@ -58,8 +61,8 @@ import { liveVersions, type Versions } from "@/server/versions";
  * 3. the database: read once per Camptocamp import and activity, once per nightly travel
  *    version, hub and date (and for home stops that aren't hubs, once per version and date for
  *    the catchments and per home stop for its legs), once per weather version, date and window, once per avalanche
- *    version and day, and once per version of the measured snow, of the reports, of the closures and of the firing notices (Neon's free
- *    plan allows 5 GB of transfer a month).
+ *    version and day, and once per version of the measured snow, of the reports, of the closures, of the firing
+ *    notices and, for a tour's page only, of the wildlife zones (Neon's free plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes, or read
  * from the database when nobody visited for longer.
  */
@@ -224,6 +227,15 @@ const firingNotices = versioned(
     return data && compressed(data);
   },
   (stored) => decompressed<FiringNotices>(stored),
+);
+
+const wildlifeZones = versioned(
+  "wildlife-zones",
+  async (db, version) => {
+    const data = await loadWildlifeZones(db, version);
+    return data && compressed(data);
+  },
+  (stored) => decompressed<WildlifeNotices>(stored),
 );
 
 const placeLinks = versioned("place-links", loadPlaceLinks, asStored);
@@ -399,6 +411,8 @@ export async function searchTourPage(
   | (SearchedDay & {
       tour: TourWithRoutes;
       stated: Sourced<StatedValues>;
+      /** Null for a tour that isn't on snow. */
+      wildlife: Sourced<TourWildlife> | null;
       stages: TourStages;
       out: TripHalf;
       back: TripHalf;
@@ -420,10 +434,13 @@ export async function searchTourPage(
   const day = await dayOf(search, today);
   const tour = tourSummary(day.all, id, search, day.data);
   const loaded = day.all.find((candidate) => candidate.id === id);
+  const { wildlife: zones } = await versions();
+  const wildlife = zones && isOnSnow(ACTIVITY_PROFILES[place.activity]) ? await wildlifeZones(zones.version) : null;
   return tour && loaded
     ? {
         tour,
         stated: statedValues(loaded, place.stated),
+        wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
         stages: tourStages(loaded, day.all),
         ...tourTrip(loaded, day),
         ...described(day),

@@ -61,7 +61,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TourPage(props: Props) {
-  const { tour, stated, stages, out, back, search, origin, date, travelDates, withTravel, withWeather } =
+  const { tour, stated, wildlife, stages, out, back, search, origin, date, travelDates, withTravel, withWeather } =
     await request(props);
   const messages = getMessages("de");
   const today = swissDate(new Date());
@@ -77,7 +77,7 @@ export default async function TourPage(props: Props) {
         id={tour.id}
         activity={tour.activity}
         routeIds={tour.group}
-        notices={noticeShapes([tour])}
+        notices={noticeShapes([tour], wildlife?.value)}
         {...search}
       />
       <TourPageTop
@@ -111,6 +111,7 @@ export default async function TourPage(props: Props) {
         <TourDetails
           tour={tour}
           stated={stated}
+          wildlife={wildlife}
           trip={{ out, back }}
           withTravel={withTravel}
           withWeather={withWeather}

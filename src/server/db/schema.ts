@@ -6,6 +6,7 @@ import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { TrailClosures } from "@/lib/notices/closures";
 import type { FiringNotices } from "@/lib/notices/firing";
+import type { WildlifeNotices } from "@/lib/notices/wildlife";
 import type { PlaceLinks } from "@/lib/places/links";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
@@ -405,6 +406,17 @@ export const trailClosures = pgTable("trail_closures", {
 export const firingNotices = pgTable("firing_notices", {
   version: integer("version").primaryKey(),
   data: jsonb("data").$type<FiringNotices>().notNull(),
+  createdAt,
+});
+
+/**
+ * Wildlife zones per run, under a version like `trail_closures`: the rest zones and game reserves that a tour on snow
+ * leads through, and each tour's (`WildlifeNotices` in src/lib/notices/wildlife.ts). `meta.wildlife` names the version
+ * in use.
+ */
+export const wildlifeZones = pgTable("wildlife_zones", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<WildlifeNotices>().notNull(),
   createdAt,
 });
 

@@ -56,7 +56,11 @@ import { closureTours, saveTrailClosures } from "@/server/closures/store";
 import { matchClosures, type ClosedTrail } from "@/lib/notices/closures";
 import { matchFiring, type FiringZones } from "@/lib/notices/firing";
 import type { NoticeTour } from "@/lib/notices/tour";
+import { matchWildlife, type WildlifeZone } from "@/lib/notices/wildlife";
+import { parseSeason } from "@/lib/sources/bafu-zones/zones";
 import { saveFiringNotices } from "@/server/firing/store";
+import { ON_SNOW } from "@/server/wildlife/run";
+import { saveWildlifeZones } from "@/server/wildlife/store";
 import { noticeTours } from "@/server/notices/tours";
 import { saveRecentReports, saveRouteReports } from "@/server/reports/store";
 
@@ -371,6 +375,71 @@ function sampleFiring(line: readonly LonLat[], today: string): FiringZones {
   };
 }
 
+/** The square of about 1.5 km around a place. */
+function squareAround({ lon, lat }: LonLat): WildlifeZone["outline"] {
+  const [west, east, south, north] = [lon - 0.01, lon + 0.01, lat - 0.007, lat + 0.007];
+  return [
+    [
+      [
+        [west, south],
+        [east, south],
+        [east, north],
+        [west, north],
+        [west, south],
+      ],
+    ],
+  ];
+}
+
+/**
+ * Made-up zones: on the snowshoe tours from Les Rosalys a reserve in season all year and a rest zone whose season starts
+ * three days after `today`; around the target of the ski tour without a line one with a season in words.
+ */
+function sampleWildlife(tours: readonly NoticeTour[], today: string): Record<string, WildlifeZone> {
+  const withLine = tours.find(({ line, waypoints }) => line && waypoints.some(({ name }) => /Moléson/.test(name)));
+  const middle = withLine?.line?.[Math.floor(withLine.line.length / 2)] ?? { lon: 0, lat: 0 };
+  const target = tours.flatMap(({ waypoints }) => waypoints).find(({ name }) => /Landvogtehore/.test(name));
+  const dayOf = (days: number) => daysBefore(today, -days).split("-").slice(1).toReversed().join(".");
+  const season = `${dayOf(3)}. - ${dayOf(90)}.`;
+  const zone: WildlifeZone = {
+    kind: "rest-zone",
+    name: "Les Rosalys (Nr. 1.0)",
+    rule: {
+      de: "Zutrittsverbot abseits der eingezeichneten Wege, Leinenpflicht",
+      fr: "Accès interdit hors des chemins indiqués, laisse obligatoire",
+      it: "Divieto di accesso fuori dai sentieri segnalati, obbligo del guinzaglio",
+    },
+    isBinding: false,
+    season,
+    period: parseSeason(season),
+    extra: null,
+    lang: "de",
+    url: null,
+    outline: squareAround(middle),
+  };
+  return {
+    "rest-zone:1": zone,
+    "reserve:1": {
+      ...zone,
+      kind: "reserve",
+      name: "Moléson (Nr. 2.00)",
+      isBinding: true,
+      season: "01.01.-31.12.",
+      period: parseSeason("01.01.-31.12."),
+      extra: "les chiens doivent être tenus en laisse",
+      lang: "fr",
+      url: "https://www.bafu.admin.ch/districts-francs",
+    },
+    "rest-zone:2": {
+      ...zone,
+      name: "Tälti (Nr. 3.0)",
+      season: "16.12. bis Ende Skisaison.",
+      period: null,
+      outline: squareAround(target ?? { lon: 0, lat: 0 }),
+    },
+  };
+}
+
 /**
  * Copies of the hike, as hikes only, under new IDs and numbered titles: enough of them fill
  * more than one page of results, for the browser test of "Mehr anzeigen".
@@ -392,8 +461,8 @@ const HUT_LINKS: Record<string, PlaceLink> = {
 
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure and firing: the browser tests
- * search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure, firing and
+ * wildlife zones: the browser tests search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
  * of two stages.
  */
 export async function seedSample(
@@ -485,6 +554,8 @@ export async function seedSample(
   const all = await noticeTours(db, TOUR_ACTIVITIES);
   const bikeLine = all.find(({ activity, line }) => activity === "mountain_biking" && line)?.line ?? [];
   await saveFiringNotices(db, matchFiring(all, sampleFiring(bikeLine, today)), now);
+  const onSnow = await noticeTours(db, ON_SNOW);
+  await saveWildlifeZones(db, matchWildlife(onSnow, sampleWildlife(onSnow, today)), now);
   const huts = await placeNodes(db, "hut");
   await savePlaceLinks(
     db,

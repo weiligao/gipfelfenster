@@ -1,0 +1,40 @@
+name: "Data: wildlife zones"
+
+# Fetches the cantons' wildlife rest zones and the federal game reserves, finds the ski and snowshoe
+# tours and winter hikes that lead through them, and stores both in the production database under a
+# new version (see docs/ARCHITECTURE.md, "Wildlife zones").
+on:
+  schedule:
+    - cron: "50 4 * * 2" # Tuesdays 04:50 UTC, after Monday's Camptocamp import; the zones change about once a year
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wildlife
+  cancel-in-progress: false
+
+jobs:
+  wildlife:
+    name: Fetch wildlife zones (Production)
+    runs-on: ubuntu-latest
+    # About 22 requests to geo.admin.ch and the comparison with the tours' lines: a few minutes.
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run wildlife

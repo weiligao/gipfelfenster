@@ -17,7 +17,8 @@ const pageSchema = z.object({ results: z.array(z.unknown()) });
 
 export async function allFeatures(layer: string, options: GetOptions): Promise<unknown[]> {
   const features: unknown[] = [];
-  for (;;) {
+  // A layer of areas and lines gets a page of each at once: the offset counts pages, not what came back.
+  for (let offset = 0; ; offset += PAGE) {
     const query = new URLSearchParams({
       geometry: EXTENT,
       geometryType: "esriGeometryEnvelope",
@@ -29,7 +30,7 @@ export async function allFeatures(layer: string, options: GetOptions): Promise<u
       lang: "de",
       layers: `all:${layer}`,
       limit: String(PAGE),
-      offset: String(features.length),
+      offset: String(offset),
     });
     const response = await getWithRetry(`${IDENTIFY}?${query}`, options);
     if (response === null) {

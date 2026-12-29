@@ -35,6 +35,7 @@ describe("dataHealth", () => {
       "reports",
       "closures",
       "firing",
+      "wildlife",
       "links",
     ]);
     expect(health.data[0]).toEqual({ name: "tours", ageHours: 2, maxAgeHours: 192, ok: true });
