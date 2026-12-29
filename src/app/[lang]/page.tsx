@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
@@ -11,6 +12,12 @@ import { ScrollToTop } from "@/app/components/ScrollToTop";
 import { TourTable } from "@/app/components/TourTable";
 import { ViewSwitch } from "@/app/components/ViewSwitch";
 import { MapLoader } from "@/app/components/map/MapLoader";
+
+/** The layout's, but an address that names no language, such as "/nothing-here", gets the title of a page not found. */
+export async function generateMetadata(): Promise<Metadata> {
+  await pageLocale();
+  return {};
+}
 
 export default async function HomePage({
   searchParams,
