@@ -1,12 +1,13 @@
 import { distanceKm, type LonLat } from "../geo";
+import { isOnTheWay } from "./ends";
 import { journeyEnds, traverseEnds } from "./journey-ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { areVariants, knownTarget } from "./variants";
 
 /**
- * The tours one can do right before or after another: those that end where it starts or start where it ends, and the
- * stages next to it in its signposted routes. Whether that is one day or several is for the user to decide.
+ * The tours one can do right before or after another: those that end where it starts or start where it ends, if that is a
+ * place to go on from (`goesOnFrom`), and the stages next to it in its signposted routes. Whether that is one day or several is for the user to decide.
  */
 
 /** The sources put the same place up to this far apart. */
@@ -31,13 +32,29 @@ function startsOf(tour: Tour): Place[] {
 }
 
 /**
- * A tour there and back can also end at its target, which comes first: more goes on from a hut than from the village.
+ * A tour there and back can also end at its target, which comes first: one more often goes on from there.
  * A traverse goes only the way it is described; one whose end isn't known ends at its target.
  */
 function endsOf(tour: Tour): Place[] {
   const [start, end] = traverseEnds(tour.accessPoints);
   const target = knownTarget(tour);
   return known(tour.routeType === "round-trip" ? [target, start] : [end ?? target]);
+}
+
+/**
+ * Whether tours are listed at a place where `tour` starts or ends: at a hut, summit or pass without a stop right there,
+ * and where the tour leads. In a village, at a station, at a pass with a bus or at an inn on a road, which the data has
+ * as a hut, one travels on, and the tours there have nothing else in common. A loop from such a pass doesn't lead there,
+ * even if it is its highest place.
+ */
+function goesOnFrom(tour: Tour, place: Place): boolean {
+  const end = tour.accessPoints.find((each) => samePlace(each, place));
+  if (end && isOnTheWay(end)) {
+    return true;
+  }
+  const isLoop = tour.routeType === "round-trip" && end !== undefined;
+  const target = knownTarget(tour);
+  return !isLoop && target !== null && samePlace(target, place);
 }
 
 /** Those that lead on from `place` or there from elsewhere before the loops from it, then those with a stop, then the easiest. */
@@ -87,12 +104,14 @@ export function stagesBeside(tour: Tour, tours: readonly Tour[]): { previous: To
     (other) => other.id !== tour.id && other.activity === tour.activity && !areVariants(tour, other),
   );
   const at = (places: readonly Place[], placesOf: (other: Tour) => Place[]) =>
-    places.flatMap((place) =>
-      inOrder(
-        others.filter((other) => placesOf(other).some((each) => samePlace(each, place))),
-        place,
-      ),
-    );
+    places
+      .filter((place) => goesOnFrom(tour, place))
+      .flatMap((place) =>
+        inOrder(
+          others.filter((other) => placesOf(other).some((each) => samePlace(each, place))),
+          place,
+        ),
+      );
   const [start] = traverseEnds(tour.accessPoints);
   const numbered = numberedStages(tour, tours);
   return {

@@ -29,6 +29,8 @@ export interface PackedTours {
       lat: number,
     ]
   >;
+  /** The access points whose stop is near but not right there (`stopIsThere`). */
+  farStops: number[];
   tours: PackedTour[];
 }
 
@@ -65,7 +67,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 40;
+export const PACK_FORMAT = 39;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -111,6 +113,7 @@ const packClimbFrom = (from: Tour["climbFrom"]): [] | [Required<PackedTour>[16]]
 export function packTours(activity: TourActivity, tours: readonly Tour[]): PackedTours {
   const stops: PackedTours["stops"] = {};
   const nodes: PackedTours["nodes"] = {};
+  const farStops = new Set<number>();
   const packed = tours.map((tour): PackedTour => {
     const accessPoints = tour.accessPoints.map((point): PackedTour[9][number] => {
       nodes[point.id] = [
@@ -127,6 +130,9 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       });
       const kind = point.kind === null ? -1 : POINT_KINDS.indexOf(point.kind);
       if (!point.remote) {
+        if (!point.stopIsThere) {
+          farStops.add(point.id);
+        }
         return [point.id, stopIds, kind];
       }
       const { untimed } = point.remote;
@@ -170,7 +176,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       ...packClimbFrom(tour.climbFrom),
     ];
   });
-  return { activity, stops, nodes, tours: packed };
+  return { activity, stops, nodes, farStops: [...farStops], tours: packed };
 }
 
 function unpackLink([index, link, fetchedAt]: PackedLink): TourSourceLink {
@@ -187,6 +193,7 @@ const unpackSameTour = ([source, link, fetchedAt, title, id]: PackedTour[12][num
 
 export function unpackTours(packed: PackedTours): Tour[] {
   const node = (id: number) => packed.nodes[id] ?? ["", null, null, null, 0, 0];
+  const farStops = new Set(packed.farStops);
   return packed.tours.map(
     ([
       id,
@@ -235,6 +242,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
           forecastPage: place === null ? null : { place, locality },
           stops: stops.map(stop),
           kind: POINT_KINDS[kind] ?? null,
+          stopIsThere: untimedId === undefined && !farStops.has(nodeId),
           remote: untimedId === undefined ? null : { untimed: untimedId === null ? null : stop(untimedId) },
         };
       }),

@@ -250,8 +250,10 @@ export function Content() {
             Under “{en.tour.sections.previousStages}”, a tour&apos;s page lists the tours of the same type that end
             where it starts, and under “{en.tour.sections.nextStages}” those that start where it ends. A tour there and
             back can also end at its target, or only lead down from there; a tour that ends elsewhere only counts in the
-            described direction. The neighboring stages of a signposted route are there too. Variants of the tour and
-            climbs aren&apos;t. You decide whether it can be done in one day.
+            described direction. This applies at a hut, a summit or a pass without a stop within {number(STOP_THERE_M)}{" "}
+            m and at the tour&apos;s target, not in a village or at a station, as too many tours start there. The
+            neighboring stages of a signposted route are always there. Variants of the tour and climbs aren&apos;t. You
+            decide whether it can be done in one day.
           </p>
           <p>
             Signposted hikes, winter hikes and mountain bike tours only have such a target if they aren&apos;t a stage

@@ -61,6 +61,8 @@ export interface Tour {
     stops: TravelStop[];
     /** What is there; null when only its source names it. */
     kind: PointKind | null;
+    /** Whether the nearest stop with a timetable is right there (`STOP_THERE_M`), not only near. */
+    stopIsThere: boolean;
     /** Without a stop with a timetable near it: the stop there that the timetable data lacks, if any. */
     remote: { untimed: TravelStop | null } | null;
   }[];

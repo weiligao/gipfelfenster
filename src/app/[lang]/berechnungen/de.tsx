@@ -258,7 +258,9 @@ export function Content() {
             Auf der Seite einer Tour stehen unter «{de.tour.sections.previousStages}» die Touren desselben Typs, die
             dort enden, wo sie beginnt, und unter «{de.tour.sections.nextStages}» jene, die dort beginnen, wo sie endet.
             Eine Tour hin und zurück kann auch an ihrem Ziel enden oder von dort aus nur hinunter führen, eine
-            Überschreitung zählt nur in der beschriebenen Richtung. Dazu kommen die benachbarten Etappen einer
+            Überschreitung zählt nur in der beschriebenen Richtung. Das gilt an einer Hütte, einem Gipfel oder einem
+            Pass ohne Haltestelle im Umkreis von {number(STOP_THERE_M)} m und am Ziel der Tour, nicht in einem Dorf oder
+            an einem Bahnhof, weil dort zu viele Touren beginnen. Dazu kommen immer die benachbarten Etappen einer
             signalisierten Route. Varianten der Tour und Klettereien stehen nicht dabei. Ob sich das an einem Tag machen
             lässt, entscheidest du.
           </p>

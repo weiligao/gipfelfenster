@@ -14,6 +14,7 @@ const end = (name: string, elevationM: number, north: number, kind: PointKind, s
   position: { lon: 8, lat: 46.5 + north / 111.2 },
   forecastPage: null,
   stops: stop ? [{ id: "8501001", name }] : [],
+  stopIsThere: stop,
   remote: stop ? null : { untimed: null },
 });
 const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Partial<Tour> = {}): Tour => ({
@@ -34,7 +35,7 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   aspects: [],
   waypointOrder: null,
   accessPoints,
-  points: points.map(({ stops: _stops, remote: _remote, ...point }) => point),
+  points: points.map(({ stops: _stops, stopIsThere: _there, remote: _remote, ...point }) => point),
   hasLine: true,
   ...rest,
 });
@@ -59,20 +60,50 @@ describe("stagesBeside", () => {
   });
 
   it("lists what starts at a tour's target before what starts where it comes back to", () => {
-    const fromVillage = tour("Horn: Von Dorf", [VALLEY], [end("Horn", 2700, -4, "summit")]);
-    expect(listed(toHut, [fromVillage, fromHut])).toEqual({
-      previous: ["Horn: Von Dorf"],
-      next: ["Gipfel: Von der Hütte", "Horn: Von Dorf"],
+    const secondHut = end("Zweite Hütte", 2700, 14, "hut");
+    const between = tour("Zweite Hütte: Von der Hütte SAC", [HUT], [secondHut]);
+    const on = tour("Gipfel: Von der zweiten Hütte", [secondHut], [SUMMIT]);
+    expect(listed(between, [toHut, on])).toEqual({
+      previous: ["Hütte SAC: Von Dorf"],
+      next: ["Gipfel: Von der zweiten Hütte", "Hütte SAC: Von Dorf"],
     });
   });
 
-  it("goes on from anywhere, also from a village, a station or a car park", () => {
-    for (const place of [VALLEY, end("Parkplatz", 1800, 0, "place"), end("Pass", 2000, 0, "pass", true)]) {
-      const across = tour("Höhenweg", [place, kies], [], { oneWay: true });
-      const back = tour("Talweg", [kies, place], [], { oneWay: true });
-      expect(listed(across, [back])).toEqual({ previous: ["Talweg"], next: ["Talweg"] });
-      expect(listed(tour("Runde", [place]), [across, back])).toEqual({ previous: ["Talweg"], next: ["Höhenweg"] });
-    }
+  /** What is listed for a loop from `place`, of a tour away from there and one that ends there. */
+  const atPlace = (place: End) =>
+    listed(tour("Runde", [place], [end("See", 1300, 1, "lake")]), [
+      tour("Höhenweg", [place, kies], [], { oneWay: true }),
+      tour("Talweg", [kies, place], [], { oneWay: true }),
+    ]);
+  const none = { previous: [], next: [] };
+
+  it("goes on from a hut or pass without a stop right there, as the Britanniahütte's at Felskinn", () => {
+    const both = { previous: ["Talweg"], next: ["Höhenweg"] };
+    expect(atPlace(end("Hütte", 2000, 0, "hut"))).toEqual(both);
+    expect(atPlace(end("Pass", 2000, 0, "pass"))).toEqual(both);
+    expect(atPlace({ ...end("Hütte", 2000, 0, "hut", true), stopIsThere: false })).toEqual(both);
+  });
+
+  it("has none in a village, at a car park, or at a pass or inn with a stop", () => {
+    // The data has inns on a road as huts.
+    expect(atPlace(end("Gasthof", 1600, 0, "hut", true))).toEqual(none);
+    expect(atPlace(VALLEY)).toEqual(none);
+    expect(atPlace(end("Parkplatz", 1800, 0, "place"))).toEqual(none);
+    const pass = end("Pass", 2000, 0, "pass", true);
+    expect(atPlace(pass)).toEqual(none);
+    // Nor for a loop whose highest place is that pass.
+    expect(listed(tour("Runde", [pass], [pass]), [tour("Höhenweg", [pass, VALLEY], [], { oneWay: true })])).toEqual(
+      none,
+    );
+  });
+
+  it("goes on from the hut a tour leads to, also with a stop", () => {
+    const hut = end("Hütte am Bus", 1990, 5, "hut", true);
+    const on = tour("Gipfel: Von der Hütte", [hut], [SUMMIT]);
+    expect(listed(tour("Hütte am Bus: Von Dorf", [VALLEY], [hut]), [on])).toEqual({
+      previous: [],
+      next: ["Gipfel: Von der Hütte"],
+    });
   });
 
   it("takes a traverse only the way it is described, also where the source doesn't have it one way", () => {
@@ -122,7 +153,6 @@ describe("stagesBeside", () => {
   });
 
   it("leaves out variants, other activities and climbs", () => {
-    const none = { previous: [], next: [] };
     expect(listed(fromHut, [tour("Gipfel: Über den Grat", [HUT], [SUMMIT])])).toEqual(none);
     expect(listed(fromHut, [{ ...toHut, activity: "hiking" }])).toEqual(none);
     const climb = (each: Tour): Tour => ({ ...each, activity: "rock_climbing" });

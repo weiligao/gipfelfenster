@@ -259,8 +259,10 @@ export function Content() {
             Sotto {quoted(it.tour.sections.previousStages)} la pagina di una gita elenca le gite della stessa attività
             che finiscono dove la gita comincia, e sotto {quoted(it.tour.sections.nextStages)} quelle che cominciano
             dove finisce. Una gita di andata e ritorno può anche finire alla sua meta, o da lì solo scendere; una gita
-            che finisce altrove conta solo nella direzione descritta. Si aggiungono le tappe vicine di un percorso
-            segnalato. Le varianti della gita e le arrampicate non ci sono. Decidi tu se è fattibile in un giorno.
+            che finisce altrove conta solo nella direzione descritta. Questo vale a una capanna, a una vetta o a un
+            passo senza fermata entro {number(STOP_THERE_M)} m e alla meta della gita, non in un paese o a una stazione,
+            perché vi cominciano troppe gite. Si aggiungono sempre le tappe vicine di un percorso segnalato. Le varianti
+            della gita e le arrampicate non ci sono. Decidi tu se è fattibile in un giorno.
           </p>
           <p>
             Le escursioni, le escursioni invernali e i tour in mountain bike segnalati hanno una meta di questo tipo

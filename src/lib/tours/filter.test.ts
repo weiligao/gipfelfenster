@@ -25,10 +25,12 @@ const end = (name: string, change: Partial<End> = {}): End => ({
   forecastPage: null,
   stops: [{ id: name, name }],
   kind: "stop",
+  stopIsThere: true,
   remote: null,
   ...change,
 });
-const remote = (name: string, kind: End["kind"]) => end(name, { stops: [], kind, remote: { untimed: null } });
+const remote = (name: string, kind: End["kind"]) =>
+  end(name, { stops: [], kind, stopIsThere: false, remote: { untimed: null } });
 const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   id: ++id,
   activity: "skitouring",
