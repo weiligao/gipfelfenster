@@ -43,6 +43,12 @@ const toPlace = ({ id, name, lon, lat, elevationM }: HutAbroad): NamedPlace => (
   isUnofficial: true,
 });
 
+/**
+ * swisstopo has 8 of the huts abroad (December 2026). Overpass leaves out a country's outline, without an error, while
+ * its server rebuilds it: then the Swiss huts are in the answer too, and swisstopo has 400.
+ */
+const MAX_OFFICIAL = 50;
+
 export interface HutsAbroad {
   huts: HutAbroad[];
   /** Those left out: without a name, without an elevation, and those swisstopo has. */
@@ -69,6 +75,9 @@ export function parseHutsAbroad(answer: unknown, places: NamedPlaces): HutsAbroa
         result.huts.push(hut);
       }
     }
+  }
+  if (result.official > MAX_OFFICIAL) {
+    throw new Error(`swisstopo has ${result.official} of the huts: the answer isn't only those abroad`);
   }
   // In a fixed order, so a refresh shows only what changed.
   result.huts.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));

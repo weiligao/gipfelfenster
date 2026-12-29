@@ -49,6 +49,18 @@ describe("parseHutsAbroad", () => {
   });
 });
 
+it("fails when the answer has the Swiss huts too", () => {
+  const names = parseHutsAbroad({ elements: [aosta] }, NO_NAMES).huts.map(({ id, name, lat, lon, elevationM }) => ({
+    id,
+    kind: "hut" as const,
+    name,
+    position: { lat, lon },
+    elevationM,
+  }));
+  const elements = Array.from({ length: 51 }, (_, id) => ({ ...aosta, id }));
+  expect(() => parseHutsAbroad({ elements }, new NamedPlaces(names))).toThrow("51 of the huts");
+});
+
 it("has the file's huts as places that aren't swisstopo's, each once", () => {
   const huts = hutsAbroad();
   expect(huts.length).toBeGreaterThan(200);

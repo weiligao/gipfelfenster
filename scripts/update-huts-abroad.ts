@@ -13,8 +13,6 @@ import { fetchHutsAbroad } from "@/server/sources/openstreetmap/client";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 
 const FILE = "src/lib/sources/openstreetmap/huts-abroad.json";
-/** Overpass leaves out a country's outline, without an error, while its server rebuilds it: then Swiss huts would be in. */
-const EXPECTED = { min: 200, max: 400 };
 
 const { values } = parseArgs({ options: { names: { type: "string" } } });
 if (!values.names) {
@@ -24,9 +22,6 @@ if (!values.names) {
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(names: string) {
   const { huts, unnamed, withoutElevation, official } = await fetchHutsAbroad(await readNamedPlaces(names));
-  if (huts.length < EXPECTED.min || huts.length > EXPECTED.max) {
-    throw new Error(`${huts.length} huts instead of ${EXPECTED.min} to ${EXPECTED.max}; the file is unchanged.`);
-  }
   writeFileSync(FILE, await format(JSON.stringify(huts), { parser: "json", printWidth: 120 }));
   process.stdout.write(
     `${huts.length} huts written; left out: ${official} in swissNAMES3D, ${unnamed} without a name, ${withoutElevation} without an elevation.\n`,
