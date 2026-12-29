@@ -167,7 +167,6 @@ export const de = {
     none: "Die Route führt durch seine Gefahrenzonen. Für diesen Tag ist kein Schiessen angekündigt.",
     notPublished:
       "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
-    noZone: "Kein Wegpunkt liegt in einer Gefahrenzone der Armee.",
     notice: "Mehr in der Schiessanzeige (PDF)",
     noticeOf: "Mehr in der Schiessanzeige (PDF): {name}",
     page: "Alle Schiessanzeigen",

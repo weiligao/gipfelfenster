@@ -39,6 +39,7 @@
     "avalanche": "NODE_OPTIONS=--conditions=react-server tsx pipelines/avalanche/main.ts",
     "snow": "NODE_OPTIONS=--conditions=react-server tsx pipelines/snow/main.ts",
     "closures": "NODE_OPTIONS=--conditions=react-server tsx pipelines/closures/main.ts",
+    "update-huts-abroad": "NODE_OPTIONS=--conditions=react-server tsx scripts/update-huts-abroad.ts",
     "links": "NODE_OPTIONS=--conditions=react-server tsx pipelines/links/main.ts",
     "firing": "NODE_OPTIONS=--conditions=react-server tsx pipelines/firing/main.ts",
     "wildlife": "NODE_OPTIONS=--conditions=react-server tsx pipelines/wildlife/main.ts",

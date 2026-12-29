@@ -505,7 +505,8 @@ export default function CalculationsPage() {
             </li>
             <li>
               <strong>Unterwegs:</strong> Gipfel, Pässe, Hütten, Gasthäuser (ab {number(MIN_HUT_M)} m Höhe) und
-              Bergbahnen, höchstens {ON_ROUTE_KM * 1000} m neben der Route und etwa auf ihrer Höhe.
+              Bergbahnen, höchstens {ON_ROUTE_KM * 1000} m neben der Route und etwa auf ihrer Höhe. Hütten jenseits der
+              Grenze, die swisstopo nicht kennt, stammen von OpenStreetMap.
             </li>
             <li>
               <strong>Höchster Punkt:</strong> wenn die Route mehr als {TOP_ABOVE_M} m über alle anderen Wegpunkte

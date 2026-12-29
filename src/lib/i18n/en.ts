@@ -164,7 +164,6 @@ export const en: Messages = {
     onRoute: "On the route {parts} (calculated from the lines, the danger zone is red on the map).",
     none: "The route leads through its danger zones. No firing is announced for this day.",
     notPublished: "The route leads through its danger zones. The firing notices for this day aren't published yet.",
-    noZone: "No waypoint is in an army danger zone.",
     notice: "More in the firing notice (PDF)",
     noticeOf: "More in the firing notice (PDF): {name}",
     page: "All firing notices",

@@ -1,6 +1,6 @@
 import "server-only";
 import { mapTrails, type TrailSource } from "@/lib/sources/astra-winter-trails/trail";
-import type { NamedPlaces } from "@/lib/tours/named-places";
+import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
 
@@ -9,6 +9,8 @@ export interface TrailsResult {
   tours: number;
   /** Those with a stop near their ends. */
   withStops: number;
+  /** Those with a hut abroad that swisstopo and the source don't have. */
+  withHutAbroad: number;
 }
 
 /**
@@ -36,5 +38,6 @@ export async function runTrailsImport({
     // An empty table would delete every trail.
     throw new Error("The file has no trails; nothing was changed.");
   }
-  return replaceTours(db, source, mapped, at, (counts) => ({ importedAt: at.toISOString(), ...counts }));
+  const withHutAbroad = mapped.filter(({ leg }) => gainsHut(leg, places)).length;
+  return replaceTours(db, source, mapped, at, (counts) => ({ importedAt: at.toISOString(), ...counts, withHutAbroad }));
 }

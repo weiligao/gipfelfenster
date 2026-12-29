@@ -1,6 +1,6 @@
 import "server-only";
 import { camptocampActivitiesOf, cragsOfClimbsWithoutStart, mapRoute } from "@/lib/sources/camptocamp/route";
-import type { NamedPlaces } from "@/lib/tours/named-places";
+import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
 import { parseOfficialStops } from "@/lib/sources/bav/stops";
@@ -46,7 +46,7 @@ export interface ImportOptions {
   /** Contents of MeteoSwiss's list of local forecast points. */
   forecastPointsCsv: string;
   checkForecastPage: ForecastPageCheck;
-  /** swisstopo's names. */
+  /** swisstopo's names, and huts abroad. */
   places: NamedPlaces;
   /** Fetch every listed route and every crag of a climb without a start, not only new and changed ones. */
   full: boolean;
@@ -70,6 +70,8 @@ export interface ImportResult {
   failed: number[];
   withdrawn: number;
   coverage: Coverage;
+  /** Tours with a hut abroad that neither swisstopo nor Camptocamp has. */
+  withHutAbroad: number;
   forecastPages: ForecastPageResult;
 }
 
@@ -169,11 +171,8 @@ export async function runCamptocampImport({
   await withdrawRecords(db, "crag", crags.gone, startedAt);
   const known = readCrags((await activeRecords(db, "crag")).map(({ payload }) => payload));
 
-  const coverage = await writeDayTours(
-    db,
-    records.map((record) => mapRoute(record.payload, places, record.fetchedAt.toISOString(), known)),
-    startedAt,
-  );
+  const mappings = records.map((record) => mapRoute(record.payload, places, record.fetchedAt.toISOString(), known));
+  const coverage = await writeDayTours(db, mappings, startedAt);
 
   const forecastPages = await assignForecastPages(
     db,
@@ -200,6 +199,9 @@ export async function runCamptocampImport({
     failed: [...failed, ...crags.failed],
     withdrawn: plan.withdraw.length + gone.length,
     coverage,
+    withHutAbroad: mappings
+      .flatMap((mapping) => (mapping.ok ? mapping.tours : []))
+      .filter((tour) => gainsHut(tour, places)).length,
     forecastPages,
   };
   await setMeta(db, "tours", result, startedAt);

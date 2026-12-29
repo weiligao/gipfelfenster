@@ -124,6 +124,7 @@ describe("runCamptocampImport", () => {
         lacking: {},
         fromCrag: { starts: 0, links: 0 },
       },
+      withHutAbroad: 0,
       // Six Madun has its own page; Gruebe, Oberalppass and Andermatt are all nearest to
       // Andermatt here; the other summits and the hut get none. Two pages checked.
       forecastPages: { waypoints: 7, ownPages: 1, checked: 2, found: 2 },
