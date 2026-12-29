@@ -13,7 +13,8 @@ export function readAstraRoutes(path: string): { routes: unknown[]; stages: unkn
       routes: file.prepare("SELECT NrR, NameR, Typ_TR, Richtung FROM Route").all(),
       stages: file
         .prepare(
-          `SELECT NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, NameS, NameZ, TechnikE, geom
+          `SELECT NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, DistanzE, ZeitStZiE, ZeitZiStE,
+             NameS, NameZ, TechnikE, geom
            FROM Etappe ORDER BY fid`,
         )
         .all(),

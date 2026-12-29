@@ -98,7 +98,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Closures and firing** (`NoticeMark.tsx`): a tour with a closed stretch or firing on the day has a warning sign beside its title, in the list and on the map's card. Its note has the same texts and links as the sections on the tour's page. No filter and no rating uses them (see "Trail closures" and "Firing notices").
 - **Title and sources:** the title leads to the tour's page, which links each source with an entry of the tour under "Tour descriptions": first the source whose values are shown, then those of `legs.same_as`. A signposted trail without a page on SchweizMobil links only to swisstopo's map, which describes nothing: the link stands apart as "Source", since the map is where the trail's values can be checked, and without another source's page the section says that there is no description (`TourTitle.tsx`). By name, as no source's terms found allow its logo. swisstopo's routes link to the SAC's page, which for most routes needs a login.
 - **Values for the day,** on a tour's page (`TourDetails.tsx`):
-  - **At the top:** the same values as the list's, each missing one with the same gray icon and note; the two ratings with their reasons.
+  - **At the top:** the same values as the list's, each missing one with the same gray icon and note; with the times and the length its source states, if any (see "Times and lengths"); last the two ratings with their reasons.
   - **Travel,** only with a travel time: the two journeys it adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its day, its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
   - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`).
     - **Order:** the order one does the tour: the stored order, along the route's line or estimated as the shortest way (see `legs`); for a tour without one, the start, the other waypoints from lowest to highest, and a traverse's other end last.
@@ -195,7 +195,8 @@ On the 2nd and the 3rd of each month and on demand (`.github/workflows/import-mo
 2. **Map** (`stage.ts`): one tour per stage of a long route and per route done in one go: 430 rides and 982 hikes in December 2026. A route with another way back has a tour for each direction, with its ends in the title. In Mountainbikeland, 73 rows without a route are short feeders to a station or lift and are left out.
    - **Start and end:** the line's ends, under swisstopo's name for them, or else the stage's. They make a round trip when less than 200 m apart, or less than 1 km in the same place. 420 of the rides and 912 of the hikes had a stop within 2 km of their ends.
    - **Waypoints between start and end:** the sources have none, so all of them are read from the line (see "Waypoints").
-   - **Highest point:** the line's, marked calculated. Ascent and descent are the source's. Wanderland's walking times aren't imported (see "No durations").
+   - **Highest point:** the line's, marked calculated. Ascent and descent are the source's.
+   - **Length and walking times** (see "Times and lengths"): all 1,412 rows state a length (`DistanzE`, in whole kilometers). All 982 of Wanderland state a walking time (`ZeitStZiE` and `ZeitZiStE`, in hours), 970 of them in both directions; Mountainbikeland's columns are empty. The row of another way back repeats the values of the way out, so its tour gets none.
 3. **Save:** in one transaction, so a failed run changes nothing. The source's tours, records and links are replaced by the file's; the other sources' stay. The stops come from the Camptocamp import, which also gives the new places their forecast pages on its next run.
 
 ### Snowshoe and winter hiking trails imports
@@ -209,7 +210,8 @@ On the 5th and the 6th of each month and on demand (`.github/workflows/import-sn
 1. **Read:** the workflow downloads the GeoPackage (11 and 14 MB), which has one table with a row per trail and no stages. A missing column or an unknown value fails the run. It also downloads swisstopo's names (see "Waypoints").
 2. **Map** (`trail.ts`):
    - **Start and end:** the line's ends, a round trip when less than 200 m apart (296 snowshoe and 338 winter hiking trails). Many ends (about a third of the snowshoe trails') have only a signpost's number as their name; for these the source's name is the first or last place of the trail's description (`BeschreibR`), if that lists several. The 12 of them on snowshoe trails without a place of swisstopo's nearby show that name. 414 snowshoe trails have an official stop within 2 km of their ends.
-   - **Values:** ascent, descent and highest point are the source's. The other waypoints are read from the line. Only the snowshoe file has a technique level, so winter hikes have no grade (see "Grades"). Walking times aren't imported (see "No durations").
+   - **Values:** ascent, descent and highest point are the source's. The other waypoints are read from the line. Only the snowshoe file has a technique level, so winter hikes have no grade (see "Grades").
+   - **Length and walking times** (see "Times and lengths"): every trail states a length (`LaengeR`, in kilometers), and all but one a walking time (`ZeitStZiR` and `ZeitZiStR`, in minutes; 0 means none). The time in the other direction is left out where the signs lead only one way (84 snowshoe trails).
    - **Page:** the trail's on SchweizMobil. The 202 snowshoe and 509 winter hiking trails without one link to swisstopo's map, centered on the trail with ASTRA's trails of that kind switched on. The link names no trail, because the map's numbers aren't in the file (they are close to its row numbers, but not the same) and nothing says that they stay.
    - **ID:** SchweizMobil's number, otherwise ASTRA's (`NrR_ID`): some of the cantons' trails have no number of their own, and two share one.
 3. **Save:** as for ASTRA's routes, in one transaction.
@@ -228,7 +230,7 @@ On the 4th of each month and on demand (`.github/workflows/import-swisstopo.yml`
    - **The end** is the start with as much up as down, unless the title says «nach …», and on a line that comes back. Otherwise it is found like the start, by the stated descent; a tour to a hut ends there. It is unknown where the way down isn't drawn (such as the Kronberg from the Schwägalp).
    - **Not covered:** about 14 routes stay wrong or doubtful, for example where the title's place isn't in swisstopo's names as a hut, stop or local name, or where another place nearby has the same name.
 5. **Course** (`ways.ts`): the longest way along the line between them. 392 routes are drawn in several parts, for example an approach and a loop, or two starts for one summit; these are joined where they touch. Without a course (a line with a gap or partly outside the elevation model, 8 routes), only the target is known.
-6. **Map** (`tour.ts`): title "target: route", linked to its page in the portal. The SAC numbers its huts from 2147000000; another target is a pass or a summit by the named place there. The data doesn't name the ends, so they get swisstopo's name (see "Waypoints"), otherwise "Start" and "Ende". Walking times aren't imported (see "No durations").
+6. **Map** (`tour.ts`): title "target: route", linked to its page in the portal. The SAC numbers its huts from 2147000000; another target is a pass or a summit by the named place there. The data doesn't name the ends, so they get swisstopo's name (see "Waypoints"), otherwise "Start" and "Ende". The ascent time is stated for 2,626 of the 3,060 ski routes and 389 of the 392 snowshoe routes, the descent time only for snowshoe routes (389), in minutes (see "Times and lengths"). The files have no length.
 7. **Save:** as for ASTRA's routes, in one transaction.
 
 ### Waypoints
@@ -407,7 +409,7 @@ One profile scan per direction covers one origin and every trailhead, for every 
 
 ## Ratings
 
-Two ratings per tour and day, weather and conditions, each good / fair / poor, from the forecast at the tour's waypoints over the activity's window (08–16, split at 12; alpine tours, which start at night, from 04). The limits live in each activity's profile in `src/lib/activities.ts`, with the reason for each; the calculations page (`src/app/berechnungen/page.tsx`) shows them per value and what the values mean in practice. This doc names the limits and doesn't repeat their numbers. The app doesn't estimate when you are where (see "No durations").
+Two ratings per tour and day, weather and conditions, each good / fair / poor, from the forecast at the tour's waypoints over the activity's window (08–16, split at 12; alpine tours, which start at night, from 04). The limits live in each activity's profile in `src/lib/activities.ts`, with the reason for each; the calculations page (`src/app/berechnungen/page.tsx`) shows them per value and what the values mean in practice. This doc names the limits and doesn't repeat their numbers. The app doesn't estimate when you are where (see "Times and lengths").
 
 | Value | Rating | Rated for | Where | Code |
 |---|---|---|---|---|
@@ -444,7 +446,7 @@ Each rating is the worst over its values, points and halves. An activity leaves 
 
 No source links routes to stops. Those of ASTRA's routes and trails are the ends of their lines (see "Mountainbikeland and Wanderland imports" and "Snowshoe and winter hiking trails imports"), and so are those of swisstopo's (see "swisstopo import"); Camptocamp's come from the route's access waypoints (`src/lib/sources/camptocamp/route.ts`):
 
-- **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point.
+- **Round trip** (out and back, or a loop; also a route that can be done either way, and a route without a type): it starts and ends at the same access point. Camptocamp lists some loops as traverses with one access point. One counts as a round trip if its stated ascent and descent are equal, its line doesn't end elsewhere, no hut is linked and its description ends at the start, by name or in words such as "point de départ" (`comesBack` in `src/lib/sources/camptocamp/direction.ts`); the import stores only whether it does (`returns`). In December 2026 that were 37 tours, each checked against its text. The title isn't used: «Boucle Stutzalp» goes from Splügen to Medels. About 30 others with equal ascent and descent keep an unknown end, as at least four of them end elsewhere.
 - **Traverse:** it ends at another access point. The journey goes to the first and back from the last, in the order of the waypoints, also where a tour can be done either way: the title, the table, the ascent and the descent are for that direction. Only where the order isn't known are both directions tried, and the shorter travel time counts. Camptocamp doesn't say which end is the start. The first of these that tells decides (`goesBackwards` in `src/lib/sources/camptocamp/route.ts`): a title that names both («Ferden >> Loèche-les-Bains»), the stated ascent and descent if they fit only one way, or the order in which the description first mentions the waypoints, if it is unambiguous. The import stores that order (`mentioned`), not the text. In December 2026 the title and the description turned around 161 traverses more than ascent and descent alone. With only one end known there is nothing to swap: it counts as the start.
 - **Missing access point:** the end of the route's line stands in, else the hut it starts at, and for climbs the crag or waterfall. Otherwise the start or end isn't known, and the page says so. The title is never read. The job summary counts what tours lack.
 
@@ -470,18 +472,25 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 - **Winter hikes:** none; ASTRA states no technique level and no scale exists. Their entry in `GRADE_SCALE` (`src/lib/tour-search.ts`) is null, so they have no grade filter, and the gray icon's note says that these trails have no grade.
 - **Without a grade:** listed as long as the grade filter is open.
 
-### No durations
+### Times and lengths
 
-The app doesn't say how long a tour takes, neither in hours nor in days: only Camptocamp states days, and 8,073 of its 9,856 routes say one day, also long ones (December 2026). A tour that needs several days is rated for the chosen day like any other.
+The app calculates no duration. It shows what a source states, in the values at the top of the tour's page: ascent and descent time in brackets after the meters («810 m (3:30 h)»), length and walking time as values of their own. The labels don't name the source: it is the one the other values come from, linked under "Tour descriptions". A value it doesn't state is left out, without a gray icon. Two kinds, which aren't comparable and so have columns of their own in `legs`:
 
-It doesn't estimate a duration either. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` isn't shown either. The `legs.duration_min` column it once had is dropped (migration `0015`).
+- **Up and down** (`ascent_min`, `descent_min`): swisstopo's and the SAC's times to the target and down from it.
+- **From start to end** (`walking_min`, `walking_back_min`, `distance_km`): the walking time of ASTRA's signposted routes in each direction, and their length, also of the bike routes.
+
+They stay out of the list, the map's card, the filters, the ratings and the MCP answers: many tours have none, and sources count differently. The page reads them with the query that finds the tour (`findTour` in `src/server/tours/load.ts`), so the cached tours don't grow. A tour that several sources have shows those of the source whose other values it shows.
+
+In days, the app doesn't say how long a tour takes: only Camptocamp states that, and 8,073 of its 9,856 routes say one day, also long ones (December 2026). A tour that needs several days is rated for the chosen day like any other.
+
+It doesn't estimate a duration. A calculated duration would be trusted as if it were measured, and turning it into a plan (leave, summit, back) would make the app a planner; the user judges whether they make the last journey home. Camptocamp's `calculated_duration` isn't shown either. The `legs.duration_min` column it once had is dropped (migration `0015`).
 
 ## Data storage
 
 ### Data model
 
 - `nodes`: access points and waypoints (`POINT_KINDS` in `src/lib/tours/waypoint-kinds.ts`); access points with the nearest stop within 2 km and its distance, the stops to try next (`next_stop_ids`), how far the nearest stop is at all, and what is there (`place_kind`: hut, summit, pass, stop, lift station or local name; the page shows its icon); all of them with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
-- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse: not shown, but the way home and the links between tours need it), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
+- `legs`: route segment for one activity: kind (day tour now; approach, summit route, crossing, descent later), route type (round trip or traverse: not shown, but the way home and the links between tours need it), whether it goes one way only, grade as shown plus the original and a rank, elevation up and down and horizontal distances, both with how they were obtained, the times and the length the source states (see "Times and lengths"), highest point, aspects, source, and the order of its waypoints (`waypoint_order`, node IDs) with how it was found (`waypoint_order_method`). Route lines stay in `source_records`. The order is set at import (`src/lib/tours/route-order.ts`):
   - **Along the line** (`orderAlongLine`, method `line`), where the route has one.
   - **Shortest way** (`orderByDistance`, method `distance`), otherwise: on a traverse from the first access point to the last, on a round trip back to the start, with ties broken by the least climb wasted (down before the top, up after it).
 - `leg_links`: the source records a leg comes from (source, kind and ID in `source_records`), each with the leg's page there. One per leg. `loadTours` reads a tour's sources and their fetch times from here.
@@ -576,7 +585,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 API: `https://api.camptocamp.org`. Area 14067 is Switzerland.
 
 - **Routes in Switzerland** (December 2026; one route can have several activities): ski tours 5,048, hiking 2,462, mountain climbing 856, high tours (`snow_ice_mixed`) 792, snowshoe 541, via ferrata 63.
-- **Durations:** not used (see "No durations"). `durations` is the list of possible lengths in days (`"1"` … `"10"`, `"10+"`), `calculated_duration` is in days and only on routes saved recently (14 of 75 sampled).
+- **Durations:** not used (see "Times and lengths"). `durations` is the list of possible lengths in days (`"1"` … `"10"`, `"10+"`), `calculated_duration` is in days and only on routes saved recently (14 of 75 sampled).
 - **Geometries:** GeoJSON strings in Web Mercator (EPSG:3857), converted to WGS84 on import.
 - **`route_types`:** `return_same_way`, `loop`, `loop_hut`, `traverse`, `raid`, `expedition` (several possible).
 - **Coverage, sample of 75 Swiss ski and snowshoe routes:** 64 have an access waypoint, 72 have `height_diff_up`; 88 % of ski tours have `labande_global_rating`, 94 % of snowshoe tours `snowshoe_rating`. `public_transportation_rating` is "unknown service" on every one, so the stop is derived from the access point.

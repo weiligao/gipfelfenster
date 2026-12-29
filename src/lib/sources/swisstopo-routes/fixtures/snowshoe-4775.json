@@ -9,6 +9,8 @@
     "target_altitude": 1913,
     "ascent_altitude": 810,
     "descent_altitude": 810,
+    "ascent_time": 210,
+    "descent_time": 150,
     "difficulty_de": "WT3-",
     "url_sac_de": "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/9172/schneeschuhtouren/4775"
   },

@@ -73,6 +73,7 @@ describe("mapRoute", () => {
         ascentM: 810,
         descentM: 810,
         highestPointM: 1913,
+        stated: { ascentMin: 210, descentMin: 150 },
         grade: { value: { label: "WT3-", rank: 2.75 }, source: { name: "swisstopo / SAC" }, method: "stated" },
       },
     });

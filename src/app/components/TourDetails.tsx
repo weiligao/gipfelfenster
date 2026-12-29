@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { formatHoursMinutes, formatMeters } from "@/lib/format";
+import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import { hasGrades } from "@/lib/tour-search";
+import type { StatedValues } from "@/lib/tours/imported";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { Closures } from "./Closures";
@@ -96,6 +97,36 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   return { values, ...dayValues(tour, withWeather, messages) };
 }
 
+/** The length and the walking time the tour's source states; nothing for one it doesn't state. */
+export function routeValues({ walkingMin, walkingBackMin, distanceKm }: StatedValues, messages: Messages) {
+  const text = messages.tour;
+  const time = (minutes: number | null) => minutes && formatHoursMinutes(minutes);
+  const walking = time(walkingMin);
+  const back = time(walkingBackMin);
+  const eachWay = walkingMin === walkingBackMin ? text.eachWay : text.bothWays;
+  return [
+    {
+      key: "distance",
+      label: text.distance,
+      value: distanceKm && `${formatNumber(distanceKm, messages.intlLocale)} km`,
+    },
+    {
+      key: "walkingTime",
+      label: text.walkingTime,
+      value: walking && back ? fill(eachWay, { time: walking, back }) : walking,
+    },
+  ].flatMap(({ key, label, value }) => (value ? [{ key, label, value, missing: "" }] : []));
+}
+
+/** «810 m (3:30 h)»: the way up or down with the time the source states for it, if any; the time alone without meters. */
+export function withTime(meters: string | null, minutes: number | null): string | null {
+  if (minutes === null) {
+    return meters;
+  }
+  const time = formatHoursMinutes(minutes);
+  return meters === null ? time : `${meters} (${time})`;
+}
+
 /** A part of the page, with its heading. */
 function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
   return (
@@ -111,6 +142,7 @@ const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 /** On a tour's page: its values for the day, and how to get there. */
 export function TourDetails({
   tour,
+  stated,
   withTravel,
   withWeather,
   origin,
@@ -120,6 +152,8 @@ export function TourDetails({
   messages,
 }: {
   tour: TourSummary;
+  /** What its source says of times and length. */
+  stated: Sourced<StatedValues>;
   withTravel: boolean;
   withWeather: boolean;
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
@@ -143,6 +177,10 @@ export function TourDetails({
   const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
   // Waypoints and travel; what follows them spans both columns.
   const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
+  const statedMin: Record<string, number | null> = {
+    ascent: stated.value.ascentMin,
+    descent: stated.value.descentMin,
+  };
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
     <div
@@ -151,7 +189,8 @@ export function TourDetails({
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
       <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
         {[
-          ...values,
+          ...values.map((shown) => ({ ...shown, value: withTime(shown.value, statedMin[shown.key] ?? null) })),
+          ...routeValues(stated.value, messages),
           {
             key: "travel",
             label: text.travel,

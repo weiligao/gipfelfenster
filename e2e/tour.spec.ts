@@ -34,6 +34,28 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   await expect(page.getByRole("link", { name: /Von Les Rosalys$/ })).toBeInViewport();
 });
 
+test("shows the times and the length the source states", async ({ page }) => {
+  await page.goto(LIST);
+  // Only on the tour's page.
+  await expect(page.getByText("(3:30 h)")).toHaveCount(0);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  const terms = page.locator("dl").first().getByRole("term");
+  const value = (label: string) =>
+    page
+      .locator("dl > div")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .getByRole("definition");
+  await expect(value("Aufstieg")).toHaveText("810 m (3:30 h)");
+  await expect(value("Abstieg")).toHaveText("810 m (2:30 h)");
+  await expect(page.getByText("Gehzeit", { exact: true })).toHaveCount(0);
+
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
+  await expect(value("Distanz")).toHaveText("10 km");
+  await expect(value("Gehzeit")).toHaveText("4:25 h je Richtung");
+  await expect(terms.last()).toHaveText("Verhältnisse");
+});
+
 test("leads through the stages of a signposted route", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();

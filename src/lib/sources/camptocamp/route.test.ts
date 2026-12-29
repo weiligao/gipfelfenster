@@ -369,6 +369,28 @@ describe("mapRoute", () => {
       expect(stated(1230, 2490)).toEqual(["traverse", ["Start"]]);
     });
 
+    it("makes a round trip of a traverse only described as a loop", () => {
+      const described = { ...skiTour, route_types: ["traverse"], returns: true };
+      const typeOf = (route: object) => tours(mapRoute({ ...described, ...route }, NO_NAMES, AS_OF))[0]?.routeType;
+      expect(typeOf({})).toBe("round-trip");
+      // Records stored before the import read this from the text.
+      expect(typeOf({ returns: undefined })).toBe("traverse");
+      expect(typeOf({ height_diff_down: 1300 })).toBe("traverse");
+      expect(typeOf({ height_diff_up: null, height_diff_down: null })).toBe("traverse");
+      const waypoints = (type: string) => {
+        const [first] = skiTour.associations.waypoints;
+        const other = { ...first, document_id: 1, waypoint_type: type };
+        return { associations: { waypoints: [...skiTour.associations.waypoints, other] } };
+      };
+      expect(typeOf(waypoints("hut"))).toBe("traverse");
+      expect(typeOf(waypoints("access"))).toBe("traverse");
+      const line = (coordinates: number[][]) => ({
+        geometry: { geom_detail: JSON.stringify({ type: "LineString", coordinates }) },
+      });
+      expect(typeOf(line([...LINE, ...LINE.slice(0, 1)]))).toBe("round-trip");
+      expect(typeOf(line(LINE))).toBe("traverse");
+    });
+
     it("knows neither end of a traverse whose line is only a click on the map: the Maisander", () => {
       const click = [
         [833_000, 5_862_000, 1000],

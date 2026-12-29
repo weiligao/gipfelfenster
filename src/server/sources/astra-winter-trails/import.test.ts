@@ -36,7 +36,7 @@ function geopackage(
   const file = new DatabaseSync(path);
   file.exec(`CREATE TABLE ${table} (fid INTEGER PRIMARY KEY, geom BLOB, NrR_ID TEXT, NrR TEXT, NameR TEXT,
     BeschreibR TEXT, AOrt TEXT, ZOrt TEXT, Richtung TEXT, HoeheAufR INTEGER, HoeheAbR INTEGER, HoeheMaxR INTEGER,
-    TechnikR TEXT, ChmURL_de TEXT)`);
+    LaengeR REAL, ZeitStZiR INTEGER, ZeitZiStR INTEGER, TechnikR TEXT, ChmURL_de TEXT)`);
   const geom = lineBlob([
     [2_688_400, 1_165_600, 1440],
     [2_690_000, 1_166_500, 2300],
@@ -46,8 +46,8 @@ function geopackage(
     file
       .prepare(
         `INSERT INTO ${table} (geom, NrR_ID, NameR, BeschreibR, AOrt, ZOrt, Richtung, HoeheAufR, HoeheAbR,
-           HoeheMaxR, TechnikR, ChmURL_de)
-         VALUES (?, ?, ?, 'Andermatt - Oberalp', 'Andermatt', '156284', 'beide', 900, 300, 2300, 'leicht', ?)`,
+           HoeheMaxR, LaengeR, ZeitStZiR, ZeitZiStR, TechnikR, ChmURL_de)
+         VALUES (?, ?, ?, 'Andermatt - Oberalp', 'Andermatt', '156284', 'beide', 900, 300, 2300, 6.4, 150, 130, 'leicht', ?)`,
       )
       .run(geom, id, `Trail ${id}`, page);
   }

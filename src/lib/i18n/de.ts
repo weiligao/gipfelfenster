@@ -369,6 +369,11 @@ export const de = {
     latest: "späteste",
     later: "noch {count} spätere",
     missing: "Keine Angabe",
+    /** On a tour's page, as its source states them, never calculated here. */
+    distance: "Distanz",
+    walkingTime: "Gehzeit",
+    bothWays: "{time}, Gegenrichtung {back}",
+    eachWay: "{time} je Richtung",
     noSourceValue: "Die Quelle ({source}) gibt diesen Wert nicht an.",
     noGrades: "Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
