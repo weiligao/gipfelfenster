@@ -11,6 +11,7 @@ import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
 import { loadRecentReports } from "@/server/reports/store";
 import { liveVersions, type Versions } from "@/server/versions";
+import { loadWildlifeZones } from "@/server/wildlife/store";
 import type {
   findStations as FindStationsFn,
   searchDay as SearchDayFn,
@@ -46,6 +47,7 @@ vi.mock("@/server/travel/store", () => ({
 vi.mock("@/server/weather/store", () => ({ loadWeatherDay: vi.fn() }));
 vi.mock("@/server/avalanche/store", () => ({ loadAvalancheDay: vi.fn() }));
 vi.mock("@/server/snow/store", () => ({ loadMeasuredSnow: vi.fn() }));
+vi.mock("@/server/wildlife/store", () => ({ loadWildlifeZones: vi.fn() }));
 vi.mock("@/server/reports/store", () => ({ loadRecentReports: vi.fn() }));
 
 const STATED = { ascentMin: 180, descentMin: null, walkingMin: null, walkingBackMin: null, distanceKm: null };
@@ -171,6 +173,7 @@ beforeEach(() => {
     reports: null,
     closures: null,
     firing: null,
+    wildlife: null,
     links: null,
   };
   vi.mocked(liveVersions).mockReset();
@@ -286,6 +289,21 @@ describe("searchTourPage", () => {
       withWeather: true,
     });
     expect(vi.mocked(loadTours).mock.calls[0]?.[1]).toBe("skitouring");
+  });
+
+  it("has the wildlife zones of a tour on snow, which no search reads", async () => {
+    vi.mocked(loadWildlifeZones).mockResolvedValue({ zones: {}, tours: {} });
+    setVersions({ wildlife: { version: 4, computedAt: "2026-12-15T04:50:00.000Z" } });
+    await searchDay(parseTourSearch({}), "2026-12-14");
+    expect(loadWildlifeZones).not.toHaveBeenCalled();
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
+    expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({
+      wildlife: { value: { zones: [], outOfSeason: [] }, asOf: "2026-12-15T04:50:00.000Z", method: "stated" },
+    });
+    vi.mocked(loadWildlifeZones).mockClear();
+    vi.mocked(findTour).mockResolvedValue({ activity: "hiking", listedAs: 1, stated: STATED });
+    expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({ wildlife: null });
+    expect(loadWildlifeZones).not.toHaveBeenCalled();
   });
 
   it("names the tour another entry is listed under", async () => {

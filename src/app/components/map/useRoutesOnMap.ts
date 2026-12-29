@@ -60,13 +60,14 @@ const collection = <T>(geometries: T[]) => ({
   features: geometries.map((geometry) => ({ type: "Feature" as const, properties: {}, geometry })),
 });
 
-/** The closed stretches and the danger zones as sources of the map. */
+/** The closed stretches, the danger zones and the wildlife zones as sources of the map. */
 function noticeFeatures(notices: string) {
-  const { closed, zones }: NoticeShapes =
-    notices === "" ? { closed: [], zones: [] } : (JSON.parse(notices) as NoticeShapes);
+  const { closed, zones, wildlife }: NoticeShapes =
+    notices === "" ? { closed: [], zones: [], wildlife: [] } : (JSON.parse(notices) as NoticeShapes);
   return {
     closures: collection(closed.map((coordinates) => ({ type: "LineString" as const, coordinates }))),
     firing: collection(zones.map((coordinates) => ({ type: "Polygon" as const, coordinates }))),
+    "wildlife-zones": collection(wildlife.map((coordinates) => ({ type: "Polygon" as const, coordinates }))),
   };
 }
 
@@ -166,9 +167,9 @@ export function useRoutesOnMap(
   }, [map, geometries, variantKey, marks]);
 
   useEffect(() => {
-    const { closures, firing } = noticeFeatures(notices);
-    void map?.getSource<GeoJSONSource>("closures")?.setData(closures);
-    void map?.getSource<GeoJSONSource>("firing")?.setData(firing);
+    for (const [source, features] of Object.entries(noticeFeatures(notices))) {
+      void map?.getSource<GeoJSONSource>(source)?.setData(features);
+    }
   }, [map, notices]);
 
   // Around the route at once, and around its variants too when all are here. The same box for each of them, so

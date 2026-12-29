@@ -1,5 +1,5 @@
 import type { Locale } from "../i18n";
-import { NoticeAreas, type Inside, type Polygon } from "./crossing";
+import { NoticeAreas, type AreaPart, type Polygon } from "./crossing";
 import type { NoticeTour } from "./tour";
 
 /**
@@ -31,20 +31,14 @@ export interface FiringZones {
   until: string;
 }
 
-/** Which part of a tour is in a zone: parts of its line, or without one there the waypoints inside. */
-interface ZonePart {
-  parts: Inside[];
-  waypoints: string[];
-}
-
 /** One run's notices, as stored (`firing_notices`). */
 export interface FiringNotices extends FiringZones {
   /** Tour (leg ID) → the zones it leads through; tours through none are missing. */
-  tours: Record<string, ({ key: string } & ZonePart)[]>;
+  tours: Record<string, ({ key: string } & AreaPart)[]>;
 }
 
 /** Firing in a zone on a tour, on one day. */
-export type ZoneFiring = Omit<FiringZone, "days"> & FiringDay & ZonePart;
+export type ZoneFiring = Omit<FiringZone, "days"> & FiringDay & AreaPart;
 
 /** What the notices say about a tour on one day. */
 export interface TourFiring {
@@ -59,23 +53,11 @@ export interface TourFiring {
 export function matchFiring(tours: readonly NoticeTour[], { zones, until }: FiringZones): FiringNotices {
   const areas = new NoticeAreas(Object.entries(zones).map(([key, { outline }]) => [key, outline] as const));
   const matched: FiringNotices = { zones: {}, until, tours: {} };
-  for (const { id, line, waypoints } of tours) {
-    const found = new Map<string, ZonePart>();
-    areas.along(line ?? []).forEach((parts, key) => found.set(key, { parts, waypoints: [] }));
-    for (const waypoint of waypoints) {
-      for (const key of areas.at(waypoint)) {
-        const known = found.get(key);
-        // The line's kilometers already say where.
-        if (!known?.parts.length) {
-          found.set(key, { parts: [], waypoints: [...(known?.waypoints ?? []), waypoint.name] });
-        }
-      }
-    }
-    if (found.size > 0) {
-      matched.tours[String(id)] = [...found]
-        .map(([key, part]) => ({ key, ...part }))
-        .sort((a, b) => (a.parts[0]?.fromKm ?? 0) - (b.parts[0]?.fromKm ?? 0));
-      for (const key of found.keys()) {
+  for (const tour of tours) {
+    const found = areas.on(tour);
+    if (found.length > 0) {
+      matched.tours[String(tour.id)] = found;
+      for (const { key } of found) {
         const zone = zones[key];
         if (zone) {
           matched.zones[key] = zone;

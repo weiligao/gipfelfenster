@@ -1,6 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import { Grid } from "../grid";
 import { alongKm, samplesAlong, simplifyLine, type LinePoint } from "../tours/line";
+import type { NoticeTour } from "./tour";
 
 /**
  * Where a tour runs along a line a notice is about, such as a closed trail. It knows nothing of the notice's source.
@@ -116,6 +117,12 @@ export type Polygon = [lon: number, lat: number][][];
 /** A part of a tour inside an area. */
 export type Inside = Pick<Stretch, "fromKm" | "toKm">;
 
+/** Which part of a tour is in an area: parts of its line, or without one there the waypoints inside. */
+export interface AreaPart {
+  parts: Inside[];
+  waypoints: string[];
+}
+
 type Box = [west: number, south: number, east: number, north: number];
 
 function boxOf(places: readonly LonLat[]): Box {
@@ -171,10 +178,10 @@ export class NoticeAreas<Key> {
     }
     const samples = samplesAlong(flat(tour), STEP_KM);
     const along = alongKm(samples);
-    for (const { key, rings } of near) {
+    for (const { key, rings, box: around } of near) {
       const parts: Inside[] = [];
       samples.forEach((place, i) => {
-        if (!isInside(place, rings)) {
+        if (!overlap(around, boxOf([place])) || !isInside(place, rings)) {
           return;
         }
         const atKm = round(along[i] ?? 0, 2);
@@ -191,6 +198,24 @@ export class NoticeAreas<Key> {
       }
     }
     return found;
+  }
+
+  /** The areas a tour leads through or has a waypoint in, in the order it meets them. */
+  on({ line, waypoints }: NoticeTour): ({ key: Key } & AreaPart)[] {
+    const found = new Map<Key, AreaPart>();
+    this.along(line ?? []).forEach((parts, key) => found.set(key, { parts, waypoints: [] }));
+    for (const waypoint of waypoints) {
+      for (const key of this.at(waypoint)) {
+        const known = found.get(key);
+        // The line's kilometers already say where.
+        if (!known?.parts.length) {
+          found.set(key, { parts: [], waypoints: [...(known?.waypoints ?? []), waypoint.name] });
+        }
+      }
+    }
+    return [...found]
+      .map(([key, part]) => ({ key, ...part }))
+      .sort((a, b) => (a.parts[0]?.fromKm ?? 0) - (b.parts[0]?.fromKm ?? 0));
   }
 }
 

@@ -185,7 +185,8 @@ export default function LegalPage() {
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/35f25047-ea29-4422-9497-3dac46e00eb9">
               eidgenössische Jagdbanngebiete
             </ExternalLink>{" "}
-            als Kartenebene, über die Geodienste des Bundes (
+            als Kartenebene und auf den Seiten der Touren, dort ohne die Wildruhezonen einiger Kantone, über die
+            Geodienste des Bundes (
             <ExternalLink href="https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi">
               Nutzungsbedingungen
             </ExternalLink>

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
+import type { TourWildlife } from "@/lib/notices/wildlife";
 import type { Sourced } from "@/lib/sourced";
 import { hasGrades } from "@/lib/tour-search";
 import type { StatedValues } from "@/lib/tours/imported";
@@ -20,6 +21,7 @@ import { RecentReports } from "./RecentReports";
 import { noConditionsReason, noTravelReason } from "./tour-texts";
 import { TourSources } from "./TourTitle";
 import { WaypointTable } from "./WeatherDetails";
+import { Wildlife } from "./Wildlife";
 
 /** Values whose columns need 900 px; below that only the tour's page has them. */
 export const widerKeys = new Set(["descent", "target"]);
@@ -156,6 +158,7 @@ const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 export function TourDetails({
   tour,
   stated,
+  wildlife,
   withTravel,
   withWeather,
   origin,
@@ -167,6 +170,8 @@ export function TourDetails({
   tour: TourSummary;
   /** What its source says of times and length. */
   stated: Sourced<StatedValues>;
+  /** The wildlife zones on it; null for a tour that isn't on snow. */
+  wildlife: Sourced<TourWildlife> | null;
   withTravel: boolean;
   withWeather: boolean;
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
@@ -252,6 +257,11 @@ export function TourDetails({
       {tour.firing && tour.firing.value.ranges.length > 0 && (
         <Section heading={messages.firing.heading} className={fullWidth}>
           <Firing firing={tour.firing} hasLine={tour.hasLine} messages={messages} />
+        </Section>
+      )}
+      {wildlife && wildlife.value.zones.length + wildlife.value.outOfSeason.length > 0 && (
+        <Section heading={messages.wildlife.heading} className={fullWidth}>
+          <Wildlife wildlife={wildlife} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
       {tour.approachUrl && (

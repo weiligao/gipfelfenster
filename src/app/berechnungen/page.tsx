@@ -12,6 +12,7 @@ import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
+import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
@@ -907,6 +908,34 @@ export default function CalculationsPage() {
             </li>
             <li>
               <strong>Welche Tage:</strong> Die Armee publiziert die Schiessanzeigen für etwa die nächsten 10 Tage.
+            </li>
+          </ul>
+        </More>
+      </section>
+
+      <section>
+        <h2 id="wildruhezonen">Wildruhezonen und Jagdbanngebiete</h2>
+        <p>
+          Bei {where(isOnSnow)} zeigt die Seite der Tour, durch welche Wildruhezonen und eidgenössischen Jagdbanngebiete
+          die Route führt, mit Bestimmung und Schutzzeit im Wortlaut der Quelle. In der Schutzzeit sind sie auf der
+          Karte orange. Sie zählen nicht für die Bewertung und blenden keine Tour aus. Ob du durch eine Zone darfst,
+          sagt Gipfelfenster nicht: Die eingezeichneten Wege stehen auf der verlinkten Karte des Bundes, und geräumte
+          Strassen und Winterwanderwege fehlen in den Daten.
+        </p>
+        <More>
+          <ul>
+            <li>
+              <strong>Welche Zonen:</strong> alle, durch welche die Route auch nur ein kurzes Stück führt oder in denen
+              ein Wegpunkt liegt. Fehlt die Route, zählen nur die Wegpunkte.
+            </li>
+            <li>
+              <strong>Welche Tage:</strong> Ausserhalb der Schutzzeit steht nur eine Zeile. Beschreibt die Quelle die
+              Schutzzeit in Worten, etwa «16.12. bis Ende Skisaison», erscheint die Zone immer.
+            </li>
+            <li>
+              <strong>Welche Kantone:</strong> Nicht enthalten sind die Wildruhezonen der Kantone{" "}
+              {MISSING_CANTONS.join(", ")}, weil Daten fehlen oder nicht weitergegeben werden dürfen. Eine Tour kann
+              dort also durch eine Zone führen, ohne dass es auf ihrer Seite steht.
             </li>
           </ul>
         </More>

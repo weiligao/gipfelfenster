@@ -12,6 +12,13 @@ describe("allFeatures", () => {
     expect(asked[0]?.get("layers")).toBe("all:ch.layer");
   });
 
+  it("skips nothing of a layer with two kinds of features, whose pages have up to twice as many", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(page(202)).mockResolvedValueOnce(page(26));
+    expect(await allFeatures("ch.layer", { fetch, userAgent: "test" })).toHaveLength(228);
+    const asked = fetch.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("offset"));
+    expect(asked).toEqual(["0", "200"]);
+  });
+
   it("fails when the API does", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 500 }));
     await expect(allFeatures("ch.layer", { fetch, sleep: async () => {}, userAgent: "test" })).rejects.toThrow("500");

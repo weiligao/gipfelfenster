@@ -9,6 +9,7 @@ import type { ReportsMeta } from "./reports/store";
 import type { SnowMeta } from "./snow/store";
 import type { TravelMeta } from "./travel/store";
 import type { WeatherMeta } from "./weather/store";
+import type { WildlifeMeta } from "./wildlife/store";
 
 /** The live version of each kind of data: the search's cache keys. Null before a job's first run. */
 export interface Versions {
@@ -21,6 +22,7 @@ export interface Versions {
   reports: ReportsMeta | null;
   closures: ClosuresMeta | null;
   firing: FiringMeta | null;
+  wildlife: WildlifeMeta | null;
   links: LinksMeta | null;
 }
 
@@ -41,6 +43,7 @@ export async function liveVersions(db: Db): Promise<Versions> {
     reports: value<ReportsMeta>("reports"),
     closures: value<ClosuresMeta>("closures"),
     firing: value<FiringMeta>("firing"),
+    wildlife: value<WildlifeMeta>("wildlife"),
     links: value<LinksMeta>("links"),
   };
 }

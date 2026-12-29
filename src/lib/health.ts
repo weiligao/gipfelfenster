@@ -29,6 +29,8 @@ export const MAX_AGE_HOURS = {
   /** Daily (`closures.yml`). */
   closures: 52,
   firing: 52,
+  /** Weekly, Tuesdays (`wildlife.yml`). */
+  wildlife: 8 * 24,
   /** Weekly, Tuesdays (`links.yml`). */
   links: 8 * 24,
 } as const;

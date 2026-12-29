@@ -1,0 +1,242 @@
+[
+  {
+    "type": "Feature",
+    "featureId": 32603,
+    "layerBodId": "ch.bafu.wrz-wildruhezonen_portal",
+    "layerName": "Wildruhezonen",
+    "id": 32603,
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [9.894169, 46.563408],
+            [9.894587, 46.562976],
+            [9.895319, 46.562365],
+            [9.896018, 46.561802],
+            [9.896039, 46.561492],
+            [9.895721, 46.561332],
+            [9.89554, 46.561146],
+            [9.895215, 46.560843],
+            [9.894933, 46.560706],
+            [9.89444, 46.560503],
+            [9.894089, 46.560367],
+            [9.893969, 46.560013],
+            [9.893431, 46.560334],
+            [9.892691, 46.560755],
+            [9.892058, 46.561268],
+            [9.891493, 46.561733],
+            [9.891304, 46.562142],
+            [9.891284, 46.562452],
+            [9.891128, 46.562836],
+            [9.891214, 46.563192],
+            [9.891466, 46.563424],
+            [9.891924, 46.563629],
+            [9.892275, 46.563764],
+            [9.892488, 46.563879],
+            [9.892807, 46.564062],
+            [9.893154, 46.564102],
+            [9.893356, 46.564003],
+            [9.893555, 46.563808],
+            [9.893892, 46.563634],
+            [9.894169, 46.563408]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wrz_name": "God da Plaz (Nr. 1.0)",
+      "schutzs_de": "rechtsverbindlich",
+      "schutzs_it": "vincolante",
+      "schutzs_fr": "contraignant",
+      "bestimmung": "R20",
+      "best_de": "Zutrittsverbot (zu Fuss und Wintersportarten)",
+      "best_it": "Divieto di accesso (a piedi o per la pratica di sport invernali)",
+      "best_fr": "Interdiction d’accès (à pied ou pour les sports d’hiver)",
+      "schutzzeit": "20.12. - 30.04.",
+      "grundlage": "Gemeindebeschluss",
+      "beschlussjahr": "2005",
+      "zusatzinformation": " Zutrittsverbot (zu Fuss und Wintersportarten)",
+      "kanton": "GR",
+      "url_kanton": null,
+      "label": "God da Plaz (Nr. 1.0)"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": 32950,
+    "layerBodId": "ch.bafu.wrz-wildruhezonen_portal",
+    "layerName": "Wildruhezonen",
+    "id": 32950,
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [7.538729, 47.444541],
+            [7.540611, 47.444958],
+            [7.540833, 47.444672],
+            [7.53985, 47.444537],
+            [7.539255, 47.444479],
+            [7.538989, 47.444479],
+            [7.538729, 47.444541]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wrz_name": "Egglen (Nr. 65.0)",
+      "schutzs_de": "empfohlen",
+      "schutzs_it": "raccomandata",
+      "schutzs_fr": "recommandée",
+      "bestimmung": "E50",
+      "best_de": "Bitte eingezeichnete Routen und Wege nicht verlassen, Hunde an der Leine führen",
+      "best_it": "Si raccomanda di non abbandonare i percorsi e i sentieri segnalati, obbligo di tenere i cani al guinzaglio",
+      "best_fr": "Merci de ne pas quitter les itinéraires et les chemins indiqués, tenir les chiens en laisse",
+      "schutzzeit": "01.01. - 31.12.",
+      "grundlage": "Waldentwicklungsplan Eggflue",
+      "beschlussjahr": "2006",
+      "zusatzinformation": " Jagdrevier: Zwingen  /  Forstrevier: Forstrevier Unteres Laufental / In Wildruhezonen sind Veranstaltungen und freies Laufen im Bestand nur eingeschränkt möglich. Weitere Informationen erteilt das Amt für Wald beider Basel.",
+      "kanton": "BL",
+      "url_kanton": null,
+      "label": "Egglen (Nr. 65.0)"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": 32858,
+    "layerBodId": "ch.bafu.wrz-wildruhezonen_portal",
+    "layerName": "Wildruhezonen",
+    "id": 32858,
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [9.435588, 46.977732],
+            [9.435608, 46.976911],
+            [9.434569, 46.973166],
+            [9.43434, 46.971118],
+            [9.432639, 46.972749],
+            [9.431229, 46.974915],
+            [9.42956, 46.976898],
+            [9.429795, 46.976892],
+            [9.430105, 46.976903],
+            [9.430402, 46.976897],
+            [9.430528, 46.976938],
+            [9.430813, 46.976962],
+            [9.431049, 46.976975],
+            [9.431297, 46.976996],
+            [9.431542, 46.977037],
+            [9.431766, 46.977092],
+            [9.431979, 46.977138],
+            [9.432061, 46.977185],
+            [9.432114, 46.977223],
+            [9.432293, 46.977269],
+            [9.432489, 46.977324],
+            [9.432641, 46.977356],
+            [9.432864, 46.977348],
+            [9.433048, 46.977371],
+            [9.433177, 46.977451],
+            [9.433263, 46.977527],
+            [9.433885, 46.977754],
+            [9.434237, 46.977905],
+            [9.434614, 46.977949],
+            [9.434766, 46.97799],
+            [9.434929, 46.978024],
+            [9.435491, 46.978301],
+            [9.435555, 46.978324],
+            [9.435588, 46.977732]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wrz_name": "Valenserberg (Nr. 92.0)",
+      "schutzs_de": "rechtsverbindlich",
+      "schutzs_it": "vincolante",
+      "schutzs_fr": "contraignant",
+      "bestimmung": "R10",
+      "best_de": "Zutrittsverbot",
+      "best_it": "Divieto di accesso",
+      "best_fr": "Interdiction d’accès",
+      "schutzzeit": "16.12. bis Ende Skisaison.",
+      "grundlage": "Schutzverordnung",
+      "beschlussjahr": "2011",
+      "zusatzinformation": " Betreten und Befahren verboten",
+      "kanton": "SG",
+      "url_kanton": null,
+      "label": "Valenserberg (Nr. 92.0)"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": 32136,
+    "layerBodId": "ch.bafu.wrz-wildruhezonen_portal",
+    "layerName": "Wildruhezonen",
+    "id": 32136,
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [8.75054, 46.21228],
+            [8.750509, 46.211887],
+            [8.747549, 46.212027],
+            [8.746507, 46.212175],
+            [8.746429, 46.212569],
+            [8.746345, 46.212837],
+            [8.746342, 46.212873],
+            [8.746526, 46.213264],
+            [8.746427, 46.213674],
+            [8.746415, 46.214082],
+            [8.746526, 46.214171],
+            [8.747394, 46.214025],
+            [8.748472, 46.213544],
+            [8.749374, 46.213004],
+            [8.75054, 46.21228]
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "wrz_name": "Avegno - Scaladri (Nr. 18.00)",
+      "schutzs_de": "rechtsverbindlich",
+      "schutzs_it": "vincolante",
+      "schutzs_fr": "contraignant",
+      "bestimmung": "R900",
+      "best_de": "Andere Bestimmung",
+      "best_it": "Altre disposizioni",
+      "best_fr": "Autre disposition",
+      "schutzzeit": "01.03. - 15.08.",
+      "grundlage": "Decreto delle zone di tranquillità per la fauna selvatica",
+      "beschlussjahr": "2021",
+      "zusatzinformation": "Divieto di arramp (B), Divieto arramp. ult. 3 l. \"Rosa e Jaq.\" (A), divieto gen. apertura nuove vie.  ",
+      "kanton": "TI",
+      "url_kanton": "https://www4.ti.ch/dt/da/ucp/temi/caccia/caccia/pubblicazione-decreto-delle-zone-di-tranquillita-per-la-fauna-selvatica/",
+      "label": "Avegno - Scaladri (Nr. 18.00)"
+    }
+  },
+  {
+    "type": "Feature",
+    "featureId": 55042,
+    "layerBodId": "ch.bafu.wrz-wildruhezonen_portal",
+    "layerName": "Wildruhezonen",
+    "id": 55042,
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [7.40731, 46.679845],
+        [7.40737, 46.679658]
+      ]
+    },
+    "properties": {
+      "weg_id": null,
+      "wegtyp_de": "Erlaubter Weg / Route",
+      "wegtyp_it": "Sentiero / itinerario autorizzato",
+      "wegtyp_fr": "Chemin / itinéraire autorisé",
+      "einschraenkungen": null,
+      "label": null
+    }
+  }
+]
