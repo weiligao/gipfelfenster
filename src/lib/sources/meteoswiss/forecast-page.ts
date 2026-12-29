@@ -1,3 +1,5 @@
+import type { Locale } from "../../i18n";
+
 /**
  * MeteoSwiss's local forecast pages, addressed by locality and postcode
  * (meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html) or, for a summit, pass or hut, by
@@ -27,14 +29,14 @@ function slug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-");
 }
 
-type Language = "de" | "en";
-
-const PAGES: Record<Language, string> = {
+const PAGES: Record<Locale, string> = {
   de: "https://www.meteoschweiz.admin.ch/lokalprognose/",
+  fr: "https://www.meteosuisse.admin.ch/previsions-locales/",
+  it: "https://www.meteosvizzera.admin.ch/previsioni-locali/",
   en: "https://www.meteoswiss.admin.ch/local-forecasts/",
 };
 
 /** The local forecast page of `place` (from `forecastPlace`), in the page's language. */
-export function forecastPageUrl(place: string, language: Language): string {
+export function forecastPageUrl(place: string, language: Locale): string {
   return `${PAGES[language]}${place}.html`;
 }

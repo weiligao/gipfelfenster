@@ -4,6 +4,7 @@
  * depth (`HS`, cm) is read. Each station links its page on SLF's White Risk.
  */
 import { z } from "zod";
+import type { Locale } from "../../i18n";
 import type { SnowNetwork, SnowStation } from "../../snow/stations";
 
 export const MEASUREMENT_API = "https://measurement-api.slf.ch/public/api";
@@ -18,7 +19,7 @@ export type SlfNetwork = keyof typeof SLF_NETWORKS;
 const WHITE_RISK_NETWORKS = { "slf-imis": "IMIS", "slf-manual": "BEOB" } as const satisfies Record<SlfNetwork, string>;
 
 /** The station's measured values on White Risk, e.g. `https://whiterisk.ch/de/conditions/measurements/station/IMIS/TUM2`. */
-export function slfStationUrl(network: SlfNetwork, code: string, language: "de" | "en"): string {
+export function slfStationUrl(network: SlfNetwork, code: string, language: Locale): string {
   return `https://whiterisk.ch/${language}/conditions/measurements/station/${WHITE_RISK_NETWORKS[network]}/${code}`;
 }
 
