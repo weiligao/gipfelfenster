@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
+import { ClimbValue } from "../ClimbValue";
 import { MissingValue } from "../MissingValue";
 import { NoticeMark } from "../NoticeMark";
 import { RatingWithNote } from "../RatingNote";
@@ -118,15 +119,25 @@ function cardValues(
   messages: Messages,
 ) {
   const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
-  const travel = { key: "travel", label: messages.tour.travel, value: travelTime, missing: noTravel };
+  const travel = { key: "travel", label: messages.tour.travel, value: travelTime, missing: noTravel, note: null };
   return [
-    ...[...values, ...(withTravel ? [travel] : [])].map(({ key, label, value, missing }) => ({
+    ...[...values, ...(withTravel ? [travel] : [])].map(({ key, label, value, missing, note }) => ({
       key,
       label,
       isMissing: value === null,
-      content: value ?? (
-        <MissingValue id={`card-${key}`} label={label} reason={missing} align="start" messages={messages} />
-      ),
+      content:
+        value === null ? (
+          <MissingValue id={`card-${key}`} label={label} reason={missing} align="start" messages={messages} />
+        ) : (
+          <ClimbValue
+            id={`card-${key}`}
+            label={label}
+            value={value}
+            note={note ?? null}
+            align="start"
+            messages={messages}
+          />
+        ),
     })),
     ...ratings.map(({ key, label, rated, missing }) => ({
       key,

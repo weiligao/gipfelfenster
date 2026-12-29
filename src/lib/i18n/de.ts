@@ -375,6 +375,19 @@ export const de = {
     bothWays: "{time}, Gegenrichtung {back}",
     eachWay: "{time} je Richtung",
     noSourceValue: "Die Quelle ({source}) gibt diesen Wert nicht an.",
+    /** Next to an ascent or descent that Camptocamp counts from higher up than the start, such as a hut or a lift. */
+    climbNote: {
+      from: {
+        ascent: "Vermutlich ab {from} gezählt, nicht ab {start}.",
+        descent: "Vermutlich bis {from} gezählt, nicht bis {start}.",
+      },
+      unknown: {
+        ascent:
+          "Weniger als von {start} bis zum höchsten Punkt. {source} gibt nicht an, ab wo der Aufstieg gezählt ist.",
+        descent: "Weniger als vom höchsten Punkt bis {start}. {source} gibt nicht an, bis wo der Abstieg gezählt ist.",
+      },
+      withLift: "Laut {source} mit Bahn.",
+    },
     noGrades: "Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Für diesen Tag gibt es noch keine Prognose, nur bis etwa 5 Tage im Voraus.",

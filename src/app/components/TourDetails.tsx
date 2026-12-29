@@ -9,6 +9,7 @@ import { hasGrades } from "@/lib/tour-search";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
+import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { Closures } from "./Closures";
 import { ExternalLink } from "./ExternalLink";
 import { Firing } from "./Firing";
@@ -88,11 +89,23 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   const noSourceValue = fill(text.noSourceValue, { source: tour.site });
   const noGrade = hasGrades(tour.activity) ? noSourceValue : text.noGrades;
   // Columns in the list, on phones below the title; `missing` says why there is no value.
-  const values: { key: string; label: string; value: string | null; missing: string }[] = [
+  const values: { key: string; label: string; value: string | null; missing: string; note?: string | null }[] = [
     { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
     { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noGrade },
-    { key: "ascent", label: text.ascent, value: meters(tour.ascentM, messages), missing: noSourceValue },
-    { key: "descent", label: text.descent, value: meters(tour.descentM, messages), missing: noSourceValue },
+    {
+      key: "ascent",
+      label: text.ascent,
+      value: meters(tour.ascentM, messages),
+      missing: noSourceValue,
+      note: climbNoteText(tour, "ascent", messages),
+    },
+    {
+      key: "descent",
+      label: text.descent,
+      value: meters(tour.descentM, messages),
+      missing: noSourceValue,
+      note: climbNoteText(tour, "descent", messages),
+    },
   ];
   return { values, ...dayValues(tour, withWeather, messages) };
 }
@@ -189,7 +202,22 @@ export function TourDetails({
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
       <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
         {[
-          ...values.map((shown) => ({ ...shown, value: withTime(shown.value, statedMin[shown.key] ?? null) })),
+          ...values.map(({ note, ...shown }) => {
+            const value = withTime(shown.value, statedMin[shown.key] ?? null);
+            return {
+              ...shown,
+              value: value && (
+                <ClimbValue
+                  id={`note-${shown.key}`}
+                  label={shown.label}
+                  value={value}
+                  note={note ?? null}
+                  align="start"
+                  messages={messages}
+                />
+              ),
+            };
+          }),
           ...routeValues(stated.value, messages),
           {
             key: "travel",

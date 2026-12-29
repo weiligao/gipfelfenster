@@ -7,6 +7,7 @@ import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { TourWeather } from "../weather/tour";
 import type { UnknownEnd } from "./ends";
+import type { ClimbNote } from "./climb-from";
 import type { StageRef } from "./combined";
 import type { Tour } from "./loaded";
 import type { Connection } from "./stages";
@@ -39,6 +40,8 @@ export interface TourSummary {
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
+  /** Set when the ascent is counted from elsewhere than its start. */
+  climbNote: Sourced<ClimbNote> | null;
   /** Where it leads (`shownTarget`); null for a loop without one place its title or waypoints single out. */
   target: Sourced<{ name: string; elevationM: number | null }> | null;
   /** Shown only where there is no target. */
@@ -98,6 +101,8 @@ export interface OtherRoute {
   readAt: string;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
+  /** Set when the ascent is counted from elsewhere than its start. */
+  climbNote: Sourced<ClimbNote> | null;
   grade: Sourced<string> | null;
 }
 

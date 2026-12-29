@@ -30,6 +30,7 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   ascentM: null,
   descentM: null,
   highestPointM: null,
+  climbFrom: null,
   aspects: [],
   waypointOrder: null,
   accessPoints,

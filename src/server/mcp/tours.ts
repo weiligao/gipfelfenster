@@ -125,6 +125,21 @@ function firing(tour: TourSummary, credits: Credits) {
   };
 }
 
+/** Where its ascent is counted from, if not from its start: the ascent from there is higher. Left out where it fits. */
+function climbFrom(note: TourSummary["climbNote"], field: string, credits: Credits) {
+  const value = credits.take(field, note);
+  return (
+    (value && {
+      name: value.name,
+      elevation_m: value.elevationM,
+      with_lift: value.withLift,
+      not_from: { name: value.start.name, elevation_m: value.start.elevationM },
+      descent_too: value.withDescent,
+    }) ??
+    undefined
+  );
+}
+
 /** What a list or a tour's own answer has of it. */
 export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) {
   const { travel, unknownEnd } = tour;
@@ -143,6 +158,7 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     grade: credits.take("grade", tour.grade)?.label ?? null,
     ascent_m: credits.take("ascent_m", tour.ascentM),
     descent_m: credits.take("descent_m", tour.descentM),
+    ascent_counted_from: climbFrom(tour.climbNote, "ascent_counted_from", credits),
     target: target && { name: target.name, elevation_m: target.elevationM },
     // As on the pages, only where there is no target.
     highest_point_m: target ? undefined : credits.take("highest_point_m", tour.highestPointM),
@@ -288,6 +304,7 @@ function variant(route: OtherRoute & Pick<Variant, "travel" | "weather">, day: A
     grade: credits.take("variants", route.grade),
     ascent_m: credits.take("variants", route.ascentM),
     descent_m: credits.take("variants", route.descentM),
+    ascent_counted_from: climbFrom(route.climbNote, "variants", credits),
     travel_minutes: route.travel?.minutes ?? null,
     weather: weather?.rating ?? null,
     conditions: conditions?.rating ?? null,

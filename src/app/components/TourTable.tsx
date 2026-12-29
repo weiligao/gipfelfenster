@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { ClimbValue } from "./ClimbValue";
 import { MissingValue } from "./MissingValue";
 import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
@@ -45,11 +46,16 @@ function Row({
   const [open, setOpen] = useState(false);
   const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
   const cells = [
-    ...values.map(({ key, label, value, missing }) => ({
+    ...values.map(({ key, label, value, missing, note }) => ({
       key,
       label,
       className: `${widerKeys.has(key) ? wider : wide} ${columnStyles[key] ?? numeric}`,
-      content: (id: string) => value ?? <MissingValue id={id} label={label} reason={missing} messages={messages} />,
+      content: (id: string) =>
+        value === null ? (
+          <MissingValue id={id} label={label} reason={missing} messages={messages} />
+        ) : (
+          <ClimbValue id={id} label={label} value={value} note={note ?? null} messages={messages} />
+        ),
     })),
     ...(withTravel
       ? [
@@ -118,7 +124,7 @@ function Row({
               {cells.map(({ key, label, content }) => (
                 <div key={key} className={key === "target" ? "col-span-2" : ""}>
                   <dt className="font-medium text-rock-500">{label}</dt>
-                  <dd className="flex min-h-6 items-center text-rock-800 tabular-nums [&>button]:-ml-1">
+                  <dd className="flex min-h-6 items-center text-rock-800 tabular-nums [&>button]:has-[svg]:-ml-1">
                     {content(`${key}-${tour.id}-phone`)}
                   </dd>
                 </div>

@@ -536,6 +536,13 @@ export default function CalculationsPage() {
             Höhenprofil.
           </p>
           <p>
+            Camptocamp zählt den Aufstieg manchmal nicht ab dem Start, den Gipfelfenster zeigt, sondern ab einer Hütte,
+            einer Bergstation oder dem Ende einer Strasse. Ist er mehr als 150 m und mehr als 20 % kleiner als die Höhe
+            vom Start zum höchsten Punkt, sagt ein Hinweis beim Wert, ab wo er vermutlich gezählt ist. Das leitet
+            Gipfelfenster aus dem tiefsten Punkt der Route, den verknüpften Hütten und den Ortsnamen von swisstopo ab.
+            Der angegebene Wert bleibt unverändert, und auch die Filter und die Sortierung verwenden ihn.
+          </p>
+          <p>
             Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Es
             liegt dort, wo eine der Routen dorthin am offiziellen Ort mit diesem Namen vorbeiführt, sonst dort, wo die
             Höhe passt. Start und Ende nennt oft der Titel, etwa «Von Schwarzsee nach Jaun»: Der Ort zählt, wenn die
