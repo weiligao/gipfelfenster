@@ -509,9 +509,10 @@ export default function CalculationsPage() {
           </p>
           <ul>
             <li>
-              <strong>Start und Ende:</strong> die Hütte, der Gipfel oder der Pass im Umkreis von {END_KM * 1000} m,
-              sonst die Haltestelle oder Bergbahn im Umkreis von {END_STOP_KM * 1000} m, sonst der Flurname. Fehlt auch
-              dieser, gilt der Name der Quelle.
+              <strong>Start und Ende:</strong> der Name von swisstopo, wenn es derselbe Ort ist: eine Hütte, ein Gipfel
+              oder ein Pass im Umkreis von {END_KM * 1000} m, eine Haltestelle oder Bergbahn im Umkreis von{" "}
+              {END_STOP_KM * 1000} m. Sonst gilt der Name der Quelle. Nennt sie keinen, gilt der Name der Hütte, der
+              Haltestelle oder der Flur, die dort liegt.
             </li>
             <li>
               <strong>Unterwegs:</strong> Gipfel, Pässe, Hütten, Gasthäuser (ab {number(MIN_HUT_M)} m Höhe) und
@@ -528,8 +529,8 @@ export default function CalculationsPage() {
           </ul>
           <p>
             Camptocamp nennt eigene Wegpunkte, auch Klettergebiete, Wasserfälle, Seen, Suonen und Flurnamen. Kennt
-            swisstopo denselben Gipfel, denselben Pass oder dieselbe Hütte, gelten Name und Höhe von swisstopo. Touren
-            ohne eingezeichnete Route haben nur die Wegpunkte von Camptocamp.
+            swisstopo denselben Gipfel, denselben Pass oder dieselbe Hütte, gelten Name und Höhe von swisstopo. Auch die
+            Ziele der SAC-Touren heissen so. Touren ohne eingezeichnete Route haben nur die Wegpunkte von Camptocamp.
           </p>
           <p>
             Den höchsten Punkt der Touren von Wanderland und Mountainbikeland Schweiz berechnet Gipfelfenster aus dem

@@ -5,7 +5,8 @@ import { isLocalPlace, type NamedKind, type PointKind } from "./waypoint-kinds";
 
 /**
  * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
- * rule for every source: swisstopo's points first, then its local names, then the source's own name.
+ * rule for every source: swisstopo's name for the same place, then the source's own name, and only where the
+ * source has none, swisstopo's for whatever is next to it.
  */
 
 export interface NamedPlace {
@@ -377,9 +378,16 @@ export function targetKind(
   return found?.place.kind === "pass" ? "pass" : "summit";
 }
 
+/** What an import calls an end its source has no name for. */
+export const UNNAMED = { start: "Start", end: "Ende" } as const;
+
+const isUnnamed = ({ name }: { name: string }) => name === UNNAMED.start || name === UNNAMED.end;
+
 /**
- * An end of a route under swisstopo's name and kind for it: of the hut, summit or pass there, else the stop or
- * lift station, else the local name; one that shares the source's name (`end.name`) comes first. As it is without any.
+ * An end of a route under swisstopo's name for it: of the place that has the source's name (`end.name`), however
+ * spelled if it is a hut or summit, else of the pass, stop or lift station there. An inn or local name next to it is
+ * mostly another place, as «Zentrum» in Arosa, so then the source's name stays. Only an end without one is named after
+ * whatever is there: the hut, else the summit or pass, the stop or lift station, the local name.
  */
 export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
   const near = <Kind extends NamedKind>(km: number, kinds: readonly Kind[]) =>
@@ -393,10 +401,20 @@ export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
     ...near(END_STOP_KM, ["stop", "lift"]),
     ...near(LOCAL_NAME_KM, ["place"]),
   ];
-  const place = found.find((candidate) => sameName(candidate, end)) ?? found[0];
-  if (!place) {
+  const [first] = found;
+  if (!first) {
     return end;
   }
-  // Abroad the elevation model has no elevation for it, but the place has.
-  return { ...end, name: place.name, placeKind: place.kind, elevationM: end.elevationM ?? place.elevationM };
+  const same =
+    found.find((place) => sameName(place, end)) ??
+    found.find((place) => ["hut", "summit"].includes(place.kind) && alike(place, end)) ??
+    found.find(({ kind }) => kind === "pass" || kind === "stop" || kind === "lift");
+  const place = isUnnamed(end) ? first : same;
+  return {
+    ...end,
+    name: place?.name ?? end.name,
+    placeKind: (place ?? first).kind,
+    // Abroad the elevation model has no elevation for it, but the place has.
+    elevationM: end.elevationM ?? (place ?? first).elevationM,
+  };
 }

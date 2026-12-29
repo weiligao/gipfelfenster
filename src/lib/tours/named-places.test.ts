@@ -172,7 +172,7 @@ describe("namedEnd", () => {
   const end = { externalId: "1-start", name: "Start", elevationM: 1500, position: at(0) };
   const nameOf = (...places: NamedPlace[]) => namedEnd(end, new NamedPlaces(places)).name;
 
-  it("takes a hut before a summit or pass, and those before a stop", () => {
+  it("without a source's name, takes a hut before a summit or pass, and those before a stop", () => {
     const [hut, pass, stop] = [
       place("hut", "Hütte", 0.09, 0, 1500),
       place("pass", "Pass", 0.05, 0, 1510),
@@ -189,6 +189,23 @@ describe("namedEnd", () => {
       place("pass", "Oberalppass", 0.09, 0, 1500),
     ];
     expect(namedEnd({ ...end, name: "Oberalppass" }, new NamedPlaces([inn, pass])).name).toBe("Oberalppass");
+  });
+
+  it("keeps the source's name where swisstopo only has an inn, a summit or a local name of another place there", () => {
+    const named = (name: string, ...places: NamedPlace[]) => namedEnd({ ...end, name }, new NamedPlaces(places)).name;
+    expect(named("Arosa", place("place", "Zentrum", 0.01, 0, 1500))).toBe("Arosa");
+    expect(named("Klein Matterhorn", place("hut", "Restaurant Glacier Paradise", 0.01, 0, 1500))).toBe(
+      "Klein Matterhorn",
+    );
+    expect(named("Sils Maria", place("summit", "Muot Marias", 0.01, 0, 1500))).toBe("Sils Maria");
+  });
+
+  it("has swisstopo's name for a pass, stop or lift there, and for a hut spelled otherwise", () => {
+    const named = (name: string, ...places: NamedPlace[]) => namedEnd({ ...end, name }, new NamedPlaces(places)).name;
+    const inn = place("hut", "Passhotel", 0.01, 0, 1500);
+    expect(named("Ofenpass", inn, place("pass", "Pass dal Fuorn", 0.05, 0, 1500))).toBe("Pass dal Fuorn");
+    expect(named("Schwendi", inn, place("stop", "Nessental, Triftbahn", 0.1, 0, 1500))).toBe("Nessental, Triftbahn");
+    expect(named("Cab. de Brunet", place("hut", "Cabane Brunet", 0.05, 0, 1500))).toBe("Cabane Brunet");
   });
 
   it("takes a local name last", () => {

@@ -3,7 +3,7 @@ import { lonLatToLv95, lv95ToLonLat } from "../../geo";
 import { sacSkiGrade, sacSnowshoeGrade, type Grade } from "../../grades";
 import type { ImportedEnd, ImportedLeg, ImportedPlace } from "../../tours/imported";
 import { alongKm } from "../../tours/line";
-import { namedEnd, namedTarget, targetKind, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import { namedEnd, namedTarget, targetKind, UNNAMED, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
@@ -129,31 +129,37 @@ export function mapRoutes(
   return raised.map((route) => mapRoute(route, targets.get(route.target) ?? null, places, asOf));
 }
 
+/** Its name is swisstopo's, or the SAC's where the official place isn't found. */
+interface Target {
+  at: Vertex;
+  name: string;
+}
+
 /**
  * Where the target of these routes is: the official place with its name and elevation next to one of them,
  * else where one of them is as high. Null when none is.
  */
-function targetOf(routes: readonly Route[], places: NamedPlaces): Vertex | null {
+function targetOf(routes: readonly Route[], places: NamedPlaces): Target | null {
   for (const { row, parts } of routes) {
     const line = parts.flat().map(([east, north]) => lv95ToLonLat([east, north]));
     const official = namedTarget({ name: row.target_name, elevationM: row.target_altitude }, line, places);
     if (official) {
       const [east, north] = lonLatToLv95(official.position);
-      return [east, north, row.target_altitude];
+      return { at: [east, north, row.target_altitude], name: official.name };
     }
   }
   const [closest] = routes
-    .flatMap(({ row: { target_altitude: targetM }, target, parts }) => {
+    .flatMap(({ row: { target_altitude: targetM, target_name: name }, target, parts }) => {
       const vertices = parts.flat().filter(hasElevation);
       // Its highest place, or for a hut one of its ends, if about as high; else any place as high.
       const highest = highestOf(vertices);
       const ends = isSacHut(target) ? parts.flatMap((part) => [part[0], part.at(-1)]) : [highest];
       const likely = new Set(ends);
-      return vertices.map((at) => ({ at, targetM, offM: Math.abs(at[2] - targetM), isLikely: likely.has(at) }));
+      return vertices.map((at) => ({ at, name, targetM, offM: Math.abs(at[2] - targetM), isLikely: likely.has(at) }));
     })
     .filter(({ offM }) => offM <= MAX_OFF_TARGET_M)
     .toSorted((a, b) => Number(b.isLikely) - Number(a.isLikely) || a.offM - b.offM);
-  return closest ? [closest.at[0], closest.at[1], closest.targetM] : null;
+  return closest ? { at: [closest.at[0], closest.at[1], closest.targetM], name: closest.name } : null;
 }
 
 const hasElevation = ([, , elevationM]: Vertex) => !Number.isNaN(elevationM);
@@ -176,7 +182,7 @@ function isLoop(way: readonly Vertex[]): boolean {
   return first && last ? distanceM(first, last) <= Math.min(LOOP_GAP_M, LOOP_GAP_SHARE * lengthM) : false;
 }
 
-function mapRoute(route: Route, target: Vertex | null, places: NamedPlaces, asOf: string): MappedRoute {
+function mapRoute(route: Route, target: Target | null, places: NamedPlaces, asOf: string): MappedRoute {
   const { file, row } = route;
   const { activity, grade } = SWISSTOPO_FILES[file];
   const name = titleOf(row);
@@ -215,11 +221,12 @@ type Course = Pick<
 >;
 
 /** Where the tour goes. Where the line has a gap or no elevations, only the target is known. */
-function courseOf({ file, row, target: number, parts }: Route, target: Vertex | null, places: NamedPlaces): Course {
+function courseOf({ file, row, target: number, parts }: Route, found: Target | null, places: NamedPlaces): Course {
   const { target_altitude: targetM, ascent_altitude: ascentM, descent_altitude: descentM } = row;
   const isHut = isSacHut(number);
   const externalId = `${file}-${row.sacid}`;
-  const reached = target && placeOf(`${externalId}-target`, row.target_name, target);
+  const target = found?.at ?? null;
+  const reached = found && placeOf(`${externalId}-target`, found.name, found.at);
   const points = reached
     ? [{ ...reached, kind: isHut ? ("hut" as const) : targetKind({ ...reached, elevationM: targetM }, places) }]
     : [];
@@ -264,8 +271,8 @@ function courseOf({ file, row, target: number, parts }: Route, target: Vertex | 
     }
     return end.is === "target" && reached ? reached : namedEnd(placeOf(`${externalId}-${id}`, name, end.at), places);
   };
-  const from = start && accessPoint("start", "Start", start);
-  const to = end && end !== start ? accessPoint("end", "Ende", end) : null;
+  const from = start && accessPoint("start", UNNAMED.start, start);
+  const to = end && end !== start ? accessPoint("end", UNNAMED.end, end) : null;
   const accessPoints = from ? [from, ...(to ? [to] : [])] : [];
   const targetKm = alongKm(line)[nearestTo(goal, way).index] ?? 0;
   const inOrder = [
