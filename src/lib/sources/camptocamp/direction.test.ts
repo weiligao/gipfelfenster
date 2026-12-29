@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { comesBack, dashEnds, isReversed, mentioned, titleBearing, titleChain, titleEnds } from "./direction";
+import {
+  againstBearing,
+  comesBack,
+  dashEnds,
+  isReversed,
+  mentioned,
+  titleBearing,
+  titleChain,
+  titleEnds,
+} from "./direction";
 
 const LEUKERBAD = { id: 1, name: "Leukerbad / Loèche-les-Bains" };
 const PASS = { id: 2, name: "Ferdenpass" };
@@ -82,6 +91,24 @@ describe("titleEnds, around compass directions and commas", () => {
       from: [],
       to: [3],
     });
+  });
+});
+
+describe("againstBearing", () => {
+  const [west, east] = [
+    { lon: 8, lat: 46.5 },
+    { lon: 8.1, lat: 46.51 },
+  ];
+
+  it("tells which way the ends lie, and whether more along the direction than across it", () => {
+    const [toWest, toSouth] = [
+      { east: -2, north: 0 },
+      { east: 0, north: -2 },
+    ];
+    expect(againstBearing(toWest, west, east)).toEqual({ against: true, clear: true });
+    expect(againstBearing(toWest, east, west)).toEqual({ against: false, clear: true });
+    expect(againstBearing(toSouth, west, east)).toEqual({ against: true, clear: false });
+    expect(againstBearing(toWest, west, west)).toBeNull();
   });
 });
 

@@ -86,11 +86,12 @@ describe("orderByDistance", () => {
   });
 
   it("goes between the access points that fit the stated ascent and descent, not the shortest way", () => {
-    // Breithorn: from the cable car over the summit down to Zermatt, with Cervinia on the other side.
+    // Breithorn: from the cable car over the summit down to Zermatt. Cervinia on the other side is a shorter way, and
+    // 400 m higher: near enough to fit, but not as well.
     const lift = place("lift", 20, true, 0, 3800);
     const top = place("top", 22, false, 0, 4160);
     const cervinia = place("cervinia", 0, true, 0, 2000);
-    const zermatt = place("zermatt", 50, true, 0, 1600);
+    const zermatt = place("zermatt", 40, true, 0, 1600);
     const places = [cervinia, top, zermatt, lift];
     const endsOf = (climb: { ascentM: number | null; descentM: number | null }, ...namedEnds: string[]) => {
       const order = orderByDistance(places, "traverse", { ...UNKNOWN, ...climb, namedEnds });

@@ -263,6 +263,10 @@ describe("mapRoute", () => {
     // A dash counts before the values, a compass direction too: Andermatt lies west of Oberalppass.
     expect(from({ locales: [{ ...locale, title: "Andermatt - Oberalppass" }] })).toBe("Andermatt");
     expect(from({ locales: [{ ...locale, title: "Traversée W → E" }] })).toBe("Andermatt");
+    // Its ends lie across this one, so the description comes first.
+    const across = { locales: [{ ...locale, title: "Traversée S → N" }] };
+    expect(from(across)).toBe("Andermatt");
+    expect(from({ ...across, ...mentions(...["Oberalppass", "Andermatt"].map(named)) })).toBe("Oberalppass");
     // One in the prefix is for both directions where the title gives one.
     const prefixed = (title: string) => [{ ...locale, title, title_prefix: "Haute Route Andermatt - Oberalppass" }];
     expect(from({ locales: prefixed("par les sentiers") })).toBe("Andermatt");

@@ -22,7 +22,16 @@ import {
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
 import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
-import { dashEnds, isReversed, mentioned, titleBearing, titleChain, titleEnds, type TitleEnds } from "./direction";
+import {
+  againstBearing,
+  dashEnds,
+  isReversed,
+  mentioned,
+  titleBearing,
+  titleChain,
+  titleEnds,
+  type TitleEnds,
+} from "./direction";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -396,8 +405,9 @@ function endsInTitle(route: Route, { title, title_prefix: prefix }: Route["local
 }
 
 /**
- * Whether a traverse goes against `order`: as the ends its title names say, else its compass direction, else its stated
- * ascent and descent, else the order in which its description mentions the waypoints.
+ * Whether a traverse goes against `order`: as the ends its title names say, else its compass direction (after the
+ * description, where the ends lie across it), else its stated ascent and descent, else the order in which its
+ * description mentions the waypoints.
  */
 function goesBackwards(
   route: Route,
@@ -428,13 +438,10 @@ function goesBackwards(
   ]);
   const byTitle = isReversed(from.flatMap((start) => to.map((end) => end - start))) ?? byOneEnd;
   const [first, end] = [inOrder[0]?.position, inOrder.at(-1)?.position];
-  // In degrees, so a step east counts more than it is long: enough to tell the ends apart.
-  const byBearing =
-    bearing && first && end
-      ? isReversed([bearing.east * (end.lon - first.lon) + bearing.north * (end.lat - first.lat)])
-      : null;
   const inText = positions(route.mentioned ?? []);
   const byText = isReversed(inText.slice(1).map((at, i) => at - (inText[i] ?? at)));
+  const compass = bearing && first && end ? againstBearing(bearing, first, end) : null;
+  const byBearing = compass && (compass.clear ? compass.against : (byText ?? compass.against));
   return byTitle ?? byBearing ?? isBackwards(order, places, climb) ?? byText ?? false;
 }
 

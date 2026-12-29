@@ -1,3 +1,5 @@
+import type { LonLat } from "../../geo";
+
 /**
  * Which way a traverse goes, from what Camptocamp's authors write: it lists the waypoints in no order, and its lines
  * are drawn from either end. The title often says it («Ferden >> Loèche-les-Bains»), else the order in which the
@@ -163,8 +165,14 @@ export const titleEnds = (title: string, waypoints: readonly Named[]) => endsIn(
 /** The same for a title with dashes. They can also stand between places in no order, so an arrow or words come first. */
 export const dashEnds = (title: string, waypoints: readonly Named[]) => endsIn(aroundDashes(title), waypoints);
 
-/** Which way a title says a tour goes by the compass, east and north positive: «Sens E → W» is west; null without. */
-export function titleBearing(title: string): { east: number; north: number } | null {
+/** A direction, east and north positive. */
+interface Bearing {
+  east: number;
+  north: number;
+}
+
+/** Which way a title says a tour goes by the compass: «Sens E → W» is west; null without. */
+export function titleBearing(title: string): Bearing | null {
   const [from, to] = title.split(ARROW).map((part) => BEARING.exec(part)?.[1]);
   if (!from || !to) {
     return null;
@@ -174,6 +182,23 @@ export function titleBearing(title: string): { east: number; north: number } | n
   const east = along(to, /E/, /[WO]/) - along(from, /E/, /[WO]/);
   const north = along(to, /N/, /S/) - along(from, /N/, /S/);
   return east === 0 && north === 0 ? null : { east, north };
+}
+
+/**
+ * Whether a tour's ends lie against a compass direction; and whether that is `clear`, as they lie more along it than
+ * across: «E → W» can be the way over the summit, and says little of a hut south of the valley station. Null when it
+ * doesn't tell.
+ */
+export function againstBearing(
+  bearing: Bearing,
+  first: LonLat,
+  last: LonLat,
+): { against: boolean; clear: boolean } | null {
+  const east = (last.lon - first.lon) * Math.cos((first.lat * Math.PI) / 180);
+  const north = last.lat - first.lat;
+  const along = bearing.east * east + bearing.north * north;
+  const across = bearing.east * north - bearing.north * east;
+  return along === 0 ? null : { against: along < 0, clear: Math.abs(along) > Math.abs(across) };
 }
 
 /**

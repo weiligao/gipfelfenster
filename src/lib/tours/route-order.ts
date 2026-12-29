@@ -210,8 +210,9 @@ function follows(path: readonly Place[], chain: readonly string[], either: boole
 
 /**
  * The pairs of access points a traverse can go between: those with the most ends the title names, and of these the
- * ones as far apart in elevation as its stated ascent and descent, if any are. Where the title doesn't say which end is
- * the start, each pair comes once, in the order listed, and may fit either way round.
+ * ones as far apart in elevation as its stated ascent and descent, if any are: the closest, and those about as close.
+ * Where the title doesn't say which end is the start, each pair comes once, in the order listed, and may fit either way
+ * round.
  */
 function endPairs(access: readonly Place[], hints: OrderHints): [Place, Place][] {
   const { ascentM, descentM, starts, finishes, namedEnds } = hints;
@@ -228,10 +229,17 @@ function endPairs(access: readonly Place[], hints: OrderHints): [Place, Place][]
     return named;
   }
   const stated = ascentM - descentM;
-  const fitting = named.filter(([{ elevationM: from }, { elevationM: to }]) => {
-    return from !== null && to !== null && (fitsRise(to - from, stated) || (!directed && fitsRise(from - to, stated)));
+  const fitting = named.flatMap((pair) => {
+    const [{ elevationM: from }, { elevationM: to }] = pair;
+    if (from === null || to === null) {
+      return [];
+    }
+    const rises = (directed ? [to - from] : [to - from, from - to]).filter((rise) => fitsRise(rise, stated));
+    return rises.length > 0 ? [{ pair, miss: Math.min(...rises.map((rise) => Math.abs(rise - stated))) }] : [];
   });
-  return fitting.length > 0 ? fitting : named;
+  const closest = Math.min(...fitting.map(({ miss }) => miss));
+  const closestFitting = fitting.filter(({ miss }) => miss <= closest + MAX_RISE_DIFFERENCE_M);
+  return closestFitting.length > 0 ? closestFitting.map(({ pair }) => pair) : named;
 }
 
 /**
