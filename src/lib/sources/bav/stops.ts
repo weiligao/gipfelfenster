@@ -7,10 +7,23 @@ import type { Stop } from "../gtfs/stops";
  * `ch.bav.haltestellen-oev`, in German). It also has stops the timetable feed lacks, mostly chairlifts and seasonal
  * buses. Its stop numbers are the feed's.
  */
-const COLUMNS = ["Name", "Nummer", "Betriebspunkttyp_Bezeichnung", "Verkehrsmittel_Bezeichnung", "E", "N"] as const;
+const COLUMNS = [
+  "Name",
+  "Nummer",
+  "Betriebspunkttyp_Bezeichnung",
+  "Verkehrsmittel_Bezeichnung",
+  "E",
+  "N",
+  "H",
+] as const;
 type Column = (typeof COLUMNS)[number];
 
-export function parseOfficialStops(text: string): Stop[] {
+export interface OfficialStop extends Stop {
+  /** Null where the list has none. */
+  elevationM: number | null;
+}
+
+export function parseOfficialStops(text: string): OfficialStop[] {
   const [header = "", ...lines] = text.replace(/^\uFEFF/, "").split(/\r?\n/);
   const names = splitCsvLine(header);
   const missing = COLUMNS.filter((column) => !names.includes(column));
@@ -24,7 +37,14 @@ export function parseOfficialStops(text: string): Stop[] {
     const isStop =
       value("Betriebspunkttyp_Bezeichnung").startsWith("Haltestelle") && value("Verkehrsmittel_Bezeichnung");
     return isStop
-      ? [{ id: value("Nummer"), name: value("Name"), ...lv95ToLonLat([Number(value("E")), Number(value("N"))]) }]
+      ? [
+          {
+            id: value("Nummer"),
+            name: value("Name"),
+            elevationM: Math.round(Number(value("H"))) || null,
+            ...lv95ToLonLat([Number(value("E")), Number(value("N"))]),
+          },
+        ]
       : [];
   });
 }
