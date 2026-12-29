@@ -11,7 +11,7 @@ The scripts are in `package.json`. What they don't tell you:
 - **Run the app:** `npm run dev:sample` serves sample tours from memory, with no database (<http://localhost:3000>).
 - **One test file:** `npx vitest run path/to/file.test.ts`.
 - **Markdown:** `npm run lint:md -- --fix` fixes what markdownlint can; Prettier doesn't format Markdown.
-- **Browser tests:** `npm run test:e2e` needs a local PostGIS loaded with `npm run e2e:db` and, once, `npx playwright install chromium` (CONTRIBUTING.md); Claude Code's cloud sessions skip the install and use their own Chromium (`playwright.config.ts`).
+- **Browser tests:** `npm run test:e2e` builds the app and needs a database: PostGIS in Docker or, without Docker, the one of a running `npm run dev:sample` (CONTRIBUTING.md, "Testing"). Don't run them against the dev server: some fail there. Once: `npx playwright install chromium`; Claude Code's cloud sessions skip the install and use their own Chromium (`playwright.config.ts`).
 - **Schema change:** `npm run db:generate` after editing `src/server/db/schema.ts`; review and commit the SQL. Once a migration is pushed, add a new one rather than regenerating it.
 - **Done:** a change is done when the checks in `.claude/skills/verify-change/SKILL.md` pass. `npm run check` runs the npm checks CI runs before its build.
 
