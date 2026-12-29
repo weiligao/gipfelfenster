@@ -168,6 +168,111 @@ describe("WaypointTable", () => {
     ]);
   });
 
+  it("links each region's avalanche bulletin once, at the first waypoint in the region", () => {
+    const point = (id: number, name: string) => ({
+      id,
+      kind: "summit" as const,
+      name,
+      elevationM: 2500,
+      forecastPage: null,
+    });
+    const tour = {
+      id: 7,
+      routeType: "traverse" as const,
+      waypointOrder: null,
+      accessPoints: [],
+      points: [point(1, "Abroad"), point(2, "A1"), point(3, "B1"), point(4, "A2"), point(5, "B2")],
+    };
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([1, 2, 3, 4, 5].map((id) => [id, day({})])),
+    };
+    const region = (name: string) => ({ name, level: 2 as const, subdivision: null, problems: [] });
+    const avalanche = {
+      publishedAt: "2026-12-14T16:00:00Z",
+      regions: { "2223": region("Nördliche Urseren"), "2224": region("Südliches Tavetsch") },
+      nodeRegions: { 2: "2223", 3: "2224", 4: "2223", 5: "2224" },
+    };
+    const value = tourWeather(tour, weather, SKI, avalanche);
+    if (!value) {
+      throw new Error("no weather");
+    }
+    const html = renderToStaticMarkup(
+      <WaypointTable
+        weather={{
+          value,
+          source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
+          license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+          asOf: weather.asOf,
+          method: "calculated",
+        }}
+        profile={SKI}
+        messages={de}
+      />,
+    );
+    // The wide table and the one for phones.
+    for (const table of new DOMParser().parseFromString(html, "text/html").querySelectorAll("table")) {
+      const names = [...table.querySelectorAll("th[scope=row], th[scope=rowgroup]")].filter((name) =>
+        /2.500 m/.test(name.textContent),
+      );
+      expect(names.map((name) => [...name.querySelectorAll("a")].map((a) => a.href.split("/").at(-1)))).toEqual([
+        [],
+        ["2223"],
+        ["2224"],
+        [],
+        [],
+      ]);
+    }
+  });
+
+  it("links a forecast or website that waypoints share once, at the first of them", () => {
+    const village = { place: "andermatt/6490", locality: "Andermatt" };
+    const lift = (id: number, name: string, forecastPage: typeof village | null) => ({
+      id,
+      kind: "lift" as const,
+      name,
+      elevationM: 1500,
+      forecastPage,
+    });
+    const tour = {
+      id: 7,
+      routeType: "traverse" as const,
+      waypointOrder: null,
+      accessPoints: [],
+      points: [lift(1, "Valley", village), lift(2, "Middle", null), lift(3, "Top", village)],
+    };
+    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([1, 2, 3].map((id) => [id, day({})])) };
+    const company = { url: "https://www.example.ch/", source: "openstreetmap" as const };
+    const links = {
+      data: { 1: company, 2: { ...company, url: "https://www.example.ch/other" }, 3: company },
+      asOf: "2026-12-08T04:20:00Z",
+    };
+    const value = tourWeather(tour, weather, SKI, null, null, links);
+    if (!value) {
+      throw new Error("no weather");
+    }
+    const html = renderToStaticMarkup(
+      <WaypointTable
+        weather={{
+          value,
+          source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
+          license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+          asOf: weather.asOf,
+          method: "calculated",
+        }}
+        profile={SKI}
+        messages={de}
+      />,
+    );
+    const wide = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+    const names = [...(wide?.querySelectorAll("tbody th[scope=row]") ?? [])];
+    expect(names.map((name) => [...name.querySelectorAll("a")].map((a) => a.href))).toEqual([
+      ["https://www.example.ch/", "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html"],
+      ["https://www.example.ch/other"],
+      [],
+    ]);
+  });
+
   it("links a snow station under its nearest waypoint, by name only", () => {
     const tour = {
       id: 7,
