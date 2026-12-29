@@ -21,6 +21,7 @@ Shown with the tour, each with its source and date, and never rated: whether a n
 ASTRA's 687 signposted trails, without a grade: a new tour type, with limits and a filter of its own. The file has one table, without stages. Many ends have no name, so they need swisstopo's, as the snowshoe trails do (ARCHITECTURE "Snowshoe trails import").
 
 - **Links:** 509 have no page on SchweizMobil and can link to swisstopo's map, as the snowshoe trails do. The others have one in German, French, Italian and English.
+- **Map layer:** `ch.astra.winterwanderwege` as the type's own entry in `OVERLAYS`, as the other tour types have theirs.
 
 ### 3. Four languages
 

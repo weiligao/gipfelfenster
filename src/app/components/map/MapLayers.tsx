@@ -3,11 +3,12 @@
 import type { Map } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import type { Messages } from "@/lib/i18n";
+import type { TourActivity } from "@/lib/tours/tour";
 import { ExternalLink } from "../ExternalLink";
 import { Tooltip } from "../Tooltip";
-import { OVERLAYS, type OverlayId } from "./overlays";
+import { isOffered, OVERLAYS, type OverlayId } from "./overlays";
 
-/** How a legend draws its color: the line of a way, dashed or not, or the box of an area. */
+/** How a legend draws its color: the line of a way, dashed or dotted, or the box of an area. */
 const SHAPES = {
   area: { height: "h-3", fill: (color: string) => color },
   line: { height: "h-1", fill: (color: string) => color },
@@ -15,15 +16,26 @@ const SHAPES = {
     height: "h-1",
     fill: (color: string) => `repeating-linear-gradient(90deg, ${color} 0 5px, transparent 5px 7.5px)`,
   },
+  dots: {
+    height: "h-1",
+    fill: (color: string) => `radial-gradient(circle, ${color} 1.75px, transparent 2px) 0 0 / 5px 4px`,
+  },
 };
 
 /**
- * The button below the zoom buttons that opens the layers to switch on, each with its legend while it is on. All are
- * off when the map opens: their tiles load from geo.admin.ch only once the visitor asks for them.
+ * The button below the zoom buttons that opens the layers to switch on: those that fit the tour type, each with its
+ * legend while it is on. All are off when the map opens: their tiles load from geo.admin.ch only once the visitor asks
+ * for them.
  */
-export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
+export function MapLayers({ map, activity, messages }: { map: Map; activity: TourActivity; messages: Messages }) {
   const text = messages.map.layers;
   const [shown, setShown] = useState<readonly OverlayId[]>([]);
+  const offered = OVERLAYS.filter((overlay) => isOffered(overlay, activity));
+  // Another tour type switches off what it doesn't have, so it is still off when the type changes back.
+  const kept = shown.filter((id) => offered.some((overlay) => overlay.id === id));
+  if (kept.length < shown.length) {
+    setShown(kept);
+  }
   useEffect(() => {
     for (const { id, layers } of OVERLAYS) {
       for (const layer of layers) {
@@ -56,7 +68,7 @@ export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
         }
       >
         <ul className="w-64 space-y-1">
-          {OVERLAYS.map(({ id, legend, opacity }) => (
+          {offered.map(({ id, legend, opacity }) => (
             <li key={id}>
               <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
                 <input

@@ -167,6 +167,21 @@ export const en: Messages = {
         legend: ["Hiking trail", "Mountain hiking trail", "Alpine hiking trail"],
         note: "swisstopo's network of signposted trails, without closures.",
       },
+      skiRoutes: {
+        name: "Ski routes",
+        legend: ["Ski route", "Extra caution", "On foot only"],
+        note: "Lines without a tour have no name or grade.",
+      },
+      snowshoeRoutes: {
+        name: "Snowshoe routes",
+        legend: [
+          "Snowshoe route",
+          "Extra caution",
+          "Signposted snowshoe trail",
+          "Canton with more trails (zoomed out)",
+        ],
+        note: "The other cantons show SwitzerlandMobility's trails only.",
+      },
       wildlife: {
         name: "Wildlife rest zones",
         legend: [
