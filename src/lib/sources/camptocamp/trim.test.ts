@@ -87,6 +87,19 @@ describe("trimRoute", () => {
     ]);
   });
 
+  it("keeps whether the text comes back to the only access point", () => {
+    const [waypoint] = raw.associations.waypoints;
+    const access = (title: string) => ({ ...waypoint, waypoint_type: "access", locales: [{ lang: "fr", title }] });
+    const returns = (description: string | null, ...waypoints: object[]) =>
+      trimRoute({ ...raw, locales: [{ lang: "fr", title: "Exemple", description }], associations: { waypoints } })
+        ?.returns;
+    expect(returns("Descendre à Ferret.", access("Ferret"))).toBe(true);
+    expect(returns("Descendre à Medels.", access("Ferret"))).toBe(false);
+    expect(returns("Descendre à Ferret.", access("Ferret"), access("La Fouly"))).toBe(false);
+    expect(returns("Descendre à Ferret.")).toBe(false);
+    expect(returns(null, access("Ferret"))).toBe(false);
+  });
+
   it("keeps every tour type's grade", () => {
     const grades = {
       hiking_rating: "T3",
@@ -111,6 +124,7 @@ describe("trimRoute", () => {
     expect(trimRoute({ document_id: 1, associations: { waypoints: [null, { document_id: 2 }] } })).toEqual({
       document_id: 1,
       described: false,
+      returns: false,
       mentioned: [],
       locales: [],
       associations: { waypoints: [{ document_id: 2, geometry: null, locales: [] }] },

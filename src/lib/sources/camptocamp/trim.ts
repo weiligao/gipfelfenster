@@ -6,7 +6,7 @@
  * what to drop, so a new field in the API is never stored by accident.
  */
 
-import { mentioned } from "./direction";
+import { comesBack, mentioned } from "./direction";
 
 const ROUTE_FIELDS = [
   "document_id",
@@ -76,6 +76,13 @@ function mentionedIn(description: string, waypoints: readonly Json[]): number[] 
   return mentioned(description.replace(/\[\[routes.*?\]\]/g, " "), named);
 }
 
+/** Whether a description ends at the route's only access point; false with several, which say themselves where it ends. */
+function returnsToStart(description: string, waypoints: readonly Json[]): boolean {
+  const access = waypoints.filter(({ waypoint_type: type }) => type === "access");
+  const [locale] = access.length === 1 && Array.isArray(access[0]?.locales) ? access[0].locales : [];
+  return isObject(locale) && typeof locale.title === "string" && comesBack(description, locale.title);
+}
+
 /** The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). */
 export function trimRoute(raw: unknown): Json | null {
   if (!isObject(raw)) {
@@ -94,6 +101,7 @@ export function trimRoute(raw: unknown): Json | null {
   const associations = isObject(raw.associations) ? raw.associations : {};
   const waypoints = (Array.isArray(associations.waypoints) ? associations.waypoints : []).filter(isObject);
   route.mentioned = mentionedIn(description, waypoints);
+  route.returns = returnsToStart(description, waypoints);
   route.associations = {
     waypoints: waypoints.map((waypoint) => ({
       ...pick(waypoint, WAYPOINT_FIELDS),
