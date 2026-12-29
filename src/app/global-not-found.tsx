@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getMessages } from "@/lib/i18n";
-import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
-import { SiteDocument } from "./components/SiteDocument";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
+import { RootDocument } from "./components/RootDocument";
 import { StatusPage } from "./components/StatusPage";
 import { siteMetadata } from "./seo";
 
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 /** For an address that no route fits. Below the languages, `[lang]/not-found.tsx` answers. */
 export default function GlobalNotFound() {
   return (
-    <SiteDocument messages={messages}>
+    <RootDocument messages={messages}>
       <StatusPage messages={messages} title={messages.notFound.title} text={messages.notFound.text} />
-    </SiteDocument>
+    </RootDocument>
   );
 }

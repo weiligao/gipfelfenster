@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getMessages } from "@/lib/i18n";
-import { DEFAULT_LOCALE, findLocale } from "@/lib/i18n/locales";
+import { DEFAULT_LOCALE, findLocale } from "@/lib/i18n/locale";
 import { lineAsDone, parseStages, type StageRef } from "@/lib/tours/combined";
 import { gpxFileName, toCombinedGpx, type TourTrack } from "@/lib/tours/gpx";
 import { appDb } from "@/server/db/client";

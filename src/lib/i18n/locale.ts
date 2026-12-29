@@ -29,8 +29,3 @@ export function withoutLocale(pathname: string, locales = PUBLIC_LOCALES): strin
   const [, first] = pathname.split("/");
   return findLocale(first, locales) ? pathname.slice(1 + (first?.length ?? 0)) || "/" : pathname;
 }
-
-/** The first of the browser's languages ("fr-CH", "de") that has pages. */
-export function preferredLocale(languages: readonly string[], locales = PUBLIC_LOCALES): Locale | undefined {
-  return languages.map((tag) => findLocale(tag.toLowerCase().split("-")[0], locales)).find(Boolean);
-}

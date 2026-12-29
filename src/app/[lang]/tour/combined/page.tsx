@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
-import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locales";
+import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locale";
 import {
   combinedTourPath,
   dateChoices,

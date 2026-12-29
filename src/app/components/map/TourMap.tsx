@@ -5,7 +5,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { noticeShapes } from "@/lib/notices/shapes";
 import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";

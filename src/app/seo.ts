@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { APP_URL } from "@/lib/app-url";
 import { getMessages, type Locale } from "@/lib/i18n";
-import { DEFAULT_LOCALE, localePath, PUBLIC_LOCALES } from "@/lib/i18n/locales";
+import { DEFAULT_LOCALE, localePath, PUBLIC_LOCALES } from "@/lib/i18n/locale";
 
 // Search engine and link preview metadata, the same structure as UtoTouren's seo.ts.
 
@@ -19,7 +19,7 @@ export function languageAlternates(path: string, locales = PUBLIC_LOCALES): Reco
     return undefined;
   }
   return {
-    ...Object.fromEntries(locales.map((locale) => [locale, localePath(locale, path)])),
+    ...Object.fromEntries(locales.map((locale) => [locale === "de" ? "de-CH" : locale, localePath(locale, path)])),
     "x-default": localePath(DEFAULT_LOCALE, path),
   };
 }
@@ -27,6 +27,11 @@ export function languageAlternates(path: string, locales = PUBLIC_LOCALES): Reco
 /** The site-wide link preview image (public/og-image.png, npm run generate-og-image). */
 const SITE_IMAGE = "/og-image.png";
 const SITE_IMAGES = [{ url: SITE_IMAGE, width: 1200, height: 630, alt: "Gipfelfenster" }];
+
+/** A site path as an absolute URL ("/" is the bare APP_URL, as in the sitemap). */
+export function absoluteUrl(path: string): string {
+  return path === "/" ? APP_URL : `${APP_URL}${path}`;
+}
 
 interface PageMetadataInput {
   locale: Locale;
@@ -87,7 +92,7 @@ export function siteJsonLd(locale: Locale) {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     name: "Gipfelfenster",
-    url: new URL(localePath(locale, "/"), APP_URL).href.replace(/\/$/, ""),
+    url: absoluteUrl(localePath(locale, "/")),
     description: m.meta.description,
     applicationCategory: "SportsApplication",
     operatingSystem: "Any",

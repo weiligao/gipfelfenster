@@ -5,7 +5,7 @@ import { CALCULATIONS_PATH } from "@/app/components/WeatherDetails";
 import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 

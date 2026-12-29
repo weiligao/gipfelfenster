@@ -1,5 +1,5 @@
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { BackLink } from "./BackLink";
 
 /**

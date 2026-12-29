@@ -5,7 +5,7 @@ import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { APP_URL } from "@/lib/app-url";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { PAGE_SIZE } from "@/lib/tour-search";
 
 // An explanation in German only, like the calculations page: written here, not in the UI

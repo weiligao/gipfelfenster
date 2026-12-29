@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Locale } from ".";
-import { findLocale, localePath, preferredLocale, withoutLocale } from "./locales";
+import { findLocale, localePath, withoutLocale } from "./locale";
 
 const BOTH: Locale[] = ["de", "en"];
 
@@ -30,13 +30,6 @@ describe("withoutLocale", () => {
 
   it("only takes a whole part for a language", () => {
     expect(withoutLocale("/ending", BOTH)).toBe("/ending");
-  });
-});
-
-describe("preferredLocale", () => {
-  it("is the browser's first language that has pages, whatever its region", () => {
-    expect(preferredLocale(["rm-CH", "EN-gb", "de"], BOTH)).toBe("en");
-    expect(preferredLocale(["ja"], BOTH)).toBeUndefined();
   });
 });
 

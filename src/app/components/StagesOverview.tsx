@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_STAGES, withStage, type StageRef } from "@/lib/tours/combined";
 import type { OtherRoute, TourStages } from "@/lib/tours/summary";

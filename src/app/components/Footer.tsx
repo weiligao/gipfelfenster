@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { ExternalLink } from "./ExternalLink";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 

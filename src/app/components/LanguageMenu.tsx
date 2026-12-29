@@ -3,8 +3,8 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import type { Locale, Messages } from "@/lib/i18n";
-import { rememberLanguageChoice } from "@/lib/i18n/language-choice";
-import { LANGUAGE_NAMES, localePath, PUBLIC_LOCALES, withoutLocale } from "@/lib/i18n/locales";
+import { rememberLanguageChoice } from "@/lib/i18n/browser-language";
+import { LANGUAGE_NAMES, localePath, PUBLIC_LOCALES, withoutLocale } from "@/lib/i18n/locale";
 
 interface Props {
   messages: Messages;
@@ -31,9 +31,9 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
     };
   }, []);
   return (
-    <details ref={menu} className="group relative">
+    <details ref={menu} className="group relative ml-auto">
       <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-white/40 px-2.5 text-sm text-white hover:border-white focus-visible:outline-white [&::-webkit-details-marker]:hidden">
-        <span className="sr-only">{messages.language.label}: </span>
+        <span className="sr-only">{messages.languageMenu.label}: </span>
         {LANGUAGE_NAMES[messages.locale]}
         <svg
           aria-hidden="true"
@@ -55,7 +55,11 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
               hrefLang={locale}
               lang={locale}
               aria-current={locale === messages.locale ? "true" : undefined}
-              onClick={rememberLanguageChoice}
+              onClick={(event) => {
+                rememberLanguageChoice();
+                // The server doesn't know the anchor.
+                event.currentTarget.hash = window.location.hash;
+              }}
               className={`block px-3 py-1.5 whitespace-nowrap hover:bg-rock-100 ${locale === messages.locale ? "font-semibold" : ""}`}
             >
               {LANGUAGE_NAMES[locale]}

@@ -23,13 +23,14 @@ export const de = {
     homeLinkLabel: "Gipfelfenster, zur Startseite",
     backToHome: "Zurück zu Gipfelfenster",
   },
-  language: {
-    /** The menu's name, before the language of the page. */
+  /** The menu in the header, before the name of the page's language. */
+  languageMenu: { label: "Sprache" },
+  /** The bar that offers this language on the pages in another. */
+  languageSuggestion: {
     label: "Sprache",
-    /** Suggests this language on a page in another. */
-    suggestion: "Diese Seite gibt es auch auf Deutsch.",
-    choose: "Auf Deutsch anzeigen",
-    dismiss: "Hinweis schliessen",
+    text: "Diese Seite gibt es auch auf Deutsch.",
+    switch: "Auf Deutsch anzeigen",
+    dismiss: "Nicht mehr anzeigen",
   },
   footer: {
     privacy: "Datenschutz",

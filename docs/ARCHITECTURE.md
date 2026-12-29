@@ -133,10 +133,10 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 German only so far; the addresses are ready for more ([ROADMAP.md](ROADMAP.md), "Four languages").
 
-- **Addresses** (`src/lib/i18n/locales.ts`): German has no language in the address (`/tour/1`), the others come first (`/en/tour/1`). `PUBLIC_LOCALES` lists the languages with pages; any other answers 404.
+- **Addresses** (`src/lib/i18n/locale.ts`): German has no language in the address (`/tour/1`), the others come first (`/en/tour/1`). `PUBLIC_LOCALES` lists the languages with pages; any other answers 404.
 - **Routing:** all pages are in `src/app/[lang]/`. `next.config.ts` rewrites the German addresses to `/de/…` and redirects a visible `/de/…` to `/…`. The two don't loop, as redirects only look at the address asked for. A new page's folder goes into the list there (`src/app/pages.test.ts` checks it).
 - **The page's language:** pages read it with `pageLocale` (`src/app/page-locale.ts`) and pass the texts on; components in the browser that get none use `useMessages` (`LocaleProvider.tsx`). Every internal link goes through `localePath`.
-- **Choice:** a menu in the header (`LanguageMenu.tsx`) leads to the same page with the same query. A bar (`LanguageSuggestion.tsx`) offers the page in the browser's language, never redirects, and stays away once closed or once a language is chosen, which the browser's `localStorage` remembers. Both show only with more than one public language.
+- **Choice:** a menu in the header (`LanguageMenu.tsx`) leads to the same page with the same query. A bar at the bottom (`LanguageSuggestion.tsx`, the same as UtoTouren's) offers the page in the browser's language, never redirects, and stays away once dismissed or once a language is chosen, which the browser's `localStorage` remembers (`language-suggestion`). Both show only with more than one public language.
 - **Search engines** (`src/app/seo.ts`): each language has its own canonical address; `hreflang` links them, with German for all others.
 - **Not found:** `src/app/[lang]/not-found.tsx` for a page's `notFound()`, `src/app/global-not-found.tsx` (a Next experiment) for an address no route fits.
 

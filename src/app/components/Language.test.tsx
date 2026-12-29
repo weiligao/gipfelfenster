@@ -27,6 +27,17 @@ const follow = async (link: Element | null | undefined) => {
 };
 
 beforeEach(() => {
+  // jsdom has none; the browser's also reports the size once at the start.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private report: () => void) {}
+      observe() {
+        this.report();
+      }
+      disconnect() {}
+    },
+  );
   localStorage.clear();
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
@@ -36,6 +47,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("LanguageMenu", () => {
@@ -71,19 +83,19 @@ describe("LanguageMenu", () => {
 });
 
 describe("LanguageSuggestion", () => {
-  const suggestions = { de: de.language, en: en.language };
+  const suggestions = { de: de.languageSuggestion, en: en.languageSuggestion };
   const browser = (...languages: string[]) => vi.spyOn(navigator, "languages", "get").mockReturnValue(languages);
   const page = <LanguageSuggestion locale="de" suggestions={suggestions} />;
 
   it("offers the page and its filters in the browser's language", async () => {
     browser("en-GB", "de");
     await show(page);
-    expect(container.querySelector("aside")?.lang).toBe("en");
-    expect(container.textContent).toContain(en.language.suggestion);
-    window.history.replaceState(null, "", "/tour/1?date=2026-12-30");
+    expect(container.querySelector("[role=region]")?.getAttribute("lang")).toBe("en");
+    expect(container.textContent).toContain(en.languageSuggestion.text);
+    window.history.replaceState(null, "", "/tour/1?date=2026-12-30#reports");
     const link = container.querySelector("a");
     await follow(link);
-    expect(link?.getAttribute("href")).toBe("/en/tour/1?date=2026-12-30");
+    expect(link?.getAttribute("href")).toBe("/en/tour/1?date=2026-12-30#reports");
   });
 
   it("says nothing when the page is in the browser's language, or no page is", async () => {
@@ -95,11 +107,18 @@ describe("LanguageSuggestion", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("stays away once closed", async () => {
+  it("stays away once dismissed, and moves the focus on to the main content", async () => {
     browser("en");
-    await show(page);
+    await show(
+      <>
+        {page}
+        <main id="main-content" />
+      </>,
+    );
     await act(async () => container.querySelector("button")?.click());
-    expect(container.innerHTML).toBe("");
+    expect(container.querySelector("[role=region]")).toBeNull();
+    expect(document.activeElement?.id).toBe("main-content");
+    expect(localStorage.getItem("language-suggestion")).toBe("dismissed");
     await show(<LanguageSuggestion key="next page" locale="de" suggestions={suggestions} />);
     expect(container.innerHTML).toBe("");
   });
@@ -112,12 +131,23 @@ describe("LanguageSuggestion", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("stays away where the browser blocks storage", async () => {
+  it("can be dismissed where the browser blocks storage, for as long as the page is open", async () => {
     browser("en");
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new DOMException("blocked", "SecurityError");
-    });
+    for (const method of ["getItem", "setItem"] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new DOMException("blocked", "SecurityError");
+      });
+    }
     await show(page);
+    await act(async () => container.querySelector("button")?.click());
     expect(container.innerHTML).toBe("");
+  });
+
+  it("keeps scroll space below focused elements while it shows", async () => {
+    browser("en");
+    await show(page);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("24px");
+    await act(async () => container.querySelector("button")?.click());
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
   });
 });

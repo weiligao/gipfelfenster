@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ClimbValue } from "./ClimbValue";
 import { MissingValue } from "./MissingValue";

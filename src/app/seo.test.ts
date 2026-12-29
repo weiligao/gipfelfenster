@@ -53,7 +53,7 @@ describe("another language", () => {
   });
 
   it("is linked for search engines, with German for everyone else, once there is more than one", () => {
-    expect(languageAlternates("/mcp", ["de", "en"])).toEqual({ de: "/mcp", en: "/en/mcp", "x-default": "/mcp" });
+    expect(languageAlternates("/mcp", ["de", "en"])).toEqual({ "de-CH": "/mcp", en: "/en/mcp", "x-default": "/mcp" });
     expect(languageAlternates("/mcp", ["de"])).toBeUndefined();
   });
 });

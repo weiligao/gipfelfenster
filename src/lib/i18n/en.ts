@@ -2,7 +2,7 @@ import type { Messages } from "./de";
 
 /**
  * US English UI text. Same shape as the German dictionary (`Messages`), so a missing
- * string fails the type check. No pages yet: `PUBLIC_LOCALES` in `locales.ts`.
+ * string fails the type check. No pages yet: `PUBLIC_LOCALES` in `locale.ts`.
  */
 export const en: Messages = {
   locale: "en",
@@ -24,11 +24,12 @@ export const en: Messages = {
     homeLinkLabel: "Gipfelfenster, to the home page",
     backToHome: "Back to Gipfelfenster",
   },
-  language: {
+  languageMenu: { label: "Language" },
+  languageSuggestion: {
     label: "Language",
-    suggestion: "This page is also available in English.",
-    choose: "View in English",
-    dismiss: "Close this note",
+    text: "This page is also available in English.",
+    switch: "Show in English",
+    dismiss: "Don't show again",
   },
   footer: {
     privacy: "Privacy",

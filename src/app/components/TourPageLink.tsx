@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import type { ReactNode } from "react";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { tourPagePath, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { useMessages } from "./LocaleProvider";
 import { rememberPlace } from "./list-place";

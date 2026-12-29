@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useOptimistic, useTransition, type ReactNode } from "react";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { useMessages } from "./LocaleProvider";
 
 /** `step` adds a step to the browser's history, so Back undoes it; without it the URL is replaced. */

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { tourSearchQuery, type ResultView, type TourSearch } from "@/lib/tour-search";
 import { useApplySearch } from "./SearchShell";
 

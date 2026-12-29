@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getMessages } from "@/lib/i18n";
-import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
 
 export default function manifest(): MetadataRoute.Manifest {
   // One for the site, not one per language: it only names the app and its icons.

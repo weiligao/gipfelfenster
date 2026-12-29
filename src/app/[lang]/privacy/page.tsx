@@ -4,7 +4,7 @@ import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 // Update it in the same PR whenever what is collected, stored or sent changes.

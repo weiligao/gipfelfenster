@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locales";
+import { localePath } from "@/lib/i18n/locale";
 import { SORTS, tourSearchQuery, type SortOrder, type TourSearch, type TourSort } from "@/lib/tour-search";
 import { useMessages } from "./LocaleProvider";
 import { useApplySearch } from "./SearchShell";

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
-import { PUBLIC_LOCALES } from "@/lib/i18n/locales";
-import { SiteDocument } from "@/app/components/SiteDocument";
+import { PUBLIC_LOCALES } from "@/lib/i18n/locale";
+import { RootDocument } from "@/app/components/RootDocument";
 import { frameLocale } from "@/app/page-locale";
 import { siteMetadata } from "@/app/seo";
 
@@ -16,5 +16,5 @@ export function generateStaticParams() {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <SiteDocument messages={getMessages(await frameLocale())}>{children}</SiteDocument>;
+  return <RootDocument messages={getMessages(await frameLocale())}>{children}</RootDocument>;
 }
