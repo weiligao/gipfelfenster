@@ -461,9 +461,8 @@ const HUT_LINKS: Record<string, PlaceLink> = {
 
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure, firing and wildlife zones: the browser
- * tests
- * search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure, firing and
+ * wildlife zones: the browser tests search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
  * of two stages.
  */
 export async function seedSample(

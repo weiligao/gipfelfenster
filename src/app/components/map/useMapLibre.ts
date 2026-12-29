@@ -31,7 +31,10 @@ const COLOR: ExpressionSpecification = ["get", "color"];
 
 /** Closed stretches of the chosen tour, and danger zones with firing. */
 const NOTICE_COLOR = "#c80000";
-/** Wildlife zones in season, orange as the winter map is green and blue: also told apart from the danger zones by their dashed edge. */
+/**
+ * Wildlife zones in season, orange as the winter map is green and blue. Their dashed edge also tells them apart from the
+ * danger zones.
+ */
 const WILDLIFE_COLOR = "#c25700";
 
 /** The layer that takes the clicks on the variants. */

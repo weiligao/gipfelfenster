@@ -61,8 +61,8 @@ import { liveVersions, type Versions } from "@/server/versions";
  * 3. the database: read once per Camptocamp import and activity, once per nightly travel
  *    version, hub and date (and for home stops that aren't hubs, once per version and date for
  *    the catchments and per home stop for its legs), once per weather version, date and window, once per avalanche
- *    version and day, and once per version of the measured snow, of the reports, of the closures, of the firing notices and, for a tour's page
- *    only, of the wildlife zones (Neon's free plan allows 5 GB of transfer a month).
+ *    version and day, and once per version of the measured snow, of the reports, of the closures, of the firing
+ *    notices and, for a tour's page only, of the wildlife zones (Neon's free plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes, or read
  * from the database when nobody visited for longer.
  */

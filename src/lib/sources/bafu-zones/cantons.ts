@@ -1,6 +1,6 @@
 /**
- * The cantons (and Liechtenstein) whose rest zones may be used publicly by their terms on geodienste.ch, or by St. Gallen's
- * own (December 2026). Nidwalden and Obwalden ask for permission, and Vaud's norm 8401 forbids passing its data on.
+ * The cantons (and Liechtenstein) whose rest zones may be used publicly by their terms on geodienste.ch, or by
+ * St. Gallen's own (December 2026). Nidwalden and Obwalden ask for permission, and Vaud's norm 8401 forbids passing its data on.
  * The reserves are the federal government's, in every canton.
  */
 export const USED_CANTONS: readonly string[] = [

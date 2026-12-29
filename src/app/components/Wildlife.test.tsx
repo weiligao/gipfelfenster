@@ -58,8 +58,8 @@ describe("Wildlife", () => {
       expect(shown).toContain('href="https://map.geo.admin.ch/"');
       expect(shown).toContain("Kantone AG, AI, BS, GE, JU, NE, NW, OW, SH, TG, VD, ZH.");
     }
-    expect(html({})).toContain("durch keine Zone");
-    expect(html({}, { hasLine: false })).toContain("Keiner der Wegpunkte");
-    expect(html({}, { hasLine: false })).toContain("Geprüft sind nur ihre Wegpunkte");
+    expect(html({})).toContain("durch keine bekannte Zone");
+    expect(html({}, { hasLine: false })).toContain("Kein Wegpunkt liegt");
+    expect(html({}, { hasLine: false })).toContain("Geprüft sind nur die Wegpunkte");
   });
 });

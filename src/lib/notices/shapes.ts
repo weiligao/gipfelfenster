@@ -15,7 +15,10 @@ interface WithNotices {
   firing: { value: TourFiring } | null;
 }
 
-/** The closed stretches, the zones with firing and the wildlife zones in season as text, so that a map draws the same ones only once. */
+/**
+ * The closed stretches, the zones with firing and the wildlife zones in season as text, so that a map draws the same
+ * ones only once.
+ */
 export function noticeShapes(tours: readonly WithNotices[], wildlife: TourWildlife | null = null): string {
   const shapes: NoticeShapes = {
     closed: tours.flatMap(({ closures }) =>

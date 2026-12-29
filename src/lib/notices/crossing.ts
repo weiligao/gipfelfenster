@@ -1,7 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import { Grid } from "../grid";
-import type { NoticeTour } from "./tour";
 import { alongKm, samplesAlong, simplifyLine, type LinePoint } from "../tours/line";
+import type { NoticeTour } from "./tour";
 
 /**
  * Where a tour runs along a line a notice is about, such as a closed trail. It knows nothing of the notice's source.
