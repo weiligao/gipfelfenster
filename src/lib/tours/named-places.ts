@@ -1,5 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
-import type { ImportedEnd, ImportedPlace, ImportedPoint } from "./imported";
+import type { ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "./imported";
 import { alongKm, samplesAlong, type LinePoint } from "./line";
 import { isLocalPlace, type NamedKind, type PointKind } from "./waypoint-kinds";
 
@@ -18,6 +18,8 @@ export interface NamedPlace {
   otherNames?: readonly string[];
   position: LonLat;
   elevationM: number;
+  /** Not swisstopo's: a source's own name and place for it stay. */
+  isUnofficial?: true;
 }
 
 /** A route passes a point this near its line; a local name may be farther. */
@@ -26,7 +28,7 @@ export const LOCAL_NAME_KM = 0.2;
 /** What is on a route is about as high as it: a peak above the path isn't. */
 const SAME_ELEVATION_M = 50;
 /** Waypoints nearer to each other than this are one. */
-const SAME_WAYPOINT_KM = 0.2;
+export const SAME_WAYPOINT_KM = 0.2;
 /** A source's waypoint is swisstopo's of its kind this near, even if that has another name. */
 const OTHER_NAME_KM = 0.05;
 /** With its name and elevation, it is so even here: Camptocamp has some summits a few hundred meters off. */
@@ -110,9 +112,12 @@ const fits = (place: NamedPlace, elevationM: number | null) => place.kind === "p
 const asHigh = (place: { elevationM: number }, elevationM: number | null, within = SAME_ELEVATION_M) =>
   elevationM === null || Math.abs(place.elevationM - elevationM) <= within;
 
+/** Of the IDs of these places, unlike a source's own. */
+const ID_PREFIX = "place-";
+
 const toPoint = ({ id, kind, name, elevationM, position }: NamedPlace): ImportedPoint => ({
   // One ID for all the source's routes that pass a place.
-  externalId: `place-${id}`,
+  externalId: `${ID_PREFIX}${id}`,
   kind,
   name,
   elevationM,
@@ -243,6 +248,19 @@ function topPoint({ lon, lat, elevationM }: LinePoint, places: NamedPlaces): Imp
   };
 }
 
+/**
+ * Whether a tour has a hut only because of the unofficial places: as a waypoint, or there at its start or end. A source's
+ * own hut doesn't count, as it is one without them.
+ */
+export function gainsHut({ points, accessPoints }: Pick<ImportedLeg, "points" | "accessPoints">, places: NamedPlaces) {
+  const isUnofficial = ({ position }: ImportedPlace, km: number) =>
+    places.near(position, km, ["hut"])[0]?.place.isUnofficial === true;
+  return (
+    points.some((point) => point.externalId.startsWith(ID_PREFIX) && point.kind === "hut" && isUnofficial(point, 0)) ||
+    accessPoints.some((end) => end.placeKind === "hut" && isUnofficial(end, END_KM))
+  );
+}
+
 /** The parts of a name: «Hohtürli / Dündepass», «Elm, Station», «Arosa (Mittelstation)». */
 export const partsOf = (name: string) =>
   name
@@ -329,23 +347,25 @@ export function isSimilar(a: Named & Pick<Known, "position">, b: Named & Pick<Kn
  */
 export function officialPoint(point: ImportedPoint, places: NamedPlaces): ImportedPoint | null {
   const { kind } = point;
+  const officialNear = <Kind extends NamedKind>(km: number, kinds: readonly Kind[]) =>
+    places.near(point.position, km, kinds).filter(({ place }) => !place.isUnofficial);
   if (isLocalPlace(kind)) {
-    const there = places
-      .near(point.position, SAME_WAYPOINT_KM, ORDER)
-      .find(({ place }) => isSimilar(place, point) && asHigh(place, point.elevationM));
+    const there = officialNear(SAME_WAYPOINT_KM, ORDER).find(
+      ({ place }) => isSimilar(place, point) && asHigh(place, point.elevationM),
+    );
     return there ? toPoint(there.place) : null;
   }
   if (kind !== "summit" && kind !== "pass" && kind !== "hut") {
     return null;
   }
-  const near = places.near(point.position, SAME_WAYPOINT_KM, [kind]);
+  const near = officialNear(SAME_WAYPOINT_KM, [kind]);
   const found =
     near.find(({ place }) => sameName(place, point)) ??
     (point.elevationM === null
       ? undefined
-      : places
-          .near(point.position, MISPLACED_KM, [kind])
-          .find(({ place }) => sameName(place, point) && asHigh(place, point.elevationM, MISPLACED_M))) ??
+      : officialNear(MISPLACED_KM, [kind]).find(
+          ({ place }) => sameName(place, point) && asHigh(place, point.elevationM, MISPLACED_M),
+        )) ??
     near.find(({ place }) => alike(place, point)) ??
     near.find(({ place, km }) => km <= OTHER_NAME_KM && asHigh(place, point.elevationM));
   return found ? toPoint(found.place) : null;
@@ -432,9 +452,10 @@ export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
     found.find((place) => ["hut", "summit"].includes(place.kind) && alike(place, end)) ??
     found.find(({ kind }) => kind === "pass" || kind === "stop" || kind === "lift");
   const place = isUnnamed(end) ? first : same;
+  const keepsName = !place || (place.isUnofficial && !isUnnamed(end));
   return {
     ...end,
-    name: place ? nameFor(place, end) : end.name,
+    name: keepsName ? end.name : nameFor(place, end),
     // What is there, also under the source's name: the Klein Matterhorn's restaurant tells that a stop 2 km away isn't its.
     placeKind: (place ?? first).kind,
     // Abroad the elevation model has no elevation for it, but the place has.

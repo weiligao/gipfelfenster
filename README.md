@@ -50,6 +50,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 - **Avalanche danger and measured snow depth:** [SLF](https://www.slf.ch) avalanche bulletin and measurement API, CC BY 4.0; measured snow depth also from [MeteoSwiss](https://www.meteoswiss.admin.ch) stations, open data, CC BY 4.0
 - **Trail closures:** ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972), open government data
 - **Firing notices:** [Swiss Armed Forces](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc), danger zones and firing times, open government data
+- **Huts beyond the border:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0
 - **Websites of huts, inns and lifts:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0; [Camptocamp](https://www.camptocamp.org), CC BY-SA 3.0; [swisstopo](https://www.swisstopo.admin.ch) with the SAC (the SAC's hut pages), open government data; for lifts also [opentransportdata.swiss](https://opentransportdata.swiss) and the Federal Office of Transport
 - **Recent reports:** [Camptocamp](https://www.camptocamp.org) outings, CC BY-NC-ND 3.0, shown and linked only
 
@@ -77,7 +78,7 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 ## License
 
-Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses.
+Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses, also the [huts abroad](src/lib/sources/openstreetmap/README.md) in this repo (ODbL).
 
 ## Contributing
 

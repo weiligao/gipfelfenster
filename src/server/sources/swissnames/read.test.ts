@@ -34,6 +34,14 @@ it("keeps a place's other names", async () => {
   expect(pass?.place.otherNames).toEqual(["Passo del Sempione"]);
 });
 
+it("adds the places it lacks", async () => {
+  const position = { lon: 7.5, lat: 45.98 };
+  const hut = { id: "osm-way/1", kind: "hut" as const, name: "Rifugio Aosta", position, elevationM: 2781 };
+  const places = await readNamedPlaces(FIXTURE, [hut]);
+  expect(places.near(position, 0.05, ["hut"]).map(({ place }) => place)).toEqual([hut]);
+  expect(places.near(lv95ToLonLat([2_694_161, 1_165_773]), 0.05, ["hut"])).toHaveLength(1);
+});
+
 it("throws when a column is missing, so a changed format fails the import", () => {
   expect(() => placeReader("UUID;NAME;OBJEKTART;E;N;Z")).toThrow("GEBAEUDENUTZUNG");
 });

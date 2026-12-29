@@ -4,8 +4,11 @@ import { createInterface } from "node:readline";
 import { placeReader, type NameLine } from "@/lib/sources/swissnames/place";
 import { NamedPlaces, type NamedPlace } from "@/lib/tours/named-places";
 
-/** Reads the summits, passes, huts and stops from swissNAMES3D's table of points (80 MB). Throws without any. */
-export async function readNamedPlaces(path: string): Promise<NamedPlaces> {
+/**
+ * Reads the summits, passes, huts and stops from swissNAMES3D's table of points (80 MB), and adds `others`: places it
+ * lacks. Throws without any of its own.
+ */
+export async function readNamedPlaces(path: string, others: readonly NamedPlace[] = []): Promise<NamedPlaces> {
   let read: ReturnType<typeof placeReader> | null = null;
   /** A place with several names, mostly in several languages, has a line for each. */
   const places = new Map<string, NameLine[]>();
@@ -27,7 +30,7 @@ export async function readNamedPlaces(path: string): Promise<NamedPlaces> {
   if (places.size === 0) {
     throw new Error(`No named places in ${path}`);
   }
-  return new NamedPlaces([...places.values()].flatMap(toPlace));
+  return new NamedPlaces([...[...places.values()].flatMap(toPlace), ...others]);
 }
 
 /** A place of its lines: under its first official name, as the file has them in no order. */

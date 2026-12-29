@@ -80,7 +80,7 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</ExternalLink>:
             </strong>{" "}
-            Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
+            Namen, Lage und Höhe von Hütten jenseits der Grenze, Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
             <ExternalLink href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</ExternalLink>. Für diese
             Websites sind ihre Betreiber verantwortlich.
           </li>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LinePoint } from "./line";
 import {
+  gainsHut,
   NamedPlaces,
   namedEnd,
   namedTarget,
@@ -128,6 +129,52 @@ describe("waypointsAlong", () => {
     expect(along(flur)).toEqual(["Flur"]);
     expect(along()).toEqual([]);
     expect(along(place("hut", "Hütte", 5, 0, 1000), stop, flur)).toEqual(["Hütte"]);
+  });
+});
+
+describe("a hut abroad, which isn't swisstopo's", () => {
+  const abroad = (x: number, y: number, elevationM: number): NamedPlace => ({
+    ...place("hut", "Rifugio Aosta", x, y, elevationM),
+    isUnofficial: true,
+  });
+  const end = { externalId: "1", name: "Start", elevationM: 1500, position: at(0) };
+
+  it("is a waypoint of a line that passes it, not of one 150 m away", () => {
+    expect(names(summit, abroad(3.5, 0.09, 1700))).toEqual(["Rifugio Aosta", "Gipfel"]);
+    expect(names(summit, abroad(3.5, 0.15, 1700))).toEqual(["Gipfel"]);
+  });
+
+  it("isn't listed next to the source's own", () => {
+    const own = { kind: "hut" as const, name: "Refuge d'Aoste", position: at(3.5, 0.06), elevationM: 1700 };
+    const listed = waypointsAlong(line, ends, new NamedPlaces([summit, abroad(3.5, 0.03, 1700)]), [own]);
+    expect(listed.map(({ point }) => point.name)).toEqual(["Gipfel"]);
+  });
+
+  it("leaves a source's own hut as it is", () => {
+    const own = { externalId: "1", kind: "hut" as const, name: "Aosta", elevationM: 1500, position: at(0) };
+    expect(officialPoint(own, new NamedPlaces([abroad(0.01, 0, 1500)]))).toBeNull();
+  });
+
+  it("names an end only where the source doesn't", () => {
+    const places = new NamedPlaces([abroad(0.02, 0, 1500)]);
+    expect(namedEnd(end, places)).toMatchObject({ name: "Rifugio Aosta", placeKind: "hut" });
+    expect(namedEnd({ ...end, name: "Rifugio Aosta CAI" }, places)).toMatchObject({
+      name: "Rifugio Aosta CAI",
+      placeKind: "hut",
+    });
+  });
+
+  it("counts for a tour that has it as a waypoint or an end, not for a source's own hut", () => {
+    const places = new NamedPlaces([abroad(3.5, 0.02, 1700), place("hut", "Hütte", 8, 0, 1400)]);
+    const points = waypointsAlong(line, ends, places).map(({ point }) => point);
+    const only = (name: string) => ({ accessPoints: [], points: points.filter((point) => point.name === name) });
+    expect(gainsHut(only("Rifugio Aosta"), places)).toBe(true);
+    expect(gainsHut(only("Hütte"), places)).toBe(false);
+    const own = points.map((point) => ({ ...point, externalId: "123" }));
+    expect(gainsHut({ accessPoints: [], points: own }, places)).toBe(false);
+    const atHut = namedEnd({ ...end, position: at(3.5), elevationM: 1700 }, places);
+    expect(gainsHut({ accessPoints: [atHut], points: [] }, places)).toBe(true);
+    expect(gainsHut({ accessPoints: [{ ...atHut, placeKind: undefined }], points: [] }, places)).toBe(false);
   });
 });
 

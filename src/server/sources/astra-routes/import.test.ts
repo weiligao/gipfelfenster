@@ -95,7 +95,7 @@ describe("runAstraImport", () => {
         { route: "2", geom: FAR },
       ]),
     );
-    expect(result).toEqual({ importedAt: LATER.toISOString(), tours: 2, withStops: 1 });
+    expect(result).toEqual({ importedAt: LATER.toISOString(), tours: 2, withStops: 1, withHutAbroad: 0 });
 
     const tours = await loadTours(db, "mountain_biking");
     // The second starts and ends abroad, far from any stop.

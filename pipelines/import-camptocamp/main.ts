@@ -11,6 +11,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { coverageMarkdown } from "@/lib/sources/camptocamp/day-tours";
+import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { createCamptocampClient } from "@/server/sources/camptocamp/client";
 import { runCamptocampImport } from "@/server/sources/camptocamp/import";
 import { createDb } from "@/server/db/client";
@@ -54,7 +55,7 @@ async function main(
   forecastPoints: string,
   names: string,
 ) {
-  const places = await readNamedPlaces(names);
+  const places = await readNamedPlaces(names, hutsAbroad());
   const { db, close } = createDb(url);
   try {
     const result = await runCamptocampImport({
@@ -77,6 +78,7 @@ async function main(
       `${result.stops} stops, ${result.untimedStops} more without a timetable; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
       "",
       coverageMarkdown(result.coverage),
+      `${result.withHutAbroad} tours pass a hut abroad that only OpenStreetMap has.`,
       `${result.forecastPages.waypoints} waypoints, ${result.forecastPages.ownPages} with their own MeteoSwiss page; ${result.forecastPages.checked} pages checked, ${result.forecastPages.found} found.`,
       await databaseSize(db),
       "",

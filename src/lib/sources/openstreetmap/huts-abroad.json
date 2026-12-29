@@ -1,0 +1,703 @@
+[
+  { "id": "node/290180902", "name": "Bivacco Ettore Conti", "lat": 46.3666391, "lon": 8.3425732, "elevationM": 2599 },
+  { "id": "node/317788666", "name": "Bivacco Combi e Lanza", "lat": 46.310829, "lon": 8.2199465, "elevationM": 2420 },
+  { "id": "node/353049747", "name": "Rifugio Gabiet", "lat": 45.8543498, "lon": 7.8496032, "elevationM": 2370 },
+  {
+    "id": "node/353049783",
+    "name": "Rifugio Ottorino Mezzalama",
+    "lat": 45.9137046,
+    "lon": 7.7594328,
+    "elevationM": 3036
+  },
+  { "id": "node/353049786", "name": "Rifugio Guide d'Ayas", "lat": 45.9206025, "lon": 7.7671383, "elevationM": 3388 },
+  { "id": "node/353049800", "name": "Rifugio G.B. Ferraro", "lat": 45.866023, "lon": 7.7398828, "elevationM": 2077 },
+  {
+    "id": "node/353049803",
+    "name": "Rifugio Guide di Frachey",
+    "lat": 45.8657804,
+    "lon": 7.7393751,
+    "elevationM": 2072
+  },
+  {
+    "id": "node/353049808",
+    "name": "Rifugio Grand Tournalin",
+    "lat": 45.8585089,
+    "lon": 7.6938018,
+    "elevationM": 2550
+  },
+  { "id": "node/353049825", "name": "Rifugio Prarayer", "lat": 45.921088, "lon": 7.5329516, "elevationM": 2005 },
+  {
+    "id": "node/353049828",
+    "name": "Rifugio Nacamuli al col Collon",
+    "lat": 45.9484535,
+    "lon": 7.500523,
+    "elevationM": 2818
+  },
+  { "id": "node/353049833", "name": "Rifugio Aosta", "lat": 45.9695538, "lon": 7.5614355, "elevationM": 2785 },
+  {
+    "id": "node/353049840",
+    "name": "Rifugio Franco Chiarella all'Amianthe",
+    "lat": 45.9102874,
+    "lon": 7.3046433,
+    "elevationM": 2979
+  },
+  { "id": "node/353049847", "name": "Rifugio Crête Sèche", "lat": 45.8823253, "lon": 7.3988665, "elevationM": 2391 },
+  {
+    "id": "node/353081755",
+    "name": "Rifugio Letey-Champillon",
+    "lat": 45.8499376,
+    "lon": 7.2691816,
+    "elevationM": 2465
+  },
+  { "id": "node/353083724", "name": "Rifugio Elena", "lat": 45.8847187, "lon": 7.0656381, "elevationM": 2055 },
+  {
+    "id": "node/353084260",
+    "name": "Rifugio Cesare Dalmazzi",
+    "lat": 45.8938738,
+    "lon": 7.0405844,
+    "elevationM": 2584
+  },
+  { "id": "node/389526819", "name": "Labaunalm", "lat": 46.9180291, "lon": 10.5243619, "elevationM": 1980 },
+  { "id": "node/503688752", "name": "Refuge de la Charpoua", "lat": 45.9241372, "lon": 6.9553416, "elevationM": 2841 },
+  { "id": "node/622567141", "name": "La Jaique", "lat": 46.6251038, "lon": 6.1866994, "elevationM": 1370 },
+  { "id": "node/759975837", "name": "Rifugio Mello", "lat": 46.2561026, "lon": 9.6589072, "elevationM": 1100 },
+  { "id": "node/831944801", "name": "Rifugio Blitz", "lat": 46.1449454, "lon": 8.5363762, "elevationM": 1250 },
+  { "id": "node/1151845509", "name": "Rifugio Forcora", "lat": 46.0764936, "lon": 8.7771925, "elevationM": 1164 },
+  {
+    "id": "node/1407251340",
+    "name": "Rifugio Pier Giorgio Frassati",
+    "lat": 45.8410742,
+    "lon": 7.096778,
+    "elevationM": 2560
+  },
+  { "id": "node/1407686251", "name": "Ochsenberg-Alm", "lat": 46.9832325, "lon": 10.4737807, "elevationM": 2021 },
+  { "id": "node/1458569403", "name": "Rifugio Monte Vecchio", "lat": 46.1014192, "lon": 8.5826349, "elevationM": 1100 },
+  { "id": "node/1496710565", "name": "Scheiben Alm", "lat": 46.9239776, "lon": 10.1756739, "elevationM": 1850 },
+  {
+    "id": "node/1710626844",
+    "name": "Ricovero Baitin dul Peurat",
+    "lat": 46.2174989,
+    "lon": 8.4489458,
+    "elevationM": 2134
+  },
+  {
+    "id": "node/1975669700",
+    "name": "Bivacco Giorgio Ielmoni",
+    "lat": 46.1153875,
+    "lon": 8.6472865,
+    "elevationM": 1809
+  },
+  { "id": "node/1975693359", "name": "Bivacco Alpe Quadra", "lat": 46.109288, "lon": 8.6250953, "elevationM": 1604 },
+  { "id": "node/2119277094", "name": "Rifugio Barba Ferrero", "lat": 45.9027615, "lon": 7.9099697, "elevationM": 2247 },
+  {
+    "id": "node/2142872915",
+    "name": "Bivacco Bee Lorenzo e Broggini Luigi",
+    "lat": 45.8811157,
+    "lon": 8.8402093,
+    "elevationM": 640
+  },
+  {
+    "id": "node/2196135325",
+    "name": "Rifugio Città di Mortara - Grande Halte",
+    "lat": 45.8639164,
+    "lon": 7.9094408,
+    "elevationM": 1945
+  },
+  { "id": "node/2261244224", "name": "Rifugio Massero", "lat": 45.9133774, "lon": 8.0164601, "elevationM": 2082 },
+  {
+    "id": "node/2382618258",
+    "name": "Bivacco Casorate Sempione",
+    "lat": 46.2383105,
+    "lon": 9.5159099,
+    "elevationM": 2100
+  },
+  { "id": "node/2388723295", "name": "Bivacco Carlo Valli", "lat": 46.2515713, "lon": 9.5409283, "elevationM": 1920 },
+  {
+    "id": "node/2388866816",
+    "name": "Bivacco Agostino Parravicini",
+    "lat": 46.3614388,
+    "lon": 9.8833101,
+    "elevationM": 3183
+  },
+  { "id": "node/2397579167", "name": "Bivacco Pansera", "lat": 46.3611352, "lon": 9.9501926, "elevationM": 3540 },
+  { "id": "node/2440176802", "name": "Bivacco Busin", "lat": 46.3532749, "lon": 8.3665477, "elevationM": 2407 },
+  {
+    "id": "node/2444540295",
+    "name": "Bivacco Valentino Belloni",
+    "lat": 45.9631231,
+    "lon": 7.8994861,
+    "elevationM": 2490
+  },
+  {
+    "id": "node/2448222001",
+    "name": "Bivacco Amici della Val Moriana",
+    "lat": 45.9423161,
+    "lon": 8.0261089,
+    "elevationM": 1795
+  },
+  {
+    "id": "node/2949696747",
+    "name": "Capanna Fratelli Gugliermina",
+    "lat": 45.9124463,
+    "lon": 7.8830236,
+    "elevationM": 3212
+  },
+  { "id": "node/3018568580", "name": "Capanna Eugenio Sella", "lat": 45.9875223, "lon": 7.9123744, "elevationM": 3029 },
+  { "id": "node/3332208420", "name": "Rifugio Regi", "lat": 46.1802272, "lon": 8.4270991, "elevationM": 1888 },
+  {
+    "id": "node/3332919243",
+    "name": "Rifugio Primo Bonasson",
+    "lat": 46.2336793,
+    "lon": 8.4533035,
+    "elevationM": 1925
+  },
+  { "id": "node/3730641870", "name": "Bivacco L. Pellicioli", "lat": 46.5024855, "lon": 10.519834, "elevationM": 3230 },
+  { "id": "node/4476797481", "name": "Rifugio Pianezza", "lat": 46.2197356, "lon": 9.2808645, "elevationM": 1259 },
+  { "id": "node/5914401566", "name": "Bivacco Zeb", "lat": 46.2171357, "lon": 9.2260169, "elevationM": 2011 },
+  { "id": "node/6443219817", "name": "Bivacco Caldarini", "lat": 46.4024149, "lon": 10.1945373, "elevationM": 2501 },
+  { "id": "node/7820362556", "name": "Rifugio delle Nevi", "lat": 46.0873221, "lon": 8.6255296, "elevationM": 1251 },
+  { "id": "node/8121375138", "name": "Bivacco Rauzi", "lat": 46.2699133, "lon": 9.7506077, "elevationM": 3640 },
+  { "id": "node/9236638489", "name": "Bivacco Claudio Brédy", "lat": 45.7967561, "lon": 7.1253292, "elevationM": 2528 },
+  {
+    "id": "node/9425858364",
+    "name": "Rifugio Rodolfo Zamboni e Mario Zappa",
+    "lat": 45.9531605,
+    "lon": 7.9178986,
+    "elevationM": 2066
+  },
+  {
+    "id": "node/9427942452",
+    "name": "Rifugio CAI di Saronno",
+    "lat": 45.9664359,
+    "lon": 7.9247367,
+    "elevationM": 1827
+  },
+  {
+    "id": "node/9790406853",
+    "name": "Rifugio Massimo Erler",
+    "lat": 46.2259407,
+    "lon": 10.0162096,
+    "elevationM": 1400
+  },
+  { "id": "node/9957673893", "name": "rifugio Ardalla", "lat": 46.1540085, "lon": 9.1914969, "elevationM": 1612 },
+  { "id": "node/11290337396", "name": "Rifugio Gattascosa", "lat": 46.1565227, "lon": 8.1585272, "elevationM": 1993 },
+  {
+    "id": "node/12145819395",
+    "name": "Bivacco Stefania Locatelli",
+    "lat": 46.3137537,
+    "lon": 8.4303402,
+    "elevationM": 1981
+  },
+  {
+    "id": "node/13100829531",
+    "name": "Capanna Luigina Resegotti",
+    "lat": 45.9263662,
+    "lon": 7.9003039,
+    "elevationM": 3624
+  },
+  {
+    "id": "node/13100829532",
+    "name": "Bivacco Felice Giordano",
+    "lat": 45.9136589,
+    "lon": 7.8580819,
+    "elevationM": 4166
+  },
+  { "id": "node/13173654673", "name": "Capanna Meden", "lat": 46.2230474, "lon": 10.0592205, "elevationM": 2405 },
+  {
+    "id": "node/14214319601",
+    "name": "Bivacco Enrico Fasciolo",
+    "lat": 46.2660698,
+    "lon": 9.551203,
+    "elevationM": 1932
+  },
+  {
+    "id": "node/14419545461",
+    "name": "Bivacco Erminio Ferrari e Mauro Branca",
+    "lat": 46.1086452,
+    "lon": 8.6623898,
+    "elevationM": 1630
+  },
+  { "id": "node/14498710811", "name": "capanna Dosdè", "lat": 46.3832064, "lon": 10.1810995, "elevationM": 2824 },
+  { "id": "relation/11840469", "name": "Rifugio Motta", "lat": 46.2892203, "lon": 9.8753313, "elevationM": 2170 },
+  {
+    "id": "way/26195857",
+    "name": "Sesvenna-Hütte - Rifugio Sesvenna",
+    "lat": 46.7345797,
+    "lon": 10.4354003,
+    "elevationM": 2258
+  },
+  { "id": "way/30596281", "name": "Chalet du Nardérans", "lat": 46.2475828, "lon": 5.9372202, "elevationM": 1338 },
+  { "id": "way/30642281", "name": "La Chaz", "lat": 46.2442562, "lon": 5.9275559, "elevationM": 1490 },
+  { "id": "way/34525787", "name": "Rifugio Prabello", "lat": 45.9132356, "lon": 9.0728377, "elevationM": 1201 },
+  { "id": "way/41222110", "name": "Refuge du Couvercle", "lat": 45.9102252, "lon": 6.965303, "elevationM": 2683 },
+  { "id": "way/51008473", "name": "Nauderer Hütte", "lat": 46.8779476, "lon": 10.5482911, "elevationM": 1910 },
+  { "id": "way/63751581", "name": "Refuge de Loriaz", "lat": 46.0390929, "lon": 6.9132559, "elevationM": 2020 },
+  { "id": "way/66913092", "name": "Refuge de Trébentaz", "lat": 46.2674849, "lon": 6.7919469, "elevationM": 1865 },
+  { "id": "way/66914025", "name": "Refuge de Bise", "lat": 46.3305532, "lon": 6.7658932, "elevationM": 1498 },
+  { "id": "way/66934732", "name": "Refuge de la Dent d'Oche", "lat": 46.3526229, "lon": 6.7283766, "elevationM": 2114 },
+  { "id": "way/67375545", "name": "Kobler Alm", "lat": 46.9567595, "lon": 10.4829145, "elevationM": 1921 },
+  { "id": "way/70089496", "name": "Refuge d'Ubine", "lat": 46.3068502, "lon": 6.743563, "elevationM": 1490 },
+  { "id": "way/72501779", "name": "Rifugio Alpe Granda", "lat": 46.2067544, "lon": 9.660991, "elevationM": 1683 },
+  { "id": "way/72617799", "name": "Bivacco Alpe Vecchio", "lat": 46.0363222, "lon": 9.0937918, "elevationM": 1011 },
+  { "id": "way/73133270", "name": "Rifugio Chiavenna", "lat": 46.4030633, "lon": 9.401901, "elevationM": 2049 },
+  { "id": "way/73922660", "name": "Rifugio Binate", "lat": 45.902708, "lon": 9.1023749, "elevationM": 1200 },
+  { "id": "way/74613989", "name": "Rifugio Avert Darengo", "lat": 46.2244874, "lon": 9.2598714, "elevationM": 1774 },
+  { "id": "way/74615052", "name": "Capanna Como", "lat": 46.2238914, "lon": 9.258518, "elevationM": 1790 },
+  { "id": "way/74630139", "name": "Rifugio Bugone", "lat": 45.8749778, "lon": 9.0871649, "elevationM": 1119 },
+  { "id": "way/75225360", "name": "Refuge du Grenairon", "lat": 46.0322745, "lon": 6.7983035, "elevationM": 1974 },
+  {
+    "id": "way/77383435",
+    "name": "Tabarettahütte - Rifugio Tabaretta",
+    "lat": 46.5300874,
+    "lon": 10.5507725,
+    "elevationM": 2556
+  },
+  { "id": "way/79934982", "name": "Rifugio Croce di Campo", "lat": 46.1054268, "lon": 9.1472012, "elevationM": 1740 },
+  { "id": "way/79938781", "name": "Rifugio Capanna Falco", "lat": 45.8712714, "lon": 9.0654557, "elevationM": 1245 },
+  { "id": "way/79939621", "name": "Rifugio Garzirola", "lat": 46.1073592, "lon": 9.0797478, "elevationM": 1974 },
+  { "id": "way/79942070", "name": "Rifugio Il Giovo", "lat": 46.1548763, "lon": 9.1734434, "elevationM": 1714 },
+  { "id": "way/82330246", "name": "Rifugio Mottafoiada", "lat": 46.1570056, "lon": 9.2121308, "elevationM": 1325 },
+  { "id": "way/82330248", "name": "Rifugio Murelli", "lat": 45.8903891, "lon": 9.107988, "elevationM": 1200 },
+  { "id": "way/82832790", "name": "Emser Hütte", "lat": 47.3517326, "lon": 9.7215874, "elevationM": 1282 },
+  { "id": "way/83069315", "name": "Rifugio Pianezza", "lat": 46.2197419, "lon": 9.2808733, "elevationM": 1252 },
+  { "id": "way/83217040", "name": "Rifugio Sommafiume", "lat": 46.1399571, "lon": 9.1316431, "elevationM": 1784 },
+  { "id": "way/83219630", "name": "Rifugio Vincino", "lat": 46.1829341, "lon": 9.2266641, "elevationM": 1160 },
+  { "id": "way/85615278", "name": "Niederelbehütte", "lat": 47.0624849, "lon": 10.3159987, "elevationM": 2300 },
+  { "id": "way/85800043", "name": "Saarbrücker Hütte", "lat": 46.8984451, "lon": 10.0369384, "elevationM": 2537 },
+  { "id": "way/85800219", "name": "Wiesbadener Hütte", "lat": 46.8682849, "lon": 10.1162966, "elevationM": 2442 },
+  { "id": "way/85800333", "name": "Madlenerhaus", "lat": 46.9170828, "lon": 10.0853729, "elevationM": 1986 },
+  { "id": "way/85800400", "name": "Tübinger Hütte", "lat": 46.9116798, "lon": 10.0034861, "elevationM": 2192 },
+  {
+    "id": "way/85804224",
+    "name": "Klostertaler Umwelthütte",
+    "lat": 46.8811534,
+    "lon": 10.0660573,
+    "elevationM": 2362
+  },
+  { "id": "way/97309078", "name": "Chalet Refuge de Lognan", "lat": 45.9708028, "lon": 6.9566797, "elevationM": 2032 },
+  { "id": "way/97317903", "name": "Refuge d'Argentière", "lat": 45.9463186, "lon": 7.0047646, "elevationM": 2771 },
+  { "id": "way/97318708", "name": "Chalet alpin du Tour", "lat": 46.0015934, "lon": 6.9474257, "elevationM": 1466 },
+  { "id": "way/97321426", "name": "Refuge de Leschaux", "lat": 45.8948564, "lon": 6.9809674, "elevationM": 2447 },
+  { "id": "way/98613216", "name": "Rifugio Cristina", "lat": 46.2837279, "lon": 9.9479465, "elevationM": 2287 },
+  { "id": "way/98615065", "name": "Rifugio Ca' Runcasch", "lat": 46.2965369, "lon": 9.9472939, "elevationM": 2170 },
+  { "id": "way/99613852", "name": "Rifugio Campiglio", "lat": 46.0432323, "lon": 8.8107385, "elevationM": 1184 },
+  { "id": "way/99619592", "name": "Capanna Merigetto", "lat": 46.0733215, "lon": 8.8489535, "elevationM": 1498 },
+  {
+    "id": "way/102786915",
+    "name": "Chalet de La Pile-Dessus",
+    "lat": 46.4473194,
+    "lon": 6.0840499,
+    "elevationM": 1248
+  },
+  { "id": "way/102786983", "name": "Chalet des Tuffes", "lat": 46.4503622, "lon": 6.0756061, "elevationM": 1250 },
+  { "id": "way/112674224", "name": "Rifugio Luigi Brasca", "lat": 46.2653513, "lon": 9.5321177, "elevationM": 1303 },
+  {
+    "id": "way/113144370",
+    "name": "Rifugio Eugenio Margaroli",
+    "lat": 46.385217,
+    "lon": 8.3651571,
+    "elevationM": 2193
+  },
+  { "id": "way/114853894", "name": "Rifugio Giovanni Bobba", "lat": 45.9338257, "lon": 7.5989494, "elevationM": 2770 },
+  { "id": "way/115458709", "name": "Bivacco Regondi-Gavazzi", "lat": 45.8766878, "lon": 7.3415794, "elevationM": 2598 },
+  { "id": "way/118609873", "name": "Rifugio Campo", "lat": 46.4739741, "lon": 10.4977464, "elevationM": 2000 },
+  { "id": "way/119431803", "name": "Rifugio Federico Valgoi", "lat": 46.421223, "lon": 10.1977729, "elevationM": 2133 },
+  { "id": "way/120472224", "name": "Orestes Hütte", "lat": 45.8743924, "lon": 7.8500561, "elevationM": 2625 },
+  { "id": "way/123243677", "name": "Gauertalhaus", "lat": 47.0588231, "lon": 9.8644111, "elevationM": 1245 },
+  { "id": "way/123243724", "name": "Gauenhütte", "lat": 47.0592911, "lon": 9.8644026, "elevationM": 1235 },
+  {
+    "id": "way/124047317",
+    "name": "Rifugio Giovanni Bertacchi",
+    "lat": 46.4690337,
+    "lon": 9.3787571,
+    "elevationM": 2171
+  },
+  {
+    "id": "way/125447845",
+    "name": "Rifugio Duca degli Abruzzi all'Oriondé",
+    "lat": 45.9590769,
+    "lon": 7.6437783,
+    "elevationM": 2810
+  },
+  { "id": "way/125530393", "name": "Bivacco Duccio Manenti", "lat": 45.9001644, "lon": 7.5689427, "elevationM": 2806 },
+  { "id": "way/125530402", "name": "Bivacco Rivolta", "lat": 45.8775798, "lon": 7.5595731, "elevationM": 2899 },
+  {
+    "id": "way/125530406",
+    "name": "Rifugio Perucca-Vuillermoz",
+    "lat": 45.9036413,
+    "lon": 7.5670721,
+    "elevationM": 2915
+  },
+  { "id": "way/126621147", "name": "Refuge de la Golèse", "lat": 46.129928, "lon": 6.7631188, "elevationM": 1671 },
+  { "id": "way/127317594", "name": "Rifugio Città di Busto", "lat": 46.4340375, "lon": 8.3630912, "elevationM": 2482 },
+  { "id": "way/128816019", "name": "Rifugio Gerli Porro", "lat": 46.2984778, "lon": 9.7768863, "elevationM": 1965 },
+  { "id": "way/128816020", "name": "Rifugio Ventina", "lat": 46.2959473, "lon": 9.7784713, "elevationM": 1975 },
+  { "id": "way/130427542", "name": "Costaccia", "lat": 46.5428576, "lon": 10.1167776, "elevationM": 2353 },
+  { "id": "way/131906872", "name": "Douglasshütte", "lat": 47.0596731, "lon": 9.754716, "elevationM": 1976 },
+  { "id": "way/132073459", "name": "Oberzalimhütte", "lat": 47.0799283, "lon": 9.6933703, "elevationM": 1889 },
+  { "id": "way/132260638", "name": "Rifugio Stuetta", "lat": 46.4678487, "lon": 9.3505408, "elevationM": 1890 },
+  { "id": "way/135459224", "name": "Refuge de Folly", "lat": 46.102918, "lon": 6.7721741, "elevationM": 1550 },
+  { "id": "way/138118136", "name": "Bivacco La Lliée", "lat": 45.8177683, "lon": 7.4008093, "elevationM": 2422 },
+  {
+    "id": "way/140925642",
+    "name": "Bivacco Rosazza - Savoie",
+    "lat": 45.8938272,
+    "lon": 7.2824231,
+    "elevationM": 2674
+  },
+  { "id": "way/141387085", "name": "Dortoir Alpe Baravex", "lat": 45.824997, "lon": 7.2741113, "elevationM": 1917 },
+  { "id": "way/146174865", "name": "Sarotlahütte", "lat": 47.104038, "lon": 9.7865586, "elevationM": 1645 },
+  { "id": "way/146493394", "name": "Rifugio Carate Brianza", "lat": 46.3301625, "lon": 9.9018676, "elevationM": 2636 },
+  {
+    "id": "way/146493449",
+    "name": "Rifugio Marinelli Bombardieri",
+    "lat": 46.3445586,
+    "lon": 9.9051189,
+    "elevationM": 2813
+  },
+  { "id": "way/146494920", "name": "Rifugio Roberto Bignami", "lat": 46.3293441, "lon": 9.9502096, "elevationM": 2401 },
+  { "id": "way/146495524", "name": "Rifugio Zoia", "lat": 46.3030244, "lon": 9.9312679, "elevationM": 2021 },
+  { "id": "way/147187152", "name": "Bivacco Luca Reboulaz", "lat": 45.8635849, "lon": 7.5127797, "elevationM": 2575 },
+  { "id": "way/147428208", "name": "Bivacco Fiorio", "lat": 45.9016683, "lon": 7.0599678, "elevationM": 2810 },
+  { "id": "way/147428209", "name": "Bivacco Gianni Comino", "lat": 45.8798625, "lon": 7.0439425, "elevationM": 2430 },
+  { "id": "way/147536904", "name": "Rifugio Walter Bonatti", "lat": 45.8469169, "lon": 7.0336612, "elevationM": 2030 },
+  {
+    "id": "way/149862628",
+    "name": "Rifugio Capanna Giovanni Gnifetti",
+    "lat": 45.8997373,
+    "lon": 7.849956,
+    "elevationM": 3625
+  },
+  { "id": "way/151537260", "name": "Rifugio Bosio-Galli", "lat": 46.2371931, "lon": 9.7769921, "elevationM": 2086 },
+  { "id": "way/151545353", "name": "Capanna Cederna-Maffina", "lat": 46.2669502, "lon": 9.988206, "elevationM": 2583 },
+  { "id": "way/151620600", "name": "Rifugio Marco e Rosa", "lat": 46.373644, "lon": 9.9103939, "elevationM": 3597 },
+  {
+    "id": "way/151620971",
+    "name": "Rifugio Mario Del Grande-Remo Camerini",
+    "lat": 46.308631,
+    "lon": 9.7419736,
+    "elevationM": 2580
+  },
+  {
+    "id": "way/151630598",
+    "name": "Bivacco Malghera m.2319",
+    "lat": 46.3340502,
+    "lon": 10.1190437,
+    "elevationM": 2330
+  },
+  { "id": "way/151630629", "name": "Rifugio Malghera", "lat": 46.3435875, "lon": 10.1391267, "elevationM": 1952 },
+  { "id": "way/151711050", "name": "Rifugio \"il Biondo\"", "lat": 46.2915768, "lon": 9.4413075, "elevationM": 1320 },
+  {
+    "id": "way/151713751",
+    "name": "Rif. Antonio ed Elia Longoni",
+    "lat": 46.3302588,
+    "lon": 9.819566,
+    "elevationM": 2450
+  },
+  { "id": "way/151748411", "name": "Rifugio Carlo Emilio", "lat": 46.3634103, "lon": 9.3069146, "elevationM": 2153 },
+  {
+    "id": "way/151999944",
+    "name": "Rifugio Alpe il Laghetto",
+    "lat": 46.1280871,
+    "lon": 8.1470168,
+    "elevationM": 2039
+  },
+  {
+    "id": "way/152000351",
+    "name": "Bivacco Emilio Marigonda",
+    "lat": 46.1237791,
+    "lon": 8.1564115,
+    "elevationM": 1823
+  },
+  {
+    "id": "way/152000872",
+    "name": "Rifugio CAI Enrico Castiglioni",
+    "lat": 46.3204961,
+    "lon": 8.2610047,
+    "elevationM": 1640
+  },
+  { "id": "way/152001800", "name": "Rifugio Citta Di Arona", "lat": 46.2744741, "lon": 8.1484471, "elevationM": 1758 },
+  {
+    "id": "way/152002387",
+    "name": "Rifugio Mores Lago Sabbione",
+    "lat": 46.4239732,
+    "lon": 8.3523181,
+    "elevationM": 2509
+  },
+  { "id": "way/152002393", "name": "Rifugio 3A", "lat": 46.4238163, "lon": 8.3352239, "elevationM": 2912 },
+  { "id": "way/152002397", "name": "Rifugio Claudio e Bruno", "lat": 46.4148264, "lon": 8.3247566, "elevationM": 2712 },
+  { "id": "way/152004559", "name": "Rifugio Miryam", "lat": 46.378274, "lon": 8.393968, "elevationM": 2045 },
+  { "id": "way/152004899", "name": "Rifugio Maria Luisa", "lat": 46.4347141, "lon": 8.4279292, "elevationM": 2160 },
+  { "id": "way/152017461", "name": "Rifugio Città di Novara", "lat": 46.0852206, "lon": 8.116807, "elevationM": 1474 },
+  { "id": "way/152017549", "name": "Rifugio Andolla", "lat": 46.0950069, "lon": 8.0705981, "elevationM": 2061 },
+  {
+    "id": "way/152019843",
+    "name": "Rifugio Crespi-Calderini",
+    "lat": 45.8886586,
+    "lon": 7.9098925,
+    "elevationM": 1836
+  },
+  { "id": "way/152021994", "name": "Rifugio Pastore", "lat": 45.883802, "lon": 7.9281891, "elevationM": 1575 },
+  { "id": "way/152050783", "name": "Rifugio Cassana", "lat": 46.5548161, "lon": 10.0733929, "elevationM": 2601 },
+  {
+    "id": "way/152260076",
+    "name": "Payerhütte - Rifugio Payer",
+    "lat": 46.52771,
+    "lon": 10.5434024,
+    "elevationM": 3029
+  },
+  { "id": "way/153424869", "name": "Alpe di Piana", "lat": 46.3106264, "lon": 10.1896936, "elevationM": 1880 },
+  {
+    "id": "way/162783442",
+    "name": "Rifugio Tartaglione Crispo",
+    "lat": 46.3083652,
+    "lon": 9.7637255,
+    "elevationM": 1800
+  },
+  { "id": "way/162786614", "name": "Bivacco Val Loga", "lat": 46.4759844, "lon": 9.2845426, "elevationM": 2772 },
+  { "id": "way/166455035", "name": "Rifugio Monte Pravello", "lat": 45.8896457, "lon": 8.9220939, "elevationM": 951 },
+  { "id": "way/173157125", "name": "Rifugio Bim Se al Lago", "lat": 46.4240023, "lon": 8.4037567, "elevationM": 1800 },
+  { "id": "way/173940317", "name": "Refuge de Bostan", "lat": 46.1234166, "lon": 6.7792023, "elevationM": 1763 },
+  { "id": "way/174466995", "name": "Capanna delle Aquile", "lat": 46.1696091, "lon": 9.1599381, "elevationM": 2185 },
+  { "id": "way/174663350", "name": "Jamtalhütte", "lat": 46.8864367, "lon": 10.176432, "elevationM": 2161 },
+  { "id": "way/174674152", "name": "Rifugio Barchi", "lat": 46.3005007, "lon": 9.8526099, "elevationM": 1710 },
+  { "id": "way/175803518", "name": "Bivacco Ca' Bianca", "lat": 46.4044052, "lon": 9.2835408, "elevationM": 2565 },
+  { "id": "way/176797368", "name": "Rifugio Eita", "lat": 46.3738886, "lon": 10.2495781, "elevationM": 1703 },
+  { "id": "way/177277435", "name": "Totalphütte", "lat": 47.0526885, "lon": 9.7270331, "elevationM": 2381 },
+  { "id": "way/177538238", "name": "Bivacco Alpini", "lat": 46.2959941, "lon": 9.8209532, "elevationM": 1974 },
+  { "id": "way/178691836", "name": "Lindauer Hütte", "lat": 47.0344164, "lon": 9.8356289, "elevationM": 1744 },
+  { "id": "way/178829755", "name": "Bivacco Scermendone", "lat": 46.2173817, "lon": 9.701477, "elevationM": 2131 },
+  {
+    "id": "way/178842971",
+    "name": "Rifugio Capanna Vetta di Ron",
+    "lat": 46.2190411,
+    "lon": 9.9700565,
+    "elevationM": 2172
+  },
+  { "id": "way/178844463", "name": "Capanna Volta", "lat": 46.2242543, "lon": 9.540914, "elevationM": 2212 },
+  { "id": "way/178867914", "name": "Bivacco Pian del Lago", "lat": 46.3555173, "lon": 10.1610793, "elevationM": 2325 },
+  { "id": "way/182511064", "name": "Chalet de Pré-Berger", "lat": 46.151865, "lon": 6.197565, "elevationM": 1080 },
+  { "id": "way/187162092", "name": "Heinrich-Hueter-Hütte", "lat": 47.078838, "lon": 9.783798, "elevationM": 1776 },
+  { "id": "way/187827102", "name": "Mannheimer Hütte", "lat": 47.0656511, "lon": 9.6936019, "elevationM": 2680 },
+  {
+    "id": "way/208636182",
+    "name": "Bivacco Don Luigi Ravelli",
+    "lat": 45.8372612,
+    "lon": 7.8804701,
+    "elevationM": 2503
+  },
+  { "id": "way/210275205", "name": "Rifugio Biancadino", "lat": 46.3377838, "lon": 10.2154476, "elevationM": 2257 },
+  { "id": "way/213918081", "name": "Rifugio San Giacomo", "lat": 46.5365034, "lon": 10.2588795, "elevationM": 1950 },
+  { "id": "way/213918082", "name": "Rifugio Val Fraele", "lat": 46.5371257, "lon": 10.2835373, "elevationM": 1954 },
+  { "id": "way/215749387", "name": "Rifugio Uschione", "lat": 46.3161831, "lon": 9.4163579, "elevationM": 840 },
+  { "id": "way/216149557", "name": "Refuge des Tinderets", "lat": 46.237876, "lon": 6.7528655, "elevationM": 1491 },
+  {
+    "id": "way/225019445",
+    "name": "Maison forestière de la Servette",
+    "lat": 46.2296145,
+    "lon": 6.3482835,
+    "elevationM": 1193
+  },
+  { "id": "way/226994017", "name": "Refuge Albert 1er", "lat": 45.9967536, "lon": 6.9866309, "elevationM": 2704 },
+  {
+    "id": "way/233835059",
+    "name": "Rifugio Garibaldi - Dreisprachenspitze",
+    "lat": 46.5306023,
+    "lon": 10.4526826,
+    "elevationM": 2845
+  },
+  { "id": "way/236741607", "name": "Bivacco Augusto Pala", "lat": 45.9753729, "lon": 7.9376246, "elevationM": 1910 },
+  { "id": "way/236845358", "name": "Bivacco Emiliano Lanti", "lat": 45.9120014, "lon": 7.9634892, "elevationM": 2115 },
+  { "id": "way/238252395", "name": "Bivacco Forcola", "lat": 46.3161589, "lon": 9.3130315, "elevationM": 1838 },
+  { "id": "way/238581809", "name": "Bivacco Lamè", "lat": 46.0066019, "lon": 8.0869827, "elevationM": 2422 },
+  { "id": "way/243671449", "name": "Bivacco Valcapra", "lat": 46.3350753, "lon": 9.3003496, "elevationM": 2164 },
+  {
+    "id": "way/244623271",
+    "name": "Berglhütte - Rifugio Borletti",
+    "lat": 46.5268429,
+    "lon": 10.5139629,
+    "elevationM": 2188
+  },
+  {
+    "id": "way/245332356",
+    "name": "Refuge de la Pierre à Bérard",
+    "lat": 46.0030096,
+    "lon": 6.8686923,
+    "elevationM": 1922
+  },
+  {
+    "id": "way/246634739",
+    "name": "Friedrichshafener Hütte",
+    "lat": 46.9948171,
+    "lon": 10.2156765,
+    "elevationM": 2138
+  },
+  { "id": "way/247055641", "name": "Kieler Wetterhütte", "lat": 47.0518038, "lon": 10.290536, "elevationM": 2800 },
+  { "id": "way/248688801", "name": "Refuge de Chardonnière", "lat": 46.1404244, "lon": 6.7741094, "elevationM": 1360 },
+  { "id": "way/253330883", "name": "Madrisahütte", "lat": 46.9513026, "lon": 9.9109123, "elevationM": 1663 },
+  { "id": "way/253725158", "name": "Rifugio Schiazzera", "lat": 46.2640154, "lon": 10.2016152, "elevationM": 2080 },
+  { "id": "way/261405255", "name": "La Gentille Vieille", "lat": 46.696353, "lon": 6.2859148, "elevationM": 1211 },
+  { "id": "way/261537091", "name": "Chalet du Gros Morond", "lat": 46.747159, "lon": 6.3520908, "elevationM": 1321 },
+  { "id": "way/262228030", "name": "Refuge du Lac Blanc", "lat": 45.9817001, "lon": 6.8919015, "elevationM": 2352 },
+  { "id": "way/263255786", "name": "Fließer Stieralphütte", "lat": 46.9993891, "lon": 10.4237485, "elevationM": 2280 },
+  { "id": "way/263255804", "name": "Heuberghütte", "lat": 47.0060558, "lon": 10.5339924, "elevationM": 2120 },
+  {
+    "id": "way/263255817",
+    "name": "Serfauser Ochsenberghütte",
+    "lat": 46.9980768,
+    "lon": 10.5128641,
+    "elevationM": 1860
+  },
+  { "id": "way/263255820", "name": "Untermalfrag Zollhütte", "lat": 47.0000864, "lon": 10.4151541, "elevationM": 2440 },
+  { "id": "way/263255821", "name": "Zollhütte", "lat": 47.0180868, "lon": 10.436953, "elevationM": 2440 },
+  { "id": "way/263979936", "name": "Fließer Alpe", "lat": 46.9902587, "lon": 10.4335791, "elevationM": 2003 },
+  { "id": "way/264524133", "name": "Rifugio Alpe Palù", "lat": 46.0995751, "lon": 9.2292793, "elevationM": 1822 },
+  {
+    "id": "way/274305272",
+    "name": "Rifugio Gaspare Oberto - Paolo Maroli",
+    "lat": 45.9965691,
+    "lon": 7.9787895,
+    "elevationM": 2796
+  },
+  { "id": "way/281536422", "name": "Bivacco Alpe Manco", "lat": 46.2419086, "lon": 9.340863, "elevationM": 1750 },
+  { "id": "way/285981481", "name": "Rifugio Bruno De Dosso", "lat": 46.252931, "lon": 9.9408678, "elevationM": 2119 },
+  { "id": "way/289759004", "name": "Rifugio Viola", "lat": 46.4192481, "lon": 10.1616378, "elevationM": 2314 },
+  {
+    "id": "way/299035433",
+    "name": "capanna Bonardi - Mazzoleni",
+    "lat": 46.0447747,
+    "lon": 9.0852537,
+    "elevationM": 1220
+  },
+  { "id": "way/299278863", "name": "Rifugio Lago Palù", "lat": 46.3038682, "lon": 9.8687897, "elevationM": 1965 },
+  { "id": "way/301152836", "name": "Refuge de la Vogealle", "lat": 46.1125981, "lon": 6.8376408, "elevationM": 1902 },
+  {
+    "id": "way/303518020",
+    "name": "Rifugio Quintino Sella al Felik",
+    "lat": 45.9011242,
+    "lon": 7.7927831,
+    "elevationM": 3585
+  },
+  { "id": "way/304597251", "name": "Capanna Attilio Piacco", "lat": 46.2806951, "lon": 9.5841985, "elevationM": 2538 },
+  { "id": "way/304597254", "name": "Rifugio Antonio Omio", "lat": 46.249474, "lon": 9.5675292, "elevationM": 2104 },
+  { "id": "way/304597255", "name": "Rifugio Bonacossa", "lat": 46.287643, "lon": 9.6637655, "elevationM": 2387 },
+  { "id": "way/304597257", "name": "Rifugio Luigi Gianetti", "lat": 46.2805845, "lon": 9.5841911, "elevationM": 2534 },
+  { "id": "way/304597534", "name": "Rifugio Cesare Ponti", "lat": 46.2512651, "lon": 9.7227559, "elevationM": 2559 },
+  { "id": "way/304598059", "name": "Rifugio Rasega", "lat": 46.261044, "lon": 9.6710195, "elevationM": 1151 },
+  { "id": "way/304598124", "name": "Casera Pioda", "lat": 46.2651811, "lon": 9.6899597, "elevationM": 1559 },
+  { "id": "way/304599161", "name": "Rifugio Scotti", "lat": 46.2227111, "lon": 9.6780365, "elevationM": 1466 },
+  {
+    "id": "way/307477557",
+    "name": "Bivacco Pedroni - Del Prà (ex-Vaninetti)",
+    "lat": 46.2957478,
+    "lon": 9.5656515,
+    "elevationM": 2580
+  },
+  { "id": "way/319947657", "name": "Bivacco Pietro Amodei", "lat": 46.2194636, "lon": 8.4927109, "elevationM": 1889 },
+  { "id": "way/326632418", "name": "Bivacco Alpe Cavegna", "lat": 46.2374982, "lon": 8.4503565, "elevationM": 2038 },
+  { "id": "way/332878342", "name": "Rifugio Massero", "lat": 45.9133941, "lon": 8.0164503, "elevationM": 2082 },
+  {
+    "id": "way/341800667",
+    "name": "Rifugio Cai Città di Casale Monferrato",
+    "lat": 45.8578067,
+    "lon": 7.7319935,
+    "elevationM": 1615
+  },
+  { "id": "way/372980705", "name": "Ristoro \"San Martino\"", "lat": 45.9262782, "lon": 8.7446526, "elevationM": 1084 },
+  {
+    "id": "way/373618450",
+    "name": "Bivacco Giusto Gervasutti al Fréboudze",
+    "lat": 45.8759352,
+    "lon": 7.0132509,
+    "elevationM": 2835
+  },
+  {
+    "id": "way/373734162",
+    "name": "Rifugio Fondomonfracchio",
+    "lat": 46.1998974,
+    "lon": 8.5157781,
+    "elevationM": 1072
+  },
+  { "id": "way/375677413", "name": "Base Scout - La Casera", "lat": 46.2621774, "lon": 9.5231278, "elevationM": 1240 },
+  { "id": "way/375689971", "name": "Rifugio Lavorerio", "lat": 46.2886083, "lon": 9.2919136, "elevationM": 1865 },
+  { "id": "way/378887261", "name": "Tilisunahütte", "lat": 47.0246917, "lon": 9.87262, "elevationM": 2212 },
+  { "id": "way/380589111", "name": "Bivacco del Notar", "lat": 46.2427303, "lon": 9.2554615, "elevationM": 1882 },
+  { "id": "way/408280669", "name": "Rifugio Alpe Basciarino", "lat": 46.1575244, "lon": 9.2069106, "elevationM": 1280 },
+  { "id": "way/409956774", "name": "Rifugio Colmine", "lat": 46.1812642, "lon": 9.2944689, "elevationM": 1278 },
+  { "id": "way/433860864", "name": "Rifugio Alpe Musella", "lat": 46.3138707, "lon": 9.9013466, "elevationM": 2021 },
+  { "id": "way/433860865", "name": "Rifugio Cesare Mitta", "lat": 46.3138452, "lon": 9.9019241, "elevationM": 2020 },
+  { "id": "way/435295789", "name": "Bivacco Chiara e Walter", "lat": 46.368832, "lon": 9.4326532, "elevationM": 2661 },
+  { "id": "way/445283650", "name": "Bivacco Alpini", "lat": 46.1995346, "lon": 9.6493516, "elevationM": 1664 },
+  { "id": "way/455935466", "name": "Bivacco Emilio Greppi", "lat": 46.1816319, "lon": 8.4929638, "elevationM": 1915 },
+  {
+    "id": "way/473616354",
+    "name": "Cappella-bivacco della Fulka",
+    "lat": 46.0725481,
+    "lon": 8.55318,
+    "elevationM": 1430
+  },
+  { "id": "way/477686419", "name": "Bivacco Alpe di Strèm", "lat": 46.2729121, "lon": 9.2743306, "elevationM": 1930 },
+  { "id": "way/497943721", "name": "Rifugio Bresciadega", "lat": 46.2627085, "lon": 9.5100305, "elevationM": 1214 },
+  { "id": "way/519118247", "name": "Bivacco Montirolo", "lat": 46.2447482, "lon": 10.0127818, "elevationM": 2137 },
+  { "id": "way/560486543", "name": "Refuge de la Joux", "lat": 46.793201, "lon": 6.4342743, "elevationM": 1170 },
+  { "id": "way/586080732", "name": "Abri de Villy", "lat": 46.0076674, "lon": 6.8336101, "elevationM": 2330 },
+  { "id": "way/595073897", "name": "Rifugio Somma Lombardo", "lat": 46.4205724, "lon": 8.3530699, "elevationM": 2568 },
+  { "id": "way/613732381", "name": "Hexenseehütte", "lat": 47.0187889, "lon": 10.4810969, "elevationM": 2588 },
+  {
+    "id": "way/662983661",
+    "name": "Bivacco alpe Mudada di Rozzo",
+    "lat": 46.0949603,
+    "lon": 9.1894322,
+    "elevationM": 1615
+  },
+  {
+    "id": "way/708274428",
+    "name": "Rifugio Città di Mantova",
+    "lat": 45.8953499,
+    "lon": 7.8479735,
+    "elevationM": 3498
+  },
+  { "id": "way/802520642", "name": "Baitel de Malgina", "lat": 46.2376913, "lon": 10.0307087, "elevationM": 1880 },
+  {
+    "id": "way/821167618",
+    "name": "Futschölhütte Bergfreund Galthür",
+    "lat": 46.8676952,
+    "lon": 10.2144191,
+    "elevationM": 2742
+  },
+  { "id": "way/888356907", "name": "Alpe Gsohl", "lat": 47.3495316, "lon": 9.6981086, "elevationM": 981 },
+  {
+    "id": "way/926256868",
+    "name": "Nuovo Bivacco delle Guide “Beniamino Farello\"",
+    "lat": 46.2907671,
+    "lon": 8.1798159,
+    "elevationM": 2447
+  },
+  { "id": "way/1060437105", "name": "Bivacco del Servizio", "lat": 46.3867423, "lon": 9.3023995, "elevationM": 2584 },
+  { "id": "way/1061966227", "name": "Schiazzera Invernale", "lat": 46.2666665, "lon": 10.1990423, "elevationM": 2110 },
+  {
+    "id": "way/1082181275",
+    "name": "Bivouac de Neuvaz Dessus",
+    "lat": 46.3641339,
+    "lon": 6.733258,
+    "elevationM": 1760
+  },
+  { "id": "way/1173004519", "name": "Bivacco Capanna Meden", "lat": 46.2230641, "lon": 10.0591222, "elevationM": 2427 },
+  {
+    "id": "way/1200927814",
+    "name": "Bivacco Alpini a Pian Pumper",
+    "lat": 46.1746474,
+    "lon": 8.2397805,
+    "elevationM": 2330
+  },
+  {
+    "id": "way/1202566252",
+    "name": "Capanna Damiano Marinelli",
+    "lat": 45.9443352,
+    "lon": 7.8894995,
+    "elevationM": 3036
+  },
+  { "id": "way/1286385244", "name": "bivacco Alpe Piana", "lat": 46.3106202, "lon": 10.1895452, "elevationM": 1880 },
+  { "id": "way/1306629820", "name": "Bivacco Remo Passera", "lat": 45.8832087, "lon": 7.8355637, "elevationM": 3175 },
+  { "id": "way/1413821077", "name": "Bivacco Tête des Roses", "lat": 45.9493759, "lon": 7.5758436, "elevationM": 3215 }
+]
