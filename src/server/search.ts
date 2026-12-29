@@ -4,7 +4,6 @@ import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
-  combinedTour,
   filterTours,
   statedValues,
   tourMarkers,
@@ -18,9 +17,7 @@ import type { StatedValues } from "@/lib/tours/imported";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import { chosenStages, combine, stageDays, type StageRef } from "@/lib/tours/combined";
-import type { Use } from "@/lib/tours/uses";
-import type { CombinedTour, TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
+import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
 import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
@@ -441,53 +438,11 @@ export async function searchTourPage(
         tour,
         stated: statedValues(loaded, place.stated),
         wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
-        stages: tourStages(loaded, day.all),
+        stages: tourStages(loaded, day.all, day.data),
         ...tourTrip(loaded, day),
         ...described(day),
       }
     : null;
-}
-
-/** Tours one after another as one, from `date` on; null when none of them exists. */
-export async function searchCombinedTour(
-  refs: readonly StageRef[],
-  { date, from }: Pick<TourSearch, "date" | "from">,
-  today: string,
-): Promise<(SearchedDay & { combined: CombinedTour; activity: TourActivity }) | null> {
-  const [first] = refs;
-  const { tours: version } = await versions();
-  const place = first && first.id <= MAX_ID ? await cachedTourPlace(first.id, version) : null;
-  if (!place) {
-    return null;
-  }
-  const { activity } = place;
-  const lastDay = stageDays(refs).at(-1) ?? 0;
-  const dates = [date ?? nextDay(today)];
-  while (dates.length <= lastDay) {
-    dates.push(nextDay(dates.at(-1) ?? today));
-  }
-  const days = await Promise.all(
-    dates.map((each) => dayOf({ ...parseTourSearch({}), activity, date: each, from }, today)),
-  );
-  const [start] = days;
-  const combined = start && combinedTour(refs, start.all, days);
-  return combined ? { combined, activity, ...described(start) } : null;
-}
-
-/** The same tours, each with how it is done as a part of the whole: no day, weather or travel. Empty when none exists. */
-export async function combinedUses(refs: readonly StageRef[]): Promise<{ id: number; use: Use }[]> {
-  const [first] = refs;
-  const { tours: version } = await versions();
-  const place = first && first.id <= MAX_ID ? await cachedTourPlace(first.id, version) : null;
-  if (!place) {
-    return [];
-  }
-  const chosen = chosenStages(refs, await tours(place.activity, version));
-  const uses = combine(chosen.map(({ tour }) => tour));
-  return chosen.flatMap(({ tour }, i) => {
-    const use = uses[i];
-    return use ? [{ id: tour.id, use }] : [];
-  });
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */

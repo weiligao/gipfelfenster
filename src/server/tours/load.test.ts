@@ -65,25 +65,6 @@ describe("loadTours", () => {
     ]);
   });
 
-  it("tells a stop right there from one that is only near", async () => {
-    const ends = async () =>
-      (await loadTours(db, "skitouring")).find((tour) => tour.routeType === "traverse")?.accessPoints ?? [];
-    const [start] = await ends();
-    if (!start) {
-      throw new Error("no sample traverse");
-    }
-    const place = (distance: number) =>
-      db.execute(sql`UPDATE nodes SET nearest_stop_m = ${distance} WHERE id = ${start.id}`);
-    try {
-      await place(1700);
-      expect((await ends())[0]).toMatchObject({ stops: [{ name: "Oberalppass" }], stopIsThere: false, remote: null });
-      await place(500);
-      expect((await ends())[0]).toMatchObject({ stops: [{ name: "Oberalppass" }], stopIsThere: true, remote: null });
-    } finally {
-      await place(0);
-    }
-  });
-
   it("loads the stops to try next after the nearest, in their order", async () => {
     const start = async () =>
       (await loadTours(db, "skitouring")).find((tour) => tour.routeType === "traverse")?.accessPoints[0];

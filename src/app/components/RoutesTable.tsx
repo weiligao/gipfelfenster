@@ -1,0 +1,186 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { formatMeters } from "@/lib/format";
+import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import type { Sourced } from "@/lib/sourced";
+import { tourPagePath, type TourSearch } from "@/lib/tour-search";
+import type { Variant } from "@/lib/tours/summary";
+import { climbNoteText, ClimbValue } from "./ClimbValue";
+import type { RouteMark } from "./map/colors";
+import { MissingValue } from "./MissingValue";
+import { RatingNote } from "./RatingNote";
+import { dayValues } from "./TourDetails";
+import { RouteNumber } from "./TourLinks";
+import { VariantValues } from "./VariantValues";
+
+const cell = "py-2 pr-4 align-top";
+const wide = "hidden sm:table-cell";
+/** As in the list, the descent needs more room. */
+const wider = "hidden min-[900px]:table-cell";
+
+export interface RouteRow {
+  route: Variant;
+  /** Its number on the map; none for tours that aren't variants. */
+  mark?: RouteMark;
+  /** Whether it is there before one asks for all. */
+  isShown: boolean;
+}
+
+export interface TableContext {
+  search: Pick<TourSearch, "date" | "from">;
+  withTravel: boolean;
+  withWeather: boolean;
+  messages: Messages;
+}
+
+/** Other tours, to compare them by the values the list has: some first, and all, in the same order, when one asks for them. */
+export function RoutesTable({
+  id,
+  rows,
+  keepsPlace = false,
+  search,
+  withTravel,
+  withWeather,
+  messages,
+}: {
+  /** Tells its notes from those of the page's other tables: a tour can be in several. */
+  id: string;
+  rows: readonly RouteRow[];
+  /** Whether the page stays where it is when one chooses a tour, to compare further. */
+  keepsPlace?: boolean;
+} & TableContext) {
+  const text = messages.tour;
+  const [all, setAll] = useState(false);
+  const body = useRef<HTMLTableSectionElement>(null);
+  const meters = (value: Sourced<number> | null) => (value ? formatMeters(value.value, messages.intlLocale) : null);
+  const added = rows.findIndex(({ isShown }) => !isShown);
+  useEffect(() => {
+    if (all) {
+      // The button that had the focus is gone: on to the first tour it added.
+      body.current?.children[added]?.querySelector("a")?.focus();
+    }
+  }, [all, added]);
+  return (
+    <>
+      <table className="w-full max-w-4xl text-left text-sm text-rock-800">
+        <thead>
+          <tr className="border-b border-rock-200 text-xs text-rock-600">
+            <th scope="col" className={`${cell} font-medium`}>
+              {text.title}
+            </th>
+            <th scope="col" className={`${cell} ${wide} font-medium`}>
+              {text.grade}
+            </th>
+            <th scope="col" className={`${cell} ${wide} text-right font-medium`}>
+              {text.ascent}
+            </th>
+            <th scope="col" className={`${cell} ${wider} text-right font-medium`}>
+              {text.descent}
+            </th>
+            {withTravel && (
+              <th scope="col" className={`${cell} ${wide} text-right font-medium`}>
+                {text.travel}
+              </th>
+            )}
+            <th scope="col" className={`${cell} ${wide} text-center font-medium`}>
+              {text.weather}
+            </th>
+            <th scope="col" className={`${cell} ${wide} text-center font-medium`}>
+              {text.conditions}
+            </th>
+          </tr>
+        </thead>
+        <tbody ref={body}>
+          {rows.map(({ route, mark, isShown }) => {
+            if (!isShown && !all) {
+              return null;
+            }
+            const climb = (key: "ascent" | "descent", value: string | null) =>
+              value === null ? (
+                "–"
+              ) : (
+                <ClimbValue
+                  id={`${id}-${key}-${route.id}`}
+                  label={text[key]}
+                  value={value}
+                  note={climbNoteText(route, key, messages)}
+                  messages={messages}
+                />
+              );
+            const { travelTime, noTravel, ratings } = dayValues(route, withWeather, messages);
+            return (
+              <tr key={route.id} className="border-b border-rock-100">
+                <td className={cell}>
+                  <div className="flex items-start gap-2">
+                    {mark && <RouteNumber mark={mark} />}
+                    <div className="min-w-0">
+                      <Link
+                        href={localePath(messages.locale, tourPagePath(route.id, search))}
+                        prefetch={false}
+                        rel="nofollow"
+                        scroll={!keepsPlace}
+                        className="inline-block min-h-6 text-glacier-600 hover:underline"
+                      >
+                        {route.title}
+                      </Link>
+                      <VariantValues
+                        id={id}
+                        route={route}
+                        withTravel={withTravel}
+                        withWeather={withWeather}
+                        messages={messages}
+                        className="text-xs text-rock-600 sm:hidden"
+                      />
+                    </div>
+                  </div>
+                </td>
+                <td className={`${cell} ${wide} whitespace-nowrap`}>{route.grade?.value ?? "–"}</td>
+                <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
+                  {climb("ascent", meters(route.ascentM))}
+                </td>
+                <td className={`${cell} ${wider} text-right whitespace-nowrap tabular-nums`}>
+                  {climb("descent", meters(route.descentM))}
+                </td>
+                {withTravel && (
+                  <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
+                    {travelTime ?? (
+                      <MissingValue
+                        id={`${id}-travel-${route.id}`}
+                        label={text.travel}
+                        reason={noTravel}
+                        messages={messages}
+                      />
+                    )}
+                  </td>
+                )}
+                {ratings.map((rating) => (
+                  <td key={rating.key} className={`${cell} ${wide} text-center`}>
+                    <RatingNote
+                      id={`${id}-${rating.key}-${route.id}`}
+                      label={rating.label}
+                      rated={rating.rated}
+                      missing={rating.missing}
+                      messages={messages}
+                    />
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {added !== -1 && !all && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mt-1 min-h-8 cursor-pointer py-1.5 text-sm text-glacier-600 hover:underline"
+        >
+          {fill(text.showAll, { count: rows.length })}
+        </button>
+      )}
+    </>
+  );
+}

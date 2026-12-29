@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isOnTheWay, stopEnds } from "./ends";
+import { stopEnds } from "./ends";
 import { journeyEnds } from "./journey-ends";
 import type { Tour } from "./loaded";
 import type { PointKind } from "./waypoint-kinds";
@@ -14,7 +14,6 @@ const end = (kind: PointKind | null, hasStop: boolean): End => ({
   forecastPage: null,
   stops: hasStop ? [{ id: "8500000", name: "Haltestelle" }] : [],
   kind,
-  stopIsThere: hasStop,
   remote: hasStop ? null : { untimed: null },
 });
 const oneWay = (...accessPoints: End[]) => ({
@@ -22,13 +21,6 @@ const oneWay = (...accessPoints: End[]) => ({
   oneWay: true,
   waypointOrder: null,
   accessPoints,
-});
-
-it("goes on from a hut, summit or pass without a stop right there, from nowhere else", () => {
-  const at = (kind: PointKind | null, stopIsThere: boolean) => isOnTheWay({ kind, stopIsThere });
-  expect((["hut", "summit", "pass"] as const).map((kind) => at(kind, false))).toEqual([true, true, true]);
-  expect((["hut", "summit", "pass"] as const).map((kind) => at(kind, true))).toEqual([false, false, false]);
-  expect([at("place", false), at(null, false)]).toEqual([false, false]);
 });
 
 it("says at how many ends a tour has a stop, whatever is there", () => {

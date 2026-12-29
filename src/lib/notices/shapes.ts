@@ -19,12 +19,10 @@ interface WithNotices {
  * The closed stretches, the zones with firing and the wildlife zones in season as text, so that a map draws the same
  * ones only once.
  */
-export function noticeShapes(tours: readonly WithNotices[], wildlife: TourWildlife | null = null): string {
+export function noticeShapes({ closures, firing }: WithNotices, wildlife: TourWildlife | null = null): string {
   const shapes: NoticeShapes = {
-    closed: tours.flatMap(({ closures }) =>
-      (closures?.value ?? []).flatMap(({ stretches }) => stretches.map(({ line }) => line)),
-    ),
-    zones: tours.flatMap(({ firing }) => (firing?.value.firing ?? []).flatMap(({ outline }) => outline)),
+    closed: (closures?.value ?? []).flatMap(({ stretches }) => stretches.map(({ line }) => line)),
+    zones: (firing?.value.firing ?? []).flatMap(({ outline }) => outline),
     wildlife: (wildlife?.zones ?? []).flatMap(({ outline }) => outline),
   };
   return JSON.stringify(shapes);

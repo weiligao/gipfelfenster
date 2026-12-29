@@ -255,18 +255,12 @@ export function Content() {
             selben Ort.
           </p>
           <p>
-            Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer
-            signalisierten Route. Dazu kommen Touren desselben Typs, die dort enden, wo die Tour beginnt, oder dort
-            beginnen, wo sie endet: an einer Hütte, einem Gipfel oder einem Pass ohne Haltestelle im Umkreis von{" "}
-            {number(STOP_THERE_M)} m oder am Ziel der Tour. Eine Tour hin und zurück kann auch an ihrem Ziel enden, eine
-            Überschreitung zählt nur in der beschriebenen Richtung. In einem Dorf oder an einem Bahnhof stehen keine,
-            weil dort zu viele Touren beginnen. Ob sich das an einem Tag machen lässt, entscheidest du.
-          </p>
-          <p>
-            Aus solchen Etappen kannst du eine eigene Tour zusammenstellen. Die Reisezeit zählt dann die Hinfahrt am
-            ersten und die Rückfahrt am letzten Tag. Wetter und Verhältnisse stehen bei jeder Etappe für ihren Tag. Von
-            einer Tour, die zu einer Hütte und zurück führt, zählt nur der Aufstieg, wenn die nächste Etappe bei der
-            Hütte beginnt, und nach der Nacht dort nur der Abstieg.
+            Auf der Seite einer Tour stehen unter «{de.tour.sections.previousStages}» die Touren desselben Typs, die
+            dort enden, wo sie beginnt, und unter «{de.tour.sections.nextStages}» jene, die dort beginnen, wo sie endet.
+            Eine Tour hin und zurück kann auch an ihrem Ziel enden oder von dort aus nur hinunter führen, eine
+            Überschreitung zählt nur in der beschriebenen Richtung. Dazu kommen die benachbarten Etappen einer
+            signalisierten Route. Varianten der Tour und Klettereien stehen nicht dabei. Ob sich das an einem Tag machen
+            lässt, entscheidest du.
           </p>
           <p>
             Signalisierte Wanderungen, Winterwanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine

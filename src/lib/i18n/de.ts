@@ -288,27 +288,6 @@ export const de = {
     copied: "Link kopiert",
     copyFailed: "Nicht geklappt. Kopiere die Adresse aus dem Browser.",
   },
-  /** A tour the visitor puts together from stages. */
-  combined: {
-    title: "Deine Tour",
-    stages: "Etappen",
-    firstDay: "Erster Tag",
-    day: "Tag {day}: {date}",
-    total: "Zusammengezählt",
-    duration: "Dauer",
-    oneDay: "1 Tag",
-    days: "{days} Tage",
-    ways: { up: "nur der Aufstieg", down: "nur der Abstieg" },
-    gap: "Die Etappe davor endet anderswo: {from}. Start hier: {to}.",
-    addNight: "Dazwischen übernachten",
-    removeNight: "Ohne Übernachtung weiter",
-    remove: "Entfernen",
-    removeLabel: "{title} entfernen",
-    instead: "Stattdessen ({count})",
-    unknown: "nicht bekannt",
-    /** Its stages without a line are missing in the GPX file. */
-    gpxWithout: "Ohne Route, fehlt auch im GPX: {titles}",
-  },
   tour: {
     title: "Tour",
     grade: "Schwierigkeit",
@@ -335,7 +314,6 @@ export const de = {
     travel: "Reisezeit",
     outbound: "Kürzeste Hinfahrt",
     return: "Kürzeste Rückfahrt",
-    journeyOn: "{label} am {date}",
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
@@ -356,25 +334,12 @@ export const de = {
       sources: "Tourenbeschreibungen",
       moreRoutes: "Weitere Varianten",
       moreClimbs: "Weitere Routen",
-      stages: "Davor und danach",
+      previousStages: "Vorherige Etappen",
+      nextStages: "Nächste Etappen",
       approach: "Zustieg",
     },
     /** A climb's link to the way to its crag. */
     approach: "Camptocamp",
-    /** The tours one can do right before or after another, by the place they share. */
-    stages: {
-      previous: "Vorherige Etappe",
-      next: "Nächste Etappe",
-      all: "Alle {count} Etappen",
-      variants: "Varianten dazu ({count})",
-      before: "Bis {place}",
-      after: "Ab {place}",
-      both: "Bis und ab {place}",
-      more: "Weitere ({count})",
-      /** Puts a tour together: adds this one before or after. */
-      add: { before: "Davor einfügen", after: "Danach einfügen" },
-      addLabel: { before: "{title} davor einfügen", after: "{title} danach einfügen" },
-    },
     reports: {
       none: "Keine Tourenberichte.",
       reportLabel: "Bericht vom {date} auf Camptocamp",

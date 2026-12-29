@@ -7,29 +7,25 @@ import { Select } from "./Select";
 
 /** The day of a tour's page: choosing one shows the tour on it; without JavaScript, with the button. */
 export function DateSelect({
-  label,
   date,
   dates,
-  fields,
+  from,
   messages,
 }: {
-  label: string;
   date: string;
   /** Each with the page on that day. */
   dates: readonly { date: string; label: string; href: string }[];
-  /** The page's other parameters, for the form without JavaScript. */
-  fields: Record<string, string | null>;
+  /** The station chosen, for the form without JavaScript. */
+  from: string | null;
   messages: Messages;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <form method="get" className="col-span-2 grid grid-cols-subgrid items-center sm:flex sm:gap-2" aria-busy={pending}>
-      {Object.entries(fields).map(
-        ([name, value]) => value !== null && <input key={name} type="hidden" name={name} value={value} />,
-      )}
+      {from !== null && <input type="hidden" name="from" value={from} />}
       <label htmlFor="tour-date" className="text-sm font-medium text-rock-600">
-        {label}
+        {messages.filters.date}
       </label>
       <Select
         id="tour-date"

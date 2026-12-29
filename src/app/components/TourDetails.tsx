@@ -179,7 +179,7 @@ export function TourDetails({
   date: string;
   /** The ways there and back each on its own. */
   trip: Record<"out" | "back", TripHalf>;
-  /** Its variants, and the tours before and after it. */
+  /** Its variants, and its previous and next stages. */
   otherTours?: ReactNode;
   messages: Messages;
 }) {

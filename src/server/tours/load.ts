@@ -6,7 +6,6 @@ import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
-import { STOP_THERE_M } from "@/lib/tours/imported";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { queryRows, type Db } from "@/server/db/query";
 
@@ -66,7 +65,6 @@ interface Row {
     lat: number;
     stops: { id: string; name: string }[];
     kind: PointKind | null;
-    nearest_stop_m: number | null;
     untimed: { id: string; name: string } | null;
   }[];
   points: PointRow[];
@@ -134,7 +132,6 @@ function toTour(row: Row): Tour {
       forecastPage: forecastPage(point.forecast_place, point.locality_name),
       stops: point.stops,
       kind: point.kind,
-      stopIsThere: point.nearest_stop_m !== null && point.nearest_stop_m <= STOP_THERE_M,
       remote: point.stops.length > 0 ? null : { untimed: point.untimed },
     })),
     points: row.points.map(toPoint),
@@ -201,7 +198,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,
           'locality_name', n.locality_name,
-          'lon', ST_X(n.position), 'lat', ST_Y(n.position), 'nearest_stop_m', n.nearest_stop_m,
+          'lon', ST_X(n.position), 'lat', ST_Y(n.position),
           'kind', CASE WHEN n.kind = 'access-point' THEN n.place_kind ELSE n.kind END,
           'stops', coalesce((
             SELECT json_agg(json_build_object('id', st.id, 'name', st.name)

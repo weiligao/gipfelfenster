@@ -10,7 +10,6 @@ const start = (name: string, elevationM: number | null): Tour["accessPoints"][nu
   forecastPage: null,
   stops: [],
   kind: null,
-  stopIsThere: false,
   remote: null,
 });
 const from = { elevationM: 3030, name: "Britanniahütte SAC", withLift: false };

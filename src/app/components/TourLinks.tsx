@@ -65,6 +65,7 @@ export function MoreRoutes({
               {route.title}
             </a>
             <VariantValues
+              id="variant"
               route={route}
               withTravel={withTravel}
               withWeather={withWeather}

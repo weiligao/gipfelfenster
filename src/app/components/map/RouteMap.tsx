@@ -12,12 +12,11 @@ import { useRoutesOnMap } from "./useRoutesOnMap";
 
 /** What the map of a tour's page shows. */
 export interface ShownTour {
-  /** Null for a tour put together from stages. */
-  id: number | null;
+  id: number;
   activity: TourActivity;
-  /** The tour and its variants (`TourWithRoutes.group`), or the stages in order. */
+  /** The tour and its variants (`TourWithRoutes.group`). */
   routeIds: readonly number[];
-  /** The notices on the tour, or on all stages (`noticeShapes`). */
+  /** The notices on the tour (`noticeShapes`). */
   notices: string;
 }
 
@@ -36,7 +35,6 @@ export function RouteMap({
   const map = loaded === "failed" ? null : loaded;
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, tour.id, tour.routeIds, {
     hasCard: false,
-    areStages: tour.id === null,
     notices: tour.notices,
     onVariant,
   });

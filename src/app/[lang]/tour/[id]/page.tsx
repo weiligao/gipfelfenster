@@ -11,7 +11,7 @@ import { TourPageTop } from "@/app/components/TourPageTop";
 import { DateSelect } from "@/app/components/DateSelect";
 import { dayLabel } from "@/app/components/day-label";
 import { ShowOnMap } from "@/app/components/map/TourPageMap";
-import { hasStages, StagesOverview } from "@/app/components/StagesOverview";
+import { StagesTable } from "@/app/components/StagesTable";
 import { StationSelect } from "@/app/components/StationSelect";
 import { TourDetails } from "@/app/components/TourDetails";
 import { moreRoutesHeading } from "@/app/components/tour-texts";
@@ -87,13 +87,31 @@ export default async function TourPage(props: Props) {
     href: localePath(locale, tourPagePath(tour.id, { ...search, date: choice })),
   }));
   const list = `/${tourSearchQuery({ ...parseTourSearch({}), activity: tour.activity, ...search })}`;
+  const shown = { search, withTravel, withWeather, messages };
+  const sections = [
+    {
+      heading: moreRoutesHeading(tour, messages),
+      routes: tour.moreRoutes,
+      table: <VariantsTable tour={tour} {...shown} />,
+    },
+    {
+      heading: messages.tour.sections.previousStages,
+      routes: stages.previous,
+      table: <StagesTable id="previous" stages={stages.previous} {...shown} />,
+    },
+    {
+      heading: messages.tour.sections.nextStages,
+      routes: stages.next,
+      table: <StagesTable id="next" stages={stages.next} {...shown} />,
+    },
+  ].filter(({ routes }) => routes.length > 0);
   return (
     <>
       <ShowOnMap
         id={tour.id}
         activity={tour.activity}
         routeIds={tour.group}
-        notices={noticeShapes([tour], wildlife?.value)}
+        notices={noticeShapes(tour, wildlife?.value)}
         {...search}
       />
       <TourPageTop
@@ -106,17 +124,10 @@ export default async function TourPage(props: Props) {
         gpxPath={tour.hasLine ? `/api/tours/${tour.id}/gpx` : null}
         fields={
           <>
-            <DateSelect
-              label={messages.filters.date}
-              date={date}
-              dates={dates}
-              fields={{ from: search.from }}
-              messages={messages}
-            />
+            <DateSelect date={date} dates={dates} from={search.from} messages={messages} />
             <StationSelect station={origin} messages={messages} />
           </>
         }
-        className="space-y-5"
         messages={messages}
       >
         {!withTravel && (
@@ -135,33 +146,13 @@ export default async function TourPage(props: Props) {
           date={date}
           messages={messages}
           otherTours={
-            (tour.moreRoutes.length > 0 || hasStages(stages)) && (
-              <>
-                {tour.moreRoutes.length > 0 && (
-                  <section>
-                    <h2 className="mb-2 font-semibold text-rock-700">{moreRoutesHeading(tour, messages)}</h2>
-                    <VariantsTable
-                      tour={tour}
-                      search={search}
-                      withTravel={withTravel}
-                      withWeather={withWeather}
-                      messages={messages}
-                    />
-                  </section>
-                )}
-                {hasStages(stages) && (
-                  <section>
-                    <h2 className="mb-2 font-semibold text-rock-700">{messages.tour.sections.stages}</h2>
-                    <StagesOverview
-                      chosen={[{ id: tour.id, night: false }]}
-                      stages={stages}
-                      search={search}
-                      messages={messages}
-                    />
-                  </section>
-                )}
-              </>
-            )
+            sections.length > 0 &&
+            sections.map(({ heading, table }) => (
+              <section key={heading}>
+                <h2 className="mb-2 font-semibold text-rock-700">{heading}</h2>
+                {table}
+              </section>
+            ))
           }
         />
       </TourPageTop>
