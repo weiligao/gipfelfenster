@@ -107,6 +107,19 @@ export default function LegalPage() {
           </li>
           <li>
             <strong>
+              <ExternalLink href="https://www.armee.ch">Schweizer Armee</ExternalLink>:
+            </strong>{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc">
+              Schiessanzeigen und Gefahrenzonen
+            </ExternalLink>
+            ; Open Government Data,{" "}
+            <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
+              freie Nutzung mit Quellenangabe
+            </ExternalLink>
+            .
+          </li>
+          <li>
+            <strong>
               <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>:
             </strong>{" "}
             Wetterprognose (Modelle ICON-CH1 und ICON-CH2), gemessene Schneehöhe und die Lokalprognose-Punkte für

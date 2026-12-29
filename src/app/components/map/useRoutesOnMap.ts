@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { boundsOf } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
 import type { LonLat } from "@/lib/geo";
+import type { NoticeShapes } from "@/lib/notices/shapes";
 import type { TourGeometry } from "@/lib/tours/summary";
 import { routeMarks, stageMarks, type RouteMark } from "./colors";
 import { useGeometries } from "./useGeometries";
@@ -54,14 +55,20 @@ const linesOf = (routes: ReadonlyMap<number, TourGeometry>, marks: ReadonlyMap<n
   ),
 });
 
-const closedFeatures = (closed: string) => ({
+const collection = <T>(geometries: T[]) => ({
   type: "FeatureCollection" as const,
-  features: (closed === "" ? [] : (JSON.parse(closed) as [lon: number, lat: number][][])).map((coordinates) => ({
-    type: "Feature" as const,
-    properties: {},
-    geometry: { type: "LineString" as const, coordinates },
-  })),
+  features: geometries.map((geometry) => ({ type: "Feature" as const, properties: {}, geometry })),
 });
+
+/** The closed stretches and the danger zones as sources of the map. */
+function noticeFeatures(notices: string) {
+  const { closed, zones }: NoticeShapes =
+    notices === "" ? { closed: [], zones: [] } : (JSON.parse(notices) as NoticeShapes);
+  return {
+    closures: collection(closed.map((coordinates) => ({ type: "LineString" as const, coordinates }))),
+    firing: collection(zones.map((coordinates) => ({ type: "Polygon" as const, coordinates }))),
+  };
+}
 
 const idsOf = (key: string) => key.split(",").filter(Boolean).map(Number);
 
@@ -109,15 +116,15 @@ export function useRoutesOnMap(
     hasCard,
     areStages = false,
     areVariantsKnown = true,
-    closed = "",
+    notices = "",
     onVariant: choose,
   }: {
     hasCard: boolean;
     areStages?: boolean;
     /** Whether `routeIds` has the variants yet. */
     areVariantsKnown?: boolean;
-    /** The closed stretches of the tour chosen (`closedLines`). */
-    closed?: string;
+    /** The notices on the tour chosen (`noticeShapes`). */
+    notices?: string;
     onVariant: (id: number) => void;
   },
 ) {
@@ -159,8 +166,10 @@ export function useRoutesOnMap(
   }, [map, geometries, variantKey, marks]);
 
   useEffect(() => {
-    void map?.getSource<GeoJSONSource>("closures")?.setData(closedFeatures(closed));
-  }, [map, closed]);
+    const { closures, firing } = noticeFeatures(notices);
+    void map?.getSource<GeoJSONSource>("closures")?.setData(closures);
+    void map?.getSource<GeoJSONSource>("firing")?.setData(firing);
+  }, [map, notices]);
 
   // Around the route at once, and around its variants too when all are here. The same box for each of them, so
   // the map stays where it is when one switches between them.

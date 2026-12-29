@@ -256,6 +256,10 @@ test("has the route as a GPX file, and says so when its source has none", async 
   await expect(page.getByRole("link", { name: "GPX herunterladen" })).toHaveCount(0);
 });
 
+/** The firing notices on a tour's page. */
+const firingOf = (page: Page) =>
+  page.locator("section").filter({ has: page.getByRole("heading", { name: "Militärisches Schiessen", exact: true }) });
+
 /** The closures on a tour's page. */
 const closuresOf = (page: Page) =>
   page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Sperrungen" }) });
@@ -287,4 +291,32 @@ test("says when no closure is reported, and nothing about them for a snowshoe to
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toHaveText(/Von Les Rosalys/);
   await expect(closuresOf(page)).toHaveCount(0);
+});
+
+test("marks a tour with firing in the list, and has its times and notice on its page", async ({ page }) => {
+  const name = "Militärisches Schiessen auf der Route";
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
+  await page.getByRole("button", { name }).click();
+  const note = page.getByRole("dialog", { name });
+  await expect(note).toContainText("Schiessplatz Furka, Zielgebiet Nord: 08:00–12:00, 13:00–17:00 Uhr");
+  await expect(note).toContainText(/Auf der Route .*von Kilometer [\d.]+ bis [\d.]+/);
+  await expect(note.getByRole("link", { name: /^Schiessanzeige Furka/ })).toBeVisible();
+  await page.getByRole("link", { name: /^Furka Bike/ }).click();
+  const firing = firingOf(page);
+  await expect(firing.getByRole("heading", { level: 3 }).first()).toHaveText(/^Schiessplatz Furka, Zielgebiet Nord/);
+  await expect(firing.getByRole("link", { name: /^Schiessanzeige Furka/ })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("says on other days that no firing is announced, or that the notices aren't out yet", async ({ page }) => {
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Furka Bike/ }).click();
+  const firing = firingOf(page);
+  await expect(firing).toBeVisible();
+  const days = page.getByLabel("Datum");
+  await days.selectOption({ index: 5 });
+  await expect(firing).toContainText("kein Schiessen angekündigt");
+  await days.selectOption({ index: 12 });
+  await expect(firing).toContainText("noch nicht publiziert");
 });

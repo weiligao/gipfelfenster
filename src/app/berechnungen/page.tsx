@@ -891,6 +891,29 @@ export default function CalculationsPage() {
           </ul>
         </More>
       </section>
+
+      <section>
+        <h2 id="schiessen">Militärisches Schiessen</h2>
+        <p>
+          Führt eine Tour durch die Gefahrenzone eines Schiessplatzes der Schweizer Armee, zeigt ihre Seite, ob dort am
+          gewählten Tag geschossen wird, mit den Zeiten und der Schiessanzeige. An Tagen mit Schiessen steht ein
+          Warnzeichen neben dem Titel, und die Zone ist auf der Karte rot. Auch das zählt nicht für die Bewertung und
+          blendet keine Tour aus: Wann und wo du passieren kannst, etwa in Schiesspausen, steht in der Schiessanzeige.
+        </p>
+        <More>
+          <ul>
+            <li>
+              <strong>Welche Touren:</strong> Es zählen alle Arten von Touren, deren Route durch eine Gefahrenzone
+              führt, auch nur ein kurzes Stück, oder die einen Wegpunkt darin haben. Fehlt die Route, prüft
+              Gipfelfenster nur die Wegpunkte.
+            </li>
+            <li>
+              <strong>Welche Tage:</strong> Die Armee publiziert die Schiessanzeigen für etwa die nächsten 10 Tage. Für
+              spätere Tage steht auf der Seite der Tour, dass sie noch nicht publiziert sind.
+            </li>
+          </ul>
+        </More>
+      </section>
     </ContentPage>
   );
 }

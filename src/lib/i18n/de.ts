@@ -157,6 +157,25 @@ export const de = {
     waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
     asOf: "Stand {time}. Die Meldungen können unvollständig sein.",
   },
+  firing: {
+    heading: "Militärisches Schiessen",
+    /** The warning sign beside a tour's title. */
+    note: "Militärisches Schiessen auf der Route",
+    both: "Sperrung und militärisches Schiessen auf der Route",
+    range: "Schiessplatz {name}",
+    times: "{times} Uhr",
+    onRoute: "Auf der Route {parts} (aus den Linien berechnet, die Gefahrenzone ist auf der Karte rot).",
+    none: "Die Route führt durch seine Gefahrenzonen. Für diesen Tag ist kein Schiessen angekündigt.",
+    notPublished:
+      "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
+    noZone: "Keiner der Wegpunkte liegt in der Gefahrenzone eines Schiessplatzes der Armee.",
+    notice: "Schiessanzeige (PDF)",
+    noticeOf: "Schiessanzeige {name} (PDF)",
+    page: "Alle Schiessanzeigen",
+    pageOf: "Alle Schiessanzeigen: {name}",
+    asOf: "Stand {time}.",
+    passing: "Wann und wo du passieren kannst, steht in der Schiessanzeige.",
+  },
   map: {
     /** The switch between the list and the map. */
     view: "Ansicht",

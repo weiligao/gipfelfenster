@@ -1,6 +1,7 @@
 import type { LonLat } from "../geo";
 import type { Locale } from "../i18n";
 import { NoticeLines, type Stretch } from "./crossing";
+import type { NoticeTour } from "./tour";
 
 /**
  * Closed trails along a tour. They are shown, never rated, and no tour is hidden for one: some are closed on workdays
@@ -53,20 +54,14 @@ export interface TrailClosures {
   tours: Record<string, ({ key: string } & ClosedPart)[]>;
 }
 
-/** A tour to look for closures on. */
-export interface NoticeTour {
-  id: number;
-  networks: readonly TrailNetwork[];
-  line: readonly LonLat[] | null;
-  /** Compared only without a line. */
-  waypoints: readonly (LonLat & { name: string })[];
-}
+/** A tour to look for closures on; its waypoints are compared only without a line. */
+export type ClosureTour = NoticeTour & { networks: readonly TrailNetwork[] };
 
 /** A closure on a tour. */
 export type TourClosure = Closure & ClosedPart;
 
 /** The closures on each tour. */
-export function matchClosures(tours: readonly NoticeTour[], trails: readonly ClosedTrail[]): TrailClosures {
+export function matchClosures(tours: readonly ClosureTour[], trails: readonly ClosedTrail[]): TrailClosures {
   const byKey = new Map(trails.map((trail) => [trail.key, trail.closure]));
   const lines = new NoticeLines(trails.map(({ key, line }) => [key, line]));
   const matched: TrailClosures = { closures: {}, tours: {} };
@@ -116,9 +111,4 @@ export function closuresOn({ closures, tours }: TrailClosures, tourId: number, d
     }
   }
   return [...found.values()];
-}
-
-/** The closed stretches as text, so that a map draws the same ones only once. */
-export function closedLines(closures: readonly TourClosure[]): string {
-  return JSON.stringify(closures.flatMap(({ stretches }) => stretches.map(({ line }) => line)));
 }

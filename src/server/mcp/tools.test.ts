@@ -176,6 +176,18 @@ describe("getTourDetails", () => {
     expect(ski.tour).not.toHaveProperty("closures");
   });
 
+  it("names the firing in the danger zones on a tour, and nothing for a tour through none", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("mountain-bike-tour", "furka"), date: "2026-12-15" }));
+    expect(answer.tour.firing).toMatchObject({
+      ranges: [{ name: "Furka" }],
+      notices_published: true,
+      on_this_day: [{ zone: "Zielgebiet Nord", times: [{ from: "08:00", to: "12:00" }, { from: "13:00" }] }],
+    });
+    expect(answer.sources).toContainEqual(expect.objectContaining({ name: "Schweizer Armee", stated: ["firing"] }));
+    const hike = parse(await getTourDetails({ id: await idOf("hike", "pazolastock") }));
+    expect(hike.tour).not.toHaveProperty("firing");
+  });
+
   it("has the journeys and each waypoint's values, linked to their sources", async () => {
     const id = await idOf("ski-tour", "badus");
     const answer = parse(await getTourDetails({ id }));

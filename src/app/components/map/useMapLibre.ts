@@ -28,8 +28,8 @@ export const NOTHING = { type: "FeatureCollection" as const, features: [] };
 /** Set on each feature: a route and its variants have a color each. */
 const COLOR: ExpressionSpecification = ["get", "color"];
 
-/** Closed stretches of the chosen tour. */
-const CLOSED_COLOR = "#c80000";
+/** Closed stretches of the chosen tour, and danger zones with firing. */
+const NOTICE_COLOR = "#c80000";
 
 /** The layer that takes the clicks on the variants. */
 export const VARIANT_TARGETS = "variant-targets";
@@ -80,6 +80,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
       closures: { type: "geojson", data: NOTHING },
+      firing: { type: "geojson", data: NOTHING },
     },
     layers: [
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
@@ -94,6 +95,19 @@ function styleFor(activity: TourActivity): StyleSpecification {
           paint: { "raster-opacity": opacity },
         })),
       ),
+      {
+        id: "firing",
+        type: "fill",
+        source: "firing",
+        paint: { "fill-color": NOTICE_COLOR, "fill-opacity": 0.2 },
+      },
+      {
+        id: "firing-outline",
+        type: "line",
+        source: "firing",
+        layout: { "line-join": "round" },
+        paint: { "line-color": NOTICE_COLOR, "line-width": 2 },
+      },
       {
         id: "lines-casing",
         type: "line",
@@ -167,7 +181,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         type: "line",
         source: "closures",
         layout: { "line-join": "round" },
-        paint: { "line-color": CLOSED_COLOR, "line-width": 5, "line-dasharray": [1.6, 1] },
+        paint: { "line-color": NOTICE_COLOR, "line-width": 5, "line-dasharray": [1.6, 1] },
       },
       {
         id: "waypoints",
