@@ -19,6 +19,14 @@ export function servesEnd(kind: PointKind | null, distanceM: number | null): boo
   return !HIGH_PLACES.has(kind) || distanceM === null || distanceM <= MAX_STOP_AT_HIGH_PLACE_M;
 }
 
+/**
+ * Where a traverse starts and ends: its first and last access point, in the order one does it. Those between are
+ * places it passes. Null where it isn't known.
+ */
+export function traverseEnds<T>(accessPoints: readonly T[]): [start: T | null, end: T | null] {
+  return [accessPoints[0] ?? null, accessPoints.length > 1 ? (accessPoints.at(-1) ?? null) : null];
+}
+
 type Ends = Pick<Tour, "routeType" | "oneWay" | "accessPoints">;
 
 /** What isn't known of where a tour starts and ends; "descent": it goes up one way and the way down isn't drawn. */

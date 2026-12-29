@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { Sourced } from "@/lib/sourced";
+import { traverseEnds } from "@/lib/tours/ends";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { TourTrack } from "@/lib/tours/gpx";
 import { LINE_TILE_ZOOM, type LineTile, type TourLine } from "@/lib/tours/line-tiles";
@@ -34,10 +35,10 @@ function endsOf({ route_type, waypoint_order, waypoints }: Row): ReadonlyMap<num
     return new Map(ids.map((id) => [id, "both"]));
   }
   const ordered = waypoint_order ? ids.toSorted((a, b) => waypoint_order.indexOf(a) - waypoint_order.indexOf(b)) : ids;
-  const [start, end] = ordered;
+  const [start, end] = traverseEnds(ordered);
   return new Map([
-    ...(start === undefined ? [] : [[start, "start"] as const]),
-    ...(end === undefined ? [] : [[end, "end"] as const]),
+    ...(start === null ? [] : [[start, "start"] as const]),
+    ...(end === null ? [] : [[end, "end"] as const]),
   ]);
 }
 

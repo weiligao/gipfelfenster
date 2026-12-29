@@ -1,0 +1,121 @@
+{
+  "document_id": 338873,
+  "version": 3,
+  "activities": ["skitouring"],
+  "elevation_max": 3243,
+  "elevation_min": 1105,
+  "height_diff_up": 990,
+  "height_diff_down": 2685,
+  "route_length": null,
+  "orientations": null,
+  "route_types": ["traverse"],
+  "labande_global_rating": "PD+",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [833724.3936056114, 5843727.999238368]}",
+    "geom_detail": null
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée Plaine Morte >> Wildstrubel >> Grossstrubel >> Lenk",
+      "title_prefix": "Wildstrubel"
+    }
+  ],
+  "described": true,
+  "mentioned": [111570, 37252, 38409],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 37252,
+        "version": 2,
+        "waypoint_type": "summit",
+        "elevation": 3244,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [838083.0353319827, 5844731.116246981]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Wildstrubel"
+          }
+        ]
+      },
+      {
+        "document_id": 38409,
+        "version": 2,
+        "waypoint_type": "summit",
+        "elevation": 3243,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [841840.7360631994, 5846696.815787816]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Grossstrubel"
+          }
+        ]
+      },
+      {
+        "document_id": 111570,
+        "version": 2,
+        "waypoint_type": "hut",
+        "elevation": 2791,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [831297.088386, 5841939.163016]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Wildstrubelhütte "
+          }
+        ]
+      },
+      {
+        "document_id": 117170,
+        "version": 3,
+        "waypoint_type": "access",
+        "elevation": 1580,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [828398.9075499108, 5844738.864529039]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Iffigenalp"
+          }
+        ]
+      },
+      {
+        "document_id": 133882,
+        "version": 2,
+        "waypoint_type": "access",
+        "elevation": 1540,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [832618.1388899571, 5830724.003554977]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Montana"
+          }
+        ]
+      },
+      {
+        "document_id": 133886,
+        "version": 3,
+        "waypoint_type": "access",
+        "elevation": 1065,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [828274.8976371668, 5853990.495855516]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Lenk"
+          }
+        ]
+      }
+    ]
+  }
+}

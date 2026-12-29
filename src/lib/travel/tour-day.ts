@@ -12,6 +12,7 @@
 import type { ActivityProfile } from "../activities";
 import type { LonLat } from "../geo";
 import { sunsetMinutes } from "../sun";
+import { traverseEnds } from "../tours/ends";
 import type { Journey } from "./profile";
 import type { TravelRow } from "./rows";
 import type { TravelStop } from "./stop";
@@ -85,10 +86,11 @@ function endPairs({ routeType, oneWay, waypointOrder, accessPoints }: TourAccess
     return accessPoints.map((point): Ends => [point, point]);
   }
   // The way the title, the waypoints, the ascent and the descent have it, also where it can be done either way.
-  const directed = oneWay || waypointOrder !== null;
-  return accessPoints.flatMap((start, i) =>
-    accessPoints.filter((_, j) => (directed ? j > i : j !== i)).map((end): Ends => [start, end]),
-  );
+  if (oneWay || waypointOrder !== null) {
+    const [start, end] = traverseEnds(accessPoints);
+    return start && end ? [[start, end]] : [];
+  }
+  return accessPoints.flatMap((start) => accessPoints.filter((end) => end !== start).map((end): Ends => [start, end]));
 }
 
 type TravelRules = ActivityProfile["travel"];

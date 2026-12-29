@@ -1,0 +1,106 @@
+{
+  "document_id": 141842,
+  "version": 2,
+  "activities": ["hiking"],
+  "elevation_max": 2794,
+  "elevation_min": 1090,
+  "height_diff_up": 4000,
+  "height_diff_down": 3750,
+  "route_length": null,
+  "orientations": ["S"],
+  "route_types": ["traverse"],
+  "hiking_rating": "T3",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [1069230.1944502909, 5847784.021062328]}",
+    "geom_detail": null
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée Bivio - Casaccia - Soglio - Juf, balcon nord du Val Bregaglia",
+      "title_prefix": "Tour du Piz Duan"
+    }
+  ],
+  "described": true,
+  "mentioned": [108666, 116269, 141841, 153854],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 108666,
+        "version": 9,
+        "waypoint_type": "access",
+        "elevation": 1769,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1074303.2174342906, 5855616.2652023835]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Bivio"
+          }
+        ]
+      },
+      {
+        "document_id": 116269,
+        "version": 2,
+        "waypoint_type": "access",
+        "elevation": 1458,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1075908.4444915291, 5843167.232629206]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Casaccia (Bregaglia CH)"
+          }
+        ]
+      },
+      {
+        "document_id": 141841,
+        "version": 2,
+        "waypoint_type": "pass",
+        "elevation": 2694,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1063905.0864382714, 5839662.294594527]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Pass della Duana"
+          }
+        ]
+      },
+      {
+        "document_id": 153854,
+        "version": 2,
+        "waypoint_type": "access",
+        "elevation": 2004,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1062992.6005722396, 5853028.265958226]}"
+        },
+        "locales": [
+          {
+            "lang": "it",
+            "title": "Juppa / Bergalga (Val d'Avers CH)"
+          }
+        ]
+      },
+      {
+        "document_id": 458897,
+        "version": 1,
+        "waypoint_type": "virtual",
+        "elevation": 3135,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1066795.3856972272, 5840704.384326607]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Tour du Piz Duan"
+          }
+        ]
+      }
+    ]
+  }
+}

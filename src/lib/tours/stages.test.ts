@@ -172,6 +172,13 @@ describe("connections", () => {
     expect(listed(fromHut, ways)).toEqual([["both", "Hütte SAC", "leicht", "schwer", "ohne ÖV"]]);
   });
 
+  it("goes on from a traverse's last access point, not from one it passes", () => {
+    const pass = end("Pass", 2000, 3, "pass");
+    const across = tour("Hütte SAC: Über den Pass", [VALLEY, pass, HUT]);
+    const fromPass = tour("Horn: Vom Pass", [pass], [end("Horn", 2700, 4, "summit")]);
+    expect(listed(across, [fromHut, fromPass])).toEqual([["after", "Hütte SAC", "Gipfel: Von der Hütte"]]);
+  });
+
   it("has none for another activity or for climbs", () => {
     expect(listed(fromHut, [{ ...toHut, activity: "hiking" }])).toEqual([]);
     const climb = (each: Tour): Tour => ({ ...each, activity: "rock_climbing" });
