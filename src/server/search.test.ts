@@ -170,6 +170,7 @@ beforeEach(() => {
     reports: null,
     closures: null,
     firing: null,
+    links: null,
   };
   vi.mocked(liveVersions).mockReset();
   vi.mocked(liveVersions).mockImplementation(async () => versions);

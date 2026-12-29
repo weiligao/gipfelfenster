@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { lineBlob } from "./line-blob";
-import { readLine } from "./geopackage";
+import { readLine, readPoint } from "./geopackage";
+
+/** The Blüemlisalphütte in swisstopo's file. */
+const POINT = Uint8Array.from(Buffer.from("47500001080800000101000000000000000c0844410000000036903141", "hex"));
+
+describe("readPoint", () => {
+  it("reads a point in LV95", () => {
+    expect(readPoint(POINT)).toEqual([2_625_560, 1_151_030]);
+  });
+
+  it("throws on another geometry", () => {
+    expect(() => readPoint(lineBlob([[2_600_000, 1_200_000, 500]]))).toThrow("Expected geometry type 1, found 1005");
+  });
+});
 
 describe("readLine", () => {
   it("joins the parts, which share their ends, and converts them to WGS84 with elevations", () => {

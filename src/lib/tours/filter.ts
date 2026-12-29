@@ -17,7 +17,7 @@ import { firingOn, type FiringNotices } from "../notices/firing";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
-import { tourWeather, type WeatherDay } from "../weather/tour";
+import { tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
 import { CLOSURE_SOURCE, FIRING_SOURCE, REPORT_SOURCE, siteOf, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
@@ -75,11 +75,9 @@ function gradeRanks({ activity, grade: { min, max } }: TourSearch): Set<number> 
 
 function weatherOf(
   tour: Tour,
-  weather: WeatherDay | null,
-  avalanche: AvalancheDay | null,
-  snow: MeasuredSnow | null,
+  { weather, avalanche, snow, links }: Pick<DayData, "weather" | "avalanche" | "snow" | "links">,
 ): TourSummary["weather"] {
-  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche, snow);
+  const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche, snow, links);
   return (
     value && {
       value,
@@ -116,6 +114,8 @@ export interface DayData {
   reports: ReportsToday | null;
   closures: NoticesOnDay<TrailClosures> | null;
   firing: NoticesOnDay<FiringNotices> | null;
+  /** The websites of huts and inns, whichever day is searched. */
+  links: LinksData | null;
 }
 
 function reportsOf(tour: Tour, reports: ReportsToday | null): Pick<TourSummary, "reports" | "moreReports"> {
@@ -325,7 +325,7 @@ export function combinedTour(
       return {
         tour: {
           ...summary(tour),
-          weather: weatherOf(tour, on.data.weather, on.data.avalanche, on.data.snow),
+          weather: weatherOf(tour, on.data),
           closures: closuresOf(tour, on.data.closures),
           firing: firingAt(tour, on.data.firing),
         },
@@ -448,8 +448,9 @@ function sorter(sort: TourSort, order: SortOrder) {
 function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
-  { travel, weather, avalanche, snow, reports, closures, firing }: DayData,
+  data: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
+  const { travel, weather, reports, closures, firing } = data;
   const ranks = gradeRanks(search);
   const words = wordsOf(search.text);
   const stops = new Set(search.stops);
@@ -484,7 +485,7 @@ function matchingTours(
       continue;
     }
     // Weather limits apply only on days with a forecast.
-    const forecast = weatherOf(tour, weather, avalanche, snow);
+    const forecast = weatherOf(tour, data);
     if (
       !chosen &&
       weather !== null &&
@@ -562,10 +563,11 @@ export function tourSummary(
 }
 
 /** What a variant is compared by on the day. */
-function onDay(tour: Tour, { travel, weather, avalanche, snow }: DayData): Omit<Variant, keyof OtherRoute> {
+function onDay(tour: Tour, data: DayData): Omit<Variant, keyof OtherRoute> {
   const { remoteEnds, unknownEnd: unknown } = summary(tour);
+  const { travel } = data;
   const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
-  const forecast = weatherOf(tour, weather, avalanche, snow);
+  const forecast = weatherOf(tour, data);
   return {
     activity: tour.activity,
     remoteEnds,

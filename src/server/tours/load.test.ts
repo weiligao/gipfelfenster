@@ -27,6 +27,7 @@ const NO_DATA: DayData = {
   reports: null,
   closures: null,
   firing: null,
+  links: null,
 };
 
 let client: PGlite;

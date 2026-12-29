@@ -1,0 +1,121 @@
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { postgis } from "@electric-sql/pglite-postgis";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { WithDb } from "@/server/db/client";
+import type { Db } from "@/server/db/query";
+import * as schema from "@/server/db/schema";
+import { readVersion } from "@/server/db/versioned";
+import { seedSample } from "@/server/tours/sample";
+import { runLinks, type LinksOptions } from "./run";
+import { currentPlaceLinks, hutNodes, savePlaceLinks, type Hut } from "./store";
+
+let client: PGlite;
+let db: Db;
+const withDb: WithDb = (step) => step(db);
+const NOW = new Date("2026-12-29T04:20:00Z");
+
+let badus: Hut;
+let sewen: Hut;
+let maighels: Hut;
+
+beforeAll(async () => {
+  client = await PGlite.create({ extensions: { postgis, pg_trgm } });
+  const pglite = drizzle(client, { schema });
+  await migrate(pglite, { migrationsFolder: "drizzle" });
+  db = pglite;
+  await seedSample(db, NOW, "2026-12-29");
+  const huts = await hutNodes(db);
+  const named = (part: string) => {
+    const hut = huts.find(({ name }) => name.includes(part));
+    if (!hut) {
+      throw new Error(`No ${part} in the sample`);
+    }
+    return hut;
+  };
+  [badus, sewen, maighels] = [named("Badus"), named("Sewen"), named("Maighels")];
+}, 60_000);
+
+beforeEach(async () => {
+  await savePlaceLinks(db, {}, NOW);
+});
+
+afterAll(async () => {
+  await client.close();
+});
+
+/** Every page answers, except those in `gone`. */
+function options(gone: string[] = []): LinksOptions & { opened: () => string[] } {
+  const fetchMock = vi.fn(async (input: Parameters<typeof fetch>[0]) => {
+    const url = String(input);
+    return new Response("", { status: gone.includes(url) ? 404 : 200 });
+  });
+  return {
+    withDb,
+    osmHuts: async () => [
+      { name: "Badushütte", position: badus.position, url: "https://badus.ch/" },
+      { name: "Sewenhütte", position: sewen.position, url: "https://sewen.ch/" },
+    ],
+    camptocamp: {
+      listHuts: async () => [{ id: "1", name: "Badushütte", position: badus.position }],
+      getWaypoint: async (id) => ({ url: `https://c2c-${id}.ch` }),
+    },
+    sacHuts: () => [{ name: "Maighelshütte SAC", position: maighels.position, url: "https://www.sac-cas.ch/m" }],
+    check: { fetch: fetchMock, sleep: async () => {} },
+    now: () => NOW,
+    opened: () => fetchMock.mock.calls.map(([url]) => String(url)),
+  };
+}
+
+describe("runLinks", () => {
+  it("takes OpenStreetMap's website first, then Camptocamp's, and opens only those it needs", async () => {
+    const run = options();
+    const result = await runLinks(run);
+    expect(result).toMatchObject({ huts: 3, linked: { openstreetmap: 2, camptocamp: 1, sac: 0 }, problems: [] });
+    expect(await currentPlaceLinks(db)).toEqual({
+      [badus.id]: { url: "https://badus.ch/", source: "openstreetmap" },
+      [sewen.id]: { url: "https://sewen.ch/", source: "openstreetmap" },
+      // Camptocamp's own waypoint: found by its ID.
+      [maighels.id]: { url: `https://c2c-${maighels.camptocampId}.ch/`, source: "camptocamp" },
+    });
+    expect(run.opened()).toHaveLength(3);
+  });
+
+  it("falls back to the next source where a page is gone", async () => {
+    const lost = `https://c2c-${maighels.camptocampId}.ch/`;
+    const result = await runLinks(options(["https://badus.ch/", lost]));
+    expect(await currentPlaceLinks(db)).toMatchObject({
+      [badus.id]: { url: "https://c2c-1.ch/", source: "camptocamp" },
+      [maighels.id]: { url: "https://www.sac-cas.ch/m", source: "sac" },
+    });
+    expect(result.problems.map(({ url, state }) => [url, state])).toEqual([
+      ["https://badus.ch/", "gone"],
+      [lost, "gone"],
+    ]);
+  });
+
+  it("shows a page that is gone for one more run", async () => {
+    await runLinks(options());
+    await runLinks(options(["https://badus.ch/"]));
+    const links = async () => (await currentPlaceLinks(db))[badus.id];
+    expect(await links()).toEqual({ url: "https://badus.ch/", source: "openstreetmap", gone: true });
+    await runLinks(options(["https://badus.ch/"]));
+    expect(await links()).toEqual({ url: "https://c2c-1.ch/", source: "camptocamp" });
+  });
+
+  it("fails without changing anything when a source fails or most links are missing", async () => {
+    await runLinks(options());
+    const before = await readVersion(db, "links");
+    const failing = { ...options(), osmHuts: () => Promise.reject(new Error("down")) };
+    await expect(runLinks(failing)).rejects.toThrow("down");
+    const empty = {
+      ...options(),
+      osmHuts: async () => [],
+      camptocamp: { listHuts: async () => [], getWaypoint: async () => null },
+    };
+    await expect(runLinks(empty)).rejects.toThrow("Only 1 huts have a link, 3 had one before");
+    expect(await readVersion(db, "links")).toEqual(before);
+  });
+});

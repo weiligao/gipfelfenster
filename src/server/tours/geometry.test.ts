@@ -82,6 +82,20 @@ describe("loadTourGeometry", () => {
     expect(await endsOf(await idOf("mountainbikeland", "409-0-out"))).toEqual(["both"]);
   });
 
+  it("takes a traverse's last access point as its end, not one it passes", async () => {
+    // Oberalppass to Andermatt, with its hut as a third access point.
+    const id = await idOf("camptocamp", "157754");
+    const hut = sql`SELECT ${id}::int AS leg_id, n.id AS node_id FROM leg_points p JOIN nodes n ON n.id = p.node_id
+      WHERE p.leg_id = ${id} AND n.kind = 'hut'`;
+    await db.execute(sql`INSERT INTO leg_access_points (leg_id, node_id) ${hut}`);
+    const ends = (await loadTourGeometry(db, id))?.value.waypoints.map(({ kind, name, end }) => [kind, name, end]);
+    await db.execute(sql`DELETE FROM leg_access_points a USING (${hut}) h
+      WHERE a.leg_id = h.leg_id AND a.node_id = h.node_id`);
+    expect(ends).toContainEqual(["access-point", "Oberalppass, Bahnhof", "start"]);
+    expect(ends).toContainEqual(["hut", expect.stringContaining("Maighels"), null]);
+    expect(ends).toContainEqual(["access-point", "Andermatt", "end"]);
+  });
+
   it("is null for a tour that doesn't exist", async () => {
     expect(await loadTourGeometry(db, 999_999)).toBeNull();
   });

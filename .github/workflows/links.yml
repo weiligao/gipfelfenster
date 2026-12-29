@@ -1,0 +1,45 @@
+name: "Data: links to huts"
+
+# Finds the websites of the huts and inns on the tours in OpenStreetMap, Camptocamp and swisstopo's
+# file of the SAC's hut pages, opens each to see that it works, and stores them in the production
+# database under a new version (see docs/ARCHITECTURE.md, "Links to huts").
+on:
+  schedule:
+    - cron: "20 4 * * 2" # Tuesdays 04:20 UTC, after Monday's Camptocamp import, which can add huts
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links
+  cancel-in-progress: false
+
+jobs:
+  links:
+    name: Find and check the links (Production)
+    runs-on: ubuntu-latest
+    # Up to a few hundred requests to Camptocamp, one a second, and about 800 websites, eight at a time.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the SAC's hut pages
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/huts.gpkg" \
+            https://data.geo.admin.ch/ch.swisstopo.unterkuenfte-winter/unterkuenfte-winter/unterkuenfte-winter_2056.gpkg
+
+      - name: Find, check and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run links -- --sac "$RUNNER_TEMP/huts.gpkg"

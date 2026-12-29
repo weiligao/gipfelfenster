@@ -7,9 +7,10 @@ import { isOnSnow, type ActivityProfile } from "../activities";
 import type { AvalancheDay, PointDanger } from "../avalanche/bulletin";
 import { rateConditions, type RatedConditions } from "../conditions/rating";
 import type { Rated } from "../ratings";
+import type { LinkSource, PlaceLinks } from "../places/links";
 import { provider, type MeasuredSnow, type StationSnow } from "../snow/stations";
 import type { Sourced } from "../sourced";
-import { AVALANCHE_SOURCE, MEASURED_SNOW_SOURCES } from "../tours/sources";
+import { AVALANCHE_SOURCE, MEASURED_SNOW_SOURCES, PLACE_LINK_SOURCES } from "../tours/sources";
 import type { RouteType } from "../tours/tour";
 import type { ForecastPage, PointDay, WeatherPointDay } from "./day";
 import { rateWeather, type WeatherCause } from "./rating";
@@ -32,7 +33,20 @@ export type TourPoint = WeatherPointDay & {
   danger: PointDanger | null;
   /** The stations this point is the nearest to, from low to high; shown only, never rated. */
   stations: Sourced<StationSnow>[];
+  /** A hut's or inn's website, or its page at the SAC; null for the others and without one. */
+  link: Sourced<HutLink> | null;
 };
+
+interface HutLink {
+  url: string;
+  source: LinkSource;
+}
+
+/** The links run's data and when it was stored. */
+export interface LinksData {
+  data: PlaceLinks;
+  asOf: string;
+}
 
 export interface TourWeather {
   /** The tour's points with a forecast that day, each with the avalanche danger where a bulletin covers it. */
@@ -123,6 +137,16 @@ function stationsAt(legId: number, nodeId: number, snow: MeasuredSnow): Sourced<
     .sort((a, b) => a.value.elevationM - b.value.elevationM);
 }
 
+function linkOf(nodeId: number, links: LinksData | null): Sourced<HutLink> | null {
+  const link = links?.data[nodeId];
+  if (!links || !link) {
+    return null;
+  }
+  const { url, source } = link;
+  const { license, ...from } = PLACE_LINK_SOURCES[source];
+  return { value: { url, source }, source: from, license, asOf: links.asOf, method: "stated" };
+}
+
 function report(id: string, avalanche: AvalancheDay): RegionReport | null {
   const region = avalanche.regions[id];
   if (!region) {
@@ -138,6 +162,7 @@ export function tourWeather(
   profile: Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche" | "wetGround" | "coldSpell">,
   avalanche: AvalancheDay | null,
   snow: MeasuredSnow | null = null,
+  links: LinksData | null = null,
 ): TourWeather | null {
   const places = inTourOrder(tour);
   // Only for activities the danger applies to.
@@ -154,7 +179,7 @@ export function tourWeather(
     const danger: PointDanger | null =
       regionId !== undefined && region ? { regionId, level: region.level, subdivision: region.subdivision } : null;
     const stations = measuredSnow ? stationsAt(tour.id, id, measuredSnow) : [];
-    return [{ kind, name, elevationM, forecastPage, day, danger, stations }];
+    return [{ kind, name, elevationM, forecastPage, day, danger, stations, link: linkOf(id, links) }];
   });
   if (points.length === 0) {
     return null;

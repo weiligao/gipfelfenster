@@ -42,6 +42,9 @@ workflows:
     '.github/workflows/import-winter-trails.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+    '.github/workflows/links.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
     '.github/workflows/pr-title.yml':
         - 'amannn/action-semantic-pull-request@v6.1.4'
     '.github/workflows/preview-cleanup.yml': []

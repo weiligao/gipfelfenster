@@ -6,7 +6,8 @@ export type Vertex = readonly [east: number, north: number, elevationM: number];
 
 export const distanceM = (a: Vertex, b: Vertex) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-/** WKB geometry types, with elevations (ISO: 1000 more than without). */
+/** WKB geometry types, with elevations (ISO: 1000 more than without), except the point's. */
+const POINT = 1;
 const LINE_STRING_Z = 1002;
 const MULTI_LINE_STRING_Z = 1005;
 /** Bytes of the GeoPackage header's bounding box, by its code in the flags. */
@@ -19,11 +20,8 @@ export function readLine(blob: Uint8Array): LinePoint[] {
   );
 }
 
-/**
- * Reads a GeoPackage geometry blob (a header, then WKB) that holds a MultiLineString Z in LV95: the
- * vertices of each part. Throws on anything else, so a change of the data's format fails the import.
- */
-export function readParts(blob: Uint8Array): Vertex[][] {
+/** A GeoPackage geometry blob, and where the WKB after its header starts. */
+function open(blob: Uint8Array) {
   const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
   if (blob[0] !== 0x47 || blob[1] !== 0x50) {
     throw new Error("Not a GeoPackage geometry");
@@ -32,7 +30,27 @@ export function readParts(blob: Uint8Array): Vertex[][] {
   if (envelope === undefined) {
     throw new Error("Unknown GeoPackage envelope");
   }
-  let at = 8 + envelope;
+  return { view, start: 8 + envelope };
+}
+
+/** Reads a GeoPackage geometry blob that holds a point in LV95; throws on anything else. */
+export function readPoint(blob: Uint8Array): [east: number, north: number] {
+  const { view, start } = open(blob);
+  const littleEndian = view.getUint8(start) === 1;
+  const found = view.getUint32(start + 1, littleEndian);
+  if (found !== POINT) {
+    throw new Error(`Expected geometry type ${POINT}, found ${found}`);
+  }
+  return [view.getFloat64(start + 5, littleEndian), view.getFloat64(start + 13, littleEndian)];
+}
+
+/**
+ * Reads a GeoPackage geometry blob (a header, then WKB) that holds a MultiLineString Z in LV95: the
+ * vertices of each part. Throws on anything else, so a change of the data's format fails the import.
+ */
+export function readParts(blob: Uint8Array): Vertex[][] {
+  const { view, start } = open(blob);
+  let at = start;
   /** A geometry's byte order, type and count of parts or vertices. */
   const header = (type: number) => {
     const littleEndian = view.getUint8(at) === 1;

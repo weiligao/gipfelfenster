@@ -219,6 +219,15 @@ describe("getTourDetails", () => {
     expect(summit).not.toHaveProperty("ice_days_in_a_row");
   });
 
+  it("links a hut's website and credits where the address comes from", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("hike", "pazolastock") }));
+    const hut = answer.tour.waypoints.find(({ name }: { name: string }) => name === "Badushütte");
+    expect(hut).toMatchObject({ kind: "Hut or inn", website_url: "https://www.badushuette.ch/" });
+    expect(answer.sources).toContainEqual(
+      expect.objectContaining({ name: "OpenStreetMap", stated: ["waypoints.website_url"] }),
+    );
+  });
+
   it("links Camptocamp's reports under their own license and passes nothing on of them", async () => {
     const answer = parse(await getTourDetails({ id: await idOf("ski-tour", "blatti") }));
     expect(answer.tour.report_urls).toHaveLength(3);

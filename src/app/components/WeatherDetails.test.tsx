@@ -113,6 +113,61 @@ describe("WaypointTable", () => {
     expect(html).toMatch(/title="Sonnig \(Haltestelle Dorf/);
   });
 
+  it("links a hut's website, or says that it is the SAC's page", () => {
+    const hut = (id: number, name: string) => ({
+      id,
+      kind: "hut" as const,
+      name,
+      elevationM: 2500,
+      forecastPage: null,
+    });
+    const tour = {
+      id: 7,
+      routeType: "round-trip" as const,
+      waypointOrder: null,
+      accessPoints: [],
+      points: [hut(1, "Badushütte"), hut(2, "Sewenhütte SAC"), hut(3, "Hütte ohne Website")],
+    };
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [1, day({})],
+        [2, day({})],
+        [3, day({})],
+      ]),
+    };
+    const links = {
+      data: {
+        1: { url: "https://www.badushuette.ch/", source: "openstreetmap" as const },
+        2: { url: "https://www.sac-cas.ch/x", source: "sac" as const },
+      },
+      asOf: "2026-12-08T04:20:00Z",
+    };
+    const value = tourWeather(tour, weather, SKI, null, null, links);
+    if (!value) {
+      throw new Error("no weather");
+    }
+    const html = renderToStaticMarkup(
+      <WaypointTable
+        weather={{
+          value,
+          source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
+          license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+          asOf: "2026-12-14T04:40:00Z",
+          method: "calculated",
+        }}
+        profile={SKI}
+        messages={de}
+      />,
+    );
+    const wide = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+    const found = [...(wide?.querySelectorAll("a") ?? [])].map((a) => [a.textContent.split(" ")[0], a.href]);
+    expect(found).toEqual([
+      ["Website", "https://www.badushuette.ch/"],
+      ["SAC-Hüttenseite", "https://www.sac-cas.ch/x"],
+    ]);
+  });
+
   it("links a snow station under its nearest waypoint, by name only", () => {
     const tour = {
       id: 7,

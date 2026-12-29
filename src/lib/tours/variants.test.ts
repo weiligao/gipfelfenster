@@ -136,6 +136,7 @@ it("shows a stage's end as its target, and none for a loop from place to place",
     accessPoints: ends,
   });
   expect(shownTarget(stage)?.name).toBe("Elm");
+  expect(shownTarget({ ...stage, accessPoints: [end("Weisstannen"), end("Matt"), end("Elm")] })?.name).toBe("Elm");
   expect(shownTarget({ ...stage, routeType: "round-trip" })).toBeNull();
   expect(shownTarget({ ...stage, sources: tour("", []).sources })?.name).toBe("Risetenpass");
 });

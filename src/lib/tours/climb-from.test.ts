@@ -57,6 +57,15 @@ it("has none where the ascent fits a start, or where a value is missing", () => 
   expect(note({ accessPoints: [start("Saas-Fee", null)] })).toBeNull();
 });
 
+it("goes by the start of a traverse, not by its higher end", () => {
+  const ends = [start("Saas-Fee", 1810), start("Felskinn", 2989)];
+  const over: Partial<Tour> = { routeType: "traverse", accessPoints: ends };
+  expect(note({ ...over, waypointOrder: [1, 2] })?.start.name).toBe("Saas-Fee");
+  expect(note({ ...over, accessPoints: ends.toReversed(), waypointOrder: [2, 1] })).toBeNull();
+  // Its direction isn't known.
+  expect(note(over)).toBeNull();
+});
+
 it("is about the descent only where that leads back to the same place", () => {
   expect(note({ descentM: 2217 })?.withDescent).toBe(false);
   expect(note({ descentM: null })?.withDescent).toBe(false);

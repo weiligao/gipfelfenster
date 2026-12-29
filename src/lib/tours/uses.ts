@@ -1,4 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
+import { traverseEnds } from "./ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { knownTarget } from "./variants";
@@ -45,7 +46,7 @@ export interface Use {
  */
 export function usesOf(tour: Tour): Use[] {
   const { ascentM, descentM } = tour;
-  const [start = null, end = null] = tour.accessPoints;
+  const [start, end] = traverseEnds(tour.accessPoints);
   const target = isClimb(tour.activity) ? null : knownTarget(tour);
   if (tour.routeType === "round-trip") {
     const whole: Use = { way: "whole", from: start, to: start, start, end: start, ascentM, descentM };

@@ -1,0 +1,106 @@
+{
+  "document_id": 297882,
+  "version": 1,
+  "activities": ["hiking"],
+  "elevation_max": 1444,
+  "elevation_min": 425,
+  "height_diff_up": 1400,
+  "height_diff_down": 1400,
+  "route_length": 40000,
+  "orientations": null,
+  "route_types": ["traverse"],
+  "hiking_rating": "T2",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [822300.8442766282, 5973333.78197007]}",
+    "geom_detail": null
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée Soleure - Bienne par les Crêtes du Jura",
+      "title_prefix": "Hasenmatt"
+    }
+  ],
+  "described": true,
+  "mentioned": [298011, 297881, 237104],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 122546,
+        "version": 1,
+        "waypoint_type": "access",
+        "elevation": 710,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [809207.8726151139, 5970503.187206529]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Frinviller"
+          }
+        ]
+      },
+      {
+        "document_id": 237104,
+        "version": 2,
+        "waypoint_type": "access",
+        "elevation": 862,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [810910.8381852701, 5972722.570850786]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Plagne"
+          }
+        ]
+      },
+      {
+        "document_id": 297881,
+        "version": 1,
+        "waypoint_type": "summit",
+        "elevation": 1444,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [829426.943047387, 5981651.1956500085]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Hasenmatt"
+          }
+        ]
+      },
+      {
+        "document_id": 298011,
+        "version": 1,
+        "waypoint_type": "access",
+        "elevation": 430,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [839621.6933337271, 5975550.563062871]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Solothurn"
+          }
+        ]
+      },
+      {
+        "document_id": 298012,
+        "version": 1,
+        "waypoint_type": "access",
+        "elevation": 437,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [806352.4163567753, 5963741.088956625]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Biel"
+          }
+        ]
+      }
+    ]
+  }
+}

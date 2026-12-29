@@ -25,10 +25,12 @@ export function isCountedFromElsewhere(ascentM: number, topM: number, startM: nu
   return climb - ascentM > MIN_GAP_M && ascentM < (1 - MIN_GAP_SHARE) * climb;
 }
 
-/** Null when the ascent fits the start: of several, the highest. Only Camptocamp's leave the first part out. */
+/** Null when the ascent fits the start: a traverse's first end where its direction is known, else the highest of several. Only Camptocamp's leave the first part out. */
 export function climbNote(tour: Tour): ClimbNote | null {
   const { ascentM, descentM, highestPointM } = tour;
-  const [start] = tour.accessPoints
+  const isDirected = tour.routeType === "traverse" && tour.waypointOrder !== null;
+  // `loadTours` puts a traverse's ends in its direction.
+  const [start] = (isDirected ? tour.accessPoints.slice(0, 1) : tour.accessPoints)
     .flatMap(({ name, elevationM }) => (elevationM === null ? [] : [{ name, elevationM }]))
     .sort((a, b) => b.elevationM - a.elevationM);
   if (
