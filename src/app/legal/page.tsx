@@ -149,6 +149,23 @@ export default function LegalPage() {
             </ExternalLink>
             ).
           </li>
+          <li>
+            <strong>
+              Bundesamt für Umwelt <ExternalLink href="https://www.bafu.admin.ch">BAFU</ExternalLink> und Kantone:
+            </strong>{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/4a0c8bc7-89d1-484e-a34a-454a31267c41">
+              Wildruhezonen
+            </ExternalLink>{" "}
+            und{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/35f25047-ea29-4422-9497-3dac46e00eb9">
+              eidgenössische Jagdbanngebiete
+            </ExternalLink>{" "}
+            als Kartenebene, über die Geodienste des Bundes (
+            <ExternalLink href="https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi">
+              Nutzungsbedingungen
+            </ExternalLink>
+            ).
+          </li>
         </ul>
         <p>Gipfelfenster übernimmt keine Gewähr für die Richtigkeit, Vollständigkeit oder Aktualität der Daten.</p>
       </section>

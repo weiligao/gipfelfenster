@@ -186,6 +186,18 @@ export const en: Messages = {
         legend: ["Hiking trail", "Mountain hiking trail", "Alpine hiking trail"],
         note: "swisstopo's network of signposted trails, without closures.",
       },
+      wildlife: {
+        name: "Wildlife rest zones",
+        legend: [
+          "Binding zone, federal game reserve",
+          "Recommended zone",
+          "Permitted way",
+          "Way with restrictions",
+          "Ski lift, cable car",
+        ],
+        note: "In binding zones only the marked ways are allowed. Not all cantons provide data.",
+        link: "On wildruhezonen.ch",
+      },
     },
     unsupported: "Your browser can't show the map. The list has the same tours.",
     needsJavaScript: "The map needs JavaScript. The list has the same tours.",
