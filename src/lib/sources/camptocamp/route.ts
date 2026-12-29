@@ -22,7 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
 import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
-import { isReversed, titleEnds } from "./direction";
+import { isReversed, mentioned, titleEnds } from "./direction";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -272,7 +272,8 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     ...points.filter(({ externalId }) => !endIds.has(externalId)).map((place) => ({ ...place, access: false })),
   ];
   const alongLine = line ? orderAlongLine(waypoints, line) : null;
-  const byDistance = alongLine ? null : orderByDistance(waypoints, routeType);
+  const hints = { ascentM, descentM, namedEnds: endsInTitle(route, locale.title, accessPoints) };
+  const byDistance = alongLine ? null : orderByDistance(waypoints, routeType, hints);
   let waypointOrder: ImportedLeg["waypointOrder"] = null;
   if (alongLine) {
     waypointOrder = { externalIds: alongLine, method: "line" };
@@ -285,7 +286,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     goesBackwards(route, locale.title, waypointOrder.externalIds, waypoints, { ascentM, descentM })
   ) {
     const { method, externalIds } = waypointOrder;
-    const reversed = method === "distance" ? orderByDistance(waypoints.toReversed(), routeType) : null;
+    const reversed = method === "distance" ? orderByDistance(waypoints.toReversed(), routeType, hints) : null;
     waypointOrder = { externalIds: reversed ?? externalIds.toReversed(), method };
   }
   const tours = activities.map((activity): ImportedLeg => {
@@ -320,6 +321,26 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
 /** How far a waypoint may be from the place of the tour that stands for it: its stop, or swisstopo's point. */
 const SAME_END_KM = 1;
 
+/** The route's waypoints by name, with where Camptocamp has them. */
+const namedWaypointsOf = (route: Route) =>
+  route.associations.waypoints.flatMap(({ document_id: id, geometry, locales: [locale] }) => {
+    const at = geometry?.geom && webMercatorToLonLat(geometry.geom.coordinates);
+    return at && locale ? [{ id, name: locale.title, at }] : [];
+  });
+
+/** The access points a title names first and last, by external ID: a traverse's likely ends («Soleure - Bienne»). */
+function endsInTitle(route: Route, title: string, accessPoints: readonly ImportedPlace[]): string[] {
+  const waypoints = namedWaypointsOf(route);
+  const named = mentioned(title, waypoints).flatMap((id) => {
+    const waypoint = waypoints.find((candidate) => candidate.id === id);
+    const [nearest] = accessPoints
+      .map(({ externalId, position }) => ({ externalId, km: waypoint ? distanceKm(waypoint.at, position) : Infinity }))
+      .sort((a, b) => a.km - b.km);
+    return nearest && nearest.km <= SAME_END_KM ? [nearest.externalId] : [];
+  });
+  return [...named.slice(0, 1), ...named.slice(-1)];
+}
+
 /**
  * Whether a traverse goes against `order`: as its title says, else as its stated ascent and descent do, else as its
  * description mentions the waypoints.
@@ -332,10 +353,7 @@ function goesBackwards(
   climb: { ascentM: number | null; descentM: number | null },
 ): boolean {
   const inOrder = order.flatMap((id) => places.find(({ externalId }) => externalId === id) ?? []);
-  const waypoints = route.associations.waypoints.flatMap(({ document_id: id, geometry, locales: [locale] }) => {
-    const at = geometry?.geom && webMercatorToLonLat(geometry.geom.coordinates);
-    return at && locale ? [{ id, name: locale.title, at }] : [];
-  });
+  const waypoints = namedWaypointsOf(route);
   /** Where along the tour these waypoints lie. */
   const positions = (ids: readonly number[]) =>
     ids.flatMap((id) => {

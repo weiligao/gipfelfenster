@@ -59,6 +59,7 @@ describe("isBackwards", () => {
 });
 
 describe("orderByDistance", () => {
+  const UNKNOWN = { ascentM: null, descentM: null, namedEnds: [] };
   // A traverse north over a summit, with a hut on each side of it.
   const start = place("start", 0, true, 0, 900);
   const hutA = place("hutA", 10, false, 1, 1900);
@@ -68,7 +69,7 @@ describe("orderByDistance", () => {
 
   it("takes a traverse's huts on the side of the summit they lie on, not by elevation", () => {
     // Which end is the start isn't known without a line: the first access point listed.
-    expect(orderByDistance([summit, start, hutB, end, hutA], "traverse")).toEqual([
+    expect(orderByDistance([summit, start, hutB, end, hutA], "traverse", UNKNOWN)).toEqual([
       "start",
       "hutA",
       "summit",
@@ -77,19 +78,50 @@ describe("orderByDistance", () => {
     ]);
   });
 
+  it("finds a traverse's ends among more than two access points, whatever their order", () => {
+    const village = place("village", 32, true, 0, 1200);
+    const inOrder = ["start", "hutA", "summit", "village", "end"];
+    expect(orderByDistance([village, start, hutA, end, summit], "traverse", UNKNOWN)).toEqual(inOrder);
+    expect(orderByDistance([village, end, hutA, start, summit], "traverse", UNKNOWN)).toEqual(inOrder.toReversed());
+  });
+
+  it("goes between the access points that fit the stated ascent and descent, not the shortest way", () => {
+    // Breithorn: from the cable car over the summit down to Zermatt, with Cervinia on the other side.
+    const lift = place("lift", 20, true, 0, 3800);
+    const top = place("top", 22, false, 0, 4160);
+    const cervinia = place("cervinia", 0, true, 0, 2000);
+    const zermatt = place("zermatt", 50, true, 0, 1600);
+    const places = [cervinia, top, zermatt, lift];
+    const endsOf = (climb: { ascentM: number | null; descentM: number | null }, ...namedEnds: string[]) => {
+      const order = orderByDistance(places, "traverse", { ...climb, namedEnds });
+      return [order?.[0], order?.at(-1)].sort();
+    };
+    expect(endsOf({ ascentM: 350, descentM: 2560 })).toEqual(["lift", "zermatt"]);
+    expect(endsOf(UNKNOWN)).toEqual(["cervinia", "zermatt"]);
+    // An end the title names comes first.
+    expect(endsOf({ ascentM: 350, descentM: 2560 }, "cervinia")).toEqual(["cervinia", "lift"]);
+    // Fits no pair.
+    expect(endsOf({ ascentM: 5000, descentM: 0 })).toEqual(["cervinia", "zermatt"]);
+  });
+
+  it("keeps the ends of a traverse with two access points, also when a summit lies beyond one", () => {
+    const beyond = place("beyond", 50, false, 0, 2000);
+    expect(orderByDistance([start, end, beyond], "traverse", UNKNOWN)).toEqual(["start", "beyond", "end"]);
+  });
+
   it("goes up an out-and-back route: the hut before the summit, not on the way down", () => {
-    expect(orderByDistance([summit, start, hutA], "round-trip")).toEqual(["start", "hutA", "summit"]);
+    expect(orderByDistance([summit, start, hutA], "round-trip", UNKNOWN)).toEqual(["start", "hutA", "summit"]);
   });
 
   it("takes the summit before a fore-summit a few meters away, climbing the least the wrong way", () => {
     // 22 m apart: either order is about as long, so elevation decides.
     const foreSummit = place("fore", 19.8, false, 0, 2350);
-    expect(orderByDistance([summit, foreSummit, start], "round-trip")).toEqual(["start", "fore", "summit"]);
+    expect(orderByDistance([summit, foreSummit, start], "round-trip", UNKNOWN)).toEqual(["start", "fore", "summit"]);
   });
 
   it("puts a round trip's other access points right after the first", () => {
     const parking = place("parking", 1, true, 0, 950);
-    expect(orderByDistance([summit, parking, start, hutA], "round-trip")).toEqual([
+    expect(orderByDistance([summit, parking, start, hutA], "round-trip", UNKNOWN)).toEqual([
       "parking",
       "start",
       "hutA",
@@ -99,14 +131,14 @@ describe("orderByDistance", () => {
 
   it("goes nearest first when there are too many waypoints to try every order", () => {
     const many = Array.from({ length: 9 }, (_, i) => place(`p${i}`, 39 - i * 4, false, 0, 1000 + i));
-    expect(orderByDistance([start, ...many], "round-trip")).toEqual([
+    expect(orderByDistance([start, ...many], "round-trip", UNKNOWN)).toEqual([
       "start",
       ...many.map((p) => p.externalId).reverse(),
     ]);
   });
 
   it("is null without an access point or with a single place", () => {
-    expect(orderByDistance([summit, hutA], "round-trip")).toBeNull();
-    expect(orderByDistance([start], "round-trip")).toBeNull();
+    expect(orderByDistance([summit, hutA], "round-trip", UNKNOWN)).toBeNull();
+    expect(orderByDistance([start], "round-trip", UNKNOWN)).toBeNull();
   });
 });

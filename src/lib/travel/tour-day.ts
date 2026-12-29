@@ -12,6 +12,7 @@
 import type { ActivityProfile } from "../activities";
 import type { LonLat } from "../geo";
 import { sunsetMinutes } from "../sun";
+import { traverseEnds } from "../tours/ends";
 import type { Journey } from "./profile";
 import type { TravelRow } from "./rows";
 import type { TravelStop } from "./stop";
@@ -79,16 +80,21 @@ function shortest(journeys: readonly Journey[], tie: "earliest" | "latest"): Jou
 
 type Ends = [start: AccessPoint, end: AccessPoint];
 
-/** Where a tour can start, each with where it then ends. */
-function endPairs({ routeType, oneWay, waypointOrder, accessPoints }: TourAccess): Ends[] {
+/**
+ * Where a tour can start, each with where it then ends. The later groups count only where none before has a
+ * connection: a traverse goes from its first access point to its last, but one between can also be a place to start or end.
+ */
+function endPairs({ routeType, oneWay, waypointOrder, accessPoints }: TourAccess): Ends[][] {
   if (routeType === "round-trip") {
-    return accessPoints.map((point): Ends => [point, point]);
+    return [accessPoints.map((point): Ends => [point, point])];
   }
   // The way the title, the waypoints, the ascent and the descent have it, also where it can be done either way.
   const directed = oneWay || waypointOrder !== null;
-  return accessPoints.flatMap((start, i) =>
+  const pairs = accessPoints.flatMap((start, i) =>
     accessPoints.filter((_, j) => (directed ? j > i : j !== i)).map((end): Ends => [start, end]),
   );
+  const [start, end] = traverseEnds(accessPoints);
+  return directed && start && end ? [[[start, end]], pairs] : [pairs];
 }
 
 type TravelRules = ActivityProfile["travel"];
@@ -145,14 +151,19 @@ function pairTravel([start, end]: Ends, travel: TravelDay, rules: TravelRules): 
   };
 }
 
-/** The tour's travel that day with the least time in trains and buses, or null without a way there and back. */
+/** The tour's travel that day with the least time in trains and buses between its ends, or null without a way there and back. */
 export function tourTravel(tour: TourAccess, travel: TravelDay, rules: TravelRules): TourTravel | null {
-  let best: TourTravel | null = null;
-  for (const pair of endPairs(tour)) {
-    const candidate = pairTravel(pair, travel, rules);
-    if (candidate !== null && (best === null || candidate.minutes < best.minutes)) {
-      best = candidate;
+  for (const pairs of endPairs(tour)) {
+    let best: TourTravel | null = null;
+    for (const pair of pairs) {
+      const candidate = pairTravel(pair, travel, rules);
+      if (candidate !== null && (best === null || candidate.minutes < best.minutes)) {
+        best = candidate;
+      }
+    }
+    if (best) {
+      return best;
     }
   }
-  return best;
+  return null;
 }

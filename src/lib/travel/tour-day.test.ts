@@ -169,6 +169,24 @@ describe("tourTravel", () => {
     expect(tourTravel(tour(A, B), travel)).toMatchObject({ startStop: A, endStop: B });
   });
 
+  it("goes from the first access point to the last, and from one between only where those have no connection", () => {
+    const C = { id: "8501004", name: "Göschenen" };
+    const tour: Access = {
+      routeType: "traverse",
+      oneWay: false,
+      waypointOrder: [1, 2, 3],
+      accessPoints: [A, C, B].map((stop) => ({ position: AT, stops: [stop] })),
+    };
+    const fast = {
+      ...travel,
+      out: new Map([...travel.out, [C.id, [{ departure: h(8), arrival: h(8, 30) }]]]),
+      back: new Map([...travel.back, [C.id, [{ departure: h(16), arrival: h(16, 30) }]]]),
+    };
+    expect(tourTravel(tour, fast)).toMatchObject({ startStop: A, endStop: B });
+    const notToA = { ...fast, out: new Map([...fast.out, [A.id, []]]) };
+    expect(tourTravel(tour, notToA)).toMatchObject({ startStop: C, endStop: B });
+  });
+
   it("is null when only one end has a stop, or the other isn't known", () => {
     const stop = { position: AT, stops: [B] };
     const hut = { position: AT, stops: [] };

@@ -8,6 +8,7 @@ import skiTraverse from "./fixtures/route-157754.json";
 import traverseToHut from "./fixtures/route-1603684.json";
 import noAccessPoint from "./fixtures/route-1717732.json";
 import skiWithoutGrade from "./fixtures/route-1968037.json";
+import traverseBetweenTowns from "./fixtures/route-297882.json";
 import skiTour from "./fixtures/route-48889.json";
 import viaFerrata from "./fixtures/route-1038906.json";
 import alpineTour from "./fixtures/route-1794291.json";
@@ -277,6 +278,33 @@ describe("mapRoute", () => {
       "Martschalstock",
       "Andermatt",
     ]);
+  });
+
+  it("takes the outermost access points as a traverse's ends, not the first and last listed", () => {
+    // Without a line; Camptocamp lists Frinvillier first and Biel last, with Solothurn between.
+    const [traverse] = tours(mapRoute(traverseBetweenTowns, NO_NAMES, AS_OF));
+    const names = new Map(
+      [...(traverse?.accessPoints ?? []), ...(traverse?.points ?? [])].map((p) => [p.externalId, p.name]),
+    );
+    expect(traverse?.waypointOrder?.externalIds.map((id) => names.get(id))).toEqual([
+      "Solothurn",
+      "Hasenmatt",
+      "Plagne",
+      "Frinviller",
+      "Biel",
+    ]);
+  });
+
+  it("prefers the access points a title names as a traverse's ends", () => {
+    const [locale] = traverseBetweenTowns.locales;
+    const endsOf = (title: string) => {
+      const locales = [{ ...locale, title }];
+      const [tour] = tours(mapRoute({ ...traverseBetweenTowns, locales }, NO_NAMES, AS_OF));
+      const order = tour?.waypointOrder?.externalIds ?? [];
+      return [order[0], order.at(-1)].map((id) => tour?.accessPoints.find((end) => end.externalId === id)?.name);
+    };
+    expect(endsOf("Traversée")).toEqual(["Solothurn", "Biel"]);
+    expect(endsOf("Traversée Solothurn - Plagne - Frinviller")).toEqual(["Solothurn", "Frinviller"]);
   });
 
   it("passes the route's line on with its elevations, a missing one (0) filled from its neighbors", () => {

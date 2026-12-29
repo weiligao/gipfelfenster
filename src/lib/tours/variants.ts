@@ -1,4 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
+import { traverseEnds } from "./ends";
 import type { Tour } from "./loaded";
 import { partsOf, sameName } from "./named-places";
 import { isClimb, type TourActivity } from "./tour";
@@ -64,7 +65,7 @@ export function knownTarget(tour: Tour): Target | null {
 
 /** What the list shows as a tour's target: without a known one, a route from place to place leads to its end. */
 export function shownTarget(tour: Tour): Pick<Target, "name" | "elevationM"> | null {
-  return knownTarget(tour) ?? (tour.routeType === "traverse" ? (tour.accessPoints[1] ?? null) : null);
+  return knownTarget(tour) ?? (tour.routeType === "traverse" ? traverseEnds(tour.accessPoints)[1] : null);
 }
 
 /** Whether a tour starts where it leads: a descent, which isn't a variant of the ways up. */
