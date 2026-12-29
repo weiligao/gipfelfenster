@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import type { ActivityProfile } from "@/lib/activities";
+import { isOnSnow, type ActivityProfile } from "@/lib/activities";
 import type { PointDanger } from "@/lib/avalanche/bulletin";
 import { isClimbPoint, wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
@@ -23,10 +23,10 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * rating with its reasons, and one table of the values at each waypoint (weather for the
  * morning and the afternoon, the conditions for the day) with when the forecast and the
  * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
- * village nearby, to its region's avalanche bulletin and, on ski and snowshoe tours, to the snow
+ * village nearby, to its region's avalanche bulletin and, for tours on snow, to the snow
  * stations nearby; below it what the conditions rate but couldn't for the tour.
- * The table has a column for each value the tour type's rating uses, and on ski and snowshoe tours
- * the fresh snow next to the forecast depth.
+ * The table has a column for each value the tour type's rating uses, and for tours on snow
+ * the forecast depth and the fresh snow.
  */
 
 /** The page that explains travel time and ratings. */
@@ -203,13 +203,12 @@ function ValueCell({
 }
 
 /**
- * The table's columns for a tour type: those of the values its rating uses, and where the tour
- * needs snow, the fresh snow that helps judge the forecast depth.
+ * The table's columns for a tour type: those of the values its rating uses, and for tours on snow
+ * the snow depth and the fresh snow that helps judge the forecast depth.
  */
 function columnsOf(profile: ActivityProfile, messages: Messages) {
   const labels = messages.tour.columns;
   const limits = profile.weatherLimits;
-  const needsSnow = profile.snow?.kind === "need";
   const show = <T,>(when: boolean, column: T): T[] => (when ? [column] : []);
   const halfColumns: HalfColumn[] = [
     ...show<HalfColumn>(limits.thunderstorm !== null, {
@@ -235,7 +234,7 @@ function columnsOf(profile: ActivityProfile, messages: Messages) {
       label: labels.snowDepth,
       value: (point) => number(point.day.snowDepthCm, messages),
     }),
-    ...show<DayColumn>(needsSnow, {
+    ...show<DayColumn>(isOnSnow(profile), {
       key: "freshSnow",
       icon: "freshSnow",
       label: labels.freshSnow,

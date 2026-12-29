@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Gipfelfenster is a Next.js app that suggests mountain tours (ski and snowshoe tours, hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours) that fit a given day, from tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, with every displayed value linked to its source.
+Gipfelfenster is a Next.js app that suggests mountain tours (ski and snowshoe tours, winter and summer hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours) that fit a given day, from tour data (Camptocamp), travel by Swiss public transport, weather at elevation, snow and avalanche danger, with every displayed value linked to its source.
 
 Read the section of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing its part: "Background jobs" for a pipeline or a source, "Data storage" for the schema, "Ratings" with `src/lib/activities.ts` for a rating or limit, "Travel times" for journeys. What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 

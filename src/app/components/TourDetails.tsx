@@ -5,6 +5,7 @@ import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
+import { hasGrades } from "@/lib/tour-search";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { Closures } from "./Closures";
@@ -13,7 +14,7 @@ import { MissingEnds, TripJourneys } from "./Journeys";
 import { MissingValue } from "./MissingValue";
 import { RatingWithNote } from "./RatingNote";
 import { RecentReports } from "./RecentReports";
-import { noTravelReason } from "./tour-texts";
+import { noConditionsReason, noTravelReason } from "./tour-texts";
 import { TourSources } from "./TourTitle";
 import { WaypointTable } from "./WeatherDetails";
 
@@ -44,7 +45,7 @@ function noTargetReason({ highestPointM }: Pick<TourSummary, "highestPointM">, m
 
 /** The travel time and the ratings of a tour or a variant, or why there are none. */
 export function dayValues(
-  tour: Pick<Variant, "travel" | "remoteEnds" | "unknownEnd" | "weather">,
+  tour: Pick<Variant, "activity" | "travel" | "remoteEnds" | "unknownEnd" | "weather">,
   withWeather: boolean,
   messages: Messages,
 ) {
@@ -52,7 +53,7 @@ export function dayValues(
   const noTravel = noTravelReason(tour, messages);
   const travelTime = tour.travel ? formatHoursMinutes(tour.travel.minutes) : null;
   const weather = tour.weather;
-  // Why a rating is missing: no forecast for the day, none at the tour's points, or no snow depth.
+  // Why a rating is missing: no forecast for the day, none at the tour's points, or no value the conditions rate.
   let missing = text.noForecastDay;
   if (withWeather) {
     missing = text.noForecastTour;
@@ -60,7 +61,7 @@ export function dayValues(
   const conditions = weather?.value.conditions ?? null;
   let conditionsMissing = missing;
   if (weather) {
-    conditionsMissing = text.noSnowDepth;
+    conditionsMissing = noConditionsReason(tour.activity, messages);
   }
   const ratings = [
     {
@@ -83,10 +84,11 @@ export function dayValues(
 export function tourValues(tour: TourSummary, withWeather: boolean, messages: Messages) {
   const text = messages.tour;
   const noSourceValue = fill(text.noSourceValue, { source: tour.site });
+  const noGrade = hasGrades(tour.activity) ? noSourceValue : text.noGrades;
   // Columns in the list, on phones below the title; `missing` says why there is no value.
   const values: { key: string; label: string; value: string | null; missing: string }[] = [
     { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
-    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noSourceValue },
+    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noGrade },
     { key: "ascent", label: text.ascent, value: meters(tour.ascentM, messages), missing: noSourceValue },
     { key: "descent", label: text.descent, value: meters(tour.descentM, messages), missing: noSourceValue },
   ];

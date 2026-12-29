@@ -132,8 +132,9 @@ export default function PrivacyPage() {
           Bundesamt für Landestopografie <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>.
           Swisstopo erfährt dabei wie bei jedem Abruf einer Website deine IP-Adresse, deinen Browsertyp und dass die
           Anfrage von Gipfelfenster kommt, und zusätzlich, welchen Kartenausschnitt du anschaust und welche Kartenebenen
-          (Hangneigung, Wanderwege, Ski- und Schneeschuhrouten, Wildruhezonen) du einblendest. Deine Filter und deine
-          Starthaltestelle erfährt swisstopo nicht. In der Liste findet kein solcher Abruf statt. Es gilt die{" "}
+          (Hangneigung, Wander- und Winterwanderwege, Ski- und Schneeschuhrouten, Wildruhezonen) du einblendest. Deine
+          Filter und deine Starthaltestelle erfährt swisstopo nicht. In der Liste findet kein solcher Abruf statt. Es
+          gilt die{" "}
           <ExternalLink href="https://www.swisstopo.admin.ch/de/rechtliches">
             Datenschutzerklärung von swisstopo
           </ExternalLink>
@@ -145,8 +146,8 @@ export default function PrivacyPage() {
         <h2>Datenquellen und Links</h2>
         <p>
           Die Touren stammen von <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>, vom
-          Bundesamt für Strassen (ASTRA, Mountainbikeland und Wanderland Schweiz, Schneeschuhrouten) sowie von swisstopo
-          und dem SAC, die Haltestellen von{" "}
+          Bundesamt für Strassen (ASTRA, Mountainbikeland und Wanderland Schweiz, Schneeschuh- und Winterwanderrouten)
+          sowie von swisstopo und dem SAC, die Haltestellen von{" "}
           <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink> und vom Bundesamt
           für Verkehr, die Wetterprognose von MeteoSchweiz, das Lawinenbulletin vom SLF und die gemessene Schneehöhe von
           Messstationen des SLF und von MeteoSchweiz. Vom ASTRA stammen auch die Sperrungen auf Wanderwegen und

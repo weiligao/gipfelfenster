@@ -41,6 +41,15 @@ export const TOUR_SOURCES = {
     },
     highestPoint: "stated",
   },
+  winter_trails: {
+    name: "Winterwandern Schweiz (ASTRA)",
+    site: "SchweizMobil",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://opendata.swiss/en/terms-of-use#terms_by",
+    },
+    highestPoint: "stated",
+  },
   camptocamp: {
     name: "Camptocamp",
     site: "Camptocamp",
@@ -51,12 +60,15 @@ export const TOUR_SOURCES = {
 
 export type TourSource = keyof typeof TOUR_SOURCES;
 
-/** The federal map viewer: the page of a signposted snowshoe trail that SchweizMobil has none for. */
+/** The federal map viewer: the page of a signposted snowshoe or winter hiking trail that SchweizMobil has none for. */
 export const SWISSTOPO_MAP = "https://map.geo.admin.ch/#/map";
+
+/** Whether a tour's page is only a map, without a description. */
+export const isMapOnly = (url: string): boolean => url.startsWith(SWISSTOPO_MAP);
 
 /** The site a tour's page is on. */
 export const siteOf = ({ source, url }: { source: TourSource; url: string }): string =>
-  url.startsWith(SWISSTOPO_MAP) ? "map.geo.admin.ch" : TOUR_SOURCES[source].site;
+  isMapOnly(url) ? "map.geo.admin.ch" : TOUR_SOURCES[source].site;
 
 /** The forecast's source: MeteoSwiss's models ICON-CH1 and ICON-CH2, from its open data. */
 export const WEATHER_SOURCE = {

@@ -99,7 +99,7 @@ export interface OtherRoute {
 }
 
 /** A variant with its values for the day, to compare it: of the weather only the ratings, not every waypoint's values. */
-export interface Variant extends OtherRoute, Pick<TourSummary, "remoteEnds" | "unknownEnd"> {
+export interface Variant extends OtherRoute, Pick<TourSummary, "activity" | "remoteEnds" | "unknownEnd"> {
   travel: Pick<TourTravel, "minutes"> | null;
   weather: Sourced<Pick<TourWeather, "weather" | "conditions">> | null;
 }

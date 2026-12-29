@@ -40,10 +40,16 @@ export const MAX_ENDS_KM = 1.5;
  * Of 770 ski tours of Camptocamp's with a line, 106 matched one of the SAC's in December 2026: about 6 of them
  * finish another way, such as through a couloir. At 80 %, half of those would go, and 13 right ones.
  * Two routes of one source stay apart: they were variants. Only a signposted trail that a canton and SchweizMobil
- * both have is one tour: 2 pairs in December 2026, on the same line; the next most alike shared 85 %.
+ * both have is one tour (`SAME_TRAIL_SHARE`).
  */
 const BY_SUMMIT: ReadonlySet<TourActivity> = new Set(["skitouring", "snowshoeing"]);
-const SAME_TRAIL_SHARE = 0.95;
+/**
+ * ASTRA's snowshoe and winter hiking trails: two of one source are the same only on nearly the same line, as when a
+ * canton and SchweizMobil both have it. In December 2026 that were 2 pairs of snowshoe trails, the next most alike
+ * shared 85 %; of the winter hiking trails none, and of the 3 pairs above 80 % two were loops or starts of their own.
+ */
+const SIGNPOSTED_TRAILS: ReadonlySet<TourSource> = new Set(["snowshoe_trails", "winter_trails"]);
+export const SAME_TRAIL_SHARE = 0.95;
 /** How far a tour's summit may be from the other's line, and from its summit's elevation. */
 const MAX_SUMMIT_KM = 0.15;
 const MAX_SUMMIT_M = 15;
@@ -162,9 +168,9 @@ function sameSummit(a: SampledLeg, b: SampledLeg): boolean {
   );
 }
 
-/** Whether two ski or snowshoe tours come from one source that has them as two routes. */
-const areTwoRoutes = (a: ComparableLeg, b: ComparableLeg, shared: number): boolean =>
-  a.source === b.source && !(a.source === "snowshoe_trails" && shared >= SAME_TRAIL_SHARE);
+/** Whether two legs come from one source that has them as two routes: signposted trails, and all tours to a summit. */
+const areTwoRoutes = (a: ComparableLeg, b: ComparableLeg, shared: number, bySummit: boolean): boolean =>
+  a.source === b.source && (SIGNPOSTED_TRAILS.has(a.source) ? shared < SAME_TRAIL_SHARE : bySummit);
 
 /** Which legs belong together, by ID. */
 export interface RelatedTours {
@@ -199,8 +205,7 @@ export function relatedTours(activity: TourActivity, legs: readonly ComparableLe
       }
       const back = own.shares(other.places).get(leg.id) ?? 0;
       const shared = Math.min(there, back);
-      const isSame =
-        shared >= share && compatible(leg, other.leg) && !(bySummit && areTwoRoutes(leg, other.leg, shared));
+      const isSame = shared >= share && compatible(leg, other.leg) && !areTwoRoutes(leg, other.leg, shared, bySummit);
       if (isSame && (best === null || shared > best.shared)) {
         best = { id, shared };
       }

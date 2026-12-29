@@ -1,5 +1,5 @@
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
-import { gradeGroups, type GradeScale } from "./grades";
+import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "./tours/data-check";
 import { stagesParam, type StageRef } from "./tours/combined";
 import { STOP_ENDS, type StopEnds } from "./tours/ends";
@@ -89,16 +89,33 @@ export const PAGE_SIZE = 20;
 /** The activities the search offers: every imported one. */
 export const ACTIVITIES: readonly TourActivity[] = TOUR_ACTIVITIES;
 
-export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
+/** The scale of each activity's grades; null where the tours have none. */
+export const GRADE_SCALE = {
   skitouring: "sac-ski",
   snowshoeing: "sac-snowshoe",
+  winter_hiking: null,
   hiking: "sac-hiking",
   via_ferrata: "via-ferrata",
   mountaineering: "sac-alpine",
   rock_climbing: "french-rock",
   ice_climbing: "wi-ice",
   mountain_biking: "mtb-descent",
-};
+} as const satisfies Record<TourActivity, GradeScale | null>;
+
+/** An activity whose tours have grades: only these can be filtered by them. */
+export type GradedActivity = {
+  [Activity in TourActivity]: (typeof GRADE_SCALE)[Activity] extends null ? never : Activity;
+}[TourActivity];
+
+export const hasGrades = (activity: TourActivity): activity is GradedActivity => GRADE_SCALE[activity] !== null;
+
+export const GRADED_ACTIVITIES: readonly GradedActivity[] = ACTIVITIES.filter(hasGrades);
+
+/** An activity's main grades, easiest first; none where its tours have no grade. */
+export function gradesOf(activity: TourActivity): GradeGroup[] {
+  const scale = GRADE_SCALE[activity];
+  return scale === null ? [] : gradeGroups(scale);
+}
 
 /**
  * Each activity's name in the URL (`activity=ski-tour`). The URL is kebab case: parameter
@@ -108,6 +125,7 @@ export const GRADE_SCALE: Record<TourActivity, GradeScale> = {
 export const ACTIVITY_SLUG: Record<TourActivity, string> = {
   skitouring: "ski-tour",
   snowshoeing: "snowshoe-tour",
+  winter_hiking: "winter-hike",
   hiking: "hike",
   via_ferrata: "via-ferrata-tour",
   mountaineering: "high-alpine-tour",
@@ -117,9 +135,9 @@ export const ACTIVITY_SLUG: Record<TourActivity, string> = {
 };
 
 /** The grade slider's ends: the places of an activity's main grades, from 1 for the easiest. */
-export const gradeBounds = (activity: TourActivity): RangeBounds => ({
+export const gradeBounds = (activity: GradedActivity): RangeBounds => ({
   min: 1,
-  max: gradeGroups(GRADE_SCALE[activity]).length,
+  max: gradesOf(activity).length,
   step: 1,
 });
 
@@ -226,14 +244,17 @@ function range(params: SearchParams, names: { min: string; max: string }, bounds
 }
 
 /**
- * Without JavaScript the form holds the grade slider of every activity (CSS shows the chosen one's) and submits them
- * all, in the order of `ACTIVITIES`. Unlike the other sliders, one grade alone can be chosen at either end.
+ * Without JavaScript the form holds the grade slider of every activity that has one (CSS shows the chosen one's) and
+ * submits them all, in the order of `GRADED_ACTIVITIES`. Unlike the other sliders, one grade alone can be chosen at either end.
  */
 function gradeRange(params: SearchParams, activity: TourActivity): Range {
+  if (!hasGrades(activity)) {
+    return { min: null, max: null };
+  }
   const bounds = gradeBounds(activity);
   const place = (name: string): number | null => {
     const values = all(params, name);
-    const text = values[values.length > 1 ? ACTIVITIES.indexOf(activity) : 0] ?? "";
+    const text = values[values.length > 1 ? GRADED_ACTIVITIES.indexOf(activity) : 0] ?? "";
     const value = /^\d+$/.test(text) ? Number(text) : 0;
     return value >= bounds.min && value <= bounds.max ? value : null;
   };
