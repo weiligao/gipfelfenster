@@ -163,9 +163,25 @@ describe("loadTours", () => {
   it("finds a tour by its ID, and one listed under another's ID there", async () => {
     const listed = (await loadTours(db, "hiking")).find(({ title }) => title === "Pazolastock-Rheinquelle-Weg");
     const other = listed?.alsoAt[0];
-    expect(await findTour(db, listed?.id ?? 0)).toEqual({ activity: "hiking", listedAs: listed?.id });
-    expect(await findTour(db, other?.id ?? 0)).toEqual({ activity: "hiking", listedAs: listed?.id });
+    expect(await findTour(db, listed?.id ?? 0)).toEqual({
+      activity: "hiking",
+      listedAs: listed?.id,
+      stated: { ascentMin: null, descentMin: null, walkingMin: 265, walkingBackMin: 265, distanceKm: 10 },
+    });
+    expect(await findTour(db, other?.id ?? 0)).toMatchObject({ activity: "hiking", listedAs: listed?.id });
     expect(await findTour(db, 2 ** 31 - 1)).toBeNull();
+  });
+
+  it("reads the times and the length the source states, none of a tour without any", async () => {
+    const statedOf = async (activity: "snowshoeing" | "skitouring", title: string) => {
+      const tour = (await loadTours(db, activity)).find((candidate) => candidate.title.includes(title));
+      return (await findTour(db, tour?.id ?? 0))?.stated;
+    };
+    const none = { ascentMin: null, descentMin: null, walkingMin: null, walkingBackMin: null, distanceKm: null };
+    expect(await statedOf("snowshoeing", "Von Les Rosalys")).toEqual({ ...none, ascentMin: 210, descentMin: 150 });
+    // As stated, without the rounding errors of a float.
+    expect(await statedOf("snowshoeing", "Realp-Goldfinger")).toMatchObject({ walkingMin: 70, distanceKm: 2.2 });
+    expect(await statedOf("skitouring", "Badus")).toEqual(none);
   });
 
   it("names every import, the key its cache is kept under", async () => {

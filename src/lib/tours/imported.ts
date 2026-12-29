@@ -40,6 +40,20 @@ export interface HorizontalKm {
   descent: number;
 }
 
+/**
+ * Times in minutes and a length in kilometers, as the source states them; null where it states none. Gipfelfenster
+ * calculates none of them.
+ */
+export interface StatedValues {
+  /** Up to the target and down from it. */
+  ascentMin: number | null;
+  descentMin: number | null;
+  /** On foot from the start to the end, and in the other direction: null where the signs lead only one way. */
+  walkingMin: number | null;
+  walkingBackMin: number | null;
+  distanceKm: number | null;
+}
+
 export interface ImportedLeg {
   source: TourSource;
   /** The source record the leg comes from: its kind and ID in `source_records`. */
@@ -72,6 +86,8 @@ export interface ImportedLeg {
   descentM: number | null;
   highestPointM: number | null;
   horizontalKm: Sourced<HorizontalKm> | null;
+  /** Times and length; left out by a source that states none. */
+  stated?: Partial<StatedValues>;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
   aspects: string[];
   grade: Sourced<Grade> | null;

@@ -48,6 +48,8 @@ vi.mock("@/server/avalanche/store", () => ({ loadAvalancheDay: vi.fn() }));
 vi.mock("@/server/snow/store", () => ({ loadMeasuredSnow: vi.fn() }));
 vi.mock("@/server/reports/store", () => ({ loadRecentReports: vi.fn() }));
 
+const STATED = { ascentMin: 180, descentMin: null, walkingMin: null, walkingBackMin: null, distanceKm: null };
+
 const TOUR: Tour = {
   id: 1,
   activity: "skitouring",
@@ -270,11 +272,12 @@ describe("searchTourPage", () => {
   const search = { date: null, from: null };
 
   it("finds a tour by its ID alone, with the day it is shown for", async () => {
-    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
     const listed = await searchDay(parseTourSearch({}), "2026-12-14");
     const page = await searchTourPage(1, search, "2026-12-14");
     expect(page).toMatchObject({
       tour: { id: 1, moreRoutes: [] },
+      stated: { value: STATED, method: "stated", source: { name: "Camptocamp", url: TOUR.sources[0].url } },
       stages: { connections: [], series: [] },
       date: listed.date,
       withWeather: true,
@@ -283,7 +286,7 @@ describe("searchTourPage", () => {
   });
 
   it("names the tour another entry is listed under", async () => {
-    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
     expect(await searchTourPage(2, search, "2026-12-14")).toEqual({ listedAs: 1 });
   });
 
@@ -307,7 +310,7 @@ describe("searchCombinedTour", () => {
   ];
 
   it("rates each stage on its own day, with the way there on the first and home on the last", async () => {
-    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
     vi.mocked(loadTours).mockResolvedValue([TOUR, { ...TOUR, id: 2 }]);
     const found = await searchCombinedTour(refs, search, "2026-12-14");
     expect(found?.date).toBe("2026-12-14");
@@ -323,7 +326,7 @@ describe("searchCombinedTour", () => {
   });
 
   it("leaves out a stage that is gone, and is null without any", async () => {
-    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
     const found = await searchCombinedTour(refs, search, "2026-12-14");
     expect(found?.combined.refs).toEqual([{ id: 1, night: false }]);
     vi.mocked(findTour).mockResolvedValue(null);
@@ -331,7 +334,7 @@ describe("searchCombinedTour", () => {
   });
 
   it("says how each stage is done without a day, and leaves out one that is gone", async () => {
-    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1 });
+    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
     vi.mocked(loadWeatherDay).mockClear();
     expect((await combinedUses(refs)).map(({ id, use }) => [id, use.way])).toEqual([[1, "whole"]]);
     expect(loadWeatherDay).not.toHaveBeenCalled();

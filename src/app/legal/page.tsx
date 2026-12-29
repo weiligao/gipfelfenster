@@ -46,9 +46,10 @@ export default function LegalPage() {
           .
         </p>
         <p>
-          Gipfelfenster schätzt nicht, wie lange eine Tour dauert. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan
-          berechnet, ohne Verspätungen, und können von der Wirklichkeit abweichen. Prüfe Lawinenbulletin, Wetter und
-          Verhältnisse selbst, plane mit offiziellen Quellen und entscheide vor Ort.
+          Gipfelfenster schätzt nicht, wie lange eine Tour dauert; Zeiten auf der Seite einer Tour sind die ihrer
+          Quelle. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan berechnet, ohne Verspätungen, und können von der
+          Wirklichkeit abweichen. Prüfe Lawinenbulletin, Wetter und Verhältnisse selbst, plane mit offiziellen Quellen
+          und entscheide vor Ort.
         </p>
       </section>
 

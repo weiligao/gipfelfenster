@@ -6,13 +6,16 @@ import type { TourActivity } from "@/lib/tours/tour";
 import {
   combinedTour,
   filterTours,
+  statedValues,
   tourMarkers,
   tourSummary,
   tourStages,
   tourTrip,
   type DayData,
 } from "@/lib/tours/filter";
+import type { StatedValues } from "@/lib/tours/imported";
 import type { Tour } from "@/lib/tours/loaded";
+import type { Sourced } from "@/lib/sourced";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
 import { chosenStages, combine, stageDays, type StageRef } from "@/lib/tours/combined";
 import type { Use } from "@/lib/tours/uses";
@@ -114,7 +117,8 @@ const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(st
 /** By ID, for a tour's own page: its URL doesn't say the activity. */
 const cachedTourPlace = unstable_cache(
   async (id: number, _version: string | null) => findTour(appDb(), id),
-  ["tour-place"],
+  // Not "tour-place", whose entries have no stated values: the data cache outlives a deployment.
+  ["tour-place-stated"],
 );
 
 /** The import's version and the cached form's are part of the key: either change is read fresh. */
@@ -387,7 +391,13 @@ export async function searchTourPage(
   { date, from }: Pick<TourSearch, "date" | "from">,
   today: string,
 ): Promise<
-  | (SearchedDay & { tour: TourWithRoutes; stages: TourStages; out: TripHalf; back: TripHalf })
+  | (SearchedDay & {
+      tour: TourWithRoutes;
+      stated: Sourced<StatedValues>;
+      stages: TourStages;
+      out: TripHalf;
+      back: TripHalf;
+    })
   | { listedAs: number }
   | null
 > {
@@ -406,7 +416,13 @@ export async function searchTourPage(
   const tour = tourSummary(day.all, id, search, day.data);
   const loaded = day.all.find((candidate) => candidate.id === id);
   return tour && loaded
-    ? { tour, stages: tourStages(loaded, day.all), ...tourTrip(loaded, day), ...described(day) }
+    ? {
+        tour,
+        stated: statedValues(loaded, place.stated),
+        stages: tourStages(loaded, day.all),
+        ...tourTrip(loaded, day),
+        ...described(day),
+      }
     : null;
 }
 

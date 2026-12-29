@@ -21,6 +21,7 @@ import { tourWeather, type WeatherDay } from "../weather/tour";
 import { CLOSURE_SOURCE, FIRING_SOURCE, REPORT_SOURCE, siteOf, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
+import type { StatedValues } from "./imported";
 import type { Tour, TourSourceLink } from "./loaded";
 import {
   type OtherRoute,
@@ -152,6 +153,11 @@ function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): T
     asOf: closures.asOf,
     method: "stated",
   };
+}
+
+/** Its source's times and length, for the tour's own page only: the list, the filters and the ratings don't use them. */
+export function statedValues({ sources: [primary] }: Tour, stated: StatedValues): Sourced<StatedValues> {
+  return sourcedFrom(primary, stated, "stated");
 }
 
 function firingAt(tour: Tour, firing: NoticesOnDay<FiringNotices> | null): TourSummary["firing"] {

@@ -36,7 +36,6 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 
 ### 4. More about a tour
 
-- **Times and distance stated by the source:** the ascent and descent times, or the walking time each way for signposted routes, and the length of the route, on the tour's page only and named as the source's; not in the list, the filters or the ratings. The app still calculates none ("No durations" in ARCHITECTURE changes with this). swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. ASTRA's files state the length of all 423 snowshoe and 687 winter hiking trails (`LaengeR`, in km) and the walking time in both directions (`ZeitStZiR` and `ZeitZiStR`, in minutes); 0 means that none is stated (1 winter hiking trail, and 2 snowshoe trails on the way back). Which of the other files state times and lengths isn't checked.
 - **Links to huts and lifts:** to a hut's own website, and to that of a lift's operator, where the data has one. Whether the links work has to be checked, as some are old (counts of December 2026).
   - **Huts:** Camptocamp has one for 10 of 15 sampled, OpenStreetMap for 439 of 655.
   - **Lifts:** the timetable's `agency.txt` has a link per operator, but for 241 of 490 it is only sbb.ch. OpenStreetMap has one for 66 of 816 lifts.

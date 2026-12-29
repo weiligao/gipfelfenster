@@ -44,6 +44,11 @@ const trailSchema = z.object({
   HoeheAufR: z.number(),
   HoeheAbR: z.number(),
   HoeheMaxR: z.number(),
+  /** In kilometers. */
+  LaengeR: z.number().positive(),
+  /** Walking times in minutes, from the start to the end and in the other direction; 0 where none is stated. */
+  ZeitStZiR: z.number().int().nonnegative(),
+  ZeitZiStR: z.number().int().nonnegative(),
   ChmURL_de: z.string().nullable(),
   geom: z.instanceof(Uint8Array),
 });
@@ -138,6 +143,7 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
   const start = namedEnd(place("start", nameOf(trail.AOrt, described.start ?? "Start"), first), places);
   const end = namedEnd(place("end", nameOf(trail.ZOrt, described.end ?? "Ende"), last), places);
   const accessPoints = isLoop ? [start] : [start, end];
+  const oneWay = trail.Richtung !== "beide";
   const points = waypointsAlong(line, accessPoints, places).map(({ point }) => point);
   return {
     attributes,
@@ -149,7 +155,7 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
       lang: "de",
       url: trail.ChmURL_de ?? mapPage(line, mapLayer),
       routeType: isLoop ? "round-trip" : "traverse",
-      oneWay: trail.Richtung !== "beide",
+      oneWay,
       accessPoints,
       points,
       waypointOrder: {
@@ -161,6 +167,11 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
       descentM: trail.HoeheAbR,
       highestPointM: trail.HoeheMaxR,
       horizontalKm: null,
+      stated: {
+        walkingMin: trail.ZeitStZiR || null,
+        walkingBackMin: oneWay ? null : trail.ZeitZiStR || null,
+        distanceKm: trail.LaengeR,
+      },
       aspects: [],
       grade: null,
     },
