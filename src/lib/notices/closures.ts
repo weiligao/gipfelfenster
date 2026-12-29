@@ -97,13 +97,25 @@ export function matchClosures(tours: readonly NoticeTour[], trails: readonly Clo
   return matched;
 }
 
-/** A tour's closures on `date` (YYYY-MM-DD): all but those whose stated days don't include it. */
+/**
+ * A tour's closures on `date` (YYYY-MM-DD): all but those whose stated days don't include it. The source splits some into
+ * several stretches with the same texts; they become one.
+ */
 export function closuresOn({ closures, tours }: TrailClosures, tourId: number, date: string): TourClosure[] {
-  return (tours[String(tourId)] ?? []).flatMap(({ key, ...part }) => {
+  const found = new Map<string, TourClosure>();
+  for (const { key, stretches, waypoints } of tours[String(tourId)] ?? []) {
     const closure = closures[key];
-    const applies = closure && (!closure.period || (closure.period.from <= date && date <= closure.period.to));
-    return applies ? [{ ...closure, ...part }] : [];
-  });
+    if (closure && (!closure.period || (closure.period.from <= date && date <= closure.period.to))) {
+      const words = JSON.stringify([closure.hasDetour, closure.texts]);
+      const same = found.get(words);
+      found.set(words, {
+        ...(same ?? closure),
+        stretches: [...(same?.stretches ?? []), ...stretches],
+        waypoints: [...new Set([...(same?.waypoints ?? []), ...waypoints])],
+      });
+    }
+  }
+  return [...found.values()];
 }
 
 /** The closed stretches as text, so that a map draws the same ones only once. */

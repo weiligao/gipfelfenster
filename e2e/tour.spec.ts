@@ -256,20 +256,25 @@ test("has the route as a GPX file, and says so when its source has none", async 
   await expect(page.getByRole("link", { name: "GPX herunterladen" })).toHaveCount(0);
 });
 
-test("marks a tour with a closure in the list, and has the closure on its page", async ({ page }) => {
+/** The closures on a tour's page. */
+const closuresOf = (page: Page) =>
+  page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Sperrungen" }) });
+
+test("has a tour's closure in the list's note and, with the same text, on its page", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock");
   await page.getByRole("button", { name: "Gesperrter Wegabschnitt auf der Route" }).click();
   const note = page.getByRole("dialog", { name: "Gesperrter Wegabschnitt auf der Route" });
-  await expect(note).toContainText("Oberalppass – Badushütte: bis auf Weiteres. Mit Umleitung.");
-  await note.getByRole("link", { name: "Zur Sperrung" }).click();
-  await expect(page).toHaveURL(/\/tour\/\d+#closures$/);
-  await expect(title(page)).toHaveText(/Pazolastock/);
-  const closures = page.locator("#closures");
-  await expect(closures.getByRole("heading", { level: 3 })).toHaveText(
-    "Oberalppass – Badushütte: bis auf Weiteres. Mit Umleitung.",
-  );
-  await expect(closures).toContainText(/Auf der Route von Kilometer [\d.]+ bis [\d.]+/);
-  await expect(closures).toContainText("Die Meldungen können unvollständig sein.");
+  await note.getByRole("button", { name: "Schliessen" }).waitFor();
+  const inNote = note.locator("div > div").first();
+  await expect(inNote).toContainText("Oberalppass – Badushütte: bis auf Weiteres. Mit Umleitung.");
+  await expect(inNote).toContainText(/Auf der Route von Kilometer [\d.]+ bis [\d.]+/);
+  await expect(inNote.getByRole("link", { name: /^Sperrung auf map\.geo\.admin\.ch/ })).toBeVisible();
+  const text = await inNote.innerText();
+  await page.getByRole("link", { name: /^Pazolastock/ }).click();
+  const closure = closuresOf(page).getByRole("listitem");
+  await expect(closure.getByRole("heading", { level: 3 })).toHaveText(/^Oberalppass/);
+  expect((await closure.innerText()).replace(/\s+/g, " ").trim()).toBe(text.replace(/\s+/g, " ").trim());
+  await expect(closuresOf(page)).toContainText("Die Meldungen können unvollständig sein.");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -277,9 +282,9 @@ test("marks a tour with a closure in the list, and has the closure on its page",
 test("says when no closure is reported, and nothing about them for a snowshoe tour", async ({ page }) => {
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
-  await expect(page.locator("#closures")).toContainText("keine Sperrung gemeldet");
+  await expect(closuresOf(page)).toContainText("keine Sperrung gemeldet");
   await page.goto(LIST);
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toHaveText(/Von Les Rosalys/);
-  await expect(page.locator("#closures")).toHaveCount(0);
+  await expect(closuresOf(page)).toHaveCount(0);
 });

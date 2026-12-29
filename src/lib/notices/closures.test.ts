@@ -61,12 +61,25 @@ describe("matchClosures", () => {
 describe("closuresOn", () => {
   const data = matchClosures(
     [tour(1)],
-    [trail("range", 46.62, { period: { from: "2026-12-15", to: "2026-12-20" } }), trail("words", 46.64)],
+    [
+      trail("range", 46.62, { period: { from: "2026-12-15", to: "2026-12-20" } }),
+      trail("words", 46.64, { texts: { de: { ...texts, title: "Pfad" }, en: texts } }),
+    ],
   );
   const count = (date: string) => closuresOn(data, 1, date).length;
 
   it("counts a range of days only on these, and dates in words always", () => {
     expect(["2026-12-14", "2026-12-15", "2026-12-20", "2026-12-21"].map(count)).toEqual([1, 2, 2, 1]);
+  });
+
+  it("makes one of stretches with the same texts", () => {
+    const split = matchClosures(
+      [tour(1)],
+      [trail("a", 46.62), trail("b", 46.64), trail("c", 46.66, { hasDetour: true })],
+    );
+    const [first, second] = closuresOn(split, 1, "2026-12-15");
+    expect(first?.stretches).toHaveLength(2);
+    expect(second).toMatchObject({ hasDetour: true });
   });
 
   it("has none for a tour without", () => {

@@ -95,7 +95,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Narrow screens:** on phones a button in the row opens the values below the title instead of columns; from there up to 900 px target and descent are left to the tour's page, so the table fits a tablet in portrait.
   - **Rating cells:** an icon whose shape tells the rating apart without color, with a dotted underline, which opens a note with the rating and every reason for it: each cause at the rating's level, where it is worst. It opens like a filter's note, on click, tap or Enter and never on hover, as does the gray icon of a missing value.
   - **Without travel times** for the chosen day, the list shows without them and says why.
-- **Closures:** a tour with a closed stretch on the day has a warning sign beside its title, in the list and on the map's card. Its note names each closure with its dates and whether there is a detour, and links the closures on the tour's page. No filter and no rating uses them (see "Trail closures").
+- **Closures:** a tour with a closed stretch on the day has a warning sign beside its title, in the list and on the map's card. Its note has the same text and links as the closures on the tour's page. No filter and no rating uses them (see "Trail closures").
 - **Title and sources:** the title leads to the tour's page, which links each source with an entry of the tour under "Tour descriptions": first the source whose values are shown, then those of `legs.same_as`. By name, as no source's terms found allow its logo. swisstopo's routes link to the SAC's page, which for most routes needs a login.
 - **Values for the day,** on a tour's page (`TourDetails.tsx`):
   - **At the top:** the same values as the list's, each missing one with the same gray icon and note; the two ratings with their reasons.
@@ -312,6 +312,8 @@ Daily at 05:10 UTC, after the tour imports, and on demand (`.github/workflows/cl
 3. **Match** (`src/lib/notices/crossing.ts`): a tour has a closure when its line passes at least 100 m of the closed one, or 80 % of a shorter one, within 25 m. One that only crosses it doesn't. Without a line, only its waypoints are compared, and the page says so. Hiking closures count for hikes, via ferratas, alpine tours, climbs and bike tours, the bike routes' for bike tours only, none for ski and snowshoe tours (`closuresOn` in `src/lib/activities.ts`).
    - **Why 25 m:** in December 2026 it gave 221 of the 1,380 official hikes and rides a closure (154 hikes, 67 rides). At 60 m there were 28 more, mostly on a different path beside the closed one.
 4. **Store:** one row in `trail_closures` under a new version named in `meta.closures`: the closures on a tour and each tour's, with the shared stretch (about 360 kB).
+
+**In several stretches:** the source splits some closures; those with the same texts are shown as one.
 
 **Which days:** dates that are a plain range count only on those days; anything else ("bis auf Weiteres", "bis Mitte 2027") always counts. Some closures hold only on workdays or are open at weekends, which only their text says. So a closure is shown and never rated, and hides no tour.
 

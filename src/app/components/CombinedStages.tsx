@@ -4,7 +4,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_OTHER_ROUTES, type CombinedTour } from "@/lib/tours/summary";
 import { stageMarks } from "./map/colors";
-import { CLOSURES_HASH, ClosureNote } from "./Closures";
+import { ClosureNote } from "./Closures";
 import { RatingWithNote } from "./RatingNote";
 import { RouteNumber } from "./TourLinks";
 import { variantFacts } from "./tour-texts";
@@ -64,16 +64,7 @@ export function CombinedStages({
                         >
                           {tour.title}
                         </Link>
-                        <ClosureNote id={`closures-${i}`} closures={tour.closures?.value ?? []} messages={messages}>
-                          <Link
-                            href={`${tourPagePath(tour.id, { ...search, date: stage.date })}${CLOSURES_HASH}`}
-                            prefetch={false}
-                            rel="nofollow"
-                            className="inline-block min-h-6 py-1 text-glacier-600 hover:underline"
-                          >
-                            {messages.closures.more}
-                          </Link>
-                        </ClosureNote>
+                        <ClosureNote id={`closures-${i}`} closures={tour.closures} messages={messages} />
                         <span className="text-rock-600">
                           {[
                             wayText,

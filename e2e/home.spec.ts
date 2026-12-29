@@ -21,7 +21,7 @@ const count = (page: Page, shown: number, total = 4) =>
 const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
 
 /** The tours' titles: each leads to its tour's page. */
-const tourTitles = (page: Page) => page.locator('tbody tr a[href^="/tour/"]:not([href*="#"])');
+const tourTitles = (page: Page) => page.locator('tbody tr a[href^="/tour/"]');
 const titles = (page: Page) => tourTitles(page).allTextContents();
 
 /** Phones: a button in a tour's row opens its values, in a row of their own. */
