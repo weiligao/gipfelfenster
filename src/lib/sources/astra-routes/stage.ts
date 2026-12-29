@@ -69,10 +69,6 @@ export const ASTRA_SOURCES = {
 
 export type AstraSource = keyof typeof ASTRA_SOURCES;
 
-/** A loop's ends lie together, or up to 1 km apart in the same place (Göschenen: 840 m). */
-const MAX_LOOP_GAP_KM = 0.2;
-const MAX_LOOP_GAP_SAME_PLACE_KM = 1;
-
 export interface MappedStage {
   /** Its attributes as the source gives them, without the line. */
   attributes: Record<string, unknown>;
@@ -149,7 +145,6 @@ function mapStage(
   const out = stage.Abwicklung === "Hinweg" ? "out" : "both";
   const externalId = `${stage.NrR}-${stage.NrEtappe}-${back ? "back" : out}`;
   const url = `${page}/route-${stage.NrR}${stage.NrEtappe > 0 ? `/etappe-${stage.NrEtappe}` : ""}`;
-  const loopGapKm = from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM;
   const oneWay = stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide";
   return {
     attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },
@@ -161,7 +156,7 @@ function mapStage(
       lang: "de",
       url,
       oneWay,
-      ...signpostedCourse(externalId, { line, from, to, loopGapKm }, places),
+      ...signpostedCourse(externalId, { line, from, to }, places),
       ascentM: back ? stage.HoeheAbE : stage.HoeheAufE,
       descentM: back ? stage.HoeheAufE : stage.HoeheAbE,
       highestPointM: Math.max(...line.map((vertex) => vertex.elevationM ?? -Infinity)),

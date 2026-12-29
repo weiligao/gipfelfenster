@@ -247,7 +247,7 @@ describe("targetKind", () => {
   it("is that of the nearest place as high, else a summit", () => {
     expect(kindOf(place("pass", "Joch", 0.09, 0, 2690))).toBe("pass");
     expect(kindOf(place("pass", "Joch", 0.15, 0, 2690))).toBe("summit");
-    expect(kindOf(place("pass", "Joch", 0.09, 0, 2650))).toBe("summit");
+    expect(kindOf(place("pass", "Joch", 0.09, 0, 2630))).toBe("summit");
   });
 
   it("knows the place by each of its names", () => {

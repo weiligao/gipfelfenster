@@ -44,9 +44,8 @@ export const MAX_GAP_KM = 3;
 const FILL_KM = 1.5;
 /** A tour's target is the pass or summit this near, if about as high; one with the target's name may be farther. */
 const TARGET_KM = 0.1;
-const TARGET_M = 30;
 const TARGET_BY_NAME_KM = 0.5;
-const TARGET_BY_NAME_M = 60;
+const TARGET_M = 60;
 /** A tour starts at a hut, summit or pass this near, or else at a stop or lift station within `END_STOP_KM`. */
 export const END_KM = 0.1;
 export const END_STOP_KM = 0.2;
@@ -389,7 +388,7 @@ export function namedTarget(
   const isTargets = (name: string) => spellingsOf(name).some((spelling) => names.includes(spelling));
   const [nearest] = line
     .flatMap((position) => places.near(position, TARGET_BY_NAME_KM, ["summit", "pass", "hut"]))
-    .filter(({ place }) => asHigh(place, target.elevationM, TARGET_BY_NAME_M) && namesOf(place).some(isTargets))
+    .filter(({ place }) => asHigh(place, target.elevationM, TARGET_M) && namesOf(place).some(isTargets))
     .sort((a, b) => a.km - b.km);
   return nearest ? { ...nearest.place, name: namesOf(nearest.place).find(isTargets) ?? nearest.place.name } : null;
 }
