@@ -1,7 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import { traverseEnds } from "./ends";
 import type { Tour } from "./loaded";
-import { partsOf, sameName } from "./named-places";
+import { isNamedIn, sameName } from "./place-names";
 import { isClimb, type TourActivity } from "./tour";
 import type { PointKind } from "./waypoint-kinds";
 
@@ -20,16 +20,6 @@ export interface Target {
   elevationM: number | null;
 }
 
-/** Whether a title has one of the names of a place in it, as whole words. */
-function names(title: string, place: { name: string }): boolean {
-  const words = (text: string) =>
-    ` ${text
-      .toLowerCase()
-      .split(/[^\p{L}\d]+/u)
-      .join(" ")} `;
-  return partsOf(place.name).some((part) => words(title).includes(words(part)));
-}
-
 /**
  * Where a tour leads: the highest waypoint its title names before the colon ("Gipfel: Von Süden"), otherwise
  * its highest summit, pass or hut, with climbs also crag or icefall. In December 2026 that was the target its source states for all but 5 of 4,790
@@ -40,7 +30,7 @@ function targetOf(tour: Tour): Target | null {
   const { source } = tour.sources[0];
   if (source !== "camptocamp" && source !== "swisstopo") {
     const isStage = tour.title.includes(": ");
-    const named = tour.points.find((point) => TARGET_KINDS.has(point.kind) && names(tour.title, point));
+    const named = tour.points.find((point) => TARGET_KINDS.has(point.kind) && isNamedIn(tour.title, point));
     return isStage || !named ? null : named;
   }
   // They come highest first (`loadTours`).
