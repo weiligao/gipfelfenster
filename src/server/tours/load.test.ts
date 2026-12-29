@@ -65,22 +65,22 @@ describe("loadTours", () => {
     ]);
   });
 
-  it("leaves out a stop too far from a hut to be the hut's, and keeps its distance", async () => {
+  it("tells a stop right there from one that is only near", async () => {
     const ends = async () =>
       (await loadTours(db, "skitouring")).find((tour) => tour.routeType === "traverse")?.accessPoints ?? [];
     const [start] = await ends();
     if (!start) {
       throw new Error("no sample traverse");
     }
-    const place = (kind: string | null, distance: number) =>
-      db.execute(sql`UPDATE nodes SET place_kind = ${kind}, nearest_stop_m = ${distance} WHERE id = ${start.id}`);
+    const place = (distance: number) =>
+      db.execute(sql`UPDATE nodes SET nearest_stop_m = ${distance} WHERE id = ${start.id}`);
     try {
-      await place("hut", 1700);
-      expect((await ends())[0]).toMatchObject({ stops: [], remote: { untimed: null } });
-      await place("place", 1700);
-      expect((await ends())[0]).toMatchObject({ stops: [{ name: "Oberalppass" }], remote: null });
+      await place(1700);
+      expect((await ends())[0]).toMatchObject({ stops: [{ name: "Oberalppass" }], stopIsThere: false, remote: null });
+      await place(500);
+      expect((await ends())[0]).toMatchObject({ stops: [{ name: "Oberalppass" }], stopIsThere: true, remote: null });
     } finally {
-      await place(start.kind, 0);
+      await place(0);
     }
   });
 

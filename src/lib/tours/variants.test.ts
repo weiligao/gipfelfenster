@@ -68,7 +68,10 @@ it("takes the target its title names, though the way crosses a higher pass", () 
 it("keeps a descent apart from the ways up, but not from another descent", () => {
   const summit = place("Gipfel", 2500);
   const from = (title: string, start: Tour["points"][number]) =>
-    tour(title, [summit], { routeType: "traverse", accessPoints: [{ ...start, stops: [], remote: null }] });
+    tour(title, [summit], {
+      routeType: "traverse",
+      accessPoints: [{ ...start, stops: [], stopIsThere: false, remote: null }],
+    });
   const up = from("Gipfel: Von Dorf", place("Dorf", 1200, -5, "stop"));
   const down = from("Gipfel: Abfahrt nach Dorf", summit);
   expect(both(up, down)).toEqual([false, false]);
@@ -127,7 +130,7 @@ it("finds the tours that have variants, the same as one by one", () => {
 });
 
 it("shows a stage's end as its target, and none for a loop from place to place", () => {
-  const end = (name: string) => ({ ...place(name, 480), stops: [], remote: null });
+  const end = (name: string) => ({ ...place(name, 480), stops: [], stopIsThere: false, remote: null });
   const pass = place("Risetenpass", 2189, 0, "pass");
   const ends = [end("Weisstannen"), end("Elm")];
   const stage = tour("Via Alpina, Etappe 3: Weisstannen – Elm", [pass], {

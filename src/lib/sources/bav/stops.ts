@@ -16,8 +16,14 @@ const COLUMNS = [
   "Verkehrsmittel_Bezeichnung",
   "E",
   "N",
+  "H",
 ] as const;
 type Column = (typeof COLUMNS)[number];
+
+export interface OfficialStop extends Stop {
+  /** Null where the list has none. */
+  elevationM: number | null;
+}
 
 type Value = (column: Column) => string;
 
@@ -39,8 +45,15 @@ function readStops<Read>(text: string, read: (value: Value, position: LonLat) =>
   });
 }
 
-export const parseOfficialStops = (text: string): Stop[] =>
-  readStops(text, (value, position) => [{ id: value("Nummer"), name: value("Name"), ...position }]);
+export const parseOfficialStops = (text: string): OfficialStop[] =>
+  readStops(text, (value, position) => [
+    {
+      id: value("Nummer"),
+      name: value("Name"),
+      elevationM: Math.round(Number(value("H"))) || null,
+      ...position,
+    },
+  ]);
 
 const LIFTS = /Sesselbahn|Kabinenbahn|Standseilbahn|Aufzug/;
 

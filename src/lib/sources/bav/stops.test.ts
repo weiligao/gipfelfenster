@@ -4,7 +4,7 @@ import { parseLiftStops, parseOfficialStops } from "./stops";
 const HEADER =
   "\uFEFFxtf_id,Name,Nummer,Abkuerzung,Transportunternehmen_Nummer,Transportunternehmen_Abkuerzung,Betriebspunkttyp_Code,Betriebspunkttyp_Bezeichnung,Verkehrsmittel_Code,Verkehrsmittel_Bezeichnung,Gemeinde_Nummer,Gemeinde_Name,Gueltigkeit_BeginnGueltigkeit,Gueltigkeit_EndeGueltigkeit,Gueltigkeit_Stand,rUebergeordneteHaltestelle,E,N,H";
 
-it("reads the stops passengers can use, with their number, name and position", () => {
+it("reads the stops passengers can use, with their number, name, position and elevation", () => {
   const stops = parseOfficialStops(
     [
       HEADER,
@@ -15,7 +15,13 @@ it("reads the stops passengers can use, with their number, name and position", (
     ].join("\r\n"),
   );
   expect(stops).toEqual([
-    { id: "8510414", name: "Zweisimmen, Sparenmoos", lon: expect.closeTo(7.339, 3), lat: expect.closeTo(46.551, 3) },
+    {
+      id: "8510414",
+      name: "Zweisimmen, Sparenmoos",
+      elevationM: 1633,
+      lon: expect.closeTo(7.339, 3),
+      lat: expect.closeTo(46.551, 3),
+    },
   ]);
 });
 

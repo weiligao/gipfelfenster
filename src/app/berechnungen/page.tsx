@@ -13,8 +13,7 @@ import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
-import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_DISTANCE_M } from "@/lib/tours/imported";
-import { MAX_STOP_AT_HIGH_PLACE_M } from "@/lib/tours/ends";
+import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -318,8 +317,9 @@ export default function CalculationsPage() {
         <ul>
           <li>
             <strong>{de.filters.stops}:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
-            und vom Ende liegt eine Haltestelle, bei einer Hütte, einem Gipfel oder einem Pass höchstens{" "}
-            {number(MAX_STOP_AT_HIGH_PLACE_M)} m. Das hängt nicht vom gewählten Tag ab.
+            und vom Ende liegt eine Haltestelle. Ist sie mehr als {number(STOP_THERE_M)} m entfernt, zählt sie nur, wenn
+            sie höchstens {number(MAX_STOP_CLIMB_M)} m höher oder tiefer liegt. Es zählt nur die nächste Haltestelle,
+            auch wenn eine andere etwas weiter weg besser passt. Das hängt nicht vom gewählten Tag ab.
           </li>
           <li>
             <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
@@ -469,10 +469,11 @@ export default function CalculationsPage() {
           <p>
             Auf der Seite einer Tour stehen unter «{de.tour.sections.stages}» die benachbarten Etappen einer
             signalisierten Route. Dazu kommen Touren desselben Typs, die dort enden, wo die Tour beginnt, oder dort
-            beginnen, wo sie endet: an einer Hütte, einem Gipfel oder einem Pass ohne Haltestelle oder am Ziel der Tour.
-            Eine Tour hin und zurück kann auch an ihrem Ziel enden, eine Überschreitung zählt nur in der beschriebenen
-            Richtung. In einem Dorf oder an einem Bahnhof stehen keine, weil dort viele Touren beginnen, die sonst
-            nichts verbindet. Ob sich das an einem Tag machen lässt, entscheidest du.
+            beginnen, wo sie endet: an einer Hütte, einem Gipfel oder einem Pass ohne Haltestelle im Umkreis von{" "}
+            {number(STOP_THERE_M)} m oder am Ziel der Tour. Eine Tour hin und zurück kann auch an ihrem Ziel enden, eine
+            Überschreitung zählt nur in der beschriebenen Richtung. In einem Dorf oder an einem Bahnhof stehen keine,
+            weil dort viele Touren beginnen, die sonst nichts verbindet. Ob sich das an einem Tag machen lässt,
+            entscheidest du.
           </p>
           <p>
             Aus solchen Etappen kannst du eine eigene Tour zusammenstellen. Die Reisezeit zählt dann die Hinfahrt am

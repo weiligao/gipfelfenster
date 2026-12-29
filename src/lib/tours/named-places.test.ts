@@ -240,7 +240,7 @@ describe("namedEnd", () => {
     expect(named("Sils Maria", place("summit", "Muot Marias", 0.01, 0, 1500))).toBe("Sils Maria");
   });
 
-  it("tells what is there also under the source's name: only a stop near a hut serves it", () => {
+  it("tells what is there also under the source's name", () => {
     const inn = new NamedPlaces([place("hut", "Restaurant Glacier Paradise", 0.01, 0, 1500)]);
     expect(namedEnd({ ...end, name: "Klein Matterhorn" }, inn)).toMatchObject({
       name: "Klein Matterhorn",

@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { toursWithApproaches } from "@/lib/sources/camptocamp/approaches";
 import type { RouteMapping } from "@/lib/sources/camptocamp/route";
 import { coverageOf, type Coverage } from "@/lib/sources/camptocamp/day-tours";
+import type { OfficialStop } from "@/lib/sources/bav/stops";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import type { StoredVersion } from "@/lib/sources/camptocamp/plan";
 import { chunks, excluded, point } from "@/server/db/batch";
@@ -15,14 +16,18 @@ import { writeLegs, writePlaces } from "@/server/tours/store";
 const SOURCE = "camptocamp" as const;
 
 /** Replaces the stops with the feed's: updates those still there, deletes the rest. */
-/** `official`: the Federal Office of Transport's; those the feed has too are the feed's. Returns how many it lacks. */
+/**
+ * `official`: the Federal Office of Transport's; those the feed has too are the feed's, with the elevation it lacks.
+ * Returns how many the feed lacks.
+ */
 export async function replaceStops(
   db: Db,
   feed: readonly Stop[],
   now: Date,
-  official: readonly Stop[] = [],
+  official: readonly OfficialStop[] = [],
 ): Promise<number> {
   const timed = new Set(feed.map(({ id }) => id));
+  const elevations = new Map(official.map(({ id, elevationM }) => [id, elevationM]));
   const untimed = official.filter(({ id }) => !timed.has(id));
   await db.transaction(async (tx) => {
     for (const chunk of chunks([...feed, ...untimed])) {
@@ -34,6 +39,7 @@ export async function replaceStops(
             name: stop.name,
             position: point(stop.lon, stop.lat),
             hasTimetable: timed.has(stop.id),
+            elevationM: elevations.get(stop.id) ?? null,
             updatedAt: now,
           })),
         )
@@ -43,6 +49,7 @@ export async function replaceStops(
             name: excluded("name"),
             position: excluded("position"),
             hasTimetable: excluded("has_timetable"),
+            elevationM: excluded("elevation_m"),
             updatedAt: excluded("updated_at"),
           },
         });

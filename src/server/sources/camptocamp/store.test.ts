@@ -198,37 +198,53 @@ describe("Camptocamp store", () => {
   });
 
   it("finds the stop at a place that only the official list has, never as a stop with travel times", async () => {
-    const lift = { id: "8531443", name: "Isenau", lon: 7.1555, lat: 46.3535 };
-    expect(await replaceStops(db, STOPS, T1, [lift, { ...lift, id: "8501001" }])).toBe(1);
-    await writeDayTours(db, ROUTES.map(map), T1);
-    const untimedAt = async (placeKind: "hut" | undefined, distanceNorth: number) => {
-      await db
-        .update(schema.stops)
-        .set({ position: { x: 7.155, y: 46.352 + distanceNorth } })
-        .where(eq(schema.stops.id, lift.id));
-      const hut = ROUTES.map(map).map((mapping) =>
-        mapping.ok
-          ? {
-              ...mapping,
-              tours: mapping.tours.map((tour) => ({
-                ...tour,
-                accessPoints: tour.accessPoints.map((end) => ({ ...end, placeKind })),
-              })),
-            }
-          : mapping,
-      );
-      await writeDayTours(db, hut, T1);
+    // The access point of 1288231 is at (7.155, 46.352).
+    const lift = { id: "8531443", name: "Isenau", lon: 7.155, lat: 46.352 };
+    const untimedAt = async (km: number, elevationM: number | null) => {
+      const official = { ...lift, lat: lift.lat + km / 111.2, elevationM };
+      expect(await replaceStops(db, STOPS, T1, [official, { ...official, id: "8501001" }])).toBe(1);
+      await writeDayTours(db, ROUTES.map(map), T1);
       const [diablerets] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "120384"));
       expect(diablerets).toMatchObject({ stopId: null });
       expect(diablerets?.nearestStopM).toBeGreaterThan(3000);
       return diablerets?.untimedStopId;
     };
-    // About 330 m and 1.1 km away.
-    expect(await untimedAt(undefined, 0.01)).toBe(lift.id);
-    expect(await untimedAt("hut", 0.003)).toBe(lift.id);
-    expect(await untimedAt("hut", 0.01)).toBeNull();
+    const [{ elevationM } = {}] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "120384"));
+    const placeM = elevationM ?? Number.NaN;
+    expect(await untimedAt(1.1, placeM + 200)).toBe(lift.id);
+    expect(await untimedAt(1.1, null)).toBe(lift.id);
+    expect(await untimedAt(1.1, placeM + 201)).toBeNull();
+    expect(await untimedAt(0.3, placeM + 600)).toBe(lift.id);
     await replaceStops(db, STOPS, T2);
     await writeDayTours(db, ROUTES.map(map), T1);
+  });
+
+  it("leaves out a stop far below or above, unless it is right there: Jungu above St. Niklaus", async () => {
+    const [{ elevationM } = {}] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "133654"));
+    const placeM = elevationM ?? Number.NaN;
+    /** The start of 48889 with its stop moved `km` away and `up` meters higher, and one 0.2 km farther at its height. */
+    const stopsAt = async (km: number, up: number) => {
+      const stop = (id: string, away: number, elevation: number) => ({
+        ...{ id, name: id, lon: 7.4854, lat: 46.5162 + away / 111.2 },
+        elevationM: elevation,
+      });
+      const near = [stop("8501001", km, placeM + up), stop("8502001", km + 0.2, placeM)];
+      await replaceStops(db, [...STOPS.slice(1), ...near], T3, near);
+      await writeDayTours(db, ROUTES.map(map), T1);
+      const [node] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "133654"));
+      return [node?.stopId, node?.nextStopIds];
+    };
+    try {
+      expect(await stopsAt(0.7, -200)).toEqual(["8501001", ["8502001"]]);
+      // Nor does the next one count: mostly it is across a valley.
+      expect(await stopsAt(0.7, -201)).toEqual([null, []]);
+      expect(await stopsAt(0.7, 201)).toEqual([null, []]);
+      expect(await stopsAt(0.3, -400)).toEqual(["8501001", ["8502001"]]);
+    } finally {
+      await db.delete(schema.stops);
+      await replaceStops(db, STOPS, T2);
+      await writeDayTours(db, ROUTES.map(map), T1);
+    }
   });
 
   it("keeps IDs of tours still there and removes the rest on the next run", async () => {
@@ -263,7 +279,7 @@ describe("Camptocamp store", () => {
     expect((await legRows()).map((row) => row.route)).toEqual(["1190193", "1190193", "48889"]);
   });
 
-  it("leaves out another start of a round trip that is a hut too far from its stop", async () => {
+  it("leaves out another start of a round trip that is an inn far above its stop", async () => {
     // Like Niwen (route 222315): from the village, or from the inn far above it.
     const inn = {
       externalId: "inn",
@@ -278,7 +294,12 @@ describe("Camptocamp store", () => {
       throw new Error("the fixture isn't a tour");
     }
     const ends = async (accessPoints: ImportedLeg["accessPoints"]) => {
-      await replaceStops(db, STOPS, T3);
+      await replaceStops(
+        db,
+        STOPS,
+        T3,
+        STOPS.map((stop) => ({ ...stop, elevationM: 1300 })),
+      );
       await writeDayTours(db, [{ ...mapping, tours: [{ ...tour, accessPoints }] }], T3);
       const rows = await queryRows<{ name: string }>(
         db,

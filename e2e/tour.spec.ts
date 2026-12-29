@@ -263,7 +263,9 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.
-  const reason = page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten").filter({ visible: true });
+  const reason = page
+    .getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten, Betrieb selbst prüfen")
+    .filter({ visible: true });
   await expect(reason).toHaveCount(1);
   // At the top the travel time has the list's gray icon, whose note says so too.
   const travel = page

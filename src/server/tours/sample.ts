@@ -13,6 +13,7 @@ import reussenbiel from "@/lib/sources/astra-winter-trails/fixtures/winter-78312
 import realp from "@/lib/sources/astra-winter-trails/fixtures/snowshoe-78310.json";
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
 import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
+import type { OfficialStop } from "@/lib/sources/bav/stops";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { LonLat } from "@/lib/geo";
@@ -80,7 +81,9 @@ const STOPS: Stop[] = [
 ];
 
 /** Made up: a stop at the start of 1288231 that the timetable lacks. */
-const UNTIMED_STOPS: Stop[] = [{ id: "8501009", name: "Les Diablerets, Isenau", lon: 7.1555, lat: 46.3535 }];
+const UNTIMED_STOPS: OfficialStop[] = [
+  { id: "8501009", name: "Les Diablerets, Isenau", lon: 7.1555, lat: 46.3535, elevationM: null },
+];
 
 /** Minutes by public transport from Zürich HB to each stop (made up); Lauenen is far. */
 const TRAVEL_MINUTES: Record<string, number> = {
