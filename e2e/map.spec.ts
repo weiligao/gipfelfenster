@@ -168,6 +168,8 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
     body.value.line = body.value.line.map(([lon = 0, ...rest]) => [lon + 0.03, ...rest]);
     await route.fulfill({ json: body });
   });
+  // Nor may the thin line of another tour be the first one found.
+  await page.route("**/api/tours/lines/**", (route) => route.fulfill({ json: { lines: [] } }));
   // WT1 leaves both out: only the URL and the variants lead to them.
   await page.goto(`/?activity=snowshoe-tour&grade-min=1&grade-max=1&view=map&tour=${first.id}`);
   await expect(card(page).getByRole("heading", { name: "Weitere Varianten" })).toBeVisible();
@@ -228,6 +230,77 @@ test("switches between a tour's variants, in the card and on the map", async ({ 
     throw new Error("No variant found on the map");
   }).toPass();
   await expect(card(page).getByRole("heading", { level: 2 })).toContainText(first.title);
+});
+
+/** A place on the map where a click chooses a line, found by the pointer it gives; null when no line is in view. */
+const lineOnMap = (page: Page) =>
+  page.locator("canvas.maplibregl-canvas").evaluate((canvas) => {
+    canvas.scrollIntoView({ block: "nearest" });
+    const { left, top, right, bottom } = canvas.getBoundingClientRect();
+    for (let y = Math.max(top, 0) + 10; y < Math.min(bottom, window.innerHeight); y += 15) {
+      for (let x = left + 10; x < right; x += 15) {
+        if (document.elementFromPoint(x, y) === canvas) {
+          canvas.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }));
+          if ((canvas as HTMLElement).style.cursor === "pointer") {
+            return { x, y };
+          }
+        }
+      }
+    }
+    return null;
+  });
+
+test("zoomed in, has the lines of the tours the filters leave, to choose them by", async ({ page }) => {
+  await mockTiles(page);
+  const tiles: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/tours/lines/")) {
+      tiles.push(pathname);
+    }
+  });
+  const query = "?activity=mountain-bike-tour&weather=any&conditions=any";
+  await page.goto(`/${query}&view=map`);
+  await expect(pins(page)).toHaveCount(1);
+  await page.waitForLoadState("networkidle");
+  // All of Switzerland: too far out.
+  expect(tiles).toEqual([]);
+
+  // Opened at the tour, and zoomed in there.
+  const answer = await page.request.get(`/api/tours${query}`);
+  const { tours } = (await answer.json()) as { tours: { id: number }[] };
+  await page.goto(`/${query}&view=map&tour=${tours[0]?.id}`);
+  await expect(card(page)).toContainText("Furka Bike");
+  await expect(async () => {
+    const pin = await pins(page).boundingBox();
+    if (!pin) {
+      throw new Error("The tour has no marker in view");
+    }
+    await page.mouse.dblclick(pin.x - 10, pin.y + pin.height / 2);
+    await expect.poll(() => tiles.length, { timeout: 1500 }).toBeGreaterThan(0);
+  }).toPass();
+  expect(tiles.every((path) => /^\/api\/tours\/lines\/mountain-bike-tour\/\d{3}\/\d{3}$/.test(path))).toBe(true);
+  // Its line is one of the thin ones once its card is closed.
+  await page.keyboard.press("Escape");
+  await expect(card(page)).toHaveCount(0);
+  await expect.poll(() => lineOnMap(page)).not.toBeNull();
+
+  // It goes with the tour, and comes back with it.
+  const search = page.getByRole("textbox", { name: "Tour oder Ziel suchen" });
+  await search.fill("Niremont");
+  await expect(pins(page)).toHaveCount(0);
+  await expect.poll(() => lineOnMap(page)).toBeNull();
+  await search.fill("");
+  await expect(pins(page)).toHaveCount(1);
+
+  await expect(async () => {
+    const place = await lineOnMap(page);
+    if (!place) {
+      throw new Error("No line found on the map");
+    }
+    await page.mouse.click(place.x, place.y);
+    await expect(card(page)).toContainText("Furka Bike", { timeout: 3000 });
+  }).toPass();
 });
 
 test("the URL's tour goes when its card is closed or another tour is chosen", async ({ page }) => {

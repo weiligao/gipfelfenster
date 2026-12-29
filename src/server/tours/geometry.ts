@@ -3,8 +3,9 @@ import { sql } from "drizzle-orm";
 import type { Sourced } from "@/lib/sourced";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { TourTrack } from "@/lib/tours/gpx";
+import { LINE_TILE_ZOOM, type LineTile, type TourLine } from "@/lib/tours/line-tiles";
 import type { TourGeometry } from "@/lib/tours/summary";
-import type { RouteType } from "@/lib/tours/tour";
+import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
 
 interface Row {
@@ -86,6 +87,26 @@ export async function loadTourGeometry(db: Db, id: number): Promise<Sourced<Tour
     asOf: new Date(row.fetched_at).toISOString(),
     method: "stated",
   };
+}
+
+/** About 10 m, twice what the stored lines may be off (`simplifyLine`): the chosen tour's own line is drawn over it. */
+const TILE_TOLERANCE_DEG = 0.0001;
+
+/**
+ * The lines of an activity's listed tours that touch a tile, each as a whole. Without an index on the lines: reading
+ * all 14,500 took at most 40 ms per tile (December 2026), and the CDN keeps the answers.
+ */
+export async function loadTourLines(db: Db, activity: TourActivity, { x, y }: LineTile): Promise<TourLine[]> {
+  return queryRows<TourLine>(
+    db,
+    sql`
+    SELECT l.id, ST_AsGeoJSON(ST_Simplify(ST_Force2D(line.line), ${TILE_TOLERANCE_DEG}), 5)::json -> 'coordinates' AS line
+    FROM legs l
+    JOIN leg_lines line ON line.leg_id = l.id AND line.source = l.source
+    WHERE l.activity = ${activity} AND l.same_as IS NULL
+      AND ST_Intersects(line.line, ST_Transform(ST_TileEnvelope(${LINE_TILE_ZOOM}, ${x}, ${y}), 4326))
+    ORDER BY l.id`,
+  );
 }
 
 /** A tour's route for a GPX file, with the elevations its source gives; null without a line. */
