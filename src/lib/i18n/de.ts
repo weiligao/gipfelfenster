@@ -143,7 +143,7 @@ export const de = {
     /** The warning sign beside a tour's title. */
     note: "Gesperrter Wegabschnitt auf der Route",
     more: "Zur Sperrung",
-    closed: "Gesperrter Abschnitt",
+    reason: "Grund: {reason}",
     withDetour: "Mit Umleitung.",
     withoutDetour: "Keine Umleitung gemeldet.",
     onRoute: "Auf der Route {parts} (aus den Linien berechnet, auf der Karte gestrichelt).",

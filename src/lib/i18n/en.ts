@@ -142,7 +142,7 @@ export const en: Messages = {
     heading: "Closures",
     note: "Closed stretch of trail on the route",
     more: "To the closure",
-    closed: "Closed stretch",
+    reason: "Reason: {reason}",
     withDetour: "With a detour.",
     withoutDetour: "No detour reported.",
     onRoute: "On the route {parts} (calculated from the lines, dashed on the map).",

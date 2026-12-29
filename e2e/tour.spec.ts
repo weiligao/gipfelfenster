@@ -266,7 +266,7 @@ test("marks a tour with a closure in the list, and has the closure on its page",
   await expect(title(page)).toHaveText(/Pazolastock/);
   const closures = page.locator("#closures");
   await expect(closures.getByRole("heading", { level: 3 })).toHaveText(
-    "Gesperrter Abschnitt: Oberalppass – Badushütte",
+    "Oberalppass – Badushütte: bis auf Weiteres. Mit Umleitung.",
   );
   await expect(closures).toContainText(/Auf der Route von Kilometer [\d.]+ bis [\d.]+/);
   await expect(closures).toContainText("Quelle: ASTRA");

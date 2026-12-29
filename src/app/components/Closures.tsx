@@ -13,8 +13,11 @@ import { WarningIcon } from "./WarningIcon";
 export const CLOSURES_ID = "closures";
 export const CLOSURES_HASH = `#${CLOSURES_ID}`;
 
-const detourText = ({ hasDetour }: TourClosure, messages: Messages) =>
-  hasDetour ? messages.closures.withDetour : messages.closures.withoutDetour;
+/** A closure in one line: the whole of it in the note, and the first line on the tour's page. */
+function closureLine({ texts, hasDetour }: TourClosure, messages: Messages): string {
+  const { title, dates } = texts[messages.locale];
+  return `${title}: ${dates}. ${hasDetour ? messages.closures.withDetour : messages.closures.withoutDetour}`;
+}
 
 /** Beside a tour's title: a warning sign that opens a note with its closures. Nothing without one. */
 export function ClosureNote({
@@ -50,14 +53,9 @@ export function ClosureNote({
       >
         <p className="font-medium">{text.note}</p>
         <ul className="mt-1 space-y-1">
-          {closures.map((closure) => {
-            const { title, dates } = closure.texts[messages.locale];
-            return (
-              <li key={closure.mapUrl + title}>
-                {title}: {dates}. {detourText(closure, messages)}
-              </li>
-            );
-          })}
+          {closures.map((closure) => (
+            <li key={closure.mapUrl + closure.texts.de.title}>{closureLine(closure, messages)}</li>
+          ))}
         </ul>
         {children}
       </Tooltip>
@@ -98,17 +96,13 @@ export function Closures({
       ) : (
         <ul className="space-y-3">
           {closures.value.map((closure) => {
-            const { title, reason, dates, text: words, url } = closure.texts[messages.locale];
+            const { title, reason, text: words, url } = closure.texts[messages.locale];
             return (
               <li key={closure.mapUrl + title} className="flex gap-2">
                 <WarningIcon />
                 <div className="min-w-0 space-y-1">
-                  <h3 className="font-medium">
-                    {text.closed}: {title}
-                  </h3>
-                  <p>
-                    {[reason, dates].filter(Boolean).join(" · ")}. {detourText(closure, messages)}
-                  </p>
+                  <h3 className="font-medium">{closureLine(closure, messages)}</h3>
+                  {reason && <p>{fill(text.reason, { reason })}</p>}
                   {words && <p className="break-words whitespace-pre-line">{words}</p>}
                   <p>{closedPart(closure, messages)}</p>
                   <p className="flex flex-wrap gap-x-4 gap-y-1">
