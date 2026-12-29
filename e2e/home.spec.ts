@@ -546,6 +546,7 @@ test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal",
 test("links a signposted snowshoe trail without a page on SchweizMobil to swisstopo's map", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&source=snowshoe_trails&stops=all&weather=any&conditions=any");
   await openTour(page, /Realp-Goldfinger/);
+  await expect(page.getByText("Keine Tourenbeschreibung verfügbar.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Realp-Goldfinger/ })).toHaveAttribute(
     "href",
     /^https:\/\/map\.geo\.admin\.ch\/#\/map\?.*layers=ch\.astra\.schneeschuhwanderwege$/,

@@ -242,6 +242,9 @@ export const de = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
+    /** Where no source describes the tour, and before the link to a map that shows its route. */
+    noDescription: "Keine Tourenbeschreibung verfügbar.",
+    onMap: "Route auf der Karte:",
     /** To the tour's page at its source, where no travel time is known. */
     gettingThere: "Mehr zur Anreise auf {site}",
     via: "Gerechnet mit Umstieg in {hub}.",

@@ -229,6 +229,8 @@ export const en: Messages = {
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
+    noDescription: "No tour description available.",
+    onMap: "Route on the map:",
     gettingThere: "More on getting there on {site}",
     via: "Calculated with a change at {hub}.",
     allDetails: "All details",
