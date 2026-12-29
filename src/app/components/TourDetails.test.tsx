@@ -15,8 +15,8 @@ describe("routeValues", () => {
     ]);
   });
 
-  it("gives a walking time that is the same in both directions once", () => {
-    expect(shown({ walkingMin: 75, walkingBackMin: 75 })).toEqual(["Gehzeit: 1:15 h je Richtung"]);
+  it("lists both directions also when they take the same", () => {
+    expect(shown({ walkingMin: 75, walkingBackMin: 75 })).toEqual(["Gehzeit: 1:15 h, Gegenrichtung 1:15 h"]);
   });
 
   it("leaves out what the source doesn't state", () => {

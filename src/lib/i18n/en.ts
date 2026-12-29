@@ -350,7 +350,6 @@ export const en: Messages = {
     distance: "Distance",
     walkingTime: "Walking time",
     bothWays: "{time}, other direction {back}",
-    eachWay: "{time} in each direction",
     noSourceValue: "The source ({source}) doesn't give this value.",
     noGrades: "Signposted winter hiking trails have no grade.",
     noConnection: "No suitable public transport connection on this day.",
