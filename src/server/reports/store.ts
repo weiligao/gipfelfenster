@@ -16,15 +16,11 @@ export function reportsMeta(db: Db): Promise<ReportsMeta | null> {
 
 /** Stores a run's reports as the new live version. */
 export async function saveRecentReports(db: Db, data: RecentReports, now: Date): Promise<number> {
-  // Until 1.27.0 is live: 1.26.0 reads these too, and shows "Schnee ab NaN m" without the field (docs/ROADMAP.md).
-  const reports = Object.fromEntries(
-    Object.entries(data.reports).map(([id, report]) => [id, { ...report, snowFromM: null }]),
-  );
   return saveVersion(
     db,
     { key: "reports", table: recentReports, lastVersion: recentReports.version, covered: {}, now },
     async (tx, version) => {
-      await tx.insert(recentReports).values({ version, data: { ...data, reports } });
+      await tx.insert(recentReports).values({ version, data });
     },
   );
 }

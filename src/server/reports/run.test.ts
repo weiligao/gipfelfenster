@@ -89,8 +89,7 @@ describe("runReports", () => {
     // the route has no hiking tour.
     expect(data?.tours).toEqual({ [tourId("skitouring")]: [1864292, 1725686], [tourId("snowshoeing")]: [] });
     expect(Object.keys(data?.reports ?? {})).toEqual(["3", "1725686", "1864292"]);
-    // The snow line isn't imported, but the version before still reads the field.
-    expect(data?.reports[1864292]).toMatchObject({ date: "2026-12-14", rating: "good", snowFromM: null });
+    expect(data?.reports[1864292]).toMatchObject({ date: "2026-12-14", rating: "good" });
   });
 
   it("fetches only outings it doesn't know yet, and drops those no longer listed", async () => {
