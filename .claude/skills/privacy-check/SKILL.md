@@ -9,8 +9,6 @@ Gipfelfenster is a public repo and a public site. It keeps personal data to a mi
 
 ## 1. What does the change handle?
 
-Answer each for the change at hand:
-
 - **Collected:** does it read anything about the visitor (IP, headers, user agent, location, identifiers, search input)?
 - **Stored:** does anything new go into Postgres, Redis, cookies or `localStorage`? For how long? Keyed by what?
 - **Logged:** does it log request data or search parameters? Don't log IPs or search input.
@@ -28,7 +26,7 @@ If every answer is "no", say so and stop.
 
 ## 3. Update the privacy page
 
-The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted. Check claims against the code: a stated retention time must match the actual one.
+The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted. Update its `Stand: Dezember 2026` when the content changes. Check claims against the code: a stated retention time must match the actual one.
 
 ## 4. Report
 

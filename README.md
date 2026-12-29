@@ -65,9 +65,9 @@ npm install
 npm run dev:sample   # http://localhost:3000, with sample tours
 ```
 
-Everything else a developer needs (environment, all npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Everything else (environment, all npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Releases and the changelog are made by [release-please](https://github.com/googleapis/release-please) from Conventional Commit PR titles; production deploys when a release is created and the owner approves the deployment.
+[release-please](https://github.com/googleapis/release-please) makes releases and the changelog from the PR titles; production deploys when the owner approves a release's deployment.
 
 ## Documentation
 
@@ -82,4 +82,4 @@ Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font Licens
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on reporting bugs, suggesting features, and submitting pull requests.
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).
