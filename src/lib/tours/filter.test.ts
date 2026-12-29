@@ -347,6 +347,16 @@ it("names the other sources' pages", () => {
 describe("what a summary says of the ends", () => {
   const byTitle = new Map(search(ALL).tours.map((found) => [found.title, found]));
 
+  it("leaves out a place without a stop that a traverse only passes", () => {
+    const accessPoints = [end("Dorf"), end("Alp"), end("Grünsee")].map((place, i) => ({
+      ...place,
+      id: i + 1,
+      ...(i === 1 ? { stops: [], remote: { untimed: null } } : {}),
+    }));
+    const passing = tour("Über die Alp", { routeType: "traverse", waypointOrder: [1, 2, 3], accessPoints });
+    expect(filterTours([passing], parseTourSearch(ALL), NO_DATA).tours[0]?.remoteEnds).toEqual([]);
+  });
+
   it("names the ends without a stop, and says what isn't known", () => {
     expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
       remoteEnds: [{ name: "Konkordiahütte", untimed: null }],

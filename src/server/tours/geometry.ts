@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { Sourced } from "@/lib/sourced";
-import { traverseEnds } from "@/lib/tours/ends";
+import { traverseEnds } from "@/lib/tours/journey-ends";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { TourTrack } from "@/lib/tours/gpx";
 import { LINE_TILE_ZOOM, type LineTile, type TourLine } from "@/lib/tours/line-tiles";
