@@ -10,6 +10,7 @@
  */
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { createDb } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
@@ -36,7 +37,7 @@ if (!ski || !snowshoe || !elevation || !names || !url) {
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(url: string, files: { ski: string; snowshoe: string; elevation: string; names: string }) {
   const routes = [...readSwisstopoRoutes("ski", files.ski), ...readSwisstopoRoutes("snowshoe", files.snowshoe)];
-  const places = await readNamedPlaces(files.names);
+  const places = await readNamedPlaces(files.names, hutsAbroad());
   const { db, close } = createDb(url);
   try {
     const result = await runSwisstopoImport({
@@ -48,7 +49,7 @@ async function main(url: string, files: { ski: string; snowshoe: string; elevati
     const summary = [
       "## Import of swisstopo's and the SAC's ski and snowshoe routes",
       "",
-      `${result.tours} routes; ${result.withStops} have a stop near their ends, ${result.withoutStart} have no known start.`,
+      `${result.tours} routes; ${result.withStops} have a stop near their ends, ${result.withoutStart} have no known start. ${result.withHutAbroad} pass a hut abroad that only OpenStreetMap has.`,
       await databaseSize(db),
       "",
     ].join("\n");

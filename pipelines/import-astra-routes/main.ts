@@ -11,6 +11,7 @@
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ASTRA_SOURCES, type AstraSource } from "@/lib/sources/astra-routes/stage";
+import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { TOUR_SOURCES } from "@/lib/tours/sources";
 import { createDb } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
@@ -32,14 +33,14 @@ if (!source || !values.geopackage || !values.names || !url) {
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(source: AstraSource, url: string, files: { geopackage: string; names: string }) {
   const data = readAstraRoutes(files.geopackage);
-  const places = await readNamedPlaces(files.names);
+  const places = await readNamedPlaces(files.names, hutsAbroad());
   const { db, close } = createDb(url);
   try {
     const result = await runAstraImport({ db, source, data, places });
     const summary = [
       `## Import of ${TOUR_SOURCES[source].name}`,
       "",
-      `${result.tours} stages and one-stage routes; ${result.withStops} have a stop near their ends.`,
+      `${result.tours} stages and one-stage routes; ${result.withStops} have a stop near their ends. ${result.withHutAbroad} pass a hut abroad that only OpenStreetMap has.`,
       await databaseSize(db),
       "",
     ].join("\n");
