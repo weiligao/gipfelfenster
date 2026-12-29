@@ -60,10 +60,18 @@ function styleFor(activity: TourActivity): StyleSpecification {
     sources: {
       base: { type: "raster", tiles: [tilesFor(activity)], tileSize, maxzoom: 18, bounds: COVERED },
       ...Object.fromEntries(
-        OVERLAYS.map(({ id, layer, maxTileZoom }) => [
-          id,
-          { type: "raster" as const, tiles: [tilesOf(layer, "png")], tileSize, maxzoom: maxTileZoom, bounds: COVERED },
-        ]),
+        OVERLAYS.flatMap(({ layers, maxTileZoom }) =>
+          layers.map((layer) => [
+            layer,
+            {
+              type: "raster" as const,
+              tiles: [tilesOf(layer, "png")],
+              tileSize,
+              maxzoom: maxTileZoom,
+              bounds: COVERED,
+            },
+          ]),
+        ),
       ),
       lines: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
@@ -73,13 +81,15 @@ function styleFor(activity: TourActivity): StyleSpecification {
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
       { id: "base", type: "raster", source: "base", layout: { visibility: "none" } },
       // Below the routes; `MapLayers` shows them, and hidden ones load no tiles.
-      ...OVERLAYS.map(({ id, opacity }) => ({
-        id,
-        type: "raster" as const,
-        source: id,
-        layout: { visibility: "none" as const },
-        paint: { "raster-opacity": opacity },
-      })),
+      ...OVERLAYS.flatMap(({ layers, opacity }) =>
+        layers.map((layer) => ({
+          id: layer,
+          type: "raster" as const,
+          source: layer,
+          layout: { visibility: "none" as const },
+          paint: { "raster-opacity": opacity },
+        })),
+      ),
       {
         id: "lines-casing",
         type: "line",
