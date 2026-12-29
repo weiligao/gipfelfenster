@@ -129,6 +129,24 @@ test("a tour's title is in the page's language if its source has one, otherwise 
   await expect(german.locator('[lang="de"]')).toBeVisible();
 });
 
+test("grades have the letters the SAC uses in the page's language", async ({ page }) => {
+  for (const [path, grade, hardest] of [
+    ["/", "WS+", "SS"],
+    ["/fr", "PD+", "TD"],
+    ["/it", "PD+", "MD"],
+    ["/en", "PD+", "TD"],
+  ] as const) {
+    await page.goto(`${path}?q=landvogtehore&weather=any&conditions=any`);
+    await expect(page.getByRole("row", { name: /Rügge Tälti/ })).toContainText(grade);
+    // On phones the filters are closed.
+    await expect(page.locator("form").getByText(hardest, { exact: true }).first()).toBeAttached();
+    await page.getByRole("link", { name: /Rügge Tälti/ }).click();
+    await expect(
+      page.locator("main").getByText(grade, { exact: true }).filter({ visible: true }).first(),
+    ).toBeVisible();
+  }
+});
+
 test("the privacy and legal pages stay German, with a note in the visitor's language", async ({ page }) => {
   for (const [path, title] of [
     ["privacy", "Datenschutzerklärung"],

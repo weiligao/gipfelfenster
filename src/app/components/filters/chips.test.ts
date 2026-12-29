@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
+import { fr } from "@/lib/i18n/fr";
 import { CLIMB_BOUNDS, parseTourSearch } from "@/lib/tour-search";
 import { fromSearch, type FilterState } from "../useFilterState";
 import { advancedChips, mainChips } from "./chips";
@@ -27,6 +28,12 @@ describe("mainChips", () => {
     expect({ ...set, ...travel?.clear }).toEqual({ ...set, travelHours: state().travelHours });
     expect({ ...set, ...grade?.clear }).toEqual({ ...set, grades: { ...set.grades, skitouring: grades.skitouring } });
   });
+});
+
+it("has the grades with the letters of the page's language", () => {
+  const { grades } = state();
+  const [chip] = mainChips(state({ grades: { ...grades, skitouring: { min: 2, max: 3 } } }), fr);
+  expect(chip?.label).toContain("PD – AD");
 });
 
 describe("advancedChips", () => {
