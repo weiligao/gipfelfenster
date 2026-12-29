@@ -16,7 +16,6 @@ import {
   boolean,
   customType,
   date,
-  doublePrecision,
   geometry,
   index,
   integer,
@@ -167,10 +166,6 @@ export const legs = pgTable(
     climbFromM: integer("climb_from_m"),
     climbFromName: text("climb_from_name"),
     climbWithLift: boolean("climb_with_lift"),
-    /** Not written or read any more: dropped in a later release. */
-    ascentKm: doublePrecision("ascent_km"),
-    descentKm: doublePrecision("descent_km"),
-    horizontalKmMethod: text("horizontal_km_method", { enum: ["parsed", "calculated"] }),
     /** As the source states them, for the tour's page only: up to the target, and down from it. */
     ascentMin: integer("ascent_min"),
     descentMin: integer("descent_min"),

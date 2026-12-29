@@ -221,8 +221,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
           ORDER BY n.elevation_m DESC NULLS LAST, n.id)
         FROM leg_points lp
         JOIN nodes n ON n.id = lp.node_id
-        -- Imports before December 2026 wrote unnamed tops as waypoints; each source's next one deletes them.
-        WHERE lp.leg_id = l.id AND n.kind <> 'high-point'
+        WHERE lp.leg_id = l.id
       ), '[]'::json) AS points
     FROM legs l
     CROSS JOIN LATERAL (
