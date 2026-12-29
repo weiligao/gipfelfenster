@@ -59,7 +59,7 @@ test("the list with a rating's note open has no WCAG 2.2 AA violations", async (
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 2);
-  await page.goto(`/?date=${date.toISOString().slice(0, 10)}&weather=any&conditions=any`);
+  await page.goto(`/?date=${date.toISOString().slice(0, 10)}&activity=ski-tour&weather=any&conditions=any`);
   if (isMobile) {
     // Ratings are in the details of each row.
     for (const button of await page.getByRole("button", { name: /^Angaben zu / }).all()) {
@@ -121,7 +121,7 @@ test("a tour put together from stages has no WCAG 2.2 AA violations", async ({ p
 test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", async ({ page }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
   const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Europe/Zurich" });
-  await page.goto(`/?date=${inTwoDays}&weather=any&conditions=any`);
+  await page.goto(`/?date=${inTwoDays}&activity=ski-tour&weather=any&conditions=any`);
   await page.getByRole("link", { name: /Maighels/ }).click();
   await expect(page).toHaveTitle(/Maighels/);
   const weather = page
@@ -141,7 +141,7 @@ test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", as
 for (const home of ["/", "/en", "/fr", "/it"]) {
   test(`a tour's page with the avalanche danger has no WCAG 2.2 AA violations, from ${home}`, async ({ page }) => {
     // The sample's tomorrow, the default date, has an avalanche bulletin.
-    await page.goto(home);
+    await page.goto(`${home}?activity=ski-tour`);
     await page.getByRole("link", { name: /Maighels/ }).click();
     await expect(page).toHaveTitle(/Maighels/);
     const results = await new AxeBuilder({ page })

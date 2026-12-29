@@ -236,9 +236,9 @@ function answerDay(day: Omit<DaySearch, "results">, from: string | null): Answer
 export function searchTours(args: z.infer<typeof searchToursInput>): Promise<ToolResult> {
   return answered(async () => {
     const today = swissDate(new Date());
-    const activity = activityOf(args.activity) ?? "skitouring";
     const { from, others } = await stationOf(args.station, today);
     const defaults = parseTourSearch({});
+    const activity = activityOf(args.activity) ?? defaults.activity;
     const search: TourSearch = {
       ...defaults,
       activity,

@@ -5,7 +5,7 @@ import { fromSearch, type FilterState } from "../useFilterState";
 import { advancedChips, mainChips } from "./chips";
 
 const state = (change: Partial<FilterState> = {}): FilterState => ({
-  ...fromSearch(parseTourSearch({}), "2026-12-15"),
+  ...fromSearch(parseTourSearch({ activity: "ski-tour" }), "2026-12-15"),
   ...change,
 });
 

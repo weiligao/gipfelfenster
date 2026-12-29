@@ -279,7 +279,7 @@ export const isDefault = <T>(chosen: readonly T[], preset: readonly T[]) =>
 
 export function parseTourSearch(params: SearchParams): TourSearch {
   const slug = first(params, "activity");
-  const activity = ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? "skitouring";
+  const activity = ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? "hiking";
   const sort = SORTS.find((candidate) => candidate === first(params, "sort"));
   const page = Number(first(params, "page"));
   const view = first(params, "view") === "map" ? "map" : "list";

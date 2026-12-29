@@ -83,9 +83,13 @@ const NO_DATA: DayData = {
   firing: null,
   links: null,
 };
-const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
+const ALL = { activity: "ski-tour", stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
-  filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
+  filterTours(
+    TOURS,
+    parseTourSearch({ activity: "ski-tour", weather: "any", conditions: "any", sort: "name", ...params }),
+    data,
+  );
 const titles = (params: Record<string, string | string[]>, data = NO_DATA) =>
   search(params, data).tours.map((found) => found.title);
 
@@ -425,6 +429,8 @@ describe("closures", () => {
 
   it("aren't looked for on ski tours, nor known before the first run", () => {
     expect(on("2026-12-15", "skitouring")?.closures).toBeNull();
-    expect(first && tourSummary(TOURS, first.id, parseTourSearch({}), NO_DATA)?.closures).toBeNull();
+    expect(
+      first && tourSummary(TOURS, first.id, parseTourSearch({ activity: "ski-tour" }), NO_DATA)?.closures,
+    ).toBeNull();
   });
 });

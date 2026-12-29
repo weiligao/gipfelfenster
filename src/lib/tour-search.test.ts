@@ -4,11 +4,11 @@ import { dateChoices, nextDay, parseTourSearch, swissDate, tourPagePath, tourSea
 const OPEN = { min: null, max: null };
 
 describe("parseTourSearch", () => {
-  it("defaults to ski tours with no filters", () => {
+  it("defaults to hikes with no filters", () => {
     expect(parseTourSearch({})).toEqual({
       date: null,
       from: null,
-      activity: "skitouring",
+      activity: "hiking",
       text: "",
       grade: OPEN,
       ascentM: OPEN,
@@ -88,8 +88,8 @@ describe("parseTourSearch", () => {
   it("keeps the tour chosen on the map in the URL, not in the list's", () => {
     const map = parseTourSearch({ view: "map", tour: "7" });
     expect(map.tour).toBe(7);
-    expect(tourSearchQuery(map)).toBe("?activity=ski-tour&view=map&tour=7");
-    expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=ski-tour");
+    expect(tourSearchQuery(map)).toBe("?activity=hike&view=map&tour=7");
+    expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=hike");
     expect(parseTourSearch({ tour: "7" }).tour).toBeNull();
     expect(parseTourSearch({ view: "map", tour: "-1" }).tour).toBeNull();
   });
@@ -217,11 +217,11 @@ describe("tourSearchQuery", () => {
   it("spells out that every stop is shown, since none chosen means the default", () => {
     const search = parseTourSearch({ stops: "all" });
     expect(search).toMatchObject({ stops: [] });
-    expect(tourSearchQuery(search)).toBe("?activity=ski-tour&stops=all");
+    expect(tourSearchQuery(search)).toBe("?activity=hike&stops=all");
   });
 
   it("leaves out defaults", () => {
-    expect(tourSearchQuery(parseTourSearch({}))).toBe("?activity=ski-tour");
+    expect(tourSearchQuery(parseTourSearch({}))).toBe("?activity=hike");
   });
 });
 
