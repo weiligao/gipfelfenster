@@ -214,7 +214,7 @@ On the 2nd and the 3rd of each month and on demand (`.github/workflows/import-mo
    - **Waypoints between start and end:** the sources have none, so all of them are read from the line (see "Waypoints").
    - **Highest point:** the line's, marked calculated. Ascent and descent are the source's.
    - **Length and walking times** (see "Times and lengths"): all 1,412 rows state a length (`DistanzE`, in whole kilometers). All 982 of Wanderland state a walking time (`ZeitStZiE` and `ZeitZiStE`, in hours), 970 of them in both directions; Mountainbikeland's columns are empty. The row of another way back repeats the values of the way out, so its tour gets none.
-3. **Save:** in one transaction, so a failed run changes nothing. The source's tours, records and links are replaced by the file's; the other sources' stay. The stops come from the Camptocamp import, which also gives the new places their forecast pages on its next run.
+3. **Save:** in one transaction, so a failed run changes nothing. The source's tours, records and links are replaced by the file's; the other sources' stay. The stops come from the Camptocamp import, which finds every source's nearest stops anew each week and gives the new places their forecast pages on its next run.
 
 ### Snowshoe and winter hiking trails imports
 

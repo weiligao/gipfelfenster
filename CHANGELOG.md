@@ -1,5 +1,59 @@
 # Changelog
 
+## [1.27.0](https://github.com/weiligao/gipfelfenster/compare/v1.26.0...v1.27.0) (2026-12-29)
+
+
+### Features
+
+* add an MCP endpoint so AI assistants can search tours ([#279](https://github.com/weiligao/gipfelfenster/issues/279)) ([7b2282e](https://github.com/weiligao/gipfelfenster/commit/7b2282e5971fe20fb8beaa6dc2e0223031f5ee64))
+* add ASTRA's signposted winter hiking trails ([#290](https://github.com/weiligao/gipfelfenster/issues/290)) ([d80c43d](https://github.com/weiligao/gipfelfenster/commit/d80c43d7b040858e915185d59cbcd0210ef97eec))
+* add huts abroad to tours ([#307](https://github.com/weiligao/gipfelfenster/issues/307)) ([2a7c134](https://github.com/weiligao/gipfelfenster/commit/2a7c1347865e880370dd4121a8f516124d2c1866))
+* add slopes over 30° and hiking trails as map layers ([#281](https://github.com/weiligao/gipfelfenster/issues/281)) ([0599ace](https://github.com/weiligao/gipfelfenster/commit/0599ace41aa2fd76cae776442bc2d3526f309e34))
+* compare variants by travel time and ratings ([#260](https://github.com/weiligao/gipfelfenster/issues/260)) ([29ff7ca](https://github.com/weiligao/gipfelfenster/commit/29ff7ca5b47077dac2324682c42057b9c9786cbf))
+* download a combined tour as one GPX file ([#261](https://github.com/weiligao/gipfelfenster/issues/261)) ([440a798](https://github.com/weiligao/gipfelfenster/commit/440a7981ffda624af9f6abdb449601cf9b81d12c))
+* find starts and approaches of more climbs on their crag's page ([#306](https://github.com/weiligao/gipfelfenster/issues/306)) ([edf622b](https://github.com/weiligao/gipfelfenster/commit/edf622ba406b0e18b750cb230efe69d4d4c58e11))
+* import ASTRA's signposted snowshoe trails ([#280](https://github.com/weiligao/gipfelfenster/issues/280)) ([16f6c25](https://github.com/weiligao/gipfelfenster/commit/16f6c255e4891abfc9ebe5afdea3c02d6b7f50b2))
+* link a lift's website where its stop has no timetable data ([#308](https://github.com/weiligao/gipfelfenster/issues/308)) ([b7620ab](https://github.com/weiligao/gipfelfenster/commit/b7620abc65dd61344f775ca5120d2333ba2a7826))
+* link huts and inns to their websites ([#297](https://github.com/weiligao/gipfelfenster/issues/297)) ([0e7b3bb](https://github.com/weiligao/gipfelfenster/commit/0e7b3bb571c91dee459e57628459c283d3c4de53))
+* link lifts to their company's website ([#303](https://github.com/weiligao/gipfelfenster/issues/303)) ([e8fb1e3](https://github.com/weiligao/gipfelfenster/commit/e8fb1e3466da7e9c30d025ee53ea9a0ea7d450d5))
+* list the tours that go on from a tour's hut, summit or pass ([#278](https://github.com/weiligao/gipfelfenster/issues/278)) ([7358ecb](https://github.com/weiligao/gipfelfenster/commit/7358ecb57d613c012bc2df9bff32a4e846059e52))
+* move share and GPX to the top right and align date and start ([#258](https://github.com/weiligao/gipfelfenster/issues/258)) ([bc77837](https://github.com/weiligao/gipfelfenster/commit/bc7783725373faa2d19b09c46b17a59bfa4b0003))
+* name the waypoints of every tour on the map ([#263](https://github.com/weiligao/gipfelfenster/issues/263)) ([9bdd53f](https://github.com/weiligao/gipfelfenster/commit/9bdd53f541bd68b1ba1a4e1f5789e619016e77a5))
+* offer the map's route layers by tour type ([#292](https://github.com/weiligao/gipfelfenster/issues/292)) ([e632062](https://github.com/weiligao/gipfelfenster/commit/e63206270ab3f06e039a983444c6791df5397308))
+* say from where a Camptocamp ascent is counted ([#300](https://github.com/weiligao/gipfelfenster/issues/300)) ([5b17e09](https://github.com/weiligao/gipfelfenster/commit/5b17e09ea458e11a44d09c134bb0428c8fcf9452))
+* show all of a tour's reports, with their difficulty ([#265](https://github.com/weiligao/gipfelfenster/issues/265)) ([d31a13d](https://github.com/weiligao/gipfelfenster/commit/d31a13dc6491e0657ad074aea6e894ace45af68f))
+* show firing notices on tours ([#293](https://github.com/weiligao/gipfelfenster/issues/293)) ([84c1298](https://github.com/weiligao/gipfelfenster/commit/84c1298f3292996400e65655f94f0c73c447d123))
+* show the date of each journey ([#259](https://github.com/weiligao/gipfelfenster/issues/259)) ([5af8e1b](https://github.com/weiligao/gipfelfenster/commit/5af8e1b555f0c9d0bbf901f1ad67681798b43af5))
+* show the lines of all tours in view on the map ([#291](https://github.com/weiligao/gipfelfenster/issues/291)) ([2267c5b](https://github.com/weiligao/gipfelfenster/commit/2267c5b21b0fef802725600e457ac7d4bd36a4df))
+* show the reasons for a rating in a note ([#257](https://github.com/weiligao/gipfelfenster/issues/257)) ([9607e1b](https://github.com/weiligao/gipfelfenster/commit/9607e1b9fd1d9015320666f58afc79c12c5a65e7))
+* show the times and the length a tour's source states ([#295](https://github.com/weiligao/gipfelfenster/issues/295)) ([efb1294](https://github.com/weiligao/gipfelfenster/commit/efb12949ce8b37fb51d1bd50aa8aaaeb36fbbf6c))
+* show the wildlife rest zones on the map ([#288](https://github.com/weiligao/gipfelfenster/issues/288)) ([3ba418f](https://github.com/weiligao/gipfelfenster/commit/3ba418f6fb8d9fcf45f1dcf0f1a384a0bef015f0))
+* show tour types as icons in the filter and before the title ([#267](https://github.com/weiligao/gipfelfenster/issues/267)) ([cf3f7b3](https://github.com/weiligao/gipfelfenster/commit/cf3f7b37ba7419b31bd927e400b0356f8913690a))
+* show trail closures on tours ([#289](https://github.com/weiligao/gipfelfenster/issues/289)) ([eb0c751](https://github.com/weiligao/gipfelfenster/commit/eb0c751567937fb20b449367081fedb194e932b9))
+* show travel time and difficulty as filter chips ([#266](https://github.com/weiligao/gipfelfenster/issues/266)) ([e72043d](https://github.com/weiligao/gipfelfenster/commit/e72043dc8e591a497dbb498dcaf93c10f38f5250))
+* show wildlife zones on a tour's page ([#310](https://github.com/weiligao/gipfelfenster/issues/310)) ([1267683](https://github.com/weiligao/gipfelfenster/commit/126768306c0caf1c70f9a33ae4ec98bdb3b3f9bf))
+* take elevations from swissALTIRegio, also for huts abroad ([#315](https://github.com/weiligao/gipfelfenster/issues/315)) ([74679db](https://github.com/weiligao/gipfelfenster/commit/74679db666fa8f1d0cface9c15be0c645e093e97))
+
+
+### Bug Fixes
+
+* choose stops by their elevation, not by what is there ([#305](https://github.com/weiligao/gipfelfenster/issues/305)) ([c335d67](https://github.com/weiligao/gipfelfenster/commit/c335d677ff4efcbcdaf31ee413401f7bb33630d2))
+* correct the ends and order of traverses ([#294](https://github.com/weiligao/gipfelfenster/issues/294)) ([7294e1d](https://github.com/weiligao/gipfelfenster/commit/7294e1dad5b37ca60ec12755498334c16012d340))
+* find the other end of Camptocamp routes without a type ([#298](https://github.com/weiligao/gipfelfenster/issues/298)) ([01d3943](https://github.com/weiligao/gipfelfenster/commit/01d39436568ca4e243e60b41269a3830a7ac016d))
+* find the way home from loops Camptocamp lists as traverses ([#296](https://github.com/weiligao/gipfelfenster/issues/296)) ([881b966](https://github.com/weiligao/gipfelfenster/commit/881b966c1a66ee8e1c9a7b37844f689159aa281e))
+* free the oldest version's space before a job writes a new one ([#316](https://github.com/weiligao/gipfelfenster/issues/316)) ([d408d58](https://github.com/weiligao/gipfelfenster/commit/d408d58f524eb2938f1fdc2d424554eab7ed840e))
+* name places by one rule for every source ([#302](https://github.com/weiligao/gipfelfenster/issues/302)) ([2116c43](https://github.com/weiligao/gipfelfenster/commit/2116c4312448601ded4126aaa908fbe5486b9af6))
+* name the setup section of the MCP page like UtoTouren's ([#284](https://github.com/weiligao/gipfelfenster/issues/284)) ([9c3064d](https://github.com/weiligao/gipfelfenster/commit/9c3064d6ab98f83a00dae96ccbb7f500cd0ceff9))
+* shorten the interface texts and the calculations page ([#312](https://github.com/weiligao/gipfelfenster/issues/312)) ([1b94192](https://github.com/weiligao/gipfelfenster/commit/1b941921b677a67a4b7e21be3c4dc27a0c0ed445))
+* shorten the shared pages and docs and align them with UtoTouren ([#311](https://github.com/weiligao/gipfelfenster/issues/311)) ([3d8a68d](https://github.com/weiligao/gipfelfenster/commit/3d8a68d4445e8d0e2e20d968260e8f93fa6775b9))
+* show the firing section only for tours in a danger zone ([#314](https://github.com/weiligao/gipfelfenster/issues/314)) ([2f0f972](https://github.com/weiligao/gipfelfenster/commit/2f0f972ff32ba5f52bfdb91944e69cec2a572378))
+* start SAC tours at bivouacs the names data doesn't mark as huts ([#276](https://github.com/weiligao/gipfelfenster/issues/276)) ([5b004ab](https://github.com/weiligao/gipfelfenster/commit/5b004ab496a50579a224878089afcdedff348273))
+
+
+### Performance Improvements
+
+* load the font file for rare letters only when needed ([#274](https://github.com/weiligao/gipfelfenster/issues/274)) ([33f38d5](https://github.com/weiligao/gipfelfenster/commit/33f38d5cfa51fcba393748a02c41d1ab23c1fa6b))
+
 ## [1.26.0](https://github.com/weiligao/gipfelfenster/compare/v1.25.0...v1.26.0) (2026-12-28)
 
 

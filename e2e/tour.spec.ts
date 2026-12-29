@@ -81,6 +81,8 @@ test("says from where an ascent is counted, in the list and on the tour's page",
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "175 m" }).first().click();
   await expect(ascent).toContainText(from);
+  // After a click the title comes a moment after the page; axe needs it, here and below.
+  await expect(page).toHaveTitle(/Passage par le lac Retaud/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -346,6 +348,7 @@ test("has a tour's closure in the list's note and, with the same text, on its pa
   await expect(closure.getByRole("heading", { level: 3 })).toHaveText(/^Oberalppass/);
   expect((await closure.innerText()).replace(/\s+/g, " ").trim()).toBe(text.replace(/\s+/g, " ").trim());
   await expect(closuresOf(page)).toContainText("kann unvollständig sein");
+  await expect(page).toHaveTitle(/Pazolastock/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -372,6 +375,7 @@ test("marks a tour with firing in the list, and has its times and notice on its 
   const firing = firingOf(page);
   await expect(firing.getByRole("heading", { level: 3 }).first()).toHaveText(/^Schiessplatz Furka, Zielgebiet Nord/);
   await expect(firing.getByRole("link", { name: /^Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
+  await expect(page).toHaveTitle(/Furka Bike/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -416,6 +420,7 @@ test("has the wildlife zones in season with their rule, and those out of season 
   await expect(wildlife).toContainText(/ausserhalb der Schutzzeit: Les Rosalys \(Nr\. 1\.0\) \(\d/);
   await expect(wildlife.getByRole("link", { name: /eingezeichneten Wegen .* map\.geo\.admin\.ch/ })).toBeVisible();
   await expect(wildlife).toContainText("Nicht enthalten sind die Wildruhezonen der Kantone AG,");
+  await expect(page).toHaveTitle(/Von Les Rosalys/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 
