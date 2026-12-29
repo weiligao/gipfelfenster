@@ -97,6 +97,8 @@ const LANGUAGES = ["de", "fr", "it"] as const;
 const MAX_ABOVE_TARGET_M = 40;
 /** How far the line may be from the target's elevation and still reach it. */
 const MAX_OFF_TARGET_M = 100;
+/** An end of the line this near it is the target, even if a place on the way is nearer: «Lacs de Fenêtre». */
+const MAX_OFF_END_M = 5;
 /** A loop's ends are this close for its length: some lines show only the last few hundred meters. */
 const LOOP_GAP_SHARE = 0.25;
 /** Ways that miss the tour's start and end by about as much fit alike. */
@@ -151,14 +153,19 @@ function targetOf(routes: readonly Route[], places: NamedPlaces): Target | null 
   const [closest] = routes
     .flatMap(({ row: { target_altitude: targetM, target_name: name }, target, parts }) => {
       const vertices = parts.flat().filter(hasElevation);
-      // Its highest place, or for a hut one of its ends, if about as high; else any place as high.
+      // Its highest place, or for a hut one of its ends, if about as high; else an end or any other place as high.
       const highest = highestOf(vertices);
-      const ends = isSacHut(target) ? parts.flatMap((part) => [part[0], part.at(-1)]) : [highest];
-      const likely = new Set(ends);
-      return vertices.map((at) => ({ at, name, targetM, offM: Math.abs(at[2] - targetM), isLikely: likely.has(at) }));
+      const ends = new Set(parts.flatMap((part) => [part[0], part.at(-1)]));
+      return vertices.map((at) => {
+        const offM = Math.abs(at[2] - targetM);
+        const isLikely = isSacHut(target) ? ends.has(at) : at === highest;
+        return { at, name, targetM, offM, isLikely, isEnd: ends.has(at) && offM <= MAX_OFF_END_M };
+      });
     })
     .filter(({ offM }) => offM <= MAX_OFF_TARGET_M)
-    .toSorted((a, b) => Number(b.isLikely) - Number(a.isLikely) || a.offM - b.offM);
+    .toSorted(
+      (a, b) => Number(b.isLikely) - Number(a.isLikely) || Number(b.isEnd) - Number(a.isEnd) || a.offM - b.offM,
+    );
   return closest ? { at: [closest.at[0], closest.at[1], closest.targetM], name: closest.name } : null;
 }
 

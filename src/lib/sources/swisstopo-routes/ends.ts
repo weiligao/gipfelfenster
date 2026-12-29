@@ -148,7 +148,14 @@ export function findEnds(
     descentM > (ascentM ?? 0) &&
     (!FROM.test(title) || (ascentM ?? 0) <= SHORT_ASCENT_M || from.some(({ at }) => isTarget(at)));
   const unnamed = isFromTarget ? atTarget : null;
-  const start = byName(from, ascentM, lineEnds) ?? (fits ? best : unnamed);
+  // The line goes from the target to its only other end, as far down as stated: the Matterhorn Glacier Trail.
+  const isDownFromTarget =
+    isFromTarget &&
+    best !== null &&
+    lineEnds.length === 1 &&
+    line.ends.some(isTarget) &&
+    Math.abs(target[2] - best.at[2] - (descentM - (ascentM ?? 0))) <= toleranceOf(descentM - (ascentM ?? 0));
+  const start = byName(from, ascentM, lineEnds) ?? (fits && !isDownFromTarget ? best : unnamed);
   const isThere = isBack ? lineEnds.length < 2 || !ELSEWHERE.test(title) : lineEnds.length < 2 && !isHut && line.isLoop;
   return { start, end: isThere ? start : endFrom(start) };
 }

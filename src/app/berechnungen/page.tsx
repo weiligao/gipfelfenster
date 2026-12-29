@@ -505,7 +505,8 @@ export default function CalculationsPage() {
             <li>
               <strong>Unterwegs:</strong> Gipfel, Pässe, Hütten, Gasthäuser (ab {number(MIN_HUT_M)} m Höhe) und
               Bergbahnen, höchstens {ON_ROUTE_KM * 1000} m neben der Route und etwa auf ihrer Höhe. Hütten jenseits der
-              Grenze, die swisstopo nicht kennt, stammen von OpenStreetMap.
+              Grenze, die swisstopo nicht kennt, stammen von OpenStreetMap, ihre Höhen aus dem Höhenmodell von
+              swisstopo.
             </li>
             <li>
               <strong>Höchster Punkt:</strong> wenn die Route mehr als {TOP_ABOVE_M} m über alle anderen Wegpunkte
@@ -538,8 +539,8 @@ export default function CalculationsPage() {
             Höhe passt. Start und Ende nennt oft der Titel, etwa «Von Schwarzsee nach Jaun»: Der Ort zählt, wenn die
             Route dort beginnt oder wenn seine Höhe zum angegebenen Aufstieg passt. Sonst ist es das Ende der
             eingezeichneten Route, das am besten zu den angegebenen Höhenmetern passt. Passt keines, bleibt der Start
-            unbekannt. Die Höhen entlang der Route stammen aus dem Höhenmodell DHM25 von swisstopo. Aufstieg und Abstieg
-            sind immer die angegebenen.
+            unbekannt. Die Höhen entlang der Route stammen aus dem Höhenmodell swissALTIRegio von swisstopo. Aufstieg
+            und Abstieg sind immer die angegebenen.
           </p>
           <p>
             Bei {where(isOnSnow)} zeigt die Tabelle dazu Neuschnee und gemessene Schneehöhen, ohne sie zu bewerten

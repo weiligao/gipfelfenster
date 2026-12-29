@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -16,42 +16,11 @@ import * as schema from "@/server/db/schema";
 import { loadTours } from "@/server/tours/load";
 import { seedSample } from "@/server/tours/sample";
 import { liveVersions } from "@/server/versions";
-import { readElevations } from "./elevation";
 import { readSwisstopoRoutes } from "./geopackage";
 import { runSwisstopoImport } from "./import";
 
 const folder = mkdtempSync(join(tmpdir(), "swisstopo-routes-"));
 afterAll(() => rmSync(folder, { recursive: true }));
-
-describe("readElevations", () => {
-  const grid = (name: string, rows: string[]) => {
-    const path = join(folder, name);
-    const header = ["ncols 3", "nrows 3", "xllcorner 600000", "yllcorner 200000", "cellsize 25", "NODATA_value -9999"];
-    writeFileSync(path, [...header, ...rows].join("\r\n"));
-    return path;
-  };
-
-  it("interpolates between the centers of the cells, the first row in the north", async () => {
-    const path = grid("grid.asc", ["10 20 30", "40 50 60", "70 80 -9999"]);
-    const elevations = await readElevations(path, [
-      [2_600_012.5, 1_200_062.5],
-      [2_600_025, 1_200_050],
-      [2_600_050, 1_200_025], // Next to the cell without a value.
-      [2_700_000, 1_200_050], // Outside.
-    ]);
-    expect(elevations).toEqual([10, 30, null, null]);
-  });
-
-  it("throws on a file that is cut off or in another format", async () => {
-    const place = [[2_600_025, 1_200_050]] as const;
-    await expect(readElevations(grid("short.asc", ["10 20 30"]), place)).rejects.toThrow("1 rows instead of 3");
-    const narrow = grid("narrow.asc", ["10 20", "40 50", "70 80"]);
-    await expect(readElevations(narrow, place)).rejects.toThrow("has 2 values");
-    const other = join(folder, "other.asc");
-    writeFileSync(other, "<html>");
-    await expect(readElevations(other, place)).rejects.toThrow("Expected ncols");
-  });
-});
 
 describe("runSwisstopoImport", () => {
   const LATER = new Date("2027-01-04T03:47:00Z");

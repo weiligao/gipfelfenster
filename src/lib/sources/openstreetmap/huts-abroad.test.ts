@@ -7,41 +7,27 @@ const aosta = {
   type: "way",
   id: 2,
   center: { lat: 45.98, lon: 7.5 },
-  tags: { tourism: "alpine_hut", name: "Rifugio Aosta", ele: "2781" },
+  tags: { tourism: "alpine_hut", name: "Rifugio Aosta" },
 };
-const withTags = (tags: Record<string, string>) => ({ ...aosta, tags: { ...aosta.tags, ...tags } });
 
 describe("parseHutsAbroad", () => {
   it("reads huts, sorted by ID", () => {
-    const bivouac = { type: "node", id: 10, lat: 46, lon: 8, tags: { name: "Bivacco", ele: "3000.6" } };
+    const bivouac = { type: "node", id: 10, lat: 46, lon: 8, tags: { name: "Bivacco" } };
     const other = { ...bivouac, id: 9 };
     expect(parseHutsAbroad({ elements: [aosta, bivouac, other] }, NO_NAMES).huts).toEqual([
-      { id: "node/9", name: "Bivacco", lat: 46, lon: 8, elevationM: 3001 },
-      { id: "node/10", name: "Bivacco", lat: 46, lon: 8, elevationM: 3001 },
-      { id: "way/2", name: "Rifugio Aosta", lat: 45.98, lon: 7.5, elevationM: 2781 },
+      { id: "node/9", name: "Bivacco", lat: 46, lon: 8 },
+      { id: "node/10", name: "Bivacco", lat: 46, lon: 8 },
+      { id: "way/2", name: "Rifugio Aosta", lat: 45.98, lon: 7.5 },
     ]);
   });
 
-  it("reads elevations however written", () => {
-    const elevationOf = (ele: string) =>
-      parseHutsAbroad({ elements: [withTags({ ele })] }, NO_NAMES).huts[0]?.elevationM;
-    expect(["2781 m", "2,781", "2781m", "about 2700", "2781;2790"].map(elevationOf)).toEqual([
-      2781,
-      2781,
-      2781,
-      undefined,
-      undefined,
-    ]);
-  });
-
-  it("leaves out and counts those without a name or an elevation, and swisstopo's", () => {
+  it("leaves out and counts those without a name, and swisstopo's", () => {
     const official = (name: string, lat: number) =>
       new NamedPlaces([{ id: "1", kind: "hut", name, position: { lat, lon: 7.5 }, elevationM: 2788 }]);
-    const elements = [withTags({ name: "" }), withTags({ ele: "" }), aosta];
+    const elements = [{ ...aosta, tags: {} }, aosta];
     expect(parseHutsAbroad({ elements }, official("Rif. Aosta CAI", 45.9802))).toEqual({
       huts: [],
       unnamed: 1,
-      withoutElevation: 1,
       official: 1,
     });
     // An inn 100 m from it is another place.
@@ -50,15 +36,10 @@ describe("parseHutsAbroad", () => {
 });
 
 it("fails when the answer has the Swiss huts too", () => {
-  const names = parseHutsAbroad({ elements: [aosta] }, NO_NAMES).huts.map(({ id, name, lat, lon, elevationM }) => ({
-    id,
-    kind: "hut" as const,
-    name,
-    position: { lat, lon },
-    elevationM,
-  }));
+  const position = { lat: 45.98, lon: 7.5 };
+  const names = new NamedPlaces([{ id: "1", kind: "hut", name: "Rifugio Aosta", position, elevationM: 2788 }]);
   const elements = Array.from({ length: 51 }, (_, id) => ({ ...aosta, id }));
-  expect(() => parseHutsAbroad({ elements }, new NamedPlaces(names))).toThrow("51 of the huts");
+  expect(() => parseHutsAbroad({ elements }, names)).toThrow("51 of the huts");
 });
 
 it("has the file's huts as places that aren't swisstopo's, each once", () => {
