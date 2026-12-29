@@ -525,6 +525,36 @@ describe("mapRoute", () => {
     }
   });
 
+  it("makes a traverse of a route without a type if its ascent and descent lead to another access point", () => {
+    const [first] = skiTour.associations.waypoints;
+    const typeOf = (
+      up: number | null,
+      down: number | null,
+      elevations: number[],
+      { top = 1689, routeTypes = [] as string[] } = {},
+    ) => {
+      const waypoints = elevations.map((elevation, id) => ({
+        ...first,
+        document_id: id + 1,
+        waypoint_type: "access",
+        elevation,
+      }));
+      const values = { height_diff_up: up, height_diff_down: down, elevation_max: top };
+      const raw = { ...skiTour, route_types: routeTypes, ...values };
+      return tours(mapRoute({ ...raw, associations: { waypoints } }, NO_NAMES, AS_OF))[0]?.routeType;
+    };
+    // Motto d'Arbino, from Bellinzona to Carena.
+    expect(typeOf(1500, 750, [950, 240])).toBe("traverse");
+    expect(typeOf(1500, 750, [950, 240], { routeTypes: ["loop"] })).toBe("round-trip");
+    expect(typeOf(1500, 1500, [950, 240])).toBe("round-trip");
+    expect(typeOf(1500, null, [950, 240])).toBe("round-trip");
+    expect(typeOf(1500, 750, [240])).toBe("round-trip");
+    // Berneuse: up from Yvorne or from Luan, and down by lift.
+    expect(typeOf(1600, 14, [450, 1230], { top: 2045 })).toBe("round-trip");
+    // Monte Rosa hut, from the lift: from Breuil the ascent doesn't reach the top.
+    expect(typeOf(583, 1000, [1605, 2000], { top: 3317 })).toBe("round-trip");
+  });
+
   it.each([
     ["not an object", null],
     ["no locale", { ...skiTour, locales: [] }],
