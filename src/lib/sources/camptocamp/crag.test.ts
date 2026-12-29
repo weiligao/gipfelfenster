@@ -106,6 +106,12 @@ describe("a climb at a crag", () => {
     expect(legsOf(climb, cragsOf(linked([]))).startFromCrag).toBe(false);
   });
 
+  it("starts at the access point one of its crags has, not at the other crag", () => {
+    const [crag] = climb.associations.waypoints;
+    const atTwo = { ...climb, associations: { waypoints: [{ ...crag, document_id: 6 }, crag] } };
+    expect(startsOf(atTwo)).toEqual(["277388"]);
+  });
+
   it("keeps a start of its own, and gets no link then", () => {
     const [crag] = climb.associations.waypoints;
     const [mauvoisin] = mauvoisinClimb.associations.waypoints;
