@@ -1,0 +1,59 @@
+{
+  "document_id": 1562829,
+  "version": 1,
+  "activities": ["rock_climbing"],
+  "durations": ["1"],
+  "elevation_max": 1048,
+  "elevation_min": 900,
+  "height_diff_up": null,
+  "height_diff_down": null,
+  "orientations": ["SE", "E", "NE"],
+  "route_types": ["return_same_way"],
+  "global_rating": null,
+  "rock_free_rating": "6c+",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [781432.769106266, 5803294.758469845]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "La Médiane",
+      "title_prefix": "Scex du Léman"
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 277387,
+        "version": 4,
+        "waypoint_type": "climbing_outdoor",
+        "elevation": 950,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [781472.1762060068, 5799809.947117438]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Salvan"
+          }
+        ]
+      },
+      {
+        "document_id": 562837,
+        "version": 1,
+        "waypoint_type": "summit",
+        "elevation": 1351,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [781432.769106266, 5803294.758469845]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Scex du Léman"
+          }
+        ]
+      }
+    ]
+  }
+}
