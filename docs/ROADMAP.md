@@ -10,9 +10,9 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Four languages
 
-The pages are there in all four (ARCHITECTURE "Languages"); the links to sources and the tour titles are open. French and Italian were written without a native reader.
+The pages are there in all four (ARCHITECTURE "Languages"); the tour titles are open. French and Italian were written without a native reader.
 
-- **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
+- **Names of the avalanche regions:** in German on every page; SLF has them in all four (`/caaml/<language>/geojson`, December 2026).
 - **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.
   - **Coverage (December 2026):** of the SAC's 3,452 routes 92 % have a German title, 29 % a French, 16 % an Italian and 9 % an English one. Of 800 Camptocamp routes from its lists (not a random sample), about 3 % have a German title and about 5 % one in more than one of the four languages; most have only a French one. ASTRA has one name per route and stage; "Etappe" is our word.

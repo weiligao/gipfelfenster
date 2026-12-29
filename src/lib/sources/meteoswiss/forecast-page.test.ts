@@ -48,5 +48,11 @@ describe("forecastPageUrl", () => {
     expect(forecastPageUrl("andermatt/6490", "en")).toBe(
       "https://www.meteoswiss.admin.ch/local-forecasts/andermatt/6490.html",
     );
+    expect(forecastPageUrl("andermatt/6490", "fr")).toBe(
+      "https://www.meteosuisse.admin.ch/previsions-locales/andermatt/6490.html",
+    );
+    expect(forecastPageUrl("andermatt/6490", "it")).toBe(
+      "https://www.meteosvizzera.admin.ch/previsioni-locali/andermatt/6490.html",
+    );
   });
 });

@@ -4,6 +4,7 @@
  * which of them still measure snow depth, and the latest snow depth in a station's data file.
  * The files are semicolon-separated, in Latin-1, with times in UTC ("16.12.2026 07:30").
  */
+import type { Locale } from "../../i18n";
 import type { SnowNetwork, SnowStation } from "../../snow/stations";
 
 type MeteoSwissNetwork = Extract<SnowNetwork, `meteoswiss-${string}`>;
@@ -45,13 +46,16 @@ export function stationDataUrl(network: MeteoSwissNetwork, code: string): string
   return `${DATA}/ch.meteoschweiz.${collection}/${id}/${collection}_${id}_${file}.csv`;
 }
 
+const MEASURED_VALUES: Record<Locale, string> = {
+  de: "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte.html",
+  fr: "https://www.meteosuisse.admin.ch/services-et-publications/applications/valeurs-mesurees.html",
+  it: "https://www.meteosvizzera.admin.ch/servizi-e-pubblicazioni/applicazioni/valori-attuali.html",
+  en: "https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values.html",
+};
+
 /** The station's snow depth in MeteoSwiss's app of measured values (`param`: the network's snow depth). */
-export function stationPageUrl(network: MeteoSwissNetwork, code: string, language: "de" | "en"): string {
-  const page =
-    language === "de"
-      ? "https://www.meteoschweiz.admin.ch/service-und-publikationen/applikationen/messwerte.html"
-      : "https://www.meteoswiss.admin.ch/services-and-publications/applications/measurement-values.html";
-  return `${page}#param=${NETWORKS[network].param}&station=${code}&table=false`;
+export function stationPageUrl(network: MeteoSwissNetwork, code: string, language: Locale): string {
+  return `${MEASURED_VALUES[language]}#param=${NETWORKS[network].param}&station=${code}&table=false`;
 }
 
 /** Rows of a semicolon-separated file, by column name. */
