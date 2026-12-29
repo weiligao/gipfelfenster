@@ -163,7 +163,7 @@ Each job writes a new version and switches to it in one transaction, so the site
 
 ### Health check
 
-A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
+A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it daily and fails when it isn't healthy; GitHub then notifies the user who added the workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
 
 ### Camptocamp import
 
@@ -646,7 +646,7 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 
 ### MCP endpoint
 
-A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HTTP) at `/api/mcp`, built with [mcp-handler](https://github.com/vercel/mcp-handler) like UtoTouren's. `/mcp` (`src/app/mcp/page.tsx`) explains to visitors how to connect an assistant.
+A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HTTP) at `/api/mcp`, built with [mcp-handler](https://github.com/vercel/mcp-handler), without sign-in. [`/mcp`](https://gipfelfenster.vercel.app/mcp) explains to visitors how to connect an assistant.
 
 | Tool | What it answers |
 |---|---|
@@ -669,9 +669,9 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for rate limits; not read by the app yet |
-| `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`), not the user ID: with the user ID, Vercel answers "Project not found" |
+| `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
 | `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch |
-| `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The release GitHub App, whose token release-please uses so the release PR's checks run without approval |
+| `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The GitHub App for release-please, so the release PR's checks run without approval |
 
 The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL`, `REDIS_URL` and a read-only token; the app doesn't use them.
 

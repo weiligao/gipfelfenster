@@ -347,7 +347,7 @@ test("has a tour's closure in the list's note and, with the same text, on its pa
   const closure = closuresOf(page).getByRole("listitem");
   await expect(closure.getByRole("heading", { level: 3 })).toHaveText(/^Oberalppass/);
   expect((await closure.innerText()).replace(/\s+/g, " ").trim()).toBe(text.replace(/\s+/g, " ").trim());
-  await expect(closuresOf(page)).toContainText("Die Meldungen können unvollständig sein.");
+  await expect(closuresOf(page)).toContainText("kann unvollständig sein");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -355,7 +355,7 @@ test("has a tour's closure in the list's note and, with the same text, on its pa
 test("says when no closure is reported, and nothing about them for a snowshoe tour", async ({ page }) => {
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
-  await expect(closuresOf(page)).toContainText("keine Sperrung gemeldet");
+  await expect(closuresOf(page)).toContainText("Keine Sperrung gemeldet");
   await page.goto(LIST);
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toHaveText(/Von Les Rosalys/);
