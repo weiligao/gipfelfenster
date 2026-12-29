@@ -39,13 +39,22 @@ async function openTour(page: Page, name: RegExp) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-test("home page shows the name, the safety note and hikes by default", async ({ page }) => {
+test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Gipfelfenster" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Hinweis" })).toContainText(
     "Sie sagen nicht, ob eine Tour sicher ist",
   );
-  await expect(page.getByRole("radio", { name: "Wandern", exact: true })).toBeChecked();
+});
+
+test("starts with ski tours in winter and hikes in summer", async ({ page }) => {
+  for (const [date, name] of [
+    ["2099-01-01", "Skitour"],
+    ["2099-07-01", "Wandern"],
+  ]) {
+    await page.goto(`/?date=${date}`);
+    await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
+  }
 });
 
 test("lists each tour's values, on phones behind a button", async ({ page, isMobile }) => {

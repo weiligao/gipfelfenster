@@ -39,7 +39,8 @@ async function change(make: () => void) {
 const STEP = { step: true };
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  // In summer: hikes are the default.
+  vi.useFakeTimers({ now: new Date("2026-07-01T12:00:00Z") });
   apply.mockReset();
   localStorage.clear();
   window.history.replaceState(null, "", "/");

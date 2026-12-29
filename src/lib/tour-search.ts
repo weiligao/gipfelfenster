@@ -277,15 +277,24 @@ function stopChoice(params: SearchParams): StopEnds[] {
 export const isDefault = <T>(chosen: readonly T[], preset: readonly T[]) =>
   chosen.length === preset.length && chosen.every((value, i) => value === preset[i]);
 
-export function parseTourSearch(params: SearchParams): TourSearch {
+/** The activity shown when none is chosen: ski tours from December to April, else hikes. */
+function seasonActivity(day: string): TourActivity {
+  const month = Number(day.slice(5, 7));
+  return month === 12 || month <= 4 ? "skitouring" : "hiking";
+}
+
+/** `today` (Swiss time) decides the default activity when no date is chosen: tomorrow, the default date, counts. */
+export function parseTourSearch(params: SearchParams, today = swissDate(new Date())): TourSearch {
   const slug = first(params, "activity");
-  const activity = ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? "hiking";
+  const day = date(first(params, "date"));
+  const activity =
+    ACTIVITIES.find((candidate) => ACTIVITY_SLUG[candidate] === slug) ?? seasonActivity(day ?? nextDay(today));
   const sort = SORTS.find((candidate) => candidate === first(params, "sort"));
   const page = Number(first(params, "page"));
   const view = first(params, "view") === "map" ? "map" : "list";
   const tour = Number(first(params, "tour"));
   return {
-    date: date(first(params, "date")),
+    date: day,
     from: stop(first(params, "from")),
     activity,
     text: searchText(first(params, TEXT_PARAM)),

@@ -4,8 +4,8 @@ import { dateChoices, nextDay, parseTourSearch, swissDate, tourPagePath, tourSea
 const OPEN = { min: null, max: null };
 
 describe("parseTourSearch", () => {
-  it("defaults to hikes with no filters", () => {
-    expect(parseTourSearch({})).toEqual({
+  it("defaults to the season's activity with no filters", () => {
+    expect(parseTourSearch({}, "2026-07-01")).toEqual({
       date: null,
       from: null,
       activity: "hiking",
@@ -27,6 +27,19 @@ describe("parseTourSearch", () => {
       tour: null,
       page: 1,
     });
+  });
+
+  it("takes the season from the chosen date, else from tomorrow", () => {
+    const activityOn = (day: string) => parseTourSearch({ date: day }, "2026-07-01").activity;
+    expect(["2026-11-30", "2026-12-01", "2027-04-30", "2027-05-01"].map(activityOn)).toEqual([
+      "hiking",
+      "skitouring",
+      "skitouring",
+      "hiking",
+    ]);
+    expect(parseTourSearch({}, "2026-11-30").activity).toBe("skitouring");
+    expect(parseTourSearch({}, "2027-04-30").activity).toBe("hiking");
+    expect(parseTourSearch({ activity: "hike" }, "2026-12-15").activity).toBe("hiking");
   });
 
   it("reads every field", () => {
@@ -86,7 +99,7 @@ describe("parseTourSearch", () => {
   });
 
   it("keeps the tour chosen on the map in the URL, not in the list's", () => {
-    const map = parseTourSearch({ view: "map", tour: "7" });
+    const map = parseTourSearch({ activity: "hike", view: "map", tour: "7" });
     expect(map.tour).toBe(7);
     expect(tourSearchQuery(map)).toBe("?activity=hike&view=map&tour=7");
     expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=hike");
@@ -215,13 +228,13 @@ describe("tourSearchQuery", () => {
   });
 
   it("spells out that every stop is shown, since none chosen means the default", () => {
-    const search = parseTourSearch({ stops: "all" });
+    const search = parseTourSearch({ activity: "hike", stops: "all" });
     expect(search).toMatchObject({ stops: [] });
     expect(tourSearchQuery(search)).toBe("?activity=hike&stops=all");
   });
 
   it("leaves out defaults", () => {
-    expect(tourSearchQuery(parseTourSearch({}))).toBe("?activity=hike");
+    expect(tourSearchQuery(parseTourSearch({ activity: "hike" }))).toBe("?activity=hike");
   });
 });
 
