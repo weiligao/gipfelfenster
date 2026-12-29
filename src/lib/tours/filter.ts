@@ -31,6 +31,7 @@ import {
 } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
+import { journeyEnds } from "./journey-ends";
 import type { StatedValues } from "./imported";
 import type { Tour, TourSourceLink } from "./loaded";
 import {
@@ -403,7 +404,7 @@ function summary(
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
     hasLine: tour.hasLine,
-    remoteEnds: tour.accessPoints.flatMap((end) => remoteEnd(end, links) ?? []),
+    remoteEnds: journeyEnds(tour).flatMap((end) => remoteEnd(end, links) ?? []),
     unknownEnd: unknownEnd(tour),
     grade:
       tour.grade &&

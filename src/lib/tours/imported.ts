@@ -1,6 +1,7 @@
 import type { LonLat } from "../geo";
 import type { Grade } from "../grades";
 import type { Sourced } from "../sourced";
+import { isDirected, journeyEnds } from "./journey-ends";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
@@ -75,8 +76,8 @@ export interface ImportedLeg {
   /** Only from the first access point to the last, in the order of `accessPoints`. */
   oneWay: boolean;
   /**
-   * Round trip: where it can start and end; none when that isn't known. Traverse: its ends; only one
-   * when the other isn't known (of a one-way leg, the start).
+   * Round trip: where it can start and end; none when that isn't known. Traverse: its ends and the access points it
+   * passes between them; only one when the other end isn't known (of a one-way leg, the start).
    */
   accessPoints: ImportedEnd[];
   /** Its summits, passes, huts, crags and waterfalls, in no particular order. */
@@ -130,14 +131,20 @@ export const MAX_NEXT_STOPS = 2;
 
 /** Whether one can get to a leg's start and home from its end by public transport. */
 export function hasTransport(leg: ImportedLeg, hasStop: (externalId: string) => boolean): boolean {
+  const order = leg.waypointOrder?.externalIds;
+  const accessPoints = order
+    ? leg.accessPoints.toSorted((a, b) => order.indexOf(a.externalId) - order.indexOf(b.externalId))
+    : leg.accessPoints;
   const needed = leg.routeType === "traverse" ? 2 : 1;
-  return withStop(leg, hasStop).length >= needed;
+  return journeyEnds({ ...leg, accessPoints }).filter(({ externalId }) => hasStop(externalId)).length >= needed;
 }
 
-const withStop = (leg: ImportedLeg, hasStop: (externalId: string) => boolean) =>
-  leg.accessPoints.filter(({ externalId }) => hasStop(externalId));
-
-/** The leg with only the starts and ends that have a stop, when those are enough for it; otherwise with all. */
+/**
+ * The leg with only the starts and ends that have a stop, when those are enough for it; otherwise with all. A traverse
+ * whose way is known keeps all: without its own end it would be another tour than its title and values say.
+ */
 export function preferStops(leg: ImportedLeg, hasStop: (externalId: string) => boolean): ImportedLeg {
-  return hasTransport(leg, hasStop) ? { ...leg, accessPoints: withStop(leg, hasStop) } : leg;
+  return isDirected(leg) || !hasTransport(leg, hasStop)
+    ? leg
+    : { ...leg, accessPoints: leg.accessPoints.filter(({ externalId }) => hasStop(externalId)) };
 }

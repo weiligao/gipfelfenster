@@ -1,7 +1,8 @@
 import { lonLatToLv95, type LonLat } from "../geo";
 import { simplifyLine } from "../tours/line";
 import { SWISSTOPO_MAP } from "../tours/sources";
-import { NoticeAreas, type AreaPart, type Polygon } from "./crossing";
+import type { Polygon } from "../polygon";
+import { NoticeAreas, type AreaPart } from "./crossing";
 import type { NoticeTour } from "./tour";
 
 /**
