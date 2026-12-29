@@ -1,6 +1,7 @@
 import type { LonLat } from "../geo";
 import type { TravelStop } from "../travel/stop";
 import type { ForecastPage } from "../weather/day";
+import type { ClimbOrigin } from "./imported";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
 import type { PointKind } from "./waypoint-kinds";
@@ -40,6 +41,8 @@ export interface Tour {
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;
+  /** Where its ascent is counted from, if that isn't each of its starts (climb-from.ts). */
+  climbFrom: ClimbOrigin | null;
   /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
   aspects: string[];
   /** The node IDs of its access points and points in the order one does the tour; null when not known. */

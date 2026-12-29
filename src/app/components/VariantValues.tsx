@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import { formatMeters } from "@/lib/format";
 import type { Messages } from "@/lib/i18n";
 import type { Variant } from "@/lib/tours/summary";
+import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { RatingNote } from "./RatingNote";
 import { dayValues } from "./TourDetails";
 
@@ -20,17 +22,37 @@ export function VariantValues({
 }) {
   const text = messages.tour;
   const { travelTime, ratings } = dayValues(route, withWeather, messages);
-  const meters = (label: string, value: Variant["ascentM"]) =>
-    value && `${label} ${formatMeters(value.value, messages.intlLocale)}`;
+  const climb = (key: "ascent" | "descent", value: Variant["ascentM"]) =>
+    value && (
+      <>
+        {text[key]}{" "}
+        <ClimbValue
+          id={`variant-${key}-${route.id}-below`}
+          label={text[key]}
+          value={formatMeters(value.value, messages.intlLocale)}
+          note={climbNoteText(route, key, messages)}
+          align="start"
+          messages={messages}
+        />
+      </>
+    );
   const facts = [
     route.grade?.value,
-    meters(text.ascent, route.ascentM),
-    meters(text.descent, route.descentM),
+    climb("ascent", route.ascentM),
+    climb("descent", route.descentM),
     withTravel && travelTime && `${text.travel} ${travelTime}`,
   ].filter(Boolean);
   return (
     <div className={className}>
-      <p>{facts.join(" · ")}</p>
+      {/* Not a paragraph: a note is a block. */}
+      <div>
+        {facts.map((fact, i) => (
+          <Fragment key={i}>
+            {i > 0 && " · "}
+            {fact}
+          </Fragment>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-x-4">
         {ratings.map(({ key, label, rated, missing }) => (
           <div key={key} className="flex min-h-6 items-center gap-1">

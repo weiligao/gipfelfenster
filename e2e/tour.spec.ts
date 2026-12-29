@@ -56,6 +56,35 @@ test("shows the times and the length the source states", async ({ page }) => {
   await expect(terms.last()).toHaveText("Verhältnisse");
 });
 
+test("says from where an ascent is counted, in the list and on the tour's page", async ({ page, isMobile }) => {
+  const name = "Les Diablerets: Passage par le lac Retaud";
+  const from = "Vermutlich ab 1'550 m gezählt, nicht ab Les Diablerets (1'155 m).";
+  const ascent = page.getByRole("dialog", { name: "Aufstieg" });
+  const descent = page.getByRole("dialog", { name: "Abstieg" });
+  await page.goto("/?activity=snowshoe-tour&stops=all&weather=any&conditions=any");
+  if (isMobile) {
+    await page.getByRole("button", { name: `Angaben zu ${name} anzeigen` }).click();
+  }
+  // By keyboard, as with a rating's note; the descent has one too.
+  const value = page.getByRole("button", { name: "175 m" }).first();
+  await value.focus();
+  await page.keyboard.press("Enter");
+  await expect(ascent).toContainText(from);
+  await page.keyboard.press("Escape");
+  await expect(ascent).toBeHidden();
+  await expect(value).toBeFocused();
+
+  await page.getByRole("link", { name }).click();
+  await expect(title(page)).toHaveText(name);
+  await page.getByRole("button", { name: "175 m" }).last().click();
+  await expect(descent).toContainText("Vermutlich bis 1'550 m gezählt");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "175 m" }).first().click();
+  await expect(ascent).toContainText(from);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("leads through the stages of a signposted route", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();

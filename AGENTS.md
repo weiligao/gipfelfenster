@@ -56,30 +56,32 @@ Write code and tests for what can happen in this setup. Before adding a guard, f
 
 ## Writing
 
-- **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", also on the privacy and legal pages.
-- **English** (code, identifiers, comments, docs, commit messages, `en.ts`): American English. Identifiers, dictionary keys and URL parameters are English, even for Swiss concepts. Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor").
+- **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", never "Sie", also on the privacy and legal pages.
+- **English** (code, identifiers, comments, docs, commit messages, API and MCP descriptions, `en.ts`): American English. Identifiers, dictionary keys and URL parameters are English and ASCII only, even for Swiss concepts. Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor").
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`), in docs and on the content pages.
+- **Check:** `npm run lint:wording` catches British spellings, and "ß", "Sie" and "Ihr" in German UI text.
 
 ## Code
 
 ESLint, TypeScript strict and Prettier (run on every edit) carry the mechanical rules; their errors are the guide. Beyond them:
 
 - **React:** functional components with named exports (Next's `page`, `layout` and route files excepted); `"use client"` only where needed; Tailwind for styling.
-- **Accessibility:** WCAG 2.2 AA: keyboard support, visible focus, layouts that work at phone width. The list is the map's accessible equivalent. Every page goes into `e2e/accessibility.spec.ts`.
+- **Accessibility:** WCAG 2.2 AA: keyboard support, visible focus, ARIA only where native semantics aren't enough, layouts that work at phone width. The list is the map's accessible equivalent. Every page goes into `e2e/accessibility.spec.ts`.
 - **Tests:** unit tests next to the code as `*.test.ts` (Vitest), deterministic (fake timers, mocks for the database, Redis and `fetch`); browser tests in `e2e/` (Playwright, desktop and phone), with `test` and `expect` from `e2e/fixtures.ts`, which blocks third-party requests. A bug fix comes with a test that fails without it.
 
 ## Git
 
 - **Commits:** Conventional Commits, signed.
-- **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads. A change that is visible on a page has screenshots in the description (`.claude/skills/verify-change/SKILL.md`).
+- **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads (CI checks its type). A change that is visible on a page has screenshots in the description (`.claude/skills/verify-change/SKILL.md`).
 - **Independent PRs:** start each from `main`, also when several are open at once. Build one on another only when it can't work without it, and say so in its description: once the first is squash-merged, the second conflicts wherever it changed the same lines again. Then merge `main` into it.
 - **Branches:** shared branches are never force-pushed; update a PR by merging `main` into it.
-- **Actions:** pinned in `.github/workflows/actions.lock`; after changing a `uses:` line, run `gh actions-lock` and commit the lockfile with the workflow.
+- **Actions:** locked to exact commits in `.github/workflows/actions.lock` (CI checks it). After changing a `uses:` line, run `gh actions-lock` (extension: `gh extension install github/gh-actions-lock`) and commit the lockfile with the workflow. Never edit the lockfile by hand, except in Claude Code's cloud sessions as `CLAUDE.md` describes.
 
 ## Kept in step with UtoTouren
 
-Gipfelfenster and UtoTouren (<https://github.com/weiligao/uto-touren>) share their tooling, copied by hand. When you change one of these files, make the same change in the other repo, or say in the PR why not.
+Gipfelfenster and UtoTouren (<https://github.com/weiligao/uto-touren>) share their tooling and the common parts of their docs, copied by hand. When you change one of these files, make the same change in the other repo, or say in the PR why not.
 
-- **The same in both:** `lefthook.yml`, `tsconfig.json`, `.github/dependabot.yml`, `.markdownlint-cli2.jsonc`, `.claude/hooks/fix-edited-file.mjs`, `.claude/hooks/verify-on-stop.mjs`, `.claude/hooks/guard-gh-api.mjs`, `scripts/check-mermaid.mjs`, `.github/workflows/claude.yml`, `.github/workflows/pr-title.yml`.
+- **The same in both:** `lefthook.yml`, `tsconfig.json`, `.github/dependabot.yml`, `.markdownlint-cli2.jsonc`, `.claude/hooks/fix-edited-file.mjs`, `.claude/hooks/verify-on-stop.mjs`, `.claude/hooks/guard-gh-api.mjs`, `scripts/check-mermaid.mjs`, `.github/workflows/claude.yml`, `.github/workflows/pr-title.yml`, `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`.
 - **A few lines differ, the rest is shared:** `eslint.config.mjs`, `knip.json`, `.prettierignore`, `.dependency-cruiser.cjs`, `scripts/check-wording.mjs`, `scripts/check-doc-paths.mjs`, `.github/workflows/claude-code-review.yml`.
-- **Same purpose, written per repo:** `.claude/skills/verify-change/SKILL.md`, `.claude/skills/privacy-check/SKILL.md`, the CI and release workflows, `/api/health` with `health.yml`, the error and not-found pages.
+- **Docs with shared wording:** `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.claude/skills/verify-change/SKILL.md`, `.claude/skills/privacy-check/SKILL.md`. They have the same sections in the same order, and what applies to both repos is worded the same; only what is particular to one project differs.
+- **Same purpose, written per repo:** the CI and release workflows, `/api/health` with `health.yml`, the error and not-found pages.

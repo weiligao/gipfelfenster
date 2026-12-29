@@ -117,7 +117,7 @@ export async function runCamptocampImport({
       if (raw === null) {
         gone.push(id);
       } else {
-        const payload = trimRoute(raw);
+        const payload = trimRoute(raw, places);
         const version = typeof payload?.version === "number" ? payload.version : (listed.get(id) ?? 0);
         await saveRoute(db, { id, version, payload, fetchedAt: now() });
       }

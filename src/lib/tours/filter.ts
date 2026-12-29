@@ -35,6 +35,7 @@ import {
   type TourSummary,
   type TourWithRoutes,
 } from "./summary";
+import { climbNote } from "./climb-from";
 import { chosenStages, combine, gapBetween, total, type StageRef } from "./combined";
 import { connections, openConnections, seriesOf, type Connection, type Series } from "./stages";
 import { inGroupOrder } from "./variant-group";
@@ -205,8 +206,18 @@ function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
 }
 
 function asRoute(tour: Tour): OtherRoute {
-  const { id, title, site, source, readAt, ascentM, descentM, grade } = summary(tour);
-  return { id, title, site, source, readAt, ascentM, descentM, grade: grade && { ...grade, value: grade.value.label } };
+  const { id, title, site, source, readAt, ascentM, descentM, climbNote: note, grade } = summary(tour);
+  return {
+    id,
+    title,
+    site,
+    source,
+    readAt,
+    ascentM,
+    descentM,
+    climbNote: note,
+    grade: grade && { ...grade, value: grade.value.label },
+  };
 }
 
 /** The tours right before and after one, those next to it in its signposted routes with their variants. */
@@ -348,6 +359,7 @@ function summary(
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const target = shownTarget(tour);
+  const note = climbNote(tour);
   const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
   return {
     id: tour.id,
@@ -367,6 +379,7 @@ function summary(
       sourced({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
     ascentM: climb(tour.ascentM),
     descentM: climb(tour.descentM),
+    climbNote: note && sourced(note, "calculated"),
     target: target && sourced({ name: target.name, elevationM: target.elevationM }, "calculated"),
     highestPointM:
       tour.highestPointM === null ? null : sourced(tour.highestPointM, TOUR_SOURCES[primary.source].highestPoint),

@@ -12,7 +12,7 @@ interface Named {
 }
 
 /** Lower case, without accents and punctuation, so that the spellings of a name match. */
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
@@ -22,7 +22,7 @@ const fold = (text: string) =>
     .trim();
 
 /** Words that many names share, which alone don't tell a place. */
-const COMMON = new Set(
+export const COMMON = new Set(
   (
     "aiguille alpage arete auberge bahnhof berghaus berghotel bergstation biwak bivacco bivouac cabane cabanne capanna " +
     "chalet chamanna chamonna camona dorfplatz glacier gletscher grand grande grosse grosser grosses hinter hinteres " +

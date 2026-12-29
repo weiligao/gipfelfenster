@@ -22,6 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
 import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import { climbOrigin, isAtElevation } from "./climb-from";
 import {
   againstBearing,
   dashEnds,
@@ -194,6 +195,7 @@ const routeSchema = z.object({
   document_id: z.number().int(),
   activities: z.array(z.string()),
   elevation_max: z.number().nullish(),
+  elevation_min: z.number().nullish(),
   height_diff_up: z.number().nullish(),
   height_diff_down: z.number().nullish(),
   route_length: z.number().nullish(),
@@ -207,6 +209,10 @@ const routeSchema = z.object({
   mentioned: z.array(z.number()).optional(),
   /** Set likewise: its description ends at its only access point. */
   returns: z.boolean().optional(),
+  /** Set likewise: swisstopo's name for where the ascent is counted from, if the text names it. */
+  climb_start: z.string().nullish(),
+  /** Kept since then too. */
+  lift_access: z.boolean().nullish(),
   locales: z.array(localeSchema),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
@@ -324,6 +330,23 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       accessPoints.length < 2 || (reversed?.[0] === externalIds.at(-1) && reversed?.at(-1) === externalIds[0]);
     waypointOrder = { externalIds: isSame && reversed ? reversed : externalIds.toReversed(), method };
   }
+  // The lowest point of a traverse is often where it ends, and then says nothing of its start.
+  const inOrder = waypointOrder?.externalIds.filter((id) => endIds.has(id)) ?? [];
+  const end = routeType === "traverse" ? accessPoints.find(({ externalId }) => externalId === inOrder.at(-1)) : null;
+  const climbFrom = climbOrigin(
+    {
+      topM: route.elevation_max,
+      lowestM: isAtElevation(end, route.elevation_min) ? null : route.elevation_min,
+      ascentM,
+    },
+    accessPoints,
+    {
+      places: [...accessPoints, ...listedPoints.filter(({ kind }) => kind !== "hut" && kind !== "summit")],
+      hut: startHut(route, locale.title, places),
+      inText: route.climb_start ?? null,
+    },
+    route.lift_access ?? false,
+  );
   const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);
     return {
@@ -343,6 +366,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       ascentM,
       descentM,
       highestPointM: route.elevation_max ?? null,
+      climbFrom,
       horizontalKm: horizontal && sourced(horizontal.value, horizontal.method),
       aspects: route.orientations ?? [],
       // Read from Camptocamp's own field and, for ski, snowshoe and alpine tours, converted to
@@ -497,10 +521,42 @@ function topOf(route: Route): LonLat | null {
  */
 function routeTypeOf(route: Route, line: readonly LinePoint[]): RouteType {
   const types = route.route_types ?? [];
+  if (types.length === 0 && climbsBetweenEnds(route)) {
+    return "traverse";
+  }
   const roundTrip = ["return_same_way", "loop", "loop_hut"].some((type) => types.includes(type));
   return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) && !isDescribedLoop(route, line)
     ? "traverse"
     : "round-trip";
+}
+
+/**
+ * The hut a route can start from: its only one, else the one its title goes from («Vignettes → Bouquetins»), else the
+ * first its description mentions. By elevation alone it would often be the one where a traverse ends.
+ */
+function startHut(route: Route, title: string, places: NamedPlaces): ImportedPlace | null {
+  const huts = waypointsOf(route, HUTS);
+  const named = huts.map(({ externalId, name }) => ({ id: Number(externalId), name }));
+  const from = (titleEnds(title, named) ?? dashEnds(title, named))?.from ?? [];
+  const [first] = from.length > 0 ? from : (route.mentioned ?? []).filter((id) => named.some((hut) => hut.id === id));
+  const hut = huts.length === 1 ? huts[0] : huts.find(({ externalId }) => externalId === String(first));
+  return hut ? (officialPoint({ ...hut, kind: "hut" }, places) ?? hut) : null;
+}
+
+/**
+ * Whether the stated ascent and descent lead from one access point over the top to another: a route without a type is
+ * a traverse then. Two access points or a difference alone don't tell: many are other ways to start, and many hikes
+ * only go up. An ascent that doesn't reach the top starts elsewhere, as to the Monte Rosa hut from the lift.
+ */
+function climbsBetweenEnds(route: Route): boolean {
+  const { height_diff_up: up, height_diff_down: down, elevation_max: top } = route;
+  if (typeof up !== "number" || typeof down !== "number" || Math.abs(up - down) <= MAX_LOOP_DIFFERENCE_M) {
+    return false;
+  }
+  const elevations = accessPointsOf(route).flatMap(({ elevationM }) => elevationM ?? []);
+  return elevations.some(
+    (from) => from + up >= (top ?? 0) && elevations.some((to) => Math.abs(from + up - down - to) <= MAX_CLIMB_GAP_M),
+  );
 }
 
 /** Whether a line ends where it starts, so it doesn't show another end. */
@@ -514,6 +570,9 @@ const isStub = (line: readonly LinePoint[]) => line.length === 2 && endsAtStart(
 
 /** Stated ascent and descent this far apart are those of a tour that ends elsewhere. */
 const MAX_LOOP_DIFFERENCE_M = 100;
+
+/** From one access point, the stated ascent and descent lead to another within this many meters of elevation. */
+const MAX_CLIMB_GAP_M = 100;
 
 /** Some loops are listed as traverses: «Circuit Fronalpstock > Chlingenstock depuis Stoos». */
 function isDrawnLoop(route: Route, line: readonly LinePoint[]): boolean {

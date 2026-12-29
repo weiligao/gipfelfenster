@@ -6,6 +6,9 @@
  * what to drop, so a new field in the API is never stored by accident.
  */
 
+import { webMercatorToLonLat, type LonLat } from "../../geo";
+import type { NamedPlaces } from "../../tours/named-places";
+import { climbStartM, placeInText } from "./climb-from";
 import { comesBack, mentioned } from "./direction";
 
 const ROUTE_FIELDS = [
@@ -19,6 +22,7 @@ const ROUTE_FIELDS = [
   "route_length",
   "orientations",
   "route_types",
+  "lift_access",
   "labande_global_rating",
   "snowshoe_rating",
   "hiking_rating",
@@ -83,8 +87,41 @@ function returnsToStart(description: string, waypoints: readonly Json[]): boolea
   return isObject(locale) && typeof locale.title === "string" && comesBack(description, locale.title);
 }
 
+const numberOf = (value: unknown) => (typeof value === "number" ? value : null);
+
+/** Where a waypoint is and how high; null without either. */
+function placeOf({ elevation, geometry }: Json): { at: LonLat; elevationM: number } | null {
+  if (typeof elevation !== "number" || !isObject(geometry) || typeof geometry.geom !== "string") {
+    return null;
+  }
+  const { coordinates } = JSON.parse(geometry.geom) as { coordinates: [number, number] };
+  return { at: webMercatorToLonLat(coordinates), elevationM: elevation };
+}
+
+/** swisstopo's name for where the ascent is counted from, if the entry's text names it. */
+function climbStartIn(raw: Json, waypoints: readonly Json[], places: NamedPlaces): string | null {
+  const lowestM = climbStartM({
+    topM: numberOf(raw.elevation_max),
+    lowestM: numberOf(raw.elevation_min),
+    ascentM: numberOf(raw.height_diff_up),
+  });
+  const highest = (isAccess: boolean) =>
+    waypoints
+      .filter(({ waypoint_type: type }) => (type === "access") === isAccess)
+      .flatMap((waypoint) => placeOf(waypoint) ?? [])
+      .sort((a, b) => b.elevationM - a.elevationM)[0];
+  const [start, top] = [highest(true), highest(false)];
+  if (lowestM === null || !start || !top) {
+    return null;
+  }
+  const [locale] = Array.isArray(raw.locales) ? raw.locales : [];
+  const texts = isObject(locale) ? [locale.title_prefix, locale.title, locale.description, locale.remarks] : [];
+  const text = texts.filter((part) => typeof part === "string").join(" . ");
+  return placeInText(text, lowestM, [start.at, top.at], places);
+}
+
 /** The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). */
-export function trimRoute(raw: unknown): Json | null {
+export function trimRoute(raw: unknown, places: NamedPlaces): Json | null {
   if (!isObject(raw)) {
     return null;
   }
@@ -102,6 +139,7 @@ export function trimRoute(raw: unknown): Json | null {
   const waypoints = (Array.isArray(associations.waypoints) ? associations.waypoints : []).filter(isObject);
   route.mentioned = mentionedIn(description, waypoints);
   route.returns = returnsToStart(description, waypoints);
+  route.climb_start = climbStartIn(raw, waypoints, places);
   route.associations = {
     waypoints: waypoints.map((waypoint) => ({
       ...pick(waypoint, WAYPOINT_FIELDS),

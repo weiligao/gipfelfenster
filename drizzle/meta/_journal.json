@@ -239,6 +239,13 @@
       "when": 1798535857984,
       "tag": "0033_place-links",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798537654366,
+      "tag": "0034_climb-from",
+      "breakpoints": true
     }
   ]
 }

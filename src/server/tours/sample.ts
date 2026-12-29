@@ -401,13 +401,13 @@ export async function seedSample(
 ): Promise<void> {
   await replaceStops(db, STOPS, now, UNTIMED_STOPS);
   const routes = [...ROUTES, ...hikeCopies(copies)];
+  const places = await readNamedPlaces(NAMES);
   for (const raw of routes) {
     // The fixtures were saved without a version.
-    const payload = trimRoute(raw) as { document_id: number; version?: number };
+    const payload = trimRoute(raw, places) as { document_id: number; version?: number };
     await saveRoute(db, { id: payload.document_id, version: payload.version ?? 1, payload, fetchedAt: now });
   }
-  const places = await readNamedPlaces(NAMES);
-  const mappings = routes.map((raw) => mapRoute(trimRoute(raw), places, now.toISOString()));
+  const mappings = routes.map((raw) => mapRoute(trimRoute(raw, places), places, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);
   await setMeta(db, "tours", { importedAt: now.toISOString(), coverage }, now);
   // The hike belongs to a second, made-up route with another grade, so it is listed with that link.
