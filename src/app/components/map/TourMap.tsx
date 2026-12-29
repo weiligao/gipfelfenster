@@ -17,6 +17,7 @@ import { MapLayers } from "./MapLayers";
 import { RouteLabels } from "./RouteLabels";
 import { PlaceCard, TourCard } from "./TourCard";
 import { useJson } from "../useJson";
+import { useLinesInView, type MapView } from "./useLinesInView";
 import { MAX_ZOOM, useMapLibre } from "./useMapLibre";
 import { useRoutesOnMap } from "./useRoutesOnMap";
 import { worse } from "./worse";
@@ -24,7 +25,8 @@ import { worse } from "./worse";
 /**
  * The matching tours on swisstopo's national map: one marker per tour at its highest waypoint,
  * close ones grouped. Choosing a tour draws its route, with its variants as thinner lines in other colors to
- * switch to, each with a number, and opens a card. The list has the same tours, for whoever can't use the map.
+ * switch to, each with a number, and opens a card. Zoomed in, the other tours have thin lines to choose them by.
+ * The list has the same tours, for whoever can't use the map.
  */
 
 /** Markers closer than this are grouped, so each can be hit with a finger. */
@@ -39,7 +41,7 @@ function useMapSearch(search: TourSearch): TourSearch {
 
 /** The whole zoom level and the box in view, a little wider than the map; new after every move. */
 function useView(map: MapLibre | null) {
-  const [view, setView] = useState<{ zoom: number; box: [number, number, number, number] } | null>(null);
+  const [view, setView] = useState<MapView | null>(null);
   useEffect(() => {
     if (!map) {
       return undefined;
@@ -142,6 +144,8 @@ export function TourMap({
     closed: last?.id === selectedId ? closedLines(last.closures?.value ?? []) : "",
     onVariant: showVariant,
   });
+  const shownIds = useMemo(() => new Set(markers?.map(({ id }) => id)), [markers]);
+  useLinesInView(map, view, { activity: search.activity, shownIds, drawnIds: [...marks.keys()], onChoose: pick });
 
   let routeNote: string | null = null;
   if (geometry === null) {
