@@ -12,6 +12,8 @@ import type { ForecastPageCheck } from "./forecast-page";
  * in the weather details. A waypoint that is one of MeteoSwiss's points of interest gets that
  * point's own page (`locality_name` stays null); else an access point gets its nearest
  * locality's page, and a summit, pass or hut none, since a village's forecast is for the valley.
+ * The locality may be any distance away or far below: MeteoSwiss has one point per village, and many tours
+ * start higher up or outside it. The link names the village, so one sees which place the forecast is for.
  * A page is checked when it is new to the waypoint, not checked yet, or last checked more
  * than `RECHECK_DAYS` ago; each place once per run.
  */
