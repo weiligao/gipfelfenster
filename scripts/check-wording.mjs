@@ -1,10 +1,10 @@
 // Checks the writing rules in AGENTS.md that a pattern can catch:
-// - English is American English: British spellings fail in every tracked text file.
+// - English is American English: British spellings fail in every text file git doesn't ignore.
 // - German UI text is Swiss Standard German ("ss", never "ß") and addresses the visitor
 //   with "du", never "Sie".
 // Usage: node scripts/check-wording.mjs
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 // Written by others or frozen: the changelog, the Contributor Covenant, applied migrations,
 // saved third-party data and lockfiles. This file names the spellings it rejects.
@@ -56,12 +56,13 @@ const ISE =
 // Formal address in German: "Ihnen", "Ihr…" anywhere, "Sie" after a lower-case word (at the
 // start of a sentence "Sie" can mean "they").
 const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
-// German UI text: the dictionary and the German-only content pages.
-const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/).*page\.tsx$/];
+// German UI text: the dictionary, and pages and components, except the English pages in `(en)`.
+const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/|\(en\)\/).*\.tsx$/];
 
-const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
+// New files count before `git add`, deleted ones no longer do, as in check-doc-paths.mjs.
+const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
-  .filter((file) => file && !SKIP.some((pattern) => pattern.test(file)));
+  .filter((file) => file && existsSync(file) && !SKIP.some((pattern) => pattern.test(file)));
 
 const problems = [];
 const british = new RegExp(`\\b(${Object.keys(BRITISH).join("|")})\\b(?!by)`, "gi");

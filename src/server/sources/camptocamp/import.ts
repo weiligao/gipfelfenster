@@ -1,6 +1,6 @@
 import "server-only";
-import { camptocampActivitiesOf, mapRoute } from "@/lib/sources/camptocamp/route";
-import type { NamedPlaces } from "@/lib/tours/named-places";
+import { camptocampActivitiesOf, cragsOfClimbsWithoutStart, mapRoute } from "@/lib/sources/camptocamp/route";
+import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";
 import { parseOfficialStops } from "@/lib/sources/bav/stops";
@@ -8,21 +8,22 @@ import { parseStops } from "@/lib/sources/gtfs/stops";
 import { parseForecastPoints, parseForecastVillages } from "@/lib/sources/meteoswiss/points";
 import { parseLocalities } from "@/lib/sources/swisstopo-localities/localities";
 import { planFetch } from "@/lib/sources/camptocamp/plan";
-import { trimRoute } from "@/lib/sources/camptocamp/trim";
+import { readCrags } from "@/lib/sources/camptocamp/crag";
+import { trimCrag, trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { CamptocampClient } from "./client";
 import { setMeta } from "@/server/db/meta";
-import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
+import { activeRecords, recordVersions, replaceStops, saveRecord, withdrawRecords, writeDayTours } from "./store";
 import type { Db } from "@/server/db/query";
 import type { ForecastPageCheck } from "@/server/sources/meteoswiss/forecast-page";
 import { assignForecastPages, type ForecastPageResult } from "@/server/sources/meteoswiss/forecast-pages";
 
 /**
  * The Camptocamp import (see docs/ARCHITECTURE.md, "Camptocamp import"): stops from the GTFS
- * feed, new and changed Camptocamp routes, then the day tours rebuilt from all stored routes,
- * and each access point's locality from swisstopo's directory, for the MeteoSwiss link.
+ * feed, new and changed Camptocamp routes, the crags of climbs that name no start, then the day tours rebuilt from
+ * all stored routes, and each access point's locality from swisstopo's directory, for the MeteoSwiss link.
  */
 
-/** Stop fetching when this many routes in a row fail: Camptocamp is probably down. */
+/** Stop fetching when this many routes or crags in a row fail: Camptocamp is probably down. */
 const MAX_FAILURES_IN_A_ROW = 20;
 
 /**
@@ -45,9 +46,9 @@ export interface ImportOptions {
   /** Contents of MeteoSwiss's list of local forecast points. */
   forecastPointsCsv: string;
   checkForecastPage: ForecastPageCheck;
-  /** swisstopo's names. */
+  /** swisstopo's names, and huts abroad. */
   places: NamedPlaces;
-  /** Fetch every listed route, not only new and changed ones. */
+  /** Fetch every listed route and every crag of a climb without a start, not only new and changed ones. */
   full: boolean;
   /** Withdraw unlisted routes even beyond `MAX_WITHDRAW_SHARE` (after checking Camptocamp). */
   allowWithdraw?: boolean;
@@ -63,12 +64,19 @@ export interface ImportResult {
   untimedStops: number;
   listed: number;
   fetched: number;
-  /** Routes that couldn't be fetched; the next run tries them again. */
+  /** Crags of climbs without a start. */
+  cragsFetched: number;
+  /** Routes and crags that couldn't be fetched; the next run tries them again. */
   failed: number[];
   withdrawn: number;
   coverage: Coverage;
+  /** Tours with a hut abroad that neither swisstopo nor Camptocamp has. */
+  withHutAbroad: number;
   forecastPages: ForecastPageResult;
 }
+
+const versionOf = (payload: { version?: unknown } | null, listed = 0) =>
+  typeof payload?.version === "number" ? payload.version : listed;
 
 export async function runCamptocampImport({
   db,
@@ -86,6 +94,34 @@ export async function runCamptocampImport({
 }: ImportOptions): Promise<ImportResult> {
   const startedAt = now();
 
+  /** Runs `save` for each document (false: it no longer exists), and stops when Camptocamp is down. */
+  async function fetchRecords(ids: readonly number[], name: "Route" | "Crag", save: (id: number) => Promise<boolean>) {
+    const failed: number[] = [];
+    const gone: number[] = [];
+    let failuresInARow = 0;
+    for (const [i, id] of ids.entries()) {
+      try {
+        if (!(await save(id))) {
+          gone.push(id);
+        }
+        failuresInARow = 0;
+      } catch (err) {
+        failed.push(id);
+        failuresInARow++;
+        log(`${name} ${id}: ${err instanceof Error ? err.message : String(err)}`);
+        if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
+          throw new Error(
+            `${failuresInARow} ${name.toLowerCase()}s in a row failed; stopping. What was fetched is saved.`,
+          );
+        }
+      }
+      if ((i + 1) % 100 === 0) {
+        log(`Fetched ${i + 1} of ${ids.length}`);
+      }
+    }
+    return { failed, gone };
+  }
+
   const stops = parseStops(stopsCsv);
   const untimedStops = await replaceStops(db, stops, startedAt, parseOfficialStops(officialStopsCsv));
   log(`Stops: ${stops.length}, and ${untimedStops} without a timetable`);
@@ -96,7 +132,7 @@ export async function runCamptocampImport({
       listed.set(id, Math.max(version, listed.get(id) ?? 0));
     }
   }
-  const stored = await routeVersions(db);
+  const stored = await recordVersions(db, "route");
   const plan = planFetch(listed, stored, full);
   log(`Routes listed: ${listed.size}; to fetch: ${plan.fetch.length}; no longer listed: ${plan.withdraw.length}`);
   const active = [...stored.values()].filter((known) => !known.withdrawn).length;
@@ -108,40 +144,35 @@ export async function runCamptocampImport({
     );
   }
 
-  const failed: number[] = [];
-  const gone: number[] = [];
-  let failuresInARow = 0;
-  for (const [i, id] of plan.fetch.entries()) {
-    try {
-      const raw = await client.getRoute(id);
-      if (raw === null) {
-        gone.push(id);
-      } else {
-        const payload = trimRoute(raw, places);
-        const version = typeof payload?.version === "number" ? payload.version : (listed.get(id) ?? 0);
-        await saveRoute(db, { id, version, payload, fetchedAt: now() });
-      }
-      failuresInARow = 0;
-    } catch (err) {
-      failed.push(id);
-      failuresInARow++;
-      log(`Route ${id}: ${err instanceof Error ? err.message : String(err)}`);
-      if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
-        throw new Error(`${failuresInARow} routes in a row failed; stopping. Fetched routes are saved.`);
-      }
+  const { failed, gone } = await fetchRecords(plan.fetch, "Route", async (id) => {
+    const raw = await client.getRoute(id);
+    if (raw === null) {
+      return false;
     }
-    if ((i + 1) % 100 === 0) {
-      log(`Fetched ${i + 1} of ${plan.fetch.length}`);
-    }
-  }
-  await withdrawRoutes(db, [...plan.withdraw, ...gone], startedAt);
+    const payload = trimRoute(raw, places);
+    await saveRecord(db, "route", { id, version: versionOf(payload, listed.get(id)), payload, fetchedAt: now() });
+    return true;
+  });
+  await withdrawRecords(db, "route", [...plan.withdraw, ...gone], startedAt);
+  const records = await activeRecords(db, "route");
 
-  const records = await activeRoutes(db);
-  const coverage = await writeDayTours(
-    db,
-    records.map((record) => mapRoute(record.payload, places, record.fetchedAt.toISOString())),
-    startedAt,
-  );
+  const wanted = cragsOfClimbsWithoutStart(records.map(({ payload }) => payload));
+  const cragIds = planFetch(wanted, await recordVersions(db, "crag"), full).fetch;
+  log(`Crags of climbs without a start: ${wanted.size}; to fetch: ${cragIds.length}`);
+  const crags = await fetchRecords(cragIds, "Crag", async (id) => {
+    const raw = await client.getWaypoint(String(id));
+    if (raw === null) {
+      return false;
+    }
+    const payload = trimCrag(raw);
+    await saveRecord(db, "crag", { id, version: versionOf(payload, wanted.get(id)), payload, fetchedAt: now() });
+    return true;
+  });
+  await withdrawRecords(db, "crag", crags.gone, startedAt);
+  const known = readCrags((await activeRecords(db, "crag")).map(({ payload }) => payload));
+
+  const mappings = records.map((record) => mapRoute(record.payload, places, record.fetchedAt.toISOString(), known));
+  const coverage = await writeDayTours(db, mappings, startedAt);
 
   const forecastPages = await assignForecastPages(
     db,
@@ -164,9 +195,13 @@ export async function runCamptocampImport({
     untimedStops,
     listed: listed.size,
     fetched: plan.fetch.length - failed.length - gone.length,
-    failed,
+    cragsFetched: cragIds.length - crags.failed.length - crags.gone.length,
+    failed: [...failed, ...crags.failed],
     withdrawn: plan.withdraw.length + gone.length,
     coverage,
+    withHutAbroad: mappings
+      .flatMap((mapping) => (mapping.ok ? mapping.tours : []))
+      .filter((tour) => gainsHut(tour, places)).length,
     forecastPages,
   };
   await setMeta(db, "tours", result, startedAt);

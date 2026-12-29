@@ -12,13 +12,15 @@ export interface GetOptions {
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   userAgent: string;
+  /** With names in lower case. */
+  headers?: Record<string, string>;
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function getWithRetry(
   url: string,
-  { fetch: fetchFn = fetch, sleep = wait, userAgent }: GetOptions,
+  { fetch: fetchFn = fetch, sleep = wait, userAgent, headers = {} }: GetOptions,
 ): Promise<Response | null> {
   let failure: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -27,7 +29,7 @@ export async function getWithRetry(
     }
     try {
       const response = await fetchFn(url, {
-        headers: { "user-agent": userAgent },
+        headers: { ...headers, "user-agent": userAgent },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.ok) {

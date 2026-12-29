@@ -340,6 +340,22 @@ describe("mapRoute", () => {
     expect(legOf(map(row(stated), over)).accessPoints).toMatchObject([{ elevationM: 1400 }, { elevationM: 1296 }]);
   });
 
+  it("starts at a target the line only goes down from, as far as stated: the Matterhorn Glacier Trail", () => {
+    const stated = { name_de: "Glacier Trail", target_altitude: 2922, ascent_altitude: 200, descent_altitude: 540 };
+    const tour = legOf(map(row(stated), (share) => 2586 + 336 * share));
+    expect(tour.accessPoints).toMatchObject([{ elevationM: 2922 }, { elevationM: 2586 }]);
+  });
+
+  it("has the target at the end of a line that is about as high, not on the way there: the Lacs de Fenêtre", () => {
+    // From 2469 m over 2720 m to the target.
+    const over = (share: number) => (share <= 0.5 ? 2469 + 502 * share : 2720 - 526 * (share - 0.5));
+    const stated = { name_de: "Von der Passhöhe", target_altitude: 2459, ascent_altitude: 660, descent_altitude: 660 };
+    const tour = legOf(map(row(stated), over));
+    const target = tour.points.find(({ externalId }) => externalId.endsWith("-target"));
+    expect(target?.position).toEqual(lv95ToLonLat([2_690_000, 1_166_000]));
+    expect(tour.accessPoints).toMatchObject([{ elevationM: 2469 }]);
+  });
+
   it("has the target where another route to it shows it", () => {
     const routes = parseRoutes("ski", [
       // Ends at the summit; the other one passes its elevation 600 m before a higher place.

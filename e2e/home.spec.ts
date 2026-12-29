@@ -43,7 +43,7 @@ test("home page shows the name and the safety note", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Gipfelfenster" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Hinweis" })).toContainText(
-    "Die Bewertungen sind Hinweise, um Touren einzugrenzen, keine Aussage darüber, ob eine Tour sicher ist.",
+    "Sie sagen nicht, ob eine Tour sicher ist",
   );
 });
 
@@ -124,7 +124,7 @@ test("limits the travel time there and back", async ({ page }) => {
 
 test("says when there are no connections for a day yet", async ({ page }) => {
   await page.goto("/?date=2099-01-01");
-  await expect(page.getByRole("status").filter({ hasText: "gibt es noch keine Verbindungen" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Noch keine Verbindungen" })).toBeVisible();
   // Nor a forecast: the rating filters don't apply, so all tours show.
   // The rating columns stay, each cell saying why it is empty.
   await expect(page.getByRole("img", { name: "Keine Angabe", includeHidden: true }).first()).toBeAttached();
@@ -279,7 +279,7 @@ test("shows a tour's last report when none is recent, and says when there is non
   await expect(details.getByRole("button", { name: "Alle Berichte anzeigen" })).toHaveCount(0);
   await page.goto("/");
   await openTour(page, /Rügge Tälti/);
-  await expect(details.getByText("Keine Tourenberichte verfügbar.")).toBeVisible();
+  await expect(details.getByText("Keine Tourenberichte.")).toBeVisible();
 });
 
 test("keeps a URL that spells out default filters", async ({ page }) => {
@@ -325,9 +325,7 @@ test("explains a filter on click, with a link to the calculations", async ({ pag
   }
   await title.click();
   await expect(title).toHaveAttribute("aria-expanded", "true");
-  await expect(dialog).toContainText(
-    "Wie lange du für Hin- und Rückfahrt mit dem ÖV zusammen höchstens unterwegs sein willst.",
-  );
+  await expect(dialog).toContainText("Hin- und Rückfahrt mit dem ÖV zusammen");
   await title.click();
   await expect(dialog).toBeHidden();
   // The close button, Escape and a click outside close it; focus goes back to the title.
@@ -387,7 +385,7 @@ test("shows what is set in Erweiterte Filter as removable chips", async ({ page 
   // Open because something is set; screen readers hear the count.
   await expect(page.getByText(/Erweiterte Filter.*2 gesetzt/)).toBeVisible();
   await count(page, 1);
-  await page.getByRole("button", { name: "Nur Touren mit Bericht der letzten 14 Tage entfernen" }).click();
+  await page.getByRole("button", { name: "Nur mit Bericht der letzten 14 Tage entfernen" }).click();
   await expect(page).not.toHaveURL(/reports=/);
   await expect(page).toHaveURL(/ascent-max=1100/);
 });
@@ -435,7 +433,7 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await page.goto("/");
   await count(page, 4);
   await advanced(page);
-  const reports = page.getByRole("switch", { name: "Nur Touren mit Bericht der letzten 14 Tage" });
+  const reports = page.getByRole("switch", { name: "Nur mit Bericht der letzten 14 Tage" });
   await expect(reports).toHaveAttribute("aria-checked", "false");
   await reports.click();
   await expect(reports).toHaveAttribute("aria-checked", "true");
@@ -443,7 +441,7 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   // In the sample only the tour from Lauenen has reports.
   await count(page, 1);
   expect(await titles(page)).toEqual([expect.stringContaining("Uf der Flue")]);
-  await page.getByRole("button", { name: "Nur Touren mit Bericht der letzten 14 Tage entfernen" }).click();
+  await page.getByRole("button", { name: "Nur mit Bericht der letzten 14 Tage entfernen" }).click();
   await expect(page).not.toHaveURL(/reports=/);
   await count(page, 4);
 });
@@ -546,7 +544,7 @@ test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal",
 test("links a signposted snowshoe trail without a page on SchweizMobil to swisstopo's map", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&source=snowshoe_trails&stops=all&weather=any&conditions=any");
   await openTour(page, /Realp-Goldfinger/);
-  await expect(page.getByText("Keine Tourenbeschreibung verfügbar.")).toBeVisible();
+  await expect(page.getByText("Keine Tourenbeschreibung.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Realp-Goldfinger/ })).toHaveAttribute(
     "href",
     /^https:\/\/map\.geo\.admin\.ch\/#\/map\?.*layers=ch\.astra\.schneeschuhwanderwege$/,
@@ -683,9 +681,9 @@ test("winter hikes have no grade, and stay listed on days without an avalanche b
   // The target (a loop without a summit), the grade and the conditions.
   await expect(missing).toHaveCount(3);
   await missing.nth(1).click();
-  await expect(page.getByText("Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.")).toBeVisible();
+  await expect(page.getByText("Winterwanderwege haben keine Schwierigkeitsstufe.")).toBeVisible();
   await missing.last().click();
-  await expect(page.getByText(/wird nur die Lawinengefahr bewertet/)).toBeVisible();
+  await expect(page.getByText(/zählt nur die Lawinengefahr/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Andermatt/ })).toHaveAttribute(
     "href",
     /ch\.astra\.winterwanderwege/,
@@ -730,7 +728,7 @@ test("Mehr anzeigen adds the next tours below the first ones, each once", async 
 test("Back undoes the last filter change, and a slider's moves are one step", async ({ page }) => {
   await page.goto("/");
   await count(page, 4);
-  const reports = page.getByRole("switch", { name: "Nur Touren mit Bericht der letzten 14 Tage" });
+  const reports = page.getByRole("switch", { name: "Nur mit Bericht der letzten 14 Tage" });
   await advanced(page);
   await reports.click();
   await expect(page).toHaveURL(/reports=recent/);

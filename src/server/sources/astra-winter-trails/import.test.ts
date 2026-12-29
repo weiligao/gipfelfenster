@@ -8,9 +8,10 @@ import { postgis } from "@electric-sql/pglite-postgis";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { lv95ToLonLat } from "@/lib/geo";
 import { lineBlob } from "@/lib/sources/line-blob";
 import type { TrailSource } from "@/lib/sources/astra-winter-trails/trail";
-import { NamedPlaces } from "@/lib/tours/named-places";
+import { NamedPlaces, type NamedPlace } from "@/lib/tours/named-places";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
@@ -55,8 +56,18 @@ function geopackage(
   return path;
 }
 
-const run = (path: string, source: TrailSource = "snowshoe_trails") =>
-  runTrailsImport({ db, source, trails: readTrails(source, path), places: new NamedPlaces([]), now: () => LATER });
+/** The trails pass within 100 m of it. */
+const HUT: NamedPlace = {
+  id: "osm-way/1",
+  kind: "hut",
+  name: "Rifugio",
+  position: lv95ToLonLat([2_690_000, 1_166_550]),
+  elevationM: 2300,
+  isUnofficial: true,
+};
+
+const run = (path: string, source: TrailSource = "snowshoe_trails", names: NamedPlace[] = []) =>
+  runTrailsImport({ db, source, trails: readTrails(source, path), places: new NamedPlaces(names), now: () => LATER });
 
 beforeAll(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
@@ -82,7 +93,7 @@ describe("runTrailsImport", () => {
         { id: "69001", page: PAGE },
       ]),
     );
-    expect(result).toEqual({ importedAt: LATER.toISOString(), tours: 2, withStops: 2 });
+    expect(result).toEqual({ importedAt: LATER.toISOString(), tours: 2, withStops: 2, withHutAbroad: 0 });
 
     const tours = await loadTours(db, "snowshoeing");
     const trails = tours.filter((tour) => tour.sources[0].source === "snowshoe_trails");
@@ -104,6 +115,11 @@ describe("runTrailsImport", () => {
     expect(unpackTours(packTours("snowshoeing", tours))).toEqual(tours);
     expect(await others()).toEqual(before);
     expect((await liveVersions(db)).tours).not.toBe(versions.tours);
+  });
+
+  it("counts the trails that pass a hut abroad", async () => {
+    const result = await run(geopackage("hut.gpkg", [{ id: "69001", page: PAGE }]), "snowshoe_trails", [HUT]);
+    expect(result).toMatchObject({ tours: 1, withHutAbroad: 1 });
   });
 
   it("imports winter hiking trails as a tour type of their own, without a grade", async () => {

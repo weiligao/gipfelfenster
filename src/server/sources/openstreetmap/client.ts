@@ -2,7 +2,9 @@ import "server-only";
 import type { LiftWebsite } from "@/lib/places/lifts";
 import type { WebsiteEntry } from "@/lib/places/links";
 import { HUTS_QUERY, parseHuts } from "@/lib/sources/openstreetmap/huts";
+import { HUTS_ABROAD_QUERY, parseHutsAbroad, type HutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { LIFTS_QUERY, parseLifts } from "@/lib/sources/openstreetmap/lifts";
+import type { NamedPlaces } from "@/lib/tours/named-places";
 import { getWithRetry } from "../http";
 
 /** The Swiss OpenStreetMap association's Overpass server: Switzerland with a strip around it, a few days old. */
@@ -21,3 +23,7 @@ async function query(data: string): Promise<unknown> {
 export const fetchOsmHuts = async (): Promise<WebsiteEntry[]> => parseHuts(await query(HUTS_QUERY));
 
 export const fetchOsmLifts = async (): Promise<LiftWebsite[]> => parseLifts(await query(LIFTS_QUERY));
+
+/** Only for `scripts/update-huts-abroad.ts`; `places` are swisstopo's. */
+export const fetchHutsAbroad = async (places: NamedPlaces): Promise<HutsAbroad> =>
+  parseHutsAbroad(await query(HUTS_ABROAD_QUERY), places);

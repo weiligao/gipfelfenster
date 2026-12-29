@@ -1,6 +1,6 @@
 import "server-only";
 import { mapStages, type AstraSource } from "@/lib/sources/astra-routes/stage";
-import type { NamedPlaces } from "@/lib/tours/named-places";
+import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
 
@@ -10,6 +10,8 @@ export interface AstraResult {
   tours: number;
   /** Those with a stop near their ends. */
   withStops: number;
+  /** Those with a hut abroad that swisstopo and the source don't have. */
+  withHutAbroad: number;
 }
 
 /**
@@ -37,5 +39,6 @@ export async function runAstraImport({
     // The two tables no longer share their route numbers: every tour would be deleted.
     throw new Error("No stage belongs to a route; nothing was changed.");
   }
-  return replaceTours(db, source, mapped, at, (counts) => ({ importedAt: at.toISOString(), ...counts }));
+  const withHutAbroad = mapped.filter(({ leg }) => gainsHut(leg, places)).length;
+  return replaceTours(db, source, mapped, at, (counts) => ({ importedAt: at.toISOString(), ...counts, withHutAbroad }));
 }

@@ -5,12 +5,13 @@
  *     --forecast-points <path to MeteoSwiss's point list> --names <swissNAMES3D_PKT.csv> [--full] [--allow-withdraw]
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes the coverage report to the job
- * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes couldn't be fetched,
+ * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes or crags couldn't be fetched,
  * after saving everything else, so the failure shows in GitHub.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { coverageMarkdown } from "@/lib/sources/camptocamp/day-tours";
+import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { createCamptocampClient } from "@/server/sources/camptocamp/client";
 import { runCamptocampImport } from "@/server/sources/camptocamp/import";
 import { createDb } from "@/server/db/client";
@@ -54,7 +55,7 @@ async function main(
   forecastPoints: string,
   names: string,
 ) {
-  const places = await readNamedPlaces(names);
+  const places = await readNamedPlaces(names, hutsAbroad());
   const { db, close } = createDb(url);
   try {
     const result = await runCamptocampImport({
@@ -74,9 +75,10 @@ async function main(
     const summary = [
       `## Camptocamp import${result.full ? " (full)" : ""}`,
       "",
-      `${result.stops} stops, ${result.untimedStops} more without a timetable; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
+      `${result.stops} stops, ${result.untimedStops} more without a timetable; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn; ${result.cragsFetched} crags fetched; ${result.failed.length} failed.`,
       "",
       coverageMarkdown(result.coverage),
+      `${result.withHutAbroad} tours pass a hut abroad that only OpenStreetMap has.`,
       `${result.forecastPages.waypoints} waypoints, ${result.forecastPages.ownPages} with their own MeteoSwiss page; ${result.forecastPages.checked} pages checked, ${result.forecastPages.found} found.`,
       await databaseSize(db),
       "",

@@ -35,7 +35,7 @@ import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
-import { replaceStops, saveRoute, writeDayTours } from "@/server/sources/camptocamp/store";
+import { replaceStops, saveRecord, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
 import { regionAt } from "@/lib/avalanche/regions";
 import { parseBulletin } from "@/lib/sources/slf/caaml";
@@ -408,7 +408,7 @@ export async function seedSample(
   for (const raw of routes) {
     // The fixtures were saved without a version.
     const payload = trimRoute(raw, places) as { document_id: number; version?: number };
-    await saveRoute(db, { id: payload.document_id, version: payload.version ?? 1, payload, fetchedAt: now });
+    await saveRecord(db, "route", { id: payload.document_id, version: payload.version ?? 1, payload, fetchedAt: now });
   }
   const mappings = routes.map((raw) => mapRoute(trimRoute(raw, places), places, now.toISOString()));
   const coverage = await writeDayTours(db, mappings, now);

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Vertex } from "@/lib/sources/geopackage";
 import { mapRoutes, type SwisstopoRoute } from "@/lib/sources/swisstopo-routes/tour";
-import type { NamedPlaces } from "@/lib/tours/named-places";
+import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
 
@@ -13,6 +13,8 @@ export interface SwisstopoResult {
   withStops: number;
   /** Those of which only the target is known: the line has a gap or leaves the elevation model. */
   withoutStart: number;
+  /** Those with a hut abroad that swisstopo and the source don't have. */
+  withHutAbroad: number;
 }
 
 /**
@@ -47,5 +49,6 @@ export async function runSwisstopoImport({
     importedAt: at.toISOString(),
     ...counts,
     withoutStart,
+    withHutAbroad: mapped.filter(({ leg }) => gainsHut(leg, places)).length,
   }));
 }

@@ -41,7 +41,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Data sources
 
-- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, and its [signposted snowshoe trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b) and [winter hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/474c22a1-ad98-4c65-a9b5-b64ae64c3a97), open government data; [swisstopo](https://www.swisstopo.admin.ch) with the SAC, ski and snowshoe routes and the elevation model DHM25, open government data
+- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, and its [signposted snowshoe trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b) and [winter hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/474c22a1-ad98-4c65-a9b5-b64ae64c3a97), open government data; [swisstopo](https://www.swisstopo.admin.ch) with the SAC, ski and snowshoe routes and the elevation model swissALTIRegio, open government data
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
 - **Weather and forecast snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0
@@ -50,6 +50,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 - **Avalanche danger and measured snow depth:** [SLF](https://www.slf.ch) avalanche bulletin and measurement API, CC BY 4.0; measured snow depth also from [MeteoSwiss](https://www.meteoswiss.admin.ch) stations, open data, CC BY 4.0
 - **Trail closures:** ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972), open government data
 - **Firing notices:** [Swiss Armed Forces](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc), danger zones and firing times, open government data
+- **Huts beyond the border:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0
 - **Websites of huts, inns and lifts:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0; [Camptocamp](https://www.camptocamp.org), CC BY-SA 3.0; [swisstopo](https://www.swisstopo.admin.ch) with the SAC (the SAC's hut pages), open government data; for lifts also [opentransportdata.swiss](https://opentransportdata.swiss) and the Federal Office of Transport
 - **Recent reports:** [Camptocamp](https://www.camptocamp.org) outings, CC BY-NC-ND 3.0, shown and linked only
 
@@ -64,9 +65,9 @@ npm install
 npm run dev:sample   # http://localhost:3000, with sample tours
 ```
 
-Everything else a developer needs (environment, all npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Everything else (environment, all npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Releases and the changelog are made by [release-please](https://github.com/googleapis/release-please) from Conventional Commit PR titles; production deploys when a release is created and the owner approves the deployment.
+[release-please](https://github.com/googleapis/release-please) makes releases and the changelog from the PR titles; production deploys when the owner approves a release's deployment.
 
 ## Documentation
 
@@ -77,8 +78,8 @@ Releases and the changelog are made by [release-please](https://github.com/googl
 
 ## License
 
-Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses.
+Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses, also the [huts abroad](src/lib/sources/openstreetmap/README.md) in this repo (ODbL).
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on reporting bugs, suggesting features, and submitting pull requests.
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).

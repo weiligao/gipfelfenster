@@ -23,9 +23,9 @@ export default function LegalPage() {
       <section>
         <h2>Über diese Anwendung</h2>
         <p>
-          Gipfelfenster ist eine kostenlose, quelloffene, nicht-kommerzielle Webanwendung, die Ski- und
-          Schneeschuhtouren in der Schweiz nach selbst gesetzten Grenzen filtert. Der Quellcode ist öffentlich verfügbar
-          unter <ExternalLink href={REPO}>github.com/weiligao/gipfelfenster</ExternalLink>.
+          Gipfelfenster ist eine kostenlose, quelloffene und nicht-kommerzielle Webanwendung, die Bergtouren in der
+          Schweiz nach deinen Grenzen filtert. Quellcode:{" "}
+          <ExternalLink href={REPO}>github.com/weiligao/gipfelfenster</ExternalLink>.
         </p>
       </section>
 
@@ -33,10 +33,9 @@ export default function LegalPage() {
         <h2>Keine Sicherheitsbeurteilung</h2>
         <p>
           Gipfelfenster macht Vorschläge und sagt nie, dass eine Tour sicher ist. Die Stufen gut, mittel und schlecht
-          für Wetter und Verhältnisse sind berechnet: Gipfelfenster vergleicht Werte aus Prognosen und dem
-          Lawinenbulletin mit Grenzwerten, die Faustregeln sind und nicht wissenschaftlich überprüft. Prognosen können
-          falsch sein, und die Stufen kennen weder das Gelände noch die Steilheit der Hänge, die Schwierigkeit der Route
-          oder deine Erfahrung. Wie Gipfelfenster rechnet, steht unter{" "}
+          vergleichen Prognosen und Lawinenbulletin mit Faustregeln, die nicht wissenschaftlich überprüft sind.
+          Prognosen können falsch sein, und die Stufen kennen weder das Gelände, die Steilheit der Hänge und die
+          Schwierigkeit der Route noch deine Erfahrung. Mehr dazu:{" "}
           <Link
             href={CALCULATIONS_PATH}
             className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
@@ -46,19 +45,18 @@ export default function LegalPage() {
           .
         </p>
         <p>
-          Gipfelfenster schätzt nicht, wie lange eine Tour dauert; Zeiten auf der Seite einer Tour sind die ihrer
-          Quelle. Reisezeiten und Fahrplanzeiten sind aus dem Fahrplan berechnet, ohne Verspätungen, und können von der
-          Wirklichkeit abweichen. Prüfe Lawinenbulletin, Wetter und Verhältnisse selbst, plane mit offiziellen Quellen
-          und entscheide vor Ort.
+          Reise- und Fahrplanzeiten sind aus dem Fahrplan berechnet, ohne Verspätungen. Wie lange eine Tour dauert,
+          schätzt Gipfelfenster nicht; solche Zeiten sind die der Quelle. Prüfe Lawinenbulletin, Wetter und Verhältnisse
+          selbst, plane mit offiziellen Quellen und entscheide vor Ort.
         </p>
       </section>
 
       <section>
         <h2>Keine Verbindung zu Datenquellen</h2>
         <p>
-          Gipfelfenster ist ein unabhängiges Projekt. Es ist <strong>nicht</strong> mit Camptocamp, dem ASTRA,
-          SchweizMobil, dem SAC, opentransportdata.swiss, MeteoSchweiz, dem SLF, swisstopo oder anderen verwendeten
-          Datenquellen verbunden, von diesen unterstützt oder offiziell anerkannt.
+          Gipfelfenster ist ein unabhängiges Projekt und <strong>nicht</strong> mit Camptocamp, dem ASTRA, SchweizMobil,
+          dem SAC, opentransportdata.swiss, MeteoSchweiz, dem SLF, swisstopo oder anderen Datenquellen verbunden, von
+          diesen unterstützt oder offiziell anerkannt.
         </p>
       </section>
 
@@ -80,7 +78,7 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</ExternalLink>:
             </strong>{" "}
-            Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
+            Namen und Lage von Hütten jenseits der Grenze, Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
             <ExternalLink href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</ExternalLink>. Für diese
             Websites sind ihre Betreiber verantwortlich.
           </li>
@@ -167,9 +165,10 @@ export default function LegalPage() {
               <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
             </strong>{" "}
             Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
-            SAC-Tourenportal), Höhenmodell DHM25, Namen von Gipfeln, Pässen, Hütten, Haltestellen und Fluren
-            (swissNAMES3D), Links zu den Hüttenseiten des SAC, Landeskarte (Sommer und Winter), Hangneigungsklassen ab
-            30°, Wanderwege (swissTLM3D) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            SAC-Tourenportal), Höhenmodell swissALTIRegio (auch für Hütten jenseits der Grenze), Namen von Gipfeln,
+            Pässen, Hütten, Haltestellen und Fluren (swissNAMES3D), Links zu den Hüttenseiten des SAC, Landeskarte
+            (Sommer und Winter), Hangneigungsklassen ab 30°, Wanderwege (swissTLM3D) und Amtliches
+            Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>
@@ -193,24 +192,24 @@ export default function LegalPage() {
             ).
           </li>
         </ul>
-        <p>Gipfelfenster übernimmt keine Gewähr für die Richtigkeit, Vollständigkeit oder Aktualität der Daten.</p>
+        <p>
+          Gipfelfenster übernimmt keine Gewähr für Richtigkeit, Vollständigkeit, Aktualität oder Verfügbarkeit der
+          Daten.
+        </p>
       </section>
 
       <section>
         <h2>Nicht-kommerzielle Nutzung</h2>
-        <p>
-          Diese Anwendung ist vollständig nicht-kommerziell. Sie erzielt keine Einnahmen, verkauft keine Daten an Dritte
-          und enthält keine Werbung.
-        </p>
+        <p>Gipfelfenster erzielt keine Einnahmen, verkauft keine Daten und enthält keine Werbung.</p>
       </section>
 
       <section>
         <h2>Haftungsausschluss</h2>
         <p>
-          Gipfelfenster wird «wie besehen» ohne jegliche Gewährleistung bereitgestellt. Der Autor übernimmt, soweit
-          gesetzlich zulässig, keine Haftung für Verluste, Schäden oder Unannehmlichkeiten, die aus der Nutzung dieser
-          Anwendung oder dem Vertrauen auf die darin angezeigten Informationen entstehen. Bergtouren sind mit Risiken
-          verbunden.
+          Gipfelfenster wird «wie besehen» ohne jegliche Gewährleistung bereitgestellt. Soweit gesetzlich zulässig,
+          haftet der Autor nicht für Verluste, Schäden oder Unannehmlichkeiten aus der Nutzung oder dem Vertrauen auf
+          die angezeigten Informationen. Bergtouren sind mit Risiken verbunden: Konsultiere offizielle Quellen und im
+          Zweifel eine Bergführerin oder einen Bergführer.
         </p>
       </section>
 
@@ -224,16 +223,15 @@ export default function LegalPage() {
       <section>
         <h2>Anwendbares Recht und Gerichtsstand</h2>
         <p>
-          Diese Bedingungen und allfällige Streitigkeiten aus der Nutzung dieser Anwendung unterliegen ausschliesslich
-          Schweizer Recht unter Ausschluss der Kollisionsnormen. Ausschliesslicher Gerichtsstand ist, soweit gesetzlich
-          zulässig, Zürich, Schweiz.
+          Es gilt ausschliesslich Schweizer Recht unter Ausschluss der Kollisionsnormen. Ausschliesslicher Gerichtsstand
+          ist, soweit gesetzlich zulässig, Zürich, Schweiz.
         </p>
       </section>
 
       <section>
         <h2>Kontakt</h2>
         <p>
-          Für rechtliche Anfragen oder zur Meldung von Problemen eröffne bitte ein Issue im{" "}
+          Für rechtliche Anfragen und Probleme eröffne ein Issue im{" "}
           <ExternalLink href={`${REPO}/issues`}>GitHub-Repository</ExternalLink>.
         </p>
       </section>
