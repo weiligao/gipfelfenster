@@ -23,7 +23,7 @@ export interface WeatherDay {
 }
 
 /** A warning region the tour's points lie in, for the link to its bulletin (SLF's PDF has the details). */
-export interface RegionReport {
+interface RegionReport {
   id: string;
   name: string;
 }

@@ -665,7 +665,7 @@ export function Content() {
             <li>
               <strong>Zone centrale :</strong> Le bulletin nomme les altitudes et les expositions où le danger est le
               plus grand. Gipfelfenster ne vérifie pas si la course y passe : la plupart des courses n&apos;ont pas
-              d&apos;itinéraire exact. Les zones centrales figurent dans le bulletin, vers lequel renvoie chaque point
+              d&apos;itinéraire exact. Les zones centrales figurent dans le bulletin, dont le lien se trouve aux points
               de passage.
             </li>
             <li>

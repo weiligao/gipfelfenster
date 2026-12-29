@@ -233,7 +233,7 @@ test("rates weather and conditions, and shows only good days by default", async 
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/six-madun.html",
   );
-  await expect(table.getByRole("link", { name: /^Prognose Andermatt/ }).first()).toHaveAttribute(
+  await expect(table.getByRole("link", { name: /^Prognose Andermatt/ })).toHaveAttribute(
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html",
   );
@@ -301,11 +301,12 @@ test("shows the avalanche danger at each waypoint, with a link to SLF's bulletin
   const details = page.getByRole("article");
   const table = details.getByRole("table").filter({ visible: true });
   await expect(table.getByRole("columnheader", { name: "Lawinengefahr (Stufe)" })).toBeVisible();
-  // Each waypoint links its warning region's bulletin, a PDF from SLF.
-  await expect(table.getByRole("link", { name: /^Lawinenbulletin Nördliche Urseren \(PDF\)/ }).first()).toHaveAttribute(
+  // Each warning region's bulletin, a PDF from SLF, is linked once, however many waypoints are in the region.
+  await expect(table.getByRole("link", { name: /^Lawinenbulletin Nördliche Urseren \(PDF\)/ })).toHaveAttribute(
     "href",
     "https://aws.slf.ch/api/bulletin/document/regional/de/2223",
   );
+  await expect(table.getByRole("link", { name: /^Lawinenbulletin Südliches Tavetsch \(PDF\)/ })).toHaveCount(1);
   // The level is read out, without a hover text; SLF's problems and texts are left to its PDF.
   await expect(table.getByText("Mässig (2=)").first()).toBeAttached();
   await expect(table.locator('[title*="Mässig"]')).toHaveCount(0);
