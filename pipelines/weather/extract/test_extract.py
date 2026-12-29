@@ -1,11 +1,14 @@
 """Tests of the extractor's choices, without network: python -m unittest discover pipelines/weather/extract"""
 
+import io
 import unittest
+import urllib.error
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 import numpy as np
 
-from extract import Run, area_max, cells_within, hourly_amount, nearest_cells, plan_hours
+from extract import Run, _search, area_max, cells_within, hourly_amount, nearest_cells, plan_hours
 
 UTC = timezone.utc
 
@@ -98,6 +101,23 @@ class HourlyAmountTest(unittest.TestCase):
     def test_stays_missing_when_a_value_is_missing(self):
         self.assertIsNone(hourly_amount(None, 1.0))
         self.assertIsNone(hourly_amount(1.0, None))
+
+
+class SearchTest(unittest.TestCase):
+    unavailable = urllib.error.HTTPError("https://example.org", 503, "Service Unavailable", None, None)
+
+    @mock.patch("extract.time.sleep")
+    @mock.patch("extract.urllib.request.urlopen")
+    def test_asks_again_when_the_server_fails_for_a_moment(self, urlopen, _sleep):
+        urlopen.side_effect = [self.unavailable, io.BytesIO(b'{"features": [1]}')]
+        self.assertEqual(_search({}), [1])
+
+    @mock.patch("extract.time.sleep")
+    @mock.patch("extract.urllib.request.urlopen")
+    def test_fails_when_the_server_keeps_failing(self, urlopen, _sleep):
+        urlopen.side_effect = [self.unavailable] * 3
+        with self.assertRaises(urllib.error.HTTPError):
+            _search({})
 
 
 if __name__ == "__main__":

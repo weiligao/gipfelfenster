@@ -132,12 +132,24 @@ def hourly_amount(total, before):
     return max(0.0, total - before)
 
 
+def _download(request, timeout=120, tries=3):
+    """The answer to a request or URL: MeteoSwiss's servers sometimes fail for a moment (503)."""
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except OSError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
 def _post(body):
     request = urllib.request.Request(
         f"{STAC}/search", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return json.load(response)
+    return json.loads(_download(request, timeout=60))
 
 
 def _search(body):
@@ -193,18 +205,6 @@ def _complete(run):
     return None
 
 
-def _download(url, tries=3):
-    for attempt in range(tries):
-        try:
-            with urllib.request.urlopen(url, timeout=120) as response:
-                return response.read()
-        except OSError:
-            if attempt == tries - 1:
-                raise
-            time.sleep(5 * (attempt + 1))
-    raise AssertionError("unreachable")
-
-
 def _values(message, cells, areas=None):
     """The values at `cells`, or with `areas` the highest of each place's cells."""
     handle = eccodes.codes_new_from_message(message)
@@ -220,8 +220,7 @@ def _values(message, cells, areas=None):
 
 def _grid(model):
     """The cells' longitude, latitude and terrain height, from the model's constants file."""
-    with urllib.request.urlopen(f"{STAC}/collections/{COLLECTION.format(model)}", timeout=60) as response:
-        assets = json.load(response)["assets"]
+    assets = json.loads(_download(f"{STAC}/collections/{COLLECTION.format(model)}", timeout=60))["assets"]
     url = next(a["href"] for name, a in assets.items() if name.startswith("horizontal_constants"))
     data = _download(url)
     fields, offset = {}, 0
