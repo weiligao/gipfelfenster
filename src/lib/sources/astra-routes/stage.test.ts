@@ -3,6 +3,7 @@ import { lineBlob } from "../line-blob";
 import furka from "./fixtures/mountainbikeland-409.json";
 import pazolastock from "./fixtures/wanderland-676.json";
 import { NamedPlaces } from "../../tours/named-places";
+import { UNKNOWN_LANGUAGE } from "../../tours/titles";
 import { mapStages, type AstraSource } from "./stage";
 
 const AS_OF = "2026-12-24T03:47:00.000Z";
@@ -94,6 +95,19 @@ describe("mapStages", () => {
       highestPointM: 1500,
     });
     expect(leg?.accessPoints.map((point) => point.name)).toEqual(["Westdorf", "Ostdorf"]);
+  });
+
+  it("translates the word for a stage, the only one in the title that isn't a name", () => {
+    const [leg] = map([route], [stage, { ...stage, NrEtappe: 2 }]);
+    expect(leg).toMatchObject({
+      title: "Test Bike, Etappe 1: Westdorf – Ostdorf",
+      lang: UNKNOWN_LANGUAGE,
+      titles: {
+        fr: "Test Bike, étape 1: Westdorf – Ostdorf",
+        it: "Test Bike, tappa 1: Westdorf – Ostdorf",
+        en: "Test Bike, stage 1: Westdorf – Ostdorf",
+      },
+    });
   });
 
   it("swaps the names, ascent and descent of another way back", () => {

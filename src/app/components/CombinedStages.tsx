@@ -9,6 +9,7 @@ import { NoticeMark } from "./NoticeMark";
 import { RatingWithNote } from "./RatingNote";
 import { RouteNumber } from "./TourLinks";
 import { noConditionsReason, variantFacts } from "./tour-texts";
+import { TitleText } from "./TitleText";
 
 const change =
   "inline-block min-h-6 rounded border border-rock-300 px-1.5 text-xs leading-5.5 text-rock-700 hover:bg-rock-100";
@@ -64,7 +65,7 @@ export function CombinedStages({
                           rel="nofollow"
                           className="inline-block min-h-6 text-glacier-600 hover:underline"
                         >
-                          {tour.title}
+                          <TitleText of={tour} messages={messages} />
                         </Link>
                         <NoticeMark id={`notices-${i}`} tour={tour} messages={messages} />
                         <span className="text-rock-600">
@@ -144,7 +145,7 @@ export function CombinedStages({
                                 scroll={false}
                                 className="inline-block min-h-6 text-glacier-600 hover:underline"
                               >
-                                {route.title}
+                                <TitleText of={route} messages={messages} />
                               </Link>
                               <span className="text-rock-600">
                                 {variantFacts(route, messages).map((fact) => ` · ${fact}`)}

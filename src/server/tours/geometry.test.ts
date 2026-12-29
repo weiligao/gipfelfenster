@@ -102,15 +102,21 @@ describe("loadTourGeometry", () => {
 
 describe("loadTourTrack", () => {
   it("has the title, the line and the waypoints for a GPX file", async () => {
-    const track = await loadTourTrack(db, await idOf("mountainbikeland", "409-0-out"));
+    const track = await loadTourTrack(db, await idOf("mountainbikeland", "409-0-out"), "de");
     expect(track?.title).toContain("Furka Bike");
     expect(track?.source.url).toBe("https://schweizmobil.ch/de/mountainbikeland/route-409");
     expect(track?.line.length).toBeGreaterThan(1);
     expect(track?.waypoints.length).toBeGreaterThan(1);
   });
 
+  it("has the title in the visitor's language, the source's otherwise", async () => {
+    const id = await idOf("swisstopo", "snowshoe-4775");
+    expect((await loadTourTrack(db, id, "fr"))?.title).toBe("Crête du Moléson: Des Rosalys");
+    expect((await loadTourTrack(db, id, "it"))?.title).toBe("Crête du Moléson: Von Les Rosalys");
+  });
+
   it("is null without a line, or without a tour", async () => {
-    expect(await loadTourTrack(db, await idOf("camptocamp", "157754"))).toBeNull();
-    expect(await loadTourTrack(db, 999_999)).toBeNull();
+    expect(await loadTourTrack(db, await idOf("camptocamp", "157754"), "de")).toBeNull();
+    expect(await loadTourTrack(db, 999_999, "de")).toBeNull();
   });
 });

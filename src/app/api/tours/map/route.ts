@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { TourMarker } from "@/lib/tours/summary";
+import { apiLocale } from "@/lib/i18n/locale";
 import { parseTourSearch, swissDate } from "@/lib/tour-search";
 import { searchMarkers } from "@/server/search";
 
@@ -11,6 +12,6 @@ import { searchMarkers } from "@/server/search";
 export async function GET(request: NextRequest): Promise<NextResponse<{ tours: TourMarker[] }>> {
   const params = request.nextUrl.searchParams;
   const search = parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
-  const tours = await searchMarkers(search, swissDate(new Date()));
+  const tours = await searchMarkers(search, swissDate(new Date()), apiLocale(params));
   return NextResponse.json({ tours }, { headers: { "Cache-Control": "private, no-store" } });
 }

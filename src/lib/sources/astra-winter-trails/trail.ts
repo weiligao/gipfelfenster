@@ -6,6 +6,7 @@ import type { LinePoint } from "../../tours/line";
 import { UNNAMED, type NamedPlaces } from "../../tours/named-places";
 import { signpostedCourse } from "../../tours/signposted-course";
 import { SWISSTOPO_MAP, TOUR_SOURCES, type TourSource } from "../../tours/sources";
+import { UNKNOWN_LANGUAGE } from "../../tours/titles";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
 
@@ -138,7 +139,7 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
       record: { kind: "trail", externalId },
       activity,
       title: trail.NameR,
-      lang: "de",
+      lang: UNKNOWN_LANGUAGE,
       url: trail.ChmURL_de ?? mapPage(line, mapLayer),
       oneWay,
       ...signpostedCourse(externalId, { line, from, to }, places),

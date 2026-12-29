@@ -6,8 +6,8 @@ import { GET } from "./route";
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
 vi.mock("@/server/tours/geometry", () => ({ loadTourTrack: vi.fn() }));
 
-const get = (id: string) =>
-  GET(new NextRequest(`https://example.test/api/tours/${id}/gpx`), { params: Promise.resolve({ id }) });
+const get = (id: string, query = "") =>
+  GET(new NextRequest(`https://example.test/api/tours/${id}/gpx${query}`), { params: Promise.resolve({ id }) });
 
 beforeEach(() => {
   vi.mocked(loadTourTrack).mockReset();
@@ -29,7 +29,9 @@ it("answers a file named after the tour, kept by the CDN for a day", async () =>
   expect(response.headers.get("Content-Disposition")).toBe('attachment; filename="pazolastock-uberschreitung.gpx"');
   expect(response.headers.get("Cache-Control")).toContain("s-maxage=86400");
   expect(await response.text()).toContain('<trkpt lat="46.6" lon="8.5">');
-  expect(loadTourTrack).toHaveBeenCalledWith({}, 12);
+  expect(loadTourTrack).toHaveBeenCalledWith({}, 12, "de");
+  await get("12", "?lang=fr");
+  expect(loadTourTrack).toHaveBeenLastCalledWith({}, 12, "fr");
 });
 
 it("answers 404 for a tour without a route and for anything but an ID, not cached", async () => {

@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
+import type { Locale } from "../../i18n";
 import type { ImportedLeg, StatedValues } from "../../tours/imported";
 import type { NamedPlaces } from "../../tours/named-places";
 import { signpostedCourse } from "../../tours/signposted-course";
 import { TOUR_SOURCES } from "../../tours/sources";
+import { UNKNOWN_LANGUAGE } from "../../tours/titles";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
 
@@ -109,9 +111,12 @@ export function mapStages(
 /** What a row is of its route: one of several stages, one of two directions with a way each, or all of it. */
 type RoutePart = "stage" | "direction" | "whole";
 
-function titleOf(name: string, part: RoutePart, stage: number, from: string, to: string): string {
+/** Our word: the source has only the number, and one name per route and place. */
+const STAGE_WORDS: Record<Locale, string> = { de: "Etappe", fr: "étape", it: "tappa", en: "stage" };
+
+function titleOf(name: string, part: RoutePart, stage: number, from: string, to: string, locale: Locale): string {
   if (part === "stage") {
-    return `${name}, Etappe ${stage}: ${from} – ${to}`;
+    return `${name}, ${STAGE_WORDS[locale]} ${stage}: ${from} – ${to}`;
   }
   return part === "direction" && from !== to ? `${name}: ${from} – ${to}` : name;
 }
@@ -145,6 +150,7 @@ function mapStage(
   const out = stage.Abwicklung === "Hinweg" ? "out" : "both";
   const externalId = `${stage.NrR}-${stage.NrEtappe}-${back ? "back" : out}`;
   const url = `${page}/route-${stage.NrR}${stage.NrEtappe > 0 ? `/etappe-${stage.NrEtappe}` : ""}`;
+  const titleIn = (locale: Locale) => titleOf(route.NameR, part, stage.NrEtappe, from, to, locale);
   const oneWay = stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide";
   return {
     attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },
@@ -152,8 +158,9 @@ function mapStage(
       source,
       record: { kind: "stage", externalId },
       activity,
-      title: titleOf(route.NameR, part, stage.NrEtappe, from, to),
-      lang: "de",
+      title: titleIn("de"),
+      lang: UNKNOWN_LANGUAGE,
+      titles: part === "stage" ? { fr: titleIn("fr"), it: titleIn("it"), en: titleIn("en") } : null,
       url,
       oneWay,
       ...signpostedCourse(externalId, { line, from, to }, places),

@@ -113,6 +113,22 @@ for (const [locale, name, menu, back] of [
   });
 }
 
+test("a tour's title is in the page's language if its source has one, otherwise marked with its own", async ({
+  page,
+}) => {
+  const search = "activity=snowshoe-tour&weather=any&conditions=any";
+  await page.goto(`/fr?${search}&q=rosalys`);
+  const french = page.locator("tbody").getByRole("link", { name: "Crête du Moléson: Des Rosalys" });
+  await expect(french).toBeVisible();
+  await expect(french.locator("[lang]")).toHaveCount(0);
+  await french.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Crête du Moléson: Des Rosalys" })).toBeVisible();
+
+  await page.goto(`/it?${search}&q=rosalys`);
+  const german = page.locator("tbody").getByRole("link", { name: "Crête du Moléson: Von Les Rosalys" });
+  await expect(german.locator('[lang="de"]')).toBeVisible();
+});
+
 test("the privacy and legal pages stay German, with a note in the visitor's language", async ({ page }) => {
   for (const [path, title] of [
     ["privacy", "Datenschutzerklärung"],

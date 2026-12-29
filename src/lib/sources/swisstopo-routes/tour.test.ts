@@ -388,6 +388,15 @@ describe("mapRoute", () => {
     expect(legOf(map(row(names)))).toMatchObject({ title: "Crête du Moléson: De Gryon", lang: "fr" });
   });
 
+  it("has the route's titles in the SAC's other languages", () => {
+    const names = { name_de: "Von Gryon", name_fr: "De Gryon", name_it: null, name_en: "From Gryon" };
+    expect(legOf(map(row(names)))).toMatchObject({
+      title: "Crête du Moléson: Von Gryon",
+      titles: { fr: "Crête du Moléson: De Gryon", en: "Crête du Moléson: From Gryon" },
+    });
+    expect(legOf(map(row({ name_fr: null }))).titles).toBeNull();
+  });
+
   it("throws when the data's format changes", () => {
     expect(() => parseRoutes("ski", [row({ target_altitude: "2000" })])).toThrow();
     expect(() => parseRoutes("ski", [row({ url_sac_de: "https://example.org" })])).toThrow();

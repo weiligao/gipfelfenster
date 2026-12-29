@@ -80,6 +80,12 @@ describe("createCamptocampClient", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe("https://api.camptocamp.org/routes/7?cook=de");
   });
 
+  it("fetches a route's texts in every language", async () => {
+    const { fetch, api } = client([json({ document_id: 7 })]);
+    expect(await api.getRouteTexts(7)).toEqual({ document_id: 7 });
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://api.camptocamp.org/routes/7");
+  });
+
   it("retries timeouts, 429 and 5xx after 30 s and then 2 min", async () => {
     const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" });
     const { sleep, api } = client([timeout, json({}, 503), json({ document_id: 7 })]);

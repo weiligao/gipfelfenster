@@ -51,6 +51,7 @@ import { climbNote } from "./climb-from";
 import { chosenStages, combine, gapBetween, total, type StageRef } from "./combined";
 import { connections, openConnections, seriesOf, type Connection, type Series } from "./stages";
 import { inGroupOrder } from "./variant-group";
+import { shownTitle } from "./titles";
 import { areVariants, shownTarget, toursWithVariants } from "./variants";
 
 /**
@@ -66,12 +67,12 @@ function within(value: number | null, range: Range): boolean {
   return (range.min === null || value >= range.min) && (range.max === null || value <= range.max);
 }
 
-/** Whether every one of `words` is somewhere in the tour's title or its target's name: "horn" finds "Stockhorn". */
+/** Whether every one of `words` is somewhere in the tour's title, as shown or as its source lists it, or its target's name: "horn" finds "Stockhorn". */
 function mentions(tour: Tour, words: readonly string[]): boolean {
   if (words.length === 0) {
     return true;
   }
-  const names = fold(`${tour.title} ${shownTarget(tour)?.name ?? ""}`);
+  const names = fold(`${tour.title} ${tour.shown?.title ?? ""} ${shownTarget(tour)?.name ?? ""}`);
   return words.every((word) => names.includes(word));
 }
 
@@ -214,7 +215,7 @@ function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
     .map((link) => ({
       site: siteOf(link),
       url: link.url,
-      title: link.title,
+      ...shownTitle(link),
     }));
 }
 
@@ -225,17 +226,18 @@ function otherRoutes(tour: Tour, tours: readonly Tour[]): OtherRoute[] {
 
 /** Another route next to `tour`: "Target: route", without the target where it is the same. */
 function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
-  const [heading] = tour.title.split(": ");
+  const [heading] = shownTitle(tour).title.split(": ");
   const route = asRoute(other);
   const { title } = route;
   return title.startsWith(`${heading}: `) ? { ...route, title: title.slice(title.indexOf(": ") + 2) } : route;
 }
 
 function asRoute(tour: Tour): OtherRoute {
-  const { id, title, site, source, readAt, ascentM, descentM, climbNote: note, grade } = summary(tour, null);
+  const { id, title, lang, site, source, readAt, ascentM, descentM, climbNote: note, grade } = summary(tour, null);
   return {
     id,
     title,
+    lang,
     site,
     source,
     readAt,
@@ -396,7 +398,7 @@ function summary(
   return {
     id: tour.id,
     activity: tour.activity,
-    title: tour.title,
+    ...shownTitle(tour),
     url: primary.url,
     site: siteOf(primary),
     source: primary.source,

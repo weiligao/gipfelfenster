@@ -17,7 +17,7 @@ export function readSwisstopoRoutes(file: SwisstopoFile, path: string): Swisstop
   try {
     const rows = database
       .prepare(
-        `SELECT sacid, name, name_de, name_fr, name_it, target_name, target_altitude, ascent_altitude,
+        `SELECT sacid, name, name_de, name_fr, name_it, name_en, target_name, target_altitude, ascent_altitude,
            descent_altitude, ascent_time, ${hasDescentTime ? "descent_time" : "NULL AS descent_time"}, difficulty_de,
            url_sac_de, geom
          FROM ${table} WHERE url_sac_de IS NOT NULL ORDER BY sacid`,

@@ -5,7 +5,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { apiPath, localePath } from "@/lib/i18n/locale";
 import { noticeShapes } from "@/lib/notices/shapes";
 import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
@@ -86,7 +86,10 @@ export function TourMap({
   // With the tour the page was opened with, as the filters may leave it out, until its card is closed. Not with
   // the one chosen since: switching between variants would load every marker again.
   const markersTour = linkedTour === null ? null : search.tour;
-  const url = `/api/tours/map${tourSearchQuery({ ...search, view: "map", tour: markersTour })}`;
+  const url = apiPath(
+    messages.locale,
+    `/api/tours/map${tourSearchQuery({ ...search, view: "map", tour: markersTour })}`,
+  );
   const answer = useJson<{ tours: TourMarker[] }>(url);
   const markers = answer?.data?.tours;
   const failed = answer?.url === url && answer.data === null;
@@ -125,7 +128,9 @@ export function TourMap({
   const named = chosen.length === 1 && (only === linkedTour || only === switching) ? only : undefined;
   const chosenId = named ?? (open.length === 1 ? open[0]?.id : undefined);
   const tourUrl =
-    chosenId === undefined ? null : `/api/tours/${chosenId}${tourSearchQuery({ ...search, view: "list", tour: null })}`;
+    chosenId === undefined
+      ? null
+      : apiPath(messages.locale, `/api/tours/${chosenId}${tourSearchQuery({ ...search, view: "list", tour: null })}`);
   const tourAnswer = useJson<TourWithRoutes>(tourUrl);
   // The last tour loaded: while the next one loads, its variants tell whether that is one of them.
   const last = tourAnswer?.data ?? null;

@@ -145,6 +145,8 @@ export const routeSchema = z.object({
   /** Kept since then too. */
   lift_access: z.boolean().nullish(),
   locales: z.array(localeSchema),
+  /** Its titles in all of the site's languages, if it has several; records stored before 30 December 2026 lack them until they are fetched again. */
+  titles: z.array(localeSchema).optional(),
   associations: z.object({ waypoints: z.array(waypointSchema) }),
 });
 

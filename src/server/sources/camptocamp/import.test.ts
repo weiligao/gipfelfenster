@@ -57,6 +57,7 @@ function fakeClient(versions: Record<number, number>, routes: Record<number, unk
       }
       return route ?? null;
     }),
+    getRouteTexts: vi.fn(async () => null),
     listRouteOutings: vi.fn(async () => []),
     listOutings: vi.fn(async () => []),
     getOuting: vi.fn(async () => null),
@@ -290,6 +291,29 @@ describe("runCamptocampImport", () => {
     expect(await run(2, record(2, "Gare"))).toMatchObject({ asked: ["277387"], starts: ["Gare"] });
     // Gone from Camptocamp: back to the crag itself.
     expect(await run(3, null)).toMatchObject({ asked: ["277387"], starts: ["Salvan"], result: { failed: [] } });
+  });
+
+  it("asks for a route's titles only where it has several", async () => {
+    const languages = (...available_langs: string[]) => ({ available_langs });
+    const client = fakeClient(
+      { 48889: 9, 157754: 9 },
+      { 48889: { ...route48889, ...languages("de", "fr") }, 157754: { ...route157754, ...languages("fr", "es") } },
+    );
+    vi.mocked(client.getRouteTexts).mockResolvedValue({
+      ...route48889,
+      locales: [...route48889.locales, { lang: "fr", title: "Depuis Färmel", title_prefix: "Landvogtehore" }],
+    });
+    const now = clock("2027-02-01T03:00:00Z");
+    await runCamptocampImport({ db, client, ...SOURCES, full: false, allowWithdraw: true, now });
+    expect(vi.mocked(client.getRouteTexts).mock.calls).toEqual([[48889]]);
+    const legs = await queryRows(
+      db,
+      sql`SELECT external_id, titles FROM legs WHERE external_id IN ('48889', '157754') ORDER BY external_id`,
+    );
+    expect(legs).toEqual([
+      { external_id: "157754", titles: null },
+      { external_id: "48889", titles: { fr: "Landvogtehore: Depuis Färmel" } },
+    ]);
   });
 
   it("logs progress every 100 routes", async () => {

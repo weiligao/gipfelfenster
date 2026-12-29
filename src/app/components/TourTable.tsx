@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { apiPath, localePath } from "@/lib/i18n/locale";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ClimbValue } from "./ClimbValue";
 import { MissingValue } from "./MissingValue";
@@ -13,6 +13,7 @@ import { lastRows, rememberRows } from "./list-place";
 import { TourPageLink } from "./TourPageLink";
 import { tourValues, widerKeys } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
+import { TitleText } from "./TitleText";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
@@ -86,7 +87,7 @@ function Row({
             search={search}
             className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
           >
-            {tour.title}
+            <TitleText of={tour} messages={messages} />
           </TourPageLink>
           <NoticeMark id={`notices-${tour.id}`} tour={tour} messages={messages} />
         </td>
@@ -154,7 +155,8 @@ export function TourTable({
   const text = messages.results;
   const columns = messages.tour;
   // Tours appended by "Mehr anzeigen", and the last page loaded.
-  const query = tourSearchQuery(search, results.page);
+  // The rows kept have their titles in the page's language.
+  const query = apiPath(messages.locale, tourSearchQuery(search, results.page));
   // Still there when one comes back from a tour's page; a new search or a page loaded anew starts without them.
   const [kept] = useState(() => lastRows(query));
   const [more, setMore] = useState<TourSummary[]>(kept?.tours ?? []);
@@ -181,7 +183,7 @@ export function TourTable({
   async function loadMore() {
     setState("loading");
     try {
-      const response = await fetch(`/api/tours${tourSearchQuery(search, page + 1)}`);
+      const response = await fetch(apiPath(messages.locale, `/api/tours${tourSearchQuery(search, page + 1)}`));
       if (!response.ok) {
         throw new Error(`GET /api/tours: ${response.status}`);
       }
