@@ -5,7 +5,7 @@ description: Verify a code change in Gipfelfenster before calling it done, commi
 
 # Verify a change
 
-Pick the checks from what the change touched, run them, and report the results with exit codes. Don't say a change is done until every applicable check passes.
+Run every check that applies to the change and report the results with exit codes. The change is done only when all pass.
 
 ## 1. Always
 
@@ -13,7 +13,7 @@ Pick the checks from what the change touched, run them, and report the results w
 npm run check; echo "check: $?"
 ```
 
-It runs lint, formatting, the type check, a start of the Camptocamp import (stops at its usage message), the architecture rules, unused code, the four doc checks (Markdown, paths, wording, Mermaid) and the tests with coverage, without stopping at a failure, and ends with the checks that failed. Judge by the **exit code**, not the last lines of output. To rerun one check, use its own script (`npm run lint:wording`).
+It runs lint, formatting, the type check, a start of the Camptocamp import (stops at its usage message), the architecture rules, unused code, the four doc checks (Markdown, paths, wording, Mermaid) and the tests with coverage. It doesn't stop at a failure and lists the failed checks at the end. Judge by the **exit code**. To rerun one check, use its own script (`npm run lint:wording`).
 
 Then read `docs/ROADMAP.md` against the change: what ships is deleted there, what was decided or postponed is added (AGENTS.md, "Roadmap").
 
@@ -30,7 +30,7 @@ Then read `docs/ROADMAP.md` against the change: what ships is deleted there, wha
 
 ## 3. Prove new tests can fail
 
-For a bug fix, a test that passes both with and without the fix proves nothing. Run the new test once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
+For a bug fix, run the new test once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
 
 ```bash
 cp path/to/file.ts "$SCRATCH/fixed.ts" && git show origin/main:path/to/file.ts > path/to/file.ts
@@ -42,9 +42,9 @@ For browser tests, rebuild between runs (`rm -rf .next`). Also check that assert
 
 ## 4. Show what changed on the page
 
-When the change is visible on a page, take screenshots and look at them yourself: at phone and desktop width where both change, before and after where there was a before, and with a note or menu open if that is what changed. Use the sample tours (`npm run dev:sample` or the browser tests), never real visitor data. The repo is public, and so is every image in a PR.
+When the change is visible on a page, take screenshots and look at them yourself: at phone and desktop width where both change, before and after where there was a before, and with a note or menu open if that is what changed. Use the sample tours (`npm run dev:sample` or the browser tests), never real visitor data. Every image in a PR is public.
 
-**In a cloud session, don't try to upload them:** no command there can send an image to GitHub. Show the screenshots in the conversation and write in the PR description, under "Screenshots": "Missing: cloud sessions can't upload images."
+**In a cloud session** they can't be uploaded: show them in the conversation and write in the PR description, under "Screenshots": "Missing: cloud sessions can't upload images."
 
 Everywhere else, put them in the PR description under "Screenshots", each with alt text that says what it shows:
 
@@ -52,7 +52,7 @@ Everywhere else, put them in the PR description under "Screenshots", each with a
 gh pr create --title "…" --body-file body.md --attach before.png --attach after.png
 ```
 
-`--attach` (also on `gh pr edit`) uploads the files; where the body has `![alt text](./before.png)`, that link gets the uploaded image, so before and after can stand side by side in a table. Don't commit screenshots. If your `gh` has no `--attach`, say in the PR that the screenshots are missing. When a later push changes how the page looks, replace them.
+`--attach` (also on `gh pr edit`) uploads the files; where the body has `![alt text](./before.png)`, that link gets the uploaded image, so before and after can stand side by side in a table. Don't commit screenshots. Without `--attach` in your `gh`, say in the PR that they are missing. Replace them when a later push changes the page.
 
 In Claude Code's cloud sessions, `gh pr create` and `gh pr edit` are refused, so save the description (text only) with `gh api`. Start from the current text, so that nothing in it gets lost:
 

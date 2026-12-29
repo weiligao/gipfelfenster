@@ -34,11 +34,11 @@ export const en: Messages = {
   },
   notFound: {
     title: "Page not found",
-    text: "This page doesn't exist, or no longer does. The home page has the tours for your day.",
+    text: "This page doesn't exist, or no longer does.",
   },
   serverError: {
     title: "Something went wrong",
-    text: "The page couldn't be loaded just now. Try again in a moment.",
+    text: "The page couldn't be loaded.",
     retry: "Try again",
   },
   theme: {
