@@ -24,6 +24,7 @@ Then read `docs/ROADMAP.md` against the change: what ships is deleted there, wha
 | Pages, routes, `next.config.ts`, caching, anything in `src/server/` | `rm -rf .next && npm run build`. A build must never call a third-party API (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo): check the log for outgoing requests |
 | UI, client-side data loading, URL/filter state | `npm run test:e2e` (builds the app itself, needs a database: AGENTS.md, "Browser tests"; first time, except in Claude Code's cloud sessions: `npx playwright install chromium`) |
 | A new page | Add it to `PAGES` in `e2e/accessibility.spec.ts` (axe scan and no horizontal scroll) |
+| How tours get their stops, starts and ends, waypoints, names or links | Before opening the PR, map real tours of each source it affects with the old and the new code. Put in the PR how many change, with examples, better and worse. If none change, the case may not occur in the data |
 | A displayed value | It is a `Sourced<T>` with a working source link (see `docs/ARCHITECTURE.md`) |
 | Database schema | `drizzle-kit generate`, review the SQL, commit it with the schema change |
 | Data collected, stored, logged or sent anywhere, or fixtures from a third party | Use the `privacy-check` skill |
