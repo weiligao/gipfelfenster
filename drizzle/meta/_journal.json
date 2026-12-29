@@ -260,6 +260,13 @@
       "when": 1798566563329,
       "tag": "0036_wildlife-zones",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798583009729,
+      "tag": "0037_drop-route-lengths",
+      "breakpoints": true
     }
   ]
 }

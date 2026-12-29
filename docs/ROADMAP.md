@@ -40,7 +40,6 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 
 ### 4. Clean-up
 
-- **Unused columns:** drop `ascent_km`, `descent_km` and `horizontal_km_method` of `legs` once a release that no longer writes them is live.
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.
 
