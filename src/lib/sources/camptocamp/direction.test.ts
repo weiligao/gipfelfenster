@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReversed, mentioned, titleChain, titleEnds } from "./direction";
+import { dashEnds, isReversed, mentioned, titleBearing, titleChain, titleEnds } from "./direction";
 
 const LEUKERBAD = { id: 1, name: "Leukerbad / Loèche-les-Bains" };
 const PASS = { id: 2, name: "Ferdenpass" };
@@ -49,6 +49,40 @@ describe("titleEnds", () => {
     expect(titleEnds("Kandersteg >> Adelboden", ALL)).toBeNull();
     // A dash also stands between places in no order.
     expect(titleEnds("Ferden - Leukerbad", ALL)).toBeNull();
+  });
+});
+
+describe("titleEnds, around compass directions and commas", () => {
+  it("skips the directions, and stops at the comma", () => {
+    expect(titleEnds("W >> E - Ferden >> Leukerbad", ALL)).toEqual({ from: [3], to: [1] });
+    expect(titleEnds("Traversée E > W de Ferden à Leukerbad", ALL)).toEqual({ from: [3], to: [1] });
+    expect(titleEnds("De la Lonza à la Dala, traversée Ferden - Leukerbad", ALL)).toBeNull();
+    expect(titleEnds("Kandersteg > Ferden - De la vallée de la Kander au Lötschental", ALL)).toEqual({
+      from: [],
+      to: [3],
+    });
+  });
+});
+
+describe("dashEnds", () => {
+  it("has the first and the last place, and leaves an end open that isn't a waypoint", () => {
+    expect(dashEnds("Traversée Ferden - Ferdenpass - Leukerbad, balcon nord", ALL)).toEqual({ from: [3], to: [1] });
+    expect(dashEnds("Traversée Leukerbad - Ferden - Kippel", ALL)).toEqual({ from: [1], to: [] });
+  });
+
+  it("doesn't split a name, and reads a start named after the dash", () => {
+    expect(dashEnds("Ferden-Leukerbad", ALL)).toBeNull();
+    expect(dashEnds("Face E - depuis Ferden, descente sur Leukerbad", ALL)).toEqual({ from: [3], to: [] });
+  });
+});
+
+describe("titleBearing", () => {
+  it("reads which way a tour goes by the compass", () => {
+    expect(titleBearing("Sens E → W")).toEqual({ east: -2, north: 0 });
+    expect(titleBearing("Traversée SE → NW")).toEqual({ east: -2, north: 2 });
+    expect(titleBearing("Traversée N >> S - depuis San Bernardino")).toEqual({ east: 0, north: -2 });
+    expect(titleBearing("Ferden >> Leukerbad")).toBeNull();
+    expect(titleBearing("Traversée arête SW - arête E")).toBeNull();
   });
 });
 

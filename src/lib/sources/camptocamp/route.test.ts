@@ -9,6 +9,8 @@ import traverseToHut from "./fixtures/route-1603684.json";
 import noAccessPoint from "./fixtures/route-1717732.json";
 import skiWithoutGrade from "./fixtures/route-1968037.json";
 import traverseBetweenTowns from "./fixtures/route-297882.json";
+import traverseOverDuana from "./fixtures/route-141842.json";
+import traverseToPreda from "./fixtures/route-51709.json";
 import traverseToLenk from "./fixtures/route-338873.json";
 import skiTour from "./fixtures/route-48889.json";
 import viaFerrata from "./fixtures/route-1038906.json";
@@ -253,11 +255,18 @@ describe("mapRoute", () => {
       const first = tour?.waypointOrder?.externalIds[0];
       return tour?.accessPoints.find(({ externalId }) => externalId === first)?.name;
     };
-    const unclear = { height_diff_up: null, height_diff_down: null };
+    const unclear = { height_diff_up: null, height_diff_down: null, locales: [{ ...locale, title: "Traversée" }] };
     const mentions = (...waypoints: (typeof start)[]) => ({ mentioned: waypoints.map((at) => at?.document_id ?? 0) });
     // Its values say Oberalppass to Andermatt.
     expect(from(mentions(...["Andermatt", "Oberalppass"].map(named)))).toBe("Oberalppass");
     expect(from({ locales: [{ ...locale, title: "Andermatt >> Oberalppass" }] })).toBe("Andermatt");
+    // A dash counts before the values, a compass direction too: Andermatt lies west of Oberalppass.
+    expect(from({ locales: [{ ...locale, title: "Andermatt - Oberalppass" }] })).toBe("Andermatt");
+    expect(from({ locales: [{ ...locale, title: "Traversée W → E" }] })).toBe("Andermatt");
+    // One in the prefix is for both directions where the title gives one.
+    const prefixed = (title: string) => [{ ...locale, title, title_prefix: "Haute Route Andermatt - Oberalppass" }];
+    expect(from({ locales: prefixed("par les sentiers") })).toBe("Andermatt");
+    expect(from({ locales: prefixed("Sens E → W") })).toBe("Oberalppass");
     expect(from({ ...unclear, ...mentions(start, end) })).toBe(start?.locales[0]?.title);
     expect(from({ ...unclear, ...mentions(end, start) })).toBe(end?.locales[0]?.title);
 
@@ -306,6 +315,19 @@ describe("mapRoute", () => {
     };
     expect(endsOf("Traversée")).toEqual(["Solothurn", "Biel"]);
     expect(endsOf("Traversée Solothurn - Plagne - Frinviller")).toEqual(["Solothurn", "Frinviller"]);
+  });
+
+  it("starts and ends where a title with dashes does, also when one end isn't a waypoint", () => {
+    const endsOf = (route: unknown) => {
+      const [tour] = tours(mapRoute(route, NO_NAMES, AS_OF));
+      const names = new Map(tour?.accessPoints.map(({ externalId, name }) => [externalId, name]));
+      const order = tour?.waypointOrder?.externalIds ?? [];
+      return [names.get(order[0] ?? ""), names.get(order.at(-1) ?? "")];
+    };
+    // «Bivio - Casaccia - Soglio - Juf»: Juf isn't a waypoint, Juppa below it is.
+    expect(endsOf(traverseOverDuana)).toEqual(["Bivio", expect.stringMatching(/^Juppa/)]);
+    // «Val d'Agnel - Val Mulix - Preda», 500 m more down than up: only the Julier pass is that much above Preda.
+    expect(endsOf(traverseToPreda)).toEqual([expect.stringMatching(/^Julierpass/), "Preda"]);
   });
 
   it("goes the way of a title that names only the end, past the summits it strings together", () => {

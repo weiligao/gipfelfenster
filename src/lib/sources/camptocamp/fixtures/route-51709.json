@@ -1,0 +1,121 @@
+{
+  "document_id": 51709,
+  "version": 5,
+  "activities": ["skitouring"],
+  "elevation_max": 3137,
+  "elevation_min": 2200,
+  "height_diff_up": 1800,
+  "height_diff_down": 2300,
+  "route_length": null,
+  "orientations": ["NE"],
+  "route_types": ["traverse"],
+  "labande_global_rating": "AD-",
+  "calculated_duration": null,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [1088516.8591808402, 5868338.227542877]}",
+    "geom_detail": null
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Traversée Val d'Agnel - Val Mulix - Preda",
+      "title_prefix": "Piz Laviner"
+    }
+  ],
+  "described": true,
+  "mentioned": [42141, 118508, 129433],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 42141,
+        "version": 2,
+        "waypoint_type": "summit",
+        "elevation": 3137,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1082740.7895584563, 5869000.523136106]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Piz Laviner"
+          }
+        ]
+      },
+      {
+        "document_id": 109821,
+        "version": 8,
+        "waypoint_type": "access",
+        "elevation": 1714,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1099001.6728565944, 5866307.606482329]}"
+        },
+        "locales": [
+          {
+            "lang": "it",
+            "title": "Samedan (Stazione)"
+          }
+        ]
+      },
+      {
+        "document_id": 115111,
+        "version": 11,
+        "waypoint_type": "access",
+        "elevation": 2284,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1082793.554997094, 5856506.848729257]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Julierpass m2284 (la Veduta m2233 - sur Gonda m2150)"
+          }
+        ]
+      },
+      {
+        "document_id": 118135,
+        "version": 6,
+        "waypoint_type": "access",
+        "elevation": 1363,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1084985.435770813, 5882115.344039092]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Bergün / Bravuogn, Bahnhof"
+          }
+        ]
+      },
+      {
+        "document_id": 118508,
+        "version": 11,
+        "waypoint_type": "hut",
+        "elevation": 2652,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1082516.369465016, 5865587.542043418]}"
+        },
+        "locales": [
+          {
+            "lang": "de",
+            "title": "Chamanna Jenatsch CAS"
+          }
+        ]
+      },
+      {
+        "document_id": 129433,
+        "version": 1,
+        "waypoint_type": "access",
+        "elevation": 1789,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [1088704.6199582159, 5875406.536855261]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Preda"
+          }
+        ]
+      }
+    ]
+  }
+}

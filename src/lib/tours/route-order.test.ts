@@ -59,7 +59,7 @@ describe("isBackwards", () => {
 });
 
 describe("orderByDistance", () => {
-  const UNKNOWN = { ascentM: null, descentM: null, namedEnds: [], chains: [] };
+  const UNKNOWN = { ascentM: null, descentM: null, starts: [], finishes: [], namedEnds: [], chains: [] };
   // A traverse north over a summit, with a hut on each side of it.
   const start = place("start", 0, true, 0, 900);
   const hutA = place("hutA", 10, false, 1, 1900);
@@ -93,7 +93,7 @@ describe("orderByDistance", () => {
     const zermatt = place("zermatt", 50, true, 0, 1600);
     const places = [cervinia, top, zermatt, lift];
     const endsOf = (climb: { ascentM: number | null; descentM: number | null }, ...namedEnds: string[]) => {
-      const order = orderByDistance(places, "traverse", { ...climb, namedEnds, chains: [] });
+      const order = orderByDistance(places, "traverse", { ...UNKNOWN, ...climb, namedEnds });
       return [order?.[0], order?.at(-1)].sort();
     };
     expect(endsOf({ ascentM: 350, descentM: 2560 })).toEqual(["lift", "zermatt"]);
@@ -102,6 +102,21 @@ describe("orderByDistance", () => {
     expect(endsOf({ ascentM: 350, descentM: 2560 }, "cervinia")).toEqual(["cervinia", "lift"]);
     // Fits no pair.
     expect(endsOf({ ascentM: 5000, descentM: 0 })).toEqual(["cervinia", "zermatt"]);
+  });
+
+  it("goes from a start and to an end the title says, and fits the climb only that way round", () => {
+    const [low, middle, high] = [
+      place("at900", 0, true, 0, 900),
+      place("at1400", 10, true, 0, 1400),
+      place("at1900", 20, true, 0, 1900),
+    ];
+    const endsOf = (hints: object) => {
+      const order = orderByDistance([low, middle, high], "traverse", { ...UNKNOWN, ...hints });
+      return [order?.[0], order?.at(-1)];
+    };
+    expect(endsOf({ starts: ["at1900"], finishes: ["at1400"] })).toEqual(["at1900", "at1400"]);
+    // 500 m down to the middle one: from the high one, not from the low one.
+    expect(endsOf({ finishes: ["at1400"], ascentM: 500, descentM: 1000 })).toEqual(["at1900", "at1400"]);
   });
 
   it("follows the places a title strings together, also where that is longer", () => {

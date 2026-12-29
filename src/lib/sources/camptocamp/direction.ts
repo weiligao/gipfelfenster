@@ -72,26 +72,84 @@ const STARTS_AT = /(?:\sdepuis|[,–-]\s*(?:de|du|depuis|da|dal|dalla|von|from))
 /** What a title says of the way, not of its ends: «par l'hospice». */
 const VIA = /\s(?:par|via|über|per)\s.*/i;
 
-/** The parts of a title that name the start and the end; empty where it has none. */
-function partsOf(title: string): [from: string, to: string] {
-  const parts = title.split(ARROW);
-  const start = parts.length > 1 ? STARTS_AT.exec(parts.at(-1) ?? "")?.[0] : title;
-  if (start === undefined) {
-    return [parts[0] ?? "", parts.at(-1) ?? ""];
+/** A dash between places, not one within a name: «Soleure - Bienne», but not «Saint-Gingolph». */
+const DASH = /\s[-–—]\s*|[-–—]\s/;
+
+/** The start and the end that «de A à B» names, in the first part of a title that has it. */
+function fromTo(title: string): [from: string, to: string] | null {
+  for (const part of [...title.split(","), title]) {
+    const [, from, to] = FROM_TO.exec(fold(part)) ?? [];
+    if (from && to) {
+      return [from, to];
+    }
   }
-  const [, from, to] = FROM_TO.exec(fold(start)) ?? [];
-  return from && to ? [from, to] : [parts.length > 1 ? start : "", ""];
+  return null;
+}
+
+/** A compass direction at the end of a title's part, or at its start before more: «Sens W», «E - Col du Pillon». */
+const BEARING = /(?:^|\s)([NSEWO]{1,2})(?=\s*$|\s+[-–(]|\s+de\s)/;
+
+/** The parts of a title that name the start and the end: around its arrows, or with words. Empty where it has none. */
+function partsOf(title: string, waypoints: readonly Named[]): [from: string, to: string] {
+  const parts = title.split(ARROW);
+  if (parts.length === 1) {
+    return fromTo(title) ?? ["", ""];
+  }
+  const last = parts.at(-1) ?? "";
+  const end = last.replace(STARTS_AT, "");
+  if (mentioned(end, waypoints).length === 0 || BEARING.test(end)) {
+    // «N >> S - depuis San Bernardino», «E > W de Stansstad à Entlebuch»: the arrow is between directions.
+    const named = fromTo(last) ?? (end === last ? null : ([last.slice(end.length), ""] as [string, string]));
+    if (named) {
+      return named;
+    }
+  }
+  const [from = ""] = parts.filter((part) => mentioned(part, waypoints).length > 0 || !BEARING.test(part));
+  return [from === last ? "" : from, end];
+}
+
+/** The first and the last of the places a title has dashes between: «Bivio - Casaccia - Juf, balcon nord». */
+function aroundDashes(title: string): [from: string, to: string] {
+  const start = STARTS_AT.exec(title)?.[0];
+  if (start) {
+    // «Arête S depuis la Vermigelhütte, descente sur Hospental»
+    return [start.replace(/^,/, "").split(",")[0] ?? "", ""];
+  }
+  const parts = title.split(DASH);
+  return parts.length > 1 ? [parts[0] ?? "", parts.at(-1)?.split(",")[0] ?? ""] : ["", ""];
+}
+
+export interface TitleEnds {
+  from: number[];
+  to: number[];
+}
+
+function endsIn([from, to]: [from: string, to: string], waypoints: readonly Named[]): TitleEnds | null {
+  const [inFrom, inTo] = [mentioned(from.replace(VIA, ""), waypoints), mentioned(to.replace(VIA, ""), waypoints)];
+  const ends = { from: inFrom.filter((id) => !inTo.includes(id)), to: inTo.filter((id) => !inFrom.includes(id)) };
+  return ends.from.length > 0 || ends.to.length > 0 ? ends : null;
 }
 
 /**
  * The IDs of the waypoints a title names as the start, and as the end: «A >> B», «von A nach B». One is empty
  * where that place isn't a waypoint; null when both are.
  */
-export function titleEnds(title: string, waypoints: readonly Named[]): { from: number[]; to: number[] } | null {
-  const [from, to] = partsOf(title);
-  const [inFrom, inTo] = [mentioned(from.replace(VIA, ""), waypoints), mentioned(to.replace(VIA, ""), waypoints)];
-  const ends = { from: inFrom.filter((id) => !inTo.includes(id)), to: inTo.filter((id) => !inFrom.includes(id)) };
-  return ends.from.length > 0 || ends.to.length > 0 ? ends : null;
+export const titleEnds = (title: string, waypoints: readonly Named[]) => endsIn(partsOf(title, waypoints), waypoints);
+
+/** The same for a title with dashes. They can also stand between places in no order, so an arrow or words come first. */
+export const dashEnds = (title: string, waypoints: readonly Named[]) => endsIn(aroundDashes(title), waypoints);
+
+/** Which way a title says a tour goes by the compass, east and north positive: «Sens E → W» is west; null without. */
+export function titleBearing(title: string): { east: number; north: number } | null {
+  const [from, to] = title.split(ARROW).map((part) => BEARING.exec(part)?.[1]);
+  if (!from || !to) {
+    return null;
+  }
+  const along = (bearing: string, plus: RegExp, minus: RegExp) =>
+    Number(plus.test(bearing)) - Number(minus.test(bearing));
+  const east = along(to, /E/, /[WO]/) - along(from, /E/, /[WO]/);
+  const north = along(to, /N/, /S/) - along(from, /N/, /S/);
+  return east === 0 && north === 0 ? null : { east, north };
 }
 
 /**

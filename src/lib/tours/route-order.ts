@@ -192,7 +192,10 @@ function waysThrough(head: readonly [Place, ...Place[]], between: readonly Place
 
 /** What a source says about the order of a traverse's places. */
 interface OrderHints extends Climb {
-  /** The external IDs of the access points its title names as ends. */
+  /** The external IDs of the access points its title says it starts at, and ends at; empty where it doesn't. */
+  starts: readonly string[];
+  finishes: readonly string[];
+  /** Those its title names without saying which end they are: they count where it says neither. */
   namedEnds: readonly string[];
   /** Places it names in their order, by external ID: as many as can be are followed, the first ones first. */
   chains: readonly (readonly string[])[];
@@ -206,12 +209,19 @@ function follows(path: readonly Place[], chain: readonly string[], either: boole
 }
 
 /**
- * The pairs of access points a traverse can go between, in the order listed: those with the most ends the title names,
- * and of these the ones as far apart in elevation as its stated ascent and descent, either way round, if any are.
+ * The pairs of access points a traverse can go between: those with the most ends the title names, and of these the
+ * ones as far apart in elevation as its stated ascent and descent, if any are. Where the title doesn't say which end is
+ * the start, each pair comes once, in the order listed, and may fit either way round.
  */
-function endPairs(access: readonly Place[], { ascentM, descentM, namedEnds }: OrderHints): [Place, Place][] {
-  const pairs = access.flatMap((from, i) => access.slice(i + 1).map((to): [Place, Place] => [from, to]));
-  const namedIn = (pair: readonly Place[]) => pair.filter(({ externalId }) => namedEnds.includes(externalId)).length;
+function endPairs(access: readonly Place[], hints: OrderHints): [Place, Place][] {
+  const { ascentM, descentM, starts, finishes, namedEnds } = hints;
+  const has = (ids: readonly string[], { externalId }: Place) => (ids.includes(externalId) ? 1 : 0);
+  const directed = access.some((place) => has(starts, place) || has(finishes, place));
+  const pairs = access.flatMap((from, i) =>
+    access.filter((_, j) => (directed ? j !== i : j > i)).map((to): [Place, Place] => [from, to]),
+  );
+  const namedIn = ([from, to]: [Place, Place]) =>
+    directed ? has(starts, from) + has(finishes, to) : has(namedEnds, from) + has(namedEnds, to);
   const most = Math.max(...pairs.map(namedIn));
   const named = pairs.filter((pair) => namedIn(pair) === most);
   if (ascentM === null || descentM === null) {
@@ -219,7 +229,7 @@ function endPairs(access: readonly Place[], { ascentM, descentM, namedEnds }: Or
   }
   const stated = ascentM - descentM;
   const fitting = named.filter(([{ elevationM: from }, { elevationM: to }]) => {
-    return from !== null && to !== null && (fitsRise(to - from, stated) || fitsRise(from - to, stated));
+    return from !== null && to !== null && (fitsRise(to - from, stated) || (!directed && fitsRise(from - to, stated)));
   });
   return fitting.length > 0 ? fitting : named;
 }
