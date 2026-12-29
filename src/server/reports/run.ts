@@ -10,7 +10,7 @@ import {
   type StoredReport,
 } from "@/lib/reports/recent";
 import { outingUrl, parseOuting, parseRouteOutings } from "@/lib/sources/camptocamp/outing";
-import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/route";
+import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/record";
 import { swissDate } from "@/lib/tour-search";
 import { TOUR_ACTIVITIES, type TourActivity } from "@/lib/tours/tour";
 import type { WithDb } from "@/server/db/client";

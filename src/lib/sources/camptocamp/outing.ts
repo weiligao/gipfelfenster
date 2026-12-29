@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CONDITION_RATINGS, type StoredReport } from "../../reports/recent";
 
-import { GRADE_FIELDS, gradeOf, tourActivitiesOf, type CamptocampTourActivity } from "./route";
+import { GRADE_FIELDS, gradeOf, tourActivitiesOf, type CamptocampTourActivity } from "./record";
 
 /**
  * Camptocamp outings (`GET https://api.camptocamp.org/outings?…` and `/outings/<id>`): the

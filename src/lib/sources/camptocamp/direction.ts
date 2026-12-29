@@ -1,4 +1,5 @@
 import type { LonLat } from "../../geo";
+import { BETWEEN_PARTS } from "../../tours/place-names";
 
 /**
  * Which way a traverse goes, from what Camptocamp's authors write: it lists the waypoints in no order, and its lines
@@ -41,7 +42,7 @@ function mentionedAt(name: string, text: string): number | null {
     });
     return found.length > 0 ? Math.min(...found) : null;
   };
-  const names = [name, ...name.split(/[/,()]| [–-] /)].map(fold);
+  const names = [name, ...name.split(BETWEEN_PARTS)].map(fold);
   const words = names.flatMap((part) => part.split(" "));
   return (
     first(

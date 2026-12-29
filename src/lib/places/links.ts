@@ -1,5 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
-import { lettersApart, SPELLING } from "../tours/named-places";
+import { lettersApart, SPELLING } from "../tours/place-names";
 
 /**
  * The websites of huts, inns and lifts: which entry of a source is one of our huts, and which link a place gets.

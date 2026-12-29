@@ -1,6 +1,7 @@
 import { distanceKm, type LonLat } from "../geo";
 import type { ImportedEnd, ImportedLeg, ImportedPlace, ImportedPoint } from "./imported";
 import { alongKm, samplesAlong, type LinePoint } from "./line";
+import { alike, isSpelling, mayMean, nameFor, namesOf, sameName, type Named } from "./place-names";
 import { isLocalPlace, type NamedKind, type PointKind } from "./waypoint-kinds";
 
 /**
@@ -9,13 +10,10 @@ import { isLocalPlace, type NamedKind, type PointKind } from "./waypoint-kinds";
  * source has none, swisstopo's for whatever is next to it.
  */
 
-export interface NamedPlace {
+/** Its `name` is the official one. */
+export interface NamedPlace extends Named {
   id: string;
   kind: NamedKind;
-  /** The official one. */
-  name: string;
-  /** Its names in other languages, and other official ones: «Ofenpass» for the Pass dal Fuorn. */
-  otherNames?: readonly string[];
   position: LonLat;
   elevationM: number;
   /** Not swisstopo's: a source's own name and place for it stay. */
@@ -260,78 +258,6 @@ export function gainsHut({ points, accessPoints }: Pick<ImportedLeg, "points" | 
   );
 }
 
-/** The parts of a name: «Hohtürli / Dündepass», «Elm, Station», «Arosa (Mittelstation)». */
-export const partsOf = (name: string) =>
-  name
-    .toLowerCase()
-    .split(/[/,()]| [–-] /)
-    .map((part) => part.trim())
-    .filter((part) => part !== "");
-
-type Named = Pick<NamedPlace, "name" | "otherNames">;
-
-const namesOf = ({ name, otherNames = [] }: Named) => [name, ...otherNames];
-
-/** Whether two places share a name, also one of their other names. */
-export function sameName(a: Named, b: Named): boolean {
-  const others = namesOf(b).flatMap(partsOf);
-  return namesOf(a)
-    .flatMap(partsOf)
-    .some((part) => others.includes(part));
-}
-
-/**
- * The one of a place's names that a source uses, however spelled, else the official one. Only for what belongs to one
- * tour: a waypoint that several tours share has one name for all, the official one.
- */
-function nameFor(place: NamedPlace, source: { name: string }): string {
-  const names = namesOf(place);
-  return (
-    names.find((name) => sameName({ name }, source)) ?? names.find((name) => alike({ name }, source)) ?? place.name
-  );
-}
-
-const lettersOf = (name: string) =>
-  name
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/\b(sac|cas)\b/g, "")
-    .replace(/[^a-z]/g, "");
-
-/** How many letters have to change to turn one word into the other. */
-export function lettersApart(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) {
-      const changed = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      next.push(Math.min(changed, (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1));
-    }
-    row = next;
-  }
-  return row[b.length] ?? 0;
-}
-
-/** The share of letters two names may differ by and still be one: «Rothore» and «Rothorn», «Cabane des Dix» with its «CAS». */
-export const SPELLING = 0.3;
-
-/** Whether two names are spellings of one, or one is part of the other. */
-function alike(a: Named, b: Named): boolean {
-  const spellings = (place: Named) =>
-    namesOf(place)
-      .flatMap((name) => [name, ...partsOf(name)])
-      .map(lettersOf)
-      .filter(({ length }) => length > 2);
-  return spellings(a).some((one) =>
-    spellings(b).some(
-      (other) =>
-        one.includes(other) ||
-        other.includes(one) ||
-        lettersApart(one, other) <= SPELLING * Math.max(one.length, other.length),
-    ),
-  );
-}
-
 /** Whether two places are most likely one: next to each other, or near with spellings of one name. */
 export function isSimilar(a: Named & Pick<Known, "position">, b: Named & Pick<Known, "position">): boolean {
   const km = distanceKm(a.position, b.position);
@@ -370,22 +296,13 @@ export function officialPoint(point: ImportedPoint, places: NamedPlaces): Import
   return found ? toPoint(found.place) : null;
 }
 
-/** A name's spellings: «Britanniahütte SAC», and each of «Rauflihore / Rauflihorn (BE)» without what tells it apart. */
-const spellingsOf = (name: string) =>
-  name
-    .replace(/\(.*?\)/g, "")
-    .split("/")
-    .map(lettersOf)
-    .filter((letters) => letters !== "");
-
 /** The summit, pass or hut with a target's name and elevation that is nearest to a line, if one is near, under that name. */
 export function namedTarget(
   target: { name: string; elevationM: number },
   line: readonly LonLat[],
   places: NamedPlaces,
 ): NamedPlace | null {
-  const names = spellingsOf(target.name);
-  const isTargets = (name: string) => spellingsOf(name).some((spelling) => names.includes(spelling));
+  const isTargets = (name: string) => isSpelling(name, target.name);
   const [nearest] = line
     .flatMap((position) => places.near(position, TARGET_BY_NAME_KM, ["summit", "pass", "hut"]))
     .filter(({ place }) => asHigh(place, target.elevationM, TARGET_M) && namesOf(place).some(isTargets))
@@ -395,13 +312,10 @@ export function namedTarget(
 
 /** The places within `km` of any of `around` that a route's title may mean by `name`. */
 export function ofName(name: string, around: readonly LonLat[], km: number, places: NamedPlaces): NamedPlace[] {
-  const spellings = (text: string) =>
-    [text, text.replace(/\(.*?\)/g, ""), ...partsOf(text)].map(lettersOf).filter(({ length }) => length > 2);
-  const names = spellings(name);
   const found = around
     .flatMap((position) => places.near(position, km, [...ORDER, ...FILLERS]))
     .map(({ place }) => place)
-    .filter((place) => spellings(place.name).some((spelling) => names.includes(spelling)));
+    .filter((place) => mayMean(name, place));
   return [...new Set(found)];
 }
 
@@ -411,9 +325,8 @@ export function targetKind(
   places: NamedPlaces,
 ): "pass" | "summit" {
   const near = places.near(target.position, TARGET_BY_NAME_KM, ["summit", "pass"]);
-  const names = target.name.split(" / ");
   const found =
-    near.find(({ place }) => namesOf(place).some((name) => names.includes(name))) ??
+    near.find(({ place }) => namesOf(place).some((name) => isSpelling(name, target.name))) ??
     near.find(({ place, km }) => km <= TARGET_KM && asHigh(place, target.elevationM, TARGET_M));
   return found?.place.kind === "pass" ? "pass" : "summit";
 }
