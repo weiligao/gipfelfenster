@@ -521,6 +521,9 @@ function topOf(route: Route): LonLat | null {
  */
 function routeTypeOf(route: Route, line: readonly LinePoint[]): RouteType {
   const types = route.route_types ?? [];
+  if (types.length === 0 && climbsBetweenEnds(route)) {
+    return "traverse";
+  }
   const roundTrip = ["return_same_way", "loop", "loop_hut"].some((type) => types.includes(type));
   return types.includes("traverse") && !roundTrip && !isDrawnLoop(route, line) && !isDescribedLoop(route, line)
     ? "traverse"
@@ -540,6 +543,22 @@ function startHut(route: Route, title: string, places: NamedPlaces): ImportedPla
   return hut ? (officialPoint({ ...hut, kind: "hut" }, places) ?? hut) : null;
 }
 
+/**
+ * Whether the stated ascent and descent lead from one access point over the top to another: a route without a type is
+ * a traverse then. Two access points or a difference alone don't tell: many are other ways to start, and many hikes
+ * only go up. An ascent that doesn't reach the top starts elsewhere, as to the Monte Rosa hut from the lift.
+ */
+function climbsBetweenEnds(route: Route): boolean {
+  const { height_diff_up: up, height_diff_down: down, elevation_max: top } = route;
+  if (typeof up !== "number" || typeof down !== "number" || Math.abs(up - down) <= MAX_LOOP_DIFFERENCE_M) {
+    return false;
+  }
+  const elevations = accessPointsOf(route).flatMap(({ elevationM }) => elevationM ?? []);
+  return elevations.some(
+    (from) => from + up >= (top ?? 0) && elevations.some((to) => Math.abs(from + up - down - to) <= MAX_CLIMB_GAP_M),
+  );
+}
+
 /** Whether a line ends where it starts, so it doesn't show another end. */
 function endsAtStart(line: readonly LinePoint[]): boolean {
   const [first, last] = [line[0], line[line.length - 1]];
@@ -551,6 +570,9 @@ const isStub = (line: readonly LinePoint[]) => line.length === 2 && endsAtStart(
 
 /** Stated ascent and descent this far apart are those of a tour that ends elsewhere. */
 const MAX_LOOP_DIFFERENCE_M = 100;
+
+/** From one access point, the stated ascent and descent lead to another within this many meters of elevation. */
+const MAX_CLIMB_GAP_M = 100;
 
 /** Some loops are listed as traverses: «Circuit Fronalpstock > Chlingenstock depuis Stoos». */
 function isDrawnLoop(route: Route, line: readonly LinePoint[]): boolean {
