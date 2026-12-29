@@ -29,7 +29,7 @@ it("says from where the ascent is counted, by name, by elevation or that it isn'
     "Vermutlich ab 2'167 m gezählt, nicht ab Grindelwald (1'030 m).",
   );
   expect(text({ ...first, name: null, elevationM: null, withLift: false })).toBe(
-    "Weniger als von Grindelwald (1'030 m) bis zum höchsten Punkt. Camptocamp gibt nicht an, ab wo der Aufstieg gezählt ist.",
+    "Weniger als von Grindelwald (1'030 m) bis zum höchsten Punkt: Camptocamp gibt nicht an, ab wo gezählt ist.",
   );
   expect(text(null)).toBeUndefined();
 });

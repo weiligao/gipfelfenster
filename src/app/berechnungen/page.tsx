@@ -267,72 +267,68 @@ export default function CalculationsPage() {
       <section>
         <h2>Kurz erklärt</h2>
         <p>
-          Für jede Tour und jeden Tag fasst Gipfelfenster viele Werte zu je einer Stufe für das Wetter und für die
-          Verhältnisse zusammen: gut, mittel oder schlecht. Mit diesen Stufen kannst du die Touren filtern. Die Stufe
-          ist berechnet: Gipfelfenster vergleicht die Werte der Prognose und des Lawinenbulletins mit Grenzwerten, die
-          von der Art der Tour abhängen. Welche Werte zählen und ab wann, steht weiter unten.
+          Gipfelfenster bewertet für jede Tour und jeden Tag das Wetter und die Verhältnisse: gut, mittel oder schlecht.
+          Dazu vergleicht es die Werte der Prognose und des Lawinenbulletins mit Grenzwerten, die von der Tourenart
+          abhängen und weiter unten stehen. Nach diesen Stufen kannst du filtern.
         </p>
         <ul>
           <li>
-            <strong>Gut:</strong> Kein Wert liegt im Bereich «mittel» oder «schlecht». Die Grenzwerte für «mittel» sind
-            so gewählt, dass die Werte darunter für eine erfahrene Person keine Erschwernis erwarten lassen.
+            <strong>Gut:</strong> Kein Wert ist mittel oder schlecht. Die Werte lassen für eine erfahrene Person keine
+            Erschwernis erwarten.
           </li>
           <li>
-            <strong>Mittel:</strong> Mindestens ein Wert liegt im Bereich «mittel», keiner im Bereich «schlecht». Die
-            Werte sind nicht ideal; die Grenzwerte für «schlecht» sind so gewählt, dass die Tour für eine erfahrene
-            Person darunter in der Regel noch gut machbar ist.
+            <strong>Mittel:</strong> Mindestens ein Wert ist mittel, keiner schlecht. Die Werte sind nicht ideal, aber
+            für eine erfahrene Person ist die Tour damit in der Regel noch gut machbar.
           </li>
           <li>
-            <strong>Schlecht:</strong> Mindestens ein Wert liegt im Bereich «schlecht».
+            <strong>Schlecht:</strong> Mindestens ein Wert ist schlecht.
           </li>
         </ul>
         <p>
-          Die Bereiche stehen bei jedem Wert weiter unten. Es zählt der schlechteste Wert, über alle Wegpunkte der Tour,
-          am Vormittag und am Nachmittag. Unter der Tabelle einer Tour steht, woher ihre Werte stammen und von wann sie
-          sind.
+          Es zählt der schlechteste Wert über alle Wegpunkte, am Vormittag und am Nachmittag. Quelle und Stand der Werte
+          stehen unter der Tabelle der Tour.
         </p>
         <p>
-          Auf der Karte hat jede Tour nur ein Symbol: Es zeigt die schlechtere der beiden Bewertungen, Wetter oder
-          Verhältnisse. Fehlt eine davon, zeigt es die andere. Wählst du eine Tour, siehst du beide.
+          Das Symbol auf der Karte zeigt die schlechtere der beiden Bewertungen oder, wenn eine fehlt, die andere.
+          Wählst du eine Tour, siehst du beide.
         </p>
         <p>
-          Die Grenzwerte sind Faustregeln (Heuristiken): Gipfelfenster hat sie nach Angaben von Wetterdiensten, dem SLF
-          und Bergsportquellen festgelegt. Sie sind nicht wissenschaftlich überprüft und passen nicht für jede Tour,
-          jede Person und jeden Tag.
+          Die Grenzwerte sind Faustregeln nach Angaben von Wetterdiensten, dem SLF und Bergsportquellen. Sie sind nicht
+          wissenschaftlich überprüft und passen nicht für jede Tour, jede Person und jeden Tag.
         </p>
         <p>
-          <strong>Gut heisst nicht sicher.</strong> Die Stufe sagt nur etwas über die Werte, die Gipfelfenster kennt:
-          nicht über das Gelände, die Steilheit der Hänge, die Schwierigkeit der Route, deine Erfahrung oder die
-          Verhältnisse vor Ort. Prognosen können falsch sein. Du entscheidest, ob und wie du eine Tour machst; die Stufe
-          ersetzt keine eigene Planung und keine Beurteilung vor Ort.
+          <strong>Gut heisst nicht sicher.</strong> Die Stufe berücksichtigt weder das Gelände, die Steilheit der Hänge
+          und die Schwierigkeit der Route noch deine Erfahrung und die Verhältnisse vor Ort. Prognosen können falsch
+          sein. Die Stufe ersetzt keine eigene Planung und keine Beurteilung vor Ort: Du entscheidest, ob und wie du
+          eine Tour machst.
         </p>
       </section>
 
       <section>
         <h2>Welche Touren du siehst</h2>
         <p>
-          Gipfelfenster übernimmt alle Touren seiner Quellen. Ohne andere Wahl siehst du jene, die beide Punkte
-          erfüllen; die übrigen findest du unter «{de.filters.advanced}»:
+          Ohne andere Wahl siehst du die Touren, die beide Punkte erfüllen; die übrigen findest du unter «
+          {de.filters.advanced}»:
         </p>
         <ul>
           <li>
             <strong>{de.filters.stops}:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start
             und vom Ende liegt eine Haltestelle. Ist sie mehr als {number(STOP_THERE_M)} m entfernt, zählt sie nur, wenn
             sie höchstens {number(MAX_STOP_CLIMB_M)} m höher oder tiefer liegt. Es zählt nur die nächste Haltestelle,
-            auch wenn eine andere etwas weiter weg besser passt. Das hängt nicht vom gewählten Tag ab.
+            auch wenn eine andere etwas weiter weg besser passt. Der Tag spielt keine Rolle.
           </li>
           <li>
             <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
           </li>
         </ul>
         <p>
-          Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein. Das
-          Ende ist dann nicht bekannt. Ob eine Tour mehrere Tage dauert, steht höchstens bei ihrer Quelle; bewertet ist
-          immer nur der gewählte Tag.
+          Bei «{de.tour.ends.descent}» beschreibt die Quelle einen anderen Abstieg, zeichnet ihn aber nicht ein: Das
+          Ende ist nicht bekannt. Bewertet ist immer nur der gewählte Tag, auch wenn eine Tour laut Quelle mehrere
+          dauert.
         </p>
         <p>
-          Fehlt einer Tour ein Wert, siehst du sie nur, solange du den passenden Filter offen lässt. Eine Ausnahme sind{" "}
-          {where(ratesOnlyAvalanche)} ohne <a href="#lawinengefahr">Lawinenbulletin</a>.
+          Fehlt einer Tour ein Wert, siehst du sie nur ohne den passenden Filter. Ausnahme: {where(ratesOnlyAvalanche)}{" "}
+          ohne <a href="#lawinengefahr">Lawinenbulletin</a>.
         </p>
       </section>
 
@@ -358,25 +354,20 @@ export default function CalculationsPage() {
           </li>
         </ul>
         <p>
-          Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Ist Start oder
-          Ende nicht bekannt oder ohne Haltestelle in der Nähe, zeigt Gipfelfenster keine Reisezeit. Dasselbe gilt für
-          Haltestellen, die in den Fahrplandaten fehlen, vor allem Sesselbahnen und saisonale Busse. Wie lange die Tour
-          selbst dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du. Nennt die Quelle
-          eine Aufstiegs-, Abstiegs- oder Gehzeit, steht sie unverändert auf der Seite der Tour, ebenso die Distanz. Die
-          Liste, die Filter und die Bewertungen verwenden sie nicht.
+          Führt eine Tour an einen anderen Ort, gilt die Richtung, in der ihre Wegpunkte aufgeführt sind. Keine
+          Reisezeit gibt es, wenn Start oder Ende nicht bekannt oder ohne Haltestelle in der Nähe ist oder die
+          Haltestelle in den Fahrplandaten fehlt, vor allem bei Sesselbahnen und saisonalen Bussen. Wie lange die Tour
+          dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du. Zeiten und Distanz aus
+          der Quelle stehen unverändert auf der Seite der Tour; Liste, Filter und Bewertungen verwenden sie nicht.
         </p>
         <More>
-          <p>
-            Die Rückfahrt zählt bis nach Sonnenuntergang, denn man ist unterwegs, solange es hell ist. Sind mehrere
-            Verbindungen gleich kurz, zählt die späteste.
-          </p>
+          <p>Sind mehrere Verbindungen gleich kurz, zählt die späteste.</p>
           <p>
             Gipfelfenster berechnet die Verbindungen jede Nacht ab {HUBS.length} grossen Bahnhöfen. Startest du an einer
             anderen Haltestelle, setzt es die Reise aus zwei Teilen zusammen: von deiner Haltestelle zu einem der{" "}
             {HUBS_PER_STOP} dieser Bahnhöfe, die du am schnellsten erreichst, und nach dem Umsteigen dort weiter zur
-            Tour. Für die Rückfahrt gilt dasselbe in umgekehrter Richtung. Die Reisezeit kann deshalb länger sein als
-            mit der schnellsten Verbindung, etwa wegen eines Umwegs über den Bahnhof, aber nie kürzer. Die Links zum
-            SBB-Fahrplan zeigen die tatsächlichen Verbindungen.
+            Tour. Die Rückfahrt geht umgekehrt. Die Reisezeit kann deshalb länger sein als mit der schnellsten
+            Verbindung, aber nie kürzer. Die Links zum SBB-Fahrplan zeigen die tatsächlichen Verbindungen.
           </p>
         </More>
       </section>
@@ -384,16 +375,14 @@ export default function CalculationsPage() {
       <section>
         <h2>Schwierigkeit</h2>
         <p>
-          Die Schwierigkeit stammt aus der Quelle der Tour. Ski- und Schneeschuhtouren zeigt Gipfelfenster auf den
-          Skalen des SAC, die swisstopo und der SAC selbst verwenden. Bei Wanderungen zeigt Gipfelfenster sie auf der
-          Wanderskala des SAC (T1 bis T6), bei Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Verwendet eine
-          Quelle eine andere Skala, rechnet Gipfelfenster ihre Angaben um:
+          Die Schwierigkeit stammt aus der Quelle der Tour. Ski-, Schneeschuhtouren und Wanderungen (T1 bis T6) stehen
+          auf den Skalen des SAC, Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Andere Skalen rechnet
+          Gipfelfenster um:
         </p>
         <ul>
           <li>
             <strong>Wanderland Schweiz:</strong> «Leicht» wird zu T1 und «mittel» zu T2–T3; eine Tour mit T2–T3 findest
-            du unter beiden Stufen. Hindernisfreie Wege zeigt Gipfelfenster als T1, weil ihre Stufe angibt, wie
-            schwierig sie im Rollstuhl sind.
+            du unter beiden Stufen. Hindernisfreie Wege gelten als T1, denn ihre Stufe gilt für den Rollstuhl.
           </li>
           <li>
             <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1–WT2, «mittel» zu WT2 und «schwer» zu
@@ -404,8 +393,8 @@ export default function CalculationsPage() {
             schwierigen Routen sind ausnahmsweise auch Stellen mit S3 möglich.
           </li>
           <li>
-            <strong>Signalisierte Winterwanderwege:</strong> Sie haben keine Schwierigkeit, denn die Quelle gibt keine
-            an. Der Filter fehlt deshalb bei dieser Tourenart.
+            <strong>Signalisierte Winterwanderwege:</strong> Die Quelle gibt keine Schwierigkeit an, deshalb fehlt hier
+            der Filter.
           </li>
           <li>
             <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5;
@@ -415,13 +404,12 @@ export default function CalculationsPage() {
         <More>
           <p>
             Für die Mountainbike-Skala von Camptocamp gibt es keine offizielle Umrechnung. Gipfelfenster stützt sich auf
-            die Beschreibungen beider Skalen. Camptocamp bewertet zudem die Route als Ganzes, einzelne kurze Stellen
-            können schwieriger sein.
+            die Beschreibungen beider Skalen. Camptocamp bewertet die Route als Ganzes; kurze Stellen können schwieriger
+            sein.
           </p>
           <p>
             Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
-            Langsamverkehr» von SchweizMobil (2020). Es legt fest, welche Stufen der beiden Skalen auf einer leichten,
-            mittleren oder schwierigen Route vorkommen.
+            Langsamverkehr» von SchweizMobil (2020).
           </p>
           <p>
             Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich
@@ -435,22 +423,22 @@ export default function CalculationsPage() {
       <section>
         <h2>Touren aus mehreren Quellen</h2>
         <p>
-          Gibt es eine Tour in mehreren Quellen, zeigt Gipfelfenster sie nur einmal, mit den Werten und Wegpunkten der
-          offiziellen Quelle: swisstopo und SAC oder SchweizMobil. Von Camptocamp kommen die Berichte dazu. Auf der
-          Seite der Tour stehen unter «{de.tour.sections.sources}» die Links zu den einzelnen Quellen.
+          Eine Tour aus mehreren Quellen steht nur einmal da, mit den Werten und Wegpunkten der offiziellen Quelle
+          (swisstopo und SAC oder SchweizMobil) und den Berichten von Camptocamp. Die Links zu allen Quellen stehen auf
+          ihrer Seite unter «{de.tour.sections.sources}».
         </p>
         <More>
           <p>
-            Ob zwei Einträge dieselbe Tour sind, sagen die Quellen nicht. Gipfelfenster berechnet es aus den
-            eingezeichneten Routen: Beide müssen auf mindestens {ON_PATHS.share * 100} % ihrer Länge höchstens{" "}
-            {ON_PATHS.km * 1000} m auseinanderliegen. Bei einer Überschreitung dürfen zudem die beiden Startorte und die
-            beiden Zielorte je höchstens {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne
-            eingezeichnete Route lassen sich nicht vergleichen und können darum doppelt vorkommen.
+            Ob zwei Einträge dieselbe Tour sind, berechnet Gipfelfenster aus den eingezeichneten Routen: Beide müssen
+            auf mindestens {ON_PATHS.share * 100} % ihrer Länge höchstens {ON_PATHS.km * 1000} m auseinanderliegen. Bei
+            einer Überschreitung dürfen zudem die beiden Startorte und die beiden Zielorte je höchstens{" "}
+            {formatNumber(MAX_ENDS_KM, "de-CH")} km auseinanderliegen. Touren ohne eingezeichnete Route können darum
+            doppelt vorkommen.
           </p>
           <p>
-            Bei Ski- und Schneeschuhtouren müssen beide Einträge auf denselben Gipfel führen. Spuren im Schnee weichen
-            stärker voneinander ab als Wege. Darum genügt es dort, wenn die Routen auf mindestens {ON_SNOW.share * 100}{" "}
-            % ihrer Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
+            Bei Ski- und Schneeschuhtouren müssen beide Einträge auf denselben Gipfel führen. Weil Spuren im Schnee
+            stärker voneinander abweichen, genügt es dort, wenn die Routen auf mindestens {ON_SNOW.share * 100} % ihrer
+            Länge höchstens {ON_SNOW.km * 1000} m auseinanderliegen.
           </p>
           <p>
             Einige signalisierte Schneeschuh- und Winterwanderwege führen auf weiten Teilen derselben Strecke. Zwei
@@ -472,8 +460,7 @@ export default function CalculationsPage() {
             beginnen, wo sie endet: an einer Hütte, einem Gipfel oder einem Pass ohne Haltestelle im Umkreis von{" "}
             {number(STOP_THERE_M)} m oder am Ziel der Tour. Eine Tour hin und zurück kann auch an ihrem Ziel enden, eine
             Überschreitung zählt nur in der beschriebenen Richtung. In einem Dorf oder an einem Bahnhof stehen keine,
-            weil dort viele Touren beginnen, die sonst nichts verbindet. Ob sich das an einem Tag machen lässt,
-            entscheidest du.
+            weil dort zu viele Touren beginnen. Ob sich das an einem Tag machen lässt, entscheidest du.
           </p>
           <p>
             Aus solchen Etappen kannst du eine eigene Tour zusammenstellen. Die Reisezeit zählt dann die Hinfahrt am
@@ -495,15 +482,14 @@ export default function CalculationsPage() {
         <h2>Tabelle der Wegpunkte</h2>
         <p>
           Die Tabelle zeigt für jeden Wegpunkt das Wetter am Vormittag und am Nachmittag und die Verhältnisse des Tages,
-          mit einer Spalte für jeden Wert, den die Art der Tour bewertet. Werte, die mittel oder schlecht sind, sind
-          farbig und fett markiert.
+          mit den Werten, die für die Tourenart zählen. Mittlere und schlechte Werte sind farbig und fett.
         </p>
         <More>
           <p>
             Die Wegpunkte stehen in der Reihenfolge, in der du die Tour gehst: entlang der Route, wo die Quelle sie
             eingezeichnet hat. Sonst ist die Reihenfolge geschätzt: der kürzeste Weg vom Start über alle Wegpunkte, bei
-            einer Überschreitung zum anderen Ende, bei einer Rundtour zurück zum Start. Die Luftlinie kennt das Gelände
-            nicht; ein Wegpunkt jenseits eines Grats kann darum falsch eingereiht sein.
+            einer Überschreitung zum anderen Ende, bei einer Rundtour zurück zum Start. Ein Wegpunkt jenseits eines
+            Grats kann darum falsch eingereiht sein.
           </p>
           <p>
             Die Wegpunkte stammen aus den Namen der Landeskarte von swisstopo, bei allen Quellen nach denselben Regeln:
@@ -543,7 +529,7 @@ export default function CalculationsPage() {
             einer Bergstation oder dem Ende einer Strasse. Ist er mehr als 150 m und mehr als 20 % kleiner als die Höhe
             vom Start zum höchsten Punkt, sagt ein Hinweis beim Wert, ab wo er vermutlich gezählt ist. Das leitet
             Gipfelfenster aus dem tiefsten Punkt der Route, den verknüpften Hütten und den Ortsnamen von swisstopo ab.
-            Der angegebene Wert bleibt unverändert, und auch die Filter und die Sortierung verwenden ihn.
+            Der angegebene Wert bleibt unverändert, auch für Filter und Sortierung.
           </p>
           <p>
             Bei den Ski- und Schneeschuhtouren von swisstopo und dem SAC ist nur das Ziel mit seiner Höhe angegeben. Es
@@ -555,9 +541,8 @@ export default function CalculationsPage() {
             sind immer die angegebenen.
           </p>
           <p>
-            Bei {where(isOnSnow)} zeigt die Tabelle dazu den Neuschnee und gemessene Schneehöhen, damit du die Prognose
-            prüfen kannst; bewertet werden die beiden nicht (siehe{" "}
-            <a href="#gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</a>).
+            Bei {where(isOnSnow)} zeigt die Tabelle dazu Neuschnee und gemessene Schneehöhen, ohne sie zu bewerten
+            (siehe <a href="#gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</a>).
           </p>
         </More>
       </section>
@@ -567,14 +552,13 @@ export default function CalculationsPage() {
         <p>
           Bewertet wird das Wetter tagsüber, von {hour(weather.from)} bis {hour(weather.to)} Uhr, bei Hochtouren ab{" "}
           {hour(ALPINE.weather.from)} Uhr, weil sie in der Nacht beginnen: je am Vormittag (bis {hour(weather.split)}{" "}
-          Uhr) und am Nachmittag, an jedem Wegpunkt der Tour. Bewölkung allein zählt nicht: Ein grauer, trockener Tag
-          ist gut.
+          Uhr) und am Nachmittag, an jedem Wegpunkt der Tour. Bewölkung allein zählt nicht.
         </p>
         <More>
           <p>
             Die Prognose stammt aus den Wettermodellen ICON-CH1 und ICON-CH2 von MeteoSchweiz, für jeden Punkt aus dem
-            nächstgelegenen Modellfeld ähnlicher Höhe, die Temperatur auf seine Höhe umgerechnet. Ein Modell kennt
-            einzelne Grate und Rinnen nicht: Vor Ort kann es windiger, kälter oder nasser sein.
+            nächstgelegenen Modellfeld ähnlicher Höhe, die Temperatur auf seine Höhe umgerechnet. Einzelne Grate und
+            Rinnen kennt es nicht: Vor Ort kann es windiger, kälter oder nasser sein.
           </p>
         </More>
 
@@ -597,9 +581,9 @@ export default function CalculationsPage() {
         <More>
           <p>
             Das Blitzpotenzial (in J/kg) misst, wie viel Energie eine Gewitterwolke hat, um elektrische Ladung zu
-            trennen: aus dem Aufwind und dem Eis, Graupel und Wasser in der Wolke. Das Modell setzt eine Gewitterzelle
-            oft ein paar Kilometer daneben, und ein Gewitter in der Nähe ist schon gefährlich; darum zählt das höchste
-            im Umkreis. Ab {number(THUNDERSTORM_LPI)} J/kg ist ein Gewitter wahrscheinlich, und das Wetter ist bei jeder
+            trennen: aus dem Aufwind und dem Eis, Graupel und Wasser in der Wolke. Das höchste im Umkreis zählt, weil
+            das Modell Gewitterzellen oft ein paar Kilometer daneben setzt und schon ein Gewitter in der Nähe gefährlich
+            ist. Ab {number(THUNDERSTORM_LPI)} J/kg ist ein Gewitter wahrscheinlich, und das Wetter ist bei jeder
             Tourenart, die Gewitter bewertet, schlecht. Bei{" "}
             {where((profile) => profile.weatherLimits.thunderstorm === null)} zählen Gewitter nicht: Im Winter sind sie
             selten, und ihr Niederschlag zählt ohnehin.
@@ -624,10 +608,7 @@ export default function CalculationsPage() {
         />
         <Limits of={PRECIPITATION_LIMITS} />
         <More>
-          <p>
-            Ab 0,1 mm in einer Stunde zählt Niederschlag, so genau rechnet das Modell. Ein Schauer zählt nach seiner
-            Stärke, auch wenn er kurz ist.
-          </p>
+          <p>Niederschlag zählt ab 0,1 mm in einer Stunde, auch ein kurzer Schauer.</p>
         </More>
 
         <h3 id="boeen">Böen</h3>
@@ -645,10 +626,7 @@ export default function CalculationsPage() {
         <Limits of={GUST_LIMITS} />
 
         <h3 id="windchill">Windchill</h3>
-        <p>
-          Der Windchill sagt, wie kalt sich die Luft bei Wind auf der Haut anfühlt. Es zählt der kälteste Wert. Bei
-          Windstille ist er so kalt wie die Luft.
-        </p>
+        <p>Der Windchill sagt, wie kalt sich die Luft bei Wind auf der Haut anfühlt. Es zählt der kälteste Wert.</p>
         <Scale
           value="Windchill"
           rows={[
@@ -669,10 +647,7 @@ export default function CalculationsPage() {
         </More>
 
         <h3 id="waerme">Wärme</h3>
-        <p>
-          Es zählt die wärmste Stunde. Bei Hochtouren zählt sie nicht: Dort oben ist es selten so warm, und wichtig
-          wäre, ob der Schnee in der Nacht gefriert.
-        </p>
+        <p>Es zählt die wärmste Stunde, ausser bei Hochtouren: Dort oben ist es selten so warm.</p>
         <Scale
           value="wärmste Stunde"
           rows={[
@@ -685,18 +660,15 @@ export default function CalculationsPage() {
 
         <h3 id="nebel">Nebel</h3>
         <p>
-          Nebel erkennt Gipfelfenster an einer Sichtweite unter 1 km ohne Niederschlag. Er zählt, wo du den Weg finden
-          musst, nicht am Fels oder am Eisfall.
+          Als Nebel gilt eine Sichtweite unter 1 km ohne Niederschlag. Er zählt, wo du den Weg finden musst, nicht am
+          Fels oder am Eisfall.
         </p>
         <Limits of={FOG_LIMITS} />
       </section>
 
       <section>
         <h2>Verhältnisse</h2>
-        <p>
-          Die Verhältnisse bewerten den Zustand am Boden: Schnee, nassen Untergrund, die Kälte der Tage davor und die
-          Lawinengefahr, je nach Art der Tour.
-        </p>
+        <p>Je nach Tourenart zählen Schnee, nasser Untergrund, die Kälte der Tage davor und die Lawinengefahr.</p>
 
         <h3 id="schneehoehe">Schneehöhe</h3>
         <p>
@@ -733,8 +705,8 @@ export default function CalculationsPage() {
         <h3 id="nasser-untergrund">Nasser Untergrund</h3>
         <p>
           Es zählt, wie viel es vor {hour(weather.from)} Uhr geregnet hat: der Regen der letzten 24 Stunden und die
-          Hälfte des Regens der 24 Stunden davor, an der Stelle mit dem meisten Regen. Schnee zählt hier nicht, er zählt
-          bei der Schneehöhe.
+          Hälfte des Regens der 24 Stunden davor, an der Stelle mit dem meisten Regen. Schnee zählt nur bei der
+          Schneehöhe.
         </p>
         <Scale
           value="Regen davor"
@@ -748,15 +720,14 @@ export default function CalculationsPage() {
         <Limits of={WET_GROUND_LIMITS} />
         <More>
           <p>
-            So zählt auch ein Regentag vorgestern, aber weniger als der Regen der letzten Nacht. Der Wert ist berechnet,
-            aus der Prognose von MeteoSchweiz, an jedem Start, Pass, Gipfel, jeder Hütte und jedem Klettergebiet der
-            Tour. Wie schnell Fels, Wege und Wurzeln trocknen, hängt von Sonne, Wind und Exposition ab, und das weiss
-            Gipfelfenster nicht. Die Grenzwerte sind deshalb vorsichtig.
+            Der Wert ist aus der Prognose von MeteoSchweiz berechnet, an jedem Start, Pass, Gipfel, jeder Hütte und
+            jedem Klettergebiet der Tour. Wie schnell Fels, Wege und Wurzeln trocknen, hängt von Sonne, Wind und
+            Exposition ab. Die kennt Gipfelfenster nicht, deshalb sind die Grenzwerte vorsichtig.
           </p>
           <p>
-            MeteoSchweiz behält seine Prognosen nur 24 Stunden. Gipfelfenster übernimmt deshalb den Regen der Tage davor
-            aus seiner eigenen, früheren Berechnung. Fehlt er trotzdem, etwa für einen neuen Wegpunkt, steht unter der
-            Tabelle der Wegpunkte, dass der nasse Untergrund nicht oder nur nach den letzten 24 Stunden bewertet ist.
+            Den Regen der Tage davor übernimmt Gipfelfenster aus seiner früheren Berechnung, denn MeteoSchweiz behält
+            Prognosen nur 24 Stunden. Fehlt er, etwa für einen neuen Wegpunkt, steht unter der Tabelle, dass der nasse
+            Untergrund nicht oder nur nach den letzten 24 Stunden bewertet ist.
           </p>
         </More>
 
@@ -779,20 +750,16 @@ export default function CalculationsPage() {
         <More>
           <p>
             Die Eistage zählen ab {hour(ICE.weather.from)} Uhr am Tag der Tour zurück, höchstens {MAX_ICE_DAYS}, laut
-            der Prognose von MeteoSchweiz für die Höhe des Wasserfalls. Nur Wasserfälle und Klettergebiete zählen: Dort
-            wird geklettert, dort ist das Eis. Ein Gipfel liegt oft Hunderte Meter über dem Eis und ist kälter, der
-            Start liegt darunter und ist wärmer. Hat eine Tour weder Wasserfall noch Klettergebiet als Wegpunkt, etwa
-            eine Eisrinne zu einem Gipfel, wird die Kälteperiode nicht bewertet.
+            der Prognose von MeteoSchweiz für die Höhe des Wasserfalls. Nur Wasserfälle und Klettergebiete zählen, denn
+            dort ist das Eis; am Gipfel ist es oft kälter, am Start wärmer. Hat eine Tour weder Wasserfall noch
+            Klettergebiet als Wegpunkt, etwa eine Eisrinne zu einem Gipfel, wird die Kälteperiode nicht bewertet.
           </p>
           <p>
-            Wie beim nassen Untergrund übernimmt Gipfelfenster die Tage davor aus seiner eigenen, früheren Berechnung.
-            Reicht sie noch nicht weit genug zurück, zeigt die Tabelle «≥» vor der Zahl, und unter{" "}
-            {ICE.coldSpell.goodFromDays} Tagen steht unter der Tabelle, dass die Kälteperiode nicht bewertet ist.
+            Auch hier stammen die Tage davor aus der früheren Berechnung. Reicht sie noch nicht weit genug zurück, zeigt
+            die Tabelle «≥» vor der Zahl, und unter {ICE.coldSpell.goodFromDays} Tagen steht unter der Tabelle, dass die
+            Kälteperiode nicht bewertet ist.
           </p>
-          <p>
-            Der Wert ist berechnet und grob: Ob ein Eisfall in der Sonne oder im Schatten liegt, wie viel Wasser er
-            führt und wie kalt es in seiner Schlucht ist, weiss Gipfelfenster nicht.
-          </p>
+          <p>Der Wert ist grob: Sonne, Wassermenge und die Kälte in der Schlucht kennt Gipfelfenster nicht.</p>
         </More>
 
         <h3 id="lawinengefahr">Lawinengefahr</h3>
@@ -803,9 +770,8 @@ export default function CalculationsPage() {
         </p>
         <p>
           Bei {where(ratesOnlyAvalanche)} zählt für die Verhältnisse nur die Lawinengefahr. Ohne Bulletin für den Tag
-          oder den Ort bleiben die Verhältnisse deshalb ohne Bewertung. Damit die Touren trotzdem in der Liste stehen,
-          gilt der Filter «{de.filters.conditions}» für sie dann nicht. Das heisst nicht, dass die Lawinengefahr gering
-          ist.
+          oder den Ort sind sie nicht bewertet, und der Filter «{de.filters.conditions}» blendet die Touren nicht aus.
+          Das heisst nicht, dass die Lawinengefahr gering ist.
         </p>
         <Scale
           value="Gefahrenstufe"
@@ -858,8 +824,8 @@ export default function CalculationsPage() {
         <h3 id="gemessene-schneehoehe">Gemessene Schneehöhe und Neuschnee</h3>
         <p>
           Bei {where(isOnSnow)} verweist die Tabelle unter den Wegpunkten auf die Messstationen von SLF und MeteoSchweiz
-          in der Nähe. Dort findest du die gemessene Schneehöhe. Die Tabelle zeigt neben der Prognose den Neuschnee der
-          letzten 24 Stunden. Bewertet werden die beiden nicht; mit ihnen kannst du die Prognose prüfen.
+          in der Nähe. Dort findest du die gemessene Schneehöhe. Die Tabelle zeigt dazu den Neuschnee der letzten 24
+          Stunden. Beide sind nicht bewertet; mit ihnen kannst du die Prognose prüfen.
         </p>
         <More>
           <p>
@@ -870,26 +836,24 @@ export default function CalculationsPage() {
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen
-            einmal am Morgen; MeteoSchweiz veröffentlicht diese Werte ein bis zwei Tage später. Die Messung gilt am Ort
-            der Station, auf einem flachen, geschützten Messfeld, und nicht für den Tag, den du suchst. Der Neuschnee
-            macht die Abfahrt schön und die Lawinengefahr grösser.
+            einmal am Morgen; MeteoSchweiz veröffentlicht diese Werte ein bis zwei Tage später. Die Messung gilt für ein
+            flaches, geschütztes Messfeld bei der Station, nicht für den Tag, den du suchst. Neuschnee macht die
+            Lawinengefahr grösser.
           </p>
         </More>
 
         <h3 id="tourenberichte">Tourenberichte</h3>
         <p>
           Unter «{de.tour.sections.reports}» stehen die letzten {MAX_REPORTS} Berichte zur Route auf Camptocamp, auch
-          wenn sie Jahre alt sind; hat die Route mehr, zeigt sie «{de.tour.reports.showAll}». Jeder ist mit dem Bericht
-          verlinkt. Gipfelfenster bewertet nichts daraus.
+          wenn sie Jahre alt sind; hat die Route mehr, zeigt sie «{de.tour.reports.showAll}». Bewertet wird nichts
+          daraus.
         </p>
         <More>
           <p>
-            Zu jedem siehst du das Datum, die Schwierigkeit, welche die Verfassenden angeben, umgeschrieben auf die
-            Skala der Tour, und, falls angegeben, wie sie die Verhältnisse bewerten. Das gilt für den Tag des Berichts
-            und sagt bei älteren nichts über heute. Die Berichte erscheinen auch, wenn du einen späteren Tag suchst.
-            Gipfelfenster übernimmt diese Angaben, wie sie im Bericht stehen; sie zählen weder für die Bewertung noch
-            für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren mit einem Bericht der letzten{" "}
-            {REPORT_DAYS} Tage anzeigen lassen.
+            Zu jedem siehst du das Datum, die angegebene Schwierigkeit, umgerechnet auf die Skala der Tour, und, falls
+            vorhanden, die Bewertung der Verhältnisse. Sie gilt für den Tag des Berichts, nicht für heute. Unter «
+            {de.filters.advanced}» kannst du nur Touren mit einem Bericht der letzten {REPORT_DAYS} Tage anzeigen
+            lassen.
           </p>
         </More>
       </section>
@@ -900,8 +864,8 @@ export default function CalculationsPage() {
           Bei {where((profile) => profile.closuresOn.length > 0)} zeigt Gipfelfenster die Sperrungen, die das ASTRA und
           die Kantone auf Wanderwegen und Mountainbikerouten melden: mit einem Warnzeichen neben dem Titel, mit dem Text
           der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen nicht für die
-          Bewertung, und keine Tour wird deswegen ausgeblendet. Die Meldungen können unvollständig sein; es gilt, was
-          vor Ort signalisiert ist.
+          Bewertung und blenden keine Tour aus. Die Meldungen können unvollständig sein; es gilt, was vor Ort
+          signalisiert ist.
         </p>
         <More>
           <ul>
@@ -913,14 +877,13 @@ export default function CalculationsPage() {
               Mountainbiketouren.
             </li>
             <li>
-              <strong>Welche Tage:</strong> Nennt die Meldung einen ersten und einen letzten Tag, erscheint sie nur an
-              diesen und den Tagen dazwischen. Steht dort etwas anderes, etwa «bis auf Weiteres», erscheint sie immer.
-              Manche Abschnitte sind nur an Werktagen gesperrt oder am Wochenende offen; das steht nur im Text der
-              Meldung.
+              <strong>Welche Tage:</strong> Nennt die Meldung einen ersten und einen letzten Tag, erscheint sie nur in
+              dieser Zeit, sonst immer, etwa bei «bis auf Weiteres». Ob ein Abschnitt nur an Werktagen gesperrt ist,
+              steht nur im Text der Meldung.
             </li>
             <li>
-              <strong>Umleitung:</strong> «Mit Umleitung» steht dort, wo die Meldung eine enthält. Wo sie durchführt,
-              zeigt die Karte von swisstopo, die bei jeder Sperrung verlinkt ist.
+              <strong>Umleitung:</strong> «Mit Umleitung» steht, wo die Meldung eine enthält. Den Verlauf zeigt die
+              verlinkte Karte von swisstopo.
             </li>
           </ul>
         </More>
@@ -937,13 +900,11 @@ export default function CalculationsPage() {
         <More>
           <ul>
             <li>
-              <strong>Welche Touren:</strong> Es zählen alle Arten von Touren, deren Route durch eine Gefahrenzone
-              führt, auch nur ein kurzes Stück, oder die einen Wegpunkt darin haben. Fehlt die Route, prüft
-              Gipfelfenster nur die Wegpunkte.
+              <strong>Welche Touren:</strong> alle, deren Route auch nur ein kurzes Stück durch eine Gefahrenzone führt
+              oder die einen Wegpunkt darin haben. Fehlt die Route, zählen nur die Wegpunkte.
             </li>
             <li>
-              <strong>Welche Tage:</strong> Die Armee publiziert die Schiessanzeigen für etwa die nächsten 10 Tage. Für
-              spätere Tage steht auf der Seite der Tour, dass sie noch nicht publiziert sind.
+              <strong>Welche Tage:</strong> Die Armee publiziert die Schiessanzeigen für etwa die nächsten 10 Tage.
             </li>
           </ul>
         </More>
