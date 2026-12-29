@@ -78,6 +78,7 @@ const TOUR: Tour = {
       forecastPage: { place: "andermatt/6490", locality: "Andermatt" },
       stops: [{ id: "8501001", name: "Gruebe" }],
       kind: null,
+      stopIsThere: true,
       remote: null,
     },
   ],

@@ -298,7 +298,7 @@ export const en: Messages = {
     expand: "Show the values of {title}",
     ends: {
       remote: "{name}: no stop nearby",
-      untimed: "Stop {stop}: no timetable data",
+      untimed: "Stop {stop}: no timetable data, check if it is running",
       start: "Start not known",
       end: "End not known",
       descent: "Descent not drawn",

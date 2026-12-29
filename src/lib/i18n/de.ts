@@ -315,8 +315,8 @@ export const de = {
     /** Where a start or end has no stop near it, or isn't known. */
     ends: {
       remote: "{name}: keine Haltestelle in der Nähe",
-      /** The stop is in the official list, but not in the timetable data. */
-      untimed: "Haltestelle {stop}: keine Fahrplandaten",
+      /** The stop, mostly a lift, is in the official list, but not in the timetable data: whether it runs isn't known. */
+      untimed: "Haltestelle {stop}: keine Fahrplandaten, Betrieb selbst prüfen",
       start: "Start nicht bekannt",
       end: "Ende nicht bekannt",
       descent: "Abfahrt nicht eingezeichnet",

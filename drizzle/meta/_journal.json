@@ -246,6 +246,20 @@
       "when": 1798537654366,
       "tag": "0034_climb-from",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798540995179,
+      "tag": "0035_stop-elevation",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798566563329,
+      "tag": "0036_wildlife-zones",
+      "breakpoints": true
     }
   ]
 }

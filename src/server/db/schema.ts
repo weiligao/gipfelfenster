@@ -64,6 +64,8 @@ export const stops = pgTable(
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     position: position.notNull(),
+    /** From the Federal Office of Transport's list; null for a stop it lacks. */
+    elevationM: integer("elevation_m"),
     /** False for a stop the feed lacks: there are no travel times to it. */
     hasTimetable: boolean("has_timetable").notNull().default(true),
     updatedAt,
@@ -107,7 +109,7 @@ export const nodes = pgTable(
     position: position.notNull(),
     source: text("source", { enum: SOURCES }).notNull(),
     externalId: text("external_id").notNull(),
-    /** Nearest stop with a timetable within the import's limit (2 km), null if there is none. */
+    /** Nearest stop with a timetable, null if it is too far or too much higher or lower (`MAX_STOP_CLIMB_M`). */
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
     /** The stops to try, nearest first, on a day without a connection there (`MAX_NEXT_STOPS`, `MAX_NEXT_STOP_DISTANCE_M`). */
     nextStopIds: text("next_stop_ids").array().notNull().default([]),

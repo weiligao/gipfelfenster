@@ -6,7 +6,7 @@ import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
-import { servesEnd } from "@/lib/tours/ends";
+import { STOP_THERE_M } from "@/lib/tours/imported";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import { queryRows, type Db } from "@/server/db/query";
 
@@ -126,19 +126,17 @@ function toTour(row: Row): Tour {
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
     waypointOrder: row.waypoint_order,
-    accessPoints: accessPoints.map((point) => {
-      const stops = servesEnd(point.kind, point.nearest_stop_m) ? point.stops : [];
-      return {
-        id: point.id,
-        name: point.name,
-        elevationM: point.elevation_m,
-        position: position(point),
-        forecastPage: forecastPage(point.forecast_place, point.locality_name),
-        stops,
-        kind: point.kind,
-        remote: stops.length > 0 ? null : { untimed: point.untimed },
-      };
-    }),
+    accessPoints: accessPoints.map((point) => ({
+      id: point.id,
+      name: point.name,
+      elevationM: point.elevation_m,
+      position: position(point),
+      forecastPage: forecastPage(point.forecast_place, point.locality_name),
+      stops: point.stops,
+      kind: point.kind,
+      stopIsThere: point.nearest_stop_m !== null && point.nearest_stop_m <= STOP_THERE_M,
+      remote: point.stops.length > 0 ? null : { untimed: point.untimed },
+    })),
     points: row.points.map(toPoint),
   };
 }
