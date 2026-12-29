@@ -6,7 +6,7 @@
 // syntax is checked, not the layout.
 
 import { execFileSync } from "child_process";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { JSDOM } from "jsdom";
 
 const { window } = new JSDOM("<!DOCTYPE html><body></body>");
@@ -15,12 +15,12 @@ globalThis.document = window.document;
 const { default: mermaid } = await import("mermaid");
 mermaid.initialize({ startOnLoad: false });
 
-// New files count before `git add`, as in check-doc-paths.mjs.
+// New files count before `git add`, deleted ones no longer do, as in check-doc-paths.mjs.
 const docs = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"], {
   encoding: "utf8",
 })
   .split("\n")
-  .filter((file) => file && file !== "CHANGELOG.md");
+  .filter((file) => file && existsSync(file) && file !== "CHANGELOG.md");
 
 const problems = [];
 let diagrams = 0;

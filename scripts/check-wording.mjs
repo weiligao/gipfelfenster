@@ -4,7 +4,7 @@
 //   with "du", never "Sie".
 // Usage: node scripts/check-wording.mjs
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 // Written by others or frozen: the changelog, the Contributor Covenant, applied migrations,
 // saved third-party data and lockfiles. This file names the spellings it rejects.
@@ -59,10 +59,10 @@ const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
 // German UI text: the dictionary, and pages and components, except the English pages in `(en)`.
 const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/|\(en\)\/).*\.tsx$/];
 
-// New files count before `git add`, as in check-doc-paths.mjs.
+// New files count before `git add`, deleted ones no longer do, as in check-doc-paths.mjs.
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
-  .filter((file) => file && !SKIP.some((pattern) => pattern.test(file)));
+  .filter((file) => file && existsSync(file) && !SKIP.some((pattern) => pattern.test(file)));
 
 const problems = [];
 const british = new RegExp(`\\b(${Object.keys(BRITISH).join("|")})\\b(?!by)`, "gi");

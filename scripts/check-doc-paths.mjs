@@ -9,7 +9,7 @@
 // docs name before they exist are listed in PLANNED.
 
 import { execFileSync } from "child_process";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 
 const DOCS = [
   "AGENTS.md",
@@ -40,8 +40,10 @@ const PLANNED = new Set(["api/search", "api/connection"]);
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 
 // New files count before `git add`, so the check works while a change is in progress. CI
-// checks out only what was committed, so it still fails if the file was left out.
-const listFiles = (...args) => git("ls-files", "--cached", "--others", "--exclude-standard", ...args);
+// checks out only what was committed, so it still fails if the file was left out. Git also
+// lists files deleted but not yet staged: they are left out.
+const listFiles = (...args) =>
+  git("ls-files", "--cached", "--others", "--exclude-standard", ...args).filter((file) => existsSync(file));
 
 const files = listFiles();
 const known = new Set(files);
