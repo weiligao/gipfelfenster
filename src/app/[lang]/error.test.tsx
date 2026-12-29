@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LocaleProvider } from "@/app/components/LocaleProvider";
+import { en } from "@/lib/i18n/en";
 import ErrorPage from "./error";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -16,6 +18,16 @@ describe("ErrorPage", () => {
     expect(html).toContain("Etwas ist schiefgelaufen");
     expect(html).toContain("Zurück zu Gipfelfenster");
     expect(html).not.toContain("ECONNREFUSED");
+  });
+
+  it("speaks the page's language", () => {
+    const html = renderToStaticMarkup(
+      <LocaleProvider messages={en}>
+        <ErrorPage {...props()} />
+      </LocaleProvider>,
+    );
+    expect(html).toContain(en.serverError.title);
+    expect(html).toContain('href="/en"');
   });
 
   it("retries when the button is clicked", async () => {

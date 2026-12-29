@@ -1,4 +1,5 @@
 import type { Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { BackLink } from "./BackLink";
 
 /**
@@ -7,7 +8,7 @@ import { BackLink } from "./BackLink";
  */
 export function BackToHomeLink({ messages }: { messages: Messages }) {
   return (
-    <BackLink href="/" className="mb-6">
+    <BackLink href={localePath(messages.locale, "/")} className="mb-6">
       {messages.header.backToHome}
     </BackLink>
   );

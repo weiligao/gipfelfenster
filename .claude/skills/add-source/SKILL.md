@@ -30,7 +30,7 @@ Take an existing source as the model: SLF (`src/lib/sources/slf/`, `src/server/s
 
 - **Stored:** a schema change goes through the `add-migration` skill.
 - **Shown:** every value is a `Sourced<T>` with the source's name, URL, as-of time, license and method; calculated values say so.
-- **Credited:** the legal page (`src/app/legal/page.tsx`) and a row in ARCHITECTURE's "Sources" table (data, source, contacted by and when, access, license).
+- **Credited:** the legal page (`src/app/[lang]/legal/page.tsx`) and a row in ARCHITECTURE's "Sources" table (data, source, contacted by and when, access, license).
 - **Privacy:** use the `privacy-check` skill; the privacy page lists who receives requests.
 
 ## 4. Tests stay offline

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { ShownTour } from "./RouteMap";
 
@@ -25,7 +26,7 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
     if (shown) {
       // At once, without waiting for its page.
       setShown({ ...shown, id, notices: "", routeIds: shown.id === null ? [id] : shown.routeIds });
-      router.push(tourPagePath(id, shown), { scroll: false });
+      router.push(localePath(messages.locale, tourPagePath(id, shown)), { scroll: false });
     }
   };
   return (

@@ -2,7 +2,9 @@
 
 import type { ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { SORTS, tourSearchQuery, type SortOrder, type TourSearch, type TourSort } from "@/lib/tour-search";
+import { useMessages } from "./LocaleProvider";
 import { useApplySearch } from "./SearchShell";
 import { Select } from "./Select";
 
@@ -70,7 +72,7 @@ export function SortHeader({
   const current = effectiveSort(search, { withTravel, withWeather });
   const active = current.sort === column;
   const next: SortOrder = active && current.order === "asc" ? "desc" : "asc";
-  const href = `/${sortQuery(search, column, next)}`;
+  const href = localePath(useMessages().locale, `/${sortQuery(search, column, next)}`);
   const right = className.includes("text-right");
   let ariaSort: "ascending" | "descending" | undefined;
   if (active) {
@@ -128,7 +130,7 @@ export function SortBar({
   return (
     <form
       method="get"
-      action="/"
+      action={localePath(messages.locale, "/")}
       className="flex items-center justify-end gap-2 border-b border-rock-200 px-4 py-2 sm:hidden"
     >
       {others.map(([key, value], index) => (
@@ -153,7 +155,7 @@ export function SortBar({
         ))}
       </Select>
       <a
-        href={`/${sortQuery(search, current.sort, reversed)}`}
+        href={localePath(messages.locale, `/${sortQuery(search, current.sort, reversed)}`)}
         onClick={(event) => {
           event.preventDefault();
           apply(sortQuery(search, current.sort, reversed));

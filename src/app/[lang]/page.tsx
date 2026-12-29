@@ -2,21 +2,22 @@ import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
 import { searchDay } from "@/server/search";
-import { BrandHeader } from "./components/BrandHeader";
-import { Disclaimer } from "./components/Disclaimer";
-import { Filters } from "./components/Filters";
-import { SearchShell } from "./components/SearchShell";
-import { ScrollToTop } from "./components/ScrollToTop";
-import { TourTable } from "./components/TourTable";
-import { ViewSwitch } from "./components/ViewSwitch";
-import { MapLoader } from "./components/map/MapLoader";
+import { pageLocale } from "@/app/page-locale";
+import { BrandHeader } from "@/app/components/BrandHeader";
+import { Disclaimer } from "@/app/components/Disclaimer";
+import { Filters } from "@/app/components/Filters";
+import { SearchShell } from "@/app/components/SearchShell";
+import { ScrollToTop } from "@/app/components/ScrollToTop";
+import { TourTable } from "@/app/components/TourTable";
+import { ViewSwitch } from "@/app/components/ViewSwitch";
+import { MapLoader } from "@/app/components/map/MapLoader";
 
 export default async function HomePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const messages = getMessages("de");
+  const messages = getMessages(await pageLocale());
   const search = parseTourSearch(await searchParams);
   const today = swissDate(new Date());
   const day = await searchDay(search, today);

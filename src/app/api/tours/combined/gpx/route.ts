@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getMessages } from "@/lib/i18n";
+import { DEFAULT_LOCALE, findLocale } from "@/lib/i18n/locales";
 import { lineAsDone, parseStages, type StageRef } from "@/lib/tours/combined";
 import { gpxFileName, toCombinedGpx, type TourTrack } from "@/lib/tours/gpx";
 import { appDb } from "@/server/db/client";
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   if (tracks.length === 0) {
     return NextResponse.json({ error: "No route" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  const { title } = getMessages("de").combined;
+  const { title } = getMessages(findLocale(request.nextUrl.searchParams.get("lang")) ?? DEFAULT_LOCALE).combined;
   return new NextResponse(toCombinedGpx(title, tracks), {
     headers: {
       "Content-Type": "application/gpx+xml; charset=utf-8",

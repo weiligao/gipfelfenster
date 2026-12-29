@@ -14,8 +14,7 @@ The pages in German, English, French and Italian, chosen by the visitor.
 
 The wildlife zones keep their rules in German, French and Italian. The trail closures have their texts in all four; the import keeps German and English (`src/lib/sources/astra-closures/closures.ts`).
 
-- **Addresses:** German stays at `/`, the others get `/en`, `/fr` and `/it`; `/de/…` redirects to `/…`.
-- **Choice:** a menu in the header that keeps the page and the filters, and a bar that suggests the browser's language without redirecting, both like UtoTouren's.
+- **Turning a language on:** add it to `PUBLIC_LOCALES` (`src/lib/i18n/locales.ts`); the addresses, the menu and the suggestion of the browser's language are there (ARCHITECTURE "Languages"). With the second language, the privacy page names the `localStorage` key `language-chosen`, and an unknown address below `/en` answers in that language.
 - **Texts:** `src/lib/i18n/en.ts` is ready, French and Italian need a dictionary each. The pages on how Gipfelfenster calculates and on the MCP endpoint are German only and get translated too. The privacy and legal pages stay in German, as on UtoTouren: a visitor who comes from another language sees a notice in that language that the page is in German.
 - **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_STAGES, withStage, type StageRef } from "@/lib/tours/combined";
 import type { OtherRoute, TourStages } from "@/lib/tours/summary";
@@ -46,7 +47,7 @@ export function StagesOverview({
   const text = messages.tour.stages;
   const link = (id: number, title: string) => (
     <Link
-      href={tourPagePath(id, search)}
+      href={localePath(messages.locale, tourPagePath(id, search))}
       prefetch={false}
       rel="nofollow"
       className="inline-block min-h-6 text-glacier-600 hover:underline"
@@ -62,7 +63,7 @@ export function StagesOverview({
         sides.map((side) => (
           <Link
             key={side}
-            href={combinedTourPath(withStage(chosen, route.id, side), search)}
+            href={localePath(messages.locale, combinedTourPath(withStage(chosen, route.id, side), search))}
             prefetch={false}
             rel="nofollow"
             aria-label={fill(text.addLabel[side], { title: route.title })}

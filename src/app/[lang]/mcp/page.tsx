@@ -1,20 +1,25 @@
 import Link from "next/link";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { APP_URL } from "@/lib/app-url";
 import { getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { PAGE_SIZE } from "@/lib/tour-search";
 
 // An explanation in German only, like the calculations page: written here, not in the UI
 // dictionary. The same structure as UtoTouren's.
 
-export const metadata = pageMetadata({
-  path: "/mcp",
-  title: "MCP-Schnittstelle",
-  description:
-    "Bergtouren in der Schweiz mit KI-Assistenten suchen: die öffentliche MCP-Schnittstelle von Gipfelfenster und wie du sie einrichtest.",
-});
+export async function generateMetadata() {
+  return pageMetadata({
+    locale: await pageLocale(),
+    path: "/mcp",
+    title: "MCP-Schnittstelle",
+    description:
+      "Bergtouren in der Schweiz mit KI-Assistenten suchen: die öffentliche MCP-Schnittstelle von Gipfelfenster und wie du sie einrichtest.",
+  });
+}
 
 const MCP_URL = `${APP_URL}/api/mcp`;
 
@@ -62,13 +67,10 @@ function CodeBlock({ label, children }: { label: string; children: string }) {
   );
 }
 
-export default function McpPage() {
+export default async function McpPage() {
+  const messages = getMessages(await pageLocale());
   return (
-    <ContentPage
-      messages={getMessages("de")}
-      title="MCP-Schnittstelle für KI-Assistenten"
-      updated="Stand: Dezember 2026"
-    >
+    <ContentPage messages={messages} title="MCP-Schnittstelle für KI-Assistenten" updated="Stand: Dezember 2026">
       <section>
         <h2>Was ist das?</h2>
         <p>
@@ -126,7 +128,10 @@ export default function McpPage() {
         <ul>
           <li>
             <strong>Keine Sicherheitsbeurteilung:</strong> Die Stufen gut, mittel und schlecht sind{" "}
-            <Link href="/berechnungen" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+            <Link
+              href={localePath(messages.locale, "/berechnungen")}
+              className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+            >
               berechnet
             </Link>{" "}
             und sagen nie, dass eine Tour sicher ist. Assistenten machen zudem Fehler: Prüfe ihre Angaben bei der
@@ -134,7 +139,10 @@ export default function McpPage() {
           </li>
           <li>
             <strong>Quellen:</strong> Jede Antwort nennt ihre{" "}
-            <Link href="/legal" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+            <Link
+              href={localePath(messages.locale, "/legal")}
+              className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+            >
               Datenquellen mit Lizenz
             </Link>{" "}
             und sagt, welche Werte berechnet sind.
@@ -142,7 +150,10 @@ export default function McpPage() {
           <li>
             <strong>Datenschutz:</strong> Was du fragst, erfährt zuerst der Anbieter deines Assistenten. Was bei
             Gipfelfenster ankommt, steht in der{" "}
-            <Link href="/privacy" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+            <Link
+              href={localePath(messages.locale, "/privacy")}
+              className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+            >
               Datenschutzerklärung
             </Link>
             .

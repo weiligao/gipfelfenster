@@ -5,6 +5,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { noticeShapes } from "@/lib/notices/shapes";
 import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
@@ -106,7 +107,11 @@ export function TourMap({
     setChosen(ids);
     setSwitching(null);
     if (linkedTour !== null && !ids.includes(linkedTour)) {
-      window.history.replaceState(null, "", `/${tourSearchQuery({ ...search, tour: null })}`);
+      window.history.replaceState(
+        null,
+        "",
+        localePath(messages.locale, `/${tourSearchQuery({ ...search, tour: null })}`),
+      );
     }
   };
 
@@ -136,7 +141,7 @@ export function TourMap({
   const showVariant = (id: number) => {
     setChosen([id]);
     setSwitching(id);
-    window.history.pushState(null, "", `/${tourSearchQuery({ ...search, tour: id })}`);
+    window.history.pushState(null, "", localePath(messages.locale, `/${tourSearchQuery({ ...search, tour: id })}`));
   };
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, selectedId, routeIds, {
     hasCard: true,

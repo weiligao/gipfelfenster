@@ -2,22 +2,27 @@ import Link from "next/link";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { CALCULATIONS_PATH } from "@/app/components/WeatherDetails";
+import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 
-export const metadata = pageMetadata({
-  path: "/legal",
-  title: "Impressum",
-  description: "Impressum für Gipfelfenster. Ein unabhängiges, nicht-kommerzielles Projekt.",
-  noindex: true,
-});
+export async function generateMetadata() {
+  return pageMetadata({
+    locale: await pageLocale(),
+    path: "/legal",
+    title: "Impressum",
+    description: "Impressum für Gipfelfenster. Ein unabhängiges, nicht-kommerzielles Projekt.",
+    noindex: true,
+  });
+}
 
 const REPO = "https://github.com/weiligao/gipfelfenster";
 
-export default function LegalPage() {
-  const messages = getMessages("de");
+export default async function LegalPage() {
+  const messages = getMessages(await pageLocale());
   return (
     <ContentPage messages={messages} title="Impressum" updated="Stand: Dezember 2026">
       <section>
@@ -37,7 +42,7 @@ export default function LegalPage() {
           Prognosen können falsch sein, und die Stufen kennen weder das Gelände, die Steilheit der Hänge und die
           Schwierigkeit der Route noch deine Erfahrung. Mehr dazu:{" "}
           <Link
-            href={CALCULATIONS_PATH}
+            href={localePath(messages.locale, CALCULATIONS_PATH)}
             className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
           >
             So rechnet Gipfelfenster

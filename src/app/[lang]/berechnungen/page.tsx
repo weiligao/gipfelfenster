@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ContentPage } from "@/app/components/ContentPage";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { ACTIVITY_PROFILES, isOnSnow, ratesOnlyAvalanche, type ActivityProfile, type Limit } from "@/lib/activities";
 import { CARRY_M } from "@/lib/conditions/rating";
@@ -25,12 +26,15 @@ import { LIGHTNING_RADIUS_KM, MAX_ICE_DAYS, THUNDERSTORM_LPI } from "@/lib/weath
 // An explanation in German only, like the privacy and legal pages: written here, not in the
 // UI dictionary. Every limit comes from the activity profiles, so page and code agree.
 
-export const metadata = pageMetadata({
-  path: "/berechnungen",
-  title: "So rechnet Gipfelfenster",
-  description:
-    "Wie Gipfelfenster die Reisezeit mit dem ÖV berechnet und Wetter, Schnee und Lawinengefahr jeder Tour bewertet: was die Werte bedeuten, Grenzwerte und Quellen.",
-});
+export async function generateMetadata() {
+  return pageMetadata({
+    locale: await pageLocale(),
+    path: "/berechnungen",
+    title: "So rechnet Gipfelfenster",
+    description:
+      "Wie Gipfelfenster die Reisezeit mit dem ÖV berechnet und Wetter, Schnee und Lawinengefahr jeder Tour bewertet: was die Werte bedeuten, Grenzwerte und Quellen.",
+  });
+}
 
 const SKI = ACTIVITY_PROFILES.skitouring;
 const ALPINE = ACTIVITY_PROFILES.mountaineering;
@@ -157,8 +161,8 @@ function LimitCell({ value }: { value: string | null }) {
  * The limits of one value for every tour type, side by side: tour types with the same limits share
  * a row, and the ones that don't rate it are named below.
  */
-function Limits({ of }: { of: LimitsOf }) {
-  const names = getMessages("de").filters.activities;
+async function Limits({ of }: { of: LimitsOf }) {
+  const names = getMessages(await pageLocale()).filters.activities;
   const rows = new Map<string, { activities: TourActivity[]; cells: Cells }>();
   const notRated: TourActivity[] = [];
   for (const activity of TOUR_ACTIVITIES) {
@@ -260,8 +264,8 @@ function More({ children }: { children: ReactNode }) {
   );
 }
 
-export default function CalculationsPage() {
-  const messages = getMessages("de");
+export default async function CalculationsPage() {
+  const messages = getMessages(await pageLocale());
   const { travel, weather, avalanche } = SKI;
   return (
     <ContentPage messages={messages} title="So rechnet Gipfelfenster" updated="Stand: Dezember 2026">

@@ -2,7 +2,9 @@
 
 import Link, { useLinkStatus } from "next/link";
 import type { ReactNode } from "react";
+import { localePath } from "@/lib/i18n/locales";
 import { tourPagePath, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { useMessages } from "./LocaleProvider";
 import { rememberPlace } from "./list-place";
 
 /** Dimmed while the page loads, as the server renders it for the day. */
@@ -25,9 +27,10 @@ export function TourPageLink({
   className: string;
   children: ReactNode;
 }) {
+  const { locale } = useMessages();
   return (
     <Link
-      href={tourPagePath(id, search)}
+      href={localePath(locale, tourPagePath(id, search))}
       // Rendered for the day when asked for, not for every row in view, nor for crawlers.
       prefetch={false}
       rel="nofollow"
@@ -39,7 +42,7 @@ export function TourPageLink({
         if (search.view === "map") {
           const map = `/${tourSearchQuery({ ...search, tour: id })}`;
           // Also for the browser's Back: the map opens with this tour chosen again.
-          window.history.replaceState(null, "", map);
+          window.history.replaceState(null, "", localePath(locale, map));
           rememberPlace(map);
         } else {
           rememberPlace(`/${tourSearchQuery(search, search.page)}#tour-${id}`);

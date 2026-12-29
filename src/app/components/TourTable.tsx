@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locales";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ClimbValue } from "./ClimbValue";
 import { MissingValue } from "./MissingValue";
@@ -288,7 +289,7 @@ export function TourTable({
           {/* A link to the next page, so it works without JavaScript; with JavaScript the
               next rows are appended instead. The visible text is the accessible name. */}
           <a
-            href={`/${tourSearchQuery(search, page + 1)}`}
+            href={localePath(messages.locale, `/${tourSearchQuery(search, page + 1)}`)}
             aria-disabled={state === "loading"}
             onClick={(event) => {
               event.preventDefault();
