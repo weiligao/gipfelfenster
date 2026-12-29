@@ -16,6 +16,7 @@ import type { ImportedLeg } from "@/lib/tours/imported";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { setMeta } from "@/server/db/meta";
+import { writePlaces } from "@/server/tours/store";
 import { trailheadStops } from "@/server/travel/store";
 import { activeRecords, recordVersions, replaceStops, saveRecord, withdrawRecords, writeDayTours } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
@@ -193,6 +194,32 @@ describe("Camptocamp store", () => {
       expect(await trailheadStops(db, ["skitouring"])).not.toContain("8502003");
     } finally {
       await replaceStops(db, STOPS, T2);
+      await writeDayTours(db, ROUTES.map(map), T1);
+    }
+  });
+
+  it("finds the stops of another source's places anew when the stops change", async () => {
+    const mapping = map(route48889);
+    const [tour] = mapping.ok ? mapping.tours : [];
+    if (!tour) {
+      throw new Error("the fixture isn't a tour");
+    }
+    const north = (id: string, km: number): Stop => ({ id, name: id, lon: 7.4854, lat: 46.5185 + km / 111.2 });
+    const stopsOf = async () => {
+      const [node] = await db.select().from(schema.nodes).where(eq(schema.nodes.source, "wanderland"));
+      return [node?.stopId, node?.nextStopIds];
+    };
+    try {
+      await replaceStops(db, [...STOPS, north("8502001", 0.4)], T1);
+      const start = { ...tour.accessPoints[0], externalId: "start" } as ImportedLeg["accessPoints"][number];
+      await writePlaces(db, "wanderland", [{ ...tour, source: "wanderland", accessPoints: [start], points: [] }], T1);
+      expect(await stopsOf()).toEqual(["8501001", ["8502001"]]);
+      // Both gone, and a new one.
+      await replaceStops(db, [...STOPS.slice(1), north("8502002", 0.3)], T2);
+      expect(await stopsOf()).toEqual(["8502002", []]);
+    } finally {
+      await db.delete(schema.nodes).where(eq(schema.nodes.source, "wanderland"));
+      await replaceStops(db, STOPS, T3);
       await writeDayTours(db, ROUTES.map(map), T1);
     }
   });
