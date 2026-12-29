@@ -22,17 +22,12 @@ const hutAbroadSchema = z.object({
   name: z.string().min(1),
   lon: z.number(),
   lat: z.number(),
+  /** By swisstopo's model, as many huts have none in OpenStreetMap. */
   elevationM: z.number(),
 });
 export type HutAbroad = z.infer<typeof hutAbroadSchema>;
 
 const elementSchema = hutSchema.extend({ type: z.string(), id: z.number() });
-
-/** "2781", "2781.5", "2,781" or "2781 m". */
-function elevationOf(text: string | undefined): number | null {
-  const [, digits] = /^(\d{1,4}(?:\.\d+)?)\s*m?$/.exec(text?.trim().replace(/^(\d),(\d{3})\b/, "$1$2") ?? "") ?? [];
-  return digits === undefined ? null : Math.round(Number(digits));
-}
 
 const toPlace = ({ id, name, lon, lat, elevationM }: HutAbroad): NamedPlace => ({
   id: `osm-${id}`,
@@ -50,30 +45,28 @@ const toPlace = ({ id, name, lon, lat, elevationM }: HutAbroad): NamedPlace => (
 const MAX_OFFICIAL = 50;
 
 export interface HutsAbroad {
-  huts: HutAbroad[];
-  /** Those left out: without a name, without an elevation, and those swisstopo has. */
+  /** Without their elevations, which come from swisstopo's model. */
+  huts: Omit<HutAbroad, "elevationM">[];
+  /** Those left out: without a name, and those swisstopo has. */
   unnamed: number;
-  withoutElevation: number;
   official: number;
 }
 
 /** The huts of an answer to `HUTS_ABROAD_QUERY` that aren't in swisstopo's names. */
 export function parseHutsAbroad(answer: unknown, places: NamedPlaces): HutsAbroad {
-  const result: HutsAbroad = { huts: [], unnamed: 0, withoutElevation: 0, official: 0 };
+  const result: HutsAbroad = { huts: [], unnamed: 0, official: 0 };
   for (const { type, id, tags, ...element } of elementsOf(answer, elementSchema)) {
     const position = positionOf(element);
-    const elevationM = elevationOf(tags.ele);
-    if (!tags.name) {
+    if (!tags.name || !position) {
       result.unnamed++;
-    } else if (!position || elevationM === null) {
-      result.withoutElevation++;
+    } else if (
+      places
+        .near(position, SAME_WAYPOINT_KM, ["hut"])
+        .some(({ place }) => isSimilar(place, { name: tags.name ?? "", position }))
+    ) {
+      result.official++;
     } else {
-      const hut = { id: `${type}/${id}`, name: tags.name, ...position, elevationM };
-      if (places.near(position, SAME_WAYPOINT_KM, ["hut"]).some(({ place }) => isSimilar(place, toPlace(hut)))) {
-        result.official++;
-      } else {
-        result.huts.push(hut);
-      }
+      result.huts.push({ id: `${type}/${id}`, name: tags.name, ...position });
     }
   }
   if (result.official > MAX_OFFICIAL) {

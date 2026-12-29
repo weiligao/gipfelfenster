@@ -78,7 +78,7 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</ExternalLink>:
             </strong>{" "}
-            Namen, Lage und Höhe von Hütten jenseits der Grenze, Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
+            Namen und Lage von Hütten jenseits der Grenze, Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
             <ExternalLink href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</ExternalLink>. Für diese
             Websites sind ihre Betreiber verantwortlich.
           </li>
@@ -165,9 +165,10 @@ export default function LegalPage() {
               <ExternalLink href="https://www.swisstopo.admin.ch">swisstopo</ExternalLink>:
             </strong>{" "}
             Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
-            SAC-Tourenportal), Höhenmodell DHM25, Namen von Gipfeln, Pässen, Hütten, Haltestellen und Fluren
-            (swissNAMES3D), Links zu den Hüttenseiten des SAC, Landeskarte (Sommer und Winter), Hangneigungsklassen ab
-            30°, Wanderwege (swissTLM3D) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            SAC-Tourenportal), Höhenmodell swissALTIRegio (auch für Hütten jenseits der Grenze), Namen von Gipfeln,
+            Pässen, Hütten, Haltestellen und Fluren (swissNAMES3D), Links zu den Hüttenseiten des SAC, Landeskarte
+            (Sommer und Winter), Hangneigungsklassen ab 30°, Wanderwege (swissTLM3D) und Amtliches
+            Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>
