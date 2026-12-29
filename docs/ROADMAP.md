@@ -10,9 +10,9 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Four languages
 
-The pages are there in all four (ARCHITECTURE "Languages"); the links to sources and the tour titles are open. French and Italian were written without a native reader.
+The pages are there in all four (ARCHITECTURE "Languages"); the tour titles are open. French and Italian were written without a native reader.
 
-- **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
+- **Names of the avalanche regions:** in German on every page; SLF has them in all four (`/caaml/<language>/geojson`, December 2026).
 - **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.
   - **Coverage (December 2026):** of the SAC's 3,452 routes 92 % have a German title, 29 % a French, 16 % an Italian and 9 % an English one. Of 800 Camptocamp routes from its lists (not a random sample), about 3 % have a German title and about 5 % one in more than one of the four languages; most have only a French one. ASTRA has one name per route and stage; "Etappe" is our word.
@@ -40,8 +40,6 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 
 ### 4. Clean-up
 
-- **Unused columns:** drop `ascent_km`, `descent_km` and `horizontal_km_method` of `legs` once a release that no longer writes them is live.
-- **Old place kind:** the filters for `high-point` (`src/server/tours/load.ts`, `src/server/tours/geometry.ts`) go once every source was imported again, on 6 January 2027.
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.
 

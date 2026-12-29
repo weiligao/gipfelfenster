@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
+import { fr } from "@/lib/i18n/fr";
 import type { SimilarTour, TourSummary } from "@/lib/tours/summary";
 import { TourSources } from "./TourTitle";
 
@@ -21,6 +22,21 @@ describe("TourSources", () => {
     const text = html(MAP, [SAC]);
     expect(text).not.toContain(de.tour.noDescription);
     expect(text.indexOf(SAC.url)).toBeLessThan(text.indexOf(MAP.url));
+  });
+
+  it("links the source's page in the visitor's language", () => {
+    const page = {
+      site: "SAC",
+      url: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/1/skitouren/2",
+      title: "Von Vnà",
+    };
+    const text = renderToStaticMarkup(
+      <TourSources tour={{ ...page, similar: [MAP] as SimilarTour[] } as TourSummary} messages={fr} />,
+    );
+    expect(text).toContain(
+      "https://www.sac-cas.ch/fr/cabanes-et-courses/portail-des-courses-du-cas/1/randonnee-a-ski/2",
+    );
+    expect(text).toContain(MAP.url.replace("lang=de", "lang=fr"));
   });
 
   it("has no map line for a tour with a page", () => {
