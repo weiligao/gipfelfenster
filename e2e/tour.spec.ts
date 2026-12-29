@@ -228,6 +228,22 @@ test("links the timetable of a stop we have no travel times to", async ({ page }
   );
 });
 
+test("links a hut on the way to its website, or to the SAC's page", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: /^Pazolastock-Rheinquelle-Weg/ }).click();
+  await expect(page.getByRole("link", { name: /^Website Badushütte/ })).toHaveAttribute(
+    "href",
+    "https://www.badushuette.ch/",
+  );
+
+  await page.goto("/?activity=ski-tour&weather=any&conditions=any");
+  await page.getByRole("link", { name: /Von Goretzmettlen/ }).click();
+  await expect(page.getByRole("link", { name: /^SAC-Hüttenseite Sewenhütte/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.sac-cas\.ch\//,
+  );
+});
+
 test("has a tour put together as one GPX file", async ({ page, request }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();

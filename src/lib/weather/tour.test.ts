@@ -78,6 +78,31 @@ describe("tourWeather", () => {
     });
   });
 
+  it("has a place's link with its source, and none for the others", () => {
+    const weather = {
+      asOf: "2026-12-14T04:40:00Z",
+      points: new Map([
+        [2, day(30)],
+        [3, day(80)],
+      ]),
+    };
+    const links = {
+      data: { 3: { url: "https://a.ch/", source: "openstreetmap" as const, gone: true as const } },
+      asOf: "2026-12-08T04:20:00Z",
+    };
+    const result = tourWeather(TOUR, weather, SKI, null, null, links);
+    expect(result?.points.map(({ link }) => link)).toEqual([
+      null,
+      {
+        value: { url: "https://a.ch/", source: "openstreetmap" },
+        source: { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
+        license: { name: "ODbL 1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" },
+        asOf: "2026-12-08T04:20:00Z",
+        method: "stated",
+      },
+    ]);
+  });
+
   it("lists the stations at their nearest waypoint from low to high, with their source and unrated, only where the tour needs snow", () => {
     const weather = {
       asOf: "2026-12-14T04:40:00Z",

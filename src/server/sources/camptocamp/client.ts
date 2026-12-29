@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { parseOutingList } from "@/lib/sources/camptocamp/outing";
+import { HUT_TYPES, parseHutList, type CamptocampHut } from "@/lib/sources/camptocamp/hut";
 import type { CamptocampActivity } from "@/lib/sources/camptocamp/route";
 
 /**
@@ -41,6 +42,10 @@ export interface CamptocampClient {
   listRouteOutings(routeId: number): Promise<unknown[]>;
   /** The outing record with its routes, or null when it no longer exists. */
   getOuting(id: number): Promise<unknown>;
+  /** Every Swiss hut, without its website. */
+  listHuts(): Promise<CamptocampHut[]>;
+  /** The full record of a hut or another waypoint, or null when it no longer exists. */
+  getWaypoint(id: string): Promise<unknown>;
 }
 
 interface ClientOptions {
@@ -144,6 +149,21 @@ export function createCamptocampClient({
     },
     getOuting(id) {
       return get(`/outings/${id}`);
+    },
+    async listHuts() {
+      const huts: CamptocampHut[] = [];
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const page = parseHutList(
+          await get(`/waypoints?a=${SWITZERLAND}&wtyp=${HUT_TYPES.join(",")}&limit=${PAGE_SIZE}&offset=${offset}`),
+        );
+        huts.push(...page.huts);
+        if (page.count === 0 || offset + PAGE_SIZE >= page.total) {
+          return huts;
+        }
+      }
+    },
+    getWaypoint(id) {
+      return get(`/waypoints/${id}`);
     },
   };
 }

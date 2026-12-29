@@ -68,12 +68,20 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://www.camptocamp.org">Camptocamp</ExternalLink>:
             </strong>{" "}
-            Touren, Lizenz{" "}
+            Touren und Websites von Hütten, Lizenz{" "}
             <ExternalLink href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</ExternalLink>; jede Tour
             verlinkt ihre Quelle. Tourenberichte, Lizenz{" "}
             <ExternalLink href="https://creativecommons.org/licenses/by-nc-nd/3.0/">CC BY-NC-ND 3.0</ExternalLink>:
             gezeigt werden nur Datum, Schwierigkeit und Bewertung der Verhältnisse; jeder Bericht ist verlinkt, dort
             stehen auch die Verfassenden.
+          </li>
+          <li>
+            <strong>
+              <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</ExternalLink>:
+            </strong>{" "}
+            Websites von Hütten und Gasthäusern, Lizenz{" "}
+            <ExternalLink href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</ExternalLink>. Für diese
+            Websites sind ihre Betreiber verantwortlich.
           </li>
           <li>
             <strong>
@@ -159,8 +167,8 @@ export default function LegalPage() {
             </strong>{" "}
             Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
             SAC-Tourenportal), Höhenmodell DHM25, Namen von Gipfeln, Pässen, Hütten, Haltestellen und Fluren
-            (swissNAMES3D), Landeskarte (Sommer und Winter), Hangneigungsklassen ab 30°, Wanderwege (swissTLM3D) und
-            Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            (swissNAMES3D), Links zu den Hüttenseiten des SAC, Landeskarte (Sommer und Winter), Hangneigungsklassen ab
+            30°, Wanderwege (swissTLM3D) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

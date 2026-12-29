@@ -104,7 +104,7 @@ interface Approach {
 }
 
 /** A GeoJSON point as Camptocamp sends it: a JSON string in EPSG:3857. */
-const pointSchema = z
+export const pointSchema = z
   .string()
   .transform((geom, ctx): unknown => {
     try {

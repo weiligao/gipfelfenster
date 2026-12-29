@@ -78,6 +78,7 @@ const NO_DATA: DayData = {
   reports: null,
   closures: null,
   firing: null,
+  links: null,
 };
 const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>

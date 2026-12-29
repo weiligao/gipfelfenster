@@ -37,9 +37,8 @@ A tour's page lists what one can do before and after it, and the visitor puts st
 ### 4. More about a tour
 
 - **Times and distance stated by the source:** the ascent and descent times, or the walking time each way for signposted routes, and the length of the route, on the tour's page only and named as the source's; not in the list, the filters or the ratings. The app still calculates none ("No durations" in ARCHITECTURE changes with this). swisstopo's files state the ascent time of 86 % of the ski and nearly all snowshoe routes, and the descent time of the snowshoe routes. ASTRA's files state the length of all 423 snowshoe and 687 winter hiking trails (`LaengeR`, in km) and the walking time in both directions (`ZeitStZiR` and `ZeitZiStR`, in minutes); 0 means that none is stated (1 winter hiking trail, and 2 snowshoe trails on the way back). Which of the other files state times and lengths isn't checked.
-- **Links to huts and lifts:** to a hut's own website, and to that of a lift's operator, where the data has one. Whether the links work has to be checked, as some are old (counts of December 2026).
-  - **Huts:** Camptocamp has one for 10 of 15 sampled, OpenStreetMap for 439 of 655.
-  - **Lifts:** the timetable's `agency.txt` has a link per operator, but for 241 of 490 it is only sbb.ch. OpenStreetMap has one for 66 of 816 lifts.
+- **Links to lifts:** to the operator's website, as huts have theirs (ARCHITECTURE "Links to huts", whose run also checks these). The Federal Office of Transport's list of cableways names the company of 425 of the 486 lift stations on tours, and the timetable's `agency.txt` has the website of many companies (for others it is only sbb.ch). With OpenStreetMap's links that covers 304; a list of about 15 companies kept by hand, the last resort, brings it to about 397 (December 2026).
+- **Links to huts, by hand:** open the links of the 100 huts most tours pass once, as the weekly check only sees whether a page answers.
 - **The walk to the stop:** distances are straight lines, so the next stop used on a day without a connection at the nearest can be across a valley (Finhaut for the climbs at Trient, Lax for those near Ernen, Verdasio for Rasa) or far below or above (Kandersteg for Allmenalp, Seelisberg for Rütli): about 25 of 387 tours in December 2026. Needs the time of the walk, from a path network, or at least the stops' elevations.
 - **Car parks:** for visitors who drive. swisstopo's 862 are mostly those at stations; OpenStreetMap may have those at trailheads.
 - **Huts abroad:** swissNAMES3D ends near the border, so a hut in Italy, France or Austria is only a waypoint where a Camptocamp route links it (such as the Rifugio Aosta). First count the tours that would gain one, mostly SAC tours across the border. Sources: OpenStreetMap or Refuges.info (see "Usable, coverage in Switzerland not checked").
@@ -77,7 +76,7 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 
 ### Usable, coverage in Switzerland not checked
 
-- **OpenStreetMap:** via ferratas (`via_ferrata_scale`), hiking grades (`sac_scale`) and the websites of huts and lifts (counts in item 4). ODbL: credit "© OpenStreetMap contributors"; share-alike applies to a published derived database, not to a page that shows results.
+- **OpenStreetMap:** via ferratas (`via_ferrata_scale`), hiking grades (`sac_scale`) and the websites of lifts (item 4). ODbL: credit "© OpenStreetMap contributors"; share-alike applies to a published derived database, not to a page that shows results.
 - **OpenBeta:** climbing areas and routes, CC0, GraphQL API.
 - **Refuges.info:** huts, CC BY-SA, API without a key.
 

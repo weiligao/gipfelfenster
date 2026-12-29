@@ -189,7 +189,10 @@ function journeys(tour: TourWithRoutes, halves: Record<"out" | "back", TripHalf>
 const HALVES = ["morning", "afternoon"] as const;
 
 /** A waypoint's values for the day: those the tour type rates, as in the page's table. */
-function waypoint({ kind, name, elevationM, forecastPage, day, danger, stations }: TourPoint, activity: TourActivity) {
+function waypoint(
+  { kind, name, elevationM, forecastPage, day, danger, stations, link }: TourPoint,
+  activity: TourActivity,
+) {
   const profile = ACTIVITY_PROFILES[activity];
   const half = (index: 0 | 1) => {
     const values = day.halves[index];
@@ -206,6 +209,7 @@ function waypoint({ kind, name, elevationM, forecastPage, day, danger, stations 
     name,
     kind: KINDS[kind],
     elevation_m: elevationM,
+    website_url: link?.value.url,
     [HALVES[0]]: half(0),
     [HALVES[1]]: half(1),
     ...ground(day, activity),
@@ -247,6 +251,11 @@ function waypoints(weather: TourSummary["weather"], activity: TourActivity, cred
   }
   for (const station of points.flatMap(({ stations }) => stations)) {
     credits.add("waypoints.measured_snow", station);
+  }
+  for (const { link } of points) {
+    if (link) {
+      credits.add("waypoints.website_url", link);
+    }
   }
   return points.map((point) => waypoint(point, activity));
 }

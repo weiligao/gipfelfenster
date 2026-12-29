@@ -260,7 +260,7 @@ const lettersOf = (name: string) =>
     .replace(/[^a-z]/g, "");
 
 /** How many letters have to change to turn one word into the other. */
-function lettersApart(a: string, b: string): number {
+export function lettersApart(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
@@ -274,7 +274,7 @@ function lettersApart(a: string, b: string): number {
 }
 
 /** The share of letters two names may differ by and still be one: «Rothore» and «Rothorn», «Cabane des Dix» with its «CAS». */
-const SPELLING = 0.3;
+export const SPELLING = 0.3;
 
 /** Whether two names are spellings of one, or one is part of the other. */
 function alike(a: { name: string }, b: { name: string }): boolean {
