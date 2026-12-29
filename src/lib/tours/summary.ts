@@ -5,7 +5,7 @@ import type { Rating } from "../ratings";
 import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
-import type { TourWeather } from "../weather/tour";
+import type { HutLink, TourWeather } from "../weather/tour";
 import type { UnknownEnd } from "./ends";
 import type { ClimbNote } from "./climb-from";
 import type { StageRef } from "./combined";
@@ -135,6 +135,8 @@ export interface RemoteEnd {
   name: string;
   /** The stop there that the timetable data lacks. */
   untimed: TravelStop | null;
+  /** That stop's website, where it is a lift's. */
+  website: Sourced<HutLink> | null;
 }
 
 /** The way to where one starts, or home from where one ends: a journey, or why there is none. */

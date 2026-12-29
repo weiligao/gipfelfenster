@@ -152,7 +152,7 @@ export const de = {
     atWaypoints: "Beim Wegpunkt {names}.",
     document: "Mehr dazu",
     documentOf: "Mehr zur Sperrung: {title}",
-    onMap: "Auf map.geo.admin.ch",
+    onMap: "map.geo.admin.ch",
     onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
     none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
     waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
@@ -169,8 +169,8 @@ export const de = {
     notPublished:
       "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
     noZone: "Keiner der Wegpunkte liegt in der Gefahrenzone eines Schiessplatzes der Armee.",
-    notice: "Mehr in der Schiessanzeige (PDF)",
-    noticeOf: "Mehr in der Schiessanzeige (PDF): {name}",
+    notice: "Schiessanzeige (PDF)",
+    noticeOf: "Schiessanzeige (PDF): {name}",
     page: "Alle Schiessanzeigen",
     pageOf: "Alle Schiessanzeigen: {name}",
     asOf: "Stand {time}.",
@@ -241,7 +241,7 @@ export const de = {
           "Skilift, Luftseilbahn",
         ],
         note: "In rechtsverbindlichen Zonen sind nur die eingezeichneten Wege erlaubt. Nicht alle Kantone liefern Daten.",
-        link: "Auf wildruhezonen.ch",
+        link: "wildruhezonen.ch",
       },
     },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
@@ -308,13 +308,13 @@ export const de = {
     return: "Kürzeste Rückfahrt",
     journeyOn: "{label} am {date}",
     journeyTitle: "{label} ({duration}, {others})",
-    onSbb: "Auf sbb.ch",
+    onSbb: "sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
     /** Where no source describes the tour, and before the link to a map that is a source of its values. */
     noDescription: "Keine Tourenbeschreibung verfügbar.",
     mapSource: "Quelle:",
     /** To the tour's page at its source, where no travel time is known. */
-    gettingThere: "Mehr zur Anreise auf {site}",
+    gettingThere: "Anreise: {site}",
     via: "Gerechnet mit Umstieg in {hub}.",
     /** The way from the list and the map to a tour's own page. */
     allDetails: "Alle Angaben",
@@ -331,7 +331,7 @@ export const de = {
       approach: "Zustieg",
     },
     /** A climb's link to the way to its crag. */
-    approach: "Beschreibung auf Camptocamp",
+    approach: "Camptocamp",
     /** The tours one can do right before or after another, by the place they share. */
     stages: {
       previous: "Vorherige Etappe",

@@ -6,6 +6,7 @@ import {
   LIFT_LINK_SOURCES,
   type LinkSource,
   type PlaceLinks,
+  stopKey,
   type WebsiteEntry,
 } from "@/lib/places/links";
 import { liftWebsites, type LiftSources } from "@/lib/places/lifts";
@@ -13,11 +14,11 @@ import { hutWebsite } from "@/lib/sources/camptocamp/hut";
 import type { WithDb } from "@/server/db/client";
 import type { CamptocampClient } from "@/server/sources/camptocamp/client";
 import { checkLinks, type CheckedLink, type CheckOptions } from "./check";
-import { currentPlaceLinks, placeNodes, savePlaceLinks, type Place } from "./store";
+import { currentPlaceLinks, placeNodes, savePlaceLinks, untimedStopIds, type Place } from "./store";
 
 /**
  * The links run (see docs/ARCHITECTURE.md, "Links to huts and lifts"), weekly: finds a website for each hut, inn and
- * lift station on a tour, opens it, and stores those that work under a new version. A place without a working link from
+ * lift station on a tour, and each lift stop near one that has no timetable data, opens it, and stores those that work under a new version. A place without a working link from
  * one source gets the next one's.
  */
 
@@ -47,8 +48,11 @@ export interface LinksResult {
   problems: (CheckedLink & { source: LinkSource })[];
 }
 
+/** A node ID, or a stop's `stopKey`. */
+type Key = number | string;
+
 /** A source's website for each place that has one there; `left` are those still without a link. */
-type Websites = (left: readonly Place[]) => Promise<Map<number, string>> | Map<number, string>;
+type Websites<P extends { id: Key }> = (left: readonly P[]) => Promise<Map<Key, string>> | Map<Key, string>;
 
 /**
  * Lift companies change their address and forward the old one: all 15 that led to another site in December 2026 were
@@ -69,19 +73,20 @@ export async function runLinks({
   now = () => new Date(),
   log = () => {},
 }: LinksOptions): Promise<LinksResult> {
-  const { huts, lifts, before } = await withDb(async (db) => ({
+  const { huts, stations, untimed, before } = await withDb(async (db) => ({
     huts: await placeNodes(db, "hut"),
-    lifts: await placeNodes(db, "lift"),
+    stations: await placeNodes(db, "lift"),
+    untimed: await untimedStopIds(db),
     before: await currentPlaceLinks(db),
   }));
   const links: PlaceLinks = {};
   const problems: LinksResult["problems"] = [];
 
-  async function link<Source extends LinkSource>(
+  async function link<Source extends LinkSource, P extends { id: Key }>(
     kind: Linked["kind"],
-    places: readonly Place[],
+    places: readonly P[],
     order: readonly Source[],
-    websites: Record<Source, Websites>,
+    websites: Record<Source, Websites<P>>,
   ): Promise<Linked> {
     const linked: Linked["linked"] = {};
     for (const source of order) {
@@ -123,7 +128,12 @@ export async function runLinks({
     camptocamp: (left) => camptocampUrls(left, camptocamp),
     sac: (left) => entryUrls(left, sacHuts()),
   });
-  const ofLifts = liftWebsites(lifts, await liftSources());
+  const sources = await liftSources();
+  const lifts = [
+    ...stations,
+    ...sources.stops.flatMap(({ id, position }) => (untimed.has(id) ? [{ id: stopKey(id), position }] : [])),
+  ];
+  const ofLifts = liftWebsites<Key>(lifts, sources);
   const liftResult = await link("lifts", lifts, LIFT_LINK_SOURCES, {
     openstreetmap: () => ofLifts.openstreetmap,
     timetable: () => ofLifts.timetable,

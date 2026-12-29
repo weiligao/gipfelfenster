@@ -113,6 +113,23 @@ describe("runLinks", () => {
     expect((await currentPlaceLinks(db))[lift.id]).toEqual({ url: "https://osm.ch/lift", source: "openstreetmap" });
   });
 
+  it("links a lift stop without timetable data beside a hut, but no bus stop", async () => {
+    const timetable = new Map([["8531022", "https://titlis.ch/"]]);
+    await db.execute(sql`INSERT INTO stops (id, name, position, has_timetable) VALUES
+      ('8531022', 'Jochstock', ST_SetSRID(ST_MakePoint(8.4, 46.8), 4326), false),
+      ('8531099', 'Bus', ST_SetSRID(ST_MakePoint(8.4, 46.8), 4326), false)`);
+    await db.execute(sql`UPDATE nodes SET untimed_stop_id = '8531022' WHERE id = ${badus.id}`);
+    await db.execute(sql`UPDATE nodes SET untimed_stop_id = '8531099' WHERE id = ${sewen.id}`);
+    const stops = [{ id: "8531022", company: "9999", position: { lon: 8.4, lat: 46.8 } }];
+    await runLinks({ ...options(), lifts: async () => ({ stops, openStreetMap: [], timetable }) });
+    const links = await currentPlaceLinks(db);
+    expect(Object.entries(links).filter(([key]) => key.startsWith("stop-"))).toEqual([
+      ["stop-8531022", { url: "https://titlis.ch/", source: "timetable" }],
+    ]);
+    expect(links[badus.id]?.url).toBe("https://badus.ch/");
+    await db.execute(sql`UPDATE nodes SET untimed_stop_id = NULL WHERE id IN (${badus.id}, ${sewen.id})`);
+  });
+
   it("shows a page that leads to another site for a lift, not for a hut", async () => {
     const moved = vi.fn(async () => {
       const response = new Response("");

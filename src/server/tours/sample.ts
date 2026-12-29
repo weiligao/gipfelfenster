@@ -17,7 +17,7 @@ import type { OfficialStop } from "@/lib/sources/bav/stops";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { LonLat } from "@/lib/geo";
-import type { PlaceLink } from "@/lib/places/links";
+import { stopKey, type PlaceLink } from "@/lib/places/links";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { nextDay, swissDate } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
@@ -488,7 +488,11 @@ export async function seedSample(
   const huts = await placeNodes(db, "hut");
   await savePlaceLinks(
     db,
-    Object.fromEntries(huts.flatMap(({ id, name }) => (HUT_LINKS[name] ? [[id, HUT_LINKS[name]]] : []))),
+    {
+      ...Object.fromEntries(huts.flatMap(({ id, name }) => (HUT_LINKS[name] ? [[id, HUT_LINKS[name]]] : []))),
+      // Les Diablerets, Isenau: a lift without timetable data.
+      [stopKey("8501009")]: { url: "https://www.villars-diablerets.ch/", source: "by-hand" },
+    },
     now,
   );
 }
