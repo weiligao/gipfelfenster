@@ -22,7 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
 import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
-import { isReversed, mentioned, titleEnds } from "./direction";
+import { isReversed, mentioned, titleChain, titleEnds } from "./direction";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -272,7 +272,16 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     ...points.filter(({ externalId }) => !endIds.has(externalId)).map((place) => ({ ...place, access: false })),
   ];
   const alongLine = line ? orderAlongLine(waypoints, line) : null;
-  const hints = { ascentM, descentM, namedEnds: endsInTitle(route, locale.title, accessPoints) };
+  const strung = titleChain(locale.title, namedWaypointsOf(route));
+  const chains = [strung.chain, withText(strung, route.mentioned ?? []) ?? []];
+  const inTitle = placesAt(route, mentioned(locale.title, namedWaypointsOf(route)), accessPoints);
+  const hints = {
+    ascentM,
+    descentM,
+    // The access points a title names first and last are a traverse's likely ends: «Soleure - Bienne».
+    namedEnds: [...inTitle.slice(0, 1), ...inTitle.slice(-1)],
+    chains: routeType === "traverse" ? chains.map((ids) => placesAt(route, ids, waypoints)) : [],
+  };
   const byDistance = alongLine ? null : orderByDistance(waypoints, routeType, hints);
   let waypointOrder: ImportedLeg["waypointOrder"] = null;
   if (alongLine) {
@@ -328,17 +337,32 @@ const namedWaypointsOf = (route: Route) =>
     return at && locale ? [{ id, name: locale.title, at }] : [];
   });
 
-/** The access points a title names first and last, by external ID: a traverse's likely ends («Soleure - Bienne»). */
-function endsInTitle(route: Route, title: string, accessPoints: readonly ImportedPlace[]): string[] {
+/** The external IDs of the places that stand for these waypoints of the route; a waypoint without one is left out. */
+function placesAt(route: Route, ids: readonly number[], places: readonly ImportedPlace[]): string[] {
   const waypoints = namedWaypointsOf(route);
-  const named = mentioned(title, waypoints).flatMap((id) => {
+  return ids.flatMap((id) => {
     const waypoint = waypoints.find((candidate) => candidate.id === id);
-    const [nearest] = accessPoints
+    const [nearest] = places
       .map(({ externalId, position }) => ({ externalId, km: waypoint ? distanceKm(waypoint.at, position) : Infinity }))
       .sort((a, b) => a.km - b.km);
     return nearest && nearest.km <= SAME_END_KM ? [nearest.externalId] : [];
   });
-  return [...named.slice(0, 1), ...named.slice(-1)];
+}
+
+/**
+ * The title's order of places with those the description mentions around them, or null unless it mentions at least two
+ * of the title's, in the same order. Alone it is about as often wrong, as it also names variants and the way back; so
+ * nothing comes before a start or after an end that the title names.
+ */
+function withText({ chain, startsAtFirst, endsAtLast }: ReturnType<typeof titleChain>, inText: readonly number[]) {
+  const shared = chain.filter((id) => inText.includes(id));
+  const at = shared.map((id) => inText.indexOf(id));
+  if (shared.length < 2 || at.some((index, i) => i > 0 && index < (at[i - 1] ?? 0))) {
+    return null;
+  }
+  const from = startsAtFirst ? inText.indexOf(chain[0] ?? 0) : 0;
+  const to = endsAtLast ? inText.indexOf(chain.at(-1) ?? 0) : inText.length - 1;
+  return inText.slice(Math.max(from, 0), to < 0 ? undefined : to + 1);
 }
 
 /**
@@ -365,7 +389,14 @@ function goesBackwards(
     });
   const ends = titleEnds(title, waypoints);
   const [from, to] = [positions(ends?.from ?? []), positions(ends?.to ?? [])];
-  const byTitle = isReversed(from.flatMap((start) => to.map((end) => end - start)));
+  // Without both: the one it names can still be the access point at the wrong end of the order.
+  const isAt = (at: readonly number[], index: number) => at.includes(index) && inOrder[index]?.access === true;
+  const last = inOrder.length - 1;
+  const byOneEnd = isReversed([
+    ...(isAt(from, 0) || isAt(to, last) ? [1] : []),
+    ...(isAt(from, last) || isAt(to, 0) ? [-1] : []),
+  ]);
+  const byTitle = isReversed(from.flatMap((start) => to.map((end) => end - start))) ?? byOneEnd;
   const inText = positions(route.mentioned ?? []);
   const byText = isReversed(inText.slice(1).map((at, i) => at - (inText[i] ?? at)));
   return byTitle ?? isBackwards(order, places, climb) ?? byText ?? false;

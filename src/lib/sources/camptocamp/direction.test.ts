@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReversed, mentioned, titleEnds } from "./direction";
+import { isReversed, mentioned, titleChain, titleEnds } from "./direction";
 
 const LEUKERBAD = { id: 1, name: "Leukerbad / Loèche-les-Bains" };
 const PASS = { id: 2, name: "Ferdenpass" };
@@ -29,11 +29,40 @@ describe("titleEnds", () => {
     expect(titleEnds("En traversée de Ferden à Leukerbad", ALL)).toEqual(ends);
   });
 
-  it("is null when the title doesn't name both", () => {
+  it("has only one of them where the other isn't a waypoint", () => {
+    expect(titleEnds("Ferden >> Kandersteg", ALL)).toEqual({ from: [3], to: [] });
+    expect(titleEnds("Kandersteg >> Ferdenpass >> Leukerbad", ALL)).toEqual({ from: [], to: [1] });
+  });
+
+  it("reads a start named after the arrow, and leaves out what lies on the way", () => {
+    expect(titleEnds("Traversée N >> S - depuis Ferden", ALL)).toEqual({ from: [3], to: [] });
+    expect(titleEnds("Traversée E → W, de Ferden à Kandersteg", ALL)).toEqual({ from: [3], to: [] });
+    expect(titleEnds("Traversée W > S, de Ferden à Leukerbad", ALL)).toEqual({ from: [3], to: [1] });
+    const hut = { id: 4, name: "Medel Camona" };
+    expect(titleEnds("De Fuorns à la Camona da Medel", [hut])).toEqual({ from: [], to: [4] });
+    expect(titleEnds("Arête W par Ferden >> Face E", ALL)).toBeNull();
+    expect(titleEnds("Leukerbad >> Kandersteg via Ferden", ALL)).toEqual({ from: [1], to: [] });
+  });
+
+  it("is null when the title doesn't say it", () => {
     expect(titleEnds("Voie normale", ALL)).toBeNull();
-    expect(titleEnds("Ferden >> Kandersteg", ALL)).toBeNull();
+    expect(titleEnds("Kandersteg >> Adelboden", ALL)).toBeNull();
     // A dash also stands between places in no order.
     expect(titleEnds("Ferden - Leukerbad", ALL)).toBeNull();
+  });
+});
+
+describe("titleChain", () => {
+  it("has the places between arrows in their order, without those that name none or several", () => {
+    const hut = { id: 4, name: "Lötschenpasshütte" };
+    expect(titleChain("Leukerbad >> Lötschenpasshütte >> Ferden", [...ALL, hut]).chain).toEqual([1, 4, 3]);
+    expect(titleChain("Leukerbad >> Gitzifurgge >> Ferden", ALL).chain).toEqual([1, 3]);
+    expect(titleChain("Gemmi >> Leukerbad >> Ferden", ALL)).toEqual({
+      chain: [1, 3],
+      startsAtFirst: false,
+      endsAtLast: true,
+    });
+    expect(titleChain("Leukerbad - Ferden", ALL).chain).toEqual([]);
   });
 });
 

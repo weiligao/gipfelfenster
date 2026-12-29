@@ -67,17 +67,51 @@ export function mentioned(description: string, waypoints: readonly Named[]): num
 
 const ARROW = /\s*(?:>+|→|➜|⇒|[-–=]>|»)\s*/;
 const FROM_TO = /\b(?:von|de|du|des|depuis|da|dal|dalla|from) (.+?) (?:nach|zum|zur|bis|a|au|aux|al|alla|to) (.+)/;
+/** After the arrow, what names the start after all: «N >> S - depuis San Bernardino», «E → W, de Münster à Fafleralp». */
+const STARTS_AT = /(?:\sdepuis|[,–-]\s*(?:de|du|depuis|da|dal|dalla|von|from))\s.*/i;
+/** What a title says of the way, not of its ends: «par l'hospice». */
+const VIA = /\s(?:par|via|über|per)\s.*/i;
 
-/** The IDs of the waypoints a title names as the start, and as the end: «A >> B», «von A nach B»; null when it doesn't. */
-export function titleEnds(title: string, waypoints: readonly Named[]): { from: number[]; to: number[] } | null {
+/** The parts of a title that name the start and the end; empty where it has none. */
+function partsOf(title: string): [from: string, to: string] {
   const parts = title.split(ARROW);
-  const [from, to] = parts.length > 1 ? [parts[0], parts.at(-1)] : (FROM_TO.exec(fold(title))?.slice(1) ?? []);
-  if (!from || !to) {
-    return null;
+  const start = parts.length > 1 ? STARTS_AT.exec(parts.at(-1) ?? "")?.[0] : title;
+  if (start === undefined) {
+    return [parts[0] ?? "", parts.at(-1) ?? ""];
   }
-  const [inFrom, inTo] = [mentioned(from, waypoints), mentioned(to, waypoints)];
+  const [, from, to] = FROM_TO.exec(fold(start)) ?? [];
+  return from && to ? [from, to] : [parts.length > 1 ? start : "", ""];
+}
+
+/**
+ * The IDs of the waypoints a title names as the start, and as the end: «A >> B», «von A nach B». One is empty
+ * where that place isn't a waypoint; null when both are.
+ */
+export function titleEnds(title: string, waypoints: readonly Named[]): { from: number[]; to: number[] } | null {
+  const [from, to] = partsOf(title);
+  const [inFrom, inTo] = [mentioned(from.replace(VIA, ""), waypoints), mentioned(to.replace(VIA, ""), waypoints)];
   const ends = { from: inFrom.filter((id) => !inTo.includes(id)), to: inTo.filter((id) => !inFrom.includes(id)) };
-  return ends.from.length > 0 && ends.to.length > 0 ? ends : null;
+  return ends.from.length > 0 || ends.to.length > 0 ? ends : null;
+}
+
+/**
+ * The IDs of the waypoints a title strings together with arrows, in that order: «Wildstrubel >> Grossstrubel >> Lenk»;
+ * and whether the first and the last of them are what it starts and ends with, not a place that isn't a waypoint.
+ */
+export function titleChain(
+  title: string,
+  waypoints: readonly Named[],
+): { chain: number[]; startsAtFirst: boolean; endsAtLast: boolean } {
+  const parts = title.replace(STARTS_AT, "").split(ARROW);
+  const named = parts.map((part) => {
+    const ids = mentioned(part.replace(VIA, ""), waypoints);
+    return ids.length === 1 ? ids : [];
+  });
+  return {
+    chain: parts.length > 1 ? [...new Set(named.flat())] : [],
+    startsAtFirst: named[0]?.length === 1,
+    endsAtLast: named.at(-1)?.length === 1,
+  };
 }
 
 /**

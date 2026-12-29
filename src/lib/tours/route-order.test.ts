@@ -59,7 +59,7 @@ describe("isBackwards", () => {
 });
 
 describe("orderByDistance", () => {
-  const UNKNOWN = { ascentM: null, descentM: null, namedEnds: [] };
+  const UNKNOWN = { ascentM: null, descentM: null, namedEnds: [], chains: [] };
   // A traverse north over a summit, with a hut on each side of it.
   const start = place("start", 0, true, 0, 900);
   const hutA = place("hutA", 10, false, 1, 1900);
@@ -93,7 +93,7 @@ describe("orderByDistance", () => {
     const zermatt = place("zermatt", 50, true, 0, 1600);
     const places = [cervinia, top, zermatt, lift];
     const endsOf = (climb: { ascentM: number | null; descentM: number | null }, ...namedEnds: string[]) => {
-      const order = orderByDistance(places, "traverse", { ...climb, namedEnds });
+      const order = orderByDistance(places, "traverse", { ...climb, namedEnds, chains: [] });
       return [order?.[0], order?.at(-1)].sort();
     };
     expect(endsOf({ ascentM: 350, descentM: 2560 })).toEqual(["lift", "zermatt"]);
@@ -102,6 +102,15 @@ describe("orderByDistance", () => {
     expect(endsOf({ ascentM: 350, descentM: 2560 }, "cervinia")).toEqual(["cervinia", "lift"]);
     // Fits no pair.
     expect(endsOf({ ascentM: 5000, descentM: 0 })).toEqual(["cervinia", "zermatt"]);
+  });
+
+  it("follows the places a title strings together, also where that is longer", () => {
+    const follow = (...chain: string[]) =>
+      orderByDistance([summit, start, hutB, end, hutA], "traverse", { ...UNKNOWN, chains: [chain] });
+    expect(follow("hutB", "summit", "end")).toEqual(["start", "hutA", "hutB", "summit", "end"]);
+    // The other way round, or places it can't follow.
+    expect(follow("summit", "hutA")).toEqual(["start", "hutA", "summit", "hutB", "end"]);
+    expect(follow("summit", "end", "start")).toEqual(["start", "hutA", "summit", "hutB", "end"]);
   });
 
   it("keeps the ends of a traverse with two access points, also when a summit lies beyond one", () => {

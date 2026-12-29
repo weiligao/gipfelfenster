@@ -169,7 +169,7 @@ describe("tourTravel", () => {
     expect(tourTravel(tour(A, B), travel)).toMatchObject({ startStop: A, endStop: B });
   });
 
-  it("goes from the first access point to the last, and from one between only where those have no connection", () => {
+  it("goes from the first access point to the last, never from one between, also without a connection", () => {
     const C = { id: "8501004", name: "Göschenen" };
     const tour: Access = {
       routeType: "traverse",
@@ -184,7 +184,7 @@ describe("tourTravel", () => {
     };
     expect(tourTravel(tour, fast)).toMatchObject({ startStop: A, endStop: B });
     const notToA = { ...fast, out: new Map([...fast.out, [A.id, []]]) };
-    expect(tourTravel(tour, notToA)).toMatchObject({ startStop: C, endStop: B });
+    expect(tourTravel(tour, notToA)).toBeNull();
   });
 
   it("is null when only one end has a stop, or the other isn't known", () => {

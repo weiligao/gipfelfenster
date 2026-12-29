@@ -190,17 +190,26 @@ function waysThrough(head: readonly [Place, ...Place[]], between: readonly Place
   });
 }
 
-/** What a source says about where a tour starts and ends. */
-interface EndHints extends Climb {
+/** What a source says about the order of a traverse's places. */
+interface OrderHints extends Climb {
   /** The external IDs of the access points its title names as ends. */
   namedEnds: readonly string[];
+  /** Places it names in their order, by external ID: as many as can be are followed, the first ones first. */
+  chains: readonly (readonly string[])[];
+}
+
+/** Whether a way passes the places of `chain` in their order; `either`: or all of them the other way round. */
+function follows(path: readonly Place[], chain: readonly string[], either: boolean): boolean {
+  const at = chain.map((id) => path.findIndex(({ externalId }) => externalId === id));
+  const steps = at.slice(1).map((index, i) => index - (at[i] ?? index));
+  return steps.every((step) => step >= 0) || (either && steps.every((step) => step <= 0));
 }
 
 /**
  * The pairs of access points a traverse can go between, in the order listed: those with the most ends the title names,
  * and of these the ones as far apart in elevation as its stated ascent and descent, either way round, if any are.
  */
-function endPairs(access: readonly Place[], { ascentM, descentM, namedEnds }: EndHints): [Place, Place][] {
+function endPairs(access: readonly Place[], { ascentM, descentM, namedEnds }: OrderHints): [Place, Place][] {
   const pairs = access.flatMap((from, i) => access.slice(i + 1).map((to): [Place, Place] => [from, to]));
   const namedIn = (pair: readonly Place[]) => pair.filter(({ externalId }) => namedEnds.includes(externalId)).length;
   const most = Math.max(...pairs.map(namedIn));
@@ -219,7 +228,8 @@ function endPairs(access: readonly Place[], { ascentM, descentM, namedEnds }: En
  * An estimate of the order for a leg without a line: the shortest straight way through its
  * waypoints, on a round trip from its first access point and back to it, on a traverse from one
  * access point to another. Which two are a traverse's ends isn't known with more than two, as
- * Camptocamp lists them in no order: every pair that fits `hints` is tried (`endPairs`). Among
+ * Camptocamp lists them in no order: every pair that fits `hints` is tried (`endPairs`), and
+ * the way follows the places the source names in their order. Among
  * ways about as short, the one that climbs the least the wrong way (down before the top, up after
  * it), then the one that reaches a lower place first: on the way up, a hut before the summit. A
  * round trip's other access points, other places to start, come right after the first. Null with
@@ -228,14 +238,14 @@ function endPairs(access: readonly Place[], { ascentM, descentM, namedEnds }: En
 export function orderByDistance(
   places: readonly Place[],
   routeType: "round-trip" | "traverse",
-  hints: EndHints,
+  hints: OrderHints,
 ): string[] | null {
   const access = places.filter((place) => place.access);
   const [start, ...others] = access;
   if (!start || places.length < 2) {
     return null;
   }
-  const ways =
+  const all =
     routeType === "traverse" && others.length > 0
       ? endPairs(access, hints).flatMap(([from, to]) =>
           waysThrough(
@@ -249,6 +259,10 @@ export function orderByDistance(
           places.filter((place) => !place.access),
           null,
         );
+  const ways = hints.chains.reduce((left, chain) => {
+    const following = left.filter(({ path }) => follows(path, chain, others.length > 0));
+    return following.length > 0 ? following : left;
+  }, all);
   const shortest = ways.reduce((least, { length }) => Math.min(least, length), Infinity);
   const [best] = ways
     .filter(({ length }) => length <= NEAR_SHORTEST(shortest))

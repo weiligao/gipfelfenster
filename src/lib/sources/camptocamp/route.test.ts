@@ -9,6 +9,7 @@ import traverseToHut from "./fixtures/route-1603684.json";
 import noAccessPoint from "./fixtures/route-1717732.json";
 import skiWithoutGrade from "./fixtures/route-1968037.json";
 import traverseBetweenTowns from "./fixtures/route-297882.json";
+import traverseToLenk from "./fixtures/route-338873.json";
 import skiTour from "./fixtures/route-48889.json";
 import viaFerrata from "./fixtures/route-1038906.json";
 import alpineTour from "./fixtures/route-1794291.json";
@@ -305,6 +306,22 @@ describe("mapRoute", () => {
     };
     expect(endsOf("Traversée")).toEqual(["Solothurn", "Biel"]);
     expect(endsOf("Traversée Solothurn - Plagne - Frinviller")).toEqual(["Solothurn", "Frinviller"]);
+  });
+
+  it("goes the way of a title that names only the end, past the summits it strings together", () => {
+    // «Traversée Plaine Morte >> Wildstrubel >> Grossstrubel >> Lenk»: Plaine Morte isn't a waypoint.
+    const [traverse] = tours(mapRoute(traverseToLenk, NO_NAMES, AS_OF));
+    const names = new Map(
+      [...(traverse?.accessPoints ?? []), ...(traverse?.points ?? [])].map((p) => [p.externalId, p.name.trim()]),
+    );
+    expect(traverse?.waypointOrder?.externalIds.map((id) => names.get(id))).toEqual([
+      "Montana",
+      "Iffigenalp",
+      "Wildstrubelhütte",
+      "Wildstrubel",
+      "Grossstrubel",
+      "Lenk",
+    ]);
   });
 
   it("passes the route's line on with its elevations, a missing one (0) filled from its neighbors", () => {
