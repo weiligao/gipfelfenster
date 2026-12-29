@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, lt } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { setMeta } from "./meta";
 import type { Db } from "./query";
@@ -30,11 +30,13 @@ export async function readVersion<M extends VersionMeta>(db: Db, key: VersionedK
 }
 
 /**
- * Stores a run's rows (`write`) under a new version and switches to it in one transaction,
- * then removes the rows whose last version is before the previous one: readers see either the
- * old run or the new one, never a mix. The previous version stays until the next run, because
- * the page caches the live version number for 5 minutes (`src/server/search.ts`) and keeps
- * reading it.
+ * Stores a run's rows (`write`) under a new version and switches to it in one transaction:
+ * readers see either the old run or the new one, never a mix. The version it replaces stays
+ * until the next run, because the page caches the live version number for 5 minutes
+ * (`src/server/search.ts`) and keeps reading it.
+ *
+ * Rows only older versions read are removed first and vacuumed, so the new ones take their
+ * space: the table then never needs room for three versions, only two.
  */
 export async function saveVersion<Covered extends object>(
   db: Db,
@@ -55,11 +57,14 @@ export async function saveVersion<Covered extends object>(
   },
   write: (tx: Db, version: number) => Promise<void>,
 ): Promise<number> {
+  const live = (await readVersion(db, key))?.version ?? 0;
+  await db.delete(table).where(lt(lastVersion, live));
+  // Autovacuum may only come after the write. VACUUM can't run in a transaction.
+  await db.execute(sql`VACUUM ${table}`);
   return db.transaction(async (tx) => {
-    const version = ((await readVersion(tx, key))?.version ?? 0) + 1;
+    const version = live + 1;
     await write(tx, version);
     await setMeta(tx, key, { version, computedAt: now.toISOString(), ...covered }, now);
-    await tx.delete(table).where(lt(lastVersion, version - 1));
     return version;
   });
 }

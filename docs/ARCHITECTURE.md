@@ -159,7 +159,7 @@ flowchart LR
   M --> PG
 ```
 
-Each job writes a new version and switches to it in one transaction, so the site never reads a half-written run. Jobs open a database connection only to read and to save, never while they compute: Neon suspends an idle compute after 5 minutes and drops its connections. The Camptocamp import is the exception: it saves each route as it fetches it, so it keeps one connection for the run and uses it every second or so.
+Each job writes a new version and switches to it in one transaction, so the site never reads a half-written run. The version it replaces stays until the next run; what only older ones read is removed and vacuumed before the new rows are written, so a table needs room for two versions, not three (`src/server/db/versioned.ts`). Jobs open a database connection only to read and to save, never while they compute: Neon suspends an idle compute after 5 minutes and drops its connections. The Camptocamp import is the exception: it saves each route as it fetches it, so it keeps one connection for the run and uses it every second or so.
 
 ### Health check
 
@@ -407,8 +407,8 @@ Computed every night and after each tour import, which can bring stops without j
 
 One profile scan per direction covers one origin and every trailhead, for every departure time, so the cost grows with the number of origins only. Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs.
 
-- **Cost per origin** (measured in December 2026): about 15 seconds of GitHub Actions and 1.5 MB of storage for 14 days. Only the days that changed since the previous night are computed and stored a second time, so storage lies between 1.5 and 3 MB per origin, depending on how often the feed changes.
-- **The limit is storage:** Neon's free 1 GB holds roughly 200 to 400 origins next to the rest of the data.
+- **Cost per origin** (measured in December 2026): about 15 seconds of GitHub Actions and, with 5,242 trailhead stops, 6 MB of rows for 14 days, which Postgres compresses to an estimated 60 %. Only the days that changed since the previous night are computed and stored a second time. The rows grow with the stops: a week earlier, with far fewer, they were a third of that.
+- **The limit is storage:** Neon's free 1 GB holds roughly twice today's 60 origins, or twice today's stops, next to the rest of the data (estimated).
 
 - **Two segments, not chains:** a hub's stored profile already contains every change after the hub (Zürich HB → Bern → Meiringen is one stored journey). A user's way there is home → hub plus hub → trailhead, the way back trailhead → hub plus hub → home, all stored: a hub's scans give the journeys between the hub and every stop anyway, so they also keep those of the stops whose 3 fastest hubs include it. No live call is needed.
 - **Joining at the hub** (`src/lib/travel/join.ts`): the first stored journey that leaves the hub after the arrival plus the hub's change time from the timetable (2 to 7 minutes). That is exact whenever the best route passes the hub. The search (`src/server/search.ts`) uses a hub's own rows; for any other stop it reads the day's catchments, its hubs' rows and its own legs, joins them at each hub in a few milliseconds, and keeps the useful journeys, as a stored profile does. Filters and ratings then treat the joined day like an origin's.
