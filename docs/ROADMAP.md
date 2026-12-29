@@ -48,7 +48,6 @@ A tour's page lists what one can do before and after it, and the visitor puts st
   - **SAC routes:** the 5 that leave DHM25 abroad get their line and start: Capanna Margherita, Liskamm Ostgipfel, Passo di Val Bona, Pizzo Scalino and Rifugio Bonatti. At 250 passes the model is 0.6 m from swissNAMES3D's elevation in the median, DHM25 2.2 m (December 2026).
   - **Huts abroad:** all get their elevation from it, not from OpenStreetMap, where 100 have none and are left out. Six of those are within 100 m of 10 hikes and rides of SchweizMobil.
   - **Access:** one GeoTIFF of 10 GB; read in parts, the routes need about 825 MB of it.
-- **The approach of more climbs:** only climbs at the 23 crags whose approach is a described entry of its own on Camptocamp link it (137 climbs in December 2026). 615 of its 1,781 rock climbs name neither a starting point nor an approach, most of them single-pitch. Linking the crag's own page may help them; how many of those pages describe the way isn't checked.
 - **Weather as a map layer:** precipitation and clouds on the chosen day, morning and afternoon, up to 5 days ahead. MeteoSwiss has no forecast layer on geo.admin.ch (December 2026), so the weather job would draw it from the ICON grid it already downloads (CC BY). Open: where the images are stored and how large they get.
 - **Clean-up once 1.27.0 is live:** `saveRecentReports` (`src/server/reports/store.ts`) no longer needs to write the empty `snowFromM`, which only 1.26.0 reads.
 
