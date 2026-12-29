@@ -11,7 +11,7 @@ import {
   tourPagePath,
   tourSearchQuery,
 } from "@/lib/tour-search";
-import { closedLines } from "@/lib/notices/closures";
+import { noticeShapes } from "@/lib/notices/shapes";
 import { parseStages, stagesParam } from "@/lib/tours/combined";
 import { searchCombinedTour } from "@/server/search";
 import { CombinedStages } from "@/app/components/CombinedStages";
@@ -86,7 +86,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
         id={null}
         activity={activity}
         routeIds={[...new Set(refs.map(({ id }) => id))]}
-        closed={closedLines(stages.flatMap(({ tour }) => tour.closures?.value ?? []))}
+        notices={noticeShapes(stages.map(({ tour }) => tour))}
         {...search}
       />
       <TourPageTop

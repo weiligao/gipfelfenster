@@ -218,6 +218,13 @@
       "when": 1798501119703,
       "tag": "0030_trail-closures",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798502512541,
+      "tag": "0031_firing-notices",
+      "breakpoints": true
     }
   ]
 }

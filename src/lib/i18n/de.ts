@@ -141,9 +141,8 @@ export const de = {
     loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
   },
   closures: {
+    /** The section on a tour's page, and the note of the warning sign beside its title. */
     heading: "Sperrungen",
-    /** The warning sign beside a tour's title. */
-    note: "Gesperrter Wegabschnitt auf der Route",
     reason: "Grund: {reason}",
     withDetour: "Mit Umleitung.",
     withoutDetour: "Keine Umleitung gemeldet.",
@@ -158,6 +157,23 @@ export const de = {
     none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
     waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
     asOf: "Stand {time}. Die Meldungen können unvollständig sein.",
+  },
+  firing: {
+    heading: "Militärisches Schiessen",
+    /** The note of a tour that also has a closure. */
+    both: "Sperrungen und militärisches Schiessen",
+    range: "Schiessplatz {name}",
+    times: "{times} Uhr",
+    onRoute: "Auf der Route {parts} (aus den Linien berechnet, die Gefahrenzone ist auf der Karte rot).",
+    none: "Die Route führt durch seine Gefahrenzonen. Für diesen Tag ist kein Schiessen angekündigt.",
+    notPublished:
+      "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
+    noZone: "Keiner der Wegpunkte liegt in der Gefahrenzone eines Schiessplatzes der Armee.",
+    notice: "Mehr in der Schiessanzeige (PDF)",
+    noticeOf: "Mehr in der Schiessanzeige (PDF): {name}",
+    page: "Alle Schiessanzeigen",
+    pageOf: "Alle Schiessanzeigen: {name}",
+    asOf: "Stand {time}.",
   },
   map: {
     /** The switch between the list and the map. */

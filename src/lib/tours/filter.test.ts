@@ -70,7 +70,15 @@ const TOURS = [
   tour("Ende unbekannt", { routeType: "traverse", accessPoints: [end("Dorf 2")] }),
 ];
 
-const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null, closures: null };
+const NO_DATA: DayData = {
+  travel: null,
+  weather: null,
+  avalanche: null,
+  snow: null,
+  reports: null,
+  closures: null,
+  firing: null,
+};
 const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
   filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);

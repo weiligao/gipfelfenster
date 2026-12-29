@@ -10,6 +10,7 @@ import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { Closures } from "./Closures";
 import { ExternalLink } from "./ExternalLink";
+import { Firing } from "./Firing";
 import { MissingEnds, TripJourneys } from "./Journeys";
 import { MissingValue } from "./MissingValue";
 import { RatingWithNote } from "./RatingNote";
@@ -179,6 +180,11 @@ export function TourDetails({
       {tour.closures && (
         <Section heading={messages.closures.heading} className={fullWidth}>
           <Closures closures={tour.closures} hasLine={tour.hasLine} messages={messages} />
+        </Section>
+      )}
+      {tour.firing && (tour.firing.value.ranges.length > 0 || !tour.hasLine) && (
+        <Section heading={messages.firing.heading} className={fullWidth}>
+          <Firing firing={tour.firing} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
       {tour.approachUrl && (

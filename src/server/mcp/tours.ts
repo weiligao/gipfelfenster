@@ -112,6 +112,19 @@ function closures(tour: TourSummary, credits: Credits) {
   }));
 }
 
+/** The day's firing in the danger zones it leads through; left out for a tour through none. */
+function firing(tour: TourSummary, credits: Credits) {
+  if (!tour.firing || tour.firing.value.ranges.length === 0) {
+    return undefined;
+  }
+  const { ranges, isPublished, firing } = credits.take("firing", tour.firing) ?? tour.firing.value;
+  return {
+    ranges: ranges.map(({ name, page }) => ({ name, url: page.en })),
+    notices_published: isPublished,
+    on_this_day: firing.map(({ range, zone, times, notice }) => ({ range, zone, times, notice_url: notice?.en })),
+  };
+}
+
 /** What a list or a tour's own answer has of it. */
 export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) {
   const { travel, unknownEnd } = tour;
@@ -142,6 +155,7 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     unknown_end: unknownEnd ?? undefined,
     ...ratings(tour.weather, credits),
     closures: closures(tour, credits),
+    firing: firing(tour, credits),
   };
 }
 

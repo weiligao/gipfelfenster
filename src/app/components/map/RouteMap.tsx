@@ -17,8 +17,8 @@ export interface ShownTour {
   activity: TourActivity;
   /** The tour and its variants (`TourWithRoutes.group`), or the stages in order. */
   routeIds: readonly number[];
-  /** The closed stretches of the tour, or of all stages (`closedLines`). */
-  closed: string;
+  /** The notices on the tour, or on all stages (`noticeShapes`). */
+  notices: string;
 }
 
 /** A tour's route with its variants, without the other tours. The page's table is the lines' equivalent for keyboards and screen readers. */
@@ -37,7 +37,7 @@ export function RouteMap({
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, tour.id, tour.routeIds, {
     hasCard: false,
     areStages: tour.id === null,
-    closed: tour.closed,
+    notices: tour.notices,
     onVariant,
   });
   if (loaded === "failed") {
