@@ -29,6 +29,13 @@ export function localePath(locale: Locale, path: string): string {
   return `/${locale}${path.replace(/^\/(?=$|[?#])/, "")}`;
 }
 
+/** The address of an API route that answers with text, for a language; a German one names none. `path` may have a query. */
+export const apiPath = (locale: Locale, path: string): string =>
+  locale === DEFAULT_LOCALE ? path : `${path}${path.includes("?") ? "&" : "?"}lang=${locale}`;
+
+/** The language such an address asks for. */
+export const apiLocale = (params: URLSearchParams): Locale => findLocale(params.get("lang")) ?? DEFAULT_LOCALE;
+
 /** A pathname without its language; also without "/de", which the server sees where the visitor sees none. */
 export function withoutLocale(pathname: string, locales = PUBLIC_LOCALES): string {
   const [, first] = pathname.split("/");

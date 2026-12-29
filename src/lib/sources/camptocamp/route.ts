@@ -2,6 +2,7 @@ import type { Sourced } from "../../sourced";
 import type { ImportedLeg } from "../../tours/imported";
 import type { NamedPlaces } from "../../tours/named-places";
 import { TOUR_SOURCES } from "../../tours/sources";
+import { otherTitles } from "../../tours/titles";
 import { climbOrigin, isAtElevation } from "./climb-from";
 import { NO_CRAGS, type Crags } from "./crag";
 import { orderOf } from "./order";
@@ -123,6 +124,10 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string, crags:
     },
     route.lift_access ?? false,
   );
+  const titles = otherTitles(
+    Object.fromEntries((route.titles ?? []).map((each) => [each.lang, titleOf(each)])),
+    locale.lang,
+  );
   const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);
     return {
@@ -131,6 +136,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string, crags:
       activity,
       title: titleOf(locale),
       lang: locale.lang,
+      titles,
       url,
       routeType,
       // Camptocamp doesn't say which end is the start.

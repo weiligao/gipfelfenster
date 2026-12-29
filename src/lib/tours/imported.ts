@@ -4,6 +4,7 @@ import type { Sourced } from "../sourced";
 import { isDirected, journeyEnds } from "./journey-ends";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
+import type { Titles } from "./titles";
 import type { RouteType, TourActivity } from "./tour";
 import type { NamedKind, PointKind } from "./waypoint-kinds";
 
@@ -63,7 +64,10 @@ export interface ImportedLeg {
   record: { kind: string; externalId: string };
   activity: TourActivity;
   title: string;
+  /** The title's language, or `UNKNOWN_LANGUAGE`. */
   lang: string;
+  /** The source's titles in other languages; left out without any. */
+  titles?: Titles | null;
   /** The leg's page at the source. */
   url: string;
   routeType: RouteType;

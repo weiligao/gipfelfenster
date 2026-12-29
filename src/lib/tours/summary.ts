@@ -23,7 +23,10 @@ export const MAX_OTHER_ROUTES = 6;
 export interface TourSummary {
   id: number;
   activity: TourActivity;
+  /** In the visitor's language if its source has one, else in the one it is listed with. */
   title: string;
+  /** The title's language. */
+  lang: string;
   /** The tour at its primary source. */
   url: string;
   /** The site `url` is on. */
@@ -88,6 +91,7 @@ export interface SimilarTour {
   site: string;
   url: string;
   title: string;
+  lang: string;
 }
 
 /** Another tour of the list, as a link to it. */
@@ -95,6 +99,7 @@ export interface OtherRoute {
   id: number;
   /** Without the target, if both have the same. */
   title: string;
+  lang: string;
   /** The site its own page is on. */
   site: string;
   source: TourSource;

@@ -5,8 +5,13 @@ import { fr } from "@/lib/i18n/fr";
 import type { SimilarTour, TourSummary } from "@/lib/tours/summary";
 import { TourSources } from "./TourTitle";
 
-const MAP = { site: "map.geo.admin.ch", url: "https://map.geo.admin.ch/#/map?lang=de", title: "Vnà - Ramosch" };
-const SAC = { site: "SAC", url: "https://www.sac-cas.ch/de/1", title: "Von Vnà" };
+const MAP = {
+  site: "map.geo.admin.ch",
+  url: "https://map.geo.admin.ch/#/map?lang=de",
+  title: "Vnà - Ramosch",
+  lang: "und",
+};
+const SAC = { site: "SAC", url: "https://www.sac-cas.ch/de/1", title: "Von Vnà", lang: "de" };
 
 const html = (page: SimilarTour, similar: SimilarTour[] = []) =>
   renderToStaticMarkup(<TourSources tour={{ ...page, similar } as TourSummary} messages={de} />);

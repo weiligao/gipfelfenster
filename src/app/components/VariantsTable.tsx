@@ -15,6 +15,7 @@ import { RatingNote } from "./RatingNote";
 import { dayValues } from "./TourDetails";
 import { RouteNumber } from "./TourLinks";
 import { VariantValues } from "./VariantValues";
+import { TitleText } from "./TitleText";
 
 const cell = "py-2 pr-4 align-top";
 /** Of the variants that aren't on the map. */
@@ -120,7 +121,7 @@ export function VariantsTable({
                         scroll={false}
                         className="inline-block min-h-6 text-glacier-600 hover:underline"
                       >
-                        {route.title}
+                        <TitleText of={route} messages={messages} />
                       </Link>
                       <VariantValues
                         route={route}

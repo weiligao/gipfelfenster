@@ -36,6 +36,8 @@ export interface CamptocampClient {
   listRoutes(activity: CamptocampActivity): Promise<Map<number, number>>;
   /** The full route record in German (`cook=de`), or null when it no longer exists. */
   getRoute(id: number): Promise<unknown>;
+  /** The same with its texts in every language it has. */
+  getRouteTexts(id: number): Promise<unknown>;
   /** IDs of the Swiss outings for the activity from `from` to `to` (YYYY-MM-DD, both included). */
   listOutings(activity: CamptocampActivity, from: string, to: string): Promise<number[]>;
   /** Every outing of a route as a listing has it, newest first. */
@@ -124,6 +126,9 @@ export function createCamptocampClient({
     },
     getRoute(id) {
       return get(`/routes/${id}?cook=de`);
+    },
+    getRouteTexts(id) {
+      return get(`/routes/${id}`);
     },
     async listOutings(activity, from, to) {
       const ids: number[] = [];
