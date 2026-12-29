@@ -47,7 +47,6 @@ const MCP_REMOTE_CONFIG = `{
 }`;
 
 const code = "rounded bg-rock-100 px-1 py-0.5 text-xs";
-const link = "text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
 
 /** Scrolls when a line is too long; focusable, so that works by keyboard too, which needs a role and a name. */
 function CodeBlock({ label, children }: { label: string; children: string }) {
@@ -73,20 +72,20 @@ export default function McpPage() {
       <section>
         <h2>Was ist das?</h2>
         <p>
-          Das <ExternalLink href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</ExternalLink> ist ein
-          offener Standard, über den KI-Assistenten auf externe Daten zugreifen. Über die MCP-Schnittstelle von
+          Über das <ExternalLink href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</ExternalLink>,
+          einen offenen Standard, greifen KI-Assistenten auf externe Daten zu. Über die MCP-Schnittstelle von
           Gipfelfenster sucht ein Assistent dieselben Touren wie du auf dieser Website, zum Beispiel: «Welche Skitouren
           bis WS passen am Samstag, höchstens vier Stunden Reisezeit ab Bern?» oder «Wie wird das Wetter am Sonntag auf
           dieser Tour?»
         </p>
-        <p>Die Schnittstelle ist öffentlich, kostenlos und braucht keine Anmeldung.</p>
+        <p>Sie ist öffentlich, kostenlos und braucht keine Anmeldung.</p>
       </section>
 
       <section>
         <h2>Einrichtung</h2>
-        <p>Füge diese Adresse in deinem KI-Assistenten als eigenen Konnektor hinzu:</p>
+        <p>Füge diese Adresse in deinem KI-Assistenten als eigenen Konnektor (auch «Plugin» oder «App») hinzu:</p>
         <CodeBlock label="Adresse der Schnittstelle">{MCP_URL}</CodeBlock>
-        <p className="mt-2">Je nach Assistent heisst das «Konnektor», «Plugin» oder «App». So geht es:</p>
+        <p>Anleitungen:</p>
         <ul>
           {ASSISTANT_HELP.map(({ name, href }) => (
             <li key={name}>
@@ -96,8 +95,8 @@ export default function McpPage() {
         </ul>
         <h3>Andere MCP-Clients</h3>
         <p>
-          Clients mit «Streamable HTTP» verbinden sich direkt mit der Adresse. Clients, die nur lokale Server (stdio)
-          kennen, brauchen <code className={code}>mcp-remote</code>:
+          Clients mit «Streamable HTTP» verbinden sich direkt. Clients nur für lokale Server (stdio) brauchen{" "}
+          <code className={code}>mcp-remote</code>:
         </p>
         <CodeBlock label="Konfiguration für mcp-remote">{MCP_REMOTE_CONFIG}</CodeBlock>
       </section>
@@ -108,9 +107,8 @@ export default function McpPage() {
           <li>
             <strong>Touren suchen</strong> (<code className={code}>search_tours</code>)<strong>:</strong> nach
             Tourenart, Tag, Starthaltestelle, Reisezeit, Schwierigkeit, Aufstieg, Abstieg, Wetter, Verhältnissen und
-            Text, {PAGE_SIZE} Touren pro Seite. Ohne andere Angabe gelten dieselben Voreinstellungen wie auf der
-            Website: der nächste Tag, ab Zürich HB, nur Touren mit gutem Wetter und guten Verhältnissen und mit
-            Haltestellen an Start und Ende.
+            Text, {PAGE_SIZE} Touren pro Seite. Voreingestellt ist dasselbe wie auf der Website: der nächste Tag, ab
+            Zürich HB, gutes Wetter, gute Verhältnisse und Haltestellen an Start und Ende.
           </li>
           <li>
             <strong>Eine Tour ansehen</strong> (<code className={code}>get_tour_details</code>)<strong>:</strong> Hin-
@@ -118,7 +116,7 @@ export default function McpPage() {
           </li>
           <li>
             <strong>Auswahl nachschlagen</strong> (<code className={code}>get_reference_data</code>)<strong>:</strong>{" "}
-            Tourenarten, ihre Schwierigkeitsskalen und die Datenquellen.
+            Tourenarten, Schwierigkeitsskalen und Datenquellen.
           </li>
         </ul>
       </section>
@@ -128,24 +126,23 @@ export default function McpPage() {
         <ul>
           <li>
             <strong>Keine Sicherheitsbeurteilung:</strong> Die Stufen gut, mittel und schlecht sind{" "}
-            <Link href="/berechnungen" className={link}>
+            <Link href="/berechnungen" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
               berechnet
             </Link>{" "}
             und sagen nie, dass eine Tour sicher ist. Assistenten machen zudem Fehler: Prüfe ihre Angaben bei der
             verlinkten Quelle, und entscheide vor Ort.
           </li>
           <li>
-            <strong>Quellen:</strong> Jede Antwort nennt ihre Datenquellen mit Lizenz und sagt, welche Werte berechnet
-            sind. Mehr dazu steht im{" "}
-            <Link href="/legal" className={link}>
-              Impressum
-            </Link>
-            .
+            <strong>Quellen:</strong> Jede Antwort nennt ihre{" "}
+            <Link href="/legal" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
+              Datenquellen mit Lizenz
+            </Link>{" "}
+            und sagt, welche Werte berechnet sind.
           </li>
           <li>
             <strong>Datenschutz:</strong> Was du fragst, erfährt zuerst der Anbieter deines Assistenten. Was bei
             Gipfelfenster ankommt, steht in der{" "}
-            <Link href="/privacy" className={link}>
+            <Link href="/privacy" className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800">
               Datenschutzerklärung
             </Link>
             .

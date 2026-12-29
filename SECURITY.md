@@ -4,7 +4,7 @@
 
 **Please do not report security vulnerabilities through public GitHub issues.**
 
-Use [GitHub private vulnerability reporting](https://github.com/weiligao/gipfelfenster/security/advisories/new) to submit a report confidentially. Please include:
+Use [GitHub private vulnerability reporting](https://github.com/weiligao/gipfelfenster/security/advisories/new) and include:
 
 - A description of the vulnerability
 - Steps to reproduce

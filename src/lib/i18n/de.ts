@@ -33,11 +33,11 @@ export const de = {
   },
   notFound: {
     title: "Seite nicht gefunden",
-    text: "Diese Seite gibt es nicht oder nicht mehr. Auf der Startseite findest du die Touren für deinen Tag.",
+    text: "Diese Seite gibt es nicht oder nicht mehr.",
   },
   serverError: {
     title: "Etwas ist schiefgelaufen",
-    text: "Die Seite konnte gerade nicht geladen werden. Versuche es in einem Moment noch einmal.",
+    text: "Die Seite konnte nicht geladen werden.",
     retry: "Nochmals versuchen",
   },
   theme: {
@@ -48,7 +48,7 @@ export const de = {
   },
   disclaimer: {
     title: "Hinweis",
-    text: "Die Bewertungen sind Hinweise, um Touren einzugrenzen, keine Aussage darüber, ob eine Tour sicher ist. Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
+    text: "Die Bewertungen helfen, Touren einzugrenzen. Sie sagen nicht, ob eine Tour sicher ist: Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
   },
   filters: {
     title: "Filter",
@@ -60,15 +60,14 @@ export const de = {
     stationLabel: "Haltestelle, ab der du reist",
     stationClear: "Eingabe löschen",
     stationNone: "Keine Haltestelle gefunden",
-    stationFailed: "Haltestellen konnten nicht geladen werden. Tippe weiter, um es nochmals zu versuchen.",
-    stationNote: "Die Reisezeit gilt ab dieser Haltestelle. Tippe ihren Namen und wähle sie aus der Liste.",
+    stationFailed: "Haltestellen nicht geladen. Tippe weiter, um es nochmals zu versuchen.",
+    stationNote: "Ab hier zählt die Reisezeit. Tippe den Namen und wähle aus der Liste.",
     today: "Heute",
     tomorrow: "Morgen",
     travel: "Reisezeit",
     travelLimit: "Reisezeit höchstens",
     travelAny: "Beliebig",
-    travelNote:
-      "Wie lange du für Hin- und Rückfahrt mit dem ÖV zusammen höchstens unterwegs sein willst. Es zählen die kürzesten Verbindungen des Tages.",
+    travelNote: "Hin- und Rückfahrt mit dem ÖV zusammen, mit den kürzesten Verbindungen des Tages.",
     advanced: "Erweiterte Filter",
     remove: "{label} entfernen",
     advancedCount: "{count} gesetzt",
@@ -114,14 +113,14 @@ export const de = {
       winter_trails: "Winterwandern",
       camptocamp: "Camptocamp",
     },
-    withReports: "Nur Touren mit Bericht der letzten 14 Tage",
+    withReports: "Nur mit Bericht der letzten 14 Tage",
     weather: "Wetter",
     conditions: "Verhältnisse",
     minRatings: { any: "Beliebig", fair: "Mittel", good: "Gut" },
     weatherNote:
-      "Zeigt nur Touren, deren Wetter mindestens so gut eingestuft ist. Je nach Tourenart zählen Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
+      "Nur Touren mit mindestens dieser Stufe. Je nach Tourenart zählen Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
     conditionsNote:
-      "Zeigt nur Touren, deren Verhältnisse mindestens so gut eingestuft sind. Je nach Tourenart zählen Schneehöhe, Lawinengefahr (Stufe des SLF), nasser Untergrund und die Kälteperiode.",
+      "Nur Touren mit mindestens dieser Stufe. Je nach Tourenart zählen Schneehöhe, Lawinengefahr (Stufe des SLF), nasser Untergrund und die Kälteperiode.",
     moreInfo: "Mehr dazu",
     chip: "{label}: {value}",
     apply: "Anwenden",
@@ -129,7 +128,7 @@ export const de = {
   },
   results: {
     heading: "Touren",
-    noTravel: "Für den {date} gibt es noch keine Verbindungen. Die Touren werden ohne Reisezeit angezeigt.",
+    noTravel: "Noch keine Verbindungen für den {date}: Touren ohne Reisezeit.",
     shownLong: "{shown} von {total} Touren angezeigt",
     shownShort: "{shown} / {total} Touren",
     none: "Keine Tour passt zu diesen Filtern.",
@@ -138,7 +137,7 @@ export const de = {
     loaded: "{count} weitere Touren geladen, {shown} von {total} angezeigt.",
     loadedOne: "1 weitere Tour geladen, {shown} von {total} angezeigt.",
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
-    loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
+    loadError: "Weitere Touren nicht geladen. Versuche es nochmals.",
   },
   closures: {
     /** The section on a tour's page, and the note of the warning sign beside its title. */
@@ -154,9 +153,9 @@ export const de = {
     documentOf: "Mehr zur Sperrung: {title}",
     onMap: "Auf map.geo.admin.ch",
     onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
-    none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
-    waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
-    asOf: "Stand {time}. Die Meldungen können unvollständig sein.",
+    none: "Keine Sperrung gemeldet.",
+    waypointsOnly: "Route fehlt: Geprüft sind nur die Wegpunkte.",
+    asOf: "Stand {time}, kann unvollständig sein.",
   },
   firing: {
     heading: "Militärisches Schiessen",
@@ -168,7 +167,7 @@ export const de = {
     none: "Die Route führt durch seine Gefahrenzonen. Für diesen Tag ist kein Schiessen angekündigt.",
     notPublished:
       "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
-    noZone: "Keiner der Wegpunkte liegt in der Gefahrenzone eines Schiessplatzes der Armee.",
+    noZone: "Kein Wegpunkt liegt in einer Gefahrenzone der Armee.",
     notice: "Mehr in der Schiessanzeige (PDF)",
     noticeOf: "Mehr in der Schiessanzeige (PDF): {name}",
     page: "Alle Schiessanzeigen",
@@ -193,11 +192,11 @@ export const de = {
     ends: { start: "Start", end: "Ende", both: "Start / Ende" },
     /** A variant's number, a button. */
     variant: "Variante {number}",
-    noLine: "Route fehlt: {source} hat für diese Tour keine. Eingezeichnet sind nur ihre Wegpunkte.",
+    noLine: "Route fehlt bei {source}: Eingezeichnet sind nur die Wegpunkte.",
     shown: "{count} Touren auf der Karte.",
-    loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
-    tourError: "Die Angaben zu dieser Tour konnten nicht geladen werden.",
-    routeError: "Die Route konnte nicht geladen werden.",
+    loadError: "Touren nicht geladen. Lade die Seite neu oder wechsle zur Liste.",
+    tourError: "Angaben zur Tour nicht geladen.",
+    routeError: "Route nicht geladen.",
     /** geo.admin.ch's layers to switch on; the legends in the order of `OVERLAYS`. */
     layers: {
       title: "Kartenebenen",
@@ -224,12 +223,12 @@ export const de = {
           "Signalisierter Schneeschuhwanderweg",
           "Kanton mit weiteren Wegen (herausgezoomt)",
         ],
-        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen nur die Wege von SchweizMobil.",
       },
       winterTrails: {
         name: "Winterwanderwege",
         legend: ["Signalisierter Winterwanderweg", "Kanton mit weiteren Wegen (herausgezoomt)"],
-        note: "In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
+        note: "In den übrigen Kantonen nur die Wege von SchweizMobil.",
       },
       wildlife: {
         name: "Wildruhezonen",
@@ -249,7 +248,7 @@ export const de = {
   },
   tourPage: {
     back: "Zurück zu den Touren",
-    noTravel: "Für diesen Tag gibt es noch keine Verbindungen.",
+    noTravel: "Noch keine Verbindungen für diesen Tag.",
     /** The map's name for screen readers. */
     map: "Karte mit der Route",
     mapUnsupported: "Dein Browser kann die Karte nicht anzeigen.",
@@ -259,7 +258,7 @@ export const de = {
   share: {
     title: "Teilen",
     copied: "Link kopiert",
-    copyFailed: "Das hat nicht geklappt. Kopiere die Adresse aus dem Browser.",
+    copyFailed: "Nicht geklappt. Kopiere die Adresse aus dem Browser.",
   },
   /** A tour the visitor puts together from stages. */
   combined: {
@@ -272,7 +271,7 @@ export const de = {
     oneDay: "1 Tag",
     days: "{days} Tage",
     ways: { up: "nur der Aufstieg", down: "nur der Abstieg" },
-    gap: "Die Etappe davor endet an einem anderen Ort: {from}. Hier geht es in {to} los.",
+    gap: "Die Etappe davor endet anderswo: {from}. Start hier: {to}.",
     addNight: "Dazwischen übernachten",
     removeNight: "Ohne Übernachtung weiter",
     remove: "Entfernen",
@@ -280,7 +279,7 @@ export const de = {
     instead: "Stattdessen ({count})",
     unknown: "nicht bekannt",
     /** Its stages without a line are missing in the GPX file. */
-    gpxWithout: "Ohne Route, also auch nicht als GPX: {titles}",
+    gpxWithout: "Ohne Route, fehlt auch im GPX: {titles}",
   },
   tour: {
     title: "Tour",
@@ -311,7 +310,7 @@ export const de = {
     onSbb: "Auf sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
     /** Where no source describes the tour, and before the link to a map that is a source of its values. */
-    noDescription: "Keine Tourenbeschreibung verfügbar.",
+    noDescription: "Keine Tourenbeschreibung.",
     mapSource: "Quelle:",
     /** To the tour's page at its source, where no travel time is known. */
     gettingThere: "Mehr zur Anreise auf {site}",
@@ -347,7 +346,7 @@ export const de = {
       addLabel: { before: "{title} davor einfügen", after: "{title} danach einfügen" },
     },
     reports: {
-      none: "Keine Tourenberichte verfügbar.",
+      none: "Keine Tourenberichte.",
       reportLabel: "Bericht vom {date} auf Camptocamp",
       date: "Datum",
       ratings: {
@@ -358,7 +357,7 @@ export const de = {
         awful: "Sehr schlecht",
       },
       showAll: "Alle Berichte anzeigen",
-      loadError: "Die Berichte konnten nicht geladen werden. Lade die Seite neu, um es nochmals zu versuchen.",
+      loadError: "Berichte nicht geladen. Lade die Seite neu.",
     },
     /** After a tour's title, for screen readers: the site it links to. */
     onSource: "{source}: {title}",
@@ -382,20 +381,19 @@ export const de = {
         descent: "Vermutlich bis {from} gezählt, nicht bis {start}.",
       },
       unknown: {
-        ascent:
-          "Weniger als von {start} bis zum höchsten Punkt. {source} gibt nicht an, ab wo der Aufstieg gezählt ist.",
-        descent: "Weniger als vom höchsten Punkt bis {start}. {source} gibt nicht an, bis wo der Abstieg gezählt ist.",
+        ascent: "Weniger als von {start} bis zum höchsten Punkt: {source} gibt nicht an, ab wo gezählt ist.",
+        descent: "Weniger als vom höchsten Punkt bis {start}: {source} gibt nicht an, bis wo gezählt ist.",
       },
       withLift: "Laut {source} mit Bahn.",
     },
-    noGrades: "Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.",
+    noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
-    noForecastDay: "Für diesen Tag gibt es noch keine Prognose, nur bis etwa 5 Tage im Voraus.",
-    noForecastTour: "Für die Punkte dieser Tour gibt es keine Prognose.",
-    noSnowDepth: "Für die Punkte dieser Tour gibt es keine Schneehöhe.",
+    noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
+    noForecastTour: "Keine Prognose für die Punkte dieser Tour.",
+    noSnowDepth: "Keine Schneehöhe für die Punkte dieser Tour.",
     /** Where the avalanche danger alone is rated. */
     noBulletin:
-      "Auf Winterwanderwegen wird nur die Lawinengefahr bewertet, und dafür fehlt hier das Lawinenbulletin. Es gilt nur für heute und morgen und nicht überall.",
+      "Auf Winterwanderwegen zählt nur die Lawinengefahr, aber das Lawinenbulletin fehlt (nur für heute und morgen, nicht überall).",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },
@@ -410,12 +408,10 @@ export const de = {
       thunderstorm: "Gewitter",
     },
     unrated: {
-      wetGround: "Nasser Untergrund nicht bewertet: Für die Tage davor fehlt der Niederschlag.",
-      wetGroundEarlier:
-        "Nasser Untergrund nur nach den letzten 24 Stunden bewertet: Für den Tag davor fehlt der Niederschlag.",
-      coldSpell: "Kälteperiode nicht bewertet: Für die Tage davor fehlt die Temperatur am Eisfall.",
-      coldSpellNoClimbPoint:
-        "Kälteperiode nicht bewertet: Die Tour hat keinen Wasserfall und kein Klettergebiet als Wegpunkt.",
+      wetGround: "Nasser Untergrund nicht bewertet: Niederschlag der Tage davor fehlt.",
+      wetGroundEarlier: "Nasser Untergrund nur nach den letzten 24 Stunden bewertet: Niederschlag vom Tag davor fehlt.",
+      coldSpell: "Kälteperiode nicht bewertet: Temperatur am Eisfall der Tage davor fehlt.",
+      coldSpellNoClimbPoint: "Kälteperiode nicht bewertet: Kein Wasserfall oder Klettergebiet als Wegpunkt.",
     },
     causes: {
       thunderstorm: "Gewitter",
@@ -477,8 +473,7 @@ export const de = {
       level: "{word} ({level})",
       link: "Lawinenbulletin {region} (PDF)",
       source: "Lawinenbulletin SLF vom {time}",
-      noBulletin:
-        "Kein Lawinenbulletin: das SLF publiziert es nur für heute und morgen, und nicht für Regionen ohne Schnee.",
+      noBulletin: "Kein Lawinenbulletin: nur für heute und morgen, nicht für Regionen ohne Schnee.",
     },
   },
   sort: {

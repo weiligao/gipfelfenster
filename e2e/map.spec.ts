@@ -76,7 +76,7 @@ test("has the list's tours on the winter map: groups open, and a tour without a 
   await groups(page).first().click();
   await expect(pins(page).first()).toBeVisible();
   await page.getByRole("button", { name: /Rügge Tälti, Bewertung: Gut/ }).click();
-  await expect(card(page)).toContainText("Route fehlt: Camptocamp hat für diese Tour keine.");
+  await expect(card(page)).toContainText("Route fehlt bei Camptocamp");
   // Its waypoints have their names, and the start and the end theirs too.
   await expect(
     page
@@ -446,7 +446,7 @@ test("says so when the tours can't be loaded", async ({ page }) => {
   await mockTiles(page);
   await page.route("**/api/tours/map?**", (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.goto("/?activity=ski-tour&view=map");
-  await expect(page.getByText(/Die Touren konnten nicht geladen werden/)).toBeVisible();
+  await expect(page.getByText(/Touren nicht geladen/)).toBeVisible();
 });
 
 test("the map and its card have no WCAG 2.2 AA violations and no horizontal scroll", async ({ page }) => {
