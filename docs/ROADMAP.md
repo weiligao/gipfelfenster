@@ -10,12 +10,10 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Four languages
 
-French and Italian are open; German and English are there (ARCHITECTURE "Languages").
+The pages are there in all four (ARCHITECTURE "Languages"); the links to sources and the tour titles are open. French and Italian were written without a native reader.
 
-The wildlife zones keep their rules in German, French and Italian. The trail closures have their texts in all four; the import keeps German and English (`src/lib/sources/astra-closures/closures.ts`).
-
-- **Turning a language on:** its dictionary in `src/lib/i18n/`, its files next to `en.tsx` for the calculations and MCP pages, then `PUBLIC_LOCALES` (`src/lib/i18n/locale.ts`). The wording follows the SAC, SLF and MeteoSwiss. Open: whether the page of an unknown address, in German and English, needs all four.
 - **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
+- **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.
   - **Coverage (December 2026):** of the SAC's 3,452 routes 92 % have a German title, 29 % a French, 16 % an Italian and 9 % an English one. Of 800 Camptocamp routes from its lists (not a random sample), about 3 % have a German title and about 5 % one in more than one of the four languages; most have only a French one. ASTRA has one name per route and stage; "Etappe" is our word.
   - **Storage:** `legs.title` and `legs.lang` stay, and a nullable JSON column holds only the extra titles by language. Camptocamp's lists say in `available_langs` which routes need another request. What reads a title to find the direction, ends, variants or stages keeps reading `title`; the search looks in both.
@@ -42,7 +40,6 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 
 ### 4. Clean-up
 
-- **Old place kind:** the filters for `high-point` (`src/server/tours/load.ts`, `src/server/tours/geometry.ts`) go once every source was imported again, on 6 January 2027.
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.
 

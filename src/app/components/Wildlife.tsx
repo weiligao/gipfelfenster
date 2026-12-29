@@ -9,16 +9,17 @@ import { kilometers } from "./notice-texts";
 const nameOf = ({ kind, name }: Pick<WildlifeZone, "kind" | "name">, messages: Messages) =>
   kind === "reserve" ? fill(messages.wildlife.reserve, { name }) : name;
 
-/** A zone with its rule and season in the source's words, which has no English, and where it is on the route. */
+/** A zone with its rule and season in the source's words (German where the page is English, which it doesn't have), and where it is on the route. */
 function ZoneText({ zone, messages }: { zone: TourWildlife["zones"][number]; messages: Messages }) {
   const text = messages.wildlife;
   const { rule, extra, lang, season, isBinding, url, parts, waypoints } = zone;
   const name = nameOf(zone, messages);
+  const ruleLang = messages.locale === "en" ? "de" : messages.locale;
   return (
     <li className="space-y-1">
       <h3 className="font-medium">{name}</h3>
       <p>
-        {isBinding ? text.binding : text.recommended}: <span lang="de">{rule.de}</span>
+        {isBinding ? text.binding : text.recommended}: <span lang={ruleLang}>{rule[ruleLang]}</span>
       </p>
       {extra && (
         <p lang={lang} className="break-words">

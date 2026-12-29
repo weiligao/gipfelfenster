@@ -1,7 +1,7 @@
-import type { Locale } from "../i18n";
 import type { Polygon } from "../polygon";
 import { NoticeAreas, type AreaPart } from "./crossing";
 import type { NoticeTour } from "./tour";
+import type { Translated } from "./translated";
 
 /**
  * Days with firing in the danger zones a tour leads through. They are shown, never rated, and no tour is hidden for one:
@@ -14,7 +14,7 @@ export interface FiringZone {
   zone: string;
   outline: Polygon[];
   /** The range's page, with all its notices. */
-  page: Record<Locale, string>;
+  page: Translated<string>;
   /** Day (YYYY-MM-DD) → its firing times; days without firing are missing. */
   days: Record<string, FiringDay>;
 }
@@ -22,7 +22,7 @@ export interface FiringZone {
 export interface FiringDay {
   times: { from: string; to: string }[];
   /** The notice as a PDF; a few have none, and the range's page still lists the day. */
-  notice: Record<Locale, string> | null;
+  notice: Translated<string> | null;
 }
 
 /** What the source has on one day. */
@@ -44,7 +44,7 @@ export type ZoneFiring = Omit<FiringZone, "days"> & FiringDay & AreaPart;
 /** What the notices say about a tour on one day. */
 export interface TourFiring {
   /** The ranges whose danger zones it leads through, with or without firing that day. */
-  ranges: { name: string; page: Record<Locale, string> }[];
+  ranges: { name: string; page: Translated<string> }[];
   /** Whether the notices for the day are out yet. */
   isPublished: boolean;
   firing: ZoneFiring[];

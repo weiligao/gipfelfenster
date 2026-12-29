@@ -4,7 +4,7 @@
  * the type check.
  */
 export const de = {
-  locale: "de" as "de" | "en",
+  locale: "de" as "de" | "en" | "fr" | "it",
   intlLocale: "de-CH",
   meta: {
     title: "Gipfelfenster",
@@ -267,6 +267,7 @@ export const de = {
           "Skilift, Luftseilbahn",
         ],
         note: "In rechtsverbindlichen Zonen sind nur die eingezeichneten Wege erlaubt. Nicht alle Kantone liefern Daten.",
+        /** The site's address in this language, linked. */
         link: "wildruhezonen.ch",
       },
     },

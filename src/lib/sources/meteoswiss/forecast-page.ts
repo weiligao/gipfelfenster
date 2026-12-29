@@ -6,8 +6,6 @@
  * is "lana-evolene-"). MeteoSwiss names a few places its own way (Sils/Segl Maria is
  * "sils-maria"), so the import checks each page before linking it.
  */
-import type { Locale } from "../../i18n";
-
 /** "andermatt/6490" for Andermatt, 6490. */
 export function forecastPlace(name: string, postcode: string): string {
   return `${slug(name)}/${postcode}`;
@@ -29,12 +27,14 @@ function slug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-");
 }
 
-const PAGES: Record<Locale, string> = {
+type Language = "de" | "en";
+
+const PAGES: Record<Language, string> = {
   de: "https://www.meteoschweiz.admin.ch/lokalprognose/",
   en: "https://www.meteoswiss.admin.ch/local-forecasts/",
 };
 
 /** The local forecast page of `place` (from `forecastPlace`), in the page's language. */
-export function forecastPageUrl(place: string, locale: Locale): string {
-  return `${PAGES[locale]}${place}.html`;
+export function forecastPageUrl(place: string, language: Language): string {
+  return `${PAGES[language]}${place}.html`;
 }

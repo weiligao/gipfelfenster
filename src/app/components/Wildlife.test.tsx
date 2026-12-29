@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { en } from "@/lib/i18n/en";
+import { fr } from "@/lib/i18n/fr";
 import type { TourWildlife } from "@/lib/notices/wildlife";
 import { Wildlife } from "./Wildlife";
 
@@ -41,6 +42,10 @@ describe("Wildlife", () => {
     expect(shown).toContain('Protected season: <span lang="it">24 dicembre - 31 marzo</span>');
     expect(shown).toContain('<p lang="it" class="break-words">Divieto di arrampicata.</p>');
     expect(shown).toContain("On the route from kilometer 1.2 to 3.4");
+  });
+
+  it("has the source's own rule in French", () => {
+    expect(html({ zones: [ZONE] }, { messages: fr })).toContain('<span lang="fr">Autre disposition</span>');
   });
 
   it("has the zones out of season in one line", () => {

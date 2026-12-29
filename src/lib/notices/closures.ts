@@ -1,7 +1,7 @@
 import type { LonLat } from "../geo";
-import type { Locale } from "../i18n";
 import { NoticeLines, type Stretch } from "./crossing";
 import type { NoticeTour } from "./tour";
+import type { Translated } from "./translated";
 
 /**
  * Closed trails along a tour. They are shown, never rated, and no tour is hidden for one: some are closed on workdays
@@ -28,7 +28,7 @@ export interface Closure {
   hasDetour: boolean;
   /** The first and last day (YYYY-MM-DD); null when the source describes them in words. */
   period: { from: string; to: string } | null;
-  texts: Record<Locale, ClosureTexts>;
+  texts: Translated<ClosureTexts>;
   /** The closure on the federal map. */
   mapUrl: string;
 }

@@ -1,6 +1,7 @@
 import { formatAsOf } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourClosure } from "@/lib/notices/closures";
+import { inLanguage } from "@/lib/notices/translated";
 import type { Sourced } from "@/lib/sourced";
 import { ExternalLink } from "./ExternalLink";
 import { kilometers } from "./notice-texts";
@@ -25,7 +26,7 @@ export function ClosureText({
   messages: Messages;
 }) {
   const text = messages.closures;
-  const { title, reason, dates, text: words, url } = closure.texts[messages.locale];
+  const { title, reason, dates, text: words, url } = inLanguage(closure.texts, messages.locale);
   return (
     <div className="min-w-0 space-y-1">
       <Title className="font-medium">
