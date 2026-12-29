@@ -35,6 +35,7 @@ describe("liveVersions", () => {
       reports: null,
       closures: null,
       firing: null,
+      wildlife: null,
       links: null,
     });
   });
@@ -61,6 +62,7 @@ describe("liveVersions", () => {
       reports: null,
       closures: null,
       firing: null,
+      wildlife: null,
       links: null,
     });
     expect(versions.travel).toEqual(await travelMeta(db));

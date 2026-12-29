@@ -41,6 +41,7 @@
     "closures": "NODE_OPTIONS=--conditions=react-server tsx pipelines/closures/main.ts",
     "links": "NODE_OPTIONS=--conditions=react-server tsx pipelines/links/main.ts",
     "firing": "NODE_OPTIONS=--conditions=react-server tsx pipelines/firing/main.ts",
+    "wildlife": "NODE_OPTIONS=--conditions=react-server tsx pipelines/wildlife/main.ts",
     "reports": "NODE_OPTIONS=--conditions=react-server tsx pipelines/reports/main.ts",
     "weather": "NODE_OPTIONS=--conditions=react-server tsx pipelines/weather/main.ts"
   },

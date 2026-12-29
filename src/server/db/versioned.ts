@@ -21,7 +21,8 @@ export interface DatedVersionMeta extends VersionMeta {
   lastDate: string;
 }
 
-export type VersionedKey = "travel" | "weather" | "avalanche" | "snow" | "reports" | "closures" | "firing" | "links";
+export type VersionedKey =
+  "travel" | "weather" | "avalanche" | "snow" | "reports" | "closures" | "firing" | "wildlife" | "links";
 
 /** What `meta.<key>` holds; null before the job's first run. */
 export async function readVersion<M extends VersionMeta>(db: Db, key: VersionedKey): Promise<M | null> {

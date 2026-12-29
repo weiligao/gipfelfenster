@@ -387,3 +387,48 @@ test("says on other days that no firing is announced, or that the notices aren't
   await days.selectOption({ index: 12 });
   await expect(firing).toContainText("noch nicht publiziert");
 });
+
+/** The wildlife zones on a tour's page. */
+const wildlifeOf = (page: Page) =>
+  page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Wildruhezonen" }) });
+
+test("has the wildlife zones in season with their rule, and those out of season in one line", async ({ page }) => {
+  await page.goto(LIST);
+  await expect(page.getByRole("link", { name: /Von Les Rosalys$/ })).toBeVisible();
+  // No sign in the list.
+  await expect(page.getByRole("button", { name: /Wildruhezone/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  const wildlife = wildlifeOf(page);
+  const zones = wildlife.getByRole("listitem");
+  await expect(zones).toHaveCount(1);
+  await expect(zones.getByRole("heading", { level: 3 })).toHaveText("Eidg. Jagdbanngebiet Moléson (Nr. 2.00)");
+  await expect(zones).toContainText("Rechtsverbindlich: Zutrittsverbot abseits der eingezeichneten Wege");
+  await expect(zones).toContainText(/Auf der Route von Kilometer [\d.]+ bis [\d.]+/);
+  await expect(wildlife).toContainText(/ausserhalb der Schutzzeit: Les Rosalys \(Nr\. 1\.0\) \(\d/);
+  await expect(wildlife.getByRole("link", { name: /eingezeichneten Wegen .* map\.geo\.admin\.ch/ })).toBeVisible();
+  await expect(wildlife).toContainText("Nicht enthalten sind die Wildruhezonen der Kantone AG,");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
+
+  // Its season starts three days after today.
+  await page.getByLabel("Datum").selectOption({ index: 5 });
+  await expect(zones).toHaveCount(2);
+  await expect(zones.first()).toContainText("Empfohlen: ");
+  await expect(wildlife).not.toContainText("ausserhalb der Schutzzeit");
+});
+
+test("checks the waypoints of a tour without a line for wildlife zones, and looks for none on a hike", async ({
+  page,
+}) => {
+  await page.goto("/?activity=ski-tour&weather=any&conditions=any");
+  await page.getByRole("link", { name: /Rügge Tälti/ }).click();
+  const wildlife = wildlifeOf(page);
+  await expect(wildlife.getByRole("listitem")).toContainText("Schutzzeit: 16.12. bis Ende Skisaison.");
+  await expect(wildlife.getByRole("listitem")).toContainText("Beim Wegpunkt Landvogtehore");
+  await expect(wildlife).toContainText("Geprüft sind nur ihre Wegpunkte");
+
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
+  await expect(title(page)).toHaveText(/Pazolastock/);
+  await expect(wildlifeOf(page)).toHaveCount(0);
+});

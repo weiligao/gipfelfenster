@@ -31,6 +31,8 @@ const COLOR: ExpressionSpecification = ["get", "color"];
 
 /** Closed stretches of the chosen tour, and danger zones with firing. */
 const NOTICE_COLOR = "#c80000";
+/** Wildlife zones in season, orange as the winter map is green and blue: also told apart from the danger zones by their dashed edge. */
+const WILDLIFE_COLOR = "#c25700";
 
 /** The layer that takes the clicks on the variants. */
 export const VARIANT_TARGETS = "variant-targets";
@@ -82,6 +84,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
       route: { type: "geojson", data: NOTHING },
       closures: { type: "geojson", data: NOTHING },
       firing: { type: "geojson", data: NOTHING },
+      "wildlife-zones": { type: "geojson", data: NOTHING },
     },
     layers: [
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
@@ -96,6 +99,19 @@ function styleFor(activity: TourActivity): StyleSpecification {
           paint: { "raster-opacity": opacity },
         })),
       ),
+      {
+        id: "wildlife-zones",
+        type: "fill",
+        source: "wildlife-zones",
+        paint: { "fill-color": WILDLIFE_COLOR, "fill-opacity": 0.2 },
+      },
+      {
+        id: "wildlife-zones-outline",
+        type: "line",
+        source: "wildlife-zones",
+        layout: { "line-join": "round" },
+        paint: { "line-color": WILDLIFE_COLOR, "line-width": 2, "line-dasharray": [3, 1.5] },
+      },
       {
         id: "firing",
         type: "fill",

@@ -14,11 +14,20 @@ import {
 import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import { closuresOn, type TrailClosures } from "../notices/closures";
 import { firingOn, type FiringNotices } from "../notices/firing";
+import { wildlifeOn, type TourWildlife, type WildlifeNotices } from "../notices/wildlife";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
-import { CLOSURE_SOURCE, FIRING_SOURCE, REPORT_SOURCE, siteOf, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import {
+  CLOSURE_SOURCE,
+  FIRING_SOURCE,
+  REPORT_SOURCE,
+  siteOf,
+  TOUR_SOURCES,
+  WEATHER_SOURCE,
+  WILDLIFE_SOURCE,
+} from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
 import type { StatedValues } from "./imported";
@@ -159,6 +168,20 @@ function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): T
 /** Its source's times and length, for the tour's own page only: the list, the filters and the ratings don't use them. */
 export function statedValues({ sources: [primary] }: Tour, stated: StatedValues): Sourced<StatedValues> {
   return sourcedFrom(primary, stated, "stated");
+}
+
+/** The wildlife zones on it, for the tour's own page only, like the stated values. */
+export function wildlifeAt(tour: Tour, { data, date, asOf }: NoticesOnDay<WildlifeNotices>): Sourced<TourWildlife> {
+  const { name, url, license } = WILDLIFE_SOURCE;
+  // The highest waypoint comes first.
+  const [place] = [...tour.points, ...tour.accessPoints];
+  return {
+    value: wildlifeOn(data, tour.id, date, place?.position ?? null),
+    source: { name, url },
+    license,
+    asOf,
+    method: "stated",
+  };
 }
 
 function firingAt(tour: Tour, firing: NoticesOnDay<FiringNotices> | null): TourSummary["firing"] {

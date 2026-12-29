@@ -125,6 +125,16 @@ export const FIRING_SOURCE = {
   },
 } as const;
 
+/** The source of the cantons' wildlife rest zones and the federal game reserves. */
+export const WILDLIFE_SOURCE = {
+  name: "BAFU und Kantone",
+  url: "https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/4a0c8bc7-89d1-484e-a34a-454a31267c41",
+  license: {
+    name: "Free under fair use. Must provide the source.",
+    url: "https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi",
+  },
+} as const;
+
 /** Where the websites of huts, inns and lifts come from. */
 export const PLACE_LINK_SOURCES = {
   openstreetmap: {

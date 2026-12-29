@@ -175,6 +175,24 @@ export const de = {
     pageOf: "Alle Schiessanzeigen: {name}",
     asOf: "Stand {time}.",
   },
+  wildlife: {
+    heading: "Wildruhezonen und Jagdbanngebiete",
+    reserve: "Eidg. Jagdbanngebiet {name}",
+    binding: "Rechtsverbindlich",
+    recommended: "Empfohlen",
+    season: "Schutzzeit",
+    onRoute:
+      "Auf der Route {parts} (aus den Linien berechnet, die Zone ist auf der Karte orange mit gestricheltem Rand).",
+    page: "Mehr dazu",
+    pageOf: "Mehr dazu: {name}",
+    /** `zones`: each with its season, e.g. "Ganter (01.12. - 30.04.)". */
+    outOfSeason: "An diesem Tag ausserhalb der Schutzzeit: {zones}",
+    none: "Die Route führt durch keine Zone, die hier bekannt ist.",
+    noneAtWaypoints: "Keiner der Wegpunkte liegt in einer Zone, die hier bekannt ist.",
+    map: "Zonen mit eingezeichneten Wegen und Routen auf map.geo.admin.ch",
+    missing: "Nicht enthalten sind die Wildruhezonen der Kantone {cantons}.",
+    asOf: "Stand {time}.",
+  },
   map: {
     /** The switch between the list and the map. */
     view: "Ansicht",
