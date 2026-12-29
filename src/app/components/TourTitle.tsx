@@ -35,7 +35,7 @@ export function TourSources({ tour, messages }: { tour: TourSummary; messages: M
       )}
       {maps.map((page) => (
         <p key={page.url}>
-          {messages.tour.onMap} <PageLink page={page} messages={messages} />
+          {messages.tour.mapSource} <PageLink page={page} messages={messages} />
         </p>
       ))}
     </div>

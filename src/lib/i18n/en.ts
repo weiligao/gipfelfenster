@@ -230,7 +230,7 @@ export const en: Messages = {
     onSbb: "On sbb.ch",
     onSbbLabel: "{label} on sbb.ch",
     noDescription: "No tour description available.",
-    onMap: "Route on the map:",
+    mapSource: "Source:",
     gettingThere: "More on getting there on {site}",
     via: "Calculated with a change at {hub}.",
     allDetails: "All details",

@@ -13,7 +13,7 @@ const html = (page: SimilarTour, similar: SimilarTour[] = []) =>
 describe("TourSources", () => {
   it("says that there is no description when the only page is a map, and links the map", () => {
     expect(html(MAP)).toContain(de.tour.noDescription);
-    expect(html(MAP)).toContain(de.tour.onMap);
+    expect(html(MAP)).toContain(de.tour.mapSource);
     expect(html(MAP)).toContain(`href="${MAP.url}"`);
   });
 
@@ -24,7 +24,7 @@ describe("TourSources", () => {
   });
 
   it("has no map line for a tour with a page", () => {
-    expect(html(SAC)).not.toContain(de.tour.onMap);
+    expect(html(SAC)).not.toContain(de.tour.mapSource);
     expect(html(SAC)).not.toContain(de.tour.noDescription);
   });
 });
