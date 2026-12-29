@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
+import type { StatedValues } from "@/lib/tours/imported";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
 import { servesEnd } from "@/lib/tours/ends";
@@ -146,14 +147,40 @@ const KNOWN_SOURCES = sql.join(
 
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
- * same tour. Null when there is none.
+ * same tour. With the times and length its source states, which only that page shows, so the cached tours don't grow.
+ * Null when there is none.
  */
-export async function findTour(db: Db, id: number): Promise<{ activity: TourActivity; listedAs: number } | null> {
-  const [row] = await queryRows<{ activity: TourActivity; listed_as: number }>(
+export async function findTour(
+  db: Db,
+  id: number,
+): Promise<{ activity: TourActivity; listedAs: number; stated: StatedValues } | null> {
+  const [row] = await queryRows<{
+    activity: TourActivity;
+    listed_as: number;
+    ascent_min: number | null;
+    descent_min: number | null;
+    walking_min: number | null;
+    walking_back_min: number | null;
+    distance_km: number | null;
+  }>(
     db,
-    sql`SELECT activity, coalesce(same_as, id) AS listed_as FROM legs WHERE id = ${id}`,
+    sql`SELECT activity, coalesce(same_as, id) AS listed_as,
+          ascent_min, descent_min, walking_min, walking_back_min, distance_km
+        FROM legs WHERE id = ${id}`,
   );
-  return row ? { activity: row.activity, listedAs: row.listed_as } : null;
+  return row
+    ? {
+        activity: row.activity,
+        listedAs: row.listed_as,
+        stated: {
+          ascentMin: row.ascent_min,
+          descentMin: row.descent_min,
+          walkingMin: row.walking_min,
+          walkingBackMin: row.walking_back_min,
+          distanceKm: row.distance_km,
+        },
+      }
+    : null;
 }
 
 /** The tours listed: those that are the same as another one come with it, in `alsoAt`. */

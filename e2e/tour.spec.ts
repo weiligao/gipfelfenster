@@ -33,6 +33,22 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   await expect(page.getByRole("link", { name: /Von Les Rosalys$/ })).toBeInViewport();
 });
 
+test("shows the times and the length the source states, named as the source's", async ({ page }) => {
+  await page.goto(LIST);
+  // Only on the tour's page.
+  await expect(page.getByText(/laut SAC/)).toHaveCount(0);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  const value = (label: string) => page.locator("dl > div").filter({ hasText: label }).getByRole("definition");
+  await expect(value("Aufstiegszeit laut SAC")).toHaveText("3:30 h");
+  await expect(value("Abstiegszeit laut SAC")).toHaveText("2:30 h");
+  await expect(page.getByText(/^Gehzeit laut/)).toHaveCount(0);
+
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
+  await expect(value("Distanz laut SchweizMobil")).toHaveText("10 km");
+  await expect(value("Gehzeit laut SchweizMobil")).toHaveText("4:25 h je Richtung");
+});
+
 test("leads through the stages of a signposted route", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();

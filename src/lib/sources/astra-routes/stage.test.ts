@@ -14,6 +14,9 @@ const stage = {
   Abwicklung: "Hinweg",
   HoeheAufE: 900,
   HoeheAbE: 700,
+  DistanzE: 12,
+  ZeitStZiE: 4.583333333333333,
+  ZeitZiStE: 0,
   NameS: "Westdorf",
   NameZ: "Ostdorf",
   TechnikE: "medium",
@@ -102,6 +105,18 @@ describe("mapStages", () => {
     const same = { ...stage, Abwicklung: "Identischer Hin- und Rückweg" };
     expect(map([route], [same])[0]?.oneWay).toBe(false);
     expect(map([{ ...route, Richtung: "nur in Richtung Start - Ziel" }], [same])[0]?.oneWay).toBe(true);
+  });
+
+  it("keeps the source's length and walking times, in minutes", () => {
+    const same = { ...stage, Abwicklung: "Identischer Hin- und Rückweg", ZeitZiStE: 5.25 };
+    expect(map([route], [same])[0]?.stated).toEqual({ walkingMin: 275, walkingBackMin: 315, distanceKm: 12 });
+    // Another way back: its row repeats what is stated for the way out.
+    const [out, back] = map([route], [stage, { ...stage, Abwicklung: "Rückweg" }]);
+    expect(out?.stated).toEqual({ walkingMin: 275, walkingBackMin: null, distanceKm: 12 });
+    expect(back?.stated).toEqual({});
+    // Mountainbikeland states no times.
+    const [ride] = map([route], [{ ...same, ZeitStZiE: null, ZeitZiStE: null }]);
+    expect(ride?.stated).toEqual({ walkingMin: null, walkingBackMin: null, distanceKm: 12 });
   });
 
   it("leaves out a feeder, whose route isn't listed", () => {

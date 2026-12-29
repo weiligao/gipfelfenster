@@ -161,6 +161,14 @@ export const legs = pgTable(
     ascentKm: doublePrecision("ascent_km"),
     descentKm: doublePrecision("descent_km"),
     horizontalKmMethod: text("horizontal_km_method", { enum: ["parsed", "calculated"] }),
+    /** As the source states them, for the tour's page only: up to the target, and down from it. */
+    ascentMin: integer("ascent_min"),
+    descentMin: integer("descent_min"),
+    /** From the start to the end on foot, and in the other direction. */
+    walkingMin: integer("walking_min"),
+    walkingBackMin: integer("walking_back_min"),
+    /** The length of the route from its start to its end. */
+    distanceKm: real("distance_km"),
     aspects: text("aspects")
       .array()
       .notNull()

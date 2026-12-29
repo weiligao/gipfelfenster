@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { distanceKm } from "../../geo";
 import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
-import type { ImportedLeg, ImportedPlace } from "../../tours/imported";
+import type { ImportedLeg, ImportedPlace, StatedValues } from "../../tours/imported";
 import { namedEnd, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
@@ -32,6 +32,14 @@ const stageSchema = z.object({
   /** Ascent and descent in meters, and the names of its ends: all as ridden out, also for a `Rückweg`. */
   HoeheAufE: z.number(),
   HoeheAbE: z.number(),
+  /** The length in whole kilometers. */
+  DistanzE: z.number().positive(),
+  /**
+   * Walking times in hours, from the start to the end and in the other direction: 0 where the way back is another one, and
+   * none in Mountainbikeland. As walked out too, so a `Rückweg` has the times and length of its `Hinweg`.
+   */
+  ZeitStZiE: z.number().nonnegative().nullable(),
+  ZeitZiStE: z.number().nonnegative().nullable(),
   NameS: z.string(),
   NameZ: z.string(),
   TechnikE: technique,
@@ -112,6 +120,19 @@ function titleOf(name: string, part: RoutePart, stage: number, from: string, to:
   return part === "direction" && from !== to ? `${name}: ${from} – ${to}` : name;
 }
 
+/** What the source states of a stage; nothing of another way back, as its row repeats the way out's. */
+function statedOf(stage: z.infer<typeof stageSchema>, oneWay: boolean): Partial<StatedValues> {
+  if (stage.Abwicklung === "Rückweg") {
+    return {};
+  }
+  const minutes = (hours: number | null) => (hours ? Math.round(hours * 60) : null);
+  return {
+    walkingMin: minutes(stage.ZeitStZiE),
+    walkingBackMin: oneWay ? null : minutes(stage.ZeitZiStE),
+    distanceKm: stage.DistanzE,
+  };
+}
+
 function mapStage(
   source: AstraSource,
   route: z.infer<typeof routeSchema>,
@@ -143,6 +164,7 @@ function mapStage(
   const end = namedEnd(place("end", to, last), places);
   const points = waypointsAlong(line, [start, end], places).map(({ point }) => point);
   const accessPoints = loop ? [start] : [start, end];
+  const oneWay = stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide";
   return {
     attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },
     leg: {
@@ -153,7 +175,7 @@ function mapStage(
       lang: "de",
       url,
       routeType: loop ? "round-trip" : "traverse",
-      oneWay: stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide",
+      oneWay,
       accessPoints,
       points,
       waypointOrder: {
@@ -165,6 +187,7 @@ function mapStage(
       descentM: back ? stage.HoeheAufE : stage.HoeheAbE,
       highestPointM: Math.max(...line.map((vertex) => vertex.elevationM ?? -Infinity)),
       horizontalKm: null,
+      stated: statedOf(stage, oneWay),
       aspects: [],
       grade: {
         value: grade(stage.TechnikE, route.Typ_TR === "handicap"),

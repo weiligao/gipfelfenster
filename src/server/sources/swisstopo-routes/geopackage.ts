@@ -12,13 +12,15 @@ import {
  * file. A missing table or column throws.
  */
 export function readSwisstopoRoutes(file: SwisstopoFile, path: string): SwisstopoRoute[] {
+  const { table, hasDescentTime } = SWISSTOPO_FILES[file];
   const database = new DatabaseSync(path, { readOnly: true });
   try {
     const rows = database
       .prepare(
         `SELECT sacid, name, name_de, name_fr, name_it, target_name, target_altitude, ascent_altitude,
-           descent_altitude, difficulty_de, url_sac_de, geom
-         FROM ${SWISSTOPO_FILES[file].table} WHERE url_sac_de IS NOT NULL ORDER BY sacid`,
+           descent_altitude, ascent_time, ${hasDescentTime ? "descent_time" : "NULL AS descent_time"}, difficulty_de,
+           url_sac_de, geom
+         FROM ${table} WHERE url_sac_de IS NOT NULL ORDER BY sacid`,
       )
       .all();
     return parseRoutes(file, rows);

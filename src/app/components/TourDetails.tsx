@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { formatHoursMinutes, formatMeters } from "@/lib/format";
+import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import { hasGrades } from "@/lib/tour-search";
+import type { StatedValues } from "@/lib/tours/imported";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
@@ -94,6 +95,32 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   return { values, ...dayValues(tour, withWeather, messages) };
 }
 
+/** The times and the length the tour's source states, each named as the source's; nothing for one it doesn't state. */
+export function sourceValues(stated: StatedValues, site: string, messages: Messages) {
+  const text = messages.tour.stated;
+  const { walkingMin, walkingBackMin, distanceKm } = stated;
+  const time = (minutes: number | null) => minutes && formatHoursMinutes(minutes);
+  const walking = time(walkingMin);
+  const back = time(walkingBackMin);
+  return [
+    {
+      key: "distance",
+      label: text.distance,
+      value: distanceKm && `${formatNumber(distanceKm, messages.intlLocale)} km`,
+    },
+    { key: "ascentTime", label: text.ascentTime, value: time(stated.ascentMin) },
+    { key: "descentTime", label: text.descentTime, value: time(stated.descentMin) },
+    {
+      key: "walkingTime",
+      label: text.walkingTime,
+      value:
+        walking && back
+          ? fill(walkingMin === walkingBackMin ? text.eachWay : text.bothWays, { time: walking, back })
+          : walking,
+    },
+  ].flatMap(({ key, label, value }) => (value ? [{ key, label: fill(label, { source: site }), value }] : []));
+}
+
 /** A part of the page, with its heading. */
 function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
   return (
@@ -109,6 +136,7 @@ const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 /** On a tour's page: its values for the day, and how to get there. */
 export function TourDetails({
   tour,
+  stated,
   withTravel,
   withWeather,
   origin,
@@ -118,6 +146,8 @@ export function TourDetails({
   messages,
 }: {
   tour: TourSummary;
+  /** What its source says of times and length. */
+  stated: Sourced<StatedValues>;
   withTravel: boolean;
   withWeather: boolean;
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
@@ -141,6 +171,14 @@ export function TourDetails({
   const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
   // Waypoints and travel; what follows them spans both columns.
   const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
+  const fromSource = sourceValues(stated.value, tour.site, messages);
+  // The source's values start a row of their own.
+  const cellClass = (key: string) => {
+    if (key === "target") {
+      return "max-sm:col-span-2";
+    }
+    return key === fromSource[0]?.key ? "sm:col-start-1" : "";
+  };
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
     <div
@@ -164,8 +202,9 @@ export function TourDetails({
             ),
             missing,
           })),
+          ...fromSource.map((shown) => ({ ...shown, missing: "" })),
         ].map(({ key, label, value, missing }) => (
-          <div key={key} className={key === "target" ? "max-sm:col-span-2" : ""}>
+          <div key={key} className={cellClass(key)}>
             <dt className="font-medium text-rock-500">{label}</dt>
             <dd className={`text-rock-800 tabular-nums ${value === null ? "[&>button]:-ml-1" : ""}`}>
               {value ?? (

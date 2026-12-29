@@ -18,11 +18,16 @@ import { waysThrough } from "./ways";
  */
 
 export const SWISSTOPO_FILES = {
-  ski: { table: "ski_routes_2056", activity: "skitouring", grade: sacSkiGrade },
-  snowshoe: { table: "snowshoe_routes_2056", activity: "snowshoeing", grade: sacSnowshoeGrade },
+  ski: { table: "ski_routes_2056", activity: "skitouring", grade: sacSkiGrade, hasDescentTime: false },
+  snowshoe: {
+    table: "snowshoe_routes_2056",
+    activity: "snowshoeing",
+    grade: sacSnowshoeGrade,
+    hasDescentTime: true,
+  },
 } as const satisfies Record<
   string,
-  { table: string; activity: TourActivity; grade: (original: string) => Grade | null }
+  { table: string; activity: TourActivity; grade: (original: string) => Grade | null; hasDescentTime: boolean }
 >;
 
 export type SwisstopoFile = keyof typeof SWISSTOPO_FILES;
@@ -39,6 +44,9 @@ const rowSchema = z.object({
   target_altitude: z.number(),
   ascent_altitude: z.number().nullable(),
   descent_altitude: z.number().nullable(),
+  /** In minutes, as in the labels beside them ("04:00 h"). The table of the ski routes has no descent time. */
+  ascent_time: z.number().int().positive().nullable(),
+  descent_time: z.number().int().positive().nullable(),
   difficulty_de: z.string(),
   url_sac_de: z.string().startsWith(SAC_PAGES),
   geom: z.instanceof(Uint8Array),
@@ -186,6 +194,7 @@ function mapRoute(route: Route, target: Vertex | null, places: NamedPlaces, asOf
       ascentM: row.ascent_altitude,
       descentM: row.descent_altitude,
       horizontalKm: null,
+      stated: { ascentMin: row.ascent_time, descentMin: row.descent_time },
       aspects: [],
       grade: parsed && {
         value: parsed,

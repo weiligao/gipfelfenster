@@ -21,6 +21,9 @@ const trail = {
   HoeheAufR: 300,
   HoeheAbR: 200,
   HoeheMaxR: 1500,
+  LaengeR: 4.1,
+  ZeitStZiR: 95,
+  ZeitZiStR: 85,
   TechnikR: "mittel",
   ChmURL_de: PAGE as string | null,
   geom: lineBlob([
@@ -97,6 +100,14 @@ describe("mapTrails", () => {
 
   it("goes only one way where the signs do", () => {
     expect(map({ ...trail, Richtung: "nur in Richtung Start - Ziel" })[0]?.oneWay).toBe(true);
+  });
+
+  it("keeps the source's length and walking times, the way back only where the signs lead there", () => {
+    expect(map(trail)[0]?.stated).toEqual({ walkingMin: 95, walkingBackMin: 85, distanceKm: 4.1 });
+    expect(map({ ...trail, Richtung: "nur in Richtung Start - Ziel" })[0]?.stated?.walkingBackMin).toBeNull();
+    // 0: the source states none.
+    const none = map({ ...trail, ZeitStZiR: 0, ZeitZiStR: 0 })[0]?.stated;
+    expect(none).toEqual({ walkingMin: null, walkingBackMin: null, distanceKm: 4.1 });
   });
 
   it("throws on a value it doesn't know, so a changed format fails the import", () => {
