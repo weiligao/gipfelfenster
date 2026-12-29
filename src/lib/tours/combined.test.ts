@@ -14,6 +14,7 @@ const end = (name: string, elevationM: number, north: number, kind: PointKind, s
   position: { lon: 8, lat: 46.5 + north / 111.2 },
   forecastPage: null,
   stops: stop ? [{ id: "8501001", name }] : [],
+  stopIsThere: stop,
   remote: stop ? null : { untimed: null },
 });
 const tour = (title: string, accessPoints: End[], points: End[], climb: [number, number], oneWay = false): Tour => ({
@@ -34,7 +35,7 @@ const tour = (title: string, accessPoints: End[], points: End[], climb: [number,
   aspects: [],
   waypointOrder: null,
   accessPoints,
-  points: points.map(({ stops: _stops, remote: _remote, ...point }) => point),
+  points: points.map(({ stops: _stops, stopIsThere: _there, remote: _remote, ...point }) => point),
   hasLine: true,
 });
 

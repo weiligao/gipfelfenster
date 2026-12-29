@@ -456,7 +456,7 @@ export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
   return {
     ...end,
     name: keepsName ? end.name : nameFor(place, end),
-    // What is there, also under the source's name: the Klein Matterhorn's restaurant tells that a stop 2 km away isn't its.
+    // What is there, also under the source's name: at the Klein Matterhorn a restaurant, shown with its icon.
     placeKind: (place ?? first).kind,
     // Abroad the elevation model has no elevation for it, but the place has.
     elevationM: end.elevationM ?? (place ?? first).elevationM,
