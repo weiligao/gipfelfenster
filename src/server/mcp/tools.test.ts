@@ -167,6 +167,16 @@ describe("searchTours", () => {
 });
 
 describe("getTourDetails", () => {
+  it("names the closures on a tour with their source", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("hike", "pazolastock") }));
+    expect(answer.tour.closures).toMatchObject([
+      { reason: "Rockfall", dates: "until further notice", has_detour: true },
+    ]);
+    expect(answer.sources).toContainEqual(expect.objectContaining({ stated: ["closures"] }));
+    const ski = parse(await getTourDetails({ id: await idOf("ski-tour", "badus") }));
+    expect(ski.tour).not.toHaveProperty("closures");
+  });
+
   it("has the journeys and each waypoint's values, linked to their sources", async () => {
     const id = await idOf("ski-tour", "badus");
     const answer = parse(await getTourDetails({ id }));

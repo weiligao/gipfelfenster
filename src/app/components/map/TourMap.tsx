@@ -5,6 +5,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
+import { closedLines } from "@/lib/notices/closures";
 import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
@@ -140,6 +141,7 @@ export function TourMap({
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, selectedId, routeIds, {
     hasCard: true,
     areVariantsKnown: tourAnswer?.url === tourUrl,
+    closed: last?.id === selectedId ? closedLines(last.closures?.value ?? []) : "",
     onVariant: showVariant,
   });
   const shownIds = useMemo(() => new Set(markers?.map(({ id }) => id)), [markers]);

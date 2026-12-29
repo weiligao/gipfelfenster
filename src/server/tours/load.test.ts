@@ -19,7 +19,7 @@ import { liveVersions } from "@/server/versions";
 import { findTour, loadTours } from "./load";
 
 /** No travel times, weather, avalanche bulletin, measured snow or reports for the day. */
-const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null };
+const NO_DATA: DayData = { travel: null, weather: null, avalanche: null, snow: null, reports: null, closures: null };
 
 let client: PGlite;
 let db: Db;

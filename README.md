@@ -30,6 +30,7 @@ Every filter but the day is remembered in your browser; the search itself lives 
 - **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
 - **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start and the waypoints, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
 - **Measured snow depth** at the SLF and MeteoSwiss stations near the route (within 5 km and 300 m of elevation) on ski and snowshoe tours and winter hikes; shown, not rated
+- **Trail closures** on the route of winter and summer hikes, climbs, alpine and mountain bike tours, with reason, dates and whether there is a detour; shown, not rated
 - **Reports** from Camptocamp, the recent ones or the last: the day, the reported difficulty and the reporter's rating of the conditions, linked to the report
 - **Tour search for AI assistants:** a public [MCP](https://modelcontextprotocol.io) endpoint with the same search and values, and the sources and licenses in every answer; [how to connect one](https://gipfelfenster.vercel.app/mcp)
 - **A page that explains** how the travel time and the ratings are calculated
@@ -45,6 +46,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 - **Map:** [swisstopo](https://www.swisstopo.admin.ch) national map, open government data
 - **Localities for the local forecast:** [swisstopo](https://www.swisstopo.admin.ch), Amtliches Ortschaftenverzeichnis
 - **Avalanche danger and measured snow depth:** [SLF](https://www.slf.ch) avalanche bulletin and measurement API, CC BY 4.0; measured snow depth also from [MeteoSwiss](https://www.meteoswiss.admin.ch) stations, open data, CC BY 4.0
+- **Trail closures:** ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972), open government data
 - **Recent reports:** [Camptocamp](https://www.camptocamp.org) outings, CC BY-NC-ND 3.0, shown and linked only
 
 Details, access and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#sources).

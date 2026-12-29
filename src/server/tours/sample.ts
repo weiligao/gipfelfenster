@@ -47,6 +47,8 @@ import outing1864292 from "@/lib/sources/camptocamp/fixtures/outing-1864292.json
 import outing1725686 from "@/lib/sources/camptocamp/fixtures/outing-1725686.json";
 import { parseOuting } from "@/lib/sources/camptocamp/outing";
 import { daysBefore, MAX_REPORTS, type RecentReports } from "@/lib/reports/recent";
+import { closureTours, saveTrailClosures } from "@/server/closures/store";
+import { matchClosures, type ClosedTrail, type NoticeTour } from "@/lib/notices/closures";
 import { saveRecentReports, saveRouteReports } from "@/server/reports/store";
 
 /** Some lines of swissNAMES3D, read like the real file. */
@@ -245,6 +247,40 @@ async function sampleReports(db: Db, today: string): Promise<RecentReports> {
   };
 }
 
+/** A made-up closure with a detour on the middle third of the hike around the Pazolastock, until further notice. */
+function sampleClosure(tours: readonly NoticeTour[], id: number | undefined): ClosedTrail[] {
+  const line = tours.find((tour) => tour.id === id)?.line ?? [];
+  const third = Math.floor(line.length / 3);
+  return [
+    {
+      key: "hiking:1",
+      closure: {
+        network: "hiking",
+        hasDetour: true,
+        period: null,
+        texts: {
+          de: {
+            title: "Oberalppass – Badushütte",
+            reason: "Steinschlag",
+            dates: "bis auf Weiteres",
+            text: "Der Weg ist wegen Steinschlag gesperrt. Folge der signalisierten Umleitung.",
+            url: "https://schweizmobil.ch/de/sperrungen-umleitungen",
+          },
+          en: {
+            title: "Oberalppass – Badushütte",
+            reason: "Rockfall",
+            dates: "until further notice",
+            text: "The trail is closed because of rockfall. Follow the signposted detour.",
+            url: "https://schweizmobil.ch/en/closures-detours",
+          },
+        },
+        mapUrl: "https://map.geo.admin.ch/#/map?lang=de&layers=ch.astra.wanderland-sperrungen_umleitungen",
+      },
+      line: line.slice(third, 2 * third),
+    },
+  ];
+}
+
 /** The climb at a made-up crag, and the entry that describes the way there. */
 const [access] = route1946758.associations.waypoints;
 const atCrag = {
@@ -303,7 +339,7 @@ function hikeCopies(count: number): unknown[] {
 
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow and recent reports: the browser tests
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports and a closure: the browser tests
  * search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
  * of two stages.
  */
@@ -387,6 +423,12 @@ export async function seedSample(
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
   await saveMeasuredSnow(db, sampleSnow(await snowTours(db), now), now);
   await saveRecentReports(db, await sampleReports(db, today), now);
+  const [hike] = await queryRows<{ id: number }>(
+    db,
+    sql`SELECT id FROM legs WHERE source = 'wanderland' AND same_as IS NULL AND title LIKE 'Pazolastock%'`,
+  );
+  const hikes = await closureTours(db);
+  await saveTrailClosures(db, matchClosures(hikes, sampleClosure(hikes, hike?.id)), now);
 }
 
 /** The sample of `npm run dev:sample` and `npm run e2e:db`: the same, so the browser tests pass on either database. */

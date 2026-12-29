@@ -38,6 +38,7 @@
     "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts",
     "avalanche": "NODE_OPTIONS=--conditions=react-server tsx pipelines/avalanche/main.ts",
     "snow": "NODE_OPTIONS=--conditions=react-server tsx pipelines/snow/main.ts",
+    "closures": "NODE_OPTIONS=--conditions=react-server tsx pipelines/closures/main.ts",
     "reports": "NODE_OPTIONS=--conditions=react-server tsx pipelines/reports/main.ts",
     "weather": "NODE_OPTIONS=--conditions=react-server tsx pipelines/weather/main.ts"
   },
