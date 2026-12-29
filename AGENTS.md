@@ -43,7 +43,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Licenses:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so they are shown and linked only, with no derived text or scores.
 - **Privacy:** when a change affects what is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
 - **Schema changes** go through Drizzle Kit migrations; migrations run in GitHub Actions on `main`, never `drizzle-kit push`. Breaking changes are expand and contract: expand, deploy, contract.
-- **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the German-only content pages (privacy, legal, calculations) write theirs inline.
+- **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the content pages write theirs inline: privacy and legal in German only, the calculations and MCP pages in a file per language, kept in step.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
 - **Report friction:** if the repo, its docs or the environment cost you time (a misleading instruction, a check that fails for no good reason, a missing permission), end your final message to the user with what happened and the smallest fix. Don't fix it in the same PR.
 

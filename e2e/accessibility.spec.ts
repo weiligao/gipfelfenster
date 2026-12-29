@@ -13,6 +13,13 @@ const PAGES = [
   "/mcp",
   "/gibt-es-nicht",
   "/gibt/es/nicht",
+  "/en",
+  "/en?activity=snowshoe-tour&weather=any&conditions=any",
+  "/en/privacy",
+  "/en/legal",
+  "/en/berechnungen",
+  "/en/mcp",
+  "/en/no-such-page",
 ];
 
 for (const path of PAGES) {
@@ -117,15 +124,17 @@ test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", as
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("a tour's page with the avalanche danger has no WCAG 2.2 AA violations", async ({ page }) => {
-  // The sample's tomorrow, the default date, has an avalanche bulletin.
-  await page.goto("/");
-  await page.getByRole("link", { name: /Maighels/ }).click();
-  await expect(page).toHaveTitle(/Maighels/);
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
+for (const home of ["/", "/en"]) {
+  test(`a tour's page with the avalanche danger has no WCAG 2.2 AA violations, from ${home}`, async ({ page }) => {
+    // The sample's tomorrow, the default date, has an avalanche bulletin.
+    await page.goto(home);
+    await page.getByRole("link", { name: /Maighels/ }).click();
+    await expect(page).toHaveTitle(/Maighels/);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

@@ -15,12 +15,15 @@ export function formatHoursMinutes(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} h`;
 }
 
+/** English names the month: "1/2" is January 2 to some and February 1 to others. */
+const monthFormat = (locale: string) => (locale.startsWith("en") ? "short" : "numeric");
+
 /** "Sa., 19.12." in de-CH for a date (YYYY-MM-DD). */
 export function formatDay(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
-    month: "numeric",
+    month: monthFormat(locale),
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
@@ -30,7 +33,7 @@ export function formatDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
-    month: "numeric",
+    month: monthFormat(locale),
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
@@ -40,9 +43,11 @@ export function formatDate(date: string, locale: string): string {
 export function formatAsOf(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
-    month: "numeric",
+    month: monthFormat(locale),
     hour: "2-digit",
     minute: "2-digit",
+    // Like the timetable's times, also in English.
+    hourCycle: "h23",
     timeZone: "Europe/Zurich",
   }).format(new Date(iso));
 }

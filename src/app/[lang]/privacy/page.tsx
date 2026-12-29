@@ -4,14 +4,16 @@ import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locale";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 // Update it in the same PR whenever what is collected, stored or sent changes.
 
 export async function generateMetadata() {
+  await pageLocale();
   return pageMetadata({
-    locale: await pageLocale(),
+    // The text is the same below every language: the German address is the one to show.
+    locale: DEFAULT_LOCALE,
     path: "/privacy",
     title: "Datenschutz",
     description:
@@ -25,7 +27,7 @@ const REPO = "https://github.com/weiligao/gipfelfenster";
 export default async function PrivacyPage() {
   const messages = getMessages(await pageLocale());
   return (
-    <ContentPage messages={messages} title="Datenschutzerklärung" updated="Stand: Dezember 2026">
+    <ContentPage messages={messages} title="Datenschutzerklärung" updated="Stand: Dezember 2026" germanOnly>
       <section>
         <h2>Überblick</h2>
         <p>
@@ -62,6 +64,11 @@ export default async function PrivacyPage() {
           <li>
             <strong>Darstellung:</strong> «theme» mit «light» oder «dark», wenn du «Hell» oder «Dunkel» wählst.
             «Automatisch» löscht den Eintrag.
+          </li>
+          <li>
+            <strong>Sprachhinweis:</strong> «language-suggestion» mit «dismissed», wenn du den Hinweis auf eine andere
+            Sprachversion ausblendest oder die Sprache wechselst. Er richtet sich nach den Sprachen, die dein Browser
+            mitteilt; diese werden weder gespeichert noch übertragen.
           </li>
         </ul>
         <p>

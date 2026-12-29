@@ -10,12 +10,11 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Four languages
 
-The pages in German, English, French and Italian, chosen by the visitor.
+French and Italian are open; German and English are there (ARCHITECTURE "Languages").
 
 The wildlife zones keep their rules in German, French and Italian. The trail closures have their texts in all four; the import keeps German and English (`src/lib/sources/astra-closures/closures.ts`).
 
-- **Turning a language on:** add it to `PUBLIC_LOCALES` (`src/lib/i18n/locale.ts`); the addresses, the menu and the suggestion of the browser's language are there (ARCHITECTURE "Languages"). With English come, worded as on UtoTouren: the privacy page's paragraph on `language-suggestion`, the English MCP page with the providers' help pages per language, the note that a page is in German only, an unknown address below `/en` answered in English (a catch-all page there) and the English text also on the general 404 page.
-- **Texts:** `src/lib/i18n/en.ts` is ready, French and Italian need a dictionary each. The pages on how Gipfelfenster calculates and on the MCP endpoint are German only and get translated too. The privacy and legal pages stay in German, as on UtoTouren: a visitor who comes from another language sees a notice in that language that the page is in German.
+- **Turning a language on:** its dictionary in `src/lib/i18n/`, its files next to `en.tsx` for the calculations and MCP pages, then `PUBLIC_LOCALES` (`src/lib/i18n/locale.ts`). The wording follows the SAC, SLF and MeteoSwiss. Open: whether the page of an unknown address, in German and English, needs all four.
 - **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.
   - **Coverage (December 2026):** of the SAC's 3,452 routes 92 % have a German title, 29 % a French, 16 % an Italian and 9 % an English one. Of 800 Camptocamp routes from its lists (not a random sample), about 3 % have a German title and about 5 % one in more than one of the four languages; most have only a French one. ASTRA has one name per route and stage; "Etappe" is our word.

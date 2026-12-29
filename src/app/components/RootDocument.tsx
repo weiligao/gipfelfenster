@@ -50,7 +50,7 @@ const atkinsonExt = localFont({
   ],
 });
 
-/** The whole document around a page, for the root layout and for the page of an address that leads nowhere. */
+/** The whole document around a page. */
 export function RootDocument({ messages, children }: { messages: Messages; children: ReactNode }) {
   return (
     // suppressHydrationWarning: the theme script below may add data-theme to <html>

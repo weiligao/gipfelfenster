@@ -2,7 +2,7 @@ import type { Messages } from "./de";
 
 /**
  * US English UI text. Same shape as the German dictionary (`Messages`), so a missing
- * string fails the type check. No pages yet: `PUBLIC_LOCALES` in `locale.ts`.
+ * string fails the type check.
  */
 export const en: Messages = {
   locale: "en",
@@ -31,11 +31,14 @@ export const en: Messages = {
     switch: "Show in English",
     dismiss: "Don't show again",
   },
+  germanOnly: {
+    note: "This page is available in German only. The German text applies.",
+  },
   footer: {
-    privacy: "Privacy",
-    legal: "Legal notice",
+    privacy: "Privacy policy (in German)",
+    legal: "Legal notice (in German)",
     calculations: "How Gipfelfenster calculates",
-    mcp: "MCP endpoint",
+    mcp: "MCP interface",
     github: "GitHub",
     releaseNotes: "Release notes",
   },

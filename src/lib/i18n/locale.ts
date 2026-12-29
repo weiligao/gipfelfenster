@@ -7,8 +7,8 @@ import type { Locale } from ".";
 
 export const DEFAULT_LOCALE = "de" satisfies Locale;
 
-/** The languages with pages, in the menu's order; any other answers 404. English has its texts in `en.ts`, but no pages yet. */
-export const PUBLIC_LOCALES: readonly Locale[] = ["de"];
+/** The languages with pages, in the menu's order; any other answers 404. */
+export const PUBLIC_LOCALES: readonly Locale[] = ["de", "en"];
 
 /** What each language calls itself. */
 export const LANGUAGE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "English" };

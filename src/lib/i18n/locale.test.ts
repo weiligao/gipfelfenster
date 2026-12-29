@@ -36,7 +36,9 @@ describe("withoutLocale", () => {
 describe("findLocale", () => {
   it("knows only the languages with pages", () => {
     expect(findLocale("de")).toBe("de");
-    expect(findLocale("en")).toBeUndefined();
+    expect(findLocale("en")).toBe("en");
+    expect(findLocale("en", ["de"])).toBeUndefined();
+    expect(findLocale("nope")).toBeUndefined();
     expect(findLocale(undefined)).toBeUndefined();
   });
 });
