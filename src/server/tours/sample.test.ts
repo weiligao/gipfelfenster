@@ -40,6 +40,7 @@ describe("seedLocalSample", () => {
         snow: null,
         reports: null,
         closures: null,
+        firing: null,
       }).pages,
     ).toBe(2);
   });

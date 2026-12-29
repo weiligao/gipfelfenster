@@ -42,7 +42,9 @@ import { loadWeatherDay } from "@/server/weather/store";
 import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
 import type { TrailClosures } from "@/lib/notices/closures";
+import type { FiringNotices } from "@/lib/notices/firing";
 import { loadTrailClosures } from "@/server/closures/store";
+import { loadFiringNotices } from "@/server/firing/store";
 import type { RecentReports } from "@/lib/reports/recent";
 import { loadRecentReports } from "@/server/reports/store";
 import { liveVersions, type Versions } from "@/server/versions";
@@ -55,7 +57,7 @@ import { liveVersions, type Versions } from "@/server/versions";
  * 3. the database: read once per Camptocamp import and activity, once per nightly travel
  *    version, hub and date (and for home stops that aren't hubs, once per version and date for
  *    the catchments and per home stop for its legs), once per weather version, date and window, once per avalanche
- *    version and day, and once per version of the measured snow, of the reports and of the closures (Neon's free
+ *    version and day, and once per version of the measured snow, of the reports, of the closures and of the firing notices (Neon's free
  *    plan allows 5 GB of transfer a month).
  * The versions are rechecked in memory every minute and in the data cache every 5 minutes, or read
  * from the database when nobody visited for longer.
@@ -214,6 +216,15 @@ const trailClosures = versioned(
   (stored) => decompressed<TrailClosures>(stored),
 );
 
+const firingNotices = versioned(
+  "firing-notices",
+  async (db, version) => {
+    const data = await loadFiringNotices(db, version);
+    return data && compressed(data);
+  },
+  (stored) => decompressed<FiringNotices>(stored),
+);
+
 const cachedHubLegs = cached("hub-legs", loadHubLegs);
 /** A home stop's legs to and from a hub: only these are kept, a hub's whole legs take ~1 MB decoded. */
 const legsInMemory = versionMemo<Pick<HubDay, "toHub" | "fromHub"> | null>();
@@ -325,7 +336,8 @@ async function dayOf(search: TourSearch, today: string) {
   const snow = current.snow;
   const reports = current.reports;
   const closures = ACTIVITY_PROFILES[search.activity].closuresOn.length > 0 ? current.closures : null;
-  const [all, travel, weather, avalanche, measured, reported, closed] = await Promise.all([
+  const { firing } = current;
+  const [all, travel, weather, avalanche, measured, reported, closed, fired] = await Promise.all([
     tours(search.activity, current.tours),
     covered ? travelFrom(meta.version, from.id, date, today) : null,
     withForecast
@@ -337,6 +349,7 @@ async function dayOf(search: TourSearch, today: string) {
     // The reports of the days before today, whichever day is searched.
     reports && recentReports(reports.version),
     closures && trailClosures(closures.version),
+    firing && firingNotices(firing.version),
   ]);
   const data: DayData = {
     travel,
@@ -345,6 +358,7 @@ async function dayOf(search: TourSearch, today: string) {
     snow: measured,
     reports: reports && reported && { data: reported, asOf: reports.computedAt, today },
     closures: closures && closed && { data: closed, asOf: closures.computedAt, date },
+    firing: firing && fired && { data: fired, asOf: firing.computedAt, date },
   };
   return { all, data, from, date, meta };
 }

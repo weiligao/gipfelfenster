@@ -34,6 +34,7 @@ describe("dataHealth", () => {
       "snow",
       "reports",
       "closures",
+      "firing",
     ]);
     expect(health.data[0]).toEqual({ name: "tours", ageHours: 2, maxAgeHours: 192, ok: true });
   });
@@ -51,8 +52,8 @@ describe("dataHealth", () => {
   });
 
   it("fails data that was never written", () => {
-    const health = dataHealth(updated(2, { closures: undefined }), NOW);
+    const health = dataHealth(updated(2, { firing: undefined }), NOW);
     expect(health.ok).toBe(false);
-    expect(health.data.at(-1)).toEqual({ name: "closures", ageHours: null, maxAgeHours: 52, ok: false });
+    expect(health.data.at(-1)).toEqual({ name: "firing", ageHours: null, maxAgeHours: 52, ok: false });
   });
 });

@@ -115,6 +115,16 @@ export const CLOSURE_SOURCE = {
   },
 } as const;
 
+/** The source of the days with firing in the danger zones of the army's ranges. */
+export const FIRING_SOURCE = {
+  name: "Schweizer Armee",
+  url: "https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc",
+  license: {
+    name: "Open use. Must provide the source.",
+    url: "https://opendata.swiss/en/terms-of-use#terms_by",
+  },
+} as const;
+
 /** The source of recent reports: Camptocamp outings, under another license than its routes. */
 export const REPORT_SOURCE = {
   name: "Camptocamp",

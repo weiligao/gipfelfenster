@@ -10,10 +10,9 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Notices along the route
 
-Shown with the tour, each with its source and date, and never rated: whether a notice matters is for the user to judge. Trail closures are done (ARCHITECTURE "Trail closures"); their matching (`src/lib/notices/crossing.ts`) is meant for the others too. A tour without a line is checked at its waypoints only, and the page says so.
+Shown with the tour, each with its source and date, and never rated: whether a notice matters is for the user to judge. Trail closures and firing notices are done (ARCHITECTURE "Trail closures", "Firing notices"); their matching (`src/lib/notices/crossing.ts`) also finds the areas a tour leads through. A tour without a line is checked at its waypoints only, and the page says so.
 
-1. **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours. The map has them as a layer (ARCHITECTURE "The page", "Layers"); a notice per tour is a later idea. It needs the zones' outlines, so the cantons' terms (see "Sources"). 170 of the zones have the rule "other", and some seasons are free text ("En cas de neige").
-2. **Firing notices:** the danger zones of the army's firing ranges, linked to the notice with its days and times.
+- **Wildlife zones:** rest zones with their closed season and rules, such as "marked routes only". Matters most for ski and snowshoe tours. The map has them as a layer (ARCHITECTURE "The page", "Layers"); a notice per tour is a later idea. It needs the zones' outlines, so the cantons' terms (see "Sources"). 170 of the zones have the rule "other", and some seasons are free text ("En cas de neige").
 
 ### 2. Four languages
 
@@ -74,7 +73,6 @@ IDs are those of data.geo.admin.ch and map.geo.admin.ch. "Open use" means [opend
 | Data | Source | Access | License / credit | For |
 |---|---|---|---|---|
 | Wildlife rest zones, outlines | Cantons, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen) | Not offered in AG, AI, BS, GE, JU, NE, SH, TG and ZH | Per canton: free use in 13 cantons and Liechtenstein; ask SG, VD, NW and OW | 1 |
-| Firing notices | Swiss Armed Forces, `ch.vbs.schiessanzeigen` | CSV and geodata, updated daily | Open use, credit the Swiss Armed Forces ([geocat](https://www.geocat.ch/geonetwork/srv/api/records/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc?language=ger)) | 1 |
 
 ### Usable, coverage in Switzerland not checked
 

@@ -13,11 +13,12 @@ import {
 } from "../tour-search";
 import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
 import { closuresOn, type TrailClosures } from "../notices/closures";
+import { firingOn, type FiringNotices } from "../notices/firing";
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { tourWeather, type WeatherDay } from "../weather/tour";
-import { CLOSURE_SOURCE, REPORT_SOURCE, siteOf, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
+import { CLOSURE_SOURCE, FIRING_SOURCE, REPORT_SOURCE, siteOf, TOUR_SOURCES, WEATHER_SOURCE } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
 import type { StatedValues } from "./imported";
@@ -97,9 +98,9 @@ interface ReportsToday {
   today: string;
 }
 
-/** The closures run's data, when it was stored, and the day searched (YYYY-MM-DD). */
-interface ClosuresOnDay {
-  data: TrailClosures;
+/** A notices run's data, when it was stored, and the day searched (YYYY-MM-DD). */
+interface NoticesOnDay<T> {
+  data: T;
   asOf: string;
   date: string;
 }
@@ -112,7 +113,8 @@ export interface DayData {
   /** The snow measured near each waypoint; it doesn't change a rating. */
   snow: MeasuredSnow | null;
   reports: ReportsToday | null;
-  closures: ClosuresOnDay | null;
+  closures: NoticesOnDay<TrailClosures> | null;
+  firing: NoticesOnDay<FiringNotices> | null;
 }
 
 function reportsOf(tour: Tour, reports: ReportsToday | null): Pick<TourSummary, "reports" | "moreReports"> {
@@ -139,7 +141,7 @@ function reportsOf(tour: Tour, reports: ReportsToday | null): Pick<TourSummary, 
   };
 }
 
-function closuresOf(tour: Tour, closures: ClosuresOnDay | null): TourSummary["closures"] {
+function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): TourSummary["closures"] {
   if (!closures || ACTIVITY_PROFILES[tour.activity].closuresOn.length === 0) {
     return null;
   }
@@ -156,6 +158,20 @@ function closuresOf(tour: Tour, closures: ClosuresOnDay | null): TourSummary["cl
 /** Its source's times and length, for the tour's own page only: the list, the filters and the ratings don't use them. */
 export function statedValues({ sources: [primary] }: Tour, stated: StatedValues): Sourced<StatedValues> {
   return sourcedFrom(primary, stated, "stated");
+}
+
+function firingAt(tour: Tour, firing: NoticesOnDay<FiringNotices> | null): TourSummary["firing"] {
+  if (!firing) {
+    return null;
+  }
+  const { name, url, license } = FIRING_SOURCE;
+  return {
+    value: firingOn(firing.data, tour.id, firing.date),
+    source: { name, url },
+    license,
+    asOf: firing.asOf,
+    method: "stated",
+  };
 }
 
 function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["method"]): Sourced<T> {
@@ -300,6 +316,7 @@ export function combinedTour(
           ...summary(tour),
           weather: weatherOf(tour, on.data.weather, on.data.avalanche, on.data.snow),
           closures: closuresOf(tour, on.data.closures),
+          firing: firingAt(tour, on.data.firing),
         },
         day,
         date: on.date,
@@ -324,7 +341,10 @@ export function combinedTour(
 
 function summary(
   tour: Tour,
-): Omit<TourSummary, "kind" | "travel" | "noConnection" | "weather" | "closures" | "reports" | "moreReports"> {
+): Omit<
+  TourSummary,
+  "kind" | "travel" | "noConnection" | "weather" | "closures" | "firing" | "reports" | "moreReports"
+> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const target = shownTarget(tour);
@@ -415,7 +435,7 @@ function sorter(sort: TourSort, order: SortOrder) {
 function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
-  { travel, weather, avalanche, snow, reports, closures }: DayData,
+  { travel, weather, avalanche, snow, reports, closures, firing }: DayData,
 ): { tour: Tour; summary: TourSummary }[] {
   const ranks = gradeRanks(search);
   const words = wordsOf(search.text);
@@ -474,6 +494,7 @@ function matchingTours(
           noConnection: null,
           weather: forecast,
           closures: closuresOf(tour, closures),
+          firing: firingAt(tour, firing),
           ...recent,
         },
       });

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
-import { ClosureNote } from "./Closures";
 import { MissingValue } from "./MissingValue";
+import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
 import { lastRows, rememberRows } from "./list-place";
 import { TourPageLink } from "./TourPageLink";
@@ -81,7 +81,7 @@ function Row({
           >
             {tour.title}
           </TourPageLink>
-          <ClosureNote id={`closures-${tour.id}`} closures={tour.closures} messages={messages} />
+          <NoticeMark id={`notices-${tour.id}`} tour={tour} messages={messages} />
         </td>
         {cells.map(({ key, className, content }) => (
           <td key={key} className={`${td} ${className}`}>

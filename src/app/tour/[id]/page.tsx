@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatMeters } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
-import { closedLines } from "@/lib/notices/closures";
+import { noticeShapes } from "@/lib/notices/shapes";
 import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "@/lib/tour-search";
 import { searchTourPage } from "@/server/search";
 import { TourPageTop } from "@/app/components/TourPageTop";
@@ -77,7 +77,7 @@ export default async function TourPage(props: Props) {
         id={tour.id}
         activity={tour.activity}
         routeIds={tour.group}
-        closed={closedLines(tour.closures?.value ?? [])}
+        notices={noticeShapes([tour])}
         {...search}
       />
       <TourPageTop
