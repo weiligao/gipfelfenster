@@ -101,7 +101,7 @@ export interface ImportedLeg {
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
   aspects: string[];
   grade: Sourced<Grade> | null;
-  /** A climb: the source's page on the way to its crag; none unless that is an entry of its own. */
+  /** A climb: the source's page on the way to its crag, an entry of its own or the crag's. */
   approachUrl?: string | null;
 }
 

@@ -65,7 +65,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 37;
+export const PACK_FORMAT = 39;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -79,6 +79,9 @@ const LINKS: Record<TourSource, string> = {
   winter_trails: "https://",
   swisstopo: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/",
 };
+
+/** What the link to an approach starts with: a route's page on Camptocamp, or a crag's. */
+const APPROACHES = "https://www.camptocamp.org/";
 
 const ASPECT_BITS: readonly string[] = ASPECTS;
 const packAspects = (aspects: readonly string[]) =>
@@ -163,7 +166,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       tour.alsoAt.map((link) => [...packLink(link), link.title, link.id]),
       tour.hasLine ? 1 : 0,
       tour.variants.length > 0 ? tour.variants : null,
-      tour.approachUrl?.slice(LINKS.camptocamp.length) ?? null,
+      tour.approachUrl?.slice(APPROACHES.length) ?? null,
       ...packClimbFrom(tour.climbFrom),
     ];
   });
@@ -213,7 +216,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       oneWay: routeType === 2,
       hasLine: hasLine === 1,
       variants: variants ?? [],
-      approachUrl: approach === null ? null : LINKS.camptocamp + approach,
+      approachUrl: approach === null ? null : APPROACHES + approach,
       grade: grade && { label: grade[0], original: grade[1], rank: grade[2] },
       ascentM,
       descentM,

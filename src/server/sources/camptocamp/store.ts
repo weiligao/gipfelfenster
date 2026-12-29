@@ -52,27 +52,30 @@ export async function replaceStops(
   return untimed.length;
 }
 
-/** Route ID → stored version, for every Camptocamp route record. */
-export async function routeVersions(db: Db): Promise<Map<number, StoredVersion>> {
+/** What `source_records` keeps of Camptocamp: routes, and the crags of climbs without a start. */
+type RecordKind = "route" | "crag";
+
+/** Document ID → stored version, for every Camptocamp record of a kind. */
+export async function recordVersions(db: Db, kind: RecordKind): Promise<Map<number, StoredVersion>> {
   const rows = await db
     .select({ id: sourceRecords.externalId, version: sourceRecords.version, withdrawnAt: sourceRecords.withdrawnAt })
     .from(sourceRecords)
-    .where(and(eq(sourceRecords.source, SOURCE), eq(sourceRecords.kind, "route")));
+    .where(and(eq(sourceRecords.source, SOURCE), eq(sourceRecords.kind, kind)));
   return new Map(rows.map((row) => [Number(row.id), { version: row.version, withdrawn: row.withdrawnAt !== null }]));
 }
 
-export interface RouteRecord {
+export interface SourceRecord {
   id: number;
   version: number;
-  /** Already trimmed (`trimRoute`): nothing personal. */
+  /** Already trimmed (`trimRoute`, `trimCrag`): nothing personal. */
   payload: unknown;
   fetchedAt: Date;
 }
 
-export async function saveRoute(db: Db, record: RouteRecord): Promise<void> {
+export async function saveRecord(db: Db, kind: RecordKind, record: SourceRecord): Promise<void> {
   const values = {
     source: SOURCE,
-    kind: "route",
+    kind,
     externalId: String(record.id),
     version: record.version,
     payload: record.payload,
@@ -88,8 +91,8 @@ export async function saveRoute(db: Db, record: RouteRecord): Promise<void> {
     });
 }
 
-/** Marks routes as withdrawn; their records stay. */
-export async function withdrawRoutes(db: Db, ids: readonly number[], at: Date): Promise<void> {
+/** Marks records as withdrawn; they stay. */
+export async function withdrawRecords(db: Db, kind: RecordKind, ids: readonly number[], at: Date): Promise<void> {
   for (const chunk of chunks(ids)) {
     await db
       .update(sourceRecords)
@@ -97,7 +100,7 @@ export async function withdrawRoutes(db: Db, ids: readonly number[], at: Date): 
       .where(
         and(
           eq(sourceRecords.source, SOURCE),
-          eq(sourceRecords.kind, "route"),
+          eq(sourceRecords.kind, kind),
           inArray(
             sourceRecords.externalId,
             chunk.map((id) => String(id)),
@@ -107,11 +110,11 @@ export async function withdrawRoutes(db: Db, ids: readonly number[], at: Date): 
   }
 }
 
-export async function activeRoutes(db: Db): Promise<{ payload: unknown; fetchedAt: Date }[]> {
+export async function activeRecords(db: Db, kind: RecordKind): Promise<{ payload: unknown; fetchedAt: Date }[]> {
   return db
     .select({ payload: sourceRecords.payload, fetchedAt: sourceRecords.fetchedAt })
     .from(sourceRecords)
-    .where(and(eq(sourceRecords.source, SOURCE), eq(sourceRecords.kind, "route"), isNull(sourceRecords.withdrawnAt)));
+    .where(and(eq(sourceRecords.source, SOURCE), eq(sourceRecords.kind, kind), isNull(sourceRecords.withdrawnAt)));
 }
 
 /**
@@ -123,6 +126,6 @@ export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], n
     const mapped = toursWithApproaches(mappings);
     const hasStop = await writePlaces(tx, SOURCE, mapped, now);
     await writeLegs(tx, SOURCE, mapped, hasStop, now);
-    return coverageOf(mappings, hasStop);
+    return coverageOf(mappings, mapped, hasStop);
   });
 }
