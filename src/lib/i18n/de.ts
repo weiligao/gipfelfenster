@@ -190,6 +190,11 @@ export const de = {
         ],
         note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
       },
+      winterTrails: {
+        name: "Winterwanderwege",
+        legend: ["Signalisierter Winterwanderweg", "Kanton mit weiteren Wegen (herausgezoomt)"],
+        note: "In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
+      },
       wildlife: {
         name: "Wildruhezonen",
         legend: [

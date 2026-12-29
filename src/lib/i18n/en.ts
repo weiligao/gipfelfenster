@@ -184,6 +184,11 @@ export const en: Messages = {
         ],
         note: "Routes without a tour have no name or grade. The other cantons show SwitzerlandMobility's trails only.",
       },
+      winterTrails: {
+        name: "Winter hiking trails",
+        legend: ["Signposted winter hiking trail", "Canton with more trails (zoomed out)"],
+        note: "The other cantons show SwitzerlandMobility's trails only.",
+      },
       wildlife: {
         name: "Wildlife rest zones",
         legend: [
