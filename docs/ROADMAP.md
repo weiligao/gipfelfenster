@@ -10,12 +10,10 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Four languages
 
-French and Italian are open; German and English are there (ARCHITECTURE "Languages").
+The pages are there in all four (ARCHITECTURE "Languages"); the links to sources and the tour titles are open. French and Italian were written without a native reader.
 
-The wildlife zones keep their rules in German, French and Italian. The trail closures have their texts in all four; the import keeps German and English (`src/lib/sources/astra-closures/closures.ts`).
-
-- **Turning a language on:** its dictionary in `src/lib/i18n/`, its files next to `en.tsx` for the calculations and MCP pages, then `PUBLIC_LOCALES` (`src/lib/i18n/locale.ts`). The wording follows the SAC, SLF and MeteoSwiss. Open: whether the page of an unknown address, in German and English, needs all four.
 - **Links to sources:** to the page in the visitor's language where there is one. SLF's bulletin (region names as `/caaml/<language>/geojson`, and the PDF) and MeteoSwiss's forecast pages answer in all four (December 2026). swisstopo's files have the address of the SAC's page in all four, and SchweizMobil has a path of its own per language. SBB's in French and Italian aren't checked.
+- **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
 - **Tour titles:** the source's in the visitor's language, otherwise the original, marked with its language.
   - **Coverage (December 2026):** of the SAC's 3,452 routes 92 % have a German title, 29 % a French, 16 % an Italian and 9 % an English one. Of 800 Camptocamp routes from its lists (not a random sample), about 3 % have a German title and about 5 % one in more than one of the four languages; most have only a French one. ASTRA has one name per route and stage; "Etappe" is our word.
   - **Storage:** `legs.title` and `legs.lang` stay, and a nullable JSON column holds only the extra titles by language. Camptocamp's lists say in `available_langs` which routes need another request. What reads a title to find the direction, ends, variants or stages keeps reading `title`; the search looks in both.

@@ -281,6 +281,20 @@ function sampleClosure(tours: readonly NoticeTour[], id: number | undefined): Cl
             text: "Der Weg ist wegen Steinschlag gesperrt. Folge der signalisierten Umleitung.",
             url: "https://schweizmobil.ch/de/sperrungen-umleitungen",
           },
+          fr: {
+            title: "Oberalppass – Badushütte",
+            reason: "Chute de pierres",
+            dates: "jusqu'à nouvel ordre",
+            text: "Le chemin est fermé en raison de chutes de pierres. Suivez la déviation signalée.",
+            url: "https://schweizmobil.ch/fr/fermetures-deviations",
+          },
+          it: {
+            title: "Oberalppass – Badushütte",
+            reason: "Caduta di pietre",
+            dates: "fino a nuovo avviso",
+            text: "Il sentiero è chiuso per caduta di pietre. Segui la deviazione segnalata.",
+            url: "https://schweizmobil.ch/it/chiusure-deviazioni",
+          },
           en: {
             title: "Oberalppass – Badushütte",
             reason: "Rockfall",
@@ -346,6 +360,8 @@ function sampleFiring(line: readonly LonLat[], today: string): FiringZones {
   const page = {
     de: "https://www.armee.ch/schiessanzeigen/0000.000",
     en: "https://www.armee.ch/shootingrangebulletin/0000.000",
+    fr: "https://www.armee.ch/avisdetir/0000.000",
+    it: "https://www.armee.ch/avvisoditiro/0000.000",
   };
   const times = [
     { from: "08:00", to: "12:00" },

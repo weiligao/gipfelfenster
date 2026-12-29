@@ -1,5 +1,6 @@
 // Checks the writing rules in AGENTS.md that a pattern can catch:
-// - English is American English: British spellings fail in every text file git doesn't ignore.
+// - English is American English: British spellings fail in every text file git doesn't ignore, except French and
+//   Italian texts.
 // - German UI text is Swiss Standard German ("ss", never "ß") and addresses the visitor
 //   with "du", never "Sie".
 // Usage: node scripts/check-wording.mjs
@@ -59,6 +60,9 @@ const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
 // German UI text: the dictionary, and pages and components, except the English pages in `(en)`.
 const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/|\(en\)\/).*\.tsx$/];
 
+// French and Italian texts: some of their words look like British spellings ("licence", "utilise").
+const FRENCH_OR_ITALIAN = /\/(fr|it)\.tsx?$/;
+
 // New files count before `git add`, deleted ones no longer do, as in check-doc-paths.mjs.
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
@@ -69,7 +73,8 @@ const british = new RegExp(`\\b(${Object.keys(BRITISH).join("|")})\\b(?!by)`, "g
 
 for (const file of files) {
   const text = readFileSync(file, "utf8");
-  text.split("\n").forEach((line, i) => {
+  const englishLines = FRENCH_OR_ITALIAN.test(file) ? [] : text.split("\n");
+  englishLines.forEach((line, i) => {
     for (const match of line.matchAll(british)) {
       problems.push(`${file}:${i + 1}: "${match[0]}" → "${BRITISH[match[0].toLowerCase()]}" (American English)`);
     }

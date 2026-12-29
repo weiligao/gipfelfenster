@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { fill, getMessages, type Messages } from ".";
+import { fill, getMessages, type Locale, type Messages } from ".";
+import { LANGUAGE_NAMES } from "./locale";
+
+const LOCALES = Object.keys(LANGUAGE_NAMES) as Locale[];
+const TRANSLATED = LOCALES.filter((locale) => locale !== "de");
 
 /** Every leaf path of a dictionary, e.g. "home.heading". */
 function leafPaths(value: unknown, prefix = ""): string[] {
@@ -16,14 +20,16 @@ function allStrings(messages: Messages): string[] {
 }
 
 describe("i18n", () => {
-  it("has the same keys in every language", () => {
-    expect(leafPaths(getMessages("en"))).toEqual(leafPaths(getMessages("de")));
+  it.each(TRANSLATED)("has the same keys in %s as in German", (locale) => {
+    expect(leafPaths(getMessages(locale))).toEqual(leafPaths(getMessages("de")));
   });
 
-  it("has no empty strings", () => {
-    for (const locale of ["de", "en"] as const) {
-      expect(allStrings(getMessages(locale)).every((text) => text.trim().length > 0)).toBe(true);
-    }
+  it.each(LOCALES)("has no empty strings in %s", (locale) => {
+    expect(allStrings(getMessages(locale)).filter((text) => text.trim() === "")).toEqual([]);
+  });
+
+  it("puts no-break spaces before French punctuation and inside its quotation marks", () => {
+    expect(allStrings(getMessages("fr")).filter((text) => / [:;?!»]|« /.test(text))).toEqual([]);
   });
 
   it("writes Swiss Standard German without ß", () => {
@@ -38,9 +44,9 @@ describe("fill", () => {
 });
 
 describe("placeholders", () => {
-  it("are the same in every language", () => {
+  it.each(TRANSLATED)("are the same in %s as in German", (locale) => {
     const placeholders = (messages: Messages) =>
       allStrings(messages).map((text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort());
-    expect(placeholders(getMessages("en"))).toEqual(placeholders(getMessages("de")));
+    expect(placeholders(getMessages(locale))).toEqual(placeholders(getMessages("de")));
   });
 });

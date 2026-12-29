@@ -1,11 +1,13 @@
 import { de, type Messages } from "./de";
 import { en } from "./en";
+import { fr } from "./fr";
+import { it } from "./it";
 
 export type { Messages } from "./de";
 
-export type Locale = "de" | "en";
+export type Locale = Messages["locale"];
 
-const MESSAGES: Record<Locale, Messages> = { de, en };
+const MESSAGES: Record<Locale, Messages> = { de, en, fr, it };
 
 /** The UI text for a locale. */
 export function getMessages(locale: Locale): Messages {

@@ -104,7 +104,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "closed_way"
+        "label": "closed_way",
+        "title_fr": "Pont de Mühlau",
+        "title_it": "Ponte Mühlau",
+        "reason_fr": "Structure démontée ou fermé",
+        "reason_it": "Struttura rimossa o chiusa",
+        "duration_fr": "durable",
+        "duration_it": "permanente",
+        "abstract_fr": "Le pont de Mühlau est fermé en permanence à toute circulation piétonne et routière.",
+        "abstract_it": "Il ponte di Mühlau è permanentemente chiuso al traffico pedonale e veicolare.",
+        "file_fr": null,
+        "file_it": null,
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     },
     {
@@ -144,7 +156,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "closed_way"
+        "label": "closed_way",
+        "title_fr": "Brücke Mühlau",
+        "title_it": "Brücke Mühlau",
+        "reason_fr": "Structure démontée ou fermé",
+        "reason_it": "Struttura rimossa o chiusa",
+        "duration_fr": "jusqu'à nouvel ordre",
+        "duration_it": "fino a nuovo avviso",
+        "abstract_fr": "Le point d'arrivée de l'itinéraire à Bazenheid n'est pas directement accessible. Le pont de Mühlau est fermé en permanence à la circulation piétonne et automobile pour des raisons de sécurité. Le sentier Lütisburg–Mühlau est certes praticable, mais il n'y a pas de passage pour traverser la Thur à cet endroit. Il est donc recommandé aux randonneurs de marcher jusqu'à Lütisburg et de prendre le bus à cet endroit.",
+        "abstract_it": "Il punto di arrivo del percorso a Bazenheid non è direttamente raggiungibile. Il ponte di Mühlau è chiuso al traffico pedonale e veicolare a tempo indeterminato per motivi di sicurezza. Il sentiero Lütisburg–Mühlau è percorribile, ma in quel punto non è possibile attraversare il fiume Thur. Si consiglia quindi agli escursionisti di proseguire fino a Lütisburg e di prendere lì l'autobus",
+        "file_fr": null,
+        "file_it": null,
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     },
     {
@@ -185,7 +209,19 @@
         "url1_link_en": "https://www.sg.ch/bauen/tiefbau/strassenzustand-taminaschlucht.html",
         "route_nr": null,
         "segment_nr": null,
-        "label": "detour"
+        "label": "detour",
+        "title_fr": "Taminaschlucht",
+        "title_it": "Taminaschlucht",
+        "reason_fr": "Chute de pierres",
+        "reason_it": "Caduta di pietre",
+        "duration_fr": "jusqu'à nouvel ordre",
+        "duration_it": "fino a nuovo avviso",
+        "abstract_fr": "Les gorges de la Tamina peuvent être fermées à court terme en raison de chutes de pierres, de blocs ou d'arbres. Pour savoir si le parcours est ouvert, consultez les informations supplémentaires.",
+        "abstract_it": "La Gola della Tamina può essere chiusa con breve preavviso a causa della caduta di rocce, massi o alberi. Alla voce \"Informazioni ulteriori\" si può vedere se il percorso è aperto.",
+        "file_fr": null,
+        "file_it": null,
+        "url1_link_fr": "https://www.sg.ch/bauen/tiefbau/strassenzustand-taminaschlucht.html",
+        "url1_link_it": "https://www.sg.ch/bauen/tiefbau/strassenzustand-taminaschlucht.html"
       }
     },
     {
@@ -241,7 +277,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "detour"
+        "label": "detour",
+        "title_fr": "Al Cortásc",
+        "title_it": "Al Cortásc",
+        "reason_fr": "Travaux de construction et d'entretien",
+        "reason_it": "Costruzione e manutenzione",
+        "duration_fr": "14.09.2026 – 30.04.2027",
+        "duration_it": "14.09.2026 – 30.04.2027",
+        "abstract_fr": "Risque d'effondrement au centre, reconstruction de bâtiments.",
+        "abstract_it": "Rischio di crolli nel nucleo, ricostruzione edifici.",
+        "file_fr": null,
+        "file_it": null,
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     },
     {
@@ -303,7 +351,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "closed_way"
+        "label": "closed_way",
+        "title_fr": "Al Cortásc",
+        "title_it": "Al Cortásc",
+        "reason_fr": "Travaux de construction et d'entretien",
+        "reason_it": "Costruzione e manutenzione",
+        "duration_fr": "14.09.2026 – 30.04.2027",
+        "duration_it": "14.09.2026 – 30.04.2027",
+        "abstract_fr": "Risque d'effondrement au centre, reconstruction de bâtiments.",
+        "abstract_it": "Rischio di crolli nel nucleo, ricostruzione edifici.",
+        "file_fr": null,
+        "file_it": null,
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     },
     {
@@ -363,7 +423,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "closed_way"
+        "label": "closed_way",
+        "title_fr": "Brunnen: Gütschweg",
+        "title_it": "Brunnen: Gütschweg",
+        "reason_fr": "Travaux de construction et d'entretien",
+        "reason_it": "Costruzione e manutenzione",
+        "duration_fr": "03.11.2026 – 29.01.2027",
+        "duration_it": "03.11.2026 – 29.01.2027",
+        "abstract_fr": "Du 3 novembre 2026 au 29 janvier 2027, le sentier sera fermé les jours ouvrables pendant les heures de travail, de 7 h à 17 h. En raison de travaux, le « Weg der Schweiz » est fermé au niveau du tronçon « Gütschweg ».",
+        "abstract_it": "Dal 3 novembre 2026 al 29 gennaio 2027, nei giorni feriali durante l'orario di lavoro, dalle 7:00 alle 17:00, il sentiero \"Weg der Schweiz\" è chiuso al traffico nel tratto di Gütschweg a causa di lavori di costruzione.",
+        "file_fr": "https://images.schweizmobil.ch/files/D_20261103_Sperrung_Gütschweg-Brunnen 1.pdf",
+        "file_it": "https://images.schweizmobil.ch/files/D_20261103_Sperrung_Gütschweg-Brunnen 1.pdf",
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     },
     {
@@ -510,7 +582,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "detour"
+        "label": "detour",
+        "title_fr": "Brunnen: Gütschweg",
+        "title_it": "Brunnen: Gütschweg",
+        "reason_fr": "Travaux de construction et d'entretien",
+        "reason_it": "Costruzione e manutenzione",
+        "duration_fr": "03.11.2026 – 29.01.2027",
+        "duration_it": "03.11.2026 – 29.01.2027",
+        "abstract_fr": "Du 3 novembre 2026 au 29 janvier 2027, le sentier sera fermé les jours ouvrables pendant les heures de travail, de 7 h à 17 h. En raison de travaux, le « Weg der Schweiz » est fermé au niveau du tronçon « Gütschweg ».",
+        "abstract_it": "Dal 3 novembre 2026 al 29 gennaio 2027, nei giorni feriali durante l'orario di lavoro, dalle 7:00 alle 17:00, il sentiero \"Weg der Schweiz\" è chiuso al traffico nel tratto di Gütschweg a causa di lavori di costruzione.",
+        "file_fr": "https://images.schweizmobil.ch/files/D_20261103_Sperrung_Gütschweg-Brunnen 1.pdf",
+        "file_it": "https://images.schweizmobil.ch/files/D_20261103_Sperrung_Gütschweg-Brunnen 1.pdf",
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     }
   ],
@@ -1575,7 +1659,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "detour"
+        "label": "detour",
+        "title_fr": "Laucherenbahn",
+        "title_it": "Laucherenbahn",
+        "reason_fr": "Autre",
+        "reason_it": "Altro",
+        "duration_fr": "22.04.2026 – 28.03.2027",
+        "duration_it": "22.04.2026 – 28.03.2027",
+        "abstract_fr": "Le télésiège est hors service. L’itinéraire sera dévié. Ce détour ajoute 7,2 kilomètres et 490 mètres de dénivelé. Veuillez tenir compte de la signalisation sur place. Pour plus de détails, voir la carte.",
+        "abstract_it": "La seggiovia è fuori servizio. Il percorso sarà deviato.  La deviazione comporta un aumento di 7,2 chilometri e 490 metri di dislivello. Vi preghiamo di prestare attenzione alla segnaletica sul posto. Per i dettagli, vedi la mappa.",
+        "file_fr": "https://images.schweizmobil.ch/files/P_20260415_ML966-Laucherenbahn-.pdf",
+        "file_it": "https://images.schweizmobil.ch/files/P_20260415_ML966-Laucherenbahn-.pdf",
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     },
     {
@@ -1618,7 +1714,19 @@
         "url1_link_en": null,
         "route_nr": null,
         "segment_nr": null,
-        "label": "closed_way"
+        "label": "closed_way",
+        "title_fr": "Laucherenbahn",
+        "title_it": "Laucherenbahn",
+        "reason_fr": "Autre",
+        "reason_it": "Altro",
+        "duration_fr": "22.04.2026 – 28.03.2027",
+        "duration_it": "22.04.2026 – 28.03.2027",
+        "abstract_fr": "Le télésiège est hors service. L’itinéraire sera dévié. Ce détour ajoute 7,2 kilomètres et 490 mètres de dénivelé. Veuillez tenir compte de la signalisation sur place. Pour plus de détails, voir la carte.",
+        "abstract_it": "La seggiovia è fuori servizio. Il percorso sarà deviato.  La deviazione comporta un aumento di 7,2 chilometri e 490 metri di dislivello. Vi preghiamo di prestare attenzione alla segnaletica sul posto. Per i dettagli, vedi la mappa.",
+        "file_fr": "https://images.schweizmobil.ch/files/P_20260415_ML966-Laucherenbahn-.pdf",
+        "file_it": "https://images.schweizmobil.ch/files/P_20260415_ML966-Laucherenbahn-.pdf",
+        "url1_link_fr": null,
+        "url1_link_it": null
       }
     }
   ]

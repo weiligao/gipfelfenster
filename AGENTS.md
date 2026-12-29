@@ -43,7 +43,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Licenses:** credit swisstopo, MeteoSwiss, SLF and Camptocamp. Camptocamp routes are CC BY-SA; Camptocamp outings are CC BY-NC-ND, so they are shown and linked only, with no derived text or scores.
 - **Privacy:** when a change affects what is collected, stored, logged or sent to a third party, use the `privacy-check` skill.
 - **Schema changes** go through Drizzle Kit migrations; migrations run in GitHub Actions on `main`, never `drizzle-kit push`. Breaking changes are expand and contract: expand, deploy, contract.
-- **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `en.ts` matches its shape); the content pages write theirs inline: privacy and legal in German only, the calculations and MCP pages in a file per language, kept in step.
+- **UI text** lives in `src/lib/i18n/` (`de.ts` is the dictionary, `fr.ts`, `it.ts` and `en.ts` match its shape); the content pages write theirs inline: privacy and legal in German only, the calculations and MCP pages in a file per language, kept in step.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
 - **Report friction:** if the repo, its docs or the environment cost you time (a misleading instruction, a check that fails for no good reason, a missing permission), end your final message to the user with what happened and the smallest fix. Don't fix it in the same PR.
 
@@ -59,9 +59,10 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Brief:** keep every text, on the website and in the repo, as short as it can be and still be clear. Say things once, leave out what the context already shows, and don't lengthen a text you edit without need. A link to another site names only its destination («sbb.ch», not «Auf sbb.ch»). Never shorten away a fact someone relies on: a limit, a retention time, a legal basis, a license, a safety note.
 - **Same wording in both repos:** see "Kept in step".
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", never "Sie", also on the privacy and legal pages.
+- **French and Italian** (UI text): Swiss usage, the terms of the SAC, SLF and MeteoSwiss; the visitor is "vous" in French, "tu" in Italian. French has no-break spaces inside « » and before ":", ";", "?" and "!".
 - **English** (code, identifiers, comments, docs, commit messages, API and MCP descriptions, `en.ts`): American English. Identifiers, dictionary keys and URL parameters are English and ASCII only, even for Swiss concepts. Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor").
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`), in docs and on the content pages.
-- **Check:** `npm run lint:wording` catches British spellings, and "ß", "Sie" and "Ihr" in German UI text.
+- **Check:** `npm run lint:wording` catches British spellings (except in the French and Italian texts), and "ß", "Sie" and "Ihr" in German UI text.
 
 ## Code
 

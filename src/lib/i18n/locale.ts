@@ -8,10 +8,15 @@ import type { Locale } from ".";
 export const DEFAULT_LOCALE = "de" satisfies Locale;
 
 /** The languages with pages, in the menu's order; any other answers 404. */
-export const PUBLIC_LOCALES: readonly Locale[] = ["de", "en"];
+export const PUBLIC_LOCALES: readonly Locale[] = ["de", "fr", "it", "en"];
 
 /** What each language calls itself. */
-export const LANGUAGE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "English" };
+export const LANGUAGE_NAMES: Record<Locale, string> = {
+  de: "Deutsch",
+  fr: "Français",
+  it: "Italiano",
+  en: "English",
+};
 
 export const findLocale = (value: string | null | undefined, locales = PUBLIC_LOCALES): Locale | undefined =>
   locales.find((locale) => locale === value);
