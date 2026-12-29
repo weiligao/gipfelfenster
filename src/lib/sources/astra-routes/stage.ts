@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { distanceKm } from "../../geo";
 import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
-import type { ImportedLeg, ImportedPlace, StatedValues } from "../../tours/imported";
-import { namedEnd, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import type { ImportedLeg, StatedValues } from "../../tours/imported";
+import type { NamedPlaces } from "../../tours/named-places";
+import { signpostedCourse } from "../../tours/signposted-course";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
@@ -144,26 +144,12 @@ function mapStage(
   const { activity, page, grade } = ASTRA_SOURCES[source];
   const { geom, ...attributes } = stage;
   const line = readLine(geom);
-  const [first, last] = [line[0], line[line.length - 1]];
-  if (!first || !last) {
-    throw new Error(`Stage ${stage.NrR}/${stage.NrEtappe} has an empty line`);
-  }
   const back = stage.Abwicklung === "Rückweg";
   const [from, to] = back ? [stage.NameZ, stage.NameS] : [stage.NameS, stage.NameZ];
   const out = stage.Abwicklung === "Hinweg" ? "out" : "both";
   const externalId = `${stage.NrR}-${stage.NrEtappe}-${back ? "back" : out}`;
   const url = `${page}/route-${stage.NrR}${stage.NrEtappe > 0 ? `/etappe-${stage.NrEtappe}` : ""}`;
-  const place = (id: string, name: string, { lon, lat, elevationM }: (typeof line)[number]): ImportedPlace => ({
-    externalId: `${externalId}-${id}`,
-    name,
-    elevationM,
-    position: { lon, lat },
-  });
-  const loop = distanceKm(first, last) < (from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM);
-  const start = namedEnd(place("start", from, first), places);
-  const end = namedEnd(place("end", to, last), places);
-  const points = waypointsAlong(line, [start, end], places).map(({ point }) => point);
-  const accessPoints = loop ? [start] : [start, end];
+  const loopGapKm = from === to ? MAX_LOOP_GAP_SAME_PLACE_KM : MAX_LOOP_GAP_KM;
   const oneWay = stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide";
   return {
     attributes: { ...attributes, NameR: route.NameR, Typ_TR: route.Typ_TR, Richtung: route.Richtung },
@@ -174,15 +160,8 @@ function mapStage(
       title: titleOf(route.NameR, part, stage.NrEtappe, from, to),
       lang: "de",
       url,
-      routeType: loop ? "round-trip" : "traverse",
       oneWay,
-      accessPoints,
-      points,
-      waypointOrder: {
-        externalIds: [start, ...points, ...(loop ? [] : [end])].map((waypoint) => waypoint.externalId),
-        method: "line",
-      },
-      line,
+      ...signpostedCourse(externalId, { line, from, to, loopGapKm }, places),
       ascentM: back ? stage.HoeheAbE : stage.HoeheAufE,
       descentM: back ? stage.HoeheAufE : stage.HoeheAbE,
       highestPointM: Math.max(...line.map((vertex) => vertex.elevationM ?? -Infinity)),
