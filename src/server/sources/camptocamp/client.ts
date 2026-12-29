@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { parseOutingList } from "@/lib/sources/camptocamp/outing";
 import { HUT_TYPES, parseHutList, type CamptocampHut } from "@/lib/sources/camptocamp/hut";
-import type { CamptocampActivity } from "@/lib/sources/camptocamp/route";
+import type { CamptocampActivity } from "@/lib/sources/camptocamp/record";
 
 /**
  * Camptocamp API v6 client for the Camptocamp import and the reports run (GitHub Actions only,

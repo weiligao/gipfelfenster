@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ImportedLeg } from "../../tours/imported";
-import { camptocampActivitiesOf, mapRoute, type RouteMapping } from "./route";
+import { camptocampActivitiesOf } from "./record";
+import { mapRoute, type RouteMapping } from "./route";
 import bothActivities from "./fixtures/route-1190193.json";
 import snowshoeWithLength from "./fixtures/route-1288231.json";
 import snowshoeTraverse from "./fixtures/route-1489451.json";
