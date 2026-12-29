@@ -19,7 +19,6 @@ const ROUTE_FIELDS = [
   "elevation_min",
   "height_diff_up",
   "height_diff_down",
-  "route_length",
   "orientations",
   "route_types",
   "lift_access",

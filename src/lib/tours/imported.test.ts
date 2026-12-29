@@ -21,7 +21,6 @@ const leg = (routeType: ImportedLeg["routeType"], accessPoints: string[]): Impor
   ascentM: null,
   descentM: null,
   highestPointM: null,
-  horizontalKm: null,
   aspects: [],
   grade: null,
   waypointOrder: null,

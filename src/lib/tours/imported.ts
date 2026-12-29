@@ -35,12 +35,6 @@ export interface ImportedPoint extends ImportedPlace {
   kind: PointKind;
 }
 
-/** Horizontal distance up to the top and down to the end, in kilometers. */
-export interface HorizontalKm {
-  ascent: number;
-  descent: number;
-}
-
 /**
  * Times in minutes and a length in kilometers, as the source states them; null where it states none. Gipfelfenster
  * calculates none of them.
@@ -96,7 +90,6 @@ export interface ImportedLeg {
   highestPointM: number | null;
   /** Where its ascent is counted from, if that isn't each of its starts; only Camptocamp's. */
   climbFrom?: ClimbOrigin | null;
-  horizontalKm: Sourced<HorizontalKm> | null;
   /** Times and length; left out by a source that states none. */
   stated?: Partial<StatedValues>;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */

@@ -102,7 +102,7 @@ export const nodes = pgTable(
   {
     id: serial("id").primaryKey(),
     kind: text("kind", {
-      enum: ["access-point", ...POINT_KINDS, "car-park"],
+      enum: ["access-point", ...POINT_KINDS],
     }).notNull(),
     name: text("name").notNull(),
     elevationM: integer("elevation_m"),
@@ -167,7 +167,7 @@ export const legs = pgTable(
     climbFromM: integer("climb_from_m"),
     climbFromName: text("climb_from_name"),
     climbWithLift: boolean("climb_with_lift"),
-    /** Horizontal distances (see `horizontalKm`), with how they were obtained. */
+    /** Not written or read any more: dropped in a later release. */
     ascentKm: doublePrecision("ascent_km"),
     descentKm: doublePrecision("descent_km"),
     horizontalKmMethod: text("horizontal_km_method", { enum: ["parsed", "calculated"] }),

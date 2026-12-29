@@ -129,7 +129,6 @@ describe("Camptocamp store", () => {
       routeType: "round-trip",
       gradeLabel: "WS+",
       gradeOriginal: "PD+",
-      horizontalKmMethod: "calculated",
     });
 
     const traverseEnds = await queryRows<{ external_id: string }>(

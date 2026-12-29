@@ -1,9 +1,7 @@
-import { distanceKm, webMercatorToLonLat, type LonLat } from "../../geo";
 import type { Sourced } from "../../sourced";
-import type { HorizontalKm, ImportedLeg, ImportedPlace } from "../../tours/imported";
+import type { ImportedLeg } from "../../tours/imported";
 import type { NamedPlaces } from "../../tours/named-places";
 import { TOUR_SOURCES } from "../../tours/sources";
-import type { RouteType } from "../../tours/tour";
 import { climbOrigin, isAtElevation } from "./climb-from";
 import { NO_CRAGS, type Crags } from "./crag";
 import { orderOf } from "./order";
@@ -33,9 +31,7 @@ export type ExclusionReason =
  * track lay on it (4–21 m), though a hut only near the route would count too. Other waypoint
  * types are left out. Camptocamp lists them in no order, so the order comes from the route's line
  * where it has one (about 1 in 5 routes), or else is the shortest way through them. Ascent is null when Camptocamp doesn't give it,
- * descent when it gives neither descent nor ascent. The horizontal distances come from
- * Camptocamp's route length, split evenly between ascent and descent ("parsed"), or else the
- * straight line from the access point to the top and back ("calculated", a lower bound). The
+ * descent when it gives neither descent nor ascent. The
  * title is "Summit: route", in the language Camptocamp chose for `cook=de`.
  */
 export type RouteMapping =
@@ -100,7 +96,6 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string, crags:
   // Empty for most out-and-back routes; then the page says so.
   const descentM = route.height_diff_down ?? null;
   const url = pageOf(route, locale);
-  const horizontal = horizontalKmOf(route, routeType, accessPoints);
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
     source: { name: "Camptocamp", url },
@@ -148,7 +143,6 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string, crags:
       descentM,
       highestPointM: route.elevation_max ?? null,
       climbFrom,
-      horizontalKm: horizontal && sourced(horizontal.value, horizontal.method),
       aspects: route.orientations ?? [],
       // Read from Camptocamp's own field and, for ski, snowshoe and alpine tours, converted to
       // an SAC scale: "parsed".
@@ -161,49 +155,6 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string, crags:
 
 const pageOf = (route: Route, { lang }: { lang: string }) =>
   `https://www.camptocamp.org/routes/${route.document_id}/${lang}`;
-
-function horizontalKmOf(
-  route: Route,
-  routeType: RouteType,
-  accessPoints: ImportedPlace[],
-): { value: HorizontalKm; method: "parsed" | "calculated" } | null {
-  if (route.route_length && route.route_length > 0) {
-    const half = route.route_length / 2000;
-    return { value: { ascent: half, descent: half }, method: "parsed" };
-  }
-  const top = topOf(route);
-  const [start] = accessPoints;
-  // A traverse ends at another access point; which end is the start isn't known.
-  const end = routeType === "traverse" ? accessPoints[accessPoints.length - 1] : start;
-  if (!top || !start || !end) {
-    return null;
-  }
-  return {
-    value: { ascent: distanceKm(start.position, top), descent: distanceKm(top, end.position) },
-    method: "calculated",
-  };
-}
-
-/** The highest waypoint of the route other than an access point: usually the summit, or a hut. */
-function topOf(route: Route): LonLat | null {
-  let top: { elevation: number; position: LonLat } | null = null;
-  for (const waypoint of route.associations.waypoints) {
-    const geom = waypoint.geometry?.geom;
-    const elevation = waypoint.elevation;
-    if (
-      ["access", "virtual"].includes(waypoint.waypoint_type) ||
-      !geom ||
-      elevation === null ||
-      elevation === undefined
-    ) {
-      continue;
-    }
-    if (!top || elevation > top.elevation) {
-      top = { elevation, position: webMercatorToLonLat(geom.coordinates) };
-    }
-  }
-  return top?.position ?? null;
-}
 
 function titleOf(locale: Route["locales"][number]): string {
   const prefix = locale.title_prefix?.trim();

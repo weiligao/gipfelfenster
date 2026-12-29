@@ -130,7 +130,6 @@ export const routeSchema = z.object({
   elevation_min: z.number().nullish(),
   height_diff_up: z.number().nullish(),
   height_diff_down: z.number().nullish(),
-  route_length: z.number().nullish(),
   orientations: z.array(z.string()).nullish(),
   route_types: z.array(z.string()).nullish(),
   geometry: z.object({ geom_detail: lineSchema.nullish().catch(null) }).nullish(),
