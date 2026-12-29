@@ -175,6 +175,18 @@ export const de = {
         legend: ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"],
         note: "Signalisiertes Wegnetz von swisstopo, ohne Sperrungen.",
       },
+      wildlife: {
+        name: "Wildruhezonen",
+        legend: [
+          "Rechtsverbindliche Zone, eidg. Jagdbanngebiet",
+          "Empfohlene Zone",
+          "Erlaubter Weg",
+          "Weg mit Einschränkung",
+          "Skilift, Luftseilbahn",
+        ],
+        note: "In rechtsverbindlichen Zonen sind nur die eingezeichneten Wege erlaubt. Nicht alle Kantone liefern Daten.",
+        link: "Auf wildruhezonen.ch",
+      },
     },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
     needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",

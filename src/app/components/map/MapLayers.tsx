@@ -3,19 +3,32 @@
 import type { Map } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import type { Messages } from "@/lib/i18n";
+import { ExternalLink } from "../ExternalLink";
 import { Tooltip } from "../Tooltip";
 import { OVERLAYS, type OverlayId } from "./overlays";
 
+/** How a legend draws its color: the line of a way, dashed or not, or the box of an area. */
+const SHAPES = {
+  area: { height: "h-3", fill: (color: string) => color },
+  line: { height: "h-1", fill: (color: string) => color },
+  dashes: {
+    height: "h-1",
+    fill: (color: string) => `repeating-linear-gradient(90deg, ${color} 0 5px, transparent 5px 7.5px)`,
+  },
+};
+
 /**
  * The button below the zoom buttons that opens the layers to switch on, each with its legend while it is on. All are
- * off when the map opens: their tiles load from swisstopo only once the visitor asks for them.
+ * off when the map opens: their tiles load from geo.admin.ch only once the visitor asks for them.
  */
 export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
   const text = messages.map.layers;
   const [shown, setShown] = useState<readonly OverlayId[]>([]);
   useEffect(() => {
-    for (const { id } of OVERLAYS) {
-      map.setLayoutProperty(id, "visibility", shown.includes(id) ? "visible" : "none");
+    for (const { id, layers } of OVERLAYS) {
+      for (const layer of layers) {
+        map.setLayoutProperty(layer, "visibility", shown.includes(id) ? "visible" : "none");
+      }
     }
   }, [map, shown]);
   return (
@@ -42,7 +55,7 @@ export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
           </>
         }
       >
-        <ul className="w-56 space-y-1">
+        <ul className="w-64 space-y-1">
           {OVERLAYS.map(({ id, legend, opacity }) => (
             <li key={id}>
               <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
@@ -59,17 +72,24 @@ export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
               {shown.includes(id) && (
                 <div className="mt-1 mb-2 ml-6">
                   <ul className="space-y-0.5">
-                    {legend.map((color, index) => (
-                      <li key={color} className="flex items-center gap-2">
-                        <span aria-hidden="true" className={`w-5 shrink-0 bg-white ${id === "slopes" ? "h-3" : "h-1"}`}>
+                    {legend.map(({ color, shape }, index) => (
+                      <li key={text[id].legend[index]} className="flex items-center gap-2">
+                        <span aria-hidden="true" className={`w-5 shrink-0 bg-white ${SHAPES[shape].height}`}>
                           {/* As see-through as on the map. */}
-                          <span className="block h-full" style={{ backgroundColor: color, opacity }} />
+                          <span className="block h-full" style={{ background: SHAPES[shape].fill(color), opacity }} />
                         </span>
                         {text[id].legend[index]}
                       </li>
                     ))}
                   </ul>
                   <p className="mt-1 text-rock-600">{text[id].note}</p>
+                  {id === "wildlife" && (
+                    <p className="mt-1">
+                      <ExternalLink href="https://www.wildruhezonen.ch" messages={messages}>
+                        {text.wildlife.link}
+                      </ExternalLink>
+                    </p>
+                  )}
                 </div>
               )}
             </li>

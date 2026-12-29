@@ -20,7 +20,7 @@ const LOOKS = {
  * `label` with a close button, and may hold links. Escape, the close button, a click outside or
  * focus leaving it closes it. It is a manual popover, so it sits in the top layer and the
  * table's scroll container doesn't clip it; it opens below the button (above it when the window
- * has no room below), aligned to its left (`align="start"`) or right edge.
+ * has no room below) and scrolls when it is taller than the window, aligned to its left (`align="start"`) or right edge.
  */
 export function Tooltip({
   id,
@@ -138,7 +138,7 @@ export function Tooltip({
         popover="manual"
         role="dialog"
         aria-label={label}
-        className="fixed m-0 max-w-sm rounded-md border border-rock-200 bg-surface px-3 py-2 text-left text-xs font-normal whitespace-normal text-rock-800 shadow-lg"
+        className="fixed m-0 max-h-[calc(100dvh-1rem)] max-w-sm overflow-y-auto rounded-md border border-rock-200 bg-surface px-3 py-2 text-left text-xs font-normal whitespace-normal text-rock-800 shadow-lg"
       >
         <button
           type="button"
