@@ -58,7 +58,9 @@ export default function PrivacyPage() {
           braucht sie nur, um die Reisezeiten ab ihr zu berechnen. Zwischenergebnisse dazu bleiben im Arbeitsspeicher,
           ohne Bezug zu dir, bis die Reisezeiten der übernächsten Nacht gelten. Während du eine Haltestelle eintippst,
           schickt dein Browser die getippten Buchstaben an unseren Server, der passende Haltestellen vorschlägt. Die
-          Vorschläge zu denselben Buchstaben speichert Vercel bis zu einem Tag zwischen, ohne Bezug zu dir.
+          Vorschläge zu denselben Buchstaben speichert Vercel bis zu einem Tag zwischen, ohne Bezug zu dir. Zoomst du in
+          die Karte, lädt dein Browser die Routen der Gegend in Kacheln von rund 27 km Breite von unserem Server. Auch
+          diese speichert Vercel bis zu einem Tag zwischen, ohne Bezug zu dir.
         </p>
         <p>
           Damit deine Filter beim nächsten Besuch wieder gelten, speichert dein Browser sie lokal (localStorage, Eintrag

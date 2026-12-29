@@ -11,7 +11,10 @@ import type { Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
 import { OVERLAYS } from "./overlays";
 
-/** swisstopo's national map in the browser, with layers for a tour's route and its variants (`useRoutesOnMap.ts`). */
+/**
+ * swisstopo's national map in the browser, with layers for a tour's route and its variants (`useRoutesOnMap.ts`) and
+ * for the lines of the other tours in view (`useLinesInView.ts`).
+ */
 
 // From this site: the bundler doesn't find the worker next to the library by itself.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
@@ -27,6 +30,18 @@ const COLOR: ExpressionSpecification = ["get", "color"];
 
 /** The layer that takes the clicks on the variants. */
 export const VARIANT_TARGETS = "variant-targets";
+/** The one that takes those on the other tours' lines. */
+export const LINE_TARGETS = "line-targets";
+/** The chosen tour's line. */
+export const ROUTE = "route";
+
+/** From here on the map has the lines of all tours in view: further out they would cover it. */
+export const LINES_MIN_ZOOM = 12;
+/**
+ * The markers' blue for all of them: a gray looks like the map's paths, and the routes have their own colors. Its
+ * water is a much lighter blue.
+ */
+const LINES_COLOR = "#1e5a84";
 
 const tilesOf = (layer: string, format: "jpeg" | "png") =>
   `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${format}`;
@@ -58,6 +73,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
           ]),
         ),
       ),
+      lines: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
     },
@@ -74,6 +90,29 @@ function styleFor(activity: TourActivity): StyleSpecification {
           paint: { "raster-opacity": opacity },
         })),
       ),
+      {
+        id: "lines-casing",
+        type: "line",
+        source: "lines",
+        minzoom: LINES_MIN_ZOOM,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#ffffff", "line-width": 5 },
+      },
+      {
+        id: "lines",
+        type: "line",
+        source: "lines",
+        minzoom: LINES_MIN_ZOOM,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": LINES_COLOR, "line-width": 2.5 },
+      },
+      {
+        id: LINE_TARGETS,
+        type: "line",
+        source: "lines",
+        minzoom: LINES_MIN_ZOOM,
+        paint: { "line-width": 24, "line-opacity": 0 },
+      },
       {
         id: "variants-casing",
         type: "line",
@@ -104,7 +143,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
         paint: { "line-color": "#ffffff", "line-width": 9 },
       },
       {
-        id: "route",
+        id: ROUTE,
         type: "line",
         source: "route",
         filter: ["==", ["geometry-type"], "LineString"],
