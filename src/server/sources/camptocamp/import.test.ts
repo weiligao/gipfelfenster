@@ -282,8 +282,10 @@ describe("runCamptocampImport", () => {
     );
     expect(stored?.payload).not.toMatch(/Example|author|user_id|outing/);
 
-    // Unchanged, also in a full run: not asked again, but still used.
-    expect(await run(1, null, true)).toMatchObject({ asked: [], starts: ["Parking"] });
+    // Unchanged: not asked again, but still used.
+    expect(await run(1, null)).toMatchObject({ asked: [], starts: ["Parking"] });
+    // Another access point linked doesn't change the crag's version: a full run finds it.
+    expect(await run(1, record(1, "Village"), true)).toMatchObject({ asked: ["277387"], starts: ["Village"] });
     expect(await run(2, record(2, "Gare"))).toMatchObject({ asked: ["277387"], starts: ["Gare"] });
     // Gone from Camptocamp: back to the crag itself.
     expect(await run(3, null)).toMatchObject({ asked: ["277387"], starts: ["Salvan"], result: { failed: [] } });

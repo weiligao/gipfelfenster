@@ -48,7 +48,7 @@ export interface ImportOptions {
   checkForecastPage: ForecastPageCheck;
   /** swisstopo's names. */
   places: NamedPlaces;
-  /** Fetch every listed route, not only new and changed ones. */
+  /** Fetch every listed route and every crag of a climb without a start, not only new and changed ones. */
   full: boolean;
   /** Withdraw unlisted routes even beyond `MAX_WITHDRAW_SHARE` (after checking Camptocamp). */
   allowWithdraw?: boolean;
@@ -64,7 +64,7 @@ export interface ImportResult {
   untimedStops: number;
   listed: number;
   fetched: number;
-  /** Crags of climbs without a start: new or changed ones. */
+  /** Crags of climbs without a start. */
   cragsFetched: number;
   /** Routes and crags that couldn't be fetched; the next run tries them again. */
   failed: number[];
@@ -155,8 +155,7 @@ export async function runCamptocampImport({
   const records = await activeRecords(db, "route");
 
   const wanted = cragsOfClimbsWithoutStart(records.map(({ payload }) => payload));
-  // Also in a full run, only new and changed ones.
-  const cragIds = planFetch(wanted, await recordVersions(db, "crag"), false).fetch;
+  const cragIds = planFetch(wanted, await recordVersions(db, "crag"), full).fetch;
   log(`Crags of climbs without a start: ${wanted.size}; to fetch: ${cragIds.length}`);
   const crags = await fetchRecords(cragIds, "Crag", async (id) => {
     const raw = await client.getWaypoint(String(id));
