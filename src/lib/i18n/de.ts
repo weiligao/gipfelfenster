@@ -299,6 +299,8 @@ export const de = {
       remote: "{name}: keine Haltestelle in der Nähe",
       /** The stop, mostly a lift, is in the official list, but not in the timetable data: whether it runs isn't known. */
       untimed: "Haltestelle {stop}: keine Fahrplandaten, Betrieb selbst prüfen",
+      /** The same beside the lift's website. */
+      untimedLinked: "Haltestelle {stop}: keine Fahrplandaten",
       start: "Start nicht bekannt",
       end: "Ende nicht bekannt",
       descent: "Abfahrt nicht eingezeichnet",

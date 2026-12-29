@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import type { RemoteEnd } from "@/lib/tours/summary";
 import { MissingEnds, TripJourneys } from "./Journeys";
+import { noTravelReason } from "./tour-texts";
 
 const ORIGIN = { id: "8507000", name: "Bern" };
 const STOP = { id: "8510414", name: "Zweisimmen, Sparenmoos" };
@@ -51,6 +52,14 @@ it("links them for each way of a trip, and the timetable in its direction when o
     TO_STOP,
     FROM_STOP,
   ]);
+});
+
+it("says to check whether it runs only where no website is linked", () => {
+  const text = (end: RemoteEnd) =>
+    renderToStaticMarkup(<MissingEnds tour={{ ...PAGE, remoteEnds: [end], unknownEnd: null }} messages={de} />);
+  expect(text(LIFT)).toContain("Haltestelle Jochstock: keine Fahrplandaten · ");
+  expect(text(BUS)).toContain("keine Fahrplandaten, Betrieb selbst prüfen<");
+  expect(noTravelReason({ remoteEnds: [LIFT], unknownEnd: null }, de)).toContain("Betrieb selbst prüfen");
 });
 
 it("says on which day each journey is, also where there is none", () => {

@@ -263,17 +263,16 @@ test("links the website of a lift we have no travel times to", async ({ page }) 
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.
-  const reason = page
-    .getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten, Betrieb selbst prüfen")
-    .filter({ visible: true });
+  const reason = page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten").filter({ visible: true });
   await expect(reason).toHaveCount(1);
+  await expect(reason).not.toContainText("Betrieb selbst prüfen");
   // At the top the travel time has the list's gray icon, whose note says so too.
   const travel = page
     .getByRole("article")
     .locator("dl > div")
     .filter({ hasText: /^Reisezeit/ });
   await travel.getByRole("button", { name: "Keine Angabe" }).click();
-  await expect(page.getByRole("dialog", { name: "Reisezeit" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Reisezeit" })).toContainText("Betrieb selbst prüfen");
   await expect(reason).toHaveCount(2);
   await expect(page.getByRole("link", { name: /^Website Les Diablerets, Isenau/ })).toHaveAttribute(
     "href",

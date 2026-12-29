@@ -283,6 +283,7 @@ export const en: Messages = {
     ends: {
       remote: "{name}: no stop nearby",
       untimed: "Stop {stop}: no timetable data, check if it is running",
+      untimedLinked: "Stop {stop}: no timetable data",
       start: "Start not known",
       end: "End not known",
       descent: "Descent not drawn",
