@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReversed, mentioned, titleEnds } from "./direction";
+import { comesBack, isReversed, mentioned, titleEnds } from "./direction";
 
 const LEUKERBAD = { id: 1, name: "Leukerbad / Loèche-les-Bains" };
 const PASS = { id: 2, name: "Ferdenpass" };
@@ -17,6 +17,27 @@ describe("mentioned", () => {
     const hut = { id: 4, name: "Cabane des Vignettes CAS" };
     expect(mentioned("Des Vignettes, suivre le glacier", [hut])).toEqual([4]);
     expect(mentioned("De la cabane, suivre le glacier", [hut])).toEqual([]);
+  });
+});
+
+describe("comesBack", () => {
+  it("finds the start at the end of the text, or words for it", () => {
+    expect(comesBack("Du col, descendre au mieux. Retour à Ferret par le Ban Darrey.", "Ferret")).toBe(true);
+    expect(comesBack("Descendre le couloir et rejoindre l'itinéraire de montée par la route.", "Lessoc")).toBe(true);
+    expect(comesBack("Scendere sino al parcheggio, punto di partenza.", "Sur Gonda (Julier)")).toBe(true);
+    expect(comesBack("Discesa come via di salita.", "Saint Moritz")).toBe(true);
+  });
+
+  it("doesn't take the start where the text begins, or a link, for its end", () => {
+    const way = "Suivre la crête jusqu'au sommet, puis descendre la combe. ".repeat(8);
+    expect(comesBack(`Depuis Splügen, monter. ${way}On rejoint le village de Medels.`, "Splügen")).toBe(false);
+    expect(comesBack(`${way}[[routes/1/fr/ferret|]]`, "Ferret")).toBe(false);
+    expect(comesBack("", "Ferret")).toBe(false);
+  });
+
+  it("doesn't take the place a start is near for the start", () => {
+    const text = "Le sentier arrive à Brienz. Retour par le train d'Interlaken.";
+    expect(comesBack(text, "Niederried bei Interlaken")).toBe(false);
   });
 });
 
