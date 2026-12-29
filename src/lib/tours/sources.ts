@@ -125,7 +125,7 @@ export const FIRING_SOURCE = {
   },
 } as const;
 
-/** Where the websites of huts and inns come from. */
+/** Where the websites of huts, inns and lifts come from. */
 export const PLACE_LINK_SOURCES = {
   openstreetmap: {
     name: "OpenStreetMap",
@@ -141,6 +141,12 @@ export const PLACE_LINK_SOURCES = {
     name: TOUR_SOURCES.swisstopo.name,
     url: "https://data.geo.admin.ch/browser/index.html#/collections/ch.swisstopo.unterkuenfte-winter",
     license: TOUR_SOURCES.swisstopo.license,
+  },
+  timetable: TRAVEL_SOURCE,
+  "by-hand": {
+    name: "Gipfelfenster",
+    url: "https://github.com/weiligao/gipfelfenster/blob/main/src/lib/places/lift-companies.ts",
+    license: { name: "MIT", url: "https://github.com/weiligao/gipfelfenster/blob/main/LICENSE" },
   },
 } as const;
 

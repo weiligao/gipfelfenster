@@ -30,7 +30,7 @@ import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
 import { saveWeatherDays, waypointNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
-import { hutNodes, savePlaceLinks } from "@/server/places/store";
+import { placeNodes, savePlaceLinks } from "@/server/places/store";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
@@ -485,7 +485,7 @@ export async function seedSample(
   const all = await noticeTours(db, TOUR_ACTIVITIES);
   const bikeLine = all.find(({ activity, line }) => activity === "mountain_biking" && line)?.line ?? [];
   await saveFiringNotices(db, matchFiring(all, sampleFiring(bikeLine, today)), now);
-  const huts = await hutNodes(db);
+  const huts = await placeNodes(db, "hut");
   await savePlaceLinks(
     db,
     Object.fromEntries(huts.flatMap(({ id, name }) => (HUT_LINKS[name] ? [[id, HUT_LINKS[name]]] : []))),

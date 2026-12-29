@@ -315,7 +315,11 @@ const SOURCES = [
   { gives: "tour reports (links only)", name: REPORT_SOURCE.name, license: REPORT_SOURCE.license },
   { gives: "stops and travel times", name: TRAVEL_SOURCE.name, license: TRAVEL_SOURCE.license },
   { gives: "weather and snow depth", name: WEATHER_SOURCE.name, license: WEATHER_SOURCE.license },
-  ...Object.values(PLACE_LINK_SOURCES).map(({ name, license }) => ({ gives: "websites of huts", name, license })),
+  ...Object.values(PLACE_LINK_SOURCES).map(({ name, license }) => ({
+    gives: "websites of huts and lifts",
+    name,
+    license,
+  })),
   { gives: "avalanche danger", name: AVALANCHE_SOURCE.name, license: AVALANCHE_SOURCE.license },
 ];
 

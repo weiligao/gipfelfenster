@@ -69,8 +69,8 @@ const clock = (iso: string) => () => new Date(iso);
 const SOURCES = {
   stopsCsv: STOPS_CSV,
   officialStopsCsv: [
-    "Name,Nummer,Betriebspunkttyp_Bezeichnung,Verkehrsmittel_Bezeichnung,E,N,H",
-    '"Zweisimmen, Sparenmoos",8510414,Haltestelle,Bus,2592361,1155523,1200',
+    "Name,Nummer,Transportunternehmen_Nummer,Betriebspunkttyp_Bezeichnung,Verkehrsmittel_Bezeichnung,E,N,H",
+    '"Zweisimmen, Sparenmoos",8510414,1,Haltestelle,Bus,2592361,1155523,1200',
   ].join("\n"),
   localitiesCsv: [
     "Ortschaftsname;PLZ4;Zusatzziffer;ZIP_ID;Gemeindename;BFS-Nr;Kantonskürzel;Adressenanteil;E;N;Sprache;Validity",

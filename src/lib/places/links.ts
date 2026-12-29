@@ -2,13 +2,18 @@ import { distanceKm, type LonLat } from "../geo";
 import { lettersApart, SPELLING } from "../tours/named-places";
 
 /**
- * The websites of huts and inns: which entry of a source is one of our huts, and which link it gets. Independent of the
- * sources; `src/lib/sources/<source>/` reads their entries.
+ * The websites of huts, inns and lifts: which entry of a source is one of our huts, and which link a place gets.
+ * Independent of the sources; `src/lib/sources/<source>/` reads their entries.
  */
 
 /** Where a link comes from, the first choice first: a hut's own website, then its page at the SAC. */
-export const LINK_SOURCES = ["openstreetmap", "camptocamp", "sac"] as const;
-export type LinkSource = (typeof LINK_SOURCES)[number];
+export const HUT_LINK_SOURCES = ["openstreetmap", "camptocamp", "sac"] as const;
+/**
+ * A lift's own website or that of the company that runs it. The timetable is matched by stop number, OpenStreetMap by
+ * distance, which can find the lift next to it; the list by hand is the last resort.
+ */
+export const LIFT_LINK_SOURCES = ["timetable", "openstreetmap", "by-hand"] as const;
+export type LinkSource = (typeof HUT_LINK_SOURCES)[number] | (typeof LIFT_LINK_SOURCES)[number];
 
 export interface PlaceLink {
   url: string;
@@ -102,9 +107,17 @@ export function websiteUrl(text: string | null | undefined): string | null {
 /** What a check of a link found (`src/server/places/check.ts`). */
 export type LinkState = "works" | "gone" | "moved" | "unclear";
 
-/** Whether a link is shown after a check; one that was fine until now gets a second one, a week later. */
-export function keptLink(link: PlaceLink, state: LinkState, before: PlaceLink | undefined): PlaceLink | null {
-  if (state === "works" || state === "unclear") {
+/**
+ * Whether a link is shown after a check; one that was fine until now gets a second one, a week later. One that leads to
+ * another site is shown only with `showMoved`.
+ */
+export function keptLink(
+  link: PlaceLink,
+  state: LinkState,
+  before: PlaceLink | undefined,
+  { showMoved = false } = {},
+): PlaceLink | null {
+  if (state === "works" || state === "unclear" || (state === "moved" && showMoved)) {
     return { url: link.url, source: link.source };
   }
   // Sources often write http for a page that the check found on https.

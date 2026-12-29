@@ -8,23 +8,23 @@ import { readVersion, saveVersion, type VersionMeta } from "@/server/db/versione
 /** What `meta.links` holds: the version of `place_links` in use. */
 export type LinksMeta = VersionMeta;
 
-/** A hut or inn on a tour. */
-export interface Hut extends NamedPosition {
+/** A hut, inn or lift station on a tour. */
+export interface Place extends NamedPosition {
   id: number;
   /** Its ID at Camptocamp, where the place is Camptocamp's own: swisstopo names none there. */
   camptocampId: string | null;
 }
 
-export async function hutNodes(db: Db): Promise<Hut[]> {
+export async function placeNodes(db: Db, kind: "hut" | "lift"): Promise<Place[]> {
   const rows = await queryRows<{ id: number; name: string; lon: number; lat: number; camptocampId: string | null }>(
     db,
     sql`SELECT id, name, ST_X(position) AS lon, ST_Y(position) AS lat,
           CASE WHEN source = 'camptocamp' AND external_id ~ '^[0-9]+$' THEN external_id END AS "camptocampId"
         FROM nodes
-        WHERE kind = 'hut' OR (kind = 'access-point' AND place_kind = 'hut')
+        WHERE kind = ${kind} OR (kind = 'access-point' AND place_kind = ${kind})
         ORDER BY id`,
   );
-  return rows.map(({ lon, lat, ...hut }) => ({ ...hut, position: { lon, lat } }));
+  return rows.map(({ lon, lat, ...place }) => ({ ...place, position: { lon, lat } }));
 }
 
 export async function savePlaceLinks(db: Db, data: PlaceLinks, now: Date): Promise<number> {
