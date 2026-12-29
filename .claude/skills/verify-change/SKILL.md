@@ -30,7 +30,15 @@ Then read `docs/ROADMAP.md` against the change: what ships is deleted there, wha
 
 ## 3. Prove new tests can fail
 
-For a bug fix, a test that passes both with and without the fix proves nothing. Run the new test once against the old code (save the fixed file in the session's scratchpad, check out the old version, run the test, restore). It must fail on the old code.
+For a bug fix, a test that passes both with and without the fix proves nothing. Run the new test once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
+
+```bash
+cp path/to/file.ts "$SCRATCH/fixed.ts" && git show origin/main:path/to/file.ts > path/to/file.ts
+npx vitest run path/to/file.test.ts      # must fail
+cp "$SCRATCH/fixed.ts" path/to/file.ts   # restore
+```
+
+For browser tests, rebuild between runs (`rm -rf .next`). Also check that assertions compare against real values: an empty expected string makes `toContainText` pass trivially.
 
 ## 4. Show what changed on the page
 

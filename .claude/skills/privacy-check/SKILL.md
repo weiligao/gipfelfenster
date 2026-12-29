@@ -9,24 +9,27 @@ Gipfelfenster is a public repo and a public site. It keeps personal data to a mi
 
 ## 1. What does the change handle?
 
-- **Collected:** does it read anything about the visitor (IP, headers, location, search input)?
+Answer each for the change at hand:
+
+- **Collected:** does it read anything about the visitor (IP, headers, user agent, location, identifiers, search input)?
 - **Stored:** does anything new go into Postgres, Redis, cookies or `localStorage`? For how long? Keyed by what?
 - **Logged:** does it log request data or search parameters? Don't log IPs or search input.
-- **Sent:** does it call a new external service (Camptocamp, opentransportdata.swiss, SLF, MeteoSwiss, swisstopo…), and what does the request contain?
+- **Sent:** does it call a new external service (Camptocamp, opentransportdata.swiss, SLF, MeteoSwiss, swisstopo…), or send data to a new region? What does the request contain?
 - **Published:** does it commit third-party content (fixtures from Camptocamp, SLF…)?
 
 If every answer is "no", say so and stop.
 
-## 2. Rules
+## 2. Keep identifiers minimal
 
 - User settings (filters, limits) live in the URL and `localStorage`, not on the server.
-- Rate limiting must not store raw IPs: key it by a truncated HMAC of the IP, with the key in an environment variable.
+- Never store raw IPs. Rate limiting keys by a truncated HMAC of the IP, with the key in an environment variable.
+- Give stored per-visitor data the shortest lifetime that works.
 - Fixtures from Camptocamp outings must be anonymized: no author names or user IDs. Review the diff before committing.
 
-## 3. Privacy page
+## 3. Update the privacy page
 
-The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted.
+The privacy page is `src/app/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, which third-party services receive which data, and where they are hosted. Check claims against the code: a stated retention time must match the actual one.
 
 ## 4. Report
 
-State what data the change handles, what was minimized, and what was updated (or why nothing needed to be).
+State what data the change handles, what was minimized, and what was updated on the privacy page (or why nothing needed to be).
