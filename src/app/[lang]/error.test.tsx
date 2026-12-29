@@ -7,6 +7,9 @@ import { LocaleProvider } from "@/app/components/LocaleProvider";
 import { en } from "@/lib/i18n/en";
 import ErrorPage from "./error";
 
+// For the language menu.
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const props = (retry = () => {}) => ({ error: new Error("connect ECONNREFUSED"), reset: () => {}, retry });

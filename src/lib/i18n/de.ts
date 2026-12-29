@@ -32,6 +32,10 @@ export const de = {
     switch: "Auf Deutsch anzeigen",
     dismiss: "Nicht mehr anzeigen",
   },
+  /** On the pages in German only, for visitors from another language. */
+  germanOnly: {
+    note: "Diese Seite gibt es nur auf Deutsch.",
+  },
   footer: {
     privacy: "Datenschutz",
     legal: "Impressum",

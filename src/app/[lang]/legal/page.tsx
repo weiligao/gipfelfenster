@@ -5,13 +5,15 @@ import { CALCULATIONS_PATH } from "@/app/components/WeatherDetails";
 import { pageLocale } from "@/app/page-locale";
 import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locale";
 
 // A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
 
 export async function generateMetadata() {
+  await pageLocale();
   return pageMetadata({
-    locale: await pageLocale(),
+    // The text is the same below every language: the German address is the one to show.
+    locale: DEFAULT_LOCALE,
     path: "/legal",
     title: "Impressum",
     description: "Impressum für Gipfelfenster. Ein unabhängiges, nicht-kommerzielles Projekt.",
@@ -24,7 +26,7 @@ const REPO = "https://github.com/weiligao/gipfelfenster";
 export default async function LegalPage() {
   const messages = getMessages(await pageLocale());
   return (
-    <ContentPage messages={messages} title="Impressum" updated="Stand: Dezember 2026">
+    <ContentPage messages={messages} title="Impressum" updated="Stand: Dezember 2026" germanOnly>
       <section>
         <h2>Über diese Anwendung</h2>
         <p>

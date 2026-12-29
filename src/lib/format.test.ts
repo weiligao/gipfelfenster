@@ -31,10 +31,18 @@ describe("formatDay", () => {
     expect(formatDay("2026-12-19", "de-CH")).toMatch(/^Sa\.?, 19\.12\.?$/);
     expect(formatDay("2026-12-19", "en-GB")).toMatch(/Sat/);
   });
+
+  it("names the month in English, where 1/2 could be either day", () => {
+    expect(formatDay("2027-01-02", "en-US")).toBe("Sat, Jan 2");
+  });
 });
 
 describe("formatAsOf", () => {
   it("shows the day and the Swiss time", () => {
     expect(formatAsOf("2026-12-14T04:40:00Z", "de-CH")).toMatch(/^14\.12\.?,? 05:40$/);
+  });
+
+  it("has 24 hours in English too, like the timetable", () => {
+    expect(formatAsOf("2026-12-14T16:40:00Z", "en-US")).toBe("Dec 14, 17:40");
   });
 });

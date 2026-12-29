@@ -13,6 +13,6 @@ describe("preferredSiteLanguage", () => {
   it("is null without one", () => {
     expect(preferredSiteLanguage(["ja"], BOTH)).toBeNull();
     expect(preferredSiteLanguage([], BOTH)).toBeNull();
-    expect(preferredSiteLanguage(["en"])).toBeNull();
+    expect(preferredSiteLanguage(["en"], ["de"])).toBeNull();
   });
 });

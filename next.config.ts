@@ -48,8 +48,6 @@ const nextConfig: NextConfig = {
   experimental: {
     // Don't add upgrade instructions to AGENTS.md on `next dev`: Dependabot proposes upgrades.
     agentUpgrade: false,
-    // The root layout is in [lang]/, so an address without a page needs its own.
-    globalNotFound: true,
   },
   // Shown in the footer next to the release notes link.
   env: {

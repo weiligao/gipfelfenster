@@ -13,15 +13,17 @@ const footerLink = "hover:text-rock-700 hover:underline";
  */
 export function Footer({ messages }: { messages: Messages }) {
   const text = messages.footer;
+  // These pages are in German only; in the other languages the links say so.
+  const germanOnly = messages.locale === "de" ? undefined : "de";
   return (
     <footer className="mt-auto border-t border-rock-200">
       <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-rock-600">
         <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 sm:justify-start">
-            <Link href={localePath(messages.locale, "/privacy")} className={footerLink}>
+            <Link href={localePath(messages.locale, "/privacy")} hrefLang={germanOnly} className={footerLink}>
               {text.privacy}
             </Link>
-            <Link href={localePath(messages.locale, "/legal")} className={footerLink}>
+            <Link href={localePath(messages.locale, "/legal")} hrefLang={germanOnly} className={footerLink}>
               {text.legal}
             </Link>
             <Link href={localePath(messages.locale, "/berechnungen")} className={footerLink}>
