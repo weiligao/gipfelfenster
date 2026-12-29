@@ -1,3 +1,4 @@
+import { journeyEnds } from "./journey-ends";
 import type { Tour } from "./loaded";
 import type { PointKind } from "./waypoint-kinds";
 
@@ -10,14 +11,6 @@ const HIGH_PLACES: ReadonlySet<PointKind | null> = new Set(["summit", "pass", "h
 /** Whether other tours go on from a start or end: a hut, summit or pass, unless its stop is right there. */
 export const isOnTheWay = ({ kind, stopIsThere }: Pick<Tour["accessPoints"][number], "kind" | "stopIsThere">) =>
   HIGH_PLACES.has(kind) && !stopIsThere;
-
-/**
- * Where a traverse starts and ends: its first and last access point, in the order one does it. Those between are
- * places it passes. Null where it isn't known.
- */
-export function traverseEnds<T>(accessPoints: readonly T[]): [start: T | null, end: T | null] {
-  return [accessPoints[0] ?? null, accessPoints.length > 1 ? (accessPoints.at(-1) ?? null) : null];
-}
 
 type Ends = Pick<Tour, "routeType" | "oneWay" | "accessPoints">;
 
@@ -35,10 +28,10 @@ export function unknownEnd({ routeType, oneWay, accessPoints }: Ends): UnknownEn
 }
 
 /** Doesn't depend on the day: a stop counts also when nothing runs that day. */
-export function stopEnds({ routeType, accessPoints }: Ends): StopEnds {
-  const near = accessPoints.filter((end) => end.stops.length > 0).length;
+export function stopEnds(tour: Ends & Pick<Tour, "waypointOrder">): StopEnds {
+  const near = journeyEnds(tour).filter((end) => end.stops.length > 0).length;
   if (near === 0) {
     return "none";
   }
-  return routeType === "round-trip" || near > 1 ? "both" : "one";
+  return tour.routeType === "round-trip" || near > 1 ? "both" : "one";
 }

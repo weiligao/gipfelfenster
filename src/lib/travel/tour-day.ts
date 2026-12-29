@@ -12,7 +12,7 @@
 import type { ActivityProfile } from "../activities";
 import type { LonLat } from "../geo";
 import { sunsetMinutes } from "../sun";
-import { traverseEnds } from "../tours/ends";
+import { isDirected, traverseEnds } from "../tours/journey-ends";
 import type { Journey } from "./profile";
 import type { TravelRow } from "./rows";
 import type { TravelStop } from "./stop";
@@ -81,12 +81,13 @@ function shortest(journeys: readonly Journey[], tie: "earliest" | "latest"): Jou
 type Ends = [start: AccessPoint, end: AccessPoint];
 
 /** Where a tour can start, each with where it then ends. */
-function endPairs({ routeType, oneWay, waypointOrder, accessPoints }: TourAccess): Ends[] {
+function endPairs(tour: TourAccess): Ends[] {
+  const { routeType, accessPoints } = tour;
   if (routeType === "round-trip") {
     return accessPoints.map((point): Ends => [point, point]);
   }
   // The way the title, the waypoints, the ascent and the descent have it, also where it can be done either way.
-  if (oneWay || waypointOrder !== null) {
+  if (isDirected(tour)) {
     const [start, end] = traverseEnds(accessPoints);
     return start && end ? [[start, end]] : [];
   }

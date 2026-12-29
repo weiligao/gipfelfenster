@@ -1,5 +1,5 @@
 import { distanceKm, type LonLat } from "../geo";
-import { traverseEnds } from "./ends";
+import { traverseEnds } from "./journey-ends";
 import type { Tour } from "./loaded";
 import { isClimb } from "./tour";
 import { knownTarget } from "./variants";
