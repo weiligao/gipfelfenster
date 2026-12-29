@@ -274,6 +274,15 @@ describe("mapRoute", () => {
     expect(leg.points[0]?.position.lat).toBeCloseTo(lv95ToLonLat([2_690_000, 1_165_300]).lat, 4);
   });
 
+  it("names its target as swisstopo does, as the other sources' tours there, but keeps the SAC's title", () => {
+    const stated = row({ target_name: "Gehrihore / Gehrihorn", target_altitude: 2000 });
+    const leg = legOf(map(stated, undefined, official("Gehrihore", "summit", 1000, 2000)));
+    expect(leg.points[0]?.name).toBe("Gehrihore");
+    expect(leg.title).toMatch(/^Gehrihore \/ Gehrihorn: /);
+    // Where swisstopo has no such place, the SAC's name stays.
+    expect(legOf(map(stated)).points[0]?.name).toBe("Gehrihore / Gehrihorn");
+  });
+
   it("reaches a target the elevation model shows too low, by its official place", () => {
     const low = (share: number) => 800 + 1000 * share;
     const places = official(moleson.row.target_name, "summit", 1000, 2000);

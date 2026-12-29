@@ -5,13 +5,17 @@ import { isLocalPlace, type NamedKind, type PointKind } from "./waypoint-kinds";
 
 /**
  * Finds the waypoints of a route in swisstopo's official names (`src/lib/sources/swissnames/`), by one
- * rule for every source: swisstopo's points first, then its local names, then the source's own name.
+ * rule for every source: swisstopo's name for the same place, then the source's own name, and only where the
+ * source has none, swisstopo's for whatever is next to it.
  */
 
 export interface NamedPlace {
   id: string;
   kind: NamedKind;
+  /** The official one. */
   name: string;
+  /** Its names in other languages, and other official ones: «Ofenpass» for the Pass dal Fuorn. */
+  otherNames?: readonly string[];
   position: LonLat;
   elevationM: number;
 }
@@ -247,9 +251,27 @@ export const partsOf = (name: string) =>
     .map((part) => part.trim())
     .filter((part) => part !== "");
 
-export function sameName(a: { name: string }, b: { name: string }): boolean {
-  const others = partsOf(b.name);
-  return partsOf(a.name).some((part) => others.includes(part));
+type Named = Pick<NamedPlace, "name" | "otherNames">;
+
+const namesOf = ({ name, otherNames = [] }: Named) => [name, ...otherNames];
+
+/** Whether two places share a name, also one of their other names. */
+export function sameName(a: Named, b: Named): boolean {
+  const others = namesOf(b).flatMap(partsOf);
+  return namesOf(a)
+    .flatMap(partsOf)
+    .some((part) => others.includes(part));
+}
+
+/**
+ * The one of a place's names that a source uses, however spelled, else the official one. Only for what belongs to one
+ * tour: a waypoint that several tours share has one name for all, the official one.
+ */
+function nameFor(place: NamedPlace, source: { name: string }): string {
+  const names = namesOf(place);
+  return (
+    names.find((name) => sameName({ name }, source)) ?? names.find((name) => alike({ name }, source)) ?? place.name
+  );
 }
 
 const lettersOf = (name: string) =>
@@ -277,9 +299,12 @@ export function lettersApart(a: string, b: string): number {
 export const SPELLING = 0.3;
 
 /** Whether two names are spellings of one, or one is part of the other. */
-function alike(a: { name: string }, b: { name: string }): boolean {
-  const spellings = ({ name }: { name: string }) =>
-    [name, ...partsOf(name)].map(lettersOf).filter(({ length }) => length > 2);
+function alike(a: Named, b: Named): boolean {
+  const spellings = (place: Named) =>
+    namesOf(place)
+      .flatMap((name) => [name, ...partsOf(name)])
+      .map(lettersOf)
+      .filter(({ length }) => length > 2);
   return spellings(a).some((one) =>
     spellings(b).some(
       (other) =>
@@ -291,7 +316,7 @@ function alike(a: { name: string }, b: { name: string }): boolean {
 }
 
 /** Whether two places are most likely one: next to each other, or near with spellings of one name. */
-export function isSimilar(a: Omit<Known, "elevationM">, b: Omit<Known, "elevationM">): boolean {
+export function isSimilar(a: Named & Pick<Known, "position">, b: Named & Pick<Known, "position">): boolean {
   const km = distanceKm(a.position, b.position);
   return km <= OTHER_NAME_KM || (km <= SAME_WAYPOINT_KM && alike(a, b));
 }
@@ -334,22 +359,19 @@ const spellingsOf = (name: string) =>
     .map(lettersOf)
     .filter((letters) => letters !== "");
 
-/** The summit, pass or hut with a target's name and elevation that is nearest to a line, if one is near. */
+/** The summit, pass or hut with a target's name and elevation that is nearest to a line, if one is near, under that name. */
 export function namedTarget(
   target: { name: string; elevationM: number },
   line: readonly LonLat[],
   places: NamedPlaces,
 ): NamedPlace | null {
   const names = spellingsOf(target.name);
+  const isTargets = (name: string) => spellingsOf(name).some((spelling) => names.includes(spelling));
   const [nearest] = line
     .flatMap((position) => places.near(position, TARGET_BY_NAME_KM, ["summit", "pass", "hut"]))
-    .filter(
-      ({ place }) =>
-        asHigh(place, target.elevationM, TARGET_BY_NAME_M) &&
-        spellingsOf(place.name).some((name) => names.includes(name)),
-    )
+    .filter(({ place }) => asHigh(place, target.elevationM, TARGET_BY_NAME_M) && namesOf(place).some(isTargets))
     .sort((a, b) => a.km - b.km);
-  return nearest?.place ?? null;
+  return nearest ? { ...nearest.place, name: namesOf(nearest.place).find(isTargets) ?? nearest.place.name } : null;
 }
 
 /** The places within `km` of any of `around` that a route's title may mean by `name`. */
@@ -372,14 +394,22 @@ export function targetKind(
   const near = places.near(target.position, TARGET_BY_NAME_KM, ["summit", "pass"]);
   const names = target.name.split(" / ");
   const found =
-    near.find(({ place }) => names.includes(place.name)) ??
+    near.find(({ place }) => namesOf(place).some((name) => names.includes(name))) ??
     near.find(({ place, km }) => km <= TARGET_KM && asHigh(place, target.elevationM, TARGET_M));
   return found?.place.kind === "pass" ? "pass" : "summit";
 }
 
+/** What an import calls an end its source has no name for. */
+export const UNNAMED = { start: "Start", end: "Ende" } as const;
+
+const isUnnamed = ({ name }: { name: string }) => name === UNNAMED.start || name === UNNAMED.end;
+
 /**
- * An end of a route under swisstopo's name and kind for it: of the hut, summit or pass there, else the stop or
- * lift station, else the local name; one that shares the source's name (`end.name`) comes first. As it is without any.
+ * An end of a route under swisstopo's name for it: of the place that has the source's name (`end.name`), however
+ * spelled if it is a hut or summit, else of the pass, stop or lift station there. An inn or local name next to it is
+ * mostly another place, as «Zentrum» in Arosa, so then the source's name stays. Of a place with several names it has
+ * the source's: «Ofenpass», not «Pass dal Fuorn». Only an end without one is named after
+ * whatever is there: the hut, else the summit or pass, the stop or lift station, the local name.
  */
 export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
   const near = <Kind extends NamedKind>(km: number, kinds: readonly Kind[]) =>
@@ -393,10 +423,21 @@ export function namedEnd(end: ImportedPlace, places: NamedPlaces): ImportedEnd {
     ...near(END_STOP_KM, ["stop", "lift"]),
     ...near(LOCAL_NAME_KM, ["place"]),
   ];
-  const place = found.find((candidate) => sameName(candidate, end)) ?? found[0];
-  if (!place) {
+  const [first] = found;
+  if (!first) {
     return end;
   }
-  // Abroad the elevation model has no elevation for it, but the place has.
-  return { ...end, name: place.name, placeKind: place.kind, elevationM: end.elevationM ?? place.elevationM };
+  const same =
+    found.find((place) => sameName(place, end)) ??
+    found.find((place) => ["hut", "summit"].includes(place.kind) && alike(place, end)) ??
+    found.find(({ kind }) => kind === "pass" || kind === "stop" || kind === "lift");
+  const place = isUnnamed(end) ? first : same;
+  return {
+    ...end,
+    name: place ? nameFor(place, end) : end.name,
+    // What is there, also under the source's name: the Klein Matterhorn's restaurant tells that a stop 2 km away isn't its.
+    placeKind: (place ?? first).kind,
+    // Abroad the elevation model has no elevation for it, but the place has.
+    elevationM: end.elevationM ?? (place ?? first).elevationM,
+  };
 }
