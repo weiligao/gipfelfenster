@@ -266,7 +266,7 @@ export function TourDetails({
       )}
       {tour.approachUrl && (
         <Section heading={text.sections.approach} className={fullWidth}>
-          <ExternalLink href={tour.approachUrl} messages={messages}>
+          <ExternalLink href={tour.approachUrl} hint={text.sections.approach} messages={messages}>
             {text.approach}
           </ExternalLink>
         </Section>
@@ -282,7 +282,7 @@ export function TourDetails({
           {journeys ? (
             <TripJourneys {...journeys} origin={origin} messages={messages} />
           ) : (
-            <MissingEnds tour={tour} origin={origin} date={date} messages={messages} />
+            <MissingEnds tour={tour} messages={messages} />
           )}
         </Section>
       )}

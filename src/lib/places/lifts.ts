@@ -69,13 +69,13 @@ export interface LiftSources {
 }
 
 /**
- * Each source's website for the lifts, by node ID: of the lift itself, or what the source has for another lift of the
+ * Each source's website for the lifts, by their ID: of the lift itself, or what the source has for another lift of the
  * same company. In OpenStreetMap that can be a page about the other lift, so it is that site's home page.
  */
-export function liftWebsites(
-  lifts: readonly { id: number; position: LonLat }[],
+export function liftWebsites<Id extends number | string>(
+  lifts: readonly { id: Id; position: LonLat }[],
   { stops, openStreetMap, timetable }: LiftSources,
-): Record<(typeof LIFT_LINK_SOURCES)[number], Map<number, string>> {
+): Record<(typeof LIFT_LINK_SOURCES)[number], Map<Id, string>> {
   const found = lifts.map(({ id, position }) => ({
     id,
     stop: nearest(position, stops, SAME_STOP_KM),
@@ -92,7 +92,7 @@ export function liftWebsites(
   );
   const websites = (of: (lift: (typeof found)[number]) => string | undefined) =>
     new Map(
-      found.flatMap((lift): [number, string][] => {
+      found.flatMap((lift): [Id, string][] => {
         const url = of(lift);
         return url ? [[lift.id, url]] : [];
       }),

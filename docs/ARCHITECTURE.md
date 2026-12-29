@@ -367,7 +367,7 @@ Only a tour's page reads them (`searchTourPage`), so a search doesn't load them.
 
 ### Links to huts and lifts
 
-Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut, inn and lift station on a tour: a hut's own website where a source has one, and for a lift its own or that of the company that runs it.
+Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut, inn and lift station on a tour, and for each lift stop that a start or end lacks travel times for: a hut's own website where a source has one, and for a lift its own or that of the company that runs it.
 
 1. **Sources for huts, in this order:** OpenStreetMap, Camptocamp, and the SAC's page for the hut. A place gets the next source's link only when the one before has none or its page is gone. In December 2026, before any check of the pages: 747 of 1,346 huts and inns from OpenStreetMap, 25 more from Camptocamp and 9 more from the SAC, together 78 % of the times a tour passes one. Most of the others are inns.
    - **OpenStreetMap:** one request to the Swiss association's Overpass server, whose data is a few days old and ends a little beyond the border. Anyone can edit these addresses, so only http and https ones are taken.
@@ -384,7 +384,7 @@ Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand
    - **Moved** to another site: not shown for a hut, as an expired domain often leads to whoever sells it. Shown for a lift, as companies change their address: all 15 found in December 2026 were right.
    - **Unclear** (refused, an error, no answer): shown, as some sites refuse every program.
    - The run's summary lists all of them.
-5. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID. A run that leaves fewer than 80 % of the links before, of huts or of lifts, fails and changes nothing.
+5. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID, a lift stop's by `stop-` and its number, as the place beside it can be a hut or a summit. A run that leaves fewer than 80 % of the links before, of huts or of lifts, fails and changes nothing.
 
 ## Travel times
 
@@ -490,7 +490,7 @@ Every tour of a source is imported; the filters decide what is listed. Two quest
 
 There is no type "stage": any tour can be part of a longer one (see "A tour put together"), and the numbered stages of signposted routes say so in their titles.
 
-A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value names each such end, or the stop there without timetable data. The tour's page links that stop's timetable at SBB, otherwise the tour's page at its source, which often says how to get there (e.g. by taxi). With a stop at both ends but no connection that day, they show the way there and back each on its own, the missing one with a link to SBB's timetable.
+A travel time is always there and back, so a tour whose start or end has no stop or isn't known has none. The note at the missing value names each such end, or the stop there without timetable data. Beside the stop, the tour's page links the website of the lift that serves it (see "Links to huts and lifts"), and nothing for a bus: a search on sbb.ch finds nothing for Jochstock, and transport.opendata.ch knew none of the 13 such stops tried in December 2026. Without a stop it links the tour's page at its source, which often says how to get there (e.g. by taxi). With a stop at both ends but no connection that day, they show the way there and back each on its own, the missing one with a link to SBB's timetable.
 
 ### Grades
 

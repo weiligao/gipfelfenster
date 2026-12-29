@@ -37,7 +37,7 @@ export type TourPoint = WeatherPointDay & {
   link: Sourced<HutLink> | null;
 };
 
-interface HutLink {
+export interface HutLink {
   url: string;
   source: LinkSource;
 }
@@ -137,8 +137,9 @@ function stationsAt(legId: number, nodeId: number, snow: MeasuredSnow): Sourced<
     .sort((a, b) => a.value.elevationM - b.value.elevationM);
 }
 
-function linkOf(nodeId: number, links: LinksData | null): Sourced<HutLink> | null {
-  const link = links?.data[nodeId];
+/** The link under a node ID or a `stopKey`. */
+export function linkOf(key: number | string, links: LinksData | null): Sourced<HutLink> | null {
+  const link = links?.data[key];
   if (!links || !link) {
     return null;
   }

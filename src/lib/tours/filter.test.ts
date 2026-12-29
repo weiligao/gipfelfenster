@@ -359,7 +359,7 @@ describe("what a summary says of the ends", () => {
 
   it("names the ends without a stop, and says what isn't known", () => {
     expect(byTitle.get("Jungfraujoch – Konkordiahütte")).toMatchObject({
-      remoteEnds: [{ name: "Konkordiahütte", untimed: null }],
+      remoteEnds: [{ name: "Konkordiahütte", untimed: null, website: null }],
       unknownEnd: null,
     });
     expect(byTitle.get("Kronberg ab Schwägalp")).toMatchObject({
@@ -370,6 +370,19 @@ describe("what a summary says of the ends", () => {
     expect(byTitle.get("Start unbekannt")).toMatchObject({ unknownEnd: "start" });
     expect(byTitle.get("Täschhütte ab Täsch")).toMatchObject({ descentM: null, unknownEnd: null });
   });
+});
+
+it("has the website of a lift stop without timetable data, not that of the place beside it", () => {
+  const untimed = { id: "8531022", name: "Jochstock" };
+  const start = end("Hütte", { stops: [], kind: "hut", remote: { untimed } });
+  const website = (key: string) => {
+    const links = { data: { [key]: { url: "https://lift.ch/", source: "timetable" as const } }, asOf: "2026-12-22" };
+    const day = { ...NO_DATA, links };
+    return filterTours([tour("Tour", { accessPoints: [start] })], parseTourSearch(ALL), day).tours[0]?.remoteEnds[0]
+      ?.website;
+  };
+  expect(website("stop-8531022")).toMatchObject({ value: { url: "https://lift.ch/" }, asOf: "2026-12-22" });
+  expect(website(String(start.id))).toBeNull();
 });
 
 describe("packTours", () => {

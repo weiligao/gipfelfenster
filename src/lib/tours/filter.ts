@@ -18,7 +18,8 @@ import { wildlifeOn, type TourWildlife, type WildlifeNotices } from "../notices/
 import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
-import { tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
+import { stopKey } from "../places/links";
+import { linkOf, tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
 import {
   CLOSURE_SOURCE,
   FIRING_SOURCE,
@@ -35,6 +36,7 @@ import type { StatedValues } from "./imported";
 import type { Tour, TourSourceLink } from "./loaded";
 import {
   type OtherRoute,
+  type RemoteEnd,
   type SimilarTour,
   type TourMarker,
   type TourResults,
@@ -124,7 +126,7 @@ export interface DayData {
   reports: ReportsToday | null;
   closures: NoticesOnDay<TrailClosures> | null;
   firing: NoticesOnDay<FiringNotices> | null;
-  /** The websites of huts and inns, whichever day is searched. */
+  /** The websites of huts, inns and lifts, whichever day is searched. */
   links: LinksData | null;
 }
 
@@ -230,7 +232,7 @@ function asRouteBeside(tour: Tour, other: Tour): OtherRoute {
 }
 
 function asRoute(tour: Tour): OtherRoute {
-  const { id, title, site, source, readAt, ascentM, descentM, climbNote: note, grade } = summary(tour);
+  const { id, title, site, source, readAt, ascentM, descentM, climbNote: note, grade } = summary(tour, null);
   return {
     id,
     title,
@@ -297,7 +299,7 @@ function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: To
     date: day.date,
     travel: found,
     stop: end?.stops[0] ?? null,
-    remote: end?.remote ? { name: end.name, ...end.remote } : null,
+    remote: end && remoteEnd(end, day.data.links),
     page: { url: tour.sources[0].url, site: siteOf(tour.sources[0]) },
     isKnown: end !== null,
     hasTimes: travel !== null,
@@ -348,7 +350,7 @@ export function combinedTour(
       const [use, previous] = [uses[i], uses[i - 1]];
       return {
         tour: {
-          ...summary(tour),
+          ...summary(tour, on.data.links),
           weather: weatherOf(tour, on.data),
           closures: closuresOf(tour, on.data.closures),
           firing: firingAt(tour, on.data.firing),
@@ -374,8 +376,14 @@ export function combinedTour(
   };
 }
 
+/** What is said of a start or end without travel times; null for one that has them. */
+function remoteEnd({ name, remote }: Tour["accessPoints"][number], links: LinksData | null): RemoteEnd | null {
+  return remote && { name, ...remote, website: remote.untimed && linkOf(stopKey(remote.untimed.id), links) };
+}
+
 function summary(
   tour: Tour,
+  links: LinksData | null,
 ): Omit<
   TourSummary,
   "kind" | "travel" | "noConnection" | "weather" | "closures" | "firing" | "reports" | "moreReports"
@@ -396,7 +404,7 @@ function summary(
     similar: similarTo(tour),
     approachUrl: tour.approachUrl,
     hasLine: tour.hasLine,
-    remoteEnds: journeyEnds(tour).flatMap(({ name, remote }) => (remote ? [{ name, ...remote }] : [])),
+    remoteEnds: journeyEnds(tour).flatMap((end) => remoteEnd(end, links) ?? []),
     unknownEnd: unknownEnd(tour),
     grade:
       tour.grade &&
@@ -527,7 +535,7 @@ function matchingTours(
       matching.push({
         tour,
         summary: {
-          ...summary(tour),
+          ...summary(tour, data.links),
           travel: day,
           noConnection: null,
           weather: forecast,
@@ -588,7 +596,7 @@ export function tourSummary(
 
 /** What a variant is compared by on the day. */
 function onDay(tour: Tour, data: DayData): Omit<Variant, keyof OtherRoute> {
-  const { remoteEnds, unknownEnd: unknown } = summary(tour);
+  const { remoteEnds, unknownEnd: unknown } = summary(tour, data.links);
   const { travel } = data;
   const day = travel && tourTravel(tour, travel, ACTIVITY_PROFILES[tour.activity].travel);
   const forecast = weatherOf(tour, data);

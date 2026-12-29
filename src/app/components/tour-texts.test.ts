@@ -5,8 +5,8 @@ import { noTravelReason } from "./tour-texts";
 describe("noTravelReason", () => {
   it("names the ends without a stop or a timetable, and says which end isn't known", () => {
     const remoteEnds = [
-      { name: "Konkordiahütte", untimed: null },
-      { name: "Berghaus", untimed: { id: "8510414", name: "Zweisimmen, Sparenmoos" } },
+      { name: "Konkordiahütte", untimed: null, website: null },
+      { name: "Berghaus", untimed: { id: "8510414", name: "Zweisimmen, Sparenmoos" }, website: null },
     ];
     expect(noTravelReason({ remoteEnds, unknownEnd: "descent" }, de)).toBe(
       "Konkordiahütte: keine Haltestelle in der Nähe; Haltestelle Zweisimmen, Sparenmoos: keine Fahrplandaten, Betrieb selbst prüfen; Abfahrt nicht eingezeichnet",

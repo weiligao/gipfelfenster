@@ -22,8 +22,11 @@ export interface PlaceLink {
   gone?: true;
 }
 
-/** Each place's link by node ID. */
+/** Each place's link by node ID, and by `stopKey` those of the lift stops without timetable data. */
 export type PlaceLinks = Record<string, PlaceLink>;
+
+/** A stop's key in `PlaceLinks`: a hut or summit can have a lift's stop near it, whose website isn't the place's. */
+export const stopKey = (stopId: string): string => `stop-${stopId}`;
 
 /** A hut or inn as a source has it. */
 export interface NamedPosition {
