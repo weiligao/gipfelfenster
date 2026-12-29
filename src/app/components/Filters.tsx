@@ -268,7 +268,7 @@ export function Filters({
                   className="sr-only"
                 />
                 {/* The negative margins keep the chip as high as the others. */}
-                <ActivityIcon activity={activity} className="-my-0.75 size-5.5 max-sm:-my-1 max-sm:size-6" />
+                <ActivityIcon activity={activity} className="-my-0.5 size-4.5 max-sm:size-5" />
                 {text.activities[activity]}
               </label>
             ))}
