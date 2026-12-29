@@ -1,11 +1,13 @@
+import { randomBytes } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setMeta } from "@/server/db/meta";
-import type { Db } from "@/server/db/query";
+import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { loadTravelDay, saveTravelRows, travelMeta } from "./store";
 
@@ -90,5 +92,27 @@ describe("saveTravelRows", () => {
       { date: "2027-01-11", version: 2, last: 2 },
       { date: "2027-01-12", version: 3, last: 3 },
     ]);
+  });
+
+  it("needs room for two versions only, however many runs replace every day", async () => {
+    const day = randomBytes(500_000);
+    const save = () =>
+      saveTravelRows(
+        db,
+        [{ origin: ORIGIN, serviceDate: "2027-01-10", direction: "out", data: day }],
+        { firstDate: "2027-01-10", lastDate: "2027-01-10" },
+        NOW,
+      );
+    const size = async () => {
+      const [row] = await queryRows<{ bytes: string }>(db, sql`SELECT pg_total_relation_size('travel_rows') AS bytes`);
+      return Number(row?.bytes);
+    };
+    await save();
+    await save();
+    const two = await size();
+    for (let run = 3; run <= 5; run++) {
+      await save();
+    }
+    expect((await size()) / two).toBeLessThan(1.2);
   });
 });
