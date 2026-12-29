@@ -143,7 +143,7 @@ flowchart LR
   G -->|twice a day| R[Reports: Camptocamp outings, last 14 days and once all of each route]
   G -->|daily| C[Trail closures: ASTRA, hiking and mountain bike trails]
   G -->|daily| F[Firing notices: Swiss Armed Forces, next 10 days]
-  G -->|weekly| L[Links: websites of huts and inns]
+  G -->|weekly| L[Links: websites of huts, inns and lifts]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -163,7 +163,7 @@ Each job writes a new version and switches to it in one transaction, so the site
 
 ### Health check
 
-A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours and the links to huts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
+A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
 
 ### Camptocamp import
 
@@ -341,21 +341,26 @@ Daily with the trail closures, as a job of its own (`.github/workflows/closures.
 
 The mark, the times and the zone on the map are for the day searched. Firing changes no rating and hides no tour: the notice says when and where one may pass.
 
-### Links to huts
+### Links to huts and lifts
 
-Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut and inn on a tour, to its own website where a source has one.
+Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut, inn and lift station on a tour: a hut's own website where a source has one, and for a lift its own or that of the company that runs it.
 
-1. **Sources, in this order:** OpenStreetMap, Camptocamp, and the SAC's page for the hut. A place gets the next source's link only when the one before has none or its page is gone. In December 2026, before any check of the pages: 747 of 1,346 huts and inns from OpenStreetMap, 25 more from Camptocamp and 9 more from the SAC, together 78 % of the times a tour passes one. Most of the others are inns.
+1. **Sources for huts, in this order:** OpenStreetMap, Camptocamp, and the SAC's page for the hut. A place gets the next source's link only when the one before has none or its page is gone. In December 2026, before any check of the pages: 747 of 1,346 huts and inns from OpenStreetMap, 25 more from Camptocamp and 9 more from the SAC, together 78 % of the times a tour passes one. Most of the others are inns.
    - **OpenStreetMap:** one request to the Swiss association's Overpass server, whose data is a few days old and ends a little beyond the border. Anyone can edit these addresses, so only http and https ones are taken.
    - **Camptocamp:** the listing of its 502 Swiss huts, then one request for each hut still without a link, as only a hut's own record has the website.
    - **SAC:** swisstopo's file of winter accommodation, made with the SAC; 328 of its 503 entries have the address of the SAC's page.
-2. **Match:** an entry is our hut when it is within 200 m and has its name, however spelled, without the words that only say what it is («Chamanna da Grialetsch CAS» is «Grialetschhütte»). Never by distance alone: the Gemmi Lodge stands beside the Berghotel Wildstrubel.
-3. **Check** (`src/server/places/check.ts`): each page is opened, with https first.
-   - **Gone** (404, 410, no such domain): a page shown until now stays for one more run, in case it is back, then the next source's takes its place.
-   - **Moved** to another site: not shown, as an expired domain often leads to whoever sells it.
+2. **Match of huts:** an entry is our hut when it is within 200 m and has its name, however spelled, without the words that only say what it is («Chamanna da Grialetsch CAS» is «Grialetschhütte»). Never by distance alone: the Gemmi Lodge stands beside the Berghotel Wildstrubel.
+3. **Lifts** (`src/lib/places/lifts.ts`): the official stop within 200 m of the station names the company that runs it (the Federal Office of Transport's list of stops). The sources, in this order, gave 1,172 of all 1,191 lift stations in swissNAMES3D a link in December 2026, after the check of the pages (tours pass 486 of them):
+   - **Timetable** (627): `agency_url` of the company whose lifts serve the stop, or the company's other stops, joined over the stop numbers, as the two lists number companies differently. For many companies it is only sbb.ch, which is left out. It comes first as it is matched by stop number: OpenStreetMap first would give 6 stations the website of a neighboring lift or an inn.
+   - **OpenStreetMap** (172 more): the website of a lift that ends within 150 m, or the home page of the site that most of the company's other lifts have.
+   - **By hand** (373 more): `src/lib/places/lift-companies.ts`, 75 companies that neither source has, or only with an outdated address.
+   - **Number 830** is shared by the villages' cable cars in Valais, so none of them gets another's website.
+4. **Check** (`src/server/places/check.ts`): each page is opened, with https first.
+   - **Gone** (404, 410, no such domain, or a certificate for another domain, of which browsers warn): a page shown until now stays for one more run, in case it is back, then the next source's takes its place.
+   - **Moved** to another site: not shown for a hut, as an expired domain often leads to whoever sells it. Shown for a lift, as companies change their address: all 15 found in December 2026 were right.
    - **Unclear** (refused, an error, no answer): shown, as some sites refuse every program.
    - The run's summary lists all of them.
-4. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID. A run that leaves fewer than 80 % of the links before fails and changes nothing.
+5. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID. A run that leaves fewer than 80 % of the links before, of huts or of lifts, fails and changes nothing.
 
 ## Travel times
 
@@ -572,9 +577,11 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a ski tour, snowshoe tour or winter hike | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Trail closures | ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972) (`ch.astra.wanderland-sperrungen_umleitungen`, `ch.astra.mountainbikeland-sperrungen_umleitungen`), geo.admin.ch API | Closures pipeline, daily, 7 requests, 7 MB | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Firing notices | Swiss Armed Forces, [danger zones and firing notices](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc) (`ch.vbs.schiessanzeigen`), geo.admin.ch API | Closures workflow, daily, 2 requests, 1 MB; the source updates nightly | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit the Swiss Armed Forces |
-| Websites of huts and inns | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Links run, weekly, 1 request, 9 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
+| Websites of huts, inns and lifts | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Links run, weekly, 2 requests, 9 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
 | Websites of huts | [Camptocamp](https://www.camptocamp.org) API v6, waypoints | Links run, weekly, up to a few hundred requests, one a second | Free, no key | CC BY-SA 3.0, credit Camptocamp |
 | The SAC's hut pages | swisstopo with the SAC, GeoPackage `ch.swisstopo.unterkuenfte-winter` on data.geo.admin.ch | Links run, weekly, 0.3 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
+| Which company runs a lift | Federal Office of Transport, official stops (`ch.bav.haltestellen-oev`), CSV | Links run, weekly | Free open government data, no key | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit the Federal Office of Transport |
+| Websites of lift companies | [opentransportdata.swiss](https://opentransportdata.swiss), GTFS feed (`agency.txt`) | Links run, weekly | Free, no key | Credit opentransportdata.swiss |
 | Whether these links work | The websites themselves | Links run, weekly, each page once | Public pages | Nothing is kept of them |
 | Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists, each new outing and once all of each route | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |

@@ -1,11 +1,12 @@
-name: "Data: links to huts"
+name: "Data: links to huts and lifts"
 
-# Finds the websites of the huts and inns on the tours in OpenStreetMap, Camptocamp and swisstopo's
-# file of the SAC's hut pages, opens each to see that it works, and stores them in the production
-# database under a new version (see docs/ARCHITECTURE.md, "Links to huts").
+# Finds the websites of the huts, inns and lifts on the tours in OpenStreetMap, Camptocamp,
+# swisstopo's file of the SAC's hut pages and the timetable, opens each to see that it works, and
+# stores them in the production database under a new version (see docs/ARCHITECTURE.md, "Links to
+# huts and lifts").
 on:
   schedule:
-    - cron: "20 4 * * 2" # Tuesdays 04:20 UTC, after Monday's Camptocamp import, which can add huts
+    - cron: "20 4 * * 2" # Tuesdays 04:20 UTC, after Monday's Camptocamp import, which can add huts and lifts
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
   links:
     name: Find and check the links (Production)
     runs-on: ubuntu-latest
-    # Up to a few hundred requests to Camptocamp, one a second, and about 800 websites, eight at a time.
+    # Up to a few hundred requests to Camptocamp, one a second, and about 900 websites, eight at a time.
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -39,7 +40,20 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/huts.gpkg" \
             https://data.geo.admin.ch/ch.swisstopo.unterkuenfte-winter/unterkuenfte-winter/unterkuenfte-winter_2056.gpkg
 
+      - name: Download the official list of stops
+        # The Federal Office of Transport's: it names the company of each lift.
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/official-stops.zip" \
+            "https://data.geo.admin.ch/ch.bav.haltestellen-oev/haltestellen-oev/haltestellen-oev_2056_de.csv.zip"
+          unzip -p "$RUNNER_TEMP/official-stops.zip" Betriebspunkt.csv > "$RUNNER_TEMP/official-stops.csv"
+
+      - name: Download the GTFS feed
+        # The timetable in force today (scripts/download-gtfs.sh): it has the companies' websites.
+        run: |
+          scripts/download-gtfs.sh "$RUNNER_TEMP/feed.zip"
+          unzip -q "$RUNNER_TEMP/feed.zip" agency.txt routes.txt trips.txt stops.txt stop_times.txt -d "$RUNNER_TEMP/feed"
+
       - name: Find, check and store
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run links -- --sac "$RUNNER_TEMP/huts.gpkg"
+        run: npm run links -- --sac "$RUNNER_TEMP/huts.gpkg" --stops "$RUNNER_TEMP/official-stops.csv" --feed "$RUNNER_TEMP/feed"

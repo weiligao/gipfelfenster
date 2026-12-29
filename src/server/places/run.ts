@@ -1,22 +1,24 @@
 import "server-only";
 import {
   entryOf,
+  HUT_LINK_SOURCES,
   keptLink,
-  LINK_SOURCES,
+  LIFT_LINK_SOURCES,
   type LinkSource,
   type PlaceLinks,
   type WebsiteEntry,
 } from "@/lib/places/links";
+import { liftWebsites, type LiftSources } from "@/lib/places/lifts";
 import { hutWebsite } from "@/lib/sources/camptocamp/hut";
 import type { WithDb } from "@/server/db/client";
 import type { CamptocampClient } from "@/server/sources/camptocamp/client";
 import { checkLinks, type CheckedLink, type CheckOptions } from "./check";
-import { currentPlaceLinks, hutNodes, savePlaceLinks, type Hut } from "./store";
+import { currentPlaceLinks, placeNodes, savePlaceLinks, type Place } from "./store";
 
 /**
- * The links run (see docs/ARCHITECTURE.md, "Links to huts"), weekly: finds a website for each hut and inn on a tour,
- * opens it, and stores those that work under a new version. A hut without a working link from one source gets
- * the next one's.
+ * The links run (see docs/ARCHITECTURE.md, "Links to huts and lifts"), weekly: finds a website for each hut, inn and
+ * lift station on a tour, opens it, and stores those that work under a new version. A place without a working link from
+ * one source gets the next one's.
  */
 
 export interface LinksOptions {
@@ -24,19 +26,35 @@ export interface LinksOptions {
   osmHuts: () => Promise<WebsiteEntry[]>;
   camptocamp: Pick<CamptocampClient, "listHuts" | "getWaypoint">;
   sacHuts: () => WebsiteEntry[];
+  lifts: () => Promise<LiftSources>;
   check?: CheckOptions;
   now?: () => Date;
   log?: (line: string) => void;
 }
 
+/** The places of one kind with a link, by source. */
+export interface Linked {
+  kind: "huts" | "lifts";
+  places: number;
+  linked: Partial<Record<LinkSource, number>>;
+}
+
 export interface LinksResult {
   version: number;
-  huts: number;
-  /** Huts with a link, by source. */
-  linked: Record<LinkSource, number>;
+  huts: Linked;
+  lifts: Linked;
   /** The links that didn't simply work, to look at. */
   problems: (CheckedLink & { source: LinkSource })[];
 }
+
+/** A source's website for each place that has one there; `left` are those still without a link. */
+type Websites = (left: readonly Place[]) => Promise<Map<number, string>> | Map<number, string>;
+
+/**
+ * Lift companies change their address and forward the old one: all 15 that led to another site in December 2026 were
+ * right. The many small sites of huts aren't checked for that, so theirs may be expired domains.
+ */
+const SHOW_MOVED = { huts: false, lifts: true };
 
 /** When fewer of the links before are left, a source answered with only a part of its entries. */
 const MIN_KEPT = 0.8;
@@ -46,47 +64,76 @@ export async function runLinks({
   osmHuts,
   camptocamp,
   sacHuts,
+  lifts: liftSources,
   check,
   now = () => new Date(),
   log = () => {},
 }: LinksOptions): Promise<LinksResult> {
-  const { huts, before } = await withDb(async (db) => ({
-    huts: await hutNodes(db),
+  const { huts, lifts, before } = await withDb(async (db) => ({
+    huts: await placeNodes(db, "hut"),
+    lifts: await placeNodes(db, "lift"),
     before: await currentPlaceLinks(db),
   }));
   const links: PlaceLinks = {};
   const problems: LinksResult["problems"] = [];
-  const linked: LinksResult["linked"] = { openstreetmap: 0, camptocamp: 0, sac: 0 };
-  const websites = {
-    openstreetmap: async (left: readonly Hut[]) => entryUrls(left, await osmHuts()),
-    camptocamp: (left: readonly Hut[]) => camptocampUrls(left, camptocamp),
-    sac: async (left: readonly Hut[]) => entryUrls(left, sacHuts()),
-  };
-  for (const source of LINK_SOURCES) {
-    const found = await websites[source](huts.filter(({ id }) => !links[id]));
-    const checked = await checkLinks(found.values(), check);
-    problems.push(...[...checked.values()].filter(({ state }) => state !== "works").map((c) => ({ ...c, source })));
-    for (const [id, url] of found) {
-      const result = checked.get(url);
-      const link = result && keptLink({ url: result.url, source }, result.state, before[id]);
-      if (link) {
-        links[id] = link;
-        linked[source]++;
+
+  async function link<Source extends LinkSource>(
+    kind: Linked["kind"],
+    places: readonly Place[],
+    order: readonly Source[],
+    websites: Record<Source, Websites>,
+  ): Promise<Linked> {
+    const linked: Linked["linked"] = {};
+    for (const source of order) {
+      const left = places.filter(({ id }) => !links[id]);
+      const isLeft = new Set(left.map(({ id }) => id));
+      const found = [...(await websites[source](left))].filter(([id]) => isLeft.has(id));
+      const checked = await checkLinks(
+        found.map(([, url]) => url),
+        check,
+      );
+      problems.push(...[...checked.values()].filter(({ state }) => state !== "works").map((c) => ({ ...c, source })));
+      let count = 0;
+      for (const [id, url] of found) {
+        const result = checked.get(url);
+        const kept =
+          result &&
+          keptLink({ url: result.url, source }, result.state, before[id], {
+            showMoved: SHOW_MOVED[kind],
+          });
+        if (kept) {
+          links[id] = kept;
+          count++;
+        }
       }
+      linked[source] = count;
+      log(`${source}: ${count} of ${found.length} ${kind} with a website there get its link`);
     }
-    log(`${source}: ${linked[source]} of ${found.size} huts with a website there get its link`);
+    // Overpass leaves out everything inside a country, without an error, while its server rebuilds the outlines.
+    const kept = places.filter(({ id }) => links[id]).length;
+    const had = places.filter(({ id }) => before[id]).length;
+    if (kept < had * MIN_KEPT) {
+      throw new Error(`Only ${kept} ${kind} have a link, ${had} had one before`);
+    }
+    return { kind, places: places.length, linked };
   }
-  // Overpass leaves out every inn, without an error, while its server rebuilds the countries' outlines.
-  const kept = Object.keys(links).length;
-  const had = huts.filter(({ id }) => before[id]).length;
-  if (kept < had * MIN_KEPT) {
-    throw new Error(`Only ${kept} huts have a link, ${had} had one before`);
-  }
+
+  const hutResult = await link("huts", huts, HUT_LINK_SOURCES, {
+    openstreetmap: async (left) => entryUrls(left, await osmHuts()),
+    camptocamp: (left) => camptocampUrls(left, camptocamp),
+    sac: (left) => entryUrls(left, sacHuts()),
+  });
+  const ofLifts = liftWebsites(lifts, await liftSources());
+  const liftResult = await link("lifts", lifts, LIFT_LINK_SOURCES, {
+    openstreetmap: () => ofLifts.openstreetmap,
+    timetable: () => ofLifts.timetable,
+    "by-hand": () => ofLifts["by-hand"],
+  });
   const version = await withDb((db) => savePlaceLinks(db, links, now()));
-  return { version, huts: huts.length, linked, problems };
+  return { version, huts: hutResult, lifts: liftResult, problems };
 }
 
-function entryUrls(huts: readonly Hut[], entries: readonly WebsiteEntry[]): Map<number, string> {
+function entryUrls(huts: readonly Place[], entries: readonly WebsiteEntry[]): Map<number, string> {
   return new Map(
     huts.flatMap((hut): [number, string][] => {
       const entry = entryOf(hut, entries);
@@ -96,7 +143,10 @@ function entryUrls(huts: readonly Hut[], entries: readonly WebsiteEntry[]): Map<
 }
 
 /** One request for each hut: the listing doesn't have the websites. */
-async function camptocampUrls(huts: readonly Hut[], client: LinksOptions["camptocamp"]): Promise<Map<number, string>> {
+async function camptocampUrls(
+  huts: readonly Place[],
+  client: LinksOptions["camptocamp"],
+): Promise<Map<number, string>> {
   const listed = await client.listHuts();
   const ids = new Map(huts.map((hut) => [hut.id, hut.camptocampId ?? entryOf(hut, listed)?.id]));
   const websites = new Map<string, string | null>();

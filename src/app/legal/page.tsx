@@ -80,7 +80,7 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</ExternalLink>:
             </strong>{" "}
-            Websites von Hütten und Gasthäusern, Lizenz{" "}
+            Websites von Hütten, Gasthäusern und Bergbahnen, Lizenz{" "}
             <ExternalLink href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</ExternalLink>. Für diese
             Websites sind ihre Betreiber verantwortlich.
           </li>
@@ -150,14 +150,14 @@ export default function LegalPage() {
             <strong>
               <ExternalLink href="https://opentransportdata.swiss">opentransportdata.swiss</ExternalLink>:
             </strong>{" "}
-            Fahrplan und Haltestellen (
+            Fahrplan, Haltestellen und Websites von Bergbahnen (
             <ExternalLink href="https://opentransportdata.swiss/en/terms-of-use/">Nutzungsbedingungen</ExternalLink>).
           </li>
           <li>
             <strong>
               Bundesamt für Verkehr <ExternalLink href="https://www.bav.admin.ch">BAV</ExternalLink>:
             </strong>{" "}
-            Haltestellen des öffentlichen Verkehrs, auch solche ohne Fahrplandaten (
+            Haltestellen des öffentlichen Verkehrs, auch solche ohne Fahrplandaten, und die Betreiber der Bergbahnen (
             <ExternalLink href="https://opendata.swiss/terms-of-use/#terms_by">Nutzungsbedingungen</ExternalLink>
             ).
           </li>

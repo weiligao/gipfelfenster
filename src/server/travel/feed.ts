@@ -25,7 +25,7 @@ import {
 type Row = (column: string) => string;
 
 /** Rows of one CSV file, read by column name. */
-async function* rows(dir: string, file: string): AsyncGenerator<Row> {
+export async function* rows(dir: string, file: string): AsyncGenerator<Row> {
   const lines = createInterface({ input: createReadStream(join(dir, file)), crlfDelay: Infinity });
   let header: Map<string, number> | null = null;
   for await (const line of lines) {

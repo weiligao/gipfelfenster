@@ -407,7 +407,7 @@ export const firingNotices = pgTable("firing_notices", {
 });
 
 /**
- * The websites of huts and inns per run, under a version like `trail_closures`: each place's link by node ID
+ * The websites of huts, inns and lifts per run, under a version like `trail_closures`: each place's link by node ID
  * (`PlaceLinks` in src/lib/places/links.ts). `meta.links` names the version in use.
  */
 export const placeLinks = pgTable("place_links", {
