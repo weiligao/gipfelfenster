@@ -103,7 +103,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`).
     - **Order:** the order one does the tour: the stored order, along the route's line or estimated as the shortest way (see `legs`); for a tour without one, the start, the other waypoints from lowest to highest, and a traverse's other end last.
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours and winter hikes also the fresh snow next to the forecast depth.
-    - **Sources:** when the forecast was made, and under each name links to a hut's website, MeteoSwiss's forecast and the region's avalanche bulletin.
+    - **Sources:** when the forecast was made, and under each name links to a hut's website, MeteoSwiss's forecast and the region's avalanche bulletin, each bulletin only at the first waypoint in its region.
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
   - **Closures,** on the tour types that have them: each closure on the day in the source's words, with where it is on the route in kilometers, its document and the federal map. That sentence is the text for the map's dashed line. Without one, a line that says none is reported, and always that the data may be incomplete.
   - **Military firing,** only for a tour through a danger zone: each range with the day's zones, times, kilometers and notice (PDF), or that none is announced, or that the notices for the day aren't out yet. For a tour without a line, one of its waypoints has to lie in the zone, and the section says that only those were checked.
@@ -354,7 +354,7 @@ At 07:15 and 16:15 UTC, after SLF's morning update (08:00 Swiss time) and evenin
 
 Every point of a tour gets its region's level (`PointDanger` in `src/lib/avalanche/bulletin.ts`, set in `src/lib/weather/tour.ts`), never lowered.
 
-- **No core-zone matching:** the bulletin's problems name the elevations and aspects where the danger is greatest (the core zones), and a problem's level can be lower than the region's. Most Camptocamp routes have no line, so which elevations and aspects a tour crosses isn't known, and matching waypoints to core zones would be a guess that can only err low. The core zones are in SLF's bulletin, linked per waypoint.
+- **No core-zone matching:** the bulletin's problems name the elevations and aspects where the danger is greatest (the core zones), and a problem's level can be lower than the region's. Most Camptocamp routes have no line, so which elevations and aspects a tour crosses isn't known, and matching waypoints to core zones would be a guess that can only err low. The core zones are in SLF's bulletin, linked at the waypoints.
 - **Still stored:** the problems are parsed and stored.
 
 ### Measured snow
@@ -683,7 +683,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Wildlife zones | The canton's page or document, or FOEN's for a reserve, if the source names one; the federal map with both layers at the tour; one line with when they were fetched |
 | Measured snow | Under the waypoints in the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
 | Huts and inns | Under the name in the waypoint table, its own website («Website») or the SAC's page («SAC-Hüttenseite»); the legal page credits where the address comes from |
-| Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
+| Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under the name of the first waypoint in each region, its bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp
 

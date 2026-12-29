@@ -23,7 +23,7 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * rating with its reasons, and one table of the values at each waypoint (weather for the
  * morning and the afternoon, the conditions for the day) with when the forecast and the
  * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
- * village nearby, to its region's avalanche bulletin and, for tours on snow, to the snow
+ * village nearby, to its region's avalanche bulletin (once per region) and, for tours on snow, to the snow
  * stations nearby; below it what the conditions rate but couldn't for the tour.
  * The table has a column for each value the tour type's rating uses, and for tours on snow
  * the forecast depth and the fresh snow.
@@ -297,7 +297,8 @@ function stationUrl(station: StationSnow, language: "de" | "en") {
 
 /**
  * A waypoint's icon, name and elevation, and below them the links to a hut's website, to its MeteoSwiss forecast, to
- * its region's avalanche bulletin and to the snow stations nearest to it.
+ * its region's avalanche bulletin (`region`; null where a waypoint above links the same one) and to the snow stations
+ * nearest to it.
  */
 function WaypointName({
   point,
@@ -442,7 +443,11 @@ export function WaypointTable({
   const points = weather.value.points;
   const avalanche = weather.value.avalanche;
   const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
-  const regionOf = (point: ConditionsPoint) => (point.danger && regions.get(point.danger.regionId)) ?? null;
+  // Each region's bulletin is linked once, at the first waypoint in it.
+  const linkedRegions = points.map(({ danger }, index) => {
+    const isFirst = points.findIndex((other) => other.danger?.regionId === danger?.regionId) === index;
+    return danger && isFirst ? (regions.get(danger.regionId) ?? null) : null;
+  });
   const key = pointKey;
   const marks = marksOf(weather.value);
   const markAt = (point: Point, half: 0 | 1 | null, column: string) => marks.get(cellKey(point, half, column));
@@ -482,10 +487,10 @@ export function WaypointTable({
           </tr>
         </thead>
         <tbody>
-          {points.map((point) => (
+          {points.map((point, index) => (
             <tr key={key(point)} className="border-t border-rock-200 text-rock-700">
               <th scope="row" className="min-w-56 py-1.5 pr-4 text-left align-middle font-normal text-rock-800">
-                <WaypointName point={point} region={regionOf(point)} messages={messages} />
+                <WaypointName point={point} region={linkedRegions[index] ?? null} messages={messages} />
               </th>
               {point.day.halves.map((values, index) => {
                 const half = index === 0 ? 0 : 1;
@@ -539,7 +544,7 @@ export function WaypointTable({
             ))}
           </tr>
         </thead>
-        {points.map((point) => (
+        {points.map((point, index) => (
           <tbody key={key(point)} className="border-t border-rock-200">
             <tr>
               <th
@@ -547,7 +552,7 @@ export function WaypointTable({
                 colSpan={1 + weatherColumns.length + dayColumns.length}
                 className="pt-1.5 pb-0.5 text-left align-top font-normal text-rock-800"
               >
-                <WaypointName point={point} region={regionOf(point)} messages={messages} />
+                <WaypointName point={point} region={linkedRegions[index] ?? null} messages={messages} />
               </th>
             </tr>
             {point.day.halves.map((values, index) => {
