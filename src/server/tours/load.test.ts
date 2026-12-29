@@ -144,6 +144,16 @@ describe("loadTours", () => {
     }
   });
 
+  it("keeps the link to an approach in the compact form, to a route's page or a crag's", async () => {
+    const [climb] = await loadTours(db, "rock_climbing");
+    if (!climb) {
+      throw new Error("the sample has no climb");
+    }
+    const tours = [climb, { ...climb, approachUrl: "https://www.camptocamp.org/waypoints/277387/fr" }];
+    expect(climb.approachUrl).toContain("/routes/");
+    expect(unpackTours(packTours("rock_climbing", tours))).toEqual(tours);
+  });
+
   it("lists a hike that belongs to two signposted routes once, with a link to the other", async () => {
     const hikes = (await search({ activity: "hike" })).tours.filter((tour) => tour.site === "SchweizMobil");
     expect(hikes).toMatchObject([

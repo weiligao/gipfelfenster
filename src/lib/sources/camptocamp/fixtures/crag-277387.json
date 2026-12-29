@@ -1,0 +1,41 @@
+{
+  "document_id": 277387,
+  "version": 4,
+  "waypoint_type": "climbing_outdoor",
+  "elevation": 950,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [781472.1762060068, 5799809.947117438]}"
+  },
+  "locales": [
+    {
+      "lang": "de",
+      "title": "Salvan",
+      "access": null
+    },
+    {
+      "lang": "fr",
+      "title": "Salvan",
+      "access": null
+    }
+  ],
+  "associations": {
+    "waypoints": [
+      {
+        "document_id": 277388,
+        "version": 1,
+        "waypoint_type": "access",
+        "elevation": 930,
+        "geometry": {
+          "geom": "{\"type\": \"Point\", \"coordinates\": [781505.6833727349, 5799800.310932532]}"
+        },
+        "locales": [
+          {
+            "lang": "fr",
+            "title": "Salvan"
+          }
+        ]
+      }
+    ],
+    "waypoint_children": []
+  }
+}

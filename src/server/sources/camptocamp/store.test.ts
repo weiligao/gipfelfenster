@@ -17,7 +17,7 @@ import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { setMeta } from "@/server/db/meta";
 import { trailheadStops } from "@/server/travel/store";
-import { activeRoutes, replaceStops, routeVersions, saveRoute, withdrawRoutes, writeDayTours } from "./store";
+import { activeRecords, recordVersions, replaceStops, saveRecord, withdrawRecords, writeDayTours } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
 /** Without swisstopo's names, a route has Camptocamp's waypoints. */
@@ -92,6 +92,7 @@ describe("Camptocamp store", () => {
       tours: { skitouring: 3, snowshoeing: 3 },
       excluded: {},
       lacking: { stop: 1, start: 1 },
+      fromCrag: { starts: 0, links: 0 },
     });
     expect(await legRows()).toMatchObject([
       { route: "1190193", activity: "skitouring" },
@@ -312,20 +313,26 @@ describe("Camptocamp store", () => {
   });
 
   it("stores, lists and withdraws route records", async () => {
-    await saveRoute(db, { id: 1, version: 3, payload: { document_id: 1 }, fetchedAt: T1 });
-    await saveRoute(db, { id: 2, version: 1, payload: { document_id: 2 }, fetchedAt: T1 });
-    await withdrawRoutes(db, [2], T2);
-    expect(await routeVersions(db)).toEqual(
+    await saveRecord(db, "route", { id: 1, version: 3, payload: { document_id: 1 }, fetchedAt: T1 });
+    await saveRecord(db, "route", { id: 2, version: 1, payload: { document_id: 2 }, fetchedAt: T1 });
+    await withdrawRecords(db, "route", [2], T2);
+    expect(await recordVersions(db, "route")).toEqual(
       new Map([
         [1, { version: 3, withdrawn: false }],
         [2, { version: 1, withdrawn: true }],
       ]),
     );
-    expect(await activeRoutes(db)).toEqual([{ payload: { document_id: 1 }, fetchedAt: T1 }]);
+    expect(await activeRecords(db, "route")).toEqual([{ payload: { document_id: 1 }, fetchedAt: T1 }]);
+
+    // Crags are kept apart.
+    await saveRecord(db, "crag", { id: 1, version: 9, payload: { document_id: 1, crag: true }, fetchedAt: T1 });
+    expect(await recordVersions(db, "crag")).toEqual(new Map([[1, { version: 9, withdrawn: false }]]));
+    expect((await recordVersions(db, "route")).get(1)).toEqual({ version: 3, withdrawn: false });
+    expect(await activeRecords(db, "crag")).toHaveLength(1);
 
     // Fetched again: a new version, no longer withdrawn.
-    await saveRoute(db, { id: 2, version: 2, payload: { document_id: 2, v: 2 }, fetchedAt: T2 });
-    expect((await routeVersions(db)).get(2)).toEqual({ version: 2, withdrawn: false });
+    await saveRecord(db, "route", { id: 2, version: 2, payload: { document_id: 2, v: 2 }, fetchedAt: T2 });
+    expect((await recordVersions(db, "route")).get(2)).toEqual({ version: 2, withdrawn: false });
   });
 
   it("sets meta values", async () => {
