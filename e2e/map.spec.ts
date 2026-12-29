@@ -386,6 +386,62 @@ test("shows a layer with its legend only once it is switched on, on the map and 
   }
 });
 
+test("offers the routes that fit the tour type, and another type switches them off", async ({ page }) => {
+  const tiles = await mockTiles(page);
+  const from = (layer: string) => tiles.filter((url) => url.includes(`/${layer}/`)).length;
+  await page.goto("/?activity=ski-tour&weather=any&conditions=any&view=map");
+  const layers = page.getByRole("dialog", { name: "Kartenebenen" });
+  const open = async (...names: string[]) => {
+    await page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
+    await expect(layers.getByRole("listitem").filter({ has: page.getByRole("checkbox") })).toHaveText(
+      names.map((name) => new RegExp(`^${name}`)),
+    );
+  };
+  const box = (name: string) => layers.getByRole("checkbox", { name });
+  const choose = async (type: string, url: RegExp) => {
+    await page.keyboard.press("Escape");
+    // The data check among the advanced filters, further down, has a source of the same name.
+    await page.getByText(type, { exact: true }).first().click();
+    await expect(page).toHaveURL(url);
+  };
+
+  await open("Hänge über 30°", "Skirouten", "Wildruhezonen");
+  await box("Skirouten").check();
+  await box("Hänge über 30°").check();
+  await expect(layers.getByText("weder Namen noch Schwierigkeit")).toBeVisible();
+  await expect.poll(() => from("ch.swisstopo-karto.skitouren")).toBeGreaterThan(0);
+
+  await choose("Schneeschuhtour", /activity=snowshoe-tour/);
+  await open("Hänge über 30°", "Schneeschuhrouten", "Wildruhezonen");
+  await expect(box("Hänge über 30°")).toBeChecked();
+  await expect(box("Schneeschuhrouten")).not.toBeChecked();
+  await box("Schneeschuhrouten").check();
+  await expect(layers.getByText("weder Namen noch Schwierigkeit")).toBeVisible();
+  await expect.poll(() => from("ch.swisstopo-karto.schneeschuhrouten")).toBeGreaterThan(0);
+  await expect.poll(() => from("ch.astra.schneeschuhwanderwege")).toBeGreaterThan(0);
+
+  await choose("Winterwandern", /activity=winter-hike/);
+  await open("Hänge über 30°", "Winterwanderwege", "Wildruhezonen");
+  await expect(box("Winterwanderwege")).not.toBeChecked();
+  await box("Winterwanderwege").check();
+  await expect.poll(() => from("ch.astra.winterwanderwege")).toBeGreaterThan(0);
+
+  await choose("Wandern", /activity=hike/);
+  await open("Hänge über 30°", "Wanderwege", "Wildruhezonen");
+
+  // The ski routes are off the map too, not only out of the list: moving it loads none of their tiles.
+  const before = from("ch.swisstopo-karto.skitouren");
+  const slopes = from("ch.swisstopo.hangneigung-ueber_30");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Vergrössern", exact: true }).press("Enter");
+  await expect.poll(() => from("ch.swisstopo.hangneigung-ueber_30")).toBeGreaterThan(slopes);
+  expect(from("ch.swisstopo-karto.skitouren")).toBe(before);
+
+  await choose("Skitour", /activity=ski-tour/);
+  await open("Hänge über 30°", "Skirouten", "Wildruhezonen");
+  await expect(box("Skirouten")).not.toBeChecked();
+});
+
 test("says so when the tours can't be loaded", async ({ page }) => {
   await mockTiles(page);
   await page.route("**/api/tours/map?**", (route) => route.fulfill({ status: 500, body: "{}" }));
@@ -407,4 +463,14 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   expect(results.violations).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("marks a closure on the chosen tour's card", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock&view=map");
+  await pins(page).first().click();
+  await card(page).getByRole("button", { name: "Gesperrter Wegabschnitt auf der Route" }).click();
+  await expect(page.getByRole("dialog", { name: "Gesperrter Wegabschnitt auf der Route" })).toContainText(
+    "Mit Umleitung",
+  );
 });

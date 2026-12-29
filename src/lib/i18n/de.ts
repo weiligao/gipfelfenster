@@ -4,6 +4,7 @@
  * the type check.
  */
 export const de = {
+  locale: "de" as "de" | "en",
   intlLocale: "de-CH",
   meta: {
     title: "Gipfelfenster",
@@ -139,6 +140,25 @@ export const de = {
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
     loadError: "Weitere Touren konnten nicht geladen werden. Bitte versuche es nochmals.",
   },
+  closures: {
+    heading: "Sperrungen",
+    /** The warning sign beside a tour's title. */
+    note: "Gesperrter Wegabschnitt auf der Route",
+    reason: "Grund: {reason}",
+    withDetour: "Mit Umleitung.",
+    withoutDetour: "Keine Umleitung gemeldet.",
+    onRoute: "Auf der Route {parts} (aus den Linien berechnet, auf der Karte gestrichelt).",
+    stretch: "von Kilometer {from} bis {to}",
+    place: "bei Kilometer {at}",
+    atWaypoints: "Beim Wegpunkt {names}.",
+    document: "Mehr dazu",
+    documentOf: "Mehr zur Sperrung: {title}",
+    onMap: "Auf map.geo.admin.ch",
+    onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
+    none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
+    waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
+    asOf: "Stand {time}. Die Meldungen können unvollständig sein.",
+  },
   map: {
     /** The switch between the list and the map. */
     view: "Ansicht",
@@ -162,7 +182,7 @@ export const de = {
     loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
     tourError: "Die Angaben zu dieser Tour konnten nicht geladen werden.",
     routeError: "Die Route konnte nicht geladen werden.",
-    /** swisstopo's layers to switch on; the legends in the order of `OVERLAYS`. */
+    /** geo.admin.ch's layers to switch on; the legends in the order of `OVERLAYS`. */
     layers: {
       title: "Kartenebenen",
       slopes: {
@@ -174,6 +194,26 @@ export const de = {
         name: "Wanderwege",
         legend: ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"],
         note: "Signalisiertes Wegnetz von swisstopo, ohne Sperrungen.",
+      },
+      skiRoutes: {
+        name: "Skirouten",
+        legend: ["Skiroute", "Erhöhte Vorsicht", "Nur zu Fuss"],
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit.",
+      },
+      snowshoeRoutes: {
+        name: "Schneeschuhrouten",
+        legend: [
+          "Schneeschuhroute",
+          "Erhöhte Vorsicht",
+          "Signalisierter Schneeschuhwanderweg",
+          "Kanton mit weiteren Wegen (herausgezoomt)",
+        ],
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
+      },
+      winterTrails: {
+        name: "Winterwanderwege",
+        legend: ["Signalisierter Winterwanderweg", "Kanton mit weiteren Wegen (herausgezoomt)"],
+        note: "In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
       },
       wildlife: {
         name: "Wildruhezonen",

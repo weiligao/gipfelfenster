@@ -100,7 +100,15 @@ export default function LegalPage() {
             <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
               freie Nutzung mit Quellenangabe
             </ExternalLink>
-            . Jede Tour verlinkt ihre Seite bei SchweizMobil oder, wo es keine gibt, die Karte von swisstopo.
+            . Jede Tour verlinkt ihre Seite bei SchweizMobil oder, wo es keine gibt, die Karte von swisstopo. Dazu die{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a">
+              Sperrungen auf Wanderwegen
+            </ExternalLink>{" "}
+            und{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972">
+              auf Mountainbikerouten
+            </ExternalLink>{" "}
+            (Daten von ASTRA und Kantonen, gleiche Bedingungen).
           </li>
           <li>
             <strong>

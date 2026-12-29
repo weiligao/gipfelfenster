@@ -17,6 +17,8 @@ export interface ShownTour {
   activity: TourActivity;
   /** The tour and its variants (`TourWithRoutes.group`), or the stages in order. */
   routeIds: readonly number[];
+  /** The closed stretches of the tour, or of all stages (`closedLines`). */
+  closed: string;
 }
 
 /** A tour's route with its variants, without the other tours. The page's table is the lines' equivalent for keyboards and screen readers. */
@@ -35,6 +37,7 @@ export function RouteMap({
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, tour.id, tour.routeIds, {
     hasCard: false,
     areStages: tour.id === null,
+    closed: tour.closed,
     onVariant,
   });
   if (loaded === "failed") {
@@ -55,7 +58,7 @@ export function RouteMap({
           messages={messages}
         />
       )}
-      {map && <MapLayers map={map} messages={messages} />}
+      {map && <MapLayers map={map} activity={tour.activity} messages={messages} />}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href="https://www.swisstopo.admin.ch" messages={messages}>
           © swisstopo

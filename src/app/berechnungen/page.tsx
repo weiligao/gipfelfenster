@@ -7,6 +7,7 @@ import { CARRY_M } from "@/lib/conditions/rating";
 import { formatNumber } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
+import { MIN_SHARED_KM, NEAR_KM } from "@/lib/notices/crossing";
 import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
@@ -880,6 +881,38 @@ export default function CalculationsPage() {
             für die Sortierung. Unter «Erweiterte Filter» kannst du nur Touren mit einem Bericht der letzten{" "}
             {REPORT_DAYS} Tage anzeigen lassen.
           </p>
+        </More>
+      </section>
+
+      <section>
+        <h2 id="sperrungen">Sperrungen</h2>
+        <p>
+          Bei {where((profile) => profile.closuresOn.length > 0)} zeigt Gipfelfenster die Sperrungen, die das ASTRA und
+          die Kantone auf Wanderwegen und Mountainbikerouten melden: mit einem Warnzeichen neben dem Titel, mit dem Text
+          der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen nicht für die
+          Bewertung, und keine Tour wird deswegen ausgeblendet. Die Meldungen können unvollständig sein; es gilt, was
+          vor Ort signalisiert ist.
+        </p>
+        <More>
+          <ul>
+            <li>
+              <strong>Welche Touren:</strong> Eine Sperrung gehört zur Tour, wenn deren Route dem gesperrten Abschnitt
+              über mindestens {number(MIN_SHARED_KM * 1000)} m folgt und dabei höchstens {number(NEAR_KM * 1000)} m
+              daneben liegt; ist er kürzer, über den grössten Teil davon. Kreuzt die Route ihn nur, zählt er nicht.
+              Fehlt die Route, prüft Gipfelfenster nur die Wegpunkte. Sperrungen auf Mountainbikerouten zählen nur für
+              Mountainbiketouren.
+            </li>
+            <li>
+              <strong>Welche Tage:</strong> Nennt die Meldung einen ersten und einen letzten Tag, erscheint sie nur an
+              diesen und den Tagen dazwischen. Steht dort etwas anderes, etwa «bis auf Weiteres», erscheint sie immer.
+              Manche Abschnitte sind nur an Werktagen gesperrt oder am Wochenende offen; das steht nur im Text der
+              Meldung.
+            </li>
+            <li>
+              <strong>Umleitung:</strong> «Mit Umleitung» steht dort, wo die Meldung eine enthält. Wo sie durchführt,
+              zeigt die Karte von swisstopo, die bei jeder Sperrung verlinkt ist.
+            </li>
+          </ul>
         </More>
       </section>
     </ContentPage>
