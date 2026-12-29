@@ -162,7 +162,7 @@ export const de = {
     loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
     tourError: "Die Angaben zu dieser Tour konnten nicht geladen werden.",
     routeError: "Die Route konnte nicht geladen werden.",
-    /** swisstopo's layers to switch on; the legends in the order of `OVERLAYS`. */
+    /** geo.admin.ch's layers to switch on; the legends in the order of `OVERLAYS`. */
     layers: {
       title: "Kartenebenen",
       slopes: {
@@ -174,6 +174,21 @@ export const de = {
         name: "Wanderwege",
         legend: ["Wanderweg", "Bergwanderweg", "Alpinwanderweg"],
         note: "Signalisiertes Wegnetz von swisstopo, ohne Sperrungen.",
+      },
+      skiRoutes: {
+        name: "Skirouten",
+        legend: ["Skiroute", "Erhöhte Vorsicht", "Nur zu Fuss"],
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit.",
+      },
+      snowshoeRoutes: {
+        name: "Schneeschuhrouten",
+        legend: [
+          "Schneeschuhroute",
+          "Erhöhte Vorsicht",
+          "Signalisierter Schneeschuhwanderweg",
+          "Kanton mit weiteren Wegen (herausgezoomt)",
+        ],
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
       },
       wildlife: {
         name: "Wildruhezonen",

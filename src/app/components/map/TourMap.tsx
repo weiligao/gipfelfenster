@@ -231,7 +231,7 @@ export function TourMap({
           messages={messages}
         />
       )}
-      {map && <MapLayers map={map} messages={messages} />}
+      {map && <MapLayers map={map} activity={search.activity} messages={messages} />}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href="https://www.swisstopo.admin.ch" messages={messages}>
           © swisstopo
