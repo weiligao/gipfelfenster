@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.28.0](https://github.com/weiligao/gipfelfenster/compare/v1.27.0...v1.28.0) (2026-12-29)
+
+
+### Features
+
+* show the site in English too ([#333](https://github.com/weiligao/gipfelfenster/issues/333)) ([439cd32](https://github.com/weiligao/gipfelfenster/commit/439cd32b2fe8997b9641d5d60ddd1b7b0453b717))
+
+
+### Bug Fixes
+
+* find every source's stops anew when the stops change ([#319](https://github.com/weiligao/gipfelfenster/issues/319)) ([d08f613](https://github.com/weiligao/gipfelfenster/commit/d08f6137b77b62144688dfbd7c136f71091ca7aa))
+* keep both ends of a traverse when only a place between has a stop ([#317](https://github.com/weiligao/gipfelfenster/issues/317)) ([a7eb743](https://github.com/weiligao/gipfelfenster/commit/a7eb743379af502931b21162965a55c3056bc61a))
+
 ## [1.27.0](https://github.com/weiligao/gipfelfenster/compare/v1.26.0...v1.27.0) (2026-12-29)
 
 
