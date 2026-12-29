@@ -180,8 +180,6 @@ export const en: Messages = {
     page: "More about it",
     pageOf: "More about it: {name}",
     outOfSeason: "Outside the protected season on this day: {zones}",
-    none: "The route leads through no known zone.",
-    noneAtWaypoints: "No waypoint is in a known zone.",
     map: "Zones with the marked ways and routes on map.geo.admin.ch",
     missing: "The rest zones of the cantons {cantons} are not included.",
     asOf: "As of {time}.",

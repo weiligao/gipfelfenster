@@ -427,18 +427,26 @@ test("has the wildlife zones in season with their rule, and those out of season 
   await expect(wildlife).not.toContainText("ausserhalb der Schutzzeit");
 });
 
-test("checks the waypoints of a tour without a line for wildlife zones, and looks for none on a hike", async ({
-  page,
-}) => {
+test("checks the waypoints of a tour without a line for wildlife zones", async ({ page }) => {
   await page.goto("/?activity=ski-tour&weather=any&conditions=any");
   await page.getByRole("link", { name: /Rügge Tälti/ }).click();
   const wildlife = wildlifeOf(page);
   await expect(wildlife.getByRole("listitem")).toContainText("Schutzzeit: 16.12. bis Ende Skisaison.");
   await expect(wildlife.getByRole("listitem")).toContainText("Beim Wegpunkt Landvogtehore");
   await expect(wildlife).toContainText("Geprüft sind nur die Wegpunkte");
+});
+
+test("has nothing about wildlife zones on a snow tour through none, nor on a hike", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&stops=all");
+  await page.getByRole("link", { name: /^Fürflue/ }).click();
+  await expect(title(page)).toHaveText(/^Fürflue/);
+  // The section below it, so the page is complete.
+  await expect(page.getByRole("heading", { level: 2, name: "Tourenberichte" })).toBeVisible();
+  await expect(wildlifeOf(page)).toHaveCount(0);
 
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
   await expect(title(page)).toHaveText(/Pazolastock/);
+  await expect(page.getByRole("heading", { level: 2, name: "Tourenberichte" })).toBeVisible();
   await expect(wildlifeOf(page)).toHaveCount(0);
 });

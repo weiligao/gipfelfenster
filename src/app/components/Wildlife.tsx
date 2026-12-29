@@ -70,7 +70,6 @@ export function Wildlife({
         </ul>
       )}
       {others && <p>{fill(text.outOfSeason, { zones: others })}</p>}
-      {zones.length === 0 && !others && <p>{hasLine ? text.none : text.noneAtWaypoints}</p>}
       <p>
         <ExternalLink href={mapUrl} messages={messages}>
           {text.map}

@@ -184,8 +184,6 @@ export const de = {
     pageOf: "Mehr dazu: {name}",
     /** `zones`: each with its season, e.g. "Ganter (01.12. - 30.04.)". */
     outOfSeason: "An diesem Tag ausserhalb der Schutzzeit: {zones}",
-    none: "Die Route führt durch keine bekannte Zone.",
-    noneAtWaypoints: "Kein Wegpunkt liegt in einer bekannten Zone.",
     map: "Zonen mit eingezeichneten Wegen und Routen auf map.geo.admin.ch",
     missing: "Nicht enthalten sind die Wildruhezonen der Kantone {cantons}.",
     asOf: "Stand {time}.",

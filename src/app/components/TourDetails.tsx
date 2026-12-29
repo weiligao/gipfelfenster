@@ -259,7 +259,7 @@ export function TourDetails({
           <Firing firing={tour.firing} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
-      {wildlife && (
+      {wildlife && wildlife.value.zones.length + wildlife.value.outOfSeason.length > 0 && (
         <Section heading={messages.wildlife.heading} className={fullWidth}>
           <Wildlife wildlife={wildlife} hasLine={tour.hasLine} messages={messages} />
         </Section>

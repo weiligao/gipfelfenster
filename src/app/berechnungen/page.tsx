@@ -934,7 +934,8 @@ export default function CalculationsPage() {
             </li>
             <li>
               <strong>Welche Kantone:</strong> Nicht enthalten sind die Wildruhezonen der Kantone{" "}
-              {MISSING_CANTONS.join(", ")}, weil Daten fehlen oder nicht weitergegeben werden dürfen.
+              {MISSING_CANTONS.join(", ")}, weil Daten fehlen oder nicht weitergegeben werden dürfen. Eine Tour kann
+              dort also durch eine Zone führen, ohne dass es auf ihrer Seite steht.
             </li>
           </ul>
         </More>

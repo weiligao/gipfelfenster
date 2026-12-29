@@ -53,13 +53,11 @@ describe("Wildlife", () => {
     );
   });
 
-  it("always links the official map and names the cantons that are missing, also without a zone", () => {
-    for (const shown of [html({ zones: [ZONE] }), html({})]) {
-      expect(shown).toContain('href="https://map.geo.admin.ch/"');
-      expect(shown).toContain("Kantone AG, AI, BS, GE, JU, NE, NW, OW, SH, TG, VD, ZH.");
-    }
-    expect(html({})).toContain("durch keine bekannte Zone");
-    expect(html({}, { hasLine: false })).toContain("Kein Wegpunkt liegt");
-    expect(html({}, { hasLine: false })).toContain("Geprüft sind nur die Wegpunkte");
+  it("always links the official map and names the cantons that are missing", () => {
+    const shown = html({ zones: [ZONE] });
+    expect(shown).toContain('href="https://map.geo.admin.ch/"');
+    expect(shown).toContain("Kantone AG, AI, BS, GE, JU, NE, NW, OW, SH, TG, VD, ZH.");
+    expect(shown).not.toContain("Geprüft sind nur");
+    expect(html({ zones: [ZONE] }, { hasLine: false })).toContain("Geprüft sind nur die Wegpunkte");
   });
 });
