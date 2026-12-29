@@ -16,6 +16,16 @@ const toleranceOf = (ascentM: number) => Math.max(100, ascentM / 10);
 /** A waypoint at the lowest point is about this high. */
 const SAME_ELEVATION_M = 40;
 
+/** Whether a place is about this high; false where either elevation isn't known. */
+export const isAtElevation = (
+  place: ImportedPlace | null | undefined,
+  elevationM: number | null | undefined,
+  within = SAME_ELEVATION_M,
+): place is ImportedPlace =>
+  typeof place?.elevationM === "number" &&
+  typeof elevationM === "number" &&
+  Math.abs(place.elevationM - elevationM) <= within;
+
 /** The route's lowest point, where the ascent leads from there to the highest. */
 export function climbStartM({ topM, lowestM, ascentM }: StatedClimb): number | null {
   return topM && lowestM && ascentM && Math.abs(topM - ascentM - lowestM) <= toleranceOf(ascentM) ? lowestM : null;
@@ -37,16 +47,15 @@ export function climbOrigin(
   if (!topM || !ascentM || lowestStart === Infinity || !isCountedFromElsewhere(ascentM, topM, lowestStart)) {
     return null;
   }
-  const isAt = (place: ImportedPlace | null, toM: number, within: number): place is ImportedPlace =>
-    typeof place?.elevationM === "number" && Math.abs(place.elevationM - toM) <= within;
   const elevationM = climbStartM(climb);
   if (elevationM !== null) {
-    const place = [hut, ...places].find((each) => isAt(each, elevationM, SAME_ELEVATION_M));
+    const place = [hut, ...places].find((each) => isAtElevation(each, elevationM));
     return { elevationM, name: place?.name ?? inText, withLift };
   }
   // The route never goes below its lowest point: a hut there is another one.
   const isStart =
-    isAt(hut, topM - ascentM, toleranceOf(ascentM)) && (hut.elevationM ?? 0) >= (climb.lowestM ?? 0) - SAME_ELEVATION_M;
+    isAtElevation(hut, topM - ascentM, toleranceOf(ascentM)) &&
+    (hut.elevationM ?? 0) >= (climb.lowestM ?? 0) - SAME_ELEVATION_M;
   return { elevationM: isStart ? hut.elevationM : null, name: isStart ? hut.name : null, withLift };
 }
 

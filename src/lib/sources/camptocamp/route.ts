@@ -22,7 +22,7 @@ import {
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
 import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
-import { climbOrigin } from "./climb-from";
+import { climbOrigin, isAtElevation } from "./climb-from";
 import {
   againstBearing,
   dashEnds,
@@ -276,16 +276,6 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   // Empty for most out-and-back routes; then the page says so.
   const descentM = route.height_diff_down ?? null;
   const url = pageOf(route, locale);
-  const climbFrom = climbOrigin(
-    { topM: route.elevation_max, lowestM: route.elevation_min, ascentM },
-    accessPoints,
-    {
-      places: [...accessPoints, ...listedPoints.filter(({ kind }) => kind !== "hut" && kind !== "summit")],
-      hut: startHut(route, locale.title, places),
-      inText: route.climb_start ?? null,
-    },
-    route.lift_access ?? false,
-  );
   const horizontal = horizontalKmOf(route, routeType, accessPoints);
   const sourced = <T>(value: T, method: Sourced<T>["method"]): Sourced<T> => ({
     value,
@@ -340,6 +330,23 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       accessPoints.length < 2 || (reversed?.[0] === externalIds.at(-1) && reversed?.at(-1) === externalIds[0]);
     waypointOrder = { externalIds: isSame && reversed ? reversed : externalIds.toReversed(), method };
   }
+  // The lowest point of a traverse is often where it ends, and then says nothing of its start.
+  const inOrder = waypointOrder?.externalIds.filter((id) => endIds.has(id)) ?? [];
+  const end = routeType === "traverse" ? accessPoints.find(({ externalId }) => externalId === inOrder.at(-1)) : null;
+  const climbFrom = climbOrigin(
+    {
+      topM: route.elevation_max,
+      lowestM: isAtElevation(end, route.elevation_min) ? null : route.elevation_min,
+      ascentM,
+    },
+    accessPoints,
+    {
+      places: [...accessPoints, ...listedPoints.filter(({ kind }) => kind !== "hut" && kind !== "summit")],
+      hut: startHut(route, locale.title, places),
+      inText: route.climb_start ?? null,
+    },
+    route.lift_access ?? false,
+  );
   const tours = activities.map((activity): ImportedLeg => {
     const grade = gradeOf(route, activity);
     return {

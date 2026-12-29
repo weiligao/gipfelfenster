@@ -66,6 +66,19 @@ describe("where an ascent is counted from", () => {
     expect(climbFrom(title("Traversée"), huts)).toEqual({ elevationM: 3030, name: null, withLift: false });
   });
 
+  it("isn't where a traverse ends, though that is its lowest point: the Dammastock's from the Trifthütte", () => {
+    const traverse = { route_types: ["traverse"], elevation_min: 2806, height_diff_up: 1200, height_diff_down: 1221 };
+    const over = { ...traverse, locales: [{ lang: "de", title: "Tal → Oberes Ende" }] };
+    const ends = [
+      { id: 1, type: "access", name: "Tal", elevation: 1810 },
+      { id: 60, type: "access", name: "Oberes Ende", elevation: 2806 },
+    ];
+    expect(climbFrom(over, ends)).toEqual({ elevationM: null, name: null, withLift: false });
+    // Going the other way it is the start.
+    const back = { ...over, locales: [{ lang: "de", title: "Oberes Ende → Tal" }] };
+    expect(climbFrom(back, ends)).toMatchObject({ elevationM: 2806, name: "Oberes Ende" });
+  });
+
   it("is the place its text names, and says whether a lift is used", () => {
     expect(climbFrom({ climb_start: "Plattjen", lift_access: true }, [])).toEqual({
       elevationM: 3030,
