@@ -151,7 +151,7 @@ export const de = {
     atWaypoints: "Beim Wegpunkt {names}.",
     document: "Mehr dazu",
     documentOf: "Mehr zur Sperrung: {title}",
-    onMap: "Auf map.geo.admin.ch",
+    onMap: "map.geo.admin.ch",
     onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
     none: "Keine Sperrung gemeldet.",
     waypointsOnly: "Route fehlt: Geprüft sind nur die Wegpunkte.",
@@ -167,8 +167,8 @@ export const de = {
     none: "Die Route führt durch seine Gefahrenzonen. Für diesen Tag ist kein Schiessen angekündigt.",
     notPublished:
       "Die Route führt durch seine Gefahrenzonen. Die Schiessanzeigen für diesen Tag sind noch nicht publiziert.",
-    notice: "Mehr in der Schiessanzeige (PDF)",
-    noticeOf: "Mehr in der Schiessanzeige (PDF): {name}",
+    notice: "Schiessanzeige (PDF)",
+    noticeOf: "Schiessanzeige (PDF): {name}",
     page: "Alle Schiessanzeigen",
     pageOf: "Alle Schiessanzeigen: {name}",
     asOf: "Stand {time}.",
@@ -254,7 +254,7 @@ export const de = {
           "Skilift, Luftseilbahn",
         ],
         note: "In rechtsverbindlichen Zonen sind nur die eingezeichneten Wege erlaubt. Nicht alle Kantone liefern Daten.",
-        link: "Auf wildruhezonen.ch",
+        link: "wildruhezonen.ch",
       },
     },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
@@ -312,6 +312,8 @@ export const de = {
       remote: "{name}: keine Haltestelle in der Nähe",
       /** The stop, mostly a lift, is in the official list, but not in the timetable data: whether it runs isn't known. */
       untimed: "Haltestelle {stop}: keine Fahrplandaten, Betrieb selbst prüfen",
+      /** The same beside the lift's website. */
+      untimedLinked: "Haltestelle {stop}: keine Fahrplandaten",
       start: "Start nicht bekannt",
       end: "Ende nicht bekannt",
       descent: "Abfahrt nicht eingezeichnet",
@@ -321,13 +323,13 @@ export const de = {
     return: "Kürzeste Rückfahrt",
     journeyOn: "{label} am {date}",
     journeyTitle: "{label} ({duration}, {others})",
-    onSbb: "Auf sbb.ch",
+    onSbb: "sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
     /** Where no source describes the tour, and before the link to a map that is a source of its values. */
     noDescription: "Keine Tourenbeschreibung.",
     mapSource: "Quelle:",
     /** To the tour's page at its source, where no travel time is known. */
-    gettingThere: "Mehr zur Anreise auf {site}",
+    gettingThere: "Anreise: {site}",
     via: "Gerechnet mit Umstieg in {hub}.",
     /** The way from the list and the map to a tour's own page. */
     allDetails: "Alle Angaben",
@@ -344,7 +346,7 @@ export const de = {
       approach: "Zustieg",
     },
     /** A climb's link to the way to its crag. */
-    approach: "Beschreibung auf Camptocamp",
+    approach: "Camptocamp",
     /** The tours one can do right before or after another, by the place they share. */
     stages: {
       previous: "Vorherige Etappe",
