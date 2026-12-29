@@ -232,7 +232,7 @@ test("rates weather and conditions, and shows only good days by default", async 
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/six-madun.html",
   );
-  await expect(table.getByRole("link", { name: /^Prognose Andermatt/ }).first()).toHaveAttribute(
+  await expect(table.getByRole("link", { name: /^Prognose Andermatt/ })).toHaveAttribute(
     "href",
     "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html",
   );

@@ -225,6 +225,54 @@ describe("WaypointTable", () => {
     }
   });
 
+  it("links a forecast or website that waypoints share once, at the first of them", () => {
+    const village = { place: "andermatt/6490", locality: "Andermatt" };
+    const lift = (id: number, name: string, forecastPage: typeof village | null) => ({
+      id,
+      kind: "lift" as const,
+      name,
+      elevationM: 1500,
+      forecastPage,
+    });
+    const tour = {
+      id: 7,
+      routeType: "traverse" as const,
+      waypointOrder: null,
+      accessPoints: [],
+      points: [lift(1, "Valley", village), lift(2, "Middle", null), lift(3, "Top", village)],
+    };
+    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([1, 2, 3].map((id) => [id, day({})])) };
+    const company = { url: "https://www.example.ch/", source: "openstreetmap" as const };
+    const links = {
+      data: { 1: company, 2: { ...company, url: "https://www.example.ch/other" }, 3: company },
+      asOf: "2026-12-08T04:20:00Z",
+    };
+    const value = tourWeather(tour, weather, SKI, null, null, links);
+    if (!value) {
+      throw new Error("no weather");
+    }
+    const html = renderToStaticMarkup(
+      <WaypointTable
+        weather={{
+          value,
+          source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
+          license: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
+          asOf: weather.asOf,
+          method: "calculated",
+        }}
+        profile={SKI}
+        messages={de}
+      />,
+    );
+    const wide = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+    const names = [...(wide?.querySelectorAll("tbody th[scope=row]") ?? [])];
+    expect(names.map((name) => [...name.querySelectorAll("a")].map((a) => a.href))).toEqual([
+      ["https://www.example.ch/", "https://www.meteoschweiz.admin.ch/lokalprognose/andermatt/6490.html"],
+      ["https://www.example.ch/other"],
+      [],
+    ]);
+  });
+
   it("links a snow station under its nearest waypoint, by name only", () => {
     const tour = {
       id: 7,

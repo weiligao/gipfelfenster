@@ -14,7 +14,7 @@ import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import { MAX_ICE_DAYS, type PointDay } from "@/lib/weather/day";
-import type { RegionReport, TourPoint, TourWeather } from "@/lib/weather/tour";
+import type { TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
@@ -23,8 +23,8 @@ import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKi
  * rating with its reasons, and one table of the values at each waypoint (weather for the
  * morning and the afternoon, the conditions for the day) with when the forecast and the
  * bulletin were made and, per waypoint, links to MeteoSwiss's forecast for it or for the
- * village nearby, to its region's avalanche bulletin (once per region) and, for tours on snow, to the snow
- * stations nearby; below it what the conditions rate but couldn't for the tour.
+ * village nearby, to its region's avalanche bulletin and, for tours on snow, to the snow
+ * stations nearby, each page once; below it what the conditions rate but couldn't for the tour.
  * The table has a column for each value the tour type's rating uses, and for tours on snow
  * the forecast depth and the fresh snow.
  */
@@ -295,23 +295,67 @@ function stationUrl(station: StationSnow, language: "de" | "en") {
     : slfStationUrl(station.network, station.code, language);
 }
 
+interface WaypointLink {
+  href: string;
+  text: string;
+  /** More for screen readers after the text. */
+  hint?: string;
+}
+
 /**
- * A waypoint's icon, name and elevation, and below them the links to a hut's website, to its MeteoSwiss forecast, to
- * its region's avalanche bulletin (`region`; null where a waypoint above links the same one) and to the snow stations
- * nearest to it.
+ * The links under each waypoint: to a hut's or lift's website, to its MeteoSwiss forecast, to its region's avalanche
+ * bulletin and to the snow stations nearest to it. A page that several waypoints share (a locality's forecast, a
+ * region's bulletin, a lift company's website) is linked only at the first of them.
  */
+function waypointLinks({ points, avalanche }: TourWeather, messages: Messages): WaypointLink[][] {
+  const text = messages.tour;
+  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
+  const linked = new Set<string>();
+  return points.map(({ name, link, forecastPage: page, danger, stations }) => {
+    const region = danger && regions.get(danger.regionId);
+    const links: WaypointLink[] = [];
+    if (link) {
+      links.push({
+        href: link.value.url,
+        text: link.value.source === "sac" ? text.hutLink.sac : text.hutLink.own,
+        hint: name,
+      });
+    }
+    if (page) {
+      links.push({
+        href: forecastPageUrl(page.place, language),
+        text: fill(text.forecastLink, { place: page.locality ?? name }),
+      });
+    }
+    if (region) {
+      links.push({
+        href: bulletinPdfUrl(region.id, language),
+        text: fill(text.avalanche.link, { region: region.name }),
+      });
+    }
+    for (const { value: station } of stations) {
+      links.push({ href: stationUrl(station, language), text: fill(text.snowStation, { name: station.name }) });
+    }
+    return links.filter(({ href }) => {
+      const isNew = !linked.has(href);
+      linked.add(href);
+      return isNew;
+    });
+  });
+}
+
+/** A waypoint's icon, name and elevation, and below them its links (`waypointLinks`). */
 function WaypointName({
   point,
-  region,
+  links,
   messages,
 }: {
   point: TourPoint;
-  region: RegionReport | null;
+  links: readonly WaypointLink[];
   messages: Messages;
 }) {
   const text = messages.tour;
-  const page = point.forecastPage;
-  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
   return (
     <span className="flex items-center gap-1.5">
       <span className="shrink-0">
@@ -326,31 +370,10 @@ function WaypointName({
             </>
           )}
         </span>
-        {point.link && (
-          <span className="block">
-            <ExternalLink href={point.link.value.url} hint={point.name} messages={messages} className={WAYPOINT_LINK}>
-              {point.link.value.source === "sac" ? text.hutLink.sac : text.hutLink.own}
-            </ExternalLink>
-          </span>
-        )}
-        {page && (
-          <span className="block">
-            <ExternalLink href={forecastPageUrl(page.place, language)} messages={messages} className={WAYPOINT_LINK}>
-              {fill(text.forecastLink, { place: page.locality ?? point.name })}
-            </ExternalLink>
-          </span>
-        )}
-        {region && (
-          <span className="block">
-            <ExternalLink href={bulletinPdfUrl(region.id, language)} messages={messages} className={WAYPOINT_LINK}>
-              {fill(text.avalanche.link, { region: region.name })}
-            </ExternalLink>
-          </span>
-        )}
-        {point.stations.map(({ value: station }) => (
-          <span key={`${station.network}-${station.code}`} className="block">
-            <ExternalLink href={stationUrl(station, language)} messages={messages} className={WAYPOINT_LINK}>
-              {fill(text.snowStation, { name: station.name })}
+        {links.map(({ href, text: label, hint }) => (
+          <span key={href} className="block">
+            <ExternalLink href={href} hint={hint} messages={messages} className={WAYPOINT_LINK}>
+              {label}
             </ExternalLink>
           </span>
         ))}
@@ -442,12 +465,7 @@ export function WaypointTable({
   ];
   const points = weather.value.points;
   const avalanche = weather.value.avalanche;
-  const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
-  // Each region's bulletin is linked once, at the first waypoint in it.
-  const linkedRegions = points.map(({ danger }, index) => {
-    const isFirst = points.findIndex((other) => other.danger?.regionId === danger?.regionId) === index;
-    return danger && isFirst ? (regions.get(danger.regionId) ?? null) : null;
-  });
+  const links = waypointLinks(weather.value, messages);
   const key = pointKey;
   const marks = marksOf(weather.value);
   const markAt = (point: Point, half: 0 | 1 | null, column: string) => marks.get(cellKey(point, half, column));
@@ -490,7 +508,7 @@ export function WaypointTable({
           {points.map((point, index) => (
             <tr key={key(point)} className="border-t border-rock-200 text-rock-700">
               <th scope="row" className="min-w-56 py-1.5 pr-4 text-left align-middle font-normal text-rock-800">
-                <WaypointName point={point} region={linkedRegions[index] ?? null} messages={messages} />
+                <WaypointName point={point} links={links[index] ?? []} messages={messages} />
               </th>
               {point.day.halves.map((values, index) => {
                 const half = index === 0 ? 0 : 1;
@@ -552,7 +570,7 @@ export function WaypointTable({
                 colSpan={1 + weatherColumns.length + dayColumns.length}
                 className="pt-1.5 pb-0.5 text-left align-top font-normal text-rock-800"
               >
-                <WaypointName point={point} region={linkedRegions[index] ?? null} messages={messages} />
+                <WaypointName point={point} links={links[index] ?? []} messages={messages} />
               </th>
             </tr>
             {point.day.halves.map((values, index) => {
