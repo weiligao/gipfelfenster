@@ -77,11 +77,6 @@ describe("mapRoute", () => {
       asOf: AS_OF,
       method: "parsed",
     });
-    // No route length: straight line from Gruebe to the summit, 3.03 km each way.
-    expect(tour?.horizontalKm).toMatchObject({
-      value: { ascent: expect.closeTo(3.025, 2), descent: expect.closeTo(3.025, 2) },
-      method: "calculated",
-    });
   });
 
   it("makes one tour per tour type of the route", () => {
@@ -95,11 +90,6 @@ describe("mapRoute", () => {
     expect(snowshoe?.grade).toMatchObject({ value: { label: "WT2", original: "R2" }, method: "parsed" });
   });
 
-  it("splits Camptocamp's route length evenly between ascent and descent", () => {
-    const [tour] = tours(mapRoute(snowshoeWithLength, NO_NAMES, AS_OF));
-    expect(tour?.horizontalKm).toMatchObject({ value: { ascent: 2.45, descent: 2.45 }, method: "parsed" });
-  });
-
   it("keeps both ends of a traverse and its own descent", () => {
     const [ski] = tours(mapRoute(skiTraverse, NO_NAMES, AS_OF));
     expect(ski?.routeType).toBe("traverse");
@@ -111,11 +101,6 @@ describe("mapRoute", () => {
       ["summit", "Six Madun / Badus", 2928],
       ["hut", "Maighels Camona da  CAS", 2314],
     ]);
-    // Oberalppass up to Six Madun (4.26 km), down to Andermatt (5.60 km).
-    expect(ski?.horizontalKm?.value).toEqual({
-      ascent: expect.closeTo(4.262, 2),
-      descent: expect.closeTo(5.604, 2),
-    });
 
     const [snowshoe] = tours(mapRoute(snowshoeTraverse, NO_NAMES, AS_OF));
     expect(snowshoe?.routeType).toBe("traverse");
@@ -589,12 +574,6 @@ describe("mapRoute", () => {
     const [tour] = tours(mapRoute({ ...skiTraverse, associations: { waypoints } }, NO_NAMES, AS_OF));
     expect(tour?.accessPoints.map((point) => point.externalId)).not.toContain(String(OBERALPPASS));
     expect(tour?.accessPoints[0]?.name).toBe("Andermatt");
-  });
-
-  it("uses the elevation alone when no distance is known", () => {
-    const waypoints = skiTour.associations.waypoints.filter((waypoint) => waypoint.waypoint_type === "access");
-    const [tour] = tours(mapRoute({ ...skiTour, associations: { waypoints } }, NO_NAMES, AS_OF));
-    expect(tour?.horizontalKm).toBeNull();
   });
 
   it("leaves ascent and descent unknown without an ascent", () => {

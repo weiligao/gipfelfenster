@@ -206,7 +206,6 @@ function mapRoute(route: Route, target: Target | null, places: NamedPlaces, asOf
       ...courseOf(route, target, places),
       ascentM: row.ascent_altitude,
       descentM: row.descent_altitude,
-      horizontalKm: null,
       stated: { ascentMin: row.ascent_time, descentMin: row.descent_time },
       aspects: [],
       grade: parsed && {

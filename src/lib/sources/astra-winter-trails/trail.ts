@@ -148,7 +148,6 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
       ascentM: trail.HoeheAufR,
       descentM: trail.HoeheAbR,
       highestPointM: trail.HoeheMaxR,
-      horizontalKm: null,
       stated: {
         walkingMin: trail.ZeitStZiR || null,
         walkingBackMin: oneWay ? null : trail.ZeitZiStR || null,
