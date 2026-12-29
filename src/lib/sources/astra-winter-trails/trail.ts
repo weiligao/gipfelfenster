@@ -78,9 +78,6 @@ function describedEnds(description: string): { start?: string; end?: string } {
   return places.length > 1 ? { start: places[0], end: places.at(-1) } : {};
 }
 
-/** The ends of a loop lie together. */
-const MAX_LOOP_GAP_KM = 0.2;
-
 export interface MappedTrail {
   /** Its attributes as the source gives them, without the line. */
   attributes: Record<string, unknown>;
@@ -144,7 +141,7 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
       lang: "de",
       url: trail.ChmURL_de ?? mapPage(line, mapLayer),
       oneWay,
-      ...signpostedCourse(externalId, { line, from, to, loopGapKm: MAX_LOOP_GAP_KM }, places),
+      ...signpostedCourse(externalId, { line, from, to }, places),
       ascentM: trail.HoeheAufR,
       descentM: trail.HoeheAbR,
       highestPointM: trail.HoeheMaxR,

@@ -5,13 +5,16 @@ import { namedEnd, waypointsAlong, type NamedPlaces } from "./named-places";
 
 type SignpostedCourse = Pick<ImportedLeg, "routeType" | "accessPoints" | "points" | "waypointOrder" | "line">;
 
+/** A loop's ends lie together, but some lines are drawn slightly open. */
+const MAX_LOOP_GAP_KM = 0.2;
+
 /**
  * Where a signposted route goes. Its source has a line from the start to the end and names only these two (`from`,
- * `to`); what lies between is read from the line. It is a loop when its ends are less than `loopGapKm` apart.
+ * `to`); what lies between is read from the line.
  */
 export function signpostedCourse(
   externalId: string,
-  { line, from, to, loopGapKm }: { line: LinePoint[]; from: string; to: string; loopGapKm: number },
+  { line, from, to }: { line: LinePoint[]; from: string; to: string },
   places: NamedPlaces,
 ): SignpostedCourse {
   const [first, last] = [line[0], line.at(-1)];
@@ -24,7 +27,7 @@ export function signpostedCourse(
     elevationM,
     position: { lon, lat },
   });
-  const isLoop = distanceKm(first, last) < loopGapKm;
+  const isLoop = distanceKm(first, last) < MAX_LOOP_GAP_KM;
   const start = namedEnd(place("start", from, first), places);
   const end = namedEnd(place("end", to, last), places);
   const accessPoints = isLoop ? [start] : [start, end];
