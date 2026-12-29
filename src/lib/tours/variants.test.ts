@@ -25,6 +25,8 @@ const tour = (
   id: ++id,
   activity: "skitouring",
   title,
+  lang: "de",
+  titles: null,
   sources: [{ source, url: `https://example.org/${id}`, fetchedAt: "2026-12-14T03:00:00.000Z" }],
   alsoAt: [],
   variants: [],

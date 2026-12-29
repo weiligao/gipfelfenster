@@ -5,6 +5,7 @@ import { localePath } from "@/lib/i18n/locale";
 import { combinedTourPath, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { MAX_STAGES, withStage, type StageRef } from "@/lib/tours/combined";
 import type { OtherRoute, TourStages } from "@/lib/tours/summary";
+import { TitleText } from "./TitleText";
 import { variantFacts } from "./tour-texts";
 
 type Sides = readonly ("before" | "after")[];
@@ -45,7 +46,7 @@ export function StagesOverview({
   messages: Messages;
 }) {
   const text = messages.tour.stages;
-  const link = (id: number, title: string) => (
+  const link = (id: number, title: ReactNode) => (
     <Link
       href={localePath(messages.locale, tourPagePath(id, search))}
       prefetch={false}
@@ -57,7 +58,7 @@ export function StagesOverview({
   );
   const described = (route: OtherRoute, sides: Sides) => (
     <>
-      {link(route.id, route.title)}
+      {link(route.id, <TitleText of={route} messages={messages} />)}
       <span className="text-rock-600">{variantFacts(route, messages).map((fact) => ` · ${fact}`)}</span>
       {chosen.length < MAX_STAGES &&
         sides.map((side) => (

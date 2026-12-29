@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { TourWithRoutes } from "@/lib/tours/summary";
+import { apiLocale } from "@/lib/i18n/locale";
 import { parseTourSearch, swissDate } from "@/lib/tour-search";
 import { searchTour } from "@/server/search";
 
@@ -15,7 +16,7 @@ export async function GET(
   const { id } = await params;
   const query = request.nextUrl.searchParams;
   const search = parseTourSearch(Object.fromEntries([...query.keys()].map((key) => [key, query.getAll(key)])));
-  const tour = await searchTour(Number(id), search, swissDate(new Date()));
+  const tour = await searchTour(Number(id), search, swissDate(new Date()), apiLocale(query));
   const headers = { "Cache-Control": "private, no-store" };
   return tour === null
     ? NextResponse.json({ error: "No such tour" }, { status: 404, headers })

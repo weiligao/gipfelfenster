@@ -56,6 +56,8 @@ const TOUR: Tour = {
   id: 1,
   activity: "skitouring",
   title: "Testtour",
+  lang: "de",
+  titles: null,
   sources: [
     { source: "camptocamp", url: "https://www.camptocamp.org/routes/1/de", fetchedAt: "2026-12-14T03:00:00.000Z" },
   ],
@@ -257,6 +259,15 @@ describe("searchTour", () => {
       moreRoutes: [],
       group: [1],
     });
+  });
+
+  it("has the title in the visitor's language, the source's otherwise", async () => {
+    vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, titles: { fr: "Course test" } }]);
+    const titleIn = async (...locale: [] | ["fr" | "it"]) =>
+      (await searchTour(1, parseTourSearch({}), "2026-12-14", ...locale))?.title;
+    expect(await titleIn()).toBe("Testtour");
+    expect(await titleIn("fr")).toBe("Course test");
+    expect(await titleIn("it")).toBe("Testtour");
   });
 
   it("finds a tour the filters leave out, and is null for an unknown one", async () => {

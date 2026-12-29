@@ -7,6 +7,7 @@
  */
 
 import { webMercatorToLonLat, type LonLat } from "../../geo";
+import { findLocale } from "../../i18n/locale";
 import type { NamedPlaces } from "../../tours/named-places";
 import { climbStartM, placeInText } from "./climb-from";
 import { comesBack, mentioned } from "./direction";
@@ -34,6 +35,8 @@ const ROUTE_FIELDS = [
 ] as const;
 
 const WAYPOINT_FIELDS = ["document_id", "version", "waypoint_type", "elevation"] as const;
+
+const TITLE_FIELDS = ["lang", "title", "title_prefix"] as const;
 
 type Json = Record<string, unknown>;
 
@@ -152,8 +155,17 @@ export function trimCrag(raw: unknown): Json | null {
   };
 }
 
-/** The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). */
-export function trimRoute(raw: unknown, places: NamedPlaces): Json | null {
+/** Whether a record (`cook=de`) has titles in more of the site's languages than the one Camptocamp chose. */
+export function hasOtherTitles(raw: unknown): boolean {
+  const langs = isObject(raw) && Array.isArray(raw.available_langs) ? raw.available_langs : [];
+  return langs.filter((lang) => findLocale(String(lang))).length > 1;
+}
+
+/**
+ * The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). `texts`: the record with
+ * its texts in every language, of which only the titles are kept; null without `hasOtherTitles`.
+ */
+export function trimRoute(raw: unknown, places: NamedPlaces, texts: unknown = null): Json | null {
   if (!isObject(raw)) {
     return null;
   }
@@ -163,7 +175,12 @@ export function trimRoute(raw: unknown, places: NamedPlaces): Json | null {
     route.geometry = pick(raw.geometry, ["geom", "geom_detail"]);
   }
   // With `cook`, the first locale is the one Camptocamp chose for the requested language.
-  route.locales = firstLocale(raw, ["lang", "title", "title_prefix"]);
+  route.locales = firstLocale(raw, TITLE_FIELDS);
+  if (isObject(texts)) {
+    route.titles = localesOf(texts)
+      .filter(({ lang }) => findLocale(String(lang)))
+      .map((locale) => pick(locale, TITLE_FIELDS));
+  }
   // What the text tells, not the text.
   const description = descriptionOf(raw);
   route.described = isDescribed(description);

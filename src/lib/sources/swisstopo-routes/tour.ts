@@ -6,6 +6,7 @@ import { alongKm } from "../../tours/line";
 import { namedEnd, namedTarget, targetKind, UNNAMED, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { isSacHut, SAC_PAGES, sacTarget } from "../../tours/sac";
 import { TOUR_SOURCES } from "../../tours/sources";
+import { otherTitles } from "../../tours/titles";
 import type { TourActivity } from "../../tours/tour";
 import { distanceM, readParts, type Vertex } from "../geopackage";
 import { findEnds, LOOP_GAP_M, type End } from "./ends";
@@ -35,11 +36,12 @@ export type SwisstopoFile = keyof typeof SWISSTOPO_FILES;
 const rowSchema = z.object({
   /** The route's number in the SAC's route portal. */
   sacid: z.number().int(),
-  /** In one of the languages; `name_de`, `name_fr` and `name_it` are empty without a translation. */
+  /** In one of the languages; the others are empty without a translation. */
   name: z.string(),
   name_de: z.string().nullable(),
   name_fr: z.string().nullable(),
   name_it: z.string().nullable(),
+  name_en: z.string().nullable(),
   target_name: z.string(),
   target_altitude: z.number(),
   ascent_altitude: z.number().nullable(),
@@ -193,6 +195,8 @@ function mapRoute(route: Route, target: Target | null, places: NamedPlaces, asOf
   const { file, row } = route;
   const { activity, grade } = SWISSTOPO_FILES[file];
   const name = titleOf(row);
+  const titleWith = (route: string | null) => route && `${row.target_name}: ${route}`;
+  const lang = LANGUAGES.find((each) => row[`name_${each}`] === name) ?? "en";
   const parsed = grade(row.difficulty_de);
   return {
     attributes: row,
@@ -201,7 +205,16 @@ function mapRoute(route: Route, target: Target | null, places: NamedPlaces, asOf
       record: { kind: `${file}-route`, externalId: `${file}-${row.sacid}` },
       activity,
       title: `${row.target_name}: ${name}`,
-      lang: LANGUAGES.find((lang) => row[`name_${lang}`] === name) ?? "en",
+      lang,
+      titles: otherTitles(
+        {
+          de: titleWith(row.name_de),
+          fr: titleWith(row.name_fr),
+          it: titleWith(row.name_it),
+          en: titleWith(row.name_en),
+        },
+        lang,
+      ),
       url: row.url_sac_de,
       ...courseOf(route, target, places),
       ascentM: row.ascent_altitude,

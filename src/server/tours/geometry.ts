@@ -1,8 +1,10 @@
 import "server-only";
 import { sql } from "drizzle-orm";
+import type { Locale } from "@/lib/i18n";
 import type { Sourced } from "@/lib/sourced";
 import { traverseEnds } from "@/lib/tours/journey-ends";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
+import { titleFor, type Titles } from "@/lib/tours/titles";
 import type { TourTrack } from "@/lib/tours/gpx";
 import { LINE_TILE_ZOOM, type LineTile, type TourLine } from "@/lib/tours/line-tiles";
 import type { TourGeometry } from "@/lib/tours/summary";
@@ -110,14 +112,14 @@ export async function loadTourLines(db: Db, activity: TourActivity, { x, y }: Li
   );
 }
 
-/** A tour's route for a GPX file, with the elevations its source gives; null without a line. */
-export async function loadTourTrack(db: Db, id: number): Promise<TourTrack | null> {
+/** A tour's route for a GPX file, with the elevations its source gives and its title in `locale`; null without a line. */
+export async function loadTourTrack(db: Db, id: number, locale: Locale): Promise<TourTrack | null> {
   const [geometry, rows] = await Promise.all([
     loadTourGeometry(db, id),
-    queryRows<{ title: string; line: { coordinates: number[][] } }>(
+    queryRows<{ title: string; lang: string; titles: Titles | null; line: { coordinates: number[][] } }>(
       db,
       sql`
-      SELECT l.title,
+      SELECT l.title, l.lang, l.titles,
         ST_AsGeoJSON(CASE WHEN line.has_elevation THEN line.line ELSE ST_Force2D(line.line) END, 6)::json AS line
       FROM legs l
       JOIN leg_lines line ON line.leg_id = l.id AND line.source = l.source
@@ -129,5 +131,5 @@ export async function loadTourTrack(db: Db, id: number): Promise<TourTrack | nul
     return null;
   }
   const { source, license, value } = geometry;
-  return { title: row.title, source, license, line: row.line.coordinates, waypoints: value.waypoints };
+  return { title: titleFor(row, locale), source, license, line: row.line.coordinates, waypoints: value.waypoints };
 }

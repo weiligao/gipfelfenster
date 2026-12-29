@@ -6,6 +6,8 @@ import { BackToTours } from "./BackToTours";
 import { Disclaimer } from "./Disclaimer";
 import { GpxLink } from "./GpxLink";
 import { ShareButton } from "./ShareButton";
+import { TitleText } from "./TitleText";
+import type { ShownTitle } from "@/lib/tours/titles";
 
 /**
  * The top of a tour's page and of a tour put together: the way back, the disclaimer, and the card with the title, its
@@ -27,7 +29,8 @@ export function TourPageTop({
   /** The list, for who came by a link. */
   back: string;
   activity: TourActivity;
-  title: string;
+  /** A tour's, or the text of a tour put together. */
+  title: string | ShownTitle;
   sharePath: string;
   /** Null when there is no route to download. */
   gpxPath: string | null;
@@ -39,7 +42,7 @@ export function TourPageTop({
 }) {
   const actions = (at: string) => (
     <div className={`relative flex shrink-0 gap-2 ${at}`}>
-      <ShareButton path={sharePath} title={title} messages={messages} />
+      <ShareButton path={sharePath} title={typeof title === "string" ? title : title.title} messages={messages} />
       {gpxPath && <GpxLink href={gpxPath} messages={messages} />}
     </div>
   );
@@ -61,7 +64,9 @@ export function TourPageTop({
                 label={messages.filters.activities[activity]}
                 className="size-6 text-rock-700 sm:size-7"
               />
-              <h1 className="min-w-0 text-xl font-semibold text-rock-900 sm:text-2xl">{title}</h1>
+              <h1 className="min-w-0 text-xl font-semibold text-rock-900 sm:text-2xl">
+                {typeof title === "string" ? title : <TitleText of={title} messages={messages} />}
+              </h1>
             </div>
             {actions("max-sm:hidden")}
           </div>

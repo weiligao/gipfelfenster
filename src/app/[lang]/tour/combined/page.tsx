@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
-import { fill, getMessages } from "@/lib/i18n";
-import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locale";
+import { fill, getMessages, type Locale } from "@/lib/i18n";
+import { apiPath, localePath } from "@/lib/i18n/locale";
 import {
   combinedTourPath,
   dateChoices,
@@ -32,9 +32,9 @@ interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const load = cache((stages: string, date: string | null, from: string | null) => {
+const load = cache((stages: string, date: string | null, from: string | null, locale: Locale) => {
   const refs = parseStages(stages);
-  return refs && searchCombinedTour(refs, { date, from }, swissDate(new Date()));
+  return refs && searchCombinedTour(refs, { date, from }, swissDate(new Date()), locale);
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,7 +53,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
   const [locale, query] = await Promise.all([pageLocale(), searchParams]);
   const { date: asked, from } = parseTourSearch(query);
   const search = { date: asked, from };
-  const found = typeof query.stages === "string" ? await load(query.stages, asked, from) : null;
+  const found = typeof query.stages === "string" ? await load(query.stages, asked, from, locale) : null;
   if (!found) {
     notFound();
   }
@@ -102,7 +102,7 @@ export default async function CombinedTourPage({ searchParams }: Props) {
         // The stages without a line are left out.
         gpxPath={
           withoutLine.length < stages.length
-            ? `/api/tours/combined/gpx?stages=${stagesParam(refs)}${locale === DEFAULT_LOCALE ? "" : `&lang=${locale}`}`
+            ? apiPath(locale, `/api/tours/combined/gpx?stages=${stagesParam(refs)}`)
             : null
         }
         fields={

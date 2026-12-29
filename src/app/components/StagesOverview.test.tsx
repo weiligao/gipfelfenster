@@ -11,6 +11,7 @@ import { hasStages, StagesOverview } from "./StagesOverview";
 const route = (id: number): OtherRoute => ({
   id,
   title: `Tour ${id}`,
+  lang: "de",
   site: "SAC",
   source: "swisstopo",
   readAt: "2026-12-14T03:00:00.000Z",

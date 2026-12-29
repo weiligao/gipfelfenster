@@ -11,6 +11,7 @@ import type { PlaceLinks } from "@/lib/places/links";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
+import type { Titles } from "@/lib/tours/titles";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import {
   boolean,
@@ -153,6 +154,8 @@ export const legs = pgTable(
     activity: text("activity", { enum: TOUR_ACTIVITIES }).notNull(),
     title: text("title").notNull(),
     lang: text("lang").notNull(),
+    /** Its source's titles in other languages; null without any. `title` stays the one the ends, stages and variants are read from. */
+    titles: jsonb("titles").$type<Titles>(),
     url: text("url").notNull(),
     /** A climb: its source's page on the way to the crag, when that is an entry of its own. */
     approachUrl: text("approach_url"),

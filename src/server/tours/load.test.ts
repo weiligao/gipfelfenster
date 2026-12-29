@@ -133,14 +133,14 @@ describe("loadTours", () => {
     expect(skiTraverse?.waypointOrder?.map((id) => skiNames.get(id)).at(-1)).toBe("Andermatt");
   });
 
-  it("survives the compact cached form unchanged, in about 200 bytes per tour", async () => {
+  it("survives the compact cached form unchanged, in about 210 bytes per tour", async () => {
     for (const activity of ["skitouring", "snowshoeing", "mountain_biking", "hiking"] as const) {
       const tours = await loadTours(db, activity);
       const packed = packTours(activity, tours);
       expect(unpackTours(packed)).toEqual(tours);
       // Next's data cache bills reads per 8 KB. The stop table is shared by all tours (about
-      // 800 stops); each tour adds its own part, so 3,800 ski tours stay under about 750 KB.
-      expect(JSON.stringify(packed.tours).length / tours.length).toBeLessThan(205);
+      // 800 stops); each tour adds its own part, so 3,800 ski tours stay under about 900 KB, about 90 KB of them titles in other languages.
+      expect(JSON.stringify(packed.tours).length / tours.length).toBeLessThan(215);
     }
   });
 
@@ -336,7 +336,7 @@ describe("filterTours on the sample tours", () => {
       url: "https://www.camptocamp.org/routes/5/fr",
       fetchedAt: NOW.toISOString(),
     } as const;
-    const merged: Tour = { ...ride, alsoAt: [{ ...link, id: 77, title: "Furka" }] };
+    const merged: Tour = { ...ride, alsoAt: [{ ...link, id: 77, title: "Furka", lang: "fr", titles: null }] };
     const report = { id: 1, date: "2026-12-10", rating: "good" };
     const reports = {
       data: { reports: { 1: report }, tours: { 77: [1] } },

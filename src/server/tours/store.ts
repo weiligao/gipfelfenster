@@ -144,6 +144,7 @@ export async function assignStops(db: Db, source?: TourSource): Promise<void> {
 const LEG_COLUMNS = [
   "title",
   "lang",
+  "titles",
   "url",
   "approach_url",
   "route_type",
@@ -215,6 +216,7 @@ export async function writeLegs(
           activity: leg.activity,
           title: leg.title,
           lang: leg.lang,
+          titles: leg.titles ?? null,
           url: leg.url,
           approachUrl: leg.approachUrl ?? null,
           routeType: leg.routeType,

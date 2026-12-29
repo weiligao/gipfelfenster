@@ -44,7 +44,7 @@ describe("runSwisstopoImport", () => {
     const path = join(folder, name);
     const file = new DatabaseSync(path);
     file.exec(`CREATE TABLE snowshoe_routes_2056 (fid INTEGER PRIMARY KEY, sacid INTEGER, name TEXT, name_de TEXT,
-      name_fr TEXT, name_it TEXT, target_name TEXT, target_altitude REAL, ascent_altitude INTEGER,
+      name_fr TEXT, name_it TEXT, name_en TEXT, target_name TEXT, target_altitude REAL, ascent_altitude INTEGER,
       descent_altitude INTEGER, ascent_time INTEGER, descent_time INTEGER, difficulty_de TEXT, url_sac_de TEXT, geom BLOB)`);
     for (const rest of [...rows, { url_sac_de: null }]) {
       const row = { ...moleson.row, ...rest, geom: Buffer.from(moleson.geom, "base64") };

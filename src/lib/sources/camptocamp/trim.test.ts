@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapRoute } from "./route";
 import route48889 from "./fixtures/route-48889.json";
-import { trimRoute } from "./trim";
+import { hasOtherTitles, trimRoute } from "./trim";
 import { NamedPlaces } from "../../tours/named-places";
 
 /** Without swisstopo's names, a route has Camptocamp's waypoints. */
@@ -66,6 +66,21 @@ describe("trimRoute", () => {
       geometry: { geom: route48889.associations.waypoints[0]?.geometry.geom },
       locales: [route48889.associations.waypoints[0]?.locales[0]],
     });
+  });
+
+  it("keeps the titles in the site's languages, without the other texts", () => {
+    const texts = { ...raw, locales: [...raw.locales, { lang: "es", title: "Ejemplo" }] };
+    expect(trimRoute(raw, NO_NAMES, texts)?.titles).toEqual([
+      { lang: "de", title: "Beispielhorn", title_prefix: "Beispiel" },
+      { lang: "fr", title: "Exemple" },
+    ]);
+    expect(trimRoute(raw, NO_NAMES)).not.toHaveProperty("titles");
+  });
+
+  it("knows whether a route has titles in more of the site's languages", () => {
+    expect(hasOtherTitles({ available_langs: ["fr", "de"] })).toBe(true);
+    expect(hasOtherTitles({ available_langs: ["fr", "es"] })).toBe(false);
+    expect(hasOtherTitles({})).toBe(false);
   });
 
   it("keeps whether there is a text, not the text", () => {

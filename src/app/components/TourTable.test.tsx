@@ -15,6 +15,7 @@ const tour = (id: number): TourSummary => ({
   id,
   activity: "skitouring",
   title: `Tour ${id}`,
+  lang: "de",
   url: `https://www.camptocamp.org/routes/${id}`,
   site: "camptocamp.org",
   source: "camptocamp",
@@ -97,7 +98,7 @@ describe("TourTable", () => {
     const other = "https://www.camptocamp.org/routes/9";
     const linked: TourSummary = {
       ...tour(1),
-      similar: [{ site: "Camptocamp", url: other, title: "Le Sommet" }],
+      similar: [{ site: "Camptocamp", url: other, title: "Le Sommet", lang: "fr" }],
     };
     await act(async () => {
       root.render(

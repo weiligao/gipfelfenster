@@ -10,7 +10,7 @@ import { parseForecastPoints, parseForecastVillages } from "@/lib/sources/meteos
 import { parseLocalities } from "@/lib/sources/swisstopo-localities/localities";
 import { planFetch } from "@/lib/sources/camptocamp/plan";
 import { readCrags } from "@/lib/sources/camptocamp/crag";
-import { trimCrag, trimRoute } from "@/lib/sources/camptocamp/trim";
+import { hasOtherTitles, trimCrag, trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { CamptocampClient } from "./client";
 import { setMeta } from "@/server/db/meta";
 import { activeRecords, recordVersions, replaceStops, saveRecord, withdrawRecords, writeDayTours } from "./store";
@@ -150,7 +150,8 @@ export async function runCamptocampImport({
     if (raw === null) {
       return false;
     }
-    const payload = trimRoute(raw, places);
+    const texts = hasOtherTitles(raw) ? await client.getRouteTexts(id) : null;
+    const payload = trimRoute(raw, places, texts);
     await saveRecord(db, "route", { id, version: versionOf(payload, listed.get(id)), payload, fetchedAt: now() });
     return true;
   });
