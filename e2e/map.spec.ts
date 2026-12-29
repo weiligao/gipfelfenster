@@ -294,6 +294,11 @@ test("shows a layer with its legend only once it is switched on, on the map and 
     await expect.poll(() => zones().length).toBeGreaterThan(0);
     await expect.poll(() => reserves().length).toBeGreaterThan(0);
     // With every legend open the note can be taller than the window: it scrolls.
+    await expect(layers.getByText("Aus neun Kantonen fehlen Daten")).toBeVisible();
+    await expect(layers.getByText(/Aargau/)).toBeHidden();
+    await layers.getByText("Mehr dazu").click();
+    await expect(layers.getByText(/Aargau/)).toBeVisible();
+    await expect(layers).toBeInViewport({ ratio: 1 });
     const link = layers.getByRole("link", { name: /wildruhezonen\.ch/ });
     await link.scrollIntoViewIfNeeded();
     await expect(link).toBeInViewport({ ratio: 1 });

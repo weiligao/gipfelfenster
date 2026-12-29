@@ -24,6 +24,8 @@ const SHAPES = {
 export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
   const text = messages.map.layers;
   const [shown, setShown] = useState<readonly OverlayId[]>([]);
+  // As state, so that the note finds its place in the window again when they open.
+  const [withDetails, setWithDetails] = useState(false);
   useEffect(() => {
     for (const { id, layers } of OVERLAYS) {
       for (const layer of layers) {
@@ -84,11 +86,25 @@ export function MapLayers({ map, messages }: { map: Map; messages: Messages }) {
                   </ul>
                   <p className="mt-1 text-rock-600">{text[id].note}</p>
                   {id === "wildlife" && (
-                    <p className="mt-1">
-                      <ExternalLink href="https://www.wildruhezonen.ch" messages={messages}>
-                        {text.wildlife.link}
-                      </ExternalLink>
-                    </p>
+                    <details
+                      className="mt-1 text-rock-600"
+                      open={withDetails}
+                      onToggle={(event) => setWithDetails(event.currentTarget.open)}
+                    >
+                      <summary className="min-h-6 w-fit cursor-pointer py-0.5 text-glacier-600 hover:underline">
+                        {text.wildlife.more}
+                      </summary>
+                      <ul className="list-disc space-y-1 pl-4">
+                        {text.wildlife.details.map((detail) => (
+                          <li key={detail}>{detail}</li>
+                        ))}
+                        <li>
+                          <ExternalLink href="https://www.wildruhezonen.ch" messages={messages}>
+                            {text.wildlife.link}
+                          </ExternalLink>
+                        </li>
+                      </ul>
+                    </details>
                   )}
                 </div>
               )}
