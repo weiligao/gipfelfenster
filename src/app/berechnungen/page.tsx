@@ -511,8 +511,9 @@ export default function CalculationsPage() {
             <li>
               <strong>Start und Ende:</strong> der Name von swisstopo, wenn es derselbe Ort ist: eine Hütte, ein Gipfel
               oder ein Pass im Umkreis von {END_KM * 1000} m, eine Haltestelle oder Bergbahn im Umkreis von{" "}
-              {END_STOP_KM * 1000} m. Sonst gilt der Name der Quelle. Nennt sie keinen, gilt der Name der Hütte, der
-              Haltestelle oder der Flur, die dort liegt.
+              {END_STOP_KM * 1000} m. Hat der Ort dort mehrere Namen, gilt der, den die Quelle verwendet, sonst der
+              offizielle. Kennt swisstopo den Ort nicht, gilt der Name der Quelle. Nennt sie keinen, gilt der Name der
+              Hütte, der Haltestelle oder der Flur, die dort liegt.
             </li>
             <li>
               <strong>Unterwegs:</strong> Gipfel, Pässe, Hütten, Gasthäuser (ab {number(MIN_HUT_M)} m Höhe) und

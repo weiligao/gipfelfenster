@@ -5,7 +5,7 @@ import { readNamedPlaces } from "./read";
 
 const FIXTURE = "src/lib/sources/swissnames/fixtures/places.csv";
 
-it("reads each kind of place, each once under its first name", async () => {
+it("reads each kind of place, each once under its first official name", async () => {
   const places = await readNamedPlaces(FIXTURE);
   const near = (east: number, north: number) =>
     places
@@ -20,10 +20,18 @@ it("reads each kind of place, each once under its first name", async () => {
     ["place", "Oberalppass/Pass Alpsu", 2042],
     ["pass", "Oberalppass", 2044],
   ]);
+  // The file has "Passo del Sempione" first.
+  expect(near(2_645_225, 1_122_198)).toEqual([["pass", "Simplonpass", 1996]]);
   // A bivouac whose use the data doesn't know.
   expect(near(2_643_866, 1_140_851)).toEqual([["hut", "Fusshornbiwak", 2790]]);
   // An inn at 506 m isn't a hut.
   expect(near(2_662_952, 1_270_837)).toEqual([]);
+});
+
+it("keeps a place's other names", async () => {
+  const places = await readNamedPlaces(FIXTURE);
+  const [pass] = places.near(lv95ToLonLat([2_645_225, 1_122_198]), 0.05, ["pass"]);
+  expect(pass?.place.otherNames).toEqual(["Passo del Sempione"]);
 });
 
 it("throws when a column is missing, so a changed format fails the import", () => {

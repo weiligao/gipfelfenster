@@ -63,7 +63,8 @@ export const TRAIL_COLUMNS: Record<TrailSource, readonly string[]> = {
 
 type Trail = z.infer<typeof trailSchema>;
 
-const SIGNPOST_NUMBER = /^([A-Z]{2}-)?\d+$/;
+/** Not a name: a signpost's number, such as "BE-97602", or a code, such as "_VZ GR-L_1257_431" or only "_". */
+const NOT_A_NAME = /^(([A-Z]{2}-)?\d+$|_)/;
 
 /** The first and last place of a description; none of one that isn't split, such as "Accès La Vacheries". */
 function describedEnds(description: string): { start?: string; end?: string } {
@@ -139,7 +140,7 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
   });
   const isLoop = distanceKm(first, last) < MAX_LOOP_GAP_KM;
   const described = describedEnds(trail.BeschreibR);
-  const nameOf = (name: string, instead: string) => (SIGNPOST_NUMBER.test(name) ? instead : name);
+  const nameOf = (name: string, instead: string) => (NOT_A_NAME.test(name) ? instead : name);
   const start = namedEnd(place("start", nameOf(trail.AOrt, described.start ?? UNNAMED.start), first), places);
   const end = namedEnd(place("end", nameOf(trail.ZOrt, described.end ?? UNNAMED.end), last), places);
   const accessPoints = isLoop ? [start] : [start, end];
