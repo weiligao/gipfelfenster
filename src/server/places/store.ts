@@ -27,6 +27,15 @@ export async function placeNodes(db: Db, kind: "hut" | "lift"): Promise<Place[]>
   return rows.map(({ lon, lat, ...place }) => ({ ...place, position: { lon, lat } }));
 }
 
+/** The stops near a tour's start or end that the timetable data lacks. */
+export async function untimedStopIds(db: Db): Promise<Set<string>> {
+  const rows = await queryRows<{ id: string }>(
+    db,
+    sql`SELECT DISTINCT untimed_stop_id AS id FROM nodes WHERE untimed_stop_id IS NOT NULL`,
+  );
+  return new Set(rows.map(({ id }) => id));
+}
+
 export async function savePlaceLinks(db: Db, data: PlaceLinks, now: Date): Promise<number> {
   return saveVersion(
     db,

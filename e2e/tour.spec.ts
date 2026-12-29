@@ -252,32 +252,31 @@ test("links the way to a climb's crag", async ({ page }) => {
   await page.getByRole("link", { name: /nid de blaireaux$/ }).click();
   await expect(title(page)).toHaveText(/Vol au-dessus/);
   await expect(page.getByRole("heading", { name: "Zustieg" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Beschreibung auf Camptocamp/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /^Camptocamp Zustieg/ })).toHaveAttribute(
     "href",
     "https://www.camptocamp.org/routes/900902/fr",
   );
 });
 
-test("links the timetable of a stop we have no travel times to", async ({ page }) => {
+test("links the website of a lift we have no travel times to", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&stops=all&weather=any&conditions=any");
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.
-  const reason = page
-    .getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten, Betrieb selbst prüfen")
-    .filter({ visible: true });
+  const reason = page.getByText("Haltestelle Les Diablerets, Isenau: keine Fahrplandaten").filter({ visible: true });
   await expect(reason).toHaveCount(1);
+  await expect(reason).not.toContainText("Betrieb selbst prüfen");
   // At the top the travel time has the list's gray icon, whose note says so too.
   const travel = page
     .getByRole("article")
     .locator("dl > div")
     .filter({ hasText: /^Reisezeit/ });
   await travel.getByRole("button", { name: "Keine Angabe" }).click();
-  await expect(page.getByRole("dialog", { name: "Reisezeit" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Reisezeit" })).toContainText("Betrieb selbst prüfen");
   await expect(reason).toHaveCount(2);
-  await expect(page.getByRole("link", { name: /Les Diablerets, Isenau auf sbb.ch/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /^Website Les Diablerets, Isenau/ })).toHaveAttribute(
     "href",
-    /^https:\/\/www\.sbb\.ch\/de\?stops=.*_I8501009&day=/,
+    "https://www.villars-diablerets.ch/",
   );
 });
 
@@ -368,11 +367,11 @@ test("marks a tour with firing in the list, and has its times and notice on its 
   const note = page.getByRole("dialog", { name });
   await expect(note).toContainText("Schiessplatz Furka, Zielgebiet Nord: 08:00–12:00, 13:00–17:00 Uhr");
   await expect(note).toContainText(/Auf der Route .*von Kilometer [\d.]+ bis [\d.]+/);
-  await expect(note.getByRole("link", { name: /^Mehr in der Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
+  await expect(note.getByRole("link", { name: /^Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
   const firing = firingOf(page);
   await expect(firing.getByRole("heading", { level: 3 }).first()).toHaveText(/^Schiessplatz Furka, Zielgebiet Nord/);
-  await expect(firing.getByRole("link", { name: /^Mehr in der Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
+  await expect(firing.getByRole("link", { name: /^Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });

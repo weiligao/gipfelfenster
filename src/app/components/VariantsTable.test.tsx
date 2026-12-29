@@ -71,7 +71,7 @@ it("shows a variant's travel time and ratings, or why it has none", () => {
     ...TOUR,
     moreRoutes: [
       { ...route(16), travel: { minutes: 125 }, weather },
-      { ...route(17), remoteEnds: [{ name: "Murgsee", untimed: null }] },
+      { ...route(17), remoteEnds: [{ name: "Murgsee", untimed: null, website: null }] },
     ],
     group: [15, 16, 17],
   } as TourWithRoutes;

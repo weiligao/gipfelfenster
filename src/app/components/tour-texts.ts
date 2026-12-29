@@ -4,9 +4,13 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { isClimb, type TourActivity } from "@/lib/tours/tour";
 
-export function remoteEnd({ name, untimed }: RemoteEnd, messages: Messages): string {
+/** Beside the link to its website, where it has one. */
+export function remoteEnd({ name, untimed, website }: RemoteEnd, messages: Messages): string {
   const text = messages.tour.ends;
-  return untimed ? fill(text.untimed, { stop: untimed.name }) : fill(text.remote, { name });
+  if (!untimed) {
+    return fill(text.remote, { name });
+  }
+  return fill(website ? text.untimedLinked : text.untimed, { stop: untimed.name });
 }
 
 /** Why there is no way to a tour's start, or none home from its end. */
@@ -24,13 +28,16 @@ export function missingJourney(
   return hasTimes ? messages.tour.noConnection : messages.tourPage.noTravel;
 }
 
-/** Why a tour has no travel time: its ends without a stop or that aren't known, else that there is no connection. */
+/** Why a tour has no travel time, without links: its ends without a stop or that aren't known, else that there is no connection. */
 export function noTravelReason(
   { remoteEnds, unknownEnd }: Pick<TourSummary, "remoteEnds" | "unknownEnd">,
   messages: Messages,
 ): string {
   const text = messages.tour.ends;
-  const ends = [...remoteEnds.map((end) => remoteEnd(end, messages)), ...(unknownEnd ? [text[unknownEnd]] : [])];
+  const ends = [
+    ...remoteEnds.map((end) => remoteEnd({ ...end, website: null }, messages)),
+    ...(unknownEnd ? [text[unknownEnd]] : []),
+  ];
   return ends.length > 0 ? ends.join("; ") : messages.tour.noConnection;
 }
 

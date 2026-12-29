@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { formatDay, formatHoursMinutes } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { TourSummary, TripHalf } from "@/lib/tours/summary";
+import type { RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
@@ -62,16 +62,23 @@ function SourceLink({ page, messages }: { page: Pick<TourSummary, "url" | "site"
   );
 }
 
+/** The website of a lift without timetable data: SBB's timetable doesn't know it either. Nothing for a bus. */
+function LiftLink({ end: { untimed, website }, messages }: { end: RemoteEnd; messages: Messages }) {
+  return (
+    website && (
+      <ExternalLink href={website.value.url} hint={untimed?.name} messages={messages} className={LINK}>
+        {messages.tour.hutLink.own}
+      </ExternalLink>
+    )
+  );
+}
+
 /** Why a tour has no travel time at all: each start or end without one, and where to find out more. */
 export function MissingEnds({
   tour,
-  origin,
-  date,
   messages,
 }: {
   tour: Pick<TourSummary, "remoteEnds" | "unknownEnd" | "url" | "site">;
-  origin: TravelStop;
-  date: string;
   messages: Messages;
 }) {
   const { remoteEnds, unknownEnd } = tour;
@@ -80,10 +87,10 @@ export function MissingEnds({
       {remoteEnds.map((end) => (
         <p key={end.name}>
           {remoteEnd(end, messages)}
-          {end.untimed && (
+          {end.website && (
             <>
               {" · "}
-              <TimetableLink from={origin} to={end.untimed} date={date} messages={messages} />
+              <LiftLink end={end} messages={messages} />
             </>
           )}
         </p>
@@ -162,9 +169,11 @@ export function TripJourneys({
 }) {
   const text = messages.tour;
   const linkOf = ({ remote, stop, page, date }: TripHalf, isReturn: boolean) => {
-    const there = remote?.untimed ?? stop;
-    if (there) {
-      const [from, to] = isReturn ? [there, origin] : [origin, there];
+    if (remote?.untimed) {
+      return <LiftLink end={remote} messages={messages} />;
+    }
+    if (stop) {
+      const [from, to] = isReturn ? [stop, origin] : [origin, stop];
       return <TimetableLink from={from} to={to} date={date} messages={messages} />;
     }
     return <SourceLink page={page} messages={messages} />;
