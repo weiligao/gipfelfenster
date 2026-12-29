@@ -176,7 +176,7 @@ export const de = {
       skiRoutes: {
         name: "Skirouten",
         legend: ["Skiroute", "Erhöhte Vorsicht", "Nur zu Fuss"],
-        note: "Linien ohne Tour haben weder Namen noch Schwierigkeit.",
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit.",
       },
       snowshoeRoutes: {
         name: "Schneeschuhrouten",
@@ -186,7 +186,7 @@ export const de = {
           "Signalisierter Schneeschuhwanderweg",
           "Kanton mit weiteren Wegen (herausgezoomt)",
         ],
-        note: "In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
+        note: "Routen ohne Tour haben weder Namen noch Schwierigkeit. In den übrigen Kantonen sind nur die Wege von SchweizMobil eingezeichnet.",
       },
       wildlife: {
         name: "Wildruhezonen",

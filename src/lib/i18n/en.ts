@@ -170,7 +170,7 @@ export const en: Messages = {
       skiRoutes: {
         name: "Ski routes",
         legend: ["Ski route", "Extra caution", "On foot only"],
-        note: "Lines without a tour have no name or grade.",
+        note: "Routes without a tour have no name or grade.",
       },
       snowshoeRoutes: {
         name: "Snowshoe routes",
@@ -180,7 +180,7 @@ export const en: Messages = {
           "Signposted snowshoe trail",
           "Canton with more trails (zoomed out)",
         ],
-        note: "The other cantons show SwitzerlandMobility's trails only.",
+        note: "Routes without a tour have no name or grade. The other cantons show SwitzerlandMobility's trails only.",
       },
       wildlife: {
         name: "Wildlife rest zones",

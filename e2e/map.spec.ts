@@ -407,6 +407,7 @@ test("offers the routes that fit the tour type, and another type switches them o
   await expect(box("Hänge über 30°")).toBeChecked();
   await expect(box("Schneeschuhrouten")).not.toBeChecked();
   await box("Schneeschuhrouten").check();
+  await expect(layers.getByText("weder Namen noch Schwierigkeit")).toBeVisible();
   await expect.poll(() => from("ch.swisstopo-karto.schneeschuhrouten")).toBeGreaterThan(0);
   await expect.poll(() => from("ch.astra.schneeschuhwanderwege")).toBeGreaterThan(0);
 
