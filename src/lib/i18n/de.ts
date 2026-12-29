@@ -156,8 +156,7 @@ export const de = {
     onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
     none: "Auf dieser Route ist für diesen Tag keine Sperrung gemeldet.",
     waypointsOnly: "Für diese Tour fehlt die Route: Geprüft sind nur ihre Wegpunkte.",
-    incomplete: "Die Meldungen können unvollständig sein. Es gilt, was vor Ort signalisiert ist.",
-    source: "Quelle: {source}, Stand {time}",
+    asOf: "Stand {time}. Die Meldungen können unvollständig sein.",
   },
   map: {
     /** The switch between the list and the map. */

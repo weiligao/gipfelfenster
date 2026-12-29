@@ -269,7 +269,7 @@ test("marks a tour with a closure in the list, and has the closure on its page",
     "Oberalppass – Badushütte: bis auf Weiteres. Mit Umleitung.",
   );
   await expect(closures).toContainText(/Auf der Route von Kilometer [\d.]+ bis [\d.]+/);
-  await expect(closures).toContainText("Quelle: ASTRA");
+  await expect(closures).toContainText("Die Meldungen können unvollständig sein.");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });

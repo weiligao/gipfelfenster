@@ -155,8 +155,7 @@ export const en: Messages = {
     onMapOf: "Closure on map.geo.admin.ch: {title}",
     none: "No closure is reported on this route for this day.",
     waypointsOnly: "The route is missing for this tour: only its waypoints are checked.",
-    incomplete: "The reports may be incomplete. What is signposted on site applies.",
-    source: "Source: {source}, as of {time}",
+    asOf: "As of {time}. The reports may be incomplete.",
   },
   map: {
     view: "View",

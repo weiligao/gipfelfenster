@@ -123,10 +123,8 @@ export function Closures({
       )}
       <div className="text-rock-500">
         {!hasLine && <p>{text.waypointsOnly}</p>}
-        <p>{text.incomplete}</p>
-        <p>
-          {fill(text.source, { source: closures.source.name, time: formatAsOf(closures.asOf, messages.intlLocale) })}
-        </p>
+        {/* The legal page credits the source. */}
+        <p>{fill(text.asOf, { time: formatAsOf(closures.asOf, messages.intlLocale) })}</p>
       </div>
     </div>
   );
