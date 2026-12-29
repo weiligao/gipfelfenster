@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { daysAfter } from "./sample-day";
 
 // The sample tours (npm run e2e:db): 4 ski tours (ascent 1250, 1100, 900 and 600 m,
 // one without a grade, one traverse), 4 snowshoe tours (WT1, WT2, and two routes with WT3- to one target, from swisstopo and the SAC), a signposted snowshoe trail without a stop (WT1–WT2), a signposted winter hiking trail and 22 hikes (one,
@@ -132,17 +133,9 @@ test("says when there are no connections for a day yet", async ({ page }) => {
   await expect(page.getByRole("option", { name: "Reisezeit" })).toHaveCount(0);
 });
 
-/** The date `days` after today in Swiss time, YYYY-MM-DD. */
-function inDays(days: number) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
-  const date = new Date(`${today}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-test("rates weather and conditions, and shows only good days by default", async ({ page, isMobile }) => {
+test("rates weather and conditions, and shows only good days by default", async ({ page, isMobile, today }) => {
   // The sample's day after tomorrow: storm at the Oberalp traverse, thin snow at Rügge Tälti.
-  await page.goto(`/?date=${inDays(2)}`);
+  await page.goto(`/?date=${daysAfter(today, 2)}`);
   await count(page, 2);
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Maighels"));
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Rügge Tälti"));
@@ -282,9 +275,9 @@ test("shows a tour's last report when none is recent, and says when there is non
   await expect(details.getByText("Keine Tourenberichte.")).toBeVisible();
 });
 
-test("keeps a URL that spells out default filters", async ({ page }) => {
+test("keeps a URL that spells out default filters", async ({ page, today }) => {
   // Tomorrow is the default date and 8 h the default travel limit: the same search as "/".
-  const url = `/?date=${inDays(1)}&activity=ski-tour&travel-max=8`;
+  const url = `/?date=${daysAfter(today, 1)}&activity=ski-tour&travel-max=8`;
   await page.goto(url);
   await count(page, 4);
   // The filters apply a change after a 300 ms pause; give a rewrite time to happen.
@@ -665,6 +658,7 @@ test("picks the station travel starts from by its name", async ({ page }) => {
 test("winter hikes have no grade, and stay listed on days without an avalanche bulletin", async ({
   page,
   isMobile,
+  today,
 }) => {
   await page.goto("/?activity=winter-hike");
   const title = page.getByRole("row", { name: /Andermatt Reussenbiel/ });
@@ -674,7 +668,7 @@ test("winter hikes have no grade, and stay listed on days without an avalanche b
   // Today's bulletin rates the conditions.
   await expect(row.getByRole("button", { name: /^(Gut|Mittel|Schlecht)$/ })).toHaveCount(2);
   // After tomorrow nothing does, and the default filter "good" still lists the tour.
-  await page.goto(`/?activity=winter-hike&date=${inDays(3)}`);
+  await page.goto(`/?activity=winter-hike&date=${daysAfter(today, 3)}`);
   await expect(title).toBeVisible();
   await openTour(page, /Andermatt Reussenbiel/);
   const missing = page.getByRole("button", { name: "Keine Angabe" });
