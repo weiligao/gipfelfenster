@@ -72,5 +72,6 @@ describe("keptLink", () => {
 
   it("drops one that leads to another site", () => {
     expect(keptLink(link, "moved", link)).toBeNull();
+    expect(keptLink(link, "moved", undefined, { showMoved: true })).toEqual(link);
   });
 });

@@ -50,6 +50,12 @@ export interface LinksResult {
 /** A source's website for each place that has one there; `left` are those still without a link. */
 type Websites = (left: readonly Place[]) => Promise<Map<number, string>> | Map<number, string>;
 
+/**
+ * Lift companies change their address and forward the old one: all 15 that led to another site in December 2026 were
+ * right. The many small sites of huts aren't checked for that, so theirs may be expired domains.
+ */
+const SHOW_MOVED = { huts: false, lifts: true };
+
 /** When fewer of the links before are left, a source answered with only a part of its entries. */
 const MIN_KEPT = 0.8;
 
@@ -90,7 +96,11 @@ export async function runLinks({
       let count = 0;
       for (const [id, url] of found) {
         const result = checked.get(url);
-        const kept = result && keptLink({ url: result.url, source }, result.state, before[id]);
+        const kept =
+          result &&
+          keptLink({ url: result.url, source }, result.state, before[id], {
+            showMoved: SHOW_MOVED[kind],
+          });
         if (kept) {
           links[id] = kept;
           count++;

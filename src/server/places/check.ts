@@ -26,6 +26,9 @@ export interface CheckOptions {
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** No such domain, or its server is set up for another one: browsers warn instead of opening the page. */
+const GONE = new Set(["ENOTFOUND", "ERR_TLS_CERT_ALTNAME_INVALID"]);
+
 /** The domain a site registered: "cas-moleson.ch" of "www.cas-moleson.ch". */
 const siteOf = (url: string) => new URL(url).hostname.split(".").slice(-2).join(".");
 
@@ -50,7 +53,7 @@ async function open(url: string, fetchFn: typeof fetch): Promise<CheckedLink> {
   } catch (err) {
     const { cause } = err as { cause?: { code?: string } };
     const answer = cause?.code ?? (err instanceof Error ? err.name : String(err));
-    return { state: answer === "ENOTFOUND" ? "gone" : "unclear", url, answer };
+    return { state: GONE.has(answer) ? "gone" : "unclear", url, answer };
   }
 }
 

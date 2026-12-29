@@ -31,6 +31,7 @@ describe("checkLinks", () => {
     [404, "gone"],
     [410, "gone"],
     [{ code: "ENOTFOUND" }, "gone"],
+    [{ code: "ERR_TLS_CERT_ALTNAME_INVALID" }, "gone"],
     [403, "unclear"],
     [503, "unclear"],
     [{ code: "CERT_HAS_EXPIRED" }, "unclear"],

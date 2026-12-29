@@ -5,7 +5,7 @@
  */
 export const LIFT_COMPANY_WEBSITES: Readonly<Record<string, string>> = {
   /** Sportbahnen Braunwald */
-  "406": "https://www.braunwald.ch/",
+  "406": "https://sportbahnen-braunwald.ch/",
   /** Aletsch Bahnen */
   "596": "https://www.aletscharena.ch/",
   /** Toggenburg Bergbahnen */

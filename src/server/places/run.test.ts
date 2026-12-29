@@ -101,7 +101,7 @@ describe("runLinks", () => {
 
   it("links a lift to its company's website, by the next source where a page is gone", async () => {
     const run: LinksOptions = {
-      ...options(["https://osm.ch/lift"]),
+      ...options(["https://timetable.ch/"]),
       lifts: async () => ({
         stops: [{ id: "8530000", company: "9999", position: lift.position }],
         openStreetMap: [{ position: lift.position, url: "https://osm.ch/lift" }],
@@ -109,8 +109,27 @@ describe("runLinks", () => {
       }),
     };
     const { lifts } = await runLinks(run);
-    expect(lifts.linked).toMatchObject({ openstreetmap: 0, "by-hand": 0 });
-    expect((await currentPlaceLinks(db))[lift.id]).toEqual({ url: "https://timetable.ch/", source: "timetable" });
+    expect(lifts.linked).toMatchObject({ timetable: 0, openstreetmap: 1, "by-hand": 0 });
+    expect((await currentPlaceLinks(db))[lift.id]).toEqual({ url: "https://osm.ch/lift", source: "openstreetmap" });
+  });
+
+  it("shows a page that leads to another site for a lift, not for a hut", async () => {
+    const moved = vi.fn(async () => {
+      const response = new Response("");
+      Object.defineProperty(response, "url", { value: "https://other.ch/" });
+      return response;
+    });
+    const result = await runLinks({
+      ...options(),
+      lifts: async () => ({
+        stops: [{ id: "8530000", company: "9999", position: lift.position }],
+        openStreetMap: [{ position: lift.position, url: "https://osm.ch/lift" }],
+        timetable: new Map([["8530000", "https://timetable.ch/"]]),
+      }),
+      check: { fetch: moved, sleep: async () => {} },
+    });
+    expect(await currentPlaceLinks(db)).toEqual({ [lift.id]: { url: "https://timetable.ch/", source: "timetable" } });
+    expect(result.problems).toContainEqual(expect.objectContaining({ url: "https://timetable.ch/", state: "moved" }));
   });
 
   it("falls back to the next source where a page is gone", async () => {

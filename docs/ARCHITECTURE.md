@@ -348,14 +348,14 @@ Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand
    - **Camptocamp:** the listing of its 502 Swiss huts, then one request for each hut still without a link, as only a hut's own record has the website.
    - **SAC:** swisstopo's file of winter accommodation, made with the SAC; 328 of its 503 entries have the address of the SAC's page.
 2. **Match of huts:** an entry is our hut when it is within 200 m and has its name, however spelled, without the words that only say what it is («Chamanna da Grialetsch CAS» is «Grialetschhütte»). Never by distance alone: the Gemmi Lodge stands beside the Berghotel Wildstrubel.
-3. **Lifts** (`src/lib/places/lifts.ts`): the official stop within 200 m of the station names the company that runs it (the Federal Office of Transport's list of stops). The sources, in this order, had 395 of 486 stations in December 2026, before any check of the pages, or 85 % of the times a tour passes one:
-   - **OpenStreetMap** (128): the website of a lift that ends within 150 m, or the home page of the site that most of the company's other lifts have.
-   - **Timetable** (181 more): `agency_url` of the company whose lifts serve the stop, or the company's other stops, joined over the stop numbers, as the two lists number companies differently. For many companies it is only sbb.ch, which is left out.
+3. **Lifts** (`src/lib/places/lifts.ts`): the official stop within 200 m of the station names the company that runs it (the Federal Office of Transport's list of stops). The sources, in this order, had 395 of 486 stations in December 2026, before any check of the pages, or 85 % of the times a tour passes one, 309 of them without the list by hand:
+   - **Timetable:** `agency_url` of the company whose lifts serve the stop, or the company's other stops, joined over the stop numbers, as the two lists number companies differently. For many companies it is only sbb.ch, which is left out. It comes first as it is matched by stop number: of all 1,191 lift stations in swissNAMES3D, OpenStreetMap first would give 6 the website of a neighboring lift or an inn.
+   - **OpenStreetMap:** the website of a lift that ends within 150 m, or the home page of the site that most of the company's other lifts have.
    - **By hand** (86 more): `src/lib/places/lift-companies.ts`, 12 companies with many lifts that neither source has.
    - **Number 830** is shared by the villages' cable cars in Valais, so none of them gets another's website.
 4. **Check** (`src/server/places/check.ts`): each page is opened, with https first.
-   - **Gone** (404, 410, no such domain): a page shown until now stays for one more run, in case it is back, then the next source's takes its place.
-   - **Moved** to another site: not shown, as an expired domain often leads to whoever sells it.
+   - **Gone** (404, 410, no such domain, or a certificate for another domain, of which browsers warn): a page shown until now stays for one more run, in case it is back, then the next source's takes its place.
+   - **Moved** to another site: not shown for a hut, as an expired domain often leads to whoever sells it. Shown for a lift, as companies change their address: all 15 found in December 2026 were right.
    - **Unclear** (refused, an error, no answer): shown, as some sites refuse every program.
    - The run's summary lists all of them.
 5. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID. A run that leaves fewer than 80 % of the links before, of huts or of lifts, fails and changes nothing.

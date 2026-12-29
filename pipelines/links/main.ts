@@ -52,7 +52,7 @@ async function main(url: string, sac: string, stops: string, feed: string) {
     line(huts),
     line(lifts),
     "",
-    "Unclear links are shown, moved ones aren't, gone ones only until the next run.",
+    "Unclear links are shown, moved ones only for lifts, gone ones only until the next run.",
     "",
     "| Link | Source | Check | Answer |",
     "| --- | --- | --- | --- |",
