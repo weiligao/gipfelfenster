@@ -6,6 +6,7 @@ import { tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import type { TourWithRoutes } from "@/lib/tours/summary";
 import type { RouteMark } from "./map/colors";
 import { VariantValues } from "./VariantValues";
+import { TitleText } from "./TitleText";
 
 /** A route's number, on its line and before its name in the card; the chosen one's is larger. */
 export function RouteNumber({ mark, isChosen = false }: { mark: RouteMark; isChosen?: boolean }) {
@@ -62,7 +63,7 @@ export function MoreRoutes({
               }}
               className="text-glacier-600 hover:underline"
             >
-              {route.title}
+              <TitleText of={route} messages={messages} />
             </a>
             <VariantValues
               id="variant"

@@ -15,6 +15,7 @@ import { tourValues } from "../TourDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import type { RouteMark } from "./colors";
 import { worse } from "./worse";
+import { TitleText } from "../TitleText";
 
 /** The panel over the map; opening it moves the focus there, and Escape closes it. */
 function Panel({
@@ -187,7 +188,7 @@ export function TourCard({
         </span>
       )}
       <TourPageLink id={tour.id} search={search} className="min-w-0 hover:underline">
-        {tour.title}
+        <TitleText of={tour} messages={messages} />
       </TourPageLink>
       <NoticeMark id={"card-notices"} tour={tour} messages={messages} />
     </span>

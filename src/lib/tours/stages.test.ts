@@ -21,6 +21,8 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   id: ++id,
   activity: "skitouring",
   title,
+  lang: "de",
+  titles: null,
   sources: [{ source: "swisstopo", url: `https://example.org/${id}`, fetchedAt: "2026-12-14T03:00:00.000Z" }],
   alsoAt: [],
   variants: [],
@@ -169,7 +171,9 @@ describe("stagesBeside on a signposted route", () => {
       alsoAt,
     });
   const [first, tenth] = [stage(1, 1), stage(1, 10)];
-  const shared = stage(7, 3, [{ ...first.sources[0], id: ++id, title: "Route 1, Etappe 2", url: page(1, 2) }]);
+  const shared = stage(7, 3, [
+    { ...first.sources[0], id: ++id, title: "Route 1, Etappe 2", lang: "de", titles: null, url: page(1, 2) },
+  ]);
   const tours = [tenth, shared, first, stage(11, 1), stage(7, 4)];
 
   it("has the stages next to it by number, also where they don't meet, and one listed under another route", () => {

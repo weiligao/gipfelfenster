@@ -35,6 +35,8 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   id: ++id,
   activity: "skitouring",
   title,
+  lang: "de",
+  titles: null,
   sources: [
     { source: "camptocamp", url: "https://www.camptocamp.org/routes/1", fetchedAt: "2026-12-14T03:00:00.000Z" },
   ],
@@ -162,6 +164,14 @@ describe("filterTours by text", () => {
     expect(found(" ")).toHaveLength(3);
   });
 
+  it("finds the title as shown and as its source lists it", () => {
+    const shown = tour("Matterhorn: Hörnligrat", { shown: { title: "Cervin: Arête du Hörnli", lang: "fr" } });
+    for (const q of ["matterhorn", "arête"]) {
+      const { tours } = filterTours([shown], parseTourSearch({ ...ALL, q }), NO_DATA);
+      expect(tours).toMatchObject([{ title: "Cervin: Arête du Hörnli", lang: "fr" }]);
+    }
+  });
+
   it("finds the target's name too", () => {
     expect(found("grunsee")).toEqual(["Route 7"]);
     expect(found("dorf")).toEqual([]);
@@ -242,7 +252,7 @@ describe("filterTours for the data check", () => {
         url: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/1/skitouren/2",
       },
     ],
-    alsoAt: [{ ...link, source: "camptocamp", id: 1, title: "Même" }],
+    alsoAt: [{ ...link, source: "camptocamp", id: 1, title: "Même", lang: "fr", titles: null }],
     hasLine: false,
   });
   const checked = (params: Record<string, string | string[]>) =>
@@ -320,7 +330,12 @@ describe("filterTours for the data check", () => {
 
 it("doesn't link the tour's own page as a similar tour", () => {
   const url = "https://schweizmobil.ch/de/mountainbikeland/route-490";
-  const link = { source: "mountainbikeland" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
+  const link = {
+    source: "mountainbikeland" as const,
+    fetchedAt: "2026-12-14T03:00:00.000Z",
+    lang: "de",
+    titles: null,
+  };
   const alsoAt = [
     { ...link, url, id: 1, title: "Montfort Bike" },
     { ...link, url: `${url}1`, id: 2, title: "Andere Route" },
@@ -331,7 +346,7 @@ it("doesn't link the tour's own page as a similar tour", () => {
 });
 
 it("names the other sources' pages", () => {
-  const link = { source: "camptocamp" as const, fetchedAt: "2026-12-14T03:00:00.000Z" };
+  const link = { source: "camptocamp" as const, fetchedAt: "2026-12-14T03:00:00.000Z", lang: "fr", titles: null };
   const alsoAt = [
     { ...link, url: "https://www.camptocamp.org/routes/2", id: 2, title: "Même" },
     { ...link, url: "https://www.camptocamp.org/routes/3", id: 3, title: "Sans cotation" },
@@ -390,6 +405,21 @@ describe("packTours", () => {
     expect(unpackTours(packTours("skitouring", TOURS))).toEqual(TOURS);
     const linked = [tour("Mit Varianten", { variants: [5, 7] })];
     expect(unpackTours(packTours("skitouring", linked))).toEqual(linked);
+  });
+
+  it("keeps the titles in other languages, also those of the other sources' entries", () => {
+    const titles = { fr: "Cervin", it: "Cervino" };
+    const link = {
+      source: "camptocamp" as const,
+      url: "https://www.camptocamp.org/routes/2/fr",
+      id: 2,
+      title: "Cervin",
+    };
+    const translated = tour("Matterhorn", {
+      titles,
+      alsoAt: [{ ...link, fetchedAt: "2026-12-14T03:00:00.000Z", lang: "fr", titles: { it: "Cervino" } }],
+    });
+    expect(unpackTours(packTours("skitouring", [translated]))).toEqual([translated]);
   });
 });
 

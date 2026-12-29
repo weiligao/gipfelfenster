@@ -637,7 +637,7 @@ export function Content() {
             <li>
               <strong>Zona centrale:</strong> Il bollettino nomina le altitudini e le esposizioni in cui il pericolo è
               maggiore. Gipfelfenster non verifica se la gita vi passa: la maggior parte delle gite non ha un percorso
-              esatto. Le zone centrali sono indicate nel bollettino, a cui rimanda ogni punto di passaggio.
+              esatto. Le zone centrali sono indicate nel bollettino, il cui link si trova presso i punti di passaggio.
             </li>
             <li>
               <strong>Previsione per dopodomani:</strong> Distingue solo valanghe asciutte e bagnate, senza altitudini

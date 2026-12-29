@@ -602,7 +602,7 @@ export function Content() {
             <li>
               <strong>Kernzone:</strong> Das Bulletin nennt, in welchen Höhenlagen und Expositionen die Gefahr am
               grössten ist. Gipfelfenster prüft nicht, ob die Tour dort durchgeht: Die meisten Touren haben keinen
-              genauen Routenverlauf. Die Kernzonen stehen im Bulletin, das jeder Wegpunkt verlinkt.
+              genauen Routenverlauf. Die Kernzonen stehen im Bulletin, das bei den Wegpunkten verlinkt ist.
             </li>
             <li>
               <strong>Prognose für den Tag danach:</strong> Sie nennt nur trockene und nasse Lawinen, ohne Höhenlagen

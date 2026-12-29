@@ -2,6 +2,7 @@ import type { SimilarTour, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { isMapOnly } from "@/lib/tours/sources";
 import { ExternalLink } from "./ExternalLink";
+import { TitleText } from "./TitleText";
 
 function PageLink({ page: { url, site, title }, messages }: { page: SimilarTour; messages: Messages }) {
   return (
@@ -26,7 +27,12 @@ export function TourSources({ tour, messages }: { tour: TourSummary; messages: M
           {descriptions.map((page) => (
             <li key={page.url}>
               <PageLink page={page} messages={messages} />
-              {page.title !== tour.title && ` · ${page.title}`}
+              {page.title !== tour.title && (
+                <>
+                  {" · "}
+                  <TitleText of={page} messages={messages} />
+                </>
+              )}
             </li>
           ))}
         </ul>

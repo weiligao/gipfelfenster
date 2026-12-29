@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { formatMeters } from "@/lib/format";
-import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { getMessages, type Locale } from "@/lib/i18n";
+import { apiPath, localePath } from "@/lib/i18n/locale";
 import { noticeShapes } from "@/lib/notices/shapes";
 import { dateChoices, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "@/lib/tour-search";
 import { searchTourPage } from "@/server/search";
@@ -27,14 +27,14 @@ interface Props {
 }
 
 /** Shared by the metadata and the page, so one request loads the tour once. */
-const load = cache((id: string, date: string | null, from: string | null) =>
-  searchTourPage(Number(id), { date, from }, swissDate(new Date())),
+const load = cache((id: string, date: string | null, from: string | null, locale: Locale) =>
+  searchTourPage(Number(id), { date, from }, swissDate(new Date()), locale),
 );
 
 async function request({ params, searchParams }: Props) {
   const [locale, { id }, query] = await Promise.all([pageLocale(), params, searchParams]);
   const { date, from } = parseTourSearch(query);
-  const found = await load(id, date, from);
+  const found = await load(id, date, from, locale);
   if (!found) {
     notFound();
   }
@@ -117,11 +117,11 @@ export default async function TourPage(props: Props) {
       <TourPageTop
         back={list}
         activity={tour.activity}
-        title={tour.title}
+        title={tour}
         // With the station too, as chosen on the page.
         sharePath={localePath(locale, tourPagePath(tour.id, { date, from: search.from }))}
         // Without a line there is none; the map says so.
-        gpxPath={tour.hasLine ? `/api/tours/${tour.id}/gpx` : null}
+        gpxPath={tour.hasLine ? apiPath(locale, `/api/tours/${tour.id}/gpx`) : null}
         fields={
           <>
             <DateSelect date={date} dates={dates} from={search.from} messages={messages} />

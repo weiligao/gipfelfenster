@@ -2,6 +2,9 @@ import "server-only";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import type { Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
+import { inLanguage } from "@/lib/tours/in-language";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
   filterTours,
@@ -137,6 +140,17 @@ function tours(activity: TourActivity, version: string | null) {
   return toursInMemory.get(key, async () =>
     unpackTours(decompressed<PackedTours>(await cachedTours(activity, version))),
   );
+}
+
+const shownTours = new WeakMap<Tour[], Map<Locale, Tour[]>>();
+
+/** The tours with the titles of a language, made once per import: what is worked out from a tour is kept with it. */
+function shownIn(all: Tour[], locale: Locale): Tour[] {
+  const known = shownTours.get(all) ?? new Map<Locale, Tour[]>();
+  shownTours.set(all, known);
+  const shown = known.get(locale) ?? inLanguage(all, locale);
+  known.set(locale, shown);
+  return shown;
 }
 
 /**
@@ -336,7 +350,7 @@ export interface DaySearch extends SearchedDay {
 }
 
 /** What the search's day needs, from memory, the data cache or the database. */
-async function dayOf(search: TourSearch, today: string) {
+async function dayOf(search: TourSearch, today: string, locale: Locale) {
   const [current, from] = await Promise.all([versions(), origin(search.from, today)]);
   const date = search.date ?? nextDay(today);
   const meta = current.travel;
@@ -374,7 +388,7 @@ async function dayOf(search: TourSearch, today: string) {
     firing: firing && fired && { data: fired, asOf: firing.computedAt, date },
     links: links && linked && { data: linked, asOf: links.computedAt },
   };
-  return { all, data, from, date, meta };
+  return { all: shownIn(all, locale), data, from, date, meta };
 }
 
 /** What a page says of the day it shows. */
@@ -388,8 +402,12 @@ function described({ data, from, date, meta }: Awaited<ReturnType<typeof dayOf>>
   };
 }
 
-export async function searchDay(search: TourSearch, today: string): Promise<DaySearch> {
-  const day = await dayOf(search, today);
+export async function searchDay(
+  search: TourSearch,
+  today: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<DaySearch> {
+  const day = await dayOf(search, today, locale);
   return { results: filterTours(day.all, search, day.data), ...described(day) };
 }
 
@@ -404,6 +422,7 @@ export async function searchTourPage(
   id: number,
   { date, from }: Pick<TourSearch, "date" | "from">,
   today: string,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<
   | (SearchedDay & {
       tour: TourWithRoutes;
@@ -428,7 +447,7 @@ export async function searchTourPage(
     return null;
   }
   const search = { ...parseTourSearch({}), activity: place.activity, date, from };
-  const day = await dayOf(search, today);
+  const day = await dayOf(search, today, locale);
   const tour = tourSummary(day.all, id, search, day.data);
   const loaded = day.all.find((candidate) => candidate.id === id);
   const { wildlife: zones } = await versions();
@@ -446,13 +465,22 @@ export async function searchTourPage(
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */
-export async function searchMarkers(search: TourSearch, today: string): Promise<TourMarker[]> {
-  const { all, data } = await dayOf(search, today);
+export async function searchMarkers(
+  search: TourSearch,
+  today: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<TourMarker[]> {
+  const { all, data } = await dayOf(search, today, locale);
   return tourMarkers(all, search, data);
 }
 
 /** One tour of the same search with its values for the day, or null when the search doesn't find it. */
-export async function searchTour(id: number, search: TourSearch, today: string): Promise<TourWithRoutes | null> {
-  const { all, data } = await dayOf(search, today);
+export async function searchTour(
+  id: number,
+  search: TourSearch,
+  today: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<TourWithRoutes | null> {
+  const { all, data } = await dayOf(search, today, locale);
   return tourSummary(all, id, search, data);
 }

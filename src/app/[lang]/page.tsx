@@ -24,10 +24,11 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const messages = getMessages(await pageLocale());
+  const locale = await pageLocale();
+  const messages = getMessages(locale);
   const search = parseTourSearch(await searchParams);
   const today = swissDate(new Date());
-  const day = await searchDay(search, today);
+  const day = await searchDay(search, today, locale);
   const { results, origin } = day;
   return (
     <>

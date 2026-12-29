@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Locale } from ".";
-import { findLocale, localePath, withoutLocale } from "./locale";
+import { apiLocale, apiPath, findLocale, localePath, withoutLocale } from "./locale";
 
 const BOTH: Locale[] = ["de", "en"];
 
@@ -15,6 +15,20 @@ describe("localePath", () => {
     expect(localePath("en", "/?activity=hike")).toBe("/en?activity=hike");
     expect(localePath("en", "/?activity=hike#tour-1")).toBe("/en?activity=hike#tour-1");
     expect(localePath("en", "/tour/1?date=2026-12-30")).toBe("/en/tour/1?date=2026-12-30");
+  });
+});
+
+describe("apiPath", () => {
+  it("names the language of a text the API answers with, except German", () => {
+    expect(apiPath("de", "/api/tours?page=2")).toBe("/api/tours?page=2");
+    expect(apiPath("fr", "/api/tours?page=2")).toBe("/api/tours?page=2&lang=fr");
+    expect(apiPath("fr", "/api/tours/1/gpx")).toBe("/api/tours/1/gpx?lang=fr");
+  });
+
+  it("is read back, German for anything else", () => {
+    expect(apiLocale(new URLSearchParams("page=2&lang=fr"))).toBe("fr");
+    expect(apiLocale(new URLSearchParams("lang=nope"))).toBe("de");
+    expect(apiLocale(new URLSearchParams())).toBe("de");
   });
 });
 

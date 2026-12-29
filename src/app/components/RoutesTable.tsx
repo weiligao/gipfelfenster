@@ -13,6 +13,7 @@ import type { RouteMark } from "./map/colors";
 import { MissingValue } from "./MissingValue";
 import { RatingNote } from "./RatingNote";
 import { dayValues } from "./TourDetails";
+import { TitleText } from "./TitleText";
 import { RouteNumber } from "./TourLinks";
 import { VariantValues } from "./VariantValues";
 
@@ -124,7 +125,7 @@ export function RoutesTable({
                         scroll={!keepsPlace}
                         className="inline-block min-h-6 text-glacier-600 hover:underline"
                       >
-                        {route.title}
+                        <TitleText of={route} messages={messages} />
                       </Link>
                       <VariantValues
                         id={id}

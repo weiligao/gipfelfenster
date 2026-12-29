@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
+import type { Titles } from "@/lib/tours/titles";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
@@ -37,9 +38,11 @@ interface Row {
   id: number;
   activity: TourActivity;
   title: string;
+  lang: string;
+  titles: Titles | null;
   /** At least one: legs without a link aren't loaded. */
   sources: LinkRow[];
-  also_at: (LinkRow & { id: number; title: string })[];
+  also_at: (LinkRow & { id: number; title: string; lang: string; titles: Titles | null })[];
   variants: number[];
   approach_url: string | null;
   route_type: RouteType;
@@ -100,11 +103,15 @@ function toTour(row: Row): Tour {
     id: row.id,
     activity: row.activity,
     title: row.title,
+    lang: row.lang,
+    titles: row.titles,
     sources: row.sources.map(toLink) as Tour["sources"],
     alsoAt: row.also_at.map((link) => ({
       ...toLink(link),
       id: link.id,
       title: link.title,
+      lang: link.lang,
+      titles: link.titles,
     })),
     variants: row.variants,
     approachUrl: row.approach_url,
@@ -193,7 +200,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
   const rows = await queryRows<Row>(
     db,
     sql`
-    SELECT l.id, l.activity, l.title, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way,
+    SELECT l.id, l.activity, l.title, l.lang, l.titles, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way,
       EXISTS (SELECT 1 FROM leg_lines ll WHERE ll.leg_id = l.id) AS has_line, l.grade_label, l.grade_original, l.grade_rank,
       l.ascent_m, l.descent_m, l.highest_point_m, l.climb_from_m, l.climb_from_name, l.climb_with_lift,
       l.aspects, l.waypoint_order,
@@ -233,7 +240,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     ) AS links
     CROSS JOIN LATERAL (
       SELECT coalesce(json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at,
-        'id', other.id, 'title', other.title) ORDER BY ll.source, other.id), '[]'::json) AS also_at
+        'id', other.id, 'title', other.title, 'lang', other.lang, 'titles', other.titles) ORDER BY ll.source, other.id), '[]'::json) AS also_at
       FROM legs other
       JOIN leg_links ll ON ll.leg_id = other.id
       JOIN source_records r ON r.source = ll.source AND r.kind = ll.kind AND r.external_id = ll.external_id

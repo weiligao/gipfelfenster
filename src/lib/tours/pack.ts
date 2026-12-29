@@ -1,6 +1,7 @@
 import { ASPECTS } from "../avalanche/bulletin";
 import { TOUR_SOURCES, type TourSource } from "./sources";
 import type { SameTourLink, Tour, TourSourceLink } from "./loaded";
+import type { Titles } from "./titles";
 import type { TourActivity } from "./tour";
 import { POINT_KINDS, type PointKind } from "./waypoint-kinds";
 
@@ -35,14 +36,14 @@ export interface PackedTours {
 }
 
 /**
- * One tour: id, title, its sources [index in `SOURCES`, the link's end after `LINKS` (for
+ * One tour: id, title [with its language and those in others], its sources [index in `SOURCES`, the link's end after `LINKS` (for
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
  * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank], ascent, descent, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
  * its stops, what is there (its index in `POINT_KINDS`, -1 when not known), and without a stop how far the nearest is, and the one there without a timetable if there is one, per summit, pass, hut, crag or waterfall its node and kind (its index too), and the nodes in the order one does the tour (null when not known). Then where else the same tour is: its source as above, its title, its grade and its ID. Then 1 with a line, 0 without. Then the IDs of its variants, null without any. Last, the end of the link to its approach on Camptocamp, null without one. After that where the ascent is counted from: elevation, name, 1 with a lift; left out by the nine in ten tours without.
  */
 type PackedTour = [
   id: number,
-  title: string,
+  title: PackedTitle,
   sources: PackedLink[],
   routeType: 0 | 1 | 2,
   grade: [label: string, original: string, rank: number] | null,
@@ -53,12 +54,15 @@ type PackedTour = [
   accessPoints: [nodeId: number, stopIds: string[], kind: number, untimedId?: string | null][],
   points: [nodeId: number, kind: number][],
   waypointOrder: number[] | null,
-  alsoAt: [...link: PackedLink, title: string, id: number][],
+  alsoAt: [...link: PackedLink, title: PackedTitle, id: number][],
   hasLine: 0 | 1,
   variants: number[] | null,
   approach: string | null,
   climbFrom?: [elevationM: number | null, name: string | null, withLift: 0 | 1],
 ];
+
+/** Its language, and the titles in others. */
+type PackedTitle = [title: string, lang: string, titles?: Titles];
 
 type PackedLink = [source: number, link: string, fetchedAt: number];
 
@@ -67,7 +71,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 39;
+export const PACK_FORMAT = 40;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -98,6 +102,10 @@ const packLink = (link: TourSourceLink): PackedLink => [
   link.url.slice(LINKS[link.source].length),
   seconds(link.fetchedAt),
 ];
+
+const packTitle = ({ title, lang, titles }: Pick<Tour, "title" | "lang" | "titles">): PackedTitle =>
+  titles ? [title, lang, titles] : [title, lang];
+const unpackTitle = ([title, lang, titles]: PackedTitle) => ({ title, lang, titles: titles ?? null });
 
 /** A round trip's direction isn't kept: it doesn't change how one gets there. */
 function routeTypeCode({ routeType, oneWay }: Tour): PackedTour[3] {
@@ -158,7 +166,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
     });
     return [
       tour.id,
-      tour.title,
+      packTitle(tour),
       tour.sources.map(packLink),
       routeTypeCode(tour),
       tour.grade && [tour.grade.label, tour.grade.original, tour.grade.rank],
@@ -169,7 +177,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       accessPoints,
       points,
       tour.waypointOrder,
-      tour.alsoAt.map((link) => [...packLink(link), link.title, link.id]),
+      tour.alsoAt.map((link) => [...packLink(link), packTitle(link), link.id]),
       tour.hasLine ? 1 : 0,
       tour.variants.length > 0 ? tour.variants : null,
       tour.approachUrl?.slice(APPROACHES.length) ?? null,
@@ -188,7 +196,7 @@ function unpackLink([index, link, fetchedAt]: PackedLink): TourSourceLink {
 const unpackSameTour = ([source, link, fetchedAt, title, id]: PackedTour[12][number]): SameTourLink => ({
   id,
   ...unpackLink([source, link, fetchedAt]),
-  title,
+  ...unpackTitle(title),
 });
 
 export function unpackTours(packed: PackedTours): Tour[] {
@@ -216,7 +224,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
     ]) => ({
       id,
       activity: packed.activity,
-      title,
+      ...unpackTitle(title),
       sources: sources.map(unpackLink) as Tour["sources"],
       alsoAt: alsoAt.map(unpackSameTour),
       routeType: routeType === 0 ? "round-trip" : "traverse",

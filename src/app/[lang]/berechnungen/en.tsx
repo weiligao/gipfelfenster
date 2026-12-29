@@ -603,7 +603,7 @@ export function Content() {
             <li>
               <strong>Core zone:</strong> The bulletin names the elevations and aspects where the danger is greatest.
               Gipfelfenster doesn&apos;t check whether the tour passes there: most tours have no exact route. The core
-              zones are in the bulletin that every waypoint links to.
+              zones are in the bulletin, linked at the waypoints.
             </li>
             <li>
               <strong>Forecast for the day after:</strong> It only names dry and wet avalanches, without elevations and

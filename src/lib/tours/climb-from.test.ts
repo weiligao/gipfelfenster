@@ -18,6 +18,8 @@ const allalinhorn: Tour = {
   id: 1,
   activity: "skitouring",
   title: "Allalinhorn",
+  lang: "de",
+  titles: null,
   sources: [{ source: "camptocamp", url: "https://example.org", fetchedAt: "2026-12-14T03:00:00.000Z" }],
   alsoAt: [],
   variants: [],

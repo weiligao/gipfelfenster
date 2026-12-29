@@ -4,6 +4,7 @@ import type { ForecastPage } from "../weather/day";
 import type { ClimbOrigin } from "./imported";
 import type { TourSource } from "./sources";
 import type { RouteType, TourActivity } from "./tour";
+import type { ShownTitle, Titles } from "./titles";
 import type { PointKind } from "./waypoint-kinds";
 
 export interface TourSourceLink {
@@ -16,13 +17,22 @@ export interface TourSourceLink {
 export interface SameTourLink extends TourSourceLink {
   id: number;
   title: string;
+  lang: string;
+  titles: Titles | null;
+  shown?: ShownTitle;
 }
 
 /** One day tour as the server loads it: plain values, so it can be cached as JSON. */
 export interface Tour {
   id: number;
   activity: TourActivity;
+  /** As its source lists it: what is worked out from a title reads this one, whatever the visitor's language. */
   title: string;
+  lang: string;
+  /** Its source's titles in other languages. */
+  titles: Titles | null;
+  /** The title in the visitor's language, where that is another one (`inLanguage`). */
+  shown?: ShownTitle;
   /**
    * Where it comes from, the primary source first: its values are the ones shown. Each with
    * the tour's page there and when the record was read (ISO).
