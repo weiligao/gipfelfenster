@@ -1,5 +1,5 @@
 // Checks the writing rules in AGENTS.md that a pattern can catch:
-// - English is American English: British spellings fail in every tracked text file.
+// - English is American English: British spellings fail in every text file git doesn't ignore.
 // - German UI text is Swiss Standard German ("ss", never "ß") and addresses the visitor
 //   with "du", never "Sie".
 // Usage: node scripts/check-wording.mjs
@@ -59,7 +59,8 @@ const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
 // German UI text: the dictionary and the German-only content pages.
 const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/).*page\.tsx$/];
 
-const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
+// New files count before `git add`, as in check-doc-paths.mjs.
+const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
   .filter((file) => file && !SKIP.some((pattern) => pattern.test(file)));
 

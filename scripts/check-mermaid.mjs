@@ -1,4 +1,4 @@
-// Fails when a Mermaid diagram (```mermaid block) in a tracked Markdown file doesn't
+// Fails when a Mermaid diagram (```mermaid block) in a Markdown file doesn't
 // parse, so a broken diagram is caught before GitHub shows an error box instead.
 // Run with: npm run lint:mermaid (part of CI and the pre-commit hook).
 //
@@ -15,7 +15,10 @@ globalThis.document = window.document;
 const { default: mermaid } = await import("mermaid");
 mermaid.initialize({ startOnLoad: false });
 
-const docs = execFileSync("git", ["ls-files", "*.md"], { encoding: "utf8" })
+// New files count before `git add`, as in check-doc-paths.mjs.
+const docs = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"], {
+  encoding: "utf8",
+})
   .split("\n")
   .filter((file) => file && file !== "CHANGELOG.md");
 
