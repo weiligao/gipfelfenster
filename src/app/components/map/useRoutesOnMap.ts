@@ -6,7 +6,7 @@ import type { LonLat } from "@/lib/geo";
 import type { TourGeometry } from "@/lib/tours/summary";
 import { routeMarks, stageMarks, type RouteMark } from "./colors";
 import { useGeometries } from "./useGeometries";
-import { NOTHING, VARIANT_TARGETS } from "./useMapLibre";
+import { LINE_TARGETS, NOTHING, VARIANT_TARGETS } from "./useMapLibre";
 
 export interface RoutePlaces {
   /** Where each line's number goes. */
@@ -205,6 +205,8 @@ export function useRoutesOnMap(
         onVariant(id);
       }
     };
+    // For both kinds of lines at once: they overlap, and leaving one mustn't take the pointer from the other.
+    const clickable = [VARIANT_TARGETS, LINE_TARGETS];
     const over = () => {
       canvas.style.cursor = "pointer";
     };
@@ -212,12 +214,12 @@ export function useRoutesOnMap(
       canvas.style.cursor = "";
     };
     map.on("click", VARIANT_TARGETS, choosing);
-    map.on("mouseenter", VARIANT_TARGETS, over);
-    map.on("mouseleave", VARIANT_TARGETS, away);
+    map.on("mouseenter", clickable, over);
+    map.on("mouseleave", clickable, away);
     return () => {
       map.off("click", VARIANT_TARGETS, choosing);
-      map.off("mouseenter", VARIANT_TARGETS, over);
-      map.off("mouseleave", VARIANT_TARGETS, away);
+      map.off("mouseenter", clickable, over);
+      map.off("mouseleave", clickable, away);
     };
   }, [map]);
 
