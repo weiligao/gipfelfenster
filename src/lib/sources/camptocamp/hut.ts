@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { webMercatorToLonLat } from "../../geo";
 import { websiteUrl, type NamedPosition } from "../../places/links";
-import { pointSchema } from "./route";
+import { pointSchema } from "./point";
 
 /** Camptocamp's huts: the listing has their names and positions, only a hut's own record its website. */
 

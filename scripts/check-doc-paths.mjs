@@ -3,13 +3,13 @@
 // Run with: npm run lint:paths (part of CI and the pre-commit hook).
 //
 // A reference may be shortened: `tours.ts` or `views/HomeView.tsx` is fine as long
-// as some tracked path ends with it. Only code spans that look like paths are
+// as some path in the repository ends with it. Only code spans that look like paths are
 // checked: one word, containing a "/" or ending in a known extension. URLs (`/en`),
 // globs (`*.test.ts`) and placeholders (`<branch>`) are skipped. Paths the design
 // docs name before they exist are listed in PLANNED.
 
 import { execFileSync } from "child_process";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 
 const DOCS = [
   "AGENTS.md",
@@ -39,7 +39,13 @@ const PLANNED = new Set(["api/search", "api/connection"]);
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 
-const files = git("ls-files");
+// New files count before `git add`, so the check works while a change is in progress. CI
+// checks out only what was committed, so it still fails if the file was left out. Git also
+// lists files deleted but not yet staged: they are left out.
+const listFiles = (...args) =>
+  git("ls-files", "--cached", "--others", "--exclude-standard", ...args).filter((file) => existsSync(file));
+
+const files = listFiles();
 const known = new Set(files);
 for (const file of files) {
   const parts = file.split("/");
@@ -47,7 +53,7 @@ for (const file of files) {
     known.add(parts.slice(0, i).join("/"));
   }
 }
-// Every tracked path, and every tail of it, so `mcp/tools.ts` matches src/server/mcp/tools.ts.
+// Every path, and every tail of it, so `mcp/tools.ts` matches src/server/mcp/tools.ts.
 const tails = new Set();
 for (const path of known) {
   const parts = path.split("/");
@@ -64,7 +70,7 @@ function isPathLike(span) {
 }
 
 const problems = [];
-for (const doc of git("ls-files", "--", ...DOCS)) {
+for (const doc of listFiles("--", ...DOCS)) {
   const lines = readFileSync(doc, "utf8").split("\n");
   let inFence = false;
   lines.forEach((line, i) => {

@@ -5,7 +5,7 @@
  *     --forecast-points <path to MeteoSwiss's point list> --names <swissNAMES3D_PKT.csv> [--full] [--allow-withdraw]
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes the coverage report to the job
- * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes couldn't be fetched,
+ * summary when GITHUB_STEP_SUMMARY is set. Exits with 1 when routes or crags couldn't be fetched,
  * after saving everything else, so the failure shows in GitHub.
  */
 import { appendFileSync, readFileSync } from "node:fs";
@@ -75,7 +75,7 @@ async function main(
     const summary = [
       `## Camptocamp import${result.full ? " (full)" : ""}`,
       "",
-      `${result.stops} stops, ${result.untimedStops} more without a timetable; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn, ${result.failed.length} failed.`,
+      `${result.stops} stops, ${result.untimedStops} more without a timetable; ${result.listed} routes listed, ${result.fetched} fetched, ${result.withdrawn} withdrawn; ${result.cragsFetched} crags fetched; ${result.failed.length} failed.`,
       "",
       coverageMarkdown(result.coverage),
       `${result.withHutAbroad} tours pass a hut abroad that only OpenStreetMap has.`,

@@ -31,6 +31,7 @@ import {
   type NamedPlaces,
 } from "../../tours/named-places";
 import { climbOrigin, isAtElevation } from "./climb-from";
+import { NO_CRAGS, type Crags } from "./crag";
 import {
   againstBearing,
   dashEnds,
@@ -41,6 +42,7 @@ import {
   titleEnds,
   type TitleEnds,
 } from "./direction";
+import { pointSchema } from "./point";
 import { isBackwards, orderAlongLine, orderByDistance } from "../../tours/route-order";
 import { TOUR_SOURCES } from "../../tours/sources";
 import type { RouteType, TourActivity } from "../../tours/tour";
@@ -112,7 +114,9 @@ export type ExclusionReason =
  * title is "Summit: route", in the language Camptocamp chose for `cook=de`.
  */
 export type RouteMapping =
-  { ok: true; tours: ImportedLeg[] } | { ok: false; reason: ExclusionReason; approach?: Approach };
+  /** `startFromCrag`: only the page of its crag says where it starts. */
+  | { ok: true; tours: ImportedLeg[]; startFromCrag: boolean }
+  | { ok: false; reason: ExclusionReason; approach?: Approach };
 
 /** The page that describes the way to these crags. */
 interface Approach {
@@ -120,20 +124,6 @@ interface Approach {
   /** The external IDs of the crags. */
   crags: string[];
 }
-
-/** A GeoJSON point as Camptocamp sends it: a JSON string in EPSG:3857. */
-export const pointSchema = z
-  .string()
-  .transform((geom, ctx): unknown => {
-    try {
-      return JSON.parse(geom);
-    } catch {
-      // A throw would escape safeParse; report it as an issue so the route is "invalid".
-      ctx.addIssue({ code: "custom", message: "geom is not JSON" });
-      return z.NEVER;
-    }
-  })
-  .pipe(z.object({ type: z.literal("Point"), coordinates: z.tuple([z.number(), z.number()]) }));
 
 /** Mont Blanc's: a line that goes higher has impossible elevations. */
 const MAX_ELEVATION_M = 4810;
@@ -181,6 +171,7 @@ const localeSchema = z.object({
 const waypointSchema = z.object({
   document_id: z.number().int(),
   waypoint_type: z.string(),
+  version: z.number().int().optional(),
   elevation: z.number().nullish(),
   geometry: z.object({ geom: pointSchema.nullish() }).nullish(),
   locales: z.array(localeSchema),
@@ -230,7 +221,34 @@ type Route = z.infer<typeof routeSchema>;
 /** «Accès pédestre»: an entry for the walk from the parking lot to a crag, 145 in December 2026. */
 const ACCESS_WALK = /acc[èe]s p[ée]destre/i;
 
-export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): RouteMapping {
+/** Whether a route is a climb with neither an access point nor a line, so that its crag may tell the start. */
+function lacksStart(route: Route): boolean {
+  return (
+    tourActivitiesOf(route.activities).some((activity) => CLIMBS.includes(activity)) &&
+    accessPointsOf(route).length === 0 &&
+    (route.geometry?.geom_detail ?? []).length < 2
+  );
+}
+
+/** The crags of the climbs without a start, each with the highest version their records know. */
+export function cragsOfClimbsWithoutStart(payloads: readonly unknown[]): Map<number, number> {
+  const crags = new Map<number, number>();
+  for (const payload of payloads) {
+    const { data } = routeSchema.safeParse(payload);
+    if (!data || !lacksStart(data)) {
+      continue;
+    }
+    for (const { document_id: id, waypoint_type: type, version = 0 } of data.associations.waypoints) {
+      if (type === "climbing_outdoor") {
+        crags.set(id, Math.max(version, crags.get(id) ?? 0));
+      }
+    }
+  }
+  return crags;
+}
+
+/** `crags`: what the pages of the crags say that `cragsOfClimbsWithoutStart` names. */
+export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string, crags: Crags = NO_CRAGS): RouteMapping {
   const parsed = routeSchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, reason: "invalid" };
@@ -254,7 +272,13 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
   const line = route.geometry?.geom_detail;
   const routeType = routeTypeOf(route, line ?? []);
   const listedPoints = pointsOf(route, line ?? [], places);
-  const ends = endsOf(route, routeType, listedPoints, line ?? [], places).map((end): ImportedEnd => {
+  const ownCrags = lacksStart(route)
+    ? waypointsOf(route, ["climbing_outdoor"]).flatMap(({ externalId }) => crags.get(externalId) ?? [])
+    : [];
+  const approachUrl = ownCrags.find((crag) => crag.approachUrl)?.approachUrl ?? null;
+  const cragStarts = distinctEnds(ownCrags.flatMap(({ start }) => start ?? []));
+  const found = endsOf(route, routeType, listedPoints, line ?? [], places, cragStarts);
+  const ends = found.map((end): ImportedEnd => {
     if (listedPoints.some(({ externalId }) => externalId === end.externalId)) {
       return end;
     }
@@ -381,9 +405,10 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
       // Read from Camptocamp's own field and, for ski, snowshoe and alpine tours, converted to
       // an SAC scale: "parsed".
       grade: grade && sourced(grade, "parsed"),
+      approachUrl: CLIMBS.includes(activity) ? approachUrl : null,
     };
   });
-  return { ok: true, tours };
+  return { ok: true, tours, startFromCrag: cragStarts.length > 0 && found === cragStarts };
 }
 
 /** How far a waypoint may be from the place of the tour that stands for it: its stop, or swisstopo's point. */
@@ -644,7 +669,8 @@ const CLIMBS: readonly TourActivity[] = ["rock_climbing", "ice_climbing", "mount
 
 /**
  * Where the route starts and ends: its access points. Where one is missing, the end of its line, else
- * its only hut, else the crag of a climb. Never from its title; what stays unknown is left out.
+ * its only hut, else the access point its crag's page names (`cragStarts`), else the crag of a climb. Never from its
+ * title; what stays unknown is left out.
  */
 function endsOf(
   route: Route,
@@ -652,6 +678,7 @@ function endsOf(
   points: readonly ImportedPoint[],
   line: readonly LinePoint[],
   places: NamedPlaces,
+  cragStarts: ImportedEnd[],
 ): ImportedEnd[] {
   const access = accessPointsOf(route);
   if (access.length >= (routeType === "traverse" ? 2 : 1)) {
@@ -702,6 +729,9 @@ function endsOf(
   const isGoal = points.every((point) => point === hut || (point.elevationM ?? 0) <= (hut?.elevationM ?? 0));
   if (hut && huts.length === 1 && !isGoal) {
     return [hut];
+  }
+  if (cragStarts.length > 0) {
+    return cragStarts;
   }
   return tourActivitiesOf(route.activities).some((activity) => CLIMBS.includes(activity))
     ? points.filter((point) => point.kind === "crag" || point.kind === "waterfall")

@@ -1,0 +1,20 @@
+{
+  "document_id": 1332009,
+  "version": 4,
+  "waypoint_type": "climbing_outdoor",
+  "elevation": 1960,
+  "geometry": {
+    "geom": "{\"type\": \"Point\", \"coordinates\": [769780.26243, 5792817.974847]}"
+  },
+  "locales": [
+    {
+      "lang": "fr",
+      "title": "Dôme de l'Arevassey",
+      "access": "Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Texte. Text"
+    }
+  ],
+  "associations": {
+    "waypoints": [],
+    "waypoint_children": []
+  }
+}

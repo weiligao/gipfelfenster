@@ -120,6 +120,39 @@ function climbStartIn(raw: Json, waypoints: readonly Json[], places: NamedPlaces
   return placeInText(text, lowestM, [start.at, top.at], places);
 }
 
+/** Which language to take where Camptocamp hasn't chosen one: as it chooses for `cook=de`, German before French. */
+const LANGS = ["de", "fr", "en", "it"];
+
+function localesOf(source: Json): Json[] {
+  const rank = ({ lang }: Json) => (LANGS.includes(String(lang)) ? LANGS.indexOf(String(lang)) : LANGS.length);
+  return (Array.isArray(source.locales) ? source.locales : []).filter(isObject).toSorted((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * A crag's record (`GET /waypoints/<id>`) cut down to its access points and the language in which it describes the
+ * way, if it does; never the text. Null when `raw` isn't an object.
+ */
+export function trimCrag(raw: unknown): Json | null {
+  if (!isObject(raw)) {
+    return null;
+  }
+  const described = localesOf(raw).find(({ access }) => typeof access === "string" && isDescribed(access));
+  const { waypoints, waypoint_children: children } = isObject(raw.associations) ? raw.associations : {};
+  const linked = [waypoints, children].flatMap((list) => (Array.isArray(list) ? list : [])).filter(isObject);
+  const access = linked.filter(({ waypoint_type: type }) => type === "access");
+  return {
+    ...pick(raw, ["document_id", "version"]),
+    access_lang: described?.lang ?? null,
+    access_points: [...new Map(access.map((point) => [point.document_id, point])).values()].map((point) => ({
+      ...pick(point, ["document_id", "elevation"]),
+      geometry: isObject(point.geometry) ? pick(point.geometry, ["geom"]) : null,
+      locales: localesOf(point)
+        .slice(0, 1)
+        .map((locale) => pick(locale, ["lang", "title"])),
+    })),
+  };
+}
+
 /** The trimmed record, or null when `raw` isn't an object (the mapping reports it as invalid). */
 export function trimRoute(raw: unknown, places: NamedPlaces): Json | null {
   if (!isObject(raw)) {

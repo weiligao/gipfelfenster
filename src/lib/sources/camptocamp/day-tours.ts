@@ -1,5 +1,6 @@
+import { CRAG_PAGES } from "./crag";
 import type { CamptocampTourActivity, ExclusionReason, RouteMapping } from "./route";
-import { hasTransport, MAX_STOP_DISTANCE_M } from "../../tours/imported";
+import { hasTransport, MAX_STOP_DISTANCE_M, type ImportedLeg } from "../../tours/imported";
 import type { TourActivity } from "../../tours/tour";
 
 /** The coverage report: what became of the stored routes, and what their tours lack. */
@@ -15,12 +16,30 @@ export interface Coverage {
   excluded: Partial<Record<ExclusionReason, number>>;
   /** Usable routes that lack something; one can count more than once. */
   lacking: Partial<Record<Lack, number>>;
+  /** Climbs that got their start, or the link to their approach, from their crag's page. */
+  fromCrag: { starts: number; links: number };
 }
 
 type Lack = "start" | "end" | "stop";
 
-export function coverageOf(mappings: readonly RouteMapping[], hasStop: (externalId: string) => boolean): Coverage {
-  const coverage: Coverage = { routes: mappings.length, usable: 0, tours: {}, excluded: {}, lacking: {} };
+/** `tours`: those of the mappings, with their approaches (`toursWithApproaches`). */
+export function coverageOf(
+  mappings: readonly RouteMapping[],
+  tours: readonly ImportedLeg[],
+  hasStop: (externalId: string) => boolean,
+): Coverage {
+  const linked = tours.filter(({ approachUrl }) => approachUrl?.startsWith(CRAG_PAGES));
+  const coverage: Coverage = {
+    routes: mappings.length,
+    usable: 0,
+    tours: {},
+    excluded: {},
+    lacking: {},
+    fromCrag: {
+      starts: mappings.filter((mapping) => mapping.ok && mapping.startFromCrag).length,
+      links: new Set(linked.map(({ record }) => record.externalId)).size,
+    },
+  };
   const lacks = (lack: Lack) => {
     coverage.lacking[lack] = (coverage.lacking[lack] ?? 0) + 1;
   };
@@ -89,6 +108,8 @@ export function coverageMarkdown(coverage: Coverage): string {
     "| Imported, but | Routes |",
     "|---|---|",
     ...rows(LACKS, coverage.lacking),
+    "",
+    `From the page of their crag, ${coverage.fromCrag.starts} climbs got a start and ${coverage.fromCrag.links} a link to the approach.`,
     "",
     "| Left out | Routes |",
     "|---|---|",

@@ -5,6 +5,8 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import crag277387 from "@/lib/sources/camptocamp/fixtures/crag-277387.json";
+import climb from "@/lib/sources/camptocamp/fixtures/route-1562829.json";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import * as schema from "@/server/db/schema";
@@ -111,9 +113,17 @@ describe("runCamptocampImport", () => {
       untimedStops: 1,
       listed: 4,
       fetched: 2,
+      cragsFetched: 0,
       failed: [777],
       withdrawn: 1,
-      coverage: { routes: 2, usable: 2, tours: { skitouring: 2 }, excluded: {}, lacking: {} },
+      coverage: {
+        routes: 2,
+        usable: 2,
+        tours: { skitouring: 2 },
+        excluded: {},
+        lacking: {},
+        fromCrag: { starts: 0, links: 0 },
+      },
       withHutAbroad: 0,
       // Six Madun has its own page; Gruebe, Oberalppass and Andermatt are all nearest to
       // Andermatt here; the other summits and the hut get none. Two pages checked.
@@ -217,6 +227,69 @@ describe("runCamptocampImport", () => {
     expect(active[0]?.n).toBe(all.length);
 
     expect(await run(true)).toMatchObject({ withdrawn: 100 });
+  });
+
+  it("fetches the crags of climbs without a start once, again when they change or failed", async () => {
+    const climbAt = (version: number) => ({
+      ...climb,
+      version,
+      associations: { waypoints: climb.associations.waypoints.map((point) => ({ ...point, version })) },
+    });
+    const run = async (version: number, crag: unknown, full = false) => {
+      const client = fakeClient({ 1562829: version }, { 1562829: climbAt(version) });
+      vi.mocked(client.getWaypoint).mockImplementation(async () => {
+        if (crag instanceof Error) {
+          throw crag;
+        }
+        return crag;
+      });
+      const log = vi.fn();
+      const now = clock("2027-01-25T03:00:00Z");
+      const result = await runCamptocampImport({ db, client, ...SOURCES, full, allowWithdraw: true, now, log });
+      const starts = await queryRows<{ name: string }>(
+        db,
+        sql`SELECT n.name FROM leg_access_points lap JOIN nodes n ON n.id = lap.node_id
+          JOIN legs l ON l.id = lap.leg_id WHERE l.external_id = '1562829'`,
+      );
+      const asked = vi.mocked(client.getWaypoint).mock.calls.map(([id]) => id);
+      return { result, asked, log, starts: starts.map(({ name }) => name) };
+    };
+    const record = (version: number, name: string) => ({
+      ...crag277387,
+      version,
+      associations: {
+        waypoints: crag277387.associations.waypoints.map((point) => ({
+          ...point,
+          locales: [{ lang: "fr", title: name }],
+        })),
+        recent_outings: { documents: [{ author: { name: "Example User", user_id: 42 } }] },
+      },
+    });
+
+    const down = await run(1, new Error("GET /waypoints/277387: 503 after 3 attempts"));
+    expect(down).toMatchObject({
+      asked: ["277387"],
+      starts: ["Salvan"],
+      result: { failed: [277387], cragsFetched: 0 },
+    });
+    expect(down.log).toHaveBeenCalledWith("Crag 277387: GET /waypoints/277387: 503 after 3 attempts");
+
+    const next = await run(1, record(1, "Parking"));
+    expect(next).toMatchObject({ asked: ["277387"], starts: ["Parking"], result: { failed: [], cragsFetched: 1 } });
+    expect(next.result.coverage.fromCrag).toEqual({ starts: 1, links: 0 });
+    const [stored] = await queryRows<{ payload: string }>(
+      db,
+      sql`SELECT payload::text AS payload FROM source_records WHERE kind = 'crag'`,
+    );
+    expect(stored?.payload).not.toMatch(/Example|author|user_id|outing/);
+
+    // Unchanged: not asked again, but still used.
+    expect(await run(1, null)).toMatchObject({ asked: [], starts: ["Parking"] });
+    // Another access point linked doesn't change the crag's version: a full run finds it.
+    expect(await run(1, record(1, "Village"), true)).toMatchObject({ asked: ["277387"], starts: ["Village"] });
+    expect(await run(2, record(2, "Gare"))).toMatchObject({ asked: ["277387"], starts: ["Gare"] });
+    // Gone from Camptocamp: back to the crag itself.
+    expect(await run(3, null)).toMatchObject({ asked: ["277387"], starts: ["Salvan"], result: { failed: [] } });
   });
 
   it("logs progress every 100 routes", async () => {
