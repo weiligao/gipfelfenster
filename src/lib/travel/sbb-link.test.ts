@@ -15,6 +15,7 @@ describe("sbbLink", () => {
   it("moves a departure after midnight to the next day, across a month", () => {
     const url = new URL(sbbLink(BERN, ZURICH, "2026-12-31", 24 * 60 + 15, "en"));
     expect(url.pathname).toBe("/en");
+    expect(new URL(sbbLink(BERN, ZURICH, "2026-12-31", 0, "fr")).pathname).toBe("/fr");
     expect(url.searchParams.get("day")).toBe("2027-01-01");
     expect(url.searchParams.get("time")).toBe("00_15");
   });

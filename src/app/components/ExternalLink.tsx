@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
 import { de } from "@/lib/i18n/de";
+import { sourcePage } from "@/lib/i18n/source-page";
 
 /** The default look: a link in running text. */
 const TEXT_LINK = "text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
@@ -28,7 +29,7 @@ function ExternalIcon() {
 /**
  * A link that opens in a new tab: the external-link icon after its text, and "opens in a new
  * tab" for screen readers. Every such link goes through here (ESLint forbids `target="_blank"`
- * elsewhere), so they all look and sound the same.
+ * elsewhere), so they all look and sound the same, and lead to the page in the visitor's language.
  */
 export function ExternalLink({
   href,
@@ -51,7 +52,7 @@ export function ExternalLink({
   const newTab = messages.common.opensInNewTab;
   return (
     <a
-      href={href}
+      href={sourcePage(href, messages.locale)}
       // eslint-disable-next-line no-restricted-syntax -- the one place that opens new tabs.
       target="_blank"
       rel="noopener noreferrer"

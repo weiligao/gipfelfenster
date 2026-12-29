@@ -3,7 +3,7 @@ import { isOnSnow, type ActivityProfile } from "@/lib/activities";
 import type { PointDanger } from "@/lib/avalanche/bulletin";
 import { isClimbPoint, wetness, type ConditionsCause, type ConditionsPoint } from "@/lib/conditions/rating";
 import { formatAsOf, formatMeters, formatNumber } from "@/lib/format";
-import { fill, type Messages } from "@/lib/i18n";
+import { fill, type Locale, type Messages } from "@/lib/i18n";
 import type { Rated, Rating, RatingReason } from "@/lib/ratings";
 import type { Sourced } from "@/lib/sourced";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
@@ -289,7 +289,7 @@ const WAYPOINT_LINK =
   "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
 
 /** The station's snow depth at its source: MeteoSwiss's measured values, or SLF's White Risk. */
-function stationUrl(station: StationSnow, language: "de" | "en") {
+function stationUrl(station: StationSnow, language: Locale) {
   return station.network === "meteoswiss-automatic" || station.network === "meteoswiss-manual"
     ? stationPageUrl(station.network, station.code, language)
     : slfStationUrl(station.network, station.code, language);
@@ -310,7 +310,7 @@ function WaypointName({
 }) {
   const text = messages.tour;
   const page = point.forecastPage;
-  const language = messages.intlLocale.startsWith("de") ? "de" : "en";
+  const language = messages.locale;
   return (
     <span className="flex items-center gap-1.5">
       <span className="shrink-0">

@@ -93,7 +93,17 @@ for (const [locale, name, menu, back] of [
     await page.getByRole("link", { name }).click();
     await expect(page).toHaveURL(`/${locale}?activity=snowshoe-tour&weather=any&conditions=any`);
     await expect(page.locator("html")).toHaveAttribute("lang", `${locale}-CH`);
-    await page.locator(`tbody tr a[href^="/${locale}/tour/"]`).first().click();
+    await page.locator(`tbody tr a[href^="/${locale}/tour/"]`, { hasText: "Crête du Moléson" }).first().click();
+    // The links to sources too.
+    for (const site of ["https://aws.slf.ch/api/bulletin/document/regional", "https://www.sac-cas.ch"]) {
+      await expect(page.locator(`a[href^="${site}/${locale}/"]`).first()).toBeAttached();
+    }
+    await expect(page.locator(`a[href^="https://www.sbb.ch/${locale}?"]`).first()).toBeAttached();
+    await expect(
+      page.locator(
+        'a[href*="lang=de"], a[href*="sac-cas.ch/de/"], a[href*="schweizmobil.ch/de/"], a[href*="/regional/de/"]',
+      ),
+    ).toHaveCount(0);
     await page.getByRole("link", { name: back }).click();
     await expect(page).toHaveURL(new RegExp(`/${locale}\\?.*activity=snowshoe-tour`));
     await expect(page.getByRole("banner").getByText(`${menu}: ${name}`)).toBeVisible();
