@@ -86,18 +86,20 @@ interface WeatherPlaces {
  * places from lowest to highest, and a traverse's other ends last.
  */
 function inTourOrder(tour: WeatherPlaces) {
-  // A tour can start or end at one of its points: listed once, as the hut or summit it is.
+  // A tour can start or end at one of its points: listed once, as the hut or summit it is, with the forecast of an end.
   const pointIds = new Set(tour.points.map(({ id }) => id));
+  const endPages = new Map(tour.accessPoints.map(({ id, forecastPage }) => [id, forecastPage]));
+  const points = tour.points.map((point) => ({ ...point, forecastPage: endPages.get(point.id) ?? point.forecastPage }));
   const access = tour.accessPoints
     .filter(({ id }) => !pointIds.has(id))
     .map((point) => ({ ...point, kind: point.kind ?? ("access-point" as const) }));
-  const places = [...access, ...tour.points];
+  const places = [...access, ...points];
   const order = tour.waypointOrder;
   if (order && places.every((place) => order.includes(place.id))) {
     return places.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   }
   const [first, ...others] = access;
-  const byElevation = [...tour.points].sort(
+  const byElevation = points.toSorted(
     (a, b) => (a.elevationM ?? Number.POSITIVE_INFINITY) - (b.elevationM ?? Number.POSITIVE_INFINITY),
   );
   const traverse = tour.routeType === "traverse";

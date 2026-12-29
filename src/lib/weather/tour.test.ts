@@ -174,6 +174,16 @@ describe("tourWeather", () => {
     ]);
   });
 
+  it("links the village where a tour starts at one of its waypoints", () => {
+    const [, village] = TOUR.accessPoints;
+    const lift = { id: 2, kind: "lift" as const, name: "Talstation", elevationM: 1450, forecastPage: null };
+    const tour = { ...TOUR, accessPoints: village ? [village] : [], points: [...TOUR.points, lift] };
+    const weather = { asOf: "2026-12-14T04:40:00Z", points: new Map([[2, day(30)]]) };
+    expect(tourWeather(tour, weather, SKI, null)?.points).toMatchObject([
+      { kind: "lift", name: "Talstation", forecastPage: { locality: "Andermatt" } },
+    ]);
+  });
+
   it("is null when none of the tour's points has a forecast", () => {
     expect(tourWeather(TOUR, { asOf: "2026-12-14T04:40:00Z", points: new Map([[9, day(30)]]) }, SKI, null)).toBeNull();
   });

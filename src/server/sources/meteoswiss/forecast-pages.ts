@@ -10,8 +10,8 @@ import type { ForecastPageCheck } from "./forecast-page";
 /**
  * Gives each access point, summit, pass and hut its MeteoSwiss local forecast page, for the links
  * in the weather details. A waypoint that is one of MeteoSwiss's points of interest gets that
- * point's own page (`locality_name` stays null); else an access point gets its nearest
- * locality's page, and a summit, pass or hut none, since a village's forecast is for the valley.
+ * point's own page (`locality_name` stays null); else a place where a tour starts or ends gets its nearest
+ * locality's page, unless it is also a waypoint and a hut, summit or pass: a village's forecast is for the valley.
  * A page is checked when it is new to the waypoint, not checked yet, or last checked more
  * than `RECHECK_DAYS` ago; each place once per run.
  */
@@ -20,9 +20,13 @@ const RECHECK_DAYS = 180;
 /** Rows per UPDATE. */
 const CHUNK = 500;
 
+/** Waypoints that get a village's page where a tour also starts or ends at them. */
+const VILLAGE_KINDS: readonly PointKind[] = ["stop", "lift", "place"];
+
 interface Row {
   id: number;
-  kind: "access-point" | PointKind;
+  /** Whether it gets the page of its village, if it has none of its own. */
+  has_village: boolean;
   lon: number;
   lat: number;
   elevation_m: number | null;
@@ -48,15 +52,17 @@ export async function assignForecastPages(
 ): Promise<ForecastPageResult> {
   const rows = await queryRows<Row>(
     db,
-    sql`SELECT id, kind, ST_X(position) AS lon, ST_Y(position) AS lat, elevation_m, forecast_place,
-          forecast_page_exists, forecast_page_checked_at
+    sql`SELECT id, ST_X(position) AS lon, ST_Y(position) AS lat, elevation_m, forecast_place,
+          forecast_page_exists, forecast_page_checked_at,
+          kind = 'access-point' OR kind IN ${VILLAGE_KINDS}
+            AND EXISTS (SELECT 1 FROM leg_access_points WHERE node_id = nodes.id) AS has_village
         FROM nodes WHERE kind <> 'car-park'`,
   );
   const recheckBefore = now.getTime() - RECHECK_DAYS * 86_400_000;
   const assigned = rows.map((row) => {
     const position = { lon: row.lon, lat: row.lat };
     const point = matchingForecastPoint(position, row.elevation_m, sources.points);
-    const nearest = point || row.kind !== "access-point" ? null : nearestLocality(position, sources.localities);
+    const nearest = point || !row.has_village ? null : nearestLocality(position, sources.localities);
     const locality = nearest && forecastVillage(nearest, sources.villages);
     const place = point ? pointPlace(point.name) : locality && forecastPlace(locality.name, locality.postcode);
     const due =

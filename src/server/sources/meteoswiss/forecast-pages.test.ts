@@ -3,7 +3,7 @@ import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
@@ -13,6 +13,7 @@ import type { Locality } from "@/lib/sources/swisstopo-localities/localities";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { writeDayTours } from "@/server/sources/camptocamp/store";
+import { writeLegs, writePlaces } from "@/server/tours/store";
 import { assignForecastPages } from "./forecast-pages";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
@@ -91,6 +92,39 @@ describe("assignForecastPages", () => {
       { name: "Oberalppass", locality: null, place: "oberalppass", exists: true, checkedAt: T1 },
       { name: "Six Madun / Badus", locality: null, place: "six-madun", exists: true, checkedAt: T1 },
     ]);
+  });
+
+  it("gives a waypoint the village's page only where a tour starts or ends there, and never a hut", async () => {
+    const mapping = mapRoute(route48889, NO_NAMES, T1.toISOString());
+    const [tour] = mapping.ok ? mapping.tours : [];
+    if (!tour) {
+      throw new Error("the fixture isn't a tour");
+    }
+    const at = (kind: "lift" | "hut", externalId: string) => ({
+      ...{ kind, externalId, name: externalId, elevationM: 1450 },
+      position: { lon: 8.5963, lat: 46.6355 },
+    });
+    const [lift, hut, passed] = [at("lift", "start"), at("hut", "end"), at("lift", "between")];
+    const leg = { ...tour, source: "wanderland" as const, accessPoints: [lift, hut], points: [lift, hut, passed] };
+    const wanderland = eq(schema.nodes.source, "wanderland");
+    try {
+      const hasStop = await writePlaces(db, "wanderland", [leg], T1);
+      await writeLegs(db, "wanderland", [leg], hasStop, T1);
+      await assignForecastPages(db, SOURCES, () => Promise.resolve(true), T1);
+      const rows = await db
+        .select({ id: schema.nodes.externalId, locality: schema.nodes.localityName })
+        .from(schema.nodes)
+        .where(wanderland)
+        .orderBy(asc(schema.nodes.externalId));
+      expect(rows).toEqual([
+        { id: "between", locality: null },
+        { id: "end", locality: null },
+        { id: "start", locality: "Andermatt" },
+      ]);
+    } finally {
+      await db.delete(schema.legs).where(eq(schema.legs.source, "wanderland"));
+      await db.delete(schema.nodes).where(wanderland);
+    }
   });
 
   it("doesn't ask again until a page is due", async () => {
