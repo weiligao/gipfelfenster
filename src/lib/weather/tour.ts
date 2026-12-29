@@ -33,7 +33,7 @@ export type TourPoint = WeatherPointDay & {
   danger: PointDanger | null;
   /** The stations this point is the nearest to, from low to high; shown only, never rated. */
   stations: Sourced<StationSnow>[];
-  /** A hut's or inn's website, or its page at the SAC; null for the others and without one. */
+  /** A hut's, inn's or lift's website, or a hut's page at the SAC; null for the others and without one. */
   link: Sourced<HutLink> | null;
 };
 

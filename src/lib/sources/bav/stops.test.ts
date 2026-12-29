@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { parseOfficialStops } from "./stops";
+import { parseLiftStops, parseOfficialStops } from "./stops";
 
 const HEADER =
   "\uFEFFxtf_id,Name,Nummer,Abkuerzung,Transportunternehmen_Nummer,Transportunternehmen_Abkuerzung,Betriebspunkttyp_Code,Betriebspunkttyp_Bezeichnung,Verkehrsmittel_Code,Verkehrsmittel_Bezeichnung,Gemeinde_Nummer,Gemeinde_Name,Gueltigkeit_BeginnGueltigkeit,Gueltigkeit_EndeGueltigkeit,Gueltigkeit_Stand,rUebergeordneteHaltestelle,E,N,H";
@@ -19,6 +19,21 @@ it("reads the stops passengers can use, with their number, name and position", (
   ]);
 });
 
+it("reads the stops of lifts with the company that runs them", () => {
+  const lift = (number: string, vehicle: string) =>
+    `x,Bettmeralp,${number},,596,ABAG,VP,Haltestelle,K,${vehicle},6177,Bettmeralp,20230511,,20261220,,2592361,1155523,1933`;
+  const text = [
+    HEADER,
+    lift("8501676", "Kabinenbahn"),
+    lift("8501677", "Bus"),
+    lift("8501678", "Standseilbahn / Kabinenbahn"),
+  ];
+  expect(parseLiftStops(text.join("\r\n")).map(({ id, company }) => [id, company])).toEqual([
+    ["8501676", "596"],
+    ["8501678", "596"],
+  ]);
+});
+
 it("fails on a file without the expected columns", () => {
-  expect(() => parseOfficialStops("Name,Nummer")).toThrow("no column Betriebspunkttyp_Bezeichnung");
+  expect(() => parseOfficialStops("Name,Nummer")).toThrow("no column Transportunternehmen_Nummer");
 });

@@ -1,5 +1,6 @@
 import { splitCsvLine } from "../../csv";
-import { lv95ToLonLat } from "../../geo";
+import { lv95ToLonLat, type LonLat } from "../../geo";
+import type { LiftStop } from "../../places/lifts";
 import type { Stop } from "../gtfs/stops";
 
 /**
@@ -7,10 +8,21 @@ import type { Stop } from "../gtfs/stops";
  * `ch.bav.haltestellen-oev`, in German). It also has stops the timetable feed lacks, mostly chairlifts and seasonal
  * buses. Its stop numbers are the feed's.
  */
-const COLUMNS = ["Name", "Nummer", "Betriebspunkttyp_Bezeichnung", "Verkehrsmittel_Bezeichnung", "E", "N"] as const;
+const COLUMNS = [
+  "Name",
+  "Nummer",
+  "Transportunternehmen_Nummer",
+  "Betriebspunkttyp_Bezeichnung",
+  "Verkehrsmittel_Bezeichnung",
+  "E",
+  "N",
+] as const;
 type Column = (typeof COLUMNS)[number];
 
-export function parseOfficialStops(text: string): Stop[] {
+type Value = (column: Column) => string;
+
+/** What `read` makes of each stop that passengers use. */
+function readStops<Read>(text: string, read: (value: Value, position: LonLat) => Read[]): Read[] {
   const [header = "", ...lines] = text.replace(/^\uFEFF/, "").split(/\r?\n/);
   const names = splitCsvLine(header);
   const missing = COLUMNS.filter((column) => !names.includes(column));
@@ -23,8 +35,19 @@ export function parseOfficialStops(text: string): Stop[] {
     // Not junctions and depots ("Bedienpunkt", "Dienststation"), nor what no vehicle serves.
     const isStop =
       value("Betriebspunkttyp_Bezeichnung").startsWith("Haltestelle") && value("Verkehrsmittel_Bezeichnung");
-    return isStop
-      ? [{ id: value("Nummer"), name: value("Name"), ...lv95ToLonLat([Number(value("E")), Number(value("N"))]) }]
-      : [];
+    return isStop ? read(value, lv95ToLonLat([Number(value("E")), Number(value("N"))])) : [];
   });
 }
+
+export const parseOfficialStops = (text: string): Stop[] =>
+  readStops(text, (value, position) => [{ id: value("Nummer"), name: value("Name"), ...position }]);
+
+const LIFTS = /Sesselbahn|Kabinenbahn|Standseilbahn|Aufzug/;
+
+/** The stops of chairlifts, cable cars, funiculars and elevators, with the company that runs them. */
+export const parseLiftStops = (text: string): LiftStop[] =>
+  readStops(text, (value, position) =>
+    LIFTS.test(value("Verkehrsmittel_Bezeichnung"))
+      ? [{ id: value("Nummer"), company: value("Transportunternehmen_Nummer"), position }]
+      : [],
+  );

@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,16 +11,17 @@ import * as schema from "@/server/db/schema";
 import { readVersion } from "@/server/db/versioned";
 import { seedSample } from "@/server/tours/sample";
 import { runLinks, type LinksOptions } from "./run";
-import { currentPlaceLinks, hutNodes, savePlaceLinks, type Hut } from "./store";
+import { currentPlaceLinks, placeNodes, savePlaceLinks, type Place } from "./store";
 
 let client: PGlite;
 let db: Db;
 const withDb: WithDb = (step) => step(db);
 const NOW = new Date("2026-12-29T04:20:00Z");
 
-let badus: Hut;
-let sewen: Hut;
-let maighels: Hut;
+let badus: Place;
+let sewen: Place;
+let maighels: Place;
+let lift: Place;
 
 beforeAll(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
@@ -27,7 +29,7 @@ beforeAll(async () => {
   await migrate(pglite, { migrationsFolder: "drizzle" });
   db = pglite;
   await seedSample(db, NOW, "2026-12-29");
-  const huts = await hutNodes(db);
+  const huts = await placeNodes(db, "hut");
   const named = (part: string) => {
     const hut = huts.find(({ name }) => name.includes(part));
     if (!hut) {
@@ -35,6 +37,16 @@ beforeAll(async () => {
     }
     return hut;
   };
+  // The sample has no lift station: one of its starts becomes one.
+  await db.execute(
+    sql`UPDATE nodes SET place_kind = 'lift'
+        WHERE id = (SELECT min(id) FROM nodes WHERE kind = 'access-point' AND place_kind IS DISTINCT FROM 'hut')`,
+  );
+  const [first] = await placeNodes(db, "lift");
+  if (!first) {
+    throw new Error("No lift in the sample");
+  }
+  lift = first;
   [badus, sewen, maighels] = [named("Badus"), named("Sewen"), named("Maighels")];
 }, 60_000);
 
@@ -63,6 +75,7 @@ function options(gone: string[] = []): LinksOptions & { opened: () => string[] }
       getWaypoint: async (id) => ({ url: `https://c2c-${id}.ch` }),
     },
     sacHuts: () => [{ name: "Maighelshütte SAC", position: maighels.position, url: "https://www.sac-cas.ch/m" }],
+    lifts: async () => ({ stops: [], openStreetMap: [], timetable: new Map() }),
     check: { fetch: fetchMock, sleep: async () => {} },
     now: () => NOW,
     opened: () => fetchMock.mock.calls.map(([url]) => String(url)),
@@ -73,7 +86,10 @@ describe("runLinks", () => {
   it("takes OpenStreetMap's website first, then Camptocamp's, and opens only those it needs", async () => {
     const run = options();
     const result = await runLinks(run);
-    expect(result).toMatchObject({ huts: 3, linked: { openstreetmap: 2, camptocamp: 1, sac: 0 }, problems: [] });
+    expect(result).toMatchObject({
+      huts: { places: 3, linked: { openstreetmap: 2, camptocamp: 1, sac: 0 } },
+      problems: [],
+    });
     expect(await currentPlaceLinks(db)).toEqual({
       [badus.id]: { url: "https://badus.ch/", source: "openstreetmap" },
       [sewen.id]: { url: "https://sewen.ch/", source: "openstreetmap" },
@@ -81,6 +97,20 @@ describe("runLinks", () => {
       [maighels.id]: { url: `https://c2c-${maighels.camptocampId}.ch/`, source: "camptocamp" },
     });
     expect(run.opened()).toHaveLength(3);
+  });
+
+  it("links a lift to its company's website, by the next source where a page is gone", async () => {
+    const run: LinksOptions = {
+      ...options(["https://osm.ch/lift"]),
+      lifts: async () => ({
+        stops: [{ id: "8530000", company: "9999", position: lift.position }],
+        openStreetMap: [{ position: lift.position, url: "https://osm.ch/lift" }],
+        timetable: new Map([["8530000", "https://timetable.ch/"]]),
+      }),
+    };
+    const { lifts } = await runLinks(run);
+    expect(lifts.linked).toMatchObject({ openstreetmap: 0, "by-hand": 0 });
+    expect((await currentPlaceLinks(db))[lift.id]).toEqual({ url: "https://timetable.ch/", source: "timetable" });
   });
 
   it("falls back to the next source where a page is gone", async () => {
