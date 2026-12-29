@@ -56,8 +56,8 @@ const ISE =
 // Formal address in German: "Ihnen", "Ihr…" anywhere, "Sie" after a lower-case word (at the
 // start of a sentence "Sie" can mean "they").
 const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
-// German UI text: the dictionary and the German-only content pages.
-const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/).*page\.tsx$/];
+// German UI text: the dictionary, and pages and components, except the English pages in `(en)`.
+const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/|\(en\)\/).*\.tsx$/];
 
 // New files count before `git add`, as in check-doc-paths.mjs.
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
