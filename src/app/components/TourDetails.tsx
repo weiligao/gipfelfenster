@@ -103,6 +103,7 @@ export function routeValues({ walkingMin, walkingBackMin, distanceKm }: StatedVa
   const time = (minutes: number | null) => minutes && formatHoursMinutes(minutes);
   const walking = time(walkingMin);
   const back = time(walkingBackMin);
+  const eachWay = walkingMin === walkingBackMin ? text.eachWay : text.bothWays;
   return [
     {
       key: "distance",
@@ -112,7 +113,7 @@ export function routeValues({ walkingMin, walkingBackMin, distanceKm }: StatedVa
     {
       key: "walkingTime",
       label: text.walkingTime,
-      value: walking && back ? fill(text.bothWays, { time: walking, back }) : walking,
+      value: walking && back ? fill(eachWay, { time: walking, back }) : walking,
     },
   ].flatMap(({ key, label, value }) => (value ? [{ key, label, value, missing: "" }] : []));
 }

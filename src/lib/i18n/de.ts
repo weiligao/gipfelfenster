@@ -373,6 +373,7 @@ export const de = {
     distance: "Distanz",
     walkingTime: "Gehzeit",
     bothWays: "{time}, Gegenrichtung {back}",
+    eachWay: "{time} je Richtung",
     noSourceValue: "Die Quelle ({source}) gibt diesen Wert nicht an.",
     noGrades: "Signalisierte Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",

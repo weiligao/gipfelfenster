@@ -52,7 +52,7 @@ test("shows the times and the length the source states", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
   await expect(value("Distanz")).toHaveText("10 km");
-  await expect(value("Gehzeit")).toHaveText("4:25 h, Gegenrichtung 4:25 h");
+  await expect(value("Gehzeit")).toHaveText("4:25 h je Richtung");
   await expect(terms.last()).toHaveText("Verhältnisse");
 });
 
