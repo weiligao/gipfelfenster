@@ -41,6 +41,7 @@ describe("seedLocalSample", () => {
         reports: null,
         closures: null,
         firing: null,
+        links: null,
       }).pages,
     ).toBe(2);
   });

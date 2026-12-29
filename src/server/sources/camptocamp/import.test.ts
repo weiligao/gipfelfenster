@@ -58,6 +58,8 @@ function fakeClient(versions: Record<number, number>, routes: Record<number, unk
     listRouteOutings: vi.fn(async () => []),
     listOutings: vi.fn(async () => []),
     getOuting: vi.fn(async () => null),
+    listHuts: vi.fn(async () => []),
+    getWaypoint: vi.fn(async () => null),
   };
 }
 

@@ -103,7 +103,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
   - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`).
     - **Order:** the order one does the tour: the stored order, along the route's line or estimated as the shortest way (see `legs`); for a tour without one, the start, the other waypoints from lowest to highest, and a traverse's other end last.
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours and winter hikes also the fresh snow next to the forecast depth.
-    - **Sources:** when the forecast was made, and under each name links to MeteoSwiss's forecast and the region's avalanche bulletin.
+    - **Sources:** when the forecast was made, and under each name links to a hut's website, MeteoSwiss's forecast and the region's avalanche bulletin.
     - **Marks:** every value that is fair or poor by its limit is marked, also below the rating's level: a tinted, bold cell with the rating read out (`flagged` in `src/lib/ratings.ts`). It has no hover text or note: the rating's note gives the reasons. Only an unmarked weather icon has a title, which names the weather and the waypoint.
   - **Closures,** on the tour types that have them: each closure on the day in the source's words, with where it is on the route in kilometers, its document and the federal map. That sentence is the text for the map's dashed line. Without one, a line that says none is reported, and always that the data may be incomplete.
   - **Military firing,** only for a tour through a danger zone: each range with the day's zones, times, kilometers and notice (PDF), or that none is announced, or that the notices for the day aren't out yet. A tour without a line has it too, to say that only its waypoints were checked.
@@ -143,6 +143,7 @@ flowchart LR
   G -->|twice a day| R[Reports: Camptocamp outings, last 14 days and once all of each route]
   G -->|daily| C[Trail closures: ASTRA, hiking and mountain bike trails]
   G -->|daily| F[Firing notices: Swiss Armed Forces, next 10 days]
+  G -->|weekly| L[Links: websites of huts and inns]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -154,12 +155,13 @@ flowchart LR
   R --> PG
   C --> PG
   F --> PG
+  L --> PG
   M --> PG
 ```
 
 Each job writes a new version and switches to it in one transaction, so the site never reads a half-written run. Jobs open a database connection only to read and to save, never while they compute: Neon suspends an idle compute after 5 minutes and drops its connections. The Camptocamp import is the exception: it saves each route as it fetches it, so it keeps one connection for the run and uses it every second or so.
 
-**Health check:** a failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data health.
+**Health check:** a failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours and the links to huts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it every morning and fails when it isn't 200; GitHub then notifies the user who added that workflow or last changed its schedule. Run it by hand under Actions → Data health.
 
 ### Camptocamp import
 
@@ -337,6 +339,22 @@ Daily with the trail closures, as a job of its own (`.github/workflows/closures.
 
 The mark, the times and the zone on the map are for the day searched. Firing changes no rating and hides no tour: the notice says when and where one may pass.
 
+### Links to huts
+
+Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut and inn on a tour, to its own website where a source has one.
+
+1. **Sources, in this order:** OpenStreetMap, Camptocamp, and the SAC's page for the hut. A place gets the next source's link only when the one before has none or its page is gone. In December 2026, before any check of the pages: 747 of 1,346 huts and inns from OpenStreetMap, 25 more from Camptocamp and 9 more from the SAC, together 78 % of the times a tour passes one. Most of the others are inns.
+   - **OpenStreetMap:** one request to the Swiss association's Overpass server, whose data is a few days old and ends a little beyond the border. Anyone can edit these addresses, so only http and https ones are taken.
+   - **Camptocamp:** the listing of its 502 Swiss huts, then one request for each hut still without a link, as only a hut's own record has the website.
+   - **SAC:** swisstopo's file of winter accommodation, made with the SAC; 328 of its 503 entries have the address of the SAC's page.
+2. **Match:** an entry is our hut when it is within 200 m and has its name, however spelled, without the words that only say what it is («Chamanna da Grialetsch CAS» is «Grialetschhütte»). Never by distance alone: the Gemmi Lodge stands beside the Berghotel Wildstrubel.
+3. **Check** (`src/server/places/check.ts`): each page is opened, with https first.
+   - **Gone** (404, 410, no such domain): a page shown until now stays for one more run, in case it is back, then the next source's takes its place.
+   - **Moved** to another site: not shown, as an expired domain often leads to whoever sells it.
+   - **Unclear** (refused, an error, no answer): shown, as some sites refuse every program.
+   - The run's summary lists all of them.
+4. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID. A run that leaves fewer than 80 % of the links before fails and changes nothing.
+
 ## Travel times
 
 Computed every night and after each tour import, which can bring stops without journeys yet (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the next 14 dates, from each origin to every stop where a tour of a type the search offers starts or ends, and back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results.
@@ -499,6 +517,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `snow_measurements`: version → JSON with the latest snow depth of each station near a ski or snowshoe tour, and each tour's stations. `meta.snow` names the version in use and when it was fetched.
 - `trail_closures`: version → JSON with the closures on a tour, in the source's words, and each tour's with the closed stretch of its line. `meta.closures` names the version in use and when it was fetched.
 - `firing_notices`: version → JSON with the danger zones on a tour, their days with firing and each tour's zones, with where it is inside. `meta.firing` names the version in use and when it was fetched.
+- `place_links`: version → JSON with the link of each hut and inn, by node ID. Apart from `nodes`, so an import doesn't touch it and a new version doesn't change the cached tours. `meta.links` names the version in use and when the pages were checked.
 - `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
 - `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
 
@@ -540,6 +559,10 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Measured snow depth, MeteoSwiss | MeteoSwiss open data, `ogd-smn` and `ogd-nime` (station lists, inventories, one file per station) | Snow pipeline, twice a day, one request per station near a ski tour, snowshoe tour or winter hike | Free open government data | CC BY 4.0, credit MeteoSwiss |
 | Trail closures | ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972) (`ch.astra.wanderland-sperrungen_umleitungen`, `ch.astra.mountainbikeland-sperrungen_umleitungen`), geo.admin.ch API | Closures pipeline, daily, 7 requests, 7 MB | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Firing notices | Swiss Armed Forces, [danger zones and firing notices](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc) (`ch.vbs.schiessanzeigen`), geo.admin.ch API | Closures workflow, daily, 2 requests, 1 MB; the source updates nightly | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit the Swiss Armed Forces |
+| Websites of huts and inns | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Links run, weekly, 1 request, 9 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
+| Websites of huts | [Camptocamp](https://www.camptocamp.org) API v6, waypoints | Links run, weekly, up to a few hundred requests, one a second | Free, no key | CC BY-SA 3.0, credit Camptocamp |
+| The SAC's hut pages | swisstopo with the SAC, GeoPackage `ch.swisstopo.unterkuenfte-winter` on data.geo.admin.ch | Links run, weekly, 0.3 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
+| Whether these links work | The websites themselves | Links run, weekly, each page once | Public pages | Nothing is kept of them |
 | Recent reports | [Camptocamp](https://www.camptocamp.org) API v6, outings | Reports pipeline, twice a day: the lists, each new outing and once all of each route | Free, no key | Outings CC BY-NC-ND 3.0: shown and linked only |
 | Local forecast pages | MeteoSwiss (linked, not read) | Camptocamp import: one HEAD request per new place, again after 180 days | Linking | Credit MeteoSwiss |
 
@@ -556,6 +579,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Trail closures | Each closure its own document or page, if it names one, and its place on the federal map; one line with when they were fetched |
 | Firing notices | On a day with firing, the notice as a PDF; the range's page with all its notices where there is no PDF, and on days without firing |
 | Measured snow | Under the waypoints in the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
+| Huts and inns | Under the name in the waypoint table, its own website («Website») or the SAC's page («SAC-Hüttenseite»); the legal page credits where the address comes from |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under each waypoint's name, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp

@@ -6,6 +6,7 @@ import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { TrailClosures } from "@/lib/notices/closures";
 import type { FiringNotices } from "@/lib/notices/firing";
+import type { PlaceLinks } from "@/lib/places/links";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
@@ -398,6 +399,16 @@ export const trailClosures = pgTable("trail_closures", {
 export const firingNotices = pgTable("firing_notices", {
   version: integer("version").primaryKey(),
   data: jsonb("data").$type<FiringNotices>().notNull(),
+  createdAt,
+});
+
+/**
+ * The websites of huts and inns per run, under a version like `trail_closures`: each place's link by node ID
+ * (`PlaceLinks` in src/lib/places/links.ts). `meta.links` names the version in use.
+ */
+export const placeLinks = pgTable("place_links", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<PlaceLinks>().notNull(),
   createdAt,
 });
 

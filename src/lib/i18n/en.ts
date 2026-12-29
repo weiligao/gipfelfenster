@@ -425,6 +425,7 @@ export const en: Messages = {
     forecastLink: "Forecast {place}",
     forecastSource: "MeteoSwiss forecast of {time}",
     snowStation: "Snow station {name}",
+    hutLink: { own: "Website", sac: "SAC hut page" },
     avalanche: {
       levels: { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Very high" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

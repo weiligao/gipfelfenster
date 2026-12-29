@@ -41,6 +41,7 @@ import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, type TravelM
 import { loadWeatherDay } from "@/server/weather/store";
 import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
+import { loadPlaceLinks } from "@/server/places/store";
 import type { TrailClosures } from "@/lib/notices/closures";
 import type { FiringNotices } from "@/lib/notices/firing";
 import { loadTrailClosures } from "@/server/closures/store";
@@ -225,6 +226,8 @@ const firingNotices = versioned(
   (stored) => decompressed<FiringNotices>(stored),
 );
 
+const placeLinks = versioned("place-links", loadPlaceLinks, asStored);
+
 const cachedHubLegs = cached("hub-legs", loadHubLegs);
 /** A home stop's legs to and from a hub: only these are kept, a hub's whole legs take ~1 MB decoded. */
 const legsInMemory = versionMemo<Pick<HubDay, "toHub" | "fromHub"> | null>();
@@ -336,8 +339,8 @@ async function dayOf(search: TourSearch, today: string) {
   const snow = current.snow;
   const reports = current.reports;
   const closures = ACTIVITY_PROFILES[search.activity].closuresOn.length > 0 ? current.closures : null;
-  const { firing } = current;
-  const [all, travel, weather, avalanche, measured, reported, closed, fired] = await Promise.all([
+  const { firing, links } = current;
+  const [all, travel, weather, avalanche, measured, reported, closed, fired, linked] = await Promise.all([
     tours(search.activity, current.tours),
     covered ? travelFrom(meta.version, from.id, date, today) : null,
     withForecast
@@ -350,6 +353,7 @@ async function dayOf(search: TourSearch, today: string) {
     reports && recentReports(reports.version),
     closures && trailClosures(closures.version),
     firing && firingNotices(firing.version),
+    links && placeLinks(links.version),
   ]);
   const data: DayData = {
     travel,
@@ -359,6 +363,7 @@ async function dayOf(search: TourSearch, today: string) {
     reports: reports && reported && { data: reported, asOf: reports.computedAt, today },
     closures: closures && closed && { data: closed, asOf: closures.computedAt, date },
     firing: firing && fired && { data: fired, asOf: firing.computedAt, date },
+    links: links && linked && { data: linked, asOf: links.computedAt },
   };
   return { all, data, from, date, meta };
 }

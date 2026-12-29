@@ -296,7 +296,7 @@ function stationUrl(station: StationSnow, language: "de" | "en") {
 }
 
 /**
- * A waypoint's icon, name and elevation, and below them the links to its MeteoSwiss forecast, to
+ * A waypoint's icon, name and elevation, and below them the links to a hut's website, to its MeteoSwiss forecast, to
  * its region's avalanche bulletin and to the snow stations nearest to it.
  */
 function WaypointName({
@@ -325,6 +325,13 @@ function WaypointName({
             </>
           )}
         </span>
+        {point.link && (
+          <span className="block">
+            <ExternalLink href={point.link.value.url} hint={point.name} messages={messages} className={WAYPOINT_LINK}>
+              {point.link.value.source === "sac" ? text.hutLink.sac : text.hutLink.own}
+            </ExternalLink>
+          </span>
+        )}
         {page && (
           <span className="block">
             <ExternalLink href={forecastPageUrl(page.place, language)} messages={messages} className={WAYPOINT_LINK}>

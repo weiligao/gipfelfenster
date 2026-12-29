@@ -454,6 +454,8 @@ export const de = {
     forecastSource: "Prognose MeteoSwiss vom {time}",
     /** Links the station's page, under the waypoint nearest to it. */
     snowStation: "Schneestation {name}",
+    /** Under a hut's or inn's name: its own website, or its page at the SAC. */
+    hutLink: { own: "Website", sac: "SAC-Hüttenseite" },
     avalanche: {
       levels: { 1: "Gering", 2: "Mässig", 3: "Erheblich", 4: "Gross", 5: "Sehr gross" },
       /** SLF's subdivision of a level, after its number: 3−, 3=, 3+. */

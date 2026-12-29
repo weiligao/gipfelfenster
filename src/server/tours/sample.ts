@@ -16,6 +16,7 @@ import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { LonLat } from "@/lib/geo";
+import type { PlaceLink } from "@/lib/places/links";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { nextDay, swissDate } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
@@ -28,6 +29,7 @@ import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
 import { saveWeatherDays, waypointNodes, type WeatherDayRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
+import { hutNodes, savePlaceLinks } from "@/server/places/store";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
@@ -379,6 +381,12 @@ function hikeCopies(count: number): unknown[] {
   }));
 }
 
+/** One hut with its own website, one with the SAC's page. */
+const HUT_LINKS: Record<string, PlaceLink> = {
+  ["Badushütte"]: { url: "https://www.badushuette.ch/", source: "openstreetmap" },
+  "Sewenhütte SAC": { url: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/2147000247", source: "sac" },
+};
+
 /**
  * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
  * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure and firing: the browser tests
@@ -474,6 +482,12 @@ export async function seedSample(
   const all = await noticeTours(db, TOUR_ACTIVITIES);
   const bikeLine = all.find(({ activity, line }) => activity === "mountain_biking" && line)?.line ?? [];
   await saveFiringNotices(db, matchFiring(all, sampleFiring(bikeLine, today)), now);
+  const huts = await hutNodes(db);
+  await savePlaceLinks(
+    db,
+    Object.fromEntries(huts.flatMap(({ id, name }) => (HUT_LINKS[name] ? [[id, HUT_LINKS[name]]] : []))),
+    now,
+  );
 }
 
 /** The sample of `npm run dev:sample` and `npm run e2e:db`: the same, so the browser tests pass on either database. */
