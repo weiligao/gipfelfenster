@@ -98,7 +98,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Closures and firing** (`NoticeMark.tsx`): a tour with a closed stretch or firing on the day has a warning sign beside its title, in the list and on the map's card. Its note has the same texts and links as the sections on the tour's page. No filter and no rating uses them (see "Trail closures" and "Firing notices").
 - **Title and sources:** the title leads to the tour's page, which links each source with an entry of the tour under "Tour descriptions": first the source whose values are shown, then those of `legs.same_as`. A signposted trail without a page on SchweizMobil links only to swisstopo's map, which describes nothing: the link stands apart as "Source", since the map is where the trail's values can be checked, and without another source's page the section says that there is no description (`TourTitle.tsx`). By name, as no source's terms found allow its logo. swisstopo's routes link to the SAC's page, which for most routes needs a login.
 - **Values for the day,** on a tour's page (`TourDetails.tsx`):
-  - **At the top:** the same values as the list's, each missing one with the same gray icon and note; the two ratings with their reasons. Then the times and the length its source states, if any (see "Times and lengths").
+  - **At the top:** the same values as the list's, each missing one with the same gray icon and note; with the times and the length its source states, if any (see "Times and lengths"); last the two ratings with their reasons.
   - **Travel,** only with a travel time: the two journeys it adds up, each with departure and arrival only (the nightly rows don't keep the changes in between). Its title gives its day, its length and whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has. A link opens it in SBB's timetable.
   - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`).
     - **Order:** the order one does the tour: the stored order, along the route's line or estimated as the shortest way (see `legs`); for a tour without one, the start, the other waypoints from lowest to highest, and a traverse's other end last.
@@ -456,7 +456,7 @@ Each tour keeps the source's original grade next to the one shown (`src/lib/grad
 
 ### Times and lengths
 
-The app calculates no duration. It shows what a source states, in the values at the top of the tour's page and named as that source's («Gehzeit laut SchweizMobil»); a value it doesn't state is left out, without a gray icon. Two kinds, which aren't comparable and so have columns of their own in `legs`:
+The app calculates no duration. It shows what a source states, in the values at the top of the tour's page: ascent and descent time in brackets after the meters («810 m (3:30 h)»), length and walking time as values of their own. The labels don't name the source: it is the one the other values come from, linked under "Tour descriptions". A value it doesn't state is left out, without a gray icon. Two kinds, which aren't comparable and so have columns of their own in `legs`:
 
 - **Up and down** (`ascent_min`, `descent_min`): swisstopo's and the SAC's times to the target and down from it.
 - **From start to end** (`walking_min`, `walking_back_min`, `distance_km`): the walking time of ASTRA's signposted routes in each direction, and their length, also of the bike routes.

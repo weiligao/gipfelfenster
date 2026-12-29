@@ -97,30 +97,34 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   return { values, ...dayValues(tour, withWeather, messages) };
 }
 
-/** The times and the length the tour's source states, each named as the source's; nothing for one it doesn't state. */
-export function sourceValues(stated: StatedValues, site: string, messages: Messages) {
-  const text = messages.tour.stated;
-  const { walkingMin, walkingBackMin, distanceKm } = stated;
+/** The length and the walking time the tour's source states; nothing for one it doesn't state. */
+export function routeValues({ walkingMin, walkingBackMin, distanceKm }: StatedValues, messages: Messages) {
+  const text = messages.tour;
   const time = (minutes: number | null) => minutes && formatHoursMinutes(minutes);
   const walking = time(walkingMin);
   const back = time(walkingBackMin);
+  const eachWay = walkingMin === walkingBackMin ? text.eachWay : text.bothWays;
   return [
     {
       key: "distance",
       label: text.distance,
       value: distanceKm && `${formatNumber(distanceKm, messages.intlLocale)} km`,
     },
-    { key: "ascentTime", label: text.ascentTime, value: time(stated.ascentMin) },
-    { key: "descentTime", label: text.descentTime, value: time(stated.descentMin) },
     {
       key: "walkingTime",
       label: text.walkingTime,
-      value:
-        walking && back
-          ? fill(walkingMin === walkingBackMin ? text.eachWay : text.bothWays, { time: walking, back })
-          : walking,
+      value: walking && back ? fill(eachWay, { time: walking, back }) : walking,
     },
-  ].flatMap(({ key, label, value }) => (value ? [{ key, label: fill(label, { source: site }), value }] : []));
+  ].flatMap(({ key, label, value }) => (value ? [{ key, label, value, missing: "" }] : []));
+}
+
+/** «810 m (3:30 h)»: the way up or down with the time the source states for it, if any; the time alone without meters. */
+export function withTime(meters: string | null, minutes: number | null): string | null {
+  if (minutes === null) {
+    return meters;
+  }
+  const time = formatHoursMinutes(minutes);
+  return meters === null ? time : `${meters} (${time})`;
 }
 
 /** A part of the page, with its heading. */
@@ -173,13 +177,9 @@ export function TourDetails({
   const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
   // Waypoints and travel; what follows them spans both columns.
   const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
-  const fromSource = sourceValues(stated.value, tour.site, messages);
-  // The source's values start a row of their own.
-  const cellClass = (key: string) => {
-    if (key === "target") {
-      return "max-sm:col-span-2";
-    }
-    return key === fromSource[0]?.key ? "sm:col-start-1" : "";
+  const statedMin: Record<string, number | null> = {
+    ascent: stated.value.ascentMin,
+    descent: stated.value.descentMin,
   };
   const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
@@ -189,7 +189,8 @@ export function TourDetails({
       {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
       <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
         {[
-          ...values,
+          ...values.map((shown) => ({ ...shown, value: withTime(shown.value, statedMin[shown.key] ?? null) })),
+          ...routeValues(stated.value, messages),
           {
             key: "travel",
             label: text.travel,
@@ -204,9 +205,8 @@ export function TourDetails({
             ),
             missing,
           })),
-          ...fromSource.map((shown) => ({ ...shown, missing: "" })),
         ].map(({ key, label, value, missing }) => (
-          <div key={key} className={cellClass(key)}>
+          <div key={key} className={key === "target" ? "max-sm:col-span-2" : ""}>
             <dt className="font-medium text-rock-500">{label}</dt>
             <dd className={`text-rock-800 tabular-nums ${value === null ? "[&>button]:-ml-1" : ""}`}>
               {value ?? (
