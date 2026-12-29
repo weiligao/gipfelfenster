@@ -320,8 +320,8 @@ test("has the route as a GPX file, and says so when its source has none", async 
   await page.goto("/?activity=ski-tour");
   await page.getByRole("link", { name: /Rügge Tälti/ }).click();
   // Said once, on the map.
+  await expect(page.getByText(/^Route fehlt bei Camptocamp: /)).toBeVisible();
   await expect(page.getByText(/^Route fehlt/)).toHaveCount(1);
-  await expect(page.getByText(/^Route fehlt: /)).toBeVisible();
   await expect(page.getByRole("link", { name: "GPX herunterladen" })).toHaveCount(0);
 });
 
@@ -376,6 +376,15 @@ test("marks a tour with firing in the list, and has its times and notice on its 
   await expect(firing.getByRole("link", { name: /^Mehr in der Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("has nothing about firing for a tour without a line whose waypoints lie in no danger zone", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&stops=all");
+  await page.getByRole("link", { name: /^Fürflue/ }).click();
+  await expect(title(page)).toHaveText(/^Fürflue/);
+  // The section below it, so the page is complete.
+  await expect(page.getByRole("heading", { level: 2, name: "Tourenberichte" })).toBeVisible();
+  await expect(firingOf(page)).toHaveCount(0);
 });
 
 test("says on other days that no firing is announced, or that the notices aren't out yet", async ({ page }) => {

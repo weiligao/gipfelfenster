@@ -249,7 +249,7 @@ export function TourDetails({
           <Closures closures={tour.closures} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
-      {tour.firing && (tour.firing.value.ranges.length > 0 || !tour.hasLine) && (
+      {tour.firing && tour.firing.value.ranges.length > 0 && (
         <Section heading={messages.firing.heading} className={fullWidth}>
           <Firing firing={tour.firing} hasLine={tour.hasLine} messages={messages} />
         </Section>

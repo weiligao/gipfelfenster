@@ -76,25 +76,21 @@ export function Firing({
   const quiet = ranges.filter(({ page }) => firing.every((zone) => zone.page.de !== page.de));
   return (
     <div className="max-w-3xl space-y-3 text-rock-800">
-      {ranges.length === 0 ? (
-        <p>{text.noZone}</p>
-      ) : (
-        <ul className="space-y-3">
-          {firing.map((zone) => (
-            <li key={zoneKey(zone)} className="flex gap-2">
-              <WarningIcon />
-              <FiringText zone={zone} title="h3" messages={messages} />
-            </li>
-          ))}
-          {quiet.map(({ name, page }) => (
-            <li key={page.de} className="space-y-1">
-              <h3 className="font-medium">{fill(text.range, { name })}</h3>
-              <p>{isPublished ? text.none : text.notPublished}</p>
-              <p>{rangePage(name, page, messages)}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="space-y-3">
+        {firing.map((zone) => (
+          <li key={zoneKey(zone)} className="flex gap-2">
+            <WarningIcon />
+            <FiringText zone={zone} title="h3" messages={messages} />
+          </li>
+        ))}
+        {quiet.map(({ name, page }) => (
+          <li key={page.de} className="space-y-1">
+            <h3 className="font-medium">{fill(text.range, { name })}</h3>
+            <p>{isPublished ? text.none : text.notPublished}</p>
+            <p>{rangePage(name, page, messages)}</p>
+          </li>
+        ))}
+      </ul>
       <div className="text-rock-500">
         {!hasLine && <p>{messages.closures.waypointsOnly}</p>}
         <p>{firingAsOf(sourced, messages)}</p>
