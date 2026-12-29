@@ -1,5 +1,6 @@
 import type { Locale } from "../i18n";
-import { NoticeAreas, type AreaPart, type Polygon } from "./crossing";
+import type { Polygon } from "../polygon";
+import { NoticeAreas, type AreaPart } from "./crossing";
 import type { NoticeTour } from "./tour";
 
 /**

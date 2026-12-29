@@ -1,4 +1,4 @@
-import type { Polygon } from "./crossing";
+import type { Polygon } from "../polygon";
 import type { TourClosure } from "./closures";
 import type { TourFiring } from "./firing";
 import type { TourWildlife } from "./wildlife";
