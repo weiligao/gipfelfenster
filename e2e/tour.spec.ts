@@ -378,6 +378,15 @@ test("marks a tour with firing in the list, and has its times and notice on its 
   expect(results.violations).toEqual([]);
 });
 
+test("has nothing about firing for a tour without a line whose waypoints lie in no danger zone", async ({ page }) => {
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&stops=all");
+  await page.getByRole("link", { name: /^Fürflue/ }).click();
+  await expect(title(page)).toHaveText(/^Fürflue/);
+  // The section below it, so the page is complete.
+  await expect(page.getByRole("heading", { level: 2, name: "Tourenberichte" })).toBeVisible();
+  await expect(firingOf(page)).toHaveCount(0);
+});
+
 test("says on other days that no firing is announced, or that the notices aren't out yet", async ({ page }) => {
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
