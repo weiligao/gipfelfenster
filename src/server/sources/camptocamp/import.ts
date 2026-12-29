@@ -1,5 +1,6 @@
 import "server-only";
-import { camptocampActivitiesOf, cragsOfClimbsWithoutStart, mapRoute } from "@/lib/sources/camptocamp/route";
+import { camptocampActivitiesOf } from "@/lib/sources/camptocamp/record";
+import { cragsOfClimbsWithoutStart, mapRoute } from "@/lib/sources/camptocamp/route";
 import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { Coverage } from "@/lib/sources/camptocamp/day-tours";

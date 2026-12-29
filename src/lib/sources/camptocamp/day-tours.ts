@@ -1,5 +1,6 @@
 import { CRAG_PAGES } from "./crag";
-import type { CamptocampTourActivity, ExclusionReason, RouteMapping } from "./route";
+import type { CamptocampTourActivity } from "./record";
+import type { ExclusionReason, RouteMapping } from "./route";
 import { hasTransport, MAX_STOP_DISTANCE_M, type ImportedLeg } from "../../tours/imported";
 import type { TourActivity } from "../../tours/tour";
 
