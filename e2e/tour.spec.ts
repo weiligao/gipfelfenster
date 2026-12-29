@@ -266,8 +266,8 @@ const closuresOf = (page: Page) =>
 
 test("has a tour's closure in the list's note and, with the same text, on its page", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock");
-  await page.getByRole("button", { name: "Gesperrter Wegabschnitt auf der Route" }).click();
-  const note = page.getByRole("dialog", { name: "Gesperrter Wegabschnitt auf der Route" });
+  await page.getByRole("button", { name: "Sperrungen" }).click();
+  const note = page.getByRole("dialog", { name: "Sperrungen" });
   await note.getByRole("button", { name: "Schliessen" }).waitFor();
   const inNote = note.locator("div > div").first();
   await expect(inNote).toContainText("Oberalppass – Badushütte: bis auf Weiteres. Mit Umleitung.");
@@ -294,17 +294,17 @@ test("says when no closure is reported, and nothing about them for a snowshoe to
 });
 
 test("marks a tour with firing in the list, and has its times and notice on its page", async ({ page }) => {
-  const name = "Militärisches Schiessen auf der Route";
+  const name = "Militärisches Schiessen";
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
   await page.getByRole("button", { name }).click();
   const note = page.getByRole("dialog", { name });
   await expect(note).toContainText("Schiessplatz Furka, Zielgebiet Nord: 08:00–12:00, 13:00–17:00 Uhr");
   await expect(note).toContainText(/Auf der Route .*von Kilometer [\d.]+ bis [\d.]+/);
-  await expect(note.getByRole("link", { name: /^Schiessanzeige Furka/ })).toBeVisible();
+  await expect(note.getByRole("link", { name: /^Mehr in der Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
   const firing = firingOf(page);
   await expect(firing.getByRole("heading", { level: 3 }).first()).toHaveText(/^Schiessplatz Furka, Zielgebiet Nord/);
-  await expect(firing.getByRole("link", { name: /^Schiessanzeige Furka/ })).toBeVisible();
+  await expect(firing.getByRole("link", { name: /^Mehr in der Schiessanzeige \(PDF\): Furka/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });

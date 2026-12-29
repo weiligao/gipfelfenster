@@ -22,7 +22,7 @@ export function NoticeMark({
   if (!isClosed && !hasFiring) {
     return null;
   }
-  const oneKind = hasFiring ? messages.firing.note : messages.closures.note;
+  const oneKind = hasFiring ? messages.firing.heading : messages.closures.heading;
   const label = isClosed && hasFiring ? messages.firing.both : oneKind;
   return (
     <span className="ml-1.5 inline-block">

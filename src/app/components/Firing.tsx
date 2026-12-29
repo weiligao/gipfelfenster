@@ -57,11 +57,9 @@ export function FiringText({
 
 export const zoneKey = ({ page, zone }: ZoneFiring) => page.de + zone;
 
-/** When the notices were read, and on a day with firing where to find out how to pass. The legal page credits the source. */
-export function firingAsOf({ value, asOf }: Sourced<TourFiring>, messages: Messages): string {
-  const read = fill(messages.firing.asOf, { time: formatAsOf(asOf, messages.intlLocale) });
-  return value.firing.length > 0 ? `${read} ${messages.firing.passing}` : read;
-}
+/** When the notices were read. The legal page credits the source. */
+export const firingAsOf = ({ asOf }: Sourced<TourFiring>, messages: Messages) =>
+  fill(messages.firing.asOf, { time: formatAsOf(asOf, messages.intlLocale) });
 
 /** The day's firing in the danger zones a tour leads through, then the ranges without any, with the way to each notice. */
 export function Firing({

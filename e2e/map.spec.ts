@@ -454,8 +454,6 @@ test("marks a closure on the chosen tour's card", async ({ page }) => {
   await mockTiles(page);
   await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock&view=map");
   await pins(page).first().click();
-  await card(page).getByRole("button", { name: "Gesperrter Wegabschnitt auf der Route" }).click();
-  await expect(page.getByRole("dialog", { name: "Gesperrter Wegabschnitt auf der Route" })).toContainText(
-    "Mit Umleitung",
-  );
+  await card(page).getByRole("button", { name: "Sperrungen" }).click();
+  await expect(page.getByRole("dialog", { name: "Sperrungen" })).toContainText("Mit Umleitung");
 });
