@@ -3,7 +3,7 @@ import { distanceKm, lonLatToLv95 } from "../../geo";
 import { snowshoeTrailGrade } from "../../grades";
 import type { ImportedLeg, ImportedPlace } from "../../tours/imported";
 import type { LinePoint } from "../../tours/line";
-import { namedEnd, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import { namedEnd, UNNAMED, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
 import { SWISSTOPO_MAP, TOUR_SOURCES, type TourSource } from "../../tours/sources";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
@@ -63,7 +63,8 @@ export const TRAIL_COLUMNS: Record<TrailSource, readonly string[]> = {
 
 type Trail = z.infer<typeof trailSchema>;
 
-const SIGNPOST_NUMBER = /^([A-Z]{2}-)?\d+$/;
+/** Not a name: a signpost's number, such as "BE-97602", or a code, such as "_VZ GR-L_1257_431" or only "_". */
+const NOT_A_NAME = /^(([A-Z]{2}-)?\d+$|_)/;
 
 /** The first and last place of a description; none of one that isn't split, such as "Accès La Vacheries". */
 function describedEnds(description: string): { start?: string; end?: string } {
@@ -139,9 +140,9 @@ function mapTrail(source: TrailSource, trail: Trail, places: NamedPlaces): Mappe
   });
   const isLoop = distanceKm(first, last) < MAX_LOOP_GAP_KM;
   const described = describedEnds(trail.BeschreibR);
-  const nameOf = (name: string, instead: string) => (SIGNPOST_NUMBER.test(name) ? instead : name);
-  const start = namedEnd(place("start", nameOf(trail.AOrt, described.start ?? "Start"), first), places);
-  const end = namedEnd(place("end", nameOf(trail.ZOrt, described.end ?? "Ende"), last), places);
+  const nameOf = (name: string, instead: string) => (NOT_A_NAME.test(name) ? instead : name);
+  const start = namedEnd(place("start", nameOf(trail.AOrt, described.start ?? UNNAMED.start), first), places);
+  const end = namedEnd(place("end", nameOf(trail.ZOrt, described.end ?? UNNAMED.end), last), places);
   const accessPoints = isLoop ? [start] : [start, end];
   const oneWay = trail.Richtung !== "beide";
   const points = waypointsAlong(line, accessPoints, places).map(({ point }) => point);

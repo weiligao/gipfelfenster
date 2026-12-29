@@ -7,7 +7,7 @@ import type { NamedPlace } from "../../tours/named-places";
  * stations and local names.
  */
 
-const COLUMNS = ["UUID", "NAME", "OBJEKTART", "GEBAEUDENUTZUNG", "E", "N", "Z"] as const;
+const COLUMNS = ["UUID", "NAME", "STATUS", "OBJEKTART", "GEBAEUDENUTZUNG", "E", "N", "Z"] as const;
 type Column = (typeof COLUMNS)[number];
 
 const KINDS: Partial<Record<string, NamedPlace["kind"]>> = {
@@ -36,8 +36,14 @@ const BIVOUAC = /biwak/iu;
 /** Below, they are restaurants. */
 export const MIN_HUT_M = 1000;
 
+/** The status of a name in the local language; others are "ueblich" or "informell", such as «Passo del Sempione» for the Simplonpass. */
+const OFFICIAL = "offiziell";
+
+/** A line of the table: a place with one of its names. */
+export type NameLine = Omit<NamedPlace, "otherNames"> & { isOfficial: boolean };
+
 /** Reads the header line; returns what reads a line below it, null for a place of another kind. Throws without a column. */
-export function placeReader(header: string): (line: string) => NamedPlace | null {
+export function placeReader(header: string): (line: string) => NameLine | null {
   const names = header.replace(/^\uFEFF/, "").split(";");
   const at = Object.fromEntries(COLUMNS.map((column) => [column, names.indexOf(column)])) as Record<Column, number>;
   const missing = COLUMNS.filter((column) => at[column] < 0);
@@ -53,7 +59,14 @@ export function placeReader(header: string): (line: string) => NamedPlace | null
     const isHut = (HUT_USES.includes(use) || isBivouac) && elevationM >= MIN_HUT_M;
     const kind = isHut ? "hut" : KINDS[value("OBJEKTART")];
     return kind
-      ? { id: value("UUID"), kind, name: value("NAME"), position: lv95ToLonLat([east, north]), elevationM }
+      ? {
+          id: value("UUID"),
+          kind,
+          name: value("NAME"),
+          isOfficial: value("STATUS") === OFFICIAL,
+          position: lv95ToLonLat([east, north]),
+          elevationM,
+        }
       : null;
   };
 }

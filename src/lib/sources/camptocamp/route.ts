@@ -21,7 +21,15 @@ import {
   type ImportedPoint,
 } from "../../tours/imported";
 import { fillElevations, samplesAlong, type LinePoint } from "../../tours/line";
-import { isSimilar, namedEnd, officialPoint, waypointsAlong, type NamedPlaces } from "../../tours/named-places";
+import {
+  END_KM,
+  isSimilar,
+  namedEnd,
+  officialPoint,
+  UNNAMED,
+  waypointsAlong,
+  type NamedPlaces,
+} from "../../tours/named-places";
 import { climbOrigin, isAtElevation } from "./climb-from";
 import {
   againstBearing,
@@ -255,6 +263,7 @@ export function mapRoute(raw: unknown, places: NamedPlaces, asOf: string): Route
     const listed = listedPoints.find(
       (point) =>
         isListedTwice(point, end) ||
+        (point.kind === "hut" && named.placeKind === "hut" && distanceKm(point.position, end.position) <= END_KM) ||
         ((isLocalPlace(point.kind) ? "place" : point.kind) === (named.placeKind ?? "place") &&
           point.name === named.name &&
           distanceKm(point.position, end.position) <= SAME_PLACE_KM),
@@ -651,8 +660,8 @@ function endsOf(
   const endAt = (id: string, name: string, { lon, lat, elevationM }: LinePoint): ImportedEnd => {
     const position = { lon, lat };
     const end = { externalId: `${route.document_id}-${id}`, name, elevationM, position };
-    // As everywhere: swisstopo's place there, else Camptocamp's, else no name.
-    if (namedEnd(end, places).placeKind) {
+    // As everywhere: swisstopo's place there, else Camptocamp's, else swisstopo's local name.
+    if (!["place", undefined].includes(namedEnd(end, places).placeKind)) {
       return end;
     }
     const [near] = points
@@ -669,7 +678,7 @@ function endsOf(
 
   if (routeType === "traverse") {
     if (first && last && line.length > 1 && !isStub(line)) {
-      const drawn = [endAt("start", "Start", first), endAt("end", "Ende", last)];
+      const drawn = [endAt("start", UNNAMED.start, first), endAt("end", UNNAMED.end, last)];
       if (!known) {
         return endsAtStart(line) ? drawn.slice(0, 1) : distinctEnds(drawn);
       }
@@ -687,7 +696,7 @@ function endsOf(
   if (first && last && line.length > 1) {
     // Drawn from the top down: the lower end is the start.
     const fromTop = first.elevationM !== null && last.elevationM !== null && last.elevationM < first.elevationM;
-    return [endAt("start", "Start", fromTop && distanceKm(first, last) > SAME_PLACE_KM ? last : first)];
+    return [endAt("start", UNNAMED.start, fromTop && distanceKm(first, last) > SAME_PLACE_KM ? last : first)];
   }
   const [hut] = huts;
   const isGoal = points.every((point) => point === hut || (point.elevationM ?? 0) <= (hut?.elevationM ?? 0));

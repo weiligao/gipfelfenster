@@ -87,14 +87,19 @@ describe("mapTrails", () => {
     expect(leg?.accessPoints.map((end) => end.name)).toEqual(names);
   });
 
-  it("puts swisstopo's name first, of several places the one the description names", () => {
+  it.each(["_VZ GR-L_1257_431", "_VZ Hochwacht West", "_"])("doesn't take the code %s for a name", (code) => {
+    const [leg] = map({ ...trail, AOrt: code, ZOrt: code });
+    expect(leg?.accessPoints.map((end) => end.name)).toEqual(["Westdorf", "Ostdorf"]);
+  });
+
+  it("has swisstopo's name for the place the description names, not that of an inn there", () => {
     const position = lv95ToLonLat([2_600_000, 1_200_000]);
     const inn = { id: "1", kind: "hut", name: "Gasthaus", position, elevationM: 1200 } as const;
     const stop = { id: "2", kind: "stop", name: "Westdorf, Post", position, elevationM: 1200 } as const;
     const startOf = (...places: NamedPlace[]) =>
       mapTrails("snowshoe_trails", [{ ...trail, AOrt: "156284" }], new NamedPlaces(places), AS_OF)[0]?.leg
         .accessPoints[0];
-    expect(startOf(inn)).toMatchObject({ name: "Gasthaus", placeKind: "hut" });
+    expect(startOf(inn)).toMatchObject({ name: "Westdorf", placeKind: "hut" });
     expect(startOf(inn, stop)).toMatchObject({ name: "Westdorf, Post", placeKind: "stop" });
   });
 
