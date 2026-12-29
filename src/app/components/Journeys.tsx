@@ -27,8 +27,6 @@ interface Missing {
 
 const LINK = "inline-block py-1 text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
 
-const languageOf = (messages: Messages) => (messages.intlLocale.startsWith("de") ? "de" : "en");
-
 /** SBB's timetable between two stops we have no journey for that day. */
 function TimetableLink({
   from,
@@ -43,7 +41,7 @@ function TimetableLink({
 }) {
   return (
     <ExternalLink
-      href={sbbSearchLink(from, to, date, languageOf(messages))}
+      href={sbbSearchLink(from, to, date, messages.locale)}
       label={fill(messages.tour.onSbbLabel, { label: `${from.name} – ${to.name}` })}
       messages={messages}
       className={LINK}
@@ -108,7 +106,7 @@ export function MissingEnds({
  */
 function Journeys({ journeys, messages }: { journeys: (Journey | Missing)[]; messages: Messages }) {
   const text = messages.tour;
-  const language = languageOf(messages);
+  const language = messages.locale;
   return (
     <div className="grid max-w-xl gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
       {journeys.map((journey) => {
