@@ -54,6 +54,28 @@ describe("parseFiringZones", () => {
     });
   });
 
+  it("links another language where a PDF or page is missing, German first", () => {
+    const pdf = (name: string) => `https://example.org/${name}.pdf`;
+    const linksOf = (properties: object) => {
+      const zone = parseFiringZones(withLists(properties)).zones["1312.030.02"];
+      return { notice: zone?.days["2027-01-04"]?.notice, page: zone?.page };
+    };
+    const lists = { pdf_de: Array(3).fill(pdf("de")), pdf_en: Array(3).fill(pdf("en")) };
+    expect(linksOf({ ...lists, pdf_fr: ["", "", ""], pdf_it: null }).notice).toEqual({
+      de: pdf("de"),
+      en: pdf("en"),
+      fr: pdf("de"),
+      it: pdf("de"),
+    });
+    expect(linksOf({ ...lists, pdf_de: ["", "", ""], pdf_fr: null, pdf_it: null }).notice?.de).toBe(pdf("en"));
+    expect(linksOf({ url_de: null, url_it: null }).page).toEqual({
+      de: "https://www.armee.ch/shootingrangebulletin/1312.030",
+      en: "https://www.armee.ch/shootingrangebulletin/1312.030",
+      fr: "https://www.armee.ch/avisdetir/1312.030",
+      it: "https://www.armee.ch/shootingrangebulletin/1312.030",
+    });
+  });
+
   it("leaves out an outline without a range, unless it has firing", () => {
     const nameless = {
       bezeichnung: null,
