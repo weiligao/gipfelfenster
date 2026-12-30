@@ -10,6 +10,7 @@ import {
   countNamed,
   filterTours,
   statedValues,
+  surfaceAt,
   type ResultOptions,
   tourMarkers,
   tourSummary,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/tours/filter";
 import { favoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
 import type { StatedValues } from "@/lib/tours/imported";
+import type { SurfaceKm } from "@/lib/tours/surface";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { MAX_TOUR_ID } from "@/lib/favorites";
@@ -128,8 +130,8 @@ const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(st
 /** By ID, for a tour's own page: its URL doesn't say the activity. */
 const cachedTourPlace = unstable_cache(
   async (id: number, _version: string | null) => findTour(appDb(), id),
-  // Not "tour-place-stated", whose entries have no stops: the data cache outlives a deployment.
-  ["tour-place-stops"],
+  // Not "tour-place-surface", whose entries have no stops: the data cache outlives a deployment.
+  ["tour-place-surface-stops"],
 );
 
 const cachedSameAs = unstable_cache(async (_version: string | null) => loadSameAs(appDb()), ["same-as"]);
@@ -468,6 +470,8 @@ export async function searchTourPage(
   | (SearchedDay & {
       tour: TourWithRoutes;
       stated: Sourced<StatedValues>;
+      /** Null when it isn't known. */
+      surface: Sourced<SurfaceKm> | null;
       /** Null for a tour that isn't on snow. */
       wildlife: Sourced<TourWildlife> | null;
       stages: TourStages;
@@ -498,6 +502,7 @@ export async function searchTourPage(
     ? {
         tour,
         stated: statedValues(loaded, place.stated),
+        surface: place.surface && surfaceAt(loaded, place.surface),
         wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
         stages: tourStages(loaded, day.all, day.data),
         ...tourTrip(loaded, day, tour.travel),

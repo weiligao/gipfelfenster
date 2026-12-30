@@ -54,7 +54,9 @@ export async function loadTourGeometry(db: Db, id: number): Promise<Sourced<Tour
       (SELECT ST_AsGeoJSON(ST_Force2D(line.line), 5)::json
         FROM leg_lines line WHERE line.leg_id = l.id AND line.source = l.source) AS line,
       (SELECT coalesce(json_agg(json_build_object('id', n.id, 'name', n.name,
-          'is_access', EXISTS (SELECT 1 FROM leg_access_points a WHERE a.leg_id = l.id AND a.node_id = n.id), 'kind', n.kind, 'elevation_m', n.elevation_m,
+          'is_access', EXISTS (SELECT 1 FROM leg_access_points a WHERE a.leg_id = l.id AND a.node_id = n.id),
+          -- What is there, as in the waypoint table.
+          'kind', coalesce(n.place_kind, n.kind), 'elevation_m', n.elevation_m,
           'lon', round(ST_X(n.position)::numeric, 5), 'lat', round(ST_Y(n.position)::numeric, 5)) ORDER BY n.id), '[]'::json)
         FROM nodes n
         WHERE n.id IN (

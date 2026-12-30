@@ -5,6 +5,7 @@ import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
 import type { StatedValues } from "@/lib/tours/imported";
+import type { SurfaceKm } from "@/lib/tours/surface";
 import { GRADE_RECORD, type FerrataGrade } from "@/lib/tours/ferrata-grade";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
@@ -183,7 +184,8 @@ const STOP_AT_M = END_STOP_KM * 1000;
 
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
- * same tour. With the times and length its source states and the stops at its waypoints, which only that page shows, so the cached tours don't grow.
+ * same tour. With the times and length its source states, its surface and the stops at its waypoints, which only that
+ * page shows, so the cached tours don't grow.
  * Null when there is none.
  */
 export async function findTour(
@@ -193,6 +195,7 @@ export async function findTour(
   activity: TourActivity;
   listedAs: number;
   stated: StatedValues;
+  surface: SurfaceKm | null;
   /** By node ID: the stop right at a waypoint. */
   stops: Record<number, TravelStop>;
 } | null> {
@@ -204,11 +207,12 @@ export async function findTour(
     walking_min: number | null;
     walking_back_min: number | null;
     distance_km: number | null;
+    surface: SurfaceKm | null;
     stops: Record<number, TravelStop>;
   }>(
     db,
     sql`SELECT activity, coalesce(same_as, id) AS listed_as,
-          ascent_min, descent_min, walking_min, walking_back_min, distance_km,
+          ascent_min, descent_min, walking_min, walking_back_min, distance_km, surface,
           coalesce((
             SELECT json_object_agg(n.id, json_build_object('id', s.id, 'name', s.name))
             FROM nodes n JOIN stops s ON s.id = n.stop_id
@@ -230,6 +234,7 @@ export async function findTour(
           walkingBackMin: row.walking_back_min,
           distanceKm: row.distance_km,
         },
+        surface: row.surface,
         stops: row.stops,
       }
     : null;

@@ -67,6 +67,14 @@
   --color-fair: light-dark(#a15c00, #f0b44c);
   --color-poor: light-dark(#c62828, #f07070);
 
+  /*
+   * A route's surface, like the ground: asphalt gray, ochre, and earth or, in dark mode, sand. Each has at least 3:1 to
+   * the surface, and any two also differ with red, green and blue color blindness.
+   */
+  --color-paved: light-dark(#5f6b75, #9aa7b0);
+  --color-unpaved: light-dark(#b57a1a, #c07f22);
+  --color-single-trail: light-dark(#6b3d12, #f0d7a0);
+
   /* The firing notice's icon: olive, apart from the green of a good rating. */
   --color-firing: light-dark(#4b5320, #b3b86a);
 

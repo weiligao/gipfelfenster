@@ -178,6 +178,7 @@ describe("loadTours", () => {
       activity: "hiking",
       listedAs: listed?.id,
       stated: { ascentMin: null, descentMin: null, walkingMin: 265, walkingBackMin: 265, distanceKm: 10 },
+      surface: { paved: 0.09, unpaved: 8.59, singleTrail: 0, unknown: 0 },
       stops: {},
     });
     expect(await findTour(db, other?.id ?? 0)).toMatchObject({ activity: "hiking", listedAs: listed?.id });

@@ -162,6 +162,12 @@ export function Content() {
           Gipfelfenster non stima quanto dura la gita: decidi tu se il tempo nel mezzo basta. I tempi e la distanza
           della fonte sono indicati invariati sulla pagina della gita; la lista, i filtri e le valutazioni non li usano.
         </p>
+        <p>
+          <strong>{it.surface.heading}:</strong> per i percorsi escursionistici e di mountain bike dell&apos;USTRA,
+          Gipfelfenster calcola dalla sua rete di sentieri quanti chilometri si trovano su quale fondo. I tragitti in
+          battello, autobus o impianto di risalita non contano. I singletrail sono indicati solo per i tour in mountain
+          bike e non contano come fondo naturale.
+        </p>
         <More>
           <p>Se più collegamenti sono ugualmente brevi, conta l&apos;ultimo.</p>
           <p>

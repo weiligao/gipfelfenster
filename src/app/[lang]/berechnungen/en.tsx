@@ -158,6 +158,11 @@ export function Content() {
           tour takes: you decide whether the time in between is enough. Times and distance from the source are on the
           tour&apos;s page, unchanged; the list, filters and ratings don&apos;t use them.
         </p>
+        <p>
+          <strong>{en.surface.heading}:</strong> For FEDRO&apos;s hiking and mountain bike routes, Gipfelfenster
+          calculates from its path network how many kilometers are on which surface. Rides by boat, bus or lift
+          don&apos;t count. Single trails are marked only on mountain bike tours and don&apos;t count as unpaved.
+        </p>
         <More>
           <p>If several connections are equally short, the latest one counts.</p>
           <p>

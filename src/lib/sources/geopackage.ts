@@ -45,7 +45,7 @@ export function readPoint(blob: Uint8Array): [east: number, north: number] {
 }
 
 /**
- * Reads a GeoPackage geometry blob (a header, then WKB) that holds a MultiLineString Z in LV95: the
+ * Reads a GeoPackage geometry blob (a header, then WKB) that holds a MultiLineString Z or a LineString Z in LV95: the
  * vertices of each part. Throws on anything else, so a change of the data's format fails the import.
  */
 export function readParts(blob: Uint8Array): Vertex[][] {
@@ -62,7 +62,8 @@ export function readParts(blob: Uint8Array): Vertex[][] {
     at += 9;
     return { littleEndian, count };
   };
-  return Array.from({ length: header(MULTI_LINE_STRING_Z).count }, () => {
+  const isSingle = view.getUint32(at + 1, view.getUint8(at) === 1) === LINE_STRING_Z;
+  return Array.from({ length: isSingle ? 1 : header(MULTI_LINE_STRING_Z).count }, () => {
     const { littleEndian, count } = header(LINE_STRING_Z);
     return Array.from({ length: count }, (): Vertex => {
       const value = (offset: number) => view.getFloat64(at + offset, littleEndian);

@@ -11,10 +11,10 @@ export interface WaypointLabel {
   name: string | null;
 }
 
-/** As `RouteLabels.tsx` draws them, in pixels: at most `max-w-48` wide, above the waypoint's dot. */
+/** As `RouteLabels.tsx` draws them, in pixels: at most `max-w-48` wide, above the waypoint's icon. */
 const MAX_WIDTH = 192;
 const HEIGHT = 22;
-const ABOVE_DOT = 12;
+const ABOVE_ICON = 16;
 /** A generous mean for semibold 12 px text, so that names never touch. */
 const CHARACTER = 7;
 const PADDING = 14;
@@ -32,6 +32,9 @@ const widthOf = (text: string | null) => (text ? text.length * CHARACTER + PADDI
 const overlaps = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < (a.height + b.height) / 2;
 
+/** Which waypoints come first where there isn't room for all: the ends, then the summits. */
+export const rankOf = ({ end, kind }: Pick<Waypoint, "end" | "kind">) => (end ? 0 : 2) + (kind === "summit" ? 0 : 1);
+
 /**
  * The labels of a tour's waypoints at `zoom`. "Start" and "Ende" are always there; a name is where it covers no other
  * label and no route's number, those of the ends and the summits first. Zooming in makes room for the others.
@@ -45,7 +48,7 @@ export function waypointLabels(
     const { x, y } = toPixels(position, zoom);
     const box = (width: number): Box => ({
       x,
-      y: y - ABOVE_DOT - HEIGHT / 2,
+      y: y - ABOVE_ICON - HEIGHT / 2,
       width: Math.min(MAX_WIDTH, width),
       height: HEIGHT,
     });
@@ -56,7 +59,7 @@ export function waypointLabels(
       name: role?.includes(name) ? null : name,
       role: role && box(widthOf(role)),
       whole: box(widthOf(role) + widthOf(name)),
-      rank: (role ? 0 : 2) + (kind === "summit" ? 0 : 1),
+      rank: rankOf({ end, kind }),
     };
   });
   const taken: { of: unknown; box: Box }[] = numbers.map((position) => ({
