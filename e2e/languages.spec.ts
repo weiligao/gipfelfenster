@@ -129,6 +129,20 @@ test("a tour's title is in the page's language if its source has one, otherwise 
   await expect(german.locator('[lang="de"]')).toBeVisible();
 });
 
+test("the avalanche bulletin's region has its name in the page's language", async ({ page }) => {
+  for (const [path, link] of [
+    ["/", "Lawinenbulletin Waadtländer Voralpen (PDF)"],
+    ["/fr", "Bulletin d'avalanches Préalpes vaudoises (PDF)"],
+  ] as const) {
+    await page.goto(`${path}?activity=snowshoe-tour&weather=any&conditions=any&q=rosalys`);
+    await page
+      .locator("tbody")
+      .getByRole("link", { name: /Rosalys/ })
+      .click();
+    await expect(page.getByRole("link", { name: link }).filter({ visible: true }).first()).toBeVisible();
+  }
+});
+
 test("grades have the letters the SAC uses in the page's language", async ({ page }) => {
   for (const [path, grade, hardest] of [
     ["/", "WS+", "SS"],

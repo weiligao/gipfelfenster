@@ -131,7 +131,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 ### Languages
 
-German, French, Italian and English. French addresses the visitor with "vous", Italian with "tu"; both use the terms of the SAC, SLF and MeteoSwiss. What is still open is in [ROADMAP.md](ROADMAP.md), "Four languages".
+German, French, Italian and English. French addresses the visitor with "vous", Italian with "tu"; both use the terms of the SAC, SLF and MeteoSwiss. No native reader has checked them (December 2026).
 
 - **Addresses** (`src/lib/i18n/locale.ts`): German has no language in the address (`/tour/1`), the others come first (`/en/tour/1`). `PUBLIC_LOCALES` lists the languages with pages; any other answers 404.
 - **Routing:** all pages are in `src/app/[lang]/`. `next.config.ts` rewrites the German addresses to `/de/…` and redirects a visible `/de/…` to `/…`. The two don't loop, as redirects only look at the address asked for. A new page's folder goes into the list there (`src/app/pages.test.ts` checks it).
@@ -350,7 +350,7 @@ The page combines a tour's points when it reads them (`src/lib/weather/tour.ts`)
 
 At 07:15 and 16:15 UTC, after SLF's morning update (08:00 Swiss time) and evening issue (17:00), and on demand (`.github/workflows/avalanche.yml`, code in `pipelines/avalanche`, `src/server/avalanche/`, `src/lib/avalanche/` and `src/lib/sources/slf/`):
 
-1. **Fetch:** SLF's bulletin as CAAML GeoJSON, in German, for midday of today and of tomorrow (`src/server/sources/slf/client.ts`). The evening issue includes a forecast for the day after, so tomorrow has one all day; until the next evening issue it names no avalanche problems, only dry and wet avalanches without elevations or aspects. A day without a valid bulletin is skipped.
+1. **Fetch:** SLF's bulletin as CAAML GeoJSON, in German, for midday of today and of tomorrow (`src/server/sources/slf/client.ts`). The evening issue includes a forecast for the day after, so tomorrow has one all day; until the next evening issue it names no avalanche problems, only dry and wet avalanches without elevations or aspects. A day without a valid bulletin is skipped. Then once in each other language (about 2 MB each), only for the regions' names: 51 of 149 have another one in some language (December 2026). If one fails, its pages have the German names.
 2. **Parse** (`src/lib/sources/slf/caaml.ts`): per warning region, the level and its subdivision (−, =, +), and the avalanche problems with their levels, elevations and aspects; when SLF gives a morning and an afternoon level, the higher one. Only what the matching needs is kept: problem types and SLF's texts stay in its PDF, so a type SLF adds can't fail a run. Regions without a bulletin are left out.
 3. **Regions:** each weather point (see "Weather") gets the warning region it lies in, or the nearest within 1 km for the gaps between SLF's simplified borders (`src/lib/avalanche/regions.ts`). The polygons aren't stored.
 4. **Store:** one row per day in `avalanche_days`, under a new version named in `meta.avalanche`. A run without any bulletin stores nothing and fails.
