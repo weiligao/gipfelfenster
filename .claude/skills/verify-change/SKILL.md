@@ -17,6 +17,8 @@ It runs lint, formatting, the type check, a start of the Camptocamp import (stop
 
 Then read `docs/ROADMAP.md` against the change: what ships is deleted there, what was decided or postponed is added (AGENTS.md, "Roadmap").
 
+Search the docs, the skills and `AGENTS.md` for what you changed, such as a command, a file, an environment variable or a limit, and correct what is no longer true. The checks notice missing files, but not outdated text.
+
 ## 2. Depending on what changed
 
 | Changed | Also run |
