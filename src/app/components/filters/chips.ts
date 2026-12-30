@@ -4,11 +4,9 @@ import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import {
   CLIMB_BOUNDS,
-  DEFAULT_STOPS,
   gradeBounds,
   gradesOf,
   hasGrades,
-  isDefault,
   TRAVEL_BOUNDS,
   type GradedActivity,
   type RangeBounds,
@@ -86,16 +84,6 @@ export function advancedChips(state: FilterState, messages: Messages): Chip[] {
   const text = messages.filters;
   const meters = (value: number) => fill(text.metersUnit, { value: formatNumber(value, messages.intlLocale) });
   const advanced: Chip[] = [];
-  // Only a choice other than the default counts as set.
-  if (!isDefault(state.stops, DEFAULT_STOPS)) {
-    advanced.push({
-      label: fill(text.chip, {
-        label: text.stops,
-        value: state.stops.map((ends) => text.stopEnds[ends]).join(", ") || text.any,
-      }),
-      clear: { stops: [...DEFAULT_STOPS] },
-    });
-  }
   if (state.withoutConnection) {
     advanced.push({ label: text.withoutConnection, clear: { withoutConnection: false } });
   }

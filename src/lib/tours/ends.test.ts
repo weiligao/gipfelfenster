@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isOnTheWay, stopEnds } from "./ends";
+import { isOnTheWay, hasStops } from "./ends";
 import { journeyEnds } from "./journey-ends";
 import type { Tour } from "./loaded";
 import type { PointKind } from "./waypoint-kinds";
@@ -31,13 +31,13 @@ it("goes on from a hut, summit or pass without a stop right there, from nowhere 
   expect([at("place", false), at(null, false)]).toEqual([false, false]);
 });
 
-it("says at how many ends a tour has a stop, whatever is there", () => {
+it("needs a stop at the start and the end, whatever is there", () => {
   const [stop, hut] = [end("stop", true), end("hut", false)];
-  expect(stopEnds(oneWay(stop, end("pass", true)))).toBe("both");
-  expect(stopEnds(oneWay(stop, hut))).toBe("one");
-  expect(stopEnds(oneWay(stop))).toBe("one");
-  expect(stopEnds(oneWay(hut, end("place", false)))).toBe("none");
-  expect(stopEnds(oneWay())).toBe("none");
+  expect(hasStops(oneWay(stop, end("pass", true)))).toBe(true);
+  expect(hasStops(oneWay(stop, hut))).toBe(false);
+  expect(hasStops(oneWay(stop))).toBe(false);
+  expect(hasStops(oneWay(hut, end("place", false)))).toBe(false);
+  expect(hasStops(oneWay())).toBe(false);
 });
 
 it("asks for a stop at a traverse's own ends, not at the places it passes", () => {
@@ -47,17 +47,17 @@ it("asks for a stop at a traverse's own ends, not at the places it passes", () =
     oneWay: false,
     waypointOrder: [1, 2, 3],
   });
-  expect(stopEnds(eitherWay(stop, stop, hut))).toBe("one");
-  expect(stopEnds(eitherWay(hut, stop, hut))).toBe("none");
-  expect(stopEnds(eitherWay(stop, hut, stop))).toBe("both");
+  expect(hasStops(eitherWay(stop, stop, hut))).toBe(false);
+  expect(hasStops(eitherWay(hut, stop, hut))).toBe(false);
+  expect(hasStops(eitherWay(stop, hut, stop))).toBe(true);
   expect(journeyEnds(eitherWay(stop, hut, stop))).toEqual([stop, stop]);
   // Any two can be the ends where the order isn't known.
-  expect(stopEnds({ ...eitherWay(stop, stop, hut), waypointOrder: null })).toBe("both");
+  expect(hasStops({ ...eitherWay(stop, stop, hut), waypointOrder: null })).toBe(true);
 });
 
 it("needs only one stop for a round trip", () => {
   const roundTrip = (...accessPoints: End[]) => ({ ...oneWay(...accessPoints), routeType: "round-trip" as const });
-  expect(stopEnds(roundTrip(end("stop", true)))).toBe("both");
-  expect(stopEnds(roundTrip(end("place", false), end("stop", true)))).toBe("both");
-  expect(stopEnds(roundTrip(end("place", false)))).toBe("none");
+  expect(hasStops(roundTrip(end("stop", true)))).toBe(true);
+  expect(hasStops(roundTrip(end("place", false), end("stop", true)))).toBe(true);
+  expect(hasStops(roundTrip(end("place", false)))).toBe(false);
 });

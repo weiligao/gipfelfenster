@@ -30,7 +30,7 @@ import {
   WEATHER_SOURCE,
   WILDLIFE_SOURCE,
 } from "./sources";
-import { stopEnds, unknownEnd } from "./ends";
+import { hasStops, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
 import { journeyEnds, traverseEnds } from "./journey-ends";
 import type { StatedValues } from "./imported";
@@ -391,7 +391,7 @@ export function countNamed(tours: readonly Tour[], text: string): number {
 
 /**
  * The tours of `tours` (one activity) matching `search`, in no particular order. With `travel`,
- * each tour gets its travel that day, those with stops but no connection are left out unless
+ * each tour gets its travel that day, those without a stop at both ends or a connection are left out unless
  * the search wants them, and the travel limit applies to the rest. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply. `reports` adds each tour's
  * reports, which change neither a rating nor the order; with `withReports` only tours that
@@ -408,14 +408,13 @@ function matchingTours(
   const ranks = gradeRanks(search);
   const words = wordsOf(search.text);
   const isNamed = words.length > 0;
-  const stops = new Set(search.stops);
   const withVariants = search.checks.includes("variants")
     ? toursWithVariants(tours, search.activity)
     : new Set<number>();
 
   /** The filters on what is the same every day. */
   const leftOutAlways = (tour: Tour): LeftOutBy[] => [
-    ...when("stops", stops.size > 0 && !stops.has(stopEnds(tour))),
+    ...when("connection", !search.withoutConnection && !hasStops(tour)),
     ...when("grade", ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))),
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
@@ -432,7 +431,7 @@ function matchingTours(
         ];
   const leftOutByTravel = (tour: Tour, day: TourSummary["travel"]): LeftOutBy[] =>
     day === null
-      ? when("connection", travel !== null && !search.withoutConnection && stopEnds(tour) === "both")
+      ? when("connection", travel !== null && !search.withoutConnection && hasStops(tour))
       : when("travel", search.travelHours !== null && day.minutes > search.travelHours * 60);
 
   return tours.flatMap((tour) => {
@@ -498,7 +497,7 @@ const fits = ({ leftOutBy }: TourSummary) => leftOutBy.length === 0;
 
 /** The tour with the ways there and back each on its own, if only a connection is missing: for the tours shown, not for all. */
 function withWays({ tour, summary }: { tour: Tour; summary: TourSummary }, data: DayData): TourSummary {
-  if (!data.travel || summary.travel || stopEnds(tour) !== "both") {
+  if (!data.travel || summary.travel || !hasStops(tour)) {
     return summary;
   }
   return { ...summary, noConnection: tourTrip(tour, { date: data.travel.date, data }) };

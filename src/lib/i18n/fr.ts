@@ -201,9 +201,7 @@ export const fr: Messages = {
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
-    stops: "Arrêt",
-    stopEnds: { both: "Au départ et à l'arrivée", one: "À l'un des deux seulement", none: "Aucun ou inconnu" },
-    withoutConnection: "Aussi sans liaison ce jour-là",
+    withoutConnection: "Aussi les courses sans liaison en transports publics",
     check: "Contrôle des données",
     checks: {
       line: "Tracé manquant",

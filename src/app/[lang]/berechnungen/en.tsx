@@ -112,10 +112,10 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>{en.filters.stops}:</strong> There is a stop at most {number(MAX_STOP_DISTANCE_M / 1000)} km in a
-            straight line from the start and from the end. If it is more than {number(STOP_THERE_M)} m away, it only
-            counts if it is at most {number(MAX_STOP_CLIMB_M)} m higher or lower. Only the nearest stop counts, even if
-            another one a little farther away would suit better. The day doesn&apos;t matter.
+            <strong>Stop:</strong> There is a stop at most {number(MAX_STOP_DISTANCE_M / 1000)} km in a straight line
+            from the start and from the end. If it is more than {number(STOP_THERE_M)} m away, it only counts if it is
+            at most {number(MAX_STOP_CLIMB_M)} m higher or lower. Only the nearest stop counts, even if another one a
+            little farther away would suit better. The day doesn&apos;t matter.
           </li>
           <li>
             <strong>Connection:</strong> There is a connection there and back on this day.

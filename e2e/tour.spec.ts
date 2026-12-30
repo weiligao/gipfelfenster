@@ -62,7 +62,7 @@ test("says from where an ascent is counted, in the list and on the tour's page",
   const from = "Vermutlich ab 1'550 m gezählt, nicht ab Les Diablerets (1'155 m).";
   const ascent = page.getByRole("dialog", { name: "Aufstieg" });
   const descent = page.getByRole("dialog", { name: "Abstieg" });
-  await page.goto("/?activity=snowshoe-tour&stops=all&weather=any&conditions=any");
+  await page.goto("/?activity=snowshoe-tour&connection=any&weather=any&conditions=any");
   if (isMobile) {
     await page.getByRole("button", { name: `Angaben zu ${name} anzeigen` }).click();
   }
@@ -237,7 +237,7 @@ test("keeps the tour's page out of search engines, and has none for an unknown t
 });
 
 test("links the way to a climb's crag", async ({ page }) => {
-  await page.goto("/?activity=climbing&stops=all&weather=any&conditions=any");
+  await page.goto("/?activity=climbing&connection=any&weather=any&conditions=any");
   await page.getByRole("link", { name: /nid de blaireaux$/ }).click();
   await expect(title(page)).toHaveText(/Vol au-dessus/);
   await expect(page.getByRole("heading", { name: "Zustieg" })).toBeVisible();
@@ -248,7 +248,7 @@ test("links the way to a climb's crag", async ({ page }) => {
 });
 
 test("links the website of a lift we have no travel times to", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&stops=all&weather=any&conditions=any");
+  await page.goto("/?activity=snowshoe-tour&connection=any&weather=any&conditions=any");
   await page.getByRole("link", { name: /Passage par le lac Retaud$/ }).click();
   await expect(page).toHaveURL(/\/tour\/\d+$/);
   // Its stop is in the official list, but not in the timetable.
@@ -373,7 +373,7 @@ test("marks a tour with firing in the list, and has its times and notice on its 
 });
 
 test("has nothing about firing for a tour without a line whose waypoints lie in no danger zone", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&stops=all");
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&connection=any");
   await page.getByRole("link", { name: /^Fürflue/ }).click();
   await expect(title(page)).toHaveText(/^Fürflue/);
   // The section below it, so the page is complete.
@@ -433,7 +433,7 @@ test("checks the waypoints of a tour without a line for wildlife zones", async (
 });
 
 test("has nothing about wildlife zones on a snow tour through none, nor on a hike", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&stops=all");
+  await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any&connection=any");
   await page.getByRole("link", { name: /^Fürflue/ }).click();
   await expect(title(page)).toHaveText(/^Fürflue/);
   // The section below it, so the page is complete.

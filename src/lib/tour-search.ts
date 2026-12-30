@@ -1,7 +1,6 @@
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "./tours/data-check";
-import { STOP_ENDS, type StopEnds } from "./tours/ends";
 import type { TourSource } from "./tours/sources";
 import { ORIGINS } from "./travel/origins";
 
@@ -24,9 +23,7 @@ export interface TourSearch {
   ascentM: Range;
   /** Descent in meters, like the ascent. */
   descentM: Range;
-  /** Where a tour has a stop (any of them); empty for all. By default at its start and its end. */
-  stops: StopEnds[];
-  /** Also tours whose stops have no connection that day (off by default); applies on days with travel times. */
+  /** Also tours without a stop at their start and end or without a connection that day (off by default). */
   withoutConnection: boolean;
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
   withReports: boolean;
@@ -154,10 +151,6 @@ export const RANGE_PARAMS = {
 /** The travel-time limit's parameter. */
 export const TRAVEL_PARAM = "travel-max";
 
-export const DEFAULT_STOPS: readonly StopEnds[] = ["both"];
-/** `stops` for all, since leaving it out means the default. */
-const ALL = "all";
-
 type SearchParams = Record<string, string | string[] | undefined>;
 
 function all(params: SearchParams, key: string): string[] {
@@ -266,16 +259,6 @@ function minRating(value: string): MinRating {
   return MIN_RATINGS.find((candidate) => candidate === value) ?? "good";
 }
 
-function stopChoice(params: SearchParams): StopEnds[] {
-  const values = all(params, "stops");
-  const chosen = STOP_ENDS.filter((ends) => values.includes(ends));
-  return chosen.length > 0 || values.includes(ALL) ? chosen : [...DEFAULT_STOPS];
-}
-
-/** Whether `chosen` is the default choice; both are in the order the URL lists them. */
-export const isDefault = <T>(chosen: readonly T[], preset: readonly T[]) =>
-  chosen.length === preset.length && chosen.every((value, i) => value === preset[i]);
-
 /** The activity shown when none is chosen: ski tours from December to April, else hikes. */
 function seasonActivity(day: string): TourActivity {
   const month = Number(day.slice(5, 7));
@@ -300,7 +283,6 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     grade: gradeRange(params, activity),
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
-    stops: stopChoice(params),
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
     checks: DATA_CHECKS.filter((check) => all(params, "check").includes(check)),
@@ -359,11 +341,6 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
     }
     if (max !== null) {
       params.set(RANGE_PARAMS[key].max, String(max));
-    }
-  }
-  if (!isDefault(search.stops, DEFAULT_STOPS)) {
-    for (const ends of search.stops.length > 0 ? search.stops : [ALL]) {
-      params.append("stops", ends);
     }
   }
   if (search.withoutConnection) {

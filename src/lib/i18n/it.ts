@@ -197,9 +197,7 @@ export const it: Messages = {
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
-    stops: "Fermata",
-    stopEnds: { both: "Alla partenza e all'arrivo", one: "Solo a uno dei due", none: "Nessuna o sconosciuta" },
-    withoutConnection: "Anche senza collegamento in questo giorno",
+    withoutConnection: "Anche gite senza collegamento con i mezzi pubblici",
     check: "Controllo dei dati",
     checks: {
       line: "Tracciato mancante",

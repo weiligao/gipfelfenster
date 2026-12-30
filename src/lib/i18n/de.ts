@@ -209,9 +209,7 @@ export const de = {
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
-    stops: "Haltestelle",
-    stopEnds: { both: "An Start und Ende", one: "Nur an einem davon", none: "Keine oder unbekannt" },
-    withoutConnection: "Auch ohne Verbindung an diesem Tag",
+    withoutConnection: "Auch Touren ohne ÖV-Verbindung",
     /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
     check: "Datenprüfung",
     checks: {

@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { STOP_ENDS } from "@/lib/tours/ends";
 import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -12,11 +11,9 @@ import type { TourActivity } from "@/lib/tours/tour";
 import {
   ACTIVITIES,
   CLIMB_BOUNDS,
-  DEFAULT_STOPS,
   ACTIVITY_SLUG,
   GRADED_ACTIVITIES,
   gradeBounds,
-  isDefault,
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
@@ -115,7 +112,6 @@ function GradeRange({
 
 /** What the data check opens, so the filters set by default hide none of the tours to check. */
 const OPEN_DEFAULTS: Partial<FilterState> = {
-  stops: [],
   withoutConnection: true,
   minWeather: "any",
   minConditions: "any",
@@ -154,7 +150,6 @@ export function Filters({
       search.ascentM.max !== null ||
       search.descentM.min !== null ||
       search.descentM.max !== null ||
-      !isDefault(search.stops, DEFAULT_STOPS) ||
       search.withoutConnection ||
       search.withReports ||
       search.checks.length > 0 ||
@@ -337,21 +332,6 @@ export function Filters({
             </button>
 
             <div id="advanced-filters" hidden={!advancedOpen} className="mt-4 flex flex-col gap-4">
-              <FilterRow id="filter-stops" label={text.stops}>
-                {STOP_ENDS.map((ends) => (
-                  <label key={ends} className={chip}>
-                    <input
-                      type="checkbox"
-                      name="stops"
-                      value={ends}
-                      checked={state.stops.includes(ends)}
-                      onChange={(event) => update({ stops: toggled(state.stops, ends, event.target.checked) })}
-                      className="sr-only"
-                    />
-                    {text.stopEnds[ends]}
-                  </label>
-                ))}
-              </FilterRow>
               <Switch checked={state.withoutConnection} onChange={(on) => update({ withoutConnection: on })}>
                 {text.withoutConnection}
               </Switch>

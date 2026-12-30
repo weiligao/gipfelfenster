@@ -14,19 +14,9 @@ import type { ShownTitle } from "./titles";
 import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
 
-/** What can leave a tour out: a filter, or that the visitor hides it. "connection" is a day without one between stops that exist. */
+/** What can leave a tour out: a filter, or that the visitor hides it. "connection": no stop at its start or end, or no connection that day. */
 export type LeftOutBy =
-  | "weather"
-  | "conditions"
-  | "travel"
-  | "connection"
-  | "stops"
-  | "grade"
-  | "ascent"
-  | "descent"
-  | "reports"
-  | "check"
-  | "hidden";
+  "weather" | "conditions" | "travel" | "connection" | "grade" | "ascent" | "descent" | "reports" | "check" | "hidden";
 
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
