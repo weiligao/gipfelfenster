@@ -108,6 +108,10 @@ export function Content() {
             e dice quali valori sono calcolati.
           </li>
           <li>
+            <strong>Lingua:</strong> Se l&apos;assistente indica la tua lingua, i titoli delle gite, le difficoltà e i
+            link sono in italiano, tedesco, francese o inglese. Molti titoli esistono solo in una lingua.
+          </li>
+          <li>
             <strong>Protezione dei dati:</strong> Ciò che chiedi arriva prima al fornitore del tuo assistente. Che cosa
             arriva a Gipfelfenster è spiegato nella{" "}
             <Link href={localePath("it", "/privacy")} hrefLang="de" className={pageLink}>

@@ -111,6 +111,11 @@ export function Content() {
             et dit quelles valeurs sont calculées.
           </li>
           <li>
+            <strong>Langue :</strong> Si l&apos;assistant transmet votre langue, les titres des courses, les difficultés
+            et les liens sont en français, en allemand, en italien ou en anglais. Beaucoup de titres n&apos;existent que
+            dans une seule langue.
+          </li>
+          <li>
             <strong>Protection des données :</strong> Ce que vous demandez parvient d&apos;abord au fournisseur de votre
             assistant. Ce qui arrive chez Gipfelfenster figure dans la{" "}
             <Link href={localePath("fr", "/privacy")} hrefLang="de" className={pageLink}>

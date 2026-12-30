@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { gradeIn } from "@/lib/grades";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -93,7 +94,12 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
   // Columns in the list, on phones below the title; `missing` says why there is no value.
   const values: { key: string; label: string; value: string | null; missing: string; note?: string | null }[] = [
     { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
-    { key: "grade", label: text.grade, value: tour.grade?.value.label ?? null, missing: noGrade },
+    {
+      key: "grade",
+      label: text.grade,
+      value: tour.grade && gradeIn(messages.locale, tour.grade.value.label),
+      missing: noGrade,
+    },
     {
       key: "ascent",
       label: text.ascent,
@@ -179,7 +185,7 @@ export function TourDetails({
   date: string;
   /** The ways there and back each on its own. */
   trip: Record<"out" | "back", TripHalf>;
-  /** Its variants, and the tours before and after it. */
+  /** Its variants, and its previous and next stages. */
   otherTours?: ReactNode;
   messages: Messages;
 }) {

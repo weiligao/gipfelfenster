@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatDay, formatHoursMinutes } from "@/lib/format";
+import { formatHoursMinutes } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
@@ -100,7 +100,7 @@ export function MissingEnds({
 }
 
 /**
- * The two journeys the travel time adds up: each with its day, its length and whether there are slower
+ * The two journeys the travel time adds up: each with its length and whether there are slower
  * ones arriving earlier or leaving later in the title, departure and arrival on two lines, the
  * hub of a journey joined there, and a link that opens the connection in SBB's timetable.
  */
@@ -153,7 +153,7 @@ function Journeys({ journeys, messages }: { journeys: (Journey | Missing)[]; mes
   );
 }
 
-/** The way to where a tour starts and home from where it ends, each on its day, or why there is none. */
+/** The way to where a tour starts and home from where it ends, or why there is none. */
 export function TripJourneys({
   out,
   back,
@@ -176,35 +176,30 @@ export function TripJourneys({
     }
     return <SourceLink page={page} messages={messages} />;
   };
-  // With the date, as a tour put together can take several days.
-  const labelOf = (label: string, date: string) =>
-    fill(text.journeyOn, { label, date: formatDay(date, messages.intlLocale) });
-  const outbound = labelOf(text.outbound, out.date);
-  const homeward = labelOf(text.return, back.date);
   const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
   return (
     <Journeys
       journeys={[
         out.travel
           ? {
-              label: outbound,
+              label: text.outbound,
               date: out.date,
               from: origin,
               to: out.travel.stop,
               leg: out.travel.leg,
               others: others(out.travel.others, text.earliest, text.earlier),
             }
-          : { label: outbound, reason: missingJourney("start", out, messages), link: linkOf(out, false) },
+          : { label: text.outbound, reason: missingJourney("start", out, messages), link: linkOf(out, false) },
         back.travel
           ? {
-              label: homeward,
+              label: text.return,
               date: back.date,
               from: back.travel.stop,
               to: origin,
               leg: back.travel.leg,
               others: others(back.travel.others, text.latest, text.later),
             }
-          : { label: homeward, reason: missingJourney("end", back, messages), link: linkOf(back, true) },
+          : { label: text.return, reason: missingJourney("end", back, messages), link: linkOf(back, true) },
       ]}
       messages={messages}
     />

@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n";
+
 /**
  * An avalanche bulletin in the form the app stores and reads, whichever source it comes from
  * (SLF's CAAML is mapped to it in src/lib/sources/slf/caaml.ts): per warning region the danger
@@ -25,8 +27,14 @@ export interface AvalancheProblem {
   aspects: Aspect[];
 }
 
+/** A region's name by language. */
+type RegionNames = Partial<Record<Locale, string>>;
+
 export interface RegionBulletin {
+  /** In German. */
   name: string;
+  /** In the other languages, where it is another one. */
+  names?: RegionNames;
   /** The highest level of the day, over its periods (on spring days the worse one counts). */
   level: DangerLevel;
   subdivision: Subdivision | null;

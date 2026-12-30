@@ -14,6 +14,7 @@ import { TourPageLink } from "./TourPageLink";
 import { tourValues, widerKeys } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
 import { TitleText } from "./TitleText";
+import { leftOutText, noTours } from "./tour-texts";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
@@ -90,6 +91,9 @@ function Row({
             <TitleText of={tour} messages={messages} />
           </TourPageLink>
           <NoticeMark id={`notices-${tour.id}`} tour={tour} messages={messages} />
+          {tour.leftOutBy.length > 0 && (
+            <p className="text-xs text-rock-600">{leftOutText(tour.leftOutBy, messages)}</p>
+          )}
         </td>
         {cells.map(({ key, className, content }) => (
           <td key={key} className={`${td} ${className}`}>
@@ -166,7 +170,7 @@ export function TourTable({
   const [announcement, setAnnouncement] = useState("");
   // A new object per load, so the effect below runs even when it names the same tour again.
   const [focusTour, setFocusTour] = useState<{ id: number } | null>(null);
-  const tbody = useRef<HTMLTableSectionElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   // New data since then may have moved a kept one up to the first page.
   const first = new Set(results.tours.map(({ id }) => id));
   const tours = [...results.tours, ...more.filter(({ id }) => !first.has(id))];
@@ -176,7 +180,7 @@ export function TourTable({
   // on "Mehr anzeigen", above the new rows, or be lost when the last page removes it.
   useEffect(() => {
     if (focusTour !== null) {
-      tbody.current?.querySelector(`[id="tour-${focusTour.id}"]`)?.querySelector<HTMLElement>("a")?.focus();
+      table.current?.querySelector(`[id="tour-${focusTour.id}"]`)?.querySelector<HTMLElement>("a")?.focus();
     }
   }, [focusTour]);
 
@@ -216,14 +220,25 @@ export function TourTable({
   }
 
   if (tours.length === 0) {
-    return <p className="px-4 py-12 text-center text-sm text-rock-600">{text.none}</p>;
+    return <p className="px-4 py-12 text-center text-sm text-rock-600">{noTours(search, messages)}</p>;
   }
+  const row = (tour: TourSummary) => (
+    <Row
+      key={tour.id}
+      tour={tour}
+      search={search}
+      withTravel={withTravel}
+      withWeather={withWeather}
+      messages={messages}
+    />
+  );
+  const leftOut = tours.filter(({ leftOutBy }) => leftOutBy.length > 0);
   const sorting = { search, withTravel, withWeather };
   return (
     <>
       <SortBar search={search} withTravel={withTravel} withWeather={withWeather} messages={messages} />
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table ref={table} className="w-full text-sm">
           <caption className="sr-only">
             {fill(text.shownLong, { shown: results.total, total: results.available })}
           </caption>
@@ -271,18 +286,21 @@ export function TourTable({
               )}
             </tr>
           </thead>
-          <tbody ref={tbody}>
-            {tours.map((tour) => (
-              <Row
-                key={tour.id}
-                tour={tour}
-                search={search}
-                withTravel={withTravel}
-                withWeather={withWeather}
-                messages={messages}
-              />
-            ))}
-          </tbody>
+          <tbody>{tours.filter(({ leftOutBy }) => leftOutBy.length === 0).map(row)}</tbody>
+          {leftOut.length > 0 && (
+            <tbody>
+              <tr className="border-b border-rock-200 bg-rock-50">
+                <th
+                  scope="rowgroup"
+                  colSpan={withTravel ? 8 : 7}
+                  className="px-2 py-2 text-left font-medium text-rock-700 max-sm:pl-4 xl:px-4"
+                >
+                  {text.leftOut}
+                </th>
+              </tr>
+              {leftOut.map(row)}
+            </tbody>
+          )}
         </table>
       </div>
 

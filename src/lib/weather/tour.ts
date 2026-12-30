@@ -4,7 +4,7 @@
  * stations near them (shown only, never rated), and its two ratings, weather and conditions.
  */
 import { isOnSnow, type ActivityProfile } from "../activities";
-import type { AvalancheDay, PointDanger } from "../avalanche/bulletin";
+import type { AvalancheDay, PointDanger, RegionBulletin } from "../avalanche/bulletin";
 import { rateConditions, type RatedConditions } from "../conditions/rating";
 import type { Rated } from "../ratings";
 import type { LinkSource, PlaceLinks } from "../places/links";
@@ -23,9 +23,8 @@ export interface WeatherDay {
 }
 
 /** A warning region the tour's points lie in, for the link to its bulletin (SLF's PDF has the details). */
-interface RegionReport {
+interface RegionReport extends Pick<RegionBulletin, "name" | "names"> {
   id: string;
-  name: string;
 }
 
 /** A point of the tour with its forecast, its avalanche danger and the snow measured near it. */
@@ -153,7 +152,7 @@ function report(id: string, avalanche: AvalancheDay): RegionReport | null {
   if (!region) {
     return null;
   }
-  return { id, name: region.name };
+  return { id, name: region.name, ...(region.names && { names: region.names }) };
 }
 
 /** The tour's weather that day, or null when none of its points has a forecast. */
