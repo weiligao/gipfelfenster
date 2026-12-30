@@ -126,7 +126,8 @@ export type WaypointKind = "access-point" | PointKind;
 /** A fir on a slope. */
 const FIR_ON_SLOPE = ["M9 2 5.7 7h1.6l-2.8 4.5h9L10.7 7h1.6Z", "M9 11.5v4", "M2.5 20.5c4-4.5 10-7 19-7"];
 
-const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
+/** Drawn in a box of 24 by 24, also on the map (`map/waypoints.ts`). */
+export const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   // A start or end of which only the source's name is known: like a local name.
   "access-point": FIR_ON_SLOPE,
   // A peak with a snowy top.
