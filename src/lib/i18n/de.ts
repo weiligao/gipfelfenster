@@ -599,6 +599,8 @@ export const de = {
       "Auf Winterwanderwegen zählt nur die Lawinengefahr, aber das Lawinenbulletin fehlt (nur für heute und morgen, nicht überall).",
     /** Where nothing is rated. */
     notRated: "Loipen bewertet Gipfelfenster nicht. Ob sie offen sind, steht auf der Seite der Loipe.",
+    /** Before the website of a cross-country trail's center, club or region. */
+    localSite: "Website vor Ort:",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },

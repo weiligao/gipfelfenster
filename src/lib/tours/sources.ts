@@ -171,7 +171,7 @@ export const FERRATA_GRADE_SOURCE = {
   license: { name: "ODbL 1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" },
 } as const;
 
-/** Where the websites of huts, inns and lifts come from. */
+/** Where the websites of huts, inns, lifts and cross-country centers come from. */
 export const PLACE_LINK_SOURCES = {
   openstreetmap: {
     name: "OpenStreetMap",
@@ -192,6 +192,11 @@ export const PLACE_LINK_SOURCES = {
   "by-hand": {
     name: "Gipfelfenster",
     url: "https://github.com/weiligao/gipfelfenster/blob/main/src/lib/places/lift-companies.ts",
+    license: { name: "MIT", url: "https://github.com/weiligao/gipfelfenster/blob/main/LICENSE" },
+  },
+  centers: {
+    name: "Gipfelfenster",
+    url: "https://github.com/weiligao/gipfelfenster/blob/main/src/lib/places/ski-centers.ts",
     license: { name: "MIT", url: "https://github.com/weiligao/gipfelfenster/blob/main/LICENSE" },
   },
 } as const;

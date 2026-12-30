@@ -13,7 +13,10 @@ export const HUT_LINK_SOURCES = ["openstreetmap", "camptocamp", "sac"] as const;
  * distance, which can find the lift next to it; the list by hand is the last resort.
  */
 export const LIFT_LINK_SOURCES = ["timetable", "openstreetmap", "by-hand"] as const;
-export type LinkSource = (typeof HUT_LINK_SOURCES)[number] | (typeof LIFT_LINK_SOURCES)[number];
+/** The centers, clubs and regions of cross-country trails: a list by hand (`ski-centers.ts`). */
+export const CENTER_LINK_SOURCES = ["centers"] as const;
+export type LinkSource =
+  (typeof HUT_LINK_SOURCES)[number] | (typeof LIFT_LINK_SOURCES)[number] | (typeof CENTER_LINK_SOURCES)[number];
 
 export interface PlaceLink {
   url: string;
@@ -22,11 +25,23 @@ export interface PlaceLink {
   gone?: true;
 }
 
-/** Each place's link by node ID, and by `stopKey` those of the lift stops without timetable data. */
+/**
+ * Each place's link by node ID, by `stopKey` those of the lift stops without timetable data, and by `trailKey` those of
+ * cross-country trails.
+ */
 export type PlaceLinks = Record<string, PlaceLink>;
 
 /** A stop's key in `PlaceLinks`: a hut or summit can have a lift's stop near it, whose website isn't the place's. */
 export const stopKey = (stopId: string): string => `stop-${stopId}`;
+
+/** The key in `PlaceLinks` of a cross-country trail, by its number on SchweizMobil: an import may change node IDs. */
+export const trailKey = (number: string): string => `trail-${number}`;
+
+/** The same from the trail's page; null for another tour's page. */
+export function trailKeyOf(url: string): string | null {
+  const number = /^https:\/\/schweizmobil\.ch\/de\/langlaufen\/route-(\d+)$/.exec(url)?.[1];
+  return number === undefined ? null : trailKey(number);
+}
 
 /** A hut or inn as a source has it. */
 export interface NamedPosition {

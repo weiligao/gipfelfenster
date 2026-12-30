@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryOf, keptLink, websiteUrl, type PlaceLink } from "./links";
+import { entryOf, keptLink, trailKeyOf, websiteUrl, type PlaceLink } from "./links";
 
 const at = (name: string, north = 0) => ({ name, position: { lon: 8, lat: 46 + north / 111_195 } });
 
@@ -73,5 +73,12 @@ describe("keptLink", () => {
   it("drops one that leads to another site", () => {
     expect(keptLink(link, "moved", link)).toBeNull();
     expect(keptLink(link, "moved", undefined, { showMoved: true })).toEqual(link);
+  });
+});
+
+describe("trailKeyOf", () => {
+  it("has the number of a cross-country trail's page, and nothing for another tour's", () => {
+    expect(trailKeyOf("https://schweizmobil.ch/de/langlaufen/route-471")).toBe("trail-471");
+    expect(trailKeyOf("https://schweizmobil.ch/de/winterwandern/route-471")).toBeNull();
   });
 });

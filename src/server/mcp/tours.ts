@@ -9,6 +9,7 @@ import { sourcePage } from "@/lib/i18n/source-page";
 import { inLanguage } from "@/lib/notices/translated";
 import type { TourWildlife } from "@/lib/notices/wildlife";
 import type { Rated } from "@/lib/ratings";
+import type { HutLink } from "@/lib/weather/tour";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
 import type { Sourced } from "@/lib/sourced";
@@ -457,12 +458,13 @@ interface TourPageDay {
   tour: TourWithRoutes;
   stages: TourStages;
   wildlife: Sourced<TourWildlife> | null;
+  localSite: Sourced<HutLink> | null;
   waypoints: readonly Waypoint[];
   trip: Trip;
 }
 
 export function tourDetails(page: TourPageDay, day: AnswerDay, credits: Credits) {
-  const { tour, stages, wildlife, trip } = page;
+  const { tour, stages, wildlife, localSite, trip } = page;
   return {
     ...tourAnswer(tour, day, credits),
     activity: ACTIVITY_SLUG[tour.activity],
@@ -477,6 +479,7 @@ export function tourDetails(page: TourPageDay, day: AnswerDay, credits: Credits)
       title,
       title_language: titleLanguage(lang),
     })),
+    local_website_url: credits.take("local_website_url", localSite)?.url,
     approach_url: tour.approachUrl ?? undefined,
     gpx_url: tour.hasLine ? `${APP_URL}${apiPath(day.locale, `/api/tours/${tour.id}/gpx`)}` : null,
     ...reports(tour, credits),

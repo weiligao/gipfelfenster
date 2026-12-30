@@ -76,6 +76,7 @@ function options(gone: string[] = []): LinksOptions & { opened: () => string[] }
     },
     sacHuts: () => [{ name: "Maighelshütte SAC", position: maighels.position, url: "https://www.sac-cas.ch/m" }],
     lifts: async () => ({ stops: [], openStreetMap: [], timetable: new Map() }),
+    centers: {},
     check: { fetch: fetchMock, sleep: async () => {} },
     now: () => NOW,
     opened: () => fetchMock.mock.calls.map(([url]) => String(url)),
@@ -147,6 +148,22 @@ describe("runLinks", () => {
     });
     expect(await currentPlaceLinks(db)).toEqual({ [lift.id]: { url: "https://timetable.ch/", source: "timetable" } });
     expect(result.problems).toContainEqual(expect.objectContaining({ url: "https://timetable.ch/", state: "moved" }));
+  });
+
+  it("links a cross-country trail's local website by the trail's number, and shows a gone page for one more run", async () => {
+    const centers = { "471": "https://center.ch/", "472": "https://center.ch/", "473": "https://lost.ch/" };
+    const { centers: linked } = await runLinks({ ...options(["https://lost.ch/"]), centers });
+    expect(linked).toEqual({ kind: "centers", places: 3, linked: { centers: 2 } });
+    const trails = async () => Object.entries(await currentPlaceLinks(db)).filter(([key]) => key.startsWith("trail-"));
+    expect(await trails()).toEqual([
+      ["trail-471", { url: "https://center.ch/", source: "centers" }],
+      ["trail-472", { url: "https://center.ch/", source: "centers" }],
+    ]);
+    await runLinks({ ...options(["https://center.ch/", "https://lost.ch/"]), centers });
+    expect(await trails()).toMatchObject([
+      ["trail-471", { gone: true }],
+      ["trail-472", { gone: true }],
+    ]);
   });
 
   it("falls back to the next source where a page is gone", async () => {

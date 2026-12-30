@@ -1,9 +1,9 @@
 name: "Data: links to huts and lifts"
 
 # Finds the websites of the huts, inns and lifts on the tours in OpenStreetMap, Camptocamp,
-# swisstopo's file of the SAC's hut pages and the timetable, opens each to see that it works, and
-# stores them in the production database under a new version (see docs/ARCHITECTURE.md, "Links to
-# huts and lifts").
+# swisstopo's file of the SAC's hut pages and the timetable, adds the list by hand of cross-country
+# centers, opens each to see that it works, and stores them in the production database under a new
+# version (see docs/ARCHITECTURE.md, "Links to huts and lifts").
 on:
   schedule:
     - cron: "20 4 * * 2" # Tuesdays 04:20 UTC, after Monday's Camptocamp import, which can add huts and lifts

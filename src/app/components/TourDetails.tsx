@@ -11,6 +11,7 @@ import { hasGrades } from "@/lib/tour-search";
 import { FERRATA_GRADE_SOURCE } from "@/lib/tours/sources";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { SurfaceKm } from "@/lib/tours/surface";
+import type { HutLink } from "@/lib/weather/tour";
 import type { TourSummary, TripHalf, Variant, Waypoint } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { climbNoteText, ClimbValue } from "./ClimbValue";
@@ -188,6 +189,7 @@ export function TourDetails({
   stated,
   surface,
   wildlife,
+  localSite,
   withTravel,
   withWeather,
   origin,
@@ -204,6 +206,8 @@ export function TourDetails({
   surface: Sourced<SurfaceKm> | null;
   /** The wildlife zones on it; null for a tour that isn't on snow. */
   wildlife: Sourced<TourWildlife> | null;
+  /** The website of a cross-country trail's center, club or region, if known. */
+  localSite: Sourced<HutLink> | null;
   withTravel: boolean;
   withWeather: boolean;
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
@@ -299,6 +303,14 @@ export function TourDetails({
       )}
       <Section heading={text.sections.sources}>
         <TourSources tour={tour} messages={messages} />
+        {localSite && (
+          <p className="mt-1 text-rock-800">
+            {text.localSite}{" "}
+            <ExternalLink href={localSite.value.url} messages={messages}>
+              {new URL(localSite.value.url).hostname.replace(/^www\./, "")}
+            </ExternalLink>
+          </p>
+        )}
       </Section>
       <Section heading={text.sections.reports}>
         <RecentReports

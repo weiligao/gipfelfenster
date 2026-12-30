@@ -778,6 +778,7 @@ test("cross-country trails have a level, no rated conditions, and a link to thei
     "href",
     "https://schweizmobil.ch/de/langlaufen/route-471",
   );
+  await expect(page.getByRole("link", { name: /^imholzsport-andermatt\.ch/ })).toBeVisible();
   await page.getByRole("button", { name: "Keine Angabe" }).last().click();
   await expect(page.getByText("Loipen bewertet Gipfelfenster nicht.")).toBeVisible();
 });
