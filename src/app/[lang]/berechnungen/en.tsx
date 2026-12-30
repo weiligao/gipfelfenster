@@ -148,7 +148,13 @@ export function Content() {
           </li>
           <li>
             <strong>Stop:</strong> the nearest one. If it has no suitable connection on this day, the next one within{" "}
-            {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km in a straight line counts. The walk isn&apos;t included.
+            {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km in a straight line counts.
+          </li>
+          <li>
+            <strong>Walk:</strong> not included. If the stop is more than {number(STOP_THERE_M)} m away on foot, the
+            tour&apos;s page has the distance, ascent and descent of the fastest way, calculated on the roads and paths
+            of swissTLM3D (swisstopo), the same in summer and winter. Ways across glaciers and closures are missing
+            there. Without a known way, it has the straight line.
           </li>
         </ul>
         <p>

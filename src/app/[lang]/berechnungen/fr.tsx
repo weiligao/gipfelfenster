@@ -154,8 +154,14 @@ export function Content() {
           </li>
           <li>
             <strong>Arrêt :</strong> le plus proche. S&apos;il n&apos;a pas de liaison adaptée ce jour-là, c&apos;est le
-            suivant dans un rayon de {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km à vol d&apos;oiseau qui compte. Le
-            chemin à pied n&apos;est pas compris.
+            suivant dans un rayon de {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km à vol d&apos;oiseau qui compte.
+          </li>
+          <li>
+            <strong>Chemin à pied :</strong> il n&apos;est pas compris. Si l&apos;arrêt est à plus de{" "}
+            {number(STOP_THERE_M)} m à pied, la page de la course indique la distance, la montée et la descente du
+            chemin le plus rapide, calculées sur les routes et les chemins de swissTLM3D (swisstopo), été comme hiver.
+            Les passages sur glacier et les fermetures y manquent. Sans chemin connu, c&apos;est la distance à vol
+            d&apos;oiseau.
           </li>
         </ul>
         <p>

@@ -7,7 +7,14 @@ import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
 import { meta, stopWalks } from "@/server/db/schema";
 
-const META_KEY = "stop_walks";
+export const WALKS_KEY = "stop_walks";
+
+/** What `meta.stop_walks` says of the walks stored: a hash of what they were computed from, and when. */
+export interface WalksMeta {
+  inputs: string;
+  computedAt: string;
+}
+
 /** The stops a place could use: as many and as far as any rule for its stop looks at. */
 const NEAREST = 8;
 const WITHIN_M = 3000;
@@ -46,7 +53,7 @@ export function placesWithStops(db: Db): Promise<PlaceWithStops[]> {
 
 /** What the stored walks were computed from. */
 export async function storedInputs(db: Db): Promise<string | null> {
-  const [row] = await db.select({ value: meta.value }).from(meta).where(eq(meta.key, META_KEY));
+  const [row] = await db.select({ value: meta.value }).from(meta).where(eq(meta.key, WALKS_KEY));
   return (row?.value as { inputs: string } | undefined)?.inputs ?? null;
 }
 
@@ -69,6 +76,6 @@ export async function replaceWalks(db: Db, walks: readonly StopWalk[], inputs: s
         })),
       );
     }
-    await setMeta(tx, META_KEY, { inputs }, now);
+    await setMeta(tx, WALKS_KEY, { inputs }, now);
   });
 }

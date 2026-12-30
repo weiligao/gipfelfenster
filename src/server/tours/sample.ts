@@ -15,6 +15,7 @@ import realp from "@/lib/sources/astra-winter-trails/fixtures/snowshoe-78310.jso
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
 import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
 import type { OfficialStop } from "@/lib/sources/bav/stops";
+import { STOP_THERE_M } from "@/lib/tours/imported";
 import type { Stop } from "@/lib/sources/gtfs/stops";
 import { trimRoute } from "@/lib/sources/camptocamp/trim";
 import type { LonLat } from "@/lib/geo";
@@ -25,6 +26,7 @@ import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { sql } from "drizzle-orm";
 import { queryRows, type Db } from "@/server/db/query";
+import { WALKS_KEY } from "@/server/walks/store";
 import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
@@ -593,6 +595,12 @@ export async function seedSample(
     places,
     now: () => now,
   });
+  // A third longer than the straight line, a little uphill to the stop.
+  await db.execute(
+    sql`INSERT INTO stop_walks (node_id, stop_id, distance_m, ascent_m, descent_m, minutes)
+        SELECT id, stop_id, round(stop_distance_m * 1.33), 120, 30, 25 FROM nodes WHERE stop_distance_m > ${STOP_THERE_M}::int`,
+  );
+  await setMeta(db, WALKS_KEY, { inputs: "sample" }, now);
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
   // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;

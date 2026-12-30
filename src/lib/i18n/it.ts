@@ -439,6 +439,12 @@ export const it: Messages = {
     ways: { out: "Andata", back: "Ritorno" },
     wayTimes: "{way} {from}–{to}",
     wayWith: "{way}: {value}",
+    walk: {
+      onFoot: "A piedi: {way}",
+      ascent: "{climb} di salita",
+      descent: "{climb} di discesa",
+      straight: "Fermata a {km} km (in linea d'aria)",
+    },
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} su sbb.ch",

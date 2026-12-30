@@ -471,6 +471,13 @@ export const de = {
     ways: { out: "Hinfahrt", back: "Rückfahrt" },
     wayTimes: "{way} {from}–{to}",
     wayWith: "{way}: {value}",
+    /** Below a journey, where the stop is not right at the tour. */
+    walk: {
+      onFoot: "Fussweg: {way}",
+      ascent: "{climb} Aufstieg",
+      descent: "{climb} Abstieg",
+      straight: "Haltestelle {km} km entfernt (Luftlinie)",
+    },
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",

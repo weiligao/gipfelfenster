@@ -14,6 +14,7 @@ import {
 } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { wayBack, wayThere, tourTravel, type TourTravel, type TravelDay } from "../travel/tour-day";
+import { stopWalk, type StopDistances } from "../walks/to-stop";
 import { closuresOn, type TrailClosures } from "../notices/closures";
 import { firingOn, type FiringNotices } from "../notices/firing";
 import { wildlifeOn, type TourWildlife, type WildlifeNotices } from "../notices/wildlife";
@@ -277,9 +278,10 @@ export function tourStages(tour: Tour, tours: readonly Tour[], data: DayData): T
 }
 
 type Half = "out" | "back";
+type HalfWithoutWalk = Omit<TripHalf, "walk">;
 
 /** The journey to where a tour starts, or home from where it ends. */
-function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: Tour, day: TripDay): TripHalf {
+function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: Tour, day: TripDay): HalfWithoutWalk {
   const { travel: rules } = ACTIVITY_PROFILES[tour.activity];
   const travel = day.data.travel;
   const found =
@@ -319,7 +321,22 @@ function travelEnds(tour: Tour, { startStop, endStop }: TourTravel): [AccessPoin
 }
 
 /** How one gets to a tour and home: by `travel`, the tour's own, else each on its own, as there may be only one of them. */
-export function tourTrip(tour: Tour, day: TripDay, travel: TourTravel | null): Record<Half, TripHalf> {
+export function tourTrip(
+  tour: Tour,
+  day: TripDay,
+  travel: TourTravel | null,
+  walks: StopDistances | null = null,
+): Record<Half, TripHalf> {
+  const { out, back } = waysOf(tour, day, travel);
+  const withWalk = (half: HalfWithoutWalk, direction: "from-stop" | "to-stop"): TripHalf => {
+    const stop = half.travel?.stop ?? half.stop;
+    const walk = stop && half.placeId !== null ? stopWalk(walks, half.placeId, stop.id, direction) : null;
+    return { ...half, walk };
+  };
+  return { out: withWalk(out, "from-stop"), back: withWalk(back, "to-stop") };
+}
+
+function waysOf(tour: Tour, day: TripDay, travel: TourTravel | null): Record<Half, HalfWithoutWalk> {
   if (travel) {
     const [start, end] = travelEnds(tour, travel);
     return {

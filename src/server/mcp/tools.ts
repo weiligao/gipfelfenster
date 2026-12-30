@@ -40,6 +40,7 @@ import {
   REPORT_SOURCE,
   TOUR_SOURCES,
   TRAVEL_SOURCE,
+  WALK_SOURCE,
   WEATHER_SOURCE,
   WILDLIFE_SOURCE,
 } from "@/lib/tours/sources";
@@ -365,6 +366,7 @@ const SOURCES = [
   { gives: "grades of some via ferratas", ...FERRATA_GRADE_SOURCE },
   { gives: "tour reports (links only)", name: REPORT_SOURCE.name, license: REPORT_SOURCE.license },
   { gives: "stops and travel times", name: TRAVEL_SOURCE.name, license: TRAVEL_SOURCE.license },
+  { gives: "walks between stops and tours", name: WALK_SOURCE.name, license: WALK_SOURCE.license },
   { gives: "weather and snow depth", name: WEATHER_SOURCE.name, license: WEATHER_SOURCE.license },
   ...Object.values(PLACE_LINK_SOURCES).map(({ name, license }) => ({
     gives: "websites of huts and lifts",

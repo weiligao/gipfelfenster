@@ -8,6 +8,7 @@ import type { LinksMeta } from "./places/store";
 import type { ReportsMeta } from "./reports/store";
 import type { SnowMeta } from "./snow/store";
 import type { TravelMeta } from "./travel/store";
+import { WALKS_KEY, type WalksMeta } from "./walks/store";
 import type { WeatherMeta } from "./weather/store";
 import type { WildlifeMeta } from "./wildlife/store";
 
@@ -24,6 +25,7 @@ export interface Versions {
   firing: FiringMeta | null;
   wildlife: WildlifeMeta | null;
   links: LinksMeta | null;
+  walks: WalksMeta | null;
 }
 
 /** Every live version, from one read of `meta` (a few small rows). */
@@ -31,6 +33,7 @@ export async function liveVersions(db: Db): Promise<Versions> {
   const rows = await db.select().from(meta);
   const byKey = new Map(rows.map((row) => [row.key, row]));
   const value = <T>(key: string) => (byKey.get(key)?.value as T | undefined) ?? null;
+  const walks = byKey.get(WALKS_KEY);
   return {
     tours:
       ["tours", "mountainbikeland", "wanderland", "snowshoe_trails", "winter_trails", "swisstopo", "via_ferratas"]
@@ -45,5 +48,8 @@ export async function liveVersions(db: Db): Promise<Versions> {
     firing: value<FiringMeta>("firing"),
     wildlife: value<WildlifeMeta>("wildlife"),
     links: value<LinksMeta>("links"),
+    walks: walks
+      ? { inputs: (walks.value as Pick<WalksMeta, "inputs">).inputs, computedAt: walks.updatedAt.toISOString() }
+      : null,
   };
 }

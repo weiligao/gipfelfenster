@@ -13,6 +13,7 @@ import { STOP_THERE_M } from "@/lib/tours/imported";
 import { STOP_AT_M } from "@/lib/tours/named-places";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import type { TravelStop } from "@/lib/travel/stop";
+import type { StopDistance } from "@/lib/walks/to-stop";
 import { queryRows, type Db } from "@/server/db/query";
 
 /**
@@ -181,7 +182,7 @@ const KNOWN_SOURCES = sql.join(
 
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
- * same tour. With the times and length its source states, its surface and the stops at its waypoints, which only that
+ * same tour. With the times and length its source states, its surface, the stops at its waypoints and the walks to its stops, which only that
  * page shows, so the cached tours don't grow.
  * Null when there is none.
  */
@@ -195,6 +196,8 @@ export async function findTour(
   surface: SurfaceKm | null;
   /** By node ID: the stop right at a waypoint. */
   stops: Record<number, TravelStop>;
+  /** How far the stops of its starts and ends are. */
+  stopDistances: StopDistance[];
 } | null> {
   const [row] = await queryRows<{
     activity: TourActivity;
@@ -206,6 +209,7 @@ export async function findTour(
     distance_km: number | null;
     surface: SurfaceKm | null;
     stops: Record<number, TravelStop>;
+    stop_distances: StopDistance[];
   }>(
     db,
     sql`SELECT activity, coalesce(same_as, id) AS listed_as,
@@ -217,7 +221,17 @@ export async function findTour(
               SELECT node_id FROM leg_points WHERE leg_id = legs.id
               UNION SELECT node_id FROM leg_access_points WHERE leg_id = legs.id
             )
-          ), '{}'::json) AS stops
+          ), '{}'::json) AS stops,
+          coalesce((
+            SELECT json_agg(json_build_object('placeId', n.id, 'stopId', s.id,
+              'distanceM', coalesce(w.distance_m, round(ST_Distance(s.position::geography, n.position::geography))),
+              'climb', CASE WHEN w.node_id IS NOT NULL
+                THEN json_build_object('ascentM', w.ascent_m, 'descentM', w.descent_m) END) ORDER BY n.id, s.id)
+            FROM leg_access_points lap JOIN nodes n ON n.id = lap.node_id
+            JOIN stops s ON s.id = ANY(n.stop_id || n.next_stop_ids)
+            LEFT JOIN stop_walks w ON w.node_id = n.id AND w.stop_id = s.id
+            WHERE lap.leg_id = legs.id
+          ), '[]'::json) AS stop_distances
         FROM legs WHERE id = ${id}`,
   );
   return row
@@ -233,6 +247,7 @@ export async function findTour(
         },
         surface: row.surface,
         stops: row.stops,
+        stopDistances: row.stop_distances,
       }
     : null;
 }

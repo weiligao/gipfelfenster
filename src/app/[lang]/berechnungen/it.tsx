@@ -151,8 +151,13 @@ export function Content() {
           </li>
           <li>
             <strong>Fermata:</strong> la più vicina. Se in questo giorno non ha un collegamento adatto, conta la
-            successiva entro {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km in linea d&apos;aria. Il tragitto a piedi non
-            è compreso.
+            successiva entro {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km in linea d&apos;aria.
+          </li>
+          <li>
+            <strong>Tragitto a piedi:</strong> non è compreso. Se la fermata dista più di {number(STOP_THERE_M)} m a
+            piedi, la pagina della gita indica distanza, salita e discesa del percorso più rapido, calcolate sulle
+            strade e sui sentieri di swissTLM3D (swisstopo), d&apos;estate come d&apos;inverno. I percorsi su ghiacciaio
+            e le chiusure vi mancano. Senza un percorso conosciuto vale la linea d&apos;aria.
           </li>
         </ul>
         <p>

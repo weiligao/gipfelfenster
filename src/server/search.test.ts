@@ -178,6 +178,7 @@ beforeEach(() => {
     firing: null,
     wildlife: null,
     links: null,
+    walks: null,
   };
   vi.mocked(liveVersions).mockReset();
   vi.mocked(liveVersions).mockImplementation(async () => versions);
@@ -311,6 +312,7 @@ describe("searchTourPage", () => {
       stated: STATED,
       surface: null,
       stops,
+      stopDistances: [],
     });
     const listed = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     const page = await searchTourPage(1, search, "2026-12-14");
@@ -329,6 +331,31 @@ describe("searchTourPage", () => {
     expect(vi.mocked(loadTours).mock.calls[0]?.[1]).toBe("skitouring");
   });
 
+  it("has the walks between the stops and the tour, in the direction one goes", async () => {
+    const [start] = TOUR.accessPoints;
+    const stopId = start?.stops[0]?.id ?? "";
+    const climb = { ascentM: 120, descentM: 30 };
+    vi.mocked(findTour).mockResolvedValue({
+      activity: "skitouring",
+      listedAs: 1,
+      stated: STATED,
+      surface: null,
+      stops: {},
+      stopDistances: [{ placeId: start?.id ?? 0, stopId, distanceM: 1800, climb }],
+    });
+    setVersions({ walks: { inputs: "a", computedAt: "2026-12-14T02:10:00.000Z" } });
+    expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({
+      out: {
+        walk: {
+          value: { distanceM: 1800, climb: { ascentM: 30, descentM: 120 } },
+          method: "calculated",
+          asOf: "2026-12-14T02:10:00.000Z",
+        },
+      },
+      back: { walk: { value: { distanceM: 1800, climb } } },
+    });
+  });
+
   it("has the wildlife zones of a tour on snow, which no search reads", async () => {
     vi.mocked(loadWildlifeZones).mockResolvedValue({ zones: {}, tours: {} });
     setVersions({ wildlife: { version: 4, computedAt: "2026-12-15T04:50:00.000Z" } });
@@ -340,6 +367,7 @@ describe("searchTourPage", () => {
       stated: STATED,
       surface: null,
       stops: {},
+      stopDistances: [],
     });
     expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({
       wildlife: { value: { zones: [], outOfSeason: [] }, asOf: "2026-12-15T04:50:00.000Z", method: "stated" },
@@ -351,6 +379,7 @@ describe("searchTourPage", () => {
       stated: STATED,
       surface: null,
       stops: {},
+      stopDistances: [],
     });
     expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({ wildlife: null });
     expect(loadWildlifeZones).not.toHaveBeenCalled();
@@ -358,7 +387,14 @@ describe("searchTourPage", () => {
 
   it("has the surface of a tour that has one, as calculated", async () => {
     const surface = { paved: 1, unpaved: 3, singleTrail: 0, unknown: 0 };
-    vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED, surface, stops: {} });
+    vi.mocked(findTour).mockResolvedValue({
+      activity: "skitouring",
+      listedAs: 1,
+      stated: STATED,
+      surface,
+      stops: {},
+      stopDistances: [],
+    });
     expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({
       surface: { value: surface, method: "calculated" },
     });
@@ -371,6 +407,7 @@ describe("searchTourPage", () => {
       stated: STATED,
       surface: null,
       stops: {},
+      stopDistances: [],
     });
     expect(await searchTourPage(2, search, "2026-12-14")).toEqual({ listedAs: 1 });
   });
