@@ -99,6 +99,19 @@
   color-scheme: dark;
 }
 
+/* The loading bar: hidden for a moment, so that a page that is there at once doesn't flash it, then ever slower. */
+@keyframes loading-bar {
+  from {
+    transform: scaleX(0);
+  }
+  10% {
+    transform: scaleX(0.4);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
 @layer base {
   body {
     background-color: var(--color-rock-50);

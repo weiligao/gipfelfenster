@@ -414,6 +414,31 @@ describe("filterTours by values that can be missing", () => {
   });
 });
 
+describe("a tour's forecast", () => {
+  const start = end("Dorf");
+  const summit = tour("Gipfel", { accessPoints: [start] });
+  const half = { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0, maxLpi: 0 };
+  const day: PointDay = {
+    halves: [half, half],
+    snowDepthCm: 20,
+    freshSnowCm: 0,
+    rainBeforeMm: 0,
+    rainEarlierMm: 0,
+    iceDays: null,
+  };
+  const forecast = (points: ReadonlyMap<number, PointDay>) =>
+    filterTours([summit], parseTourSearch(ALL), { ...NO_DATA, weather: { asOf: "2026-12-14T03:00:00Z", points } })
+      .tours[0]?.weather;
+
+  it("is worked out once while the data stays the same, and again with other data", () => {
+    const points = new Map([[start.id, day]]);
+    const first = forecast(points);
+    expect(first?.value.points[0]?.day.snowDepthCm).toBe(20);
+    expect(forecast(points)).toBe(first);
+    expect(forecast(new Map([[start.id, { ...day, snowDepthCm: 80 }]]))?.value.points[0]?.day.snowDepthCm).toBe(80);
+  });
+});
+
 describe("a tour's variants", () => {
   it("are the tours that link each other", () => {
     const summit = { ...end("Gipfel", { kind: null }), kind: "summit" as const };

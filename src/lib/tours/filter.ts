@@ -102,10 +102,28 @@ function passesBarrierFree({ grade }: Tour, { barrierFree }: TourSearch): boolea
   return level !== null && within(BARRIER_FREE_LEVELS.indexOf(level) + 1, barrierFree);
 }
 
-function weatherOf(
-  tour: Tour,
-  { weather, avalanche, snow, links }: Pick<DayData, "weather" | "avalanche" | "snow" | "links">,
-): TourSummary["weather"] {
+type ForecastData = Pick<DayData, "weather" | "avalanche" | "snow" | "links">;
+
+/** Each tour's forecast as last worked out, and the data it is from. */
+const lastForecasts = new WeakMap<Tour, { from: readonly unknown[]; forecast: TourSummary["weather"] }>();
+
+/**
+ * The tour's forecast and ratings, the costly part of a search: kept until another day or newer data is asked for.
+ * The server keeps the tours and each version's data in memory, so the same objects mean the same forecast.
+ */
+function weatherOf(tour: Tour, data: ForecastData): TourSummary["weather"] {
+  // `weather` and `links` are made anew for each search, around the same data.
+  const from = [data.weather?.points, data.avalanche, data.snow, data.links?.data];
+  const last = lastForecasts.get(tour);
+  if (last && from.every((value, i) => value === last.from[i])) {
+    return last.forecast;
+  }
+  const forecast = forecastOf(tour, data);
+  lastForecasts.set(tour, { from, forecast });
+  return forecast;
+}
+
+function forecastOf(tour: Tour, { weather, avalanche, snow, links }: ForecastData): TourSummary["weather"] {
   const value = weather && tourWeather(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche, snow, links);
   return (
     value && {
