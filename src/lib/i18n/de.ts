@@ -212,23 +212,6 @@ export const de = {
     stops: "Haltestelle",
     stopEnds: { both: "An Start und Ende", one: "Nur an einem davon", none: "Keine oder unbekannt" },
     withoutConnection: "Auch ohne Verbindung an diesem Tag",
-    /** Temporary, for checking the imports: src/lib/tours/data-check.ts. */
-    check: "Datenprüfung",
-    checks: {
-      line: "Route fehlt",
-      merged: "Zusammengeführt",
-      variants: "Mehrere Varianten",
-    },
-    source: "Quelle",
-    sources: {
-      swisstopo: "swisstopo / SAC",
-      mountainbikeland: "Mountainbikeland",
-      wanderland: "Wanderland",
-      snowshoe_trails: "Schneeschuhwandern",
-      winter_trails: "Winterwandern",
-      camptocamp: "Camptocamp",
-      via_ferratas: "Klettersteige (swisstopo)",
-    },
     withReports: "Nur mit Bericht der letzten 14 Tage",
     weather: "Wetter",
     conditions: "Verhältnisse",
