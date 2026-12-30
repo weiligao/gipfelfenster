@@ -50,6 +50,7 @@ async function show() {
         <FavoriteButton tour={{ id: 7, title: "Wildstrubel" }} messages={de} />
         <FavoriteButton tour={{ id: 8, title: "Niesen" }} messages={de} />
         <HideButton tour={{ id: 7, title: "Wildstrubel" }} messages={de} />
+        <HideButton tour={{ id: 8, title: "Niesen" }} messages={de} />
         <HideButton tour={{ id: 9, title: "Tödi" }} messages={de} />
         <MarkNotice messages={de} />
       </>,
@@ -136,4 +137,29 @@ it("has no button to hide tours for who is signed out", async () => {
   await show();
   expect(hide("Wildstrubel")).toBeNull();
   expect(star("Wildstrubel")).not.toBeNull();
+});
+
+it("sends quick clicks one after another, so the server doesn't save a star and its hiding at once", async () => {
+  await show();
+  const sent: string[] = [];
+  const held: (() => void)[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) => {
+      sent.push(`${init?.method} ${url}`);
+      return new Promise<Response>((resolve) => held.push(() => resolve(new Response("{}"))));
+    }),
+  );
+  const answer = () => act(async () => held.shift()?.());
+
+  await click("Niesen");
+  await act(async () => hide("Niesen")?.click());
+  // The page doesn't wait.
+  expect(isHidden("Niesen")).toBe(true);
+  expect(sent).toEqual(["PUT /api/favorites/8"]);
+
+  await answer();
+  expect(sent).toEqual(["PUT /api/favorites/8", "PUT /api/hidden/8"]);
+  await answer();
+  expect(container.textContent).toContain(de.hidden.undo);
 });
