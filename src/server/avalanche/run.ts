@@ -1,5 +1,6 @@
 import "server-only";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
+import { roundShapes } from "@/lib/avalanche/map";
 import { regionAt } from "@/lib/avalanche/regions";
 import type { Locale } from "@/lib/i18n";
 import { parseBulletin, parseRegionNames } from "@/lib/sources/slf/caaml";
@@ -93,7 +94,7 @@ export async function runAvalanche({
       regions: bulletin.regions,
       nodeRegions,
     };
-    records.push({ day, data });
+    records.push({ day, data, shapes: roundShapes(bulletin.shapes) });
     log(`${day}: bulletin of ${publishedAt}, ${Object.keys(bulletin.regions).length} regions rated`);
   }
   if (records.length === 0) {

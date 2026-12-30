@@ -72,6 +72,7 @@ export default async function HomePage({
                 withTravel={day.withTravel}
                 withWeather={day.withWeather}
                 forecast={day.forecast}
+                bulletin={day.bulletin}
                 messages={messages}
               />
             ) : (

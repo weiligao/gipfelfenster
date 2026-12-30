@@ -85,6 +85,7 @@ export function TourMap({
   withTravel,
   withWeather,
   forecast,
+  bulletin,
   messages,
 }: {
   search: TourSearch;
@@ -92,6 +93,8 @@ export function TourMap({
   withWeather: boolean;
   /** The day's forecast, for the weather layers; null without one. */
   forecast: ShownForecast | null;
+  /** The day's avalanche bulletin; null without one. */
+  bulletin: ShownForecast | null;
   messages: Messages;
 }) {
   const text = messages.map;
@@ -275,7 +278,9 @@ export function TourMap({
           messages={messages}
         />
       )}
-      {map && <MapLayers map={map} activity={search.activity} forecast={forecast} messages={messages} />}
+      {map && (
+        <MapLayers map={map} activity={search.activity} forecast={forecast} bulletin={bulletin} messages={messages} />
+      )}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href={`https://www.swisstopo.admin.ch/${messages.locale}`} messages={messages}>
           © swisstopo

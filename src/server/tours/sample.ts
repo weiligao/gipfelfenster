@@ -39,6 +39,7 @@ import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRecord, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
+import { roundShapes } from "@/lib/avalanche/map";
 import { regionAt } from "@/lib/avalanche/regions";
 import { parseBulletin } from "@/lib/sources/slf/caaml";
 import winterBulletin from "@/lib/sources/slf/fixtures/bulletin-2026-12-15.json";
@@ -223,7 +224,7 @@ function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date
     }
   }
   const data: AvalancheDay = { publishedAt: now.toISOString(), regions, nodeRegions };
-  return [today, nextDay(today)].map((day) => ({ day, data }));
+  return [today, nextDay(today)].map((day) => ({ day, data, shapes: roundShapes(bulletin.shapes) }));
 }
 
 /**

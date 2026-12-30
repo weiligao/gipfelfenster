@@ -35,6 +35,7 @@ beforeEach(() => {
       withTravel: false,
       withWeather: false,
       forecast: null,
+      bulletin: null,
     });
 });
 

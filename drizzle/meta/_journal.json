@@ -288,6 +288,13 @@
       "when": 1798595980205,
       "tag": "0040_huts-abroad",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798598411722,
+      "tag": "0041_avalanche-map",
+      "breakpoints": true
     }
   ]
 }

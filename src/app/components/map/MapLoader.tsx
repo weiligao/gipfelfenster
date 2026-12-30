@@ -16,12 +16,14 @@ export function MapLoader({
   withTravel,
   withWeather,
   forecast,
+  bulletin,
   messages,
 }: {
   search: TourSearch;
   withTravel: boolean;
   withWeather: boolean;
   forecast: ShownForecast | null;
+  bulletin: ShownForecast | null;
   messages: Messages;
 }) {
   return (
@@ -34,6 +36,7 @@ export function MapLoader({
         withTravel={withTravel}
         withWeather={withWeather}
         forecast={forecast}
+        bulletin={bulletin}
         messages={messages}
       />
     </>

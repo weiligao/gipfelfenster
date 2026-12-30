@@ -141,7 +141,7 @@ export interface ClassMap extends MapPlace {
   classes: Uint8Array;
 }
 
-/** The forecast the maps show: its version, its day and when it was made (ISO). */
+/** The forecast, or the avalanche bulletin, that the maps show: its version, its day and when it was made (ISO). */
 export interface ShownForecast {
   version: number;
   day: string;
