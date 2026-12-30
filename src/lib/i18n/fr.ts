@@ -443,6 +443,12 @@ export const fr: Messages = {
     ways: { out: "Aller", back: "Retour" },
     wayTimes: "{way} {from}–{to}",
     wayWith: "{way} : {value}",
+    walk: {
+      onFoot: "À pied : {way}",
+      ascent: "{climb} de montée",
+      descent: "{climb} de descente",
+      straight: "Arrêt à {km} km (à vol d'oiseau)",
+    },
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} sur sbb.ch",

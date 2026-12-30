@@ -175,8 +175,8 @@ export default async function LegalPage() {
             Ski- und Schneeschuhrouten, erarbeitet mit dem Schweizer Alpen-Club SAC (jede Tour verlinkt ihre Seite im
             SAC-Tourenportal), Höhenmodell swissALTIRegio (auch für Hütten jenseits der Grenze), Namen von Gipfeln,
             Pässen, Hütten, Haltestellen und Fluren (swissNAMES3D), Links zu den Hüttenseiten des SAC, Landeskarte
-            (Sommer und Winter), Klettersteige (swissTLM3D), Hangneigungsklassen ab 30°, Wanderwege (swissTLM3D) und
-            Amtliches Ortschaftenverzeichnis für die Lokalprognose (
+            (Sommer und Winter), Klettersteige (swissTLM3D), Hangneigungsklassen ab 30°, Wanderwege und Fusswege zu den
+            Haltestellen (swissTLM3D) und Amtliches Ortschaftenverzeichnis für die Lokalprognose (
             <ExternalLink href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste">
               Nutzungsbedingungen
             </ExternalLink>

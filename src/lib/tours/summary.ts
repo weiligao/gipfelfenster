@@ -13,6 +13,7 @@ import type { TourSource } from "./sources";
 import type { ShownTitle } from "./titles";
 import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
+import type { StopWalk } from "../walks/to-stop";
 
 /** What can leave a tour out: a filter, or that the visitor hides it. "connection": no stop at its start or end, or no connection that day. */
 export type LeftOutBy =
@@ -149,6 +150,8 @@ export interface TripHalf {
   travel: OneWay | null;
   /** The stop there; null without one that has a timetable. */
   stop: TravelStop | null;
+  /** The walk between that stop, or the journey's, and the place; null where the stop is right there, or it isn't known. */
+  walk: Sourced<StopWalk> | null;
   /** The place without a stop near it; null when the stop isn't the reason. */
   remote: RemoteEnd | null;
   /** The page of the tour that starts or ends there, for how to get there. */

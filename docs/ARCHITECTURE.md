@@ -468,12 +468,13 @@ Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand
 
 ### Walks to the stops
 
-At the start of the travel times workflow (code in `pipelines/walks`, `src/server/walks/`, `src/lib/walks/`): the shortest walk from each start and end to its 8 nearest timed stops within 3 km, stored in `stop_walks`. Nothing shows or uses them yet. If it fails, the travel times are still computed.
+At the start of the travel times workflow (code in `pipelines/walks`, `src/server/walks/`, `src/lib/walks/`): the shortest walk from each start and end to its 8 nearest timed stops within 3 km, stored in `stop_walks`. They don't choose the stop yet. If it fails, the travel times are still computed.
 
+- **Shown** (`src/lib/walks/to-stop.ts`): on a tour's page below each journey, and in the MCP server's details, where the stop is more than 500 m away on foot: distance, ascent and descent in the direction one goes. Without a walk, the straight line, named as such. Read with the tour's page (`findTour`), so the cached tours don't grow; the hash is part of that cache's key.
 - **When:** only if a start, an end, a stop near one or the edition changed (a hash in `meta.stop_walks`); then all are computed anew, in about a minute.
 - **Paths:** the roads and paths of swissTLM3D (2.1 million), read by ranges out of the 3.6 GB file: 517 MB. The edition is in `src/server/sources/swisstlm3d/client.ts`; swisstopo publishes one a year. Left out: motorways, private driveways, via ferratas and closed roads. Nothing of them is stored.
 - **Network:** ways meet where their ends have the same position and elevation. A place joins the nearest path within 400 m, and those up to 15 m farther, but no piece of fewer than 200 junctions.
-- **Shortest:** by walking time (4.2 km, 300 m up or 500 m down an hour, plus half of the lesser time), averaged over both directions, so the way back is the way there. The time only compares walks; the app shows none. Walks over 4 hours are left out.
+- **Shortest:** by walking time (4.2 km, 300 m up or 500 m down an hour, plus half of the lesser time), averaged over both directions, so the way back is the way there. The time only compares walks; the app never shows it. Walks over 4 hours are left out.
 - **No walk:** where no path leads to a stop, such as at glacier stations, and abroad, where swissTLM3D ends.
 - **Winter trails aren't added** (December 2026): their lines change no walk to a stop in use by more than 0.1 km, and some cross a frozen lake.
 - **Checked** in December 2026: 83 % of 731 distances within 10 % of OpenStreetMap's.

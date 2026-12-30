@@ -150,8 +150,13 @@ export function Content() {
           </li>
           <li>
             <strong>Haltestelle:</strong> die nächstgelegene. Hat sie an diesem Tag keine passende Verbindung, zählt die
-            nächste im Umkreis von {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km Luftlinie. Der Fussweg ist nicht
-            eingerechnet.
+            nächste im Umkreis von {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km Luftlinie.
+          </li>
+          <li>
+            <strong>Fussweg:</strong> nicht eingerechnet. Ist die Haltestelle zu Fuss mehr als {number(STOP_THERE_M)} m
+            entfernt, stehen Distanz, Aufstieg und Abstieg des schnellsten Wegs auf der Seite der Tour, berechnet auf
+            den Strassen und Wegen von swissTLM3D (swisstopo), im Sommer wie im Winter. Wege über Gletscher und
+            Sperrungen fehlen dort. Ohne bekannten Weg steht die Luftlinie.
           </li>
         </ul>
         <p>

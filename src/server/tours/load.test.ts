@@ -180,6 +180,7 @@ describe("loadTours", () => {
       stated: { ascentMin: null, descentMin: null, walkingMin: 265, walkingBackMin: 265, distanceKm: 10 },
       surface: { paved: 0.09, unpaved: 8.59, singleTrail: 0, unknown: 0 },
       stops: {},
+      stopDistances: expect.any(Array) as unknown[],
     });
     expect(await findTour(db, other?.id ?? 0)).toMatchObject({ activity: "hiking", listedAs: listed?.id });
     expect(await findTour(db, 2 ** 31 - 1)).toBeNull();
@@ -205,6 +206,28 @@ describe("loadTours", () => {
     const hike = (await loadTours(db, "hiking")).find(({ title }) => title.includes("Niremont"));
     const onTheWay = (await findTour(db, hike?.id ?? 0))?.stops ?? {};
     expect(onTheWay[hike?.points[0]?.id ?? 0]).toEqual({ id: "8501010", name: "Niremont" });
+  });
+
+  it("has how far the stops of its starts and ends are: on foot, or straight without a path", async () => {
+    const tour = (await loadTours(db, "skitouring")).find(({ title }) => title.includes("Maighels"));
+    const id = tour?.id ?? 0;
+    const start = tour?.accessPoints[0];
+    const placeId = start?.id ?? 0;
+    const stopId = start?.stops[0]?.id ?? "";
+    const distance = async () =>
+      (await findTour(db, id))?.stopDistances.find((walk) => walk.placeId === placeId && walk.stopId === stopId);
+    await db.execute(sql`DELETE FROM stop_walks WHERE node_id = ${placeId}`);
+    const straight = await distance();
+    expect(straight).toEqual({ placeId, stopId, distanceM: expect.any(Number) as number, climb: null });
+    await db.insert(schema.stopWalks).values({
+      nodeId: placeId,
+      stopId,
+      distanceM: 1700,
+      ascentM: 40,
+      descentM: 10,
+      minutes: 25,
+    });
+    expect(await distance()).toEqual({ placeId, stopId, distanceM: 1700, climb: { ascentM: 40, descentM: 10 } });
   });
 
   it("names every import, the key its cache is kept under", async () => {

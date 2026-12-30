@@ -88,6 +88,13 @@ export const WEATHER_SOURCE = {
 } as const;
 
 /** The source of stops and travel times: the timetable (GTFS) of the open data platform for Swiss public transport. */
+/** The roads and paths behind the walks between stops and tours (src/lib/walks). */
+export const WALK_SOURCE = {
+  name: TOUR_SOURCES.via_ferratas.name,
+  url: "https://www.swisstopo.admin.ch/en/landscape-model-swisstlm3d",
+  license: TOUR_SOURCES.via_ferratas.license,
+};
+
 export const TRAVEL_SOURCE = {
   name: "opentransportdata.swiss",
   url: "https://opentransportdata.swiss",

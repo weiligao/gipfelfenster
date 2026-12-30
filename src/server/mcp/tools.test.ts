@@ -231,6 +231,19 @@ describe("getTourDetails", () => {
     expect(hike.tour).not.toHaveProperty("firing");
   });
 
+  it("has the walk between a stop and the tour where it isn't right there", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("snowshoe-tour", "Von Les Rosalys") }));
+    const { there, back } = answer.tour.journeys;
+    expect(there.walk_from_stop).toMatchObject({ ascent_m: 30, descent_m: 120 });
+    expect(back.walk_to_stop).toEqual({ ...there.walk_from_stop, ascent_m: 120, descent_m: 30 });
+    expect(answer.sources).toContainEqual(
+      expect.objectContaining({
+        name: "swisstopo (swissTLM3D)",
+        calculated: ["journeys.there.walk_from_stop", "journeys.back.walk_to_stop"],
+      }),
+    );
+  });
+
   it("has the journeys and each waypoint's values, linked to their sources", async () => {
     const id = await idOf("ski-tour", "badus");
     const answer = parse(await getTourDetails({ id }));

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import type { RemoteEnd, TripHalf, Waypoint } from "@/lib/tours/summary";
+import type { StopWalk } from "@/lib/walks/to-stop";
 import { UnknownEndLine, WaypointWays } from "./Journeys";
 import { noTravelReason } from "./tour-texts";
 
@@ -27,6 +28,7 @@ const HALF: TripHalf = {
   placeId: 1,
   travel: null,
   stop: null,
+  walk: null,
   remote: null,
   hasTimes: true,
   page: PAGE,
@@ -116,4 +118,19 @@ it("says once that an end isn't known, with the source's page", () => {
   expect(line("start")).toContain("Start nicht bekannt");
   expect(links(line("start"))).toEqual([PAGE.url]);
   expect(line(null)).toBe("");
+});
+
+it("says how far the stop is on foot, or in a straight line where no path is known, also without a journey", () => {
+  const walk = (value: StopWalk): TripHalf["walk"] => ({
+    value,
+    source: { name: "swisstopo", url: "https://www.swisstopo.admin.ch" },
+    license: { name: "Open use", url: "https://www.swisstopo.admin.ch" },
+    asOf: "2026-12-28T02:30:00.000Z",
+    method: "calculated",
+  });
+  const onFoot = walk({ distanceM: 2364, climb: { ascentM: 289, descentM: 4 } });
+  const straight = walk({ distanceM: 1758, climb: null });
+  const markup = html({ stop: STOP, travel, walk: onFoot }, { stop: STOP, walk: straight });
+  expect(markup).toContain(">Fussweg: 2.4 km, 290 m Aufstieg<");
+  expect(markup).toContain(">Haltestelle 1.8 km entfernt (Luftlinie)<");
 });

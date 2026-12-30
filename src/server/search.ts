@@ -129,9 +129,9 @@ const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(st
 
 /** By ID, for a tour's own page: its URL doesn't say the activity. */
 const cachedTourPlace = unstable_cache(
-  async (id: number, _version: string | null) => findTour(appDb(), id),
-  // Not "tour-place-surface", whose entries have no stops: the data cache outlives a deployment.
-  ["tour-place-surface-stops"],
+  async (id: number, _version: string | null, _walks: string | null) => findTour(appDb(), id),
+  // Not "tour-place-surface-stops", whose entries have no walks: the data cache outlives a deployment.
+  ["tour-place-walks"],
 );
 
 const cachedSameAs = unstable_cache(async (_version: string | null) => loadSameAs(appDb()), ["same-as"]);
@@ -485,7 +485,8 @@ export async function searchTourPage(
   if (!Number.isInteger(id) || id < 1 || id > MAX_TOUR_ID) {
     return null;
   }
-  const place = await cachedTourPlace(id, (await versions()).tours);
+  const current = await versions();
+  const place = await cachedTourPlace(id, current.tours, current.walks?.inputs ?? null);
   if (place && place.listedAs !== id) {
     return { listedAs: place.listedAs };
   }
@@ -496,7 +497,7 @@ export async function searchTourPage(
   const day = await dayOf(search, today, locale);
   const tour = tourSummary(day.all, id, search, day.data);
   const loaded = day.all.find((candidate) => candidate.id === id);
-  const { wildlife: zones } = await versions();
+  const { wildlife: zones, walks } = current;
   const wildlife = zones && isOnSnow(ACTIVITY_PROFILES[place.activity]) ? await wildlifeZones(zones.version) : null;
   return tour && loaded
     ? {
@@ -505,7 +506,7 @@ export async function searchTourPage(
         surface: place.surface && surfaceAt(loaded, place.surface),
         wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
         stages: tourStages(loaded, day.all, day.data),
-        ...tourTrip(loaded, day, tour.travel),
+        ...tourTrip(loaded, day, tour.travel, walks && { distances: place.stopDistances, asOf: walks.computedAt }),
         waypoints: tourWaypoints(loaded, day.data, place.stops),
         ...described(day),
       }

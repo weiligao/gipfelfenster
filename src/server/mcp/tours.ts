@@ -268,10 +268,30 @@ function journeys(tour: TourWithRoutes, halves: Trip, day: AnswerDay, credits: C
   if (out || back) {
     creditTravel(day, credits);
   }
+  const { walk: walkThere } = halves.out;
+  const { walk: walkBack } = halves.back;
   return {
-    there: out && journey(day.origin, out.stop, day, out.leg),
-    back: back && journey(back.stop, day.origin, day, back.leg),
+    there: out && {
+      ...journey(day.origin, out.stop, day, out.leg),
+      walk_from_stop: walkAnswer("journeys.there.walk_from_stop", walkThere, credits),
+    },
+    back: back && {
+      ...journey(back.stop, day.origin, day, back.leg),
+      walk_to_stop: walkAnswer("journeys.back.walk_to_stop", walkBack, credits),
+    },
   };
+}
+
+/** Between the stop and the tour; left out where the stop is right there. */
+function walkAnswer(field: string, walk: TripHalf["walk"], credits: Credits) {
+  const value = credits.take(field, walk);
+  if (!value) {
+    return undefined;
+  }
+  const { distanceM, climb } = value;
+  return climb
+    ? { distance_m: distanceM, ascent_m: climb.ascentM, descent_m: climb.descentM }
+    : { straight_line_m: distanceM, note: "No path is known: the walk is longer, or there is none." };
 }
 
 const HALVES = ["morning", "afternoon"] as const;

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { formatHoursMinutes } from "@/lib/format";
+import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { RemoteEnd, TourSummary, TripHalf, Waypoint } from "@/lib/tours/summary";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
+import type { StopWalk } from "@/lib/walks/to-stop";
 import { ExternalLink } from "./ExternalLink";
 import { missingJourney } from "./tour-texts";
 import { Tooltip } from "./Tooltip";
@@ -142,6 +143,24 @@ function JourneyNote({
   );
 }
 
+/** Less than this up or down isn't worth a word. */
+const MIN_CLIMB_M = 10;
+
+/** How far the stop is on foot, or in a straight line where no path is known; no time, as for the tour itself. */
+function WalkLine({ walk: { distanceM, climb }, messages }: { walk: StopWalk; messages: Messages }) {
+  const text = messages.tour.walk;
+  const km = formatNumber(distanceM / 1000, messages.intlLocale);
+  const climbs = (["ascent", "descent"] as const).flatMap((way) => {
+    const meters = Math.round((climb?.[`${way}M`] ?? 0) / 10) * 10;
+    return meters >= MIN_CLIMB_M ? fill(text[way], { climb: formatMeters(meters, messages.intlLocale) }) : [];
+  });
+  return (
+    <p className="font-normal text-rock-600 tabular-nums">
+      {climb ? fill(text.onFoot, { way: [`${km} km`, ...climbs].join(", ") }) : fill(text.straight, { km })}
+    </p>
+  );
+}
+
 /** Why there is no way there or back, and where to find out more. */
 function MissingWay({
   way,
@@ -239,10 +258,15 @@ export function WaypointWays({
   if (ways.length === 2 && remote) {
     return <MissingWay way={null} half={trip.out} origin={origin} place={place} messages={messages} />;
   }
-  return ways.map(
-    (way) =>
-      wayLine(way, trip[way].date, trip[way].travel) ?? (
-        <MissingWay key={way} way={way} half={trip[way]} origin={origin} place={place} messages={messages} />
-      ),
-  );
+  return ways.map((way) => {
+    const half = trip[way];
+    return (
+      <div key={way}>
+        {wayLine(way, half.date, half.travel) ?? (
+          <MissingWay way={way} half={half} origin={origin} place={place} messages={messages} />
+        )}
+        {half.walk && <WalkLine walk={half.walk.value} messages={messages} />}
+      </div>
+    );
+  });
 }
