@@ -260,6 +260,14 @@ export const de = {
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
     loadError: "Weitere Touren nicht geladen. Versuche es nochmals.",
   },
+  /** The section on the page of a hike or mountain bike tour. */
+  surface: {
+    heading: "Belag",
+    /** A single trail is a part of its own, whatever its surface. */
+    names: { paved: "Hartbelag", unpaved: "Naturbelag", singleTrail: "Singletrail", unknown: "Unbekannt" },
+    share: "{percent} %",
+    calculated: "Berechnet aus den Daten des ASTRA.",
+  },
   closures: {
     /** The section on a tour's page, and the note of the sign beside its title. */
     heading: "Sperrungen",

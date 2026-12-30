@@ -248,6 +248,12 @@ export const en: Messages = {
     loadedNone: "No more tours loaded, {shown} of {total} shown.",
     loadError: "More tours not loaded. Try again.",
   },
+  surface: {
+    heading: "Surface",
+    names: { paved: "Paved", unpaved: "Unpaved", singleTrail: "Single trail", unknown: "Unknown" },
+    share: "{percent}%",
+    calculated: "Calculated from data of FEDRO (the Federal Roads Office).",
+  },
   closures: {
     heading: "Closures",
     reason: "Reason: {reason}",

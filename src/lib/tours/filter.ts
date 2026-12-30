@@ -34,6 +34,7 @@ import { stopEnds, unknownEnd } from "./ends";
 import { passesCheck } from "./data-check";
 import { journeyEnds, traverseEnds } from "./journey-ends";
 import type { StatedValues } from "./imported";
+import type { SurfaceKm } from "./surface";
 import type { Tour, TourSourceLink } from "./loaded";
 import {
   type OtherRoute,
@@ -172,6 +173,11 @@ function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): T
 /** Its source's times and length, for the tour's own page only: the list, the filters and the ratings don't use them. */
 export function statedValues({ sources: [primary] }: Tour, stated: StatedValues): Sourced<StatedValues> {
   return sourcedFrom(primary, stated, "stated");
+}
+
+/** Its surface, for the tour's own page only, like the stated values. */
+export function surfaceAt({ sources: [primary] }: Tour, surface: SurfaceKm): Sourced<SurfaceKm> {
+  return sourcedFrom(primary, surface, "calculated");
 }
 
 /** The wildlife zones on it, for the tour's own page only, like the stated values. */

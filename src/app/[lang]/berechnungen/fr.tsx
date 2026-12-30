@@ -166,6 +166,12 @@ export function Content() {
           qui décidez si le temps entre les deux suffit. Les temps et la distance de la source figurent tels quels sur
           la page de la course ; la liste, les filtres et les évaluations ne les utilisent pas.
         </p>
+        <p>
+          <strong>{fr.surface.heading} :</strong> pour les itinéraires de randonnée et de VTT de l&apos;OFROU,
+          Gipfelfenster calcule à partir de son réseau de chemins combien de kilomètres se trouvent sur quel revêtement.
+          Les trajets en bateau, en bus ou en remontée mécanique ne comptent pas. Les singletrails ne sont indiqués que
+          pour les tours à VTT et ne comptent pas comme revêtement naturel.
+        </p>
         <More>
           <p>Si plusieurs liaisons sont aussi courtes, c&apos;est la plus tardive qui compte.</p>
           <p>

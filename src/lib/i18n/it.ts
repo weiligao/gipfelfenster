@@ -249,6 +249,12 @@ export const it: Messages = {
     loadedNone: "Nessun'altra gita caricata, {shown} mostrate su {total}.",
     loadError: "Altre gite non caricate. Riprova.",
   },
+  surface: {
+    heading: "Fondo",
+    names: { paved: "Fondo duro", unpaved: "Fondo naturale", singleTrail: "Singletrail", unknown: "Sconosciuto" },
+    share: "{percent}%",
+    calculated: "Calcolato dai dati dell'USTRA.",
+  },
   closures: {
     heading: "Chiusure",
     reason: "Motivo: {reason}",

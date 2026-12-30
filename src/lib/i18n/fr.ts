@@ -249,6 +249,17 @@ export const fr: Messages = {
     loadedNone: "Aucune autre course chargée, {shown} affichées sur {total}.",
     loadError: "Autres courses non chargées. Réessayez.",
   },
+  surface: {
+    heading: "Revêtement",
+    names: {
+      paved: "Revêtement en dur",
+      unpaved: "Revêtement naturel",
+      singleTrail: "Singletrail",
+      unknown: "Inconnu",
+    },
+    share: "{percent} %",
+    calculated: "Calculé à partir des données de l'OFROU.",
+  },
   closures: {
     heading: "Fermetures",
     reason: "Raison : {reason}",

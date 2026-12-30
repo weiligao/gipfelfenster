@@ -57,6 +57,22 @@ test("shows the times and the length the source states", async ({ page }) => {
   await expect(terms.last()).toHaveText("Verhältnisse");
 });
 
+test("shows how much of a ride is on which surface", async ({ page }) => {
+  const surface = page.locator("section").filter({ has: page.getByRole("heading", { name: "Belag" }) });
+  await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
+  await page.getByRole("link", { name: "Furka Bike", exact: true }).click();
+  await expect(surface.getByRole("listitem")).toHaveText([
+    "Hartbelag 34 % (10.2 km)",
+    "Naturbelag 39 % (11.9 km)",
+    "Singletrail 27 % (8.2 km)",
+  ]);
+  // Another source's tour has none.
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(page.getByRole("heading", { name: "Wegpunkte" })).toBeVisible();
+  await expect(surface).toHaveCount(0);
+});
+
 test("says from where an ascent is counted, in the list and on the tour's page", async ({ page, isMobile }) => {
   const name = "Les Diablerets: Passage par le lac Retaud";
   const from = "Vermutlich ab 1'550 m gezählt, nicht ab Les Diablerets (1'155 m).";

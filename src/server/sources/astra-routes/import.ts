@@ -1,5 +1,5 @@
 import "server-only";
-import { mapStages, type AstraSource } from "@/lib/sources/astra-routes/stage";
+import { mapStages, type AstraRows, type AstraSource } from "@/lib/sources/astra-routes/stage";
 import { gainsHut, type NamedPlaces } from "@/lib/tours/named-places";
 import type { Db } from "@/server/db/query";
 import { replaceTours } from "@/server/tours/replace";
@@ -28,13 +28,13 @@ export async function runAstraImport({
 }: {
   db: Db;
   source: AstraSource;
-  data: { routes: readonly unknown[]; stages: readonly unknown[] };
+  data: AstraRows;
   /** The summits, passes, huts and stops that name places on the routes. */
   places: NamedPlaces;
   now?: () => Date;
 }): Promise<AstraResult> {
   const at = now();
-  const mapped = mapStages(source, data.routes, data.stages, places, at.toISOString());
+  const mapped = mapStages(source, data, places, at.toISOString());
   if (mapped.length === 0) {
     // The two tables no longer share their route numbers: every tour would be deleted.
     throw new Error("No stage belongs to a route; nothing was changed.");
