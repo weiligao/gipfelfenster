@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { gradeIn } from "@/lib/grades";
 import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -133,7 +134,9 @@ export function VariantsTable({
                     </div>
                   </div>
                 </td>
-                <td className={`${cell} ${wide} whitespace-nowrap`}>{route.grade?.value ?? "–"}</td>
+                <td className={`${cell} ${wide} whitespace-nowrap`}>
+                  {route.grade ? gradeIn(messages.locale, route.grade.value) : "–"}
+                </td>
                 <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
                   {climb("ascent", meters(route.ascentM))}
                 </td>

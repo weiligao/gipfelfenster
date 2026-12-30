@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { gradeIn } from "@/lib/grades";
 import { formatDate } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { ShownReport } from "@/lib/reports/recent";
@@ -69,7 +70,7 @@ export function RecentReports({
                     {date}
                   </ExternalLink>
                 </td>
-                <td className={cell}>{grade ?? "–"}</td>
+                <td className={cell}>{grade ? gradeIn(messages.locale, grade) : "–"}</td>
                 <td className={cell}>{rating ? text.ratings[rating] : "–"}</td>
               </tr>
             );

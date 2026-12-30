@@ -13,7 +13,6 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 The pages and tour titles are there in all four (ARCHITECTURE "Languages"). French and Italian were written without a native reader.
 
 - **Names of the avalanche regions:** in German on every page; SLF has them in all four (`/caaml/<language>/geojson`, December 2026).
-- **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
 
 ### 2. More about a tour
 

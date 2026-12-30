@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { gradeIn } from "@/lib/grades";
 import { formatMeters } from "@/lib/format";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { apiPath, localePath } from "@/lib/i18n/locale";
@@ -50,7 +51,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // For link previews: only what stays the same from day to day.
   const facts = [
     messages.filters.activities[tour.activity],
-    tour.grade?.value.label,
+    tour.grade && gradeIn(messages.locale, tour.grade.value.label),
     tour.ascentM && `${messages.tour.ascent} ${formatMeters(tour.ascentM.value, messages.intlLocale)}`,
   ].filter(Boolean);
   return pageMetadata({
