@@ -7,6 +7,7 @@ import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
 import { inLanguage } from "@/lib/tours/in-language";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
+  countNamed,
   filterTours,
   statedValues,
   tourMarkers,
@@ -21,7 +22,8 @@ import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
 import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
-import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
+import { ACTIVITIES, nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
+import { wordsOf } from "@/lib/search-words";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -406,13 +408,33 @@ function described({ data, from, date, meta, forecast }: Awaited<ReturnType<type
   };
 }
 
+/** With `withLeftOut`, a search by name also has the tours the filters leave out, after the others. */
 export async function searchDay(
   search: TourSearch,
   today: string,
   locale: Locale = DEFAULT_LOCALE,
+  options = { withLeftOut: false },
 ): Promise<DaySearch> {
   const day = await dayOf(search, today, locale);
-  return { results: filterTours(day.all, search, day.data), ...described(day) };
+  return { results: filterTours(day.all, search, day.data, options), ...described(day) };
+}
+
+/** How many tours of the other activities a search by name finds, whatever the filters say; empty without a name. */
+export async function countOtherActivities(
+  { text, activity: searched }: Pick<TourSearch, "text" | "activity">,
+  locale: Locale,
+): Promise<{ activity: TourActivity; count: number }[]> {
+  if (wordsOf(text).length === 0) {
+    return [];
+  }
+  const { tours: version } = await versions();
+  const counts = await Promise.all(
+    ACTIVITIES.filter((activity) => activity !== searched).map(async (activity) => ({
+      activity,
+      count: countNamed(shownIn(await tours(activity, version), locale), text),
+    })),
+  );
+  return counts.filter(({ count }) => count > 0);
 }
 
 /** The highest ID the database's column holds. */

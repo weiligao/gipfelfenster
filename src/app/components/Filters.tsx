@@ -8,6 +8,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
+import type { TourActivity } from "@/lib/tours/tour";
 import {
   ACTIVITIES,
   CLIMB_BOUNDS,
@@ -20,6 +21,7 @@ import {
   RANGE_PARAMS,
   TRAVEL_PARAM,
   TRAVEL_BOUNDS,
+  tourSearchQuery,
   type GradedActivity,
   type TourSearch,
 } from "@/lib/tour-search";
@@ -124,6 +126,7 @@ export function Filters({
   search,
   origin,
   counts,
+  others,
   messages,
   today,
   dates,
@@ -133,6 +136,8 @@ export function Filters({
   origin: TravelStop;
   /** Matching tours, and all tours of the activity. */
   counts: { shown: number; total: number };
+  /** How many tours of other activities the search by name finds. */
+  others: readonly { activity: TourActivity; count: number }[];
   messages: Messages;
   /** Today in Switzerland, YYYY-MM-DD. */
   today: string;
@@ -495,6 +500,32 @@ export function Filters({
 
         <div className="border-t border-rock-100 px-4 pt-3 pb-1">
           <SearchField value={state.text} onChange={(value) => slide("text", value)} text={text} />
+          {others.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-rock-600">
+              <span id="other-activities">{text.otherActivities}</span>
+              <ul aria-labelledby="other-activities" className="flex flex-wrap gap-x-3">
+                {others.map(({ activity, count }) => (
+                  <li key={activity}>
+                    {/* Through the filters' state, which would otherwise switch the activity back. */}
+                    <a
+                      href={localePath(
+                        messages.locale,
+                        `/${tourSearchQuery({ ...search, activity, grade: { min: null, max: null }, tour: null, page: 1 })}`,
+                      )}
+                      rel="nofollow"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        update({ activity });
+                      }}
+                      className="inline-flex min-h-8 items-center text-glacier-600 hover:underline"
+                    >
+                      {text.activities[activity]} ({number(count)})
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </form>
     </div>

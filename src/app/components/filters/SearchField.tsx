@@ -3,7 +3,7 @@ import type { Messages } from "@/lib/i18n";
 import { MAX_TEXT, TEXT_PARAM } from "@/lib/tour-search";
 import { FIELD, FIELD_END } from "../field";
 
-/** Finds tours by title or target among those the filters leave. The × empties the field. */
+/** Finds tours by title or target, also those the filters leave out. The × empties the field. */
 export function SearchField({
   value,
   onChange,

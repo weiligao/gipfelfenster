@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
-import { searchDay } from "@/server/search";
+import { countOtherActivities, searchDay } from "@/server/search";
 import { pageLocale } from "@/app/page-locale";
 import { BrandHeader } from "@/app/components/BrandHeader";
 import { Disclaimer } from "@/app/components/Disclaimer";
@@ -28,7 +28,10 @@ export default async function HomePage({
   const messages = getMessages(locale);
   const search = parseTourSearch(await searchParams);
   const today = swissDate(new Date());
-  const day = await searchDay(search, today, locale);
+  const [day, others] = await Promise.all([
+    searchDay(search, today, locale, { withLeftOut: true }),
+    countOtherActivities(search, locale),
+  ]);
   const { results, origin } = day;
   return (
     <>
@@ -42,6 +45,7 @@ export default async function HomePage({
                 search={search}
                 origin={origin}
                 counts={{ shown: results.total, total: results.available }}
+                others={others}
                 messages={messages}
                 today={today}
                 dates={dateChoices(today, day.travelDates?.lastDate ?? null, day.date)}

@@ -10,7 +10,7 @@ import { NoticeMark } from "../NoticeMark";
 import { RatingWithNote } from "../RatingNote";
 import { MoreRoutes, RouteNumber } from "../TourLinks";
 import { TourPageLink } from "../TourPageLink";
-import { moreRoutesHeading } from "../tour-texts";
+import { leftOutText, moreRoutesHeading } from "../tour-texts";
 import { tourValues } from "../TourDetails";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import type { RouteMark } from "./colors";
@@ -94,7 +94,10 @@ export function PlaceCard({
                 ) : (
                   <MissingIcon label={messages.map.unrated} />
                 )}
-                <span>{marker.title}</span>
+                <span>
+                  {marker.title}
+                  {!marker.fits && <span className="block text-xs text-rock-600">{messages.results.leftOut}</span>}
+                </span>
               </button>
             </li>
           );
@@ -204,6 +207,11 @@ export function TourCard({
         </p>
       )}
       {!tour && !failed && <p className="mt-2 text-rock-600">{messages.results.loading}</p>}
+      {tour && tour.leftOutBy.length > 0 && (
+        <p className="mt-2 text-xs text-rock-600">
+          {messages.results.leftOut}: {leftOutText(tour.leftOutBy, messages)}
+        </p>
+      )}
       {tour && (
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           {values.map(({ key, label, isMissing, content }) => (

@@ -13,9 +13,15 @@ import type { TourSource } from "./sources";
 import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
 
+/** The filters that can leave a tour out. "connection" is a day without one between stops that exist. */
+export type LeftOutBy =
+  "weather" | "conditions" | "travel" | "connection" | "stops" | "grade" | "ascent" | "descent" | "reports" | "check";
+
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
   id: number;
+  /** The filters it doesn't pass, only where it is searched by name; empty for a tour that fits. */
+  leftOutBy: LeftOutBy[];
   activity: TourActivity;
   /** In the visitor's language if its source has one, else in the one it is listed with. */
   title: string;
@@ -144,7 +150,7 @@ export interface TripHalf {
 }
 
 export interface TourResults {
-  /** Tours matching the search. */
+  /** Tours listed: those that fit and, in a search by name, the others with that name after them. */
   total: number;
   /** All tours of the chosen activity, with or without the filters. */
   available: number;
@@ -165,6 +171,8 @@ export interface TourMarker {
   /** Null without a forecast for the day, or when nothing is known to rate. */
   weather: Rating | null;
   conditions: Rating | null;
+  /** False for a tour found by name that the filters leave out. */
+  fits: boolean;
 }
 
 /** Where a tour goes, to draw it on the map. */

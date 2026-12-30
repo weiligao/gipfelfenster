@@ -4,7 +4,7 @@ import { gradeGroups } from "../grades";
 import { ACTIVITY_SLUG, GRADE_SCALE, parseTourSearch } from "../tour-search";
 import type { TravelDay } from "../travel/tour-day";
 import type { PointDay } from "../weather/day";
-import { filterTours, tourSummary, type DayData } from "./filter";
+import { countNamed, filterTours, tourMarkers, tourSummary, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import type { TourActivity } from "./tour";
 import { packTours, unpackTours } from "./pack";
@@ -175,6 +175,77 @@ describe("filterTours by text", () => {
   it("finds the target's name too", () => {
     expect(found("grunsee")).toEqual(["Route 7"]);
     expect(found("dorf")).toEqual([]);
+  });
+});
+
+describe("filterTours by name beyond the filters", () => {
+  const DATE = "2026-12-15";
+  const journey = (departure: number, arrival: number) => [{ departure, arrival }];
+  // Three hours there, two back.
+  const travel: TravelDay = {
+    date: DATE,
+    out: new Map([["Dorf", journey(360, 540)]]),
+    back: new Map([["Dorf", journey(900, 1020)]]),
+  };
+  const day: DayData = { ...NO_DATA, travel, weather: { asOf: DATE, points: new Map() } };
+  const horn = (name: string, change: Partial<Tour> = {}) => tour(`Horn ${name}`, change);
+  const find = (tours: Tour[], params: Record<string, string | string[]>, data = NO_DATA, withLeftOut = true) =>
+    filterTours(tours, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data, {
+      withLeftOut,
+    });
+  const reasons = (params: Record<string, string>, change: Partial<Tour> = {}, data = NO_DATA) =>
+    find([horn("A", change)], { q: "horn", ...params }, data).tours[0]?.leftOutBy;
+
+  it("says which filter leaves a tour out", () => {
+    expect(reasons({})).toEqual([]);
+    expect(reasons({}, { accessPoints: [] })).toEqual(["stops"]);
+    expect(reasons({ "grade-min": "1", "grade-max": "1" })).toEqual(["grade"]);
+    expect(reasons({ "ascent-max": "500" })).toEqual(["ascent"]);
+    expect(reasons({ "descent-max": "500" })).toEqual(["descent"]);
+    expect(reasons({ check: "line" })).toEqual(["check"]);
+    expect(reasons({ "travel-max": "4" }, {}, day)).toEqual(["travel"]);
+    expect(reasons({}, { accessPoints: [end("Weiler")] }, day)).toEqual(["connection"]);
+    expect(reasons({ weather: "good", conditions: "good" }, {}, day)).toEqual(["weather", "conditions"]);
+    const reports = { data: { reports: {}, tours: {} }, asOf: DATE, today: DATE };
+    expect(reasons({ reports: "recent" }, {}, { ...NO_DATA, reports })).toEqual(["reports"]);
+  });
+
+  it("names every filter that does, not only the first", () => {
+    expect(reasons({ "ascent-max": "500", "travel-max": "4" }, {}, day)).toEqual(["travel", "ascent"]);
+  });
+
+  it("lists the tours that fit first, both groups in the chosen order, over all pages", () => {
+    const tours = Array.from({ length: 25 }, (_, i) =>
+      horn(String(i).padStart(2, "0"), { ascentM: i % 2 === 0 ? 1500 : 800 }),
+    );
+    const params = { q: "horn", "ascent-max": "1000" };
+    const [first, second] = [find(tours, params), find(tours, { ...params, page: "2" })];
+    expect(first).toMatchObject({ total: 25, pages: 2 });
+    const numbers = [...first.tours, ...second.tours].map(({ title }) => Number(title.slice(-2)));
+    const odd = numbers.filter((n) => n % 2 === 1);
+    expect(numbers).toEqual([...odd.toSorted((a, b) => a - b), ...numbers.filter((n) => n % 2 === 0)]);
+    expect(numbers.slice(12)).toEqual(numbers.slice(12).toSorted((a, b) => a - b));
+  });
+
+  it("leaves them out without a name, for punctuation alone, and where they aren't asked for", () => {
+    const tours = [horn("A"), horn("B", { ascentM: 1500 }), tour("Spitz", { ascentM: 1500 })];
+    const found = (q: string, withLeftOut = true) =>
+      find(tours, { q, "ascent-max": "1000" }, NO_DATA, withLeftOut).tours.map(({ title }) => title);
+    expect(found("horn")).toEqual(["Horn A", "Horn B"]);
+    expect(found("horn", false)).toEqual(["Horn A"]);
+    expect(found("")).toEqual(["Horn A"]);
+    expect(found("–")).toEqual(["Horn A"]);
+  });
+
+  it("marks them on the map, and counts names whatever the filters say", () => {
+    const tours = [horn("A"), horn("B", { ascentM: 1500 }), tour("Spitz")];
+    const fits = (params: Record<string, string>) =>
+      tourMarkers(tours, parseTourSearch({ weather: "any", conditions: "any", ...params }), NO_DATA).map(
+        (marker) => marker.fits,
+      );
+    expect(fits({ q: "horn", "ascent-max": "1000" })).toEqual([true, false]);
+    expect(fits({ "ascent-max": "1000" })).toEqual([true, true]);
+    expect(countNamed(tours, "HORN")).toBe(2);
   });
 });
 
