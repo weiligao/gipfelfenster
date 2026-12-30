@@ -80,7 +80,7 @@ Everything else (environment, all npm scripts, tests, code style, the PR process
 
 ## License
 
-Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses, also the [huts abroad](src/lib/sources/openstreetmap/README.md) in this repo (ODbL).
+Code: [MIT](LICENSE). The font Atkinson Hyperlegible Next: [SIL Open Font License 1.1](src/app/fonts/OFL.txt). Data from the sources above is under their own licenses.
 
 ## Contributing
 

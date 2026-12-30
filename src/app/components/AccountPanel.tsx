@@ -5,13 +5,16 @@ import { useEffect, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { dangerButton, errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
+import { HiddenTours } from "./HiddenTours";
 import { createPasskey } from "./passkeyFlow";
-import { reloadAccount, useAccount } from "./useAccount";
+import { deleteAccount, reloadAccount, signOut, useAccount } from "./useAccount";
+import { useJson } from "./useJson";
+import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 
 type Message = { kind: "ok" | "error"; text: string } | null;
 
 /**
- * The account page's content: passkeys, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
+ * The account page's content: passkeys, the Google link, the hidden tours, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
  */
 export function AccountPanel({ messages: m }: { messages: Messages }) {
   const { locale } = m;
@@ -20,6 +23,9 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const hidden = useJson<{ tours: { id: number; title: string }[] }>(
+    account.status === "signedIn" ? "/api/hidden" : null,
+  );
 
   useEffect(() => {
     if (account.status === "signedOut") {
@@ -47,13 +53,14 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
     setBusy(false);
   }
 
-  const removePasskey = (id: string) =>
+  const methods = account.passkeys.length + (account.google ? 1 : 0);
+  const removeMethod = (path: string, done: string) =>
     act(async () => {
-      const res = await fetch(`/api/account/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" });
+      const res = await fetch(path, { method: "DELETE" });
       if (res.status === 409) {
-        return { kind: "error", text: m.account.lastPasskey };
+        return { kind: "error", text: m.account.lastMethod };
       }
-      return res.ok ? { kind: "ok", text: m.account.passkeyRemoved } : { kind: "error", text: m.account.failed };
+      return res.ok ? { kind: "ok", text: done } : { kind: "error", text: m.account.failed };
     });
 
   const addPasskey = () =>
@@ -69,10 +76,9 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
       return { kind: result === "ok" ? "ok" : "error", text: texts[result] };
     });
 
-  async function leave(path: string, method: "POST" | "DELETE") {
+  async function leave(action: () => Promise<boolean>) {
     setBusy(true);
-    const res = await fetch(path, { method }).catch(() => null);
-    if (!res?.ok) {
+    if (!(await action())) {
       setMessage({ kind: "error", text: m.account.failed });
       setBusy(false);
       return;
@@ -97,19 +103,25 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
         <h2 id="passkeys-heading" className="text-base font-semibold text-rock-900">
           {m.account.passkeysHeading}
         </h2>
-        <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
+        {account.passkeys.length === 0 && <p className="text-sm text-rock-700">{m.account.noPasskeys}</p>}
+        <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface empty:hidden">
           {account.passkeys.map((passkey) => {
             const date = formatDate(passkey.created);
             return (
               <li key={passkey.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
                 {fill(m.account.passkey, { date })}
-                {account.passkeys.length > 1 && (
+                {methods > 1 && (
                   <button
                     type="button"
                     className={secondaryButton}
                     disabled={busy}
                     aria-label={fill(m.account.removePasskey, { date })}
-                    onClick={() => void removePasskey(passkey.id)}
+                    onClick={() =>
+                      void removeMethod(
+                        `/api/account/passkeys/${encodeURIComponent(passkey.id)}`,
+                        m.account.passkeyRemoved,
+                      )
+                    }
                   >
                     {m.account.remove}
                   </button>
@@ -126,13 +138,41 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
         </div>
       </section>
 
+      <section aria-labelledby="google-heading" className="space-y-3">
+        <h2 id="google-heading" className="text-base font-semibold text-rock-900">
+          Google
+        </h2>
+        <p className="text-sm text-rock-700">{account.google ? m.account.googleLinked : m.account.googleNotLinked}</p>
+        {account.google && methods > 1 && (
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={busy}
+            onClick={() => void removeMethod("/api/account/google", m.account.googleUnlinked)}
+          >
+            {m.account.unlinkGoogle}
+          </button>
+        )}
+        {!account.google && (
+          <a
+            href={`/api/auth/google?next=${encodeURIComponent(localePath(locale, "/account"))}`}
+            className={secondaryButton}
+          >
+            {m.account.linkGoogle}
+          </a>
+        )}
+      </section>
+
+      {hidden && (
+        <HiddenTours
+          isSection
+          tours={hidden.data?.tours.map((tour) => ({ ...tour, lang: UNKNOWN_LANGUAGE })) ?? null}
+          messages={m}
+        />
+      )}
+
       <section>
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={() => void leave("/api/auth/logout", "POST")}
-        >
+        <button type="button" className={secondaryButton} disabled={busy} onClick={() => void leave(signOut)}>
           {m.account.signOut}
         </button>
       </section>
@@ -146,12 +186,7 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
           <div className="space-y-3">
             <p className="text-sm font-medium text-rock-900">{m.account.deleteConfirm}</p>
             <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={dangerButton}
-                disabled={busy}
-                onClick={() => void leave("/api/account", "DELETE")}
-              >
+              <button type="button" className={dangerButton} disabled={busy} onClick={() => void leave(deleteAccount)}>
                 {m.account.deleteConfirmButton}
               </button>
               <button type="button" className={secondaryButton} disabled={busy} onClick={() => setConfirmDelete(false)}>

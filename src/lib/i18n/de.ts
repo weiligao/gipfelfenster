@@ -49,23 +49,30 @@ export const de = {
   /** The sign-in page. */
   auth: {
     title: "Anmelden",
-    metaDescription: "Bei Gipfelfenster mit einem Passkey anmelden.",
-    intro: "Mit einem Konto speicherst du deine Favoriten und siehst sie auf allen deinen Geräten.",
+    metaDescription: "Bei Gipfelfenster mit einem Passkey oder mit Google anmelden.",
+    intro:
+      "Mit einem Konto speicherst du deine Favoriten, blendest Touren aus und hast beides auf allen deinen Geräten.",
     passkeySignIn: "Mit Passkey anmelden",
     passkeyHint:
       "Ein Passkey ersetzt das Passwort: Du meldest dich mit Gesichtserkennung, Fingerabdruck oder der PIN deines Geräts an.",
     newHere: "Noch kein Konto?",
     passkeyCreate: "Konto mit Passkey erstellen",
+    or: "oder",
+    google: "Mit Google anmelden",
+    googleHint: "Google teilt uns nur eine Kennnummer mit, nicht deinen Namen und nicht deine E-Mail-Adresse.",
     whatIsPasskey: "Was ist ein Passkey?",
     whatIsPasskeyText: [
       "Ein Passkey ist ein Schlüssel, den dein Gerät für Gipfelfenster erstellt und sicher aufbewahrt. Dein iCloud-Schlüsselbund, der Google Passwortmanager oder dein Passwortmanager übertragen ihn auf deine anderen Geräte.",
       "Auf einem Computer ohne deinen Passkey zeigt der Browser einen QR-Code: Scanne ihn mit dem Handy, auf dem der Passkey ist.",
       "Wir erhalten nur einen öffentlichen Schlüssel, nie deine Gesichts- oder Fingerabdruckdaten.",
     ],
-    noPasskeySupport: "Dieser Browser unterstützt keine Passkeys.",
+    noPasskeySupport: "Dieser Browser unterstützt keine Passkeys. Du kannst dich mit Google anmelden.",
     working: "Einen Moment…",
     canceled: "Abgebrochen. Versuche es noch einmal, wenn du möchtest.",
     failed: "Die Anmeldung hat nicht geklappt. Versuche es noch einmal.",
+    googleFailed: "Die Anmeldung mit Google hat nicht geklappt. Versuche es noch einmal.",
+    googleInUse:
+      "Dieses Google-Konto gehört schon zu einem anderen Gipfelfenster-Konto. Melde dich ab und mit Google an, um jenes Konto zu nutzen.",
     tooMany: "Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.",
     signedIn: "Du bist angemeldet.",
     toAccount: "Zum Konto",
@@ -73,15 +80,20 @@ export const de = {
   /** The account's page. */
   account: {
     title: "Konto",
-    metaDescription: "Dein Gipfelfenster-Konto: Passkeys, Abmelden und Löschen.",
+    metaDescription: "Dein Gipfelfenster-Konto: Passkeys, Google-Verknüpfung, Abmelden und Löschen.",
     loading: "Konto wird geladen…",
     passkeysHeading: "Passkeys",
     passkey: "Passkey vom {date}",
     remove: "Entfernen",
     removePasskey: "Passkey vom {date} entfernen",
+    noPasskeys: "Du hast noch keinen Passkey.",
     addPasskey: "Passkey auf diesem Gerät hinzufügen",
     addPasskeyHint: "Dann meldest du dich auf diesem Gerät ohne QR-Code an.",
-    lastPasskey: "Deinen einzigen Passkey kannst du nicht entfernen. Füge zuerst einen anderen hinzu.",
+    googleLinked: "Dein Konto ist mit Google verknüpft.",
+    googleNotLinked: "Dein Konto ist nicht mit Google verknüpft.",
+    linkGoogle: "Google verknüpfen",
+    unlinkGoogle: "Google trennen",
+    lastMethod: "Deine einzige Anmeldemethode kannst du nicht entfernen. Füge zuerst eine andere hinzu.",
     signOut: "Abmelden",
     deleteHeading: "Konto löschen",
     deleteText:
@@ -93,6 +105,7 @@ export const de = {
     passkeyAdded: "Passkey hinzugefügt.",
     passkeyExists: "Auf diesem Gerät ist schon ein Passkey für dein Konto.",
     passkeyRemoved: "Passkey entfernt.",
+    googleUnlinked: "Google getrennt.",
     failed: "Das hat nicht geklappt. Versuche es noch einmal.",
   },
   favorites: {
@@ -113,7 +126,23 @@ export const de = {
     toggle: "Favorit: {title}",
     saveFailed: "Der Favorit konnte nicht gespeichert werden. Versuche es noch einmal.",
     full: "Du hast schon {count} Favoriten. Entferne zuerst einen davon.",
-    loadFailed: "Deine Favoriten konnten nicht geladen werden und stehen deshalb nicht zuoberst.",
+    loadFailed:
+      "Deine Favoriten und ausgeblendeten Touren konnten nicht geladen werden. Die Liste berücksichtigt sie nicht.",
+  },
+  /** Tours the visitor leaves out of the list. */
+  hidden: {
+    heading: "Ausgeblendete Touren",
+    empty: "Du hast keine Touren ausgeblendet.",
+    label: "Ausblenden",
+    toggle: "Ausblenden: {title}",
+    done: "«{title}» ausgeblendet.",
+    undo: "Rückgängig",
+    count: "{count} ausgeblendete Touren",
+    countOne: "1 ausgeblendete Tour",
+    showAgain: "Wieder anzeigen",
+    showAgainNamed: "Wieder anzeigen: {title}",
+    saveFailed: "Das hat nicht geklappt. Versuche es noch einmal.",
+    full: "Du hast schon {count} Touren ausgeblendet. Zeige zuerst eine davon wieder an.",
   },
   notFound: {
     title: "Seite nicht gefunden",
@@ -223,7 +252,7 @@ export const de = {
     /** Heads the tours found by name that the filters leave out. */
     leftOut: "Ausserhalb deiner Filter",
     /** Why, where the filter's name doesn't say it. */
-    leftOutBy: { connection: "Keine Verbindung", reports: "Kein Bericht der letzten 14 Tage" },
+    leftOutBy: { connection: "Keine Verbindung", reports: "Kein Bericht der letzten 14 Tage", hidden: "Ausgeblendet" },
     showMore: "Mehr anzeigen ({shown} von {total})",
     loading: "Lädt…",
     loaded: "{count} weitere Touren geladen, {shown} von {total} angezeigt.",

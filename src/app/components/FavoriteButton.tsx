@@ -2,7 +2,7 @@
 
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { toggleFavorite, useFavorites } from "./useFavorites";
+import { toggleMark, useMarks, type MarkedTour } from "./useMarks";
 
 export function StarIcon({ isFilled, className }: { isFilled: boolean; className: string }) {
   return (
@@ -20,6 +20,10 @@ export function StarIcon({ isFilled, className }: { isFilled: boolean; className
   );
 }
 
+/** The look of a mark's button, alone or beside the framed ones at the top of a tour's page. */
+export const plainMark = "size-8 rounded hover:bg-rock-100";
+export const framedMark = "size-11 rounded-md border border-rock-300 bg-surface hover:bg-rock-100 sm:size-9";
+
 /**
  * Star that marks the tour as a favorite or removes the mark. A toggle button: its name stays, `aria-pressed` tells which.
  * Signed out, it leads to signing in, which then saves the favorite and comes back.
@@ -29,12 +33,12 @@ export function FavoriteButton({
   isFramed = false,
   messages,
 }: {
-  tour: { id: number; title: string };
+  tour: MarkedTour;
   /** Like the buttons it stands beside at the top of a tour's page. */
   isFramed?: boolean;
   messages: Messages;
 }) {
-  const isFavorite = useFavorites().has(tour.id);
+  const isFavorite = useMarks().get(tour.id) === "favorites";
   const signIn = () => {
     const next = `${window.location.pathname}${window.location.search}`;
     const params = new URLSearchParams({ next, favorite: String(tour.id) });
@@ -43,17 +47,14 @@ export function FavoriteButton({
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(login);
   };
-  const look = isFramed
-    ? "size-11 rounded-md border border-rock-300 bg-surface hover:bg-rock-100 sm:size-9"
-    : "size-8 rounded hover:bg-rock-100";
   return (
     <button
       type="button"
       aria-pressed={isFavorite}
       aria-label={fill(messages.favorites.toggle, { title: tour.title })}
       title={messages.favorites.label}
-      onClick={() => void toggleFavorite(tour.id, signIn)}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center ${look} ${
+      onClick={() => void toggleMark("favorites", tour, signIn)}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center ${isFramed ? framedMark : plainMark} ${
         isFavorite ? "text-glacier-600" : "text-rock-500 hover:text-rock-700"
       }`}
     >

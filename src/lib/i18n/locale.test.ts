@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Locale } from ".";
-import { apiLocale, apiPath, findLocale, localePath, withoutLocale } from "./locale";
+import { apiLocale, apiPath, findLocale, localeOfPath, localePath, withoutLocale } from "./locale";
 
 const BOTH: Locale[] = ["de", "en"];
 
@@ -54,5 +54,11 @@ describe("findLocale", () => {
     expect(findLocale("en", ["de"])).toBeUndefined();
     expect(findLocale("nope")).toBeUndefined();
     expect(findLocale(undefined)).toBeUndefined();
+  });
+});
+
+describe("localeOfPath", () => {
+  it("reads the language of an address, German when it names none", () => {
+    expect(["/", "/account", "/fr", "/en?q=x", "/it/tour/1"].map(localeOfPath)).toEqual(["de", "de", "fr", "en", "it"]);
   });
 });

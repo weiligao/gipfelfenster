@@ -8,15 +8,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 **What waits for what:** the languages touch every page, so changes to the pages come first. The rest can start any time; changes to the database go one after another.
 
-### 1. Favorites
-
-What works is in ARCHITECTURE, "Accounts".
-
-- **Signing in with Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
-- **Hidden tours, on hold:** leave single routes out of the list, the map and the counts until shown again. First collect examples: if they share a region, a distance or a source, a filter is the better tool.
-  - **Where they go:** "Account" in the header (on phones the person icon) becomes a menu with hidden tours, account and sign out; favorites keep their own link. The list links the hidden tours too ("3 hidden"), as that is where they are missed. No hamburger menu: it would hide the favorites behind a tap.
-
-### 2. More about a tour
+### 1. More about a tour
 
 - **The walk to the stop:** distances are straight lines, so a stop can be across a valley or a long walk away (Felskinn is 1.7 km from the Britanniahütte). Show the distance beside a stop more than 500 m away: 39 of 720 tours in a sample on 29 December 2026, 13 of them more than half an hour on foot. The time itself would need a path network (554 MB for Switzerland).
 - **Links to huts and lifts, by hand:** open the links of the 100 huts most tours pass and of the lift companies once, as the weekly check only sees whether a page answers. Lifts still without a website (December 2026): Languard (Pontresina), Embd–Schalb, Riddes–Isérables, Crappa (Flumserberg), and Braggio and Landarenca in the Val Calanca.
@@ -25,7 +17,7 @@ What works is in ARCHITECTURE, "Accounts".
   - **Lifts:** the 75 companies in `src/lib/places/lift-companies.ts`. One lift per company is enough where the company has a site of its own, as its other lifts get that site's home page; where the address is a page on a village's or region's site, each lift needs it. Then the company leaves the list. Also correct the addresses there that are gone or lead to another site.
   - **How:** in OpenStreetMap's editor, or with a script over its API (0.6, OAuth 2.0, with a test server). Someone looks at each change before it is sent: edits without that fall under the [Automated Edits code of conduct](https://wiki.openstreetmap.org/wiki/Automated_Edits_code_of_conduct) and need a discussion with the community first. Each address comes from the place's own site, not from Camptocamp, whose license (CC BY-SA) doesn't fit OpenStreetMap's.
 
-### 3. Clean-up
+### 2. Clean-up
 
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.

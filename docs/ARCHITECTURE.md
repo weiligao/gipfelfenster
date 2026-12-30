@@ -155,6 +155,7 @@ flowchart LR
   G -->|daily| F[Firing notices: Swiss Armed Forces, next 10 days]
   G -->|weekly| Z[Wildlife zones: FOEN and the cantons]
   G -->|weekly| L[Links: websites of huts, inns and lifts]
+  G -->|monthly| H[Huts abroad: OpenStreetMap, for the tour imports]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -169,6 +170,7 @@ flowchart LR
   F --> PG
   Z --> PG
   L --> PG
+  H --> PG
   M --> PG
 ```
 
@@ -176,7 +178,7 @@ Each job writes a new version and switches to it in one transaction, so the site
 
 ### Health check
 
-A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours, the wildlife zones and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails, swisstopo and via ferratas imports after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it daily and fails when it isn't healthy; GitHub then notifies the user who added the workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
+A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours, the wildlife zones and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails, swisstopo and via ferratas imports and the huts abroad after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it daily and fails when it isn't healthy; GitHub then notifies the user who added the workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
 
 ### Camptocamp import
 
@@ -296,12 +298,12 @@ Every source's tours get their waypoints by the same rules (`src/lib/tours/named
 - **Camptocamp's bisses and localities:** waypoints, a bisse with an icon of its own and a locality with that of local names, on about 450 routes, most of which have at most two others. One that is most likely swisstopo's summit, pass, hut or lift station is that place. Where Camptocamp names no start or end, the end of the line is swisstopo's place there, else the summit, pass, hut, waterfall, bisse or locality Camptocamp links there. Where the route has a line, one far from it is left out.
 - **swisstopo's targets:** have swissNAMES3D's name where they are found there by name and elevation, as other sources' tours to the same place do ("Gehrihore", not "Gehrihore / Gehrihorn"), otherwise the SAC's. They are a pass or a summit by the place with the target's name, otherwise the nearest as high; a summit without one. A pass that isn't in swissNAMES3D is therefore shown as a summit (16 routes).
 - **Huts:** found by their building use; three bivouacs without one in the data (such as the Fusshornbiwak) by their name. swisstopo files staffed mountain huts and remote inns under one use, so the page says "hut or inn". Those below 1,000 m are left out.
-- **Huts abroad:** swissNAMES3D ends near the border, so the mountain huts and bivouacs beyond it come from OpenStreetMap: 381 in a file in the repo (`src/lib/sources/openstreetmap/huts-abroad.json`), so no import depends on an Overpass server.
+- **Huts abroad:** swissNAMES3D ends near the border, so the mountain huts and bivouacs beyond it come from OpenStreetMap: 381 in December 2026. A job of its own stores them on the 1st of each month and on demand (`.github/workflows/huts-abroad.yml`, `src/server/places/huts-abroad.ts`), and the imports read them from there, so none depends on an Overpass server.
   - **Rules:** the same as for swisstopo's huts, except that a source's own name for a start, an end or a hut stays. Camptocamp's own huts abroad therefore stay too, and one that is in both is listed once.
   - **Elevations:** from swissALTIRegio, as for the SAC's routes, because 100 have none in OpenStreetMap. Where they have one, the two differ by 5 m in the median and by more than 50 m for 7 huts (December 2026).
-  - **Left out:** those swissNAMES3D has (8 in December 2026), those without a name (17), and those closed to the public.
+  - **Left out:** those swissNAMES3D has (8 in December 2026), those without a name (17), those closed to the public (`access=no`), and those given up (`abandoned=yes`, 1: a former barracks). `access=private` stays: most of the 12 are club huts with a key to fetch.
   - **Effect:** 44 official tours gained one, 26 huts in all (18 ski and 3 snowshoe tours, 15 hikes, 8 rides). Each import's summary counts its tours.
-  - **Refresh:** by hand, about once a year: `npm run update-huts-abroad -- --names <swissNAMES3D_PKT.csv>`, then read the diff, as anyone can edit OpenStreetMap.
+  - **Checks:** a run that finds fewer than 90 % of the huts before, or more than 50 that swissNAMES3D has (then the Swiss ones are in the answer), fails and changes nothing. After some weeks in December 2026 a refresh had the same 381. Anyone can edit OpenStreetMap, so the job summary names the huts added, removed, renamed and moved.
 - **Not used:** swisstopo's lakes, waterfalls, campsites, viewpoints, caves, springs, lookout towers and boulders. They add nothing to a rating, and where they would fill a gap there is nearly always a stop or a local name. Its car parks are mostly those at stations.
 
 #### Limits
@@ -637,6 +639,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `firing_notices`: version → JSON with the danger zones on a tour, their days with firing and each tour's zones, with where it is inside. `meta.firing` names the version in use and when it was fetched.
 - `wildlife_zones`: version → JSON with the rest zones and game reserves on a tour on snow, in the source's words, and each tour's, with where it is inside. `meta.wildlife` names the version in use and when it was fetched.
 - `place_links`: version → JSON with the link of each hut and inn, by node ID. Apart from `nodes`, so an import doesn't touch it and a new version doesn't change the cached tours. `meta.links` names the version in use and when the pages were checked.
+- `huts_abroad`: version → JSON with the huts beyond the border, for the tour imports (see "Waypoints"). `meta.huts_abroad` names the version in use.
 - `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
 - `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
 
@@ -669,7 +672,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Ski, snowshoe and winter hiking routes on the map | swisstopo with the SAC, WMTS `ch.swisstopo-karto.skitouren` and `ch.swisstopo-karto.schneeschuhrouten`; ASTRA, `ch.astra.schneeschuhwanderwege` and `ch.astra.winterwanderwege` (tiles up to zoom 17), PNG tiles in Web Mercator | The visitor's browser, only while the layer is on | Free open government data, no key | Credit swisstopo, ASTRA and the cantons |
 | Wildlife rest zones, federal game reserves | FOEN and the cantons, WMTS `ch.bafu.wrz-wildruhezonen_portal` and `ch.bafu.wrz-jagdbanngebiete_select` (tiles up to zoom 18), PNG tiles in Web Mercator | The visitor's browser, only while the layer is on | [Free under fair use](https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi) (about 20,000 users a day in a web app), no key | Credit FOEN and the cantons |
 | Ski and snowshoe routes | swisstopo with the SAC, GeoPackages (`ch.swisstopo-karto.skitouren` and `ch.swisstopo-karto.schneeschuhrouten` on data.geo.admin.ch) | swisstopo import, monthly, 25 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
-| Elevations along those routes and of huts abroad | swisstopo, [swissALTIRegio](https://www.swisstopo.admin.ch/en/height-model-swissaltiregio-20240405) (`ch.swisstopo.swissaltiregio`), GeoTIFF read in parts | swisstopo import, monthly, about 3,100 requests, 0.8 GB; by hand with the huts abroad | Free open government data, no key | As above |
+| Elevations along those routes and via ferratas, and of huts abroad | swisstopo, [swissALTIRegio](https://www.swisstopo.admin.ch/en/height-model-swissaltiregio-20240405) (`ch.swisstopo.swissaltiregio`), GeoTIFF read in parts | swisstopo import, monthly, about 3,100 requests, 0.8 GB; huts abroad run and via ferratas import, monthly | Free open government data, no key | As above |
 | Via ferratas | swisstopo, swissTLM3D (`ch.swisstopo.swisstlm3d-strassen`, geo.admin.ch API); their names from swissNAMES3D | Via ferratas import, monthly, 1 request, 0.25 MB | Free open government data, no key; fair use | As above |
 | Grades of via ferratas | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Via ferratas import, monthly, 1 request, 0.35 MB; the server refuses the same query again within minutes | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
 | Names of summits, passes, huts, stops, lift stations and places | swisstopo, swissNAMES3D (`ch.swisstopo.swissnames3d`), CSV | Every tour import, 33 MB | Free open government data, no key | As above |
@@ -681,7 +684,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Trail closures | ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972) (`ch.astra.wanderland-sperrungen_umleitungen`, `ch.astra.mountainbikeland-sperrungen_umleitungen`), geo.admin.ch API | Closures pipeline, daily, 7 requests, 7 MB | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Firing notices | Swiss Armed Forces, [danger zones and firing notices](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc) (`ch.vbs.schiessanzeigen`), geo.admin.ch API | Closures workflow, daily, 2 requests, 1 MB; the source updates nightly | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit the Swiss Armed Forces |
 | Wildlife zones on a tour | FOEN and the cantons, [wildlife rest zones](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/4a0c8bc7-89d1-484e-a34a-454a31267c41) and [federal game reserves](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/35f25047-ea29-4422-9497-3dac46e00eb9) (`ch.bafu.wrz-wildruhezonen_portal`, `ch.bafu.wrz-jagdbanngebiete_select`), geo.admin.ch API | Wildlife workflow, weekly, about 22 requests, 15 MB | Free, no key; fair use | Reserves: open data, credit FOEN. Rest zones: per canton, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen); the federal record states no terms for reuse, and a FOEN description of 2018 reportedly says "by agreement with the data owners" (not seen). Credit FOEN and the cantons |
-| Huts beyond the border | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Nobody at run time; a file in the repo, refreshed by hand, 1 request, 0.2 MB | Free, no key | ODbL 1.0 (also the file), credit "© OpenStreetMap contributors" |
+| Huts beyond the border | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Huts abroad run, monthly, 1 request, 0.2 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
 | Websites of huts, inns and lifts | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Links run, weekly, 2 requests, 9 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
 | Websites of huts | [Camptocamp](https://www.camptocamp.org) API v6, waypoints | Links run, weekly, up to a few hundred requests, one a second | Free, no key | CC BY-SA 3.0, credit Camptocamp |
 | The SAC's hut pages | swisstopo with the SAC, GeoPackage `ch.swisstopo.unterkuenfte-winter` on data.geo.admin.ch | Links run, weekly, 0.3 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
@@ -745,11 +748,13 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>/geometry` | Public | One tour's line, if its source has one, and its waypoints, as a `Sourced<T>` (`src/server/tours/geometry.ts`); one database read, then cached by the CDN for a day |
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
-| `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys; without the cookie nothing is read. Every page asks once, for the link in the header |
-| `GET /api/favorites` | Session cookie | The account's favorites, as tour IDs |
-| `PUT`, `DELETE /api/favorites/<id>` | Session cookie, from the site's own pages | Mark a tour as a favorite, or remove the mark |
-| `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its passkeys, sign out |
+| `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys and whether Google is linked; without the cookie nothing is read. Every page asks once, for the link in the header |
+| `GET /api/favorites` | Session cookie | The account's favorites and hidden tours, as tour IDs |
+| `PUT`, `DELETE /api/favorites/<id>`, `/api/hidden/<id>` | Session cookie, from the site's own pages | Mark a tour as a favorite or hide it, or remove the mark |
+| `GET /api/hidden` | Session cookie | The hidden tours with their titles, for the account page |
+| `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `DELETE /api/account/google`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its sign-in methods, sign out |
 | `POST /api/auth/passkey/{login,register}/{options,verify}` | From the site's own pages | Sign in with a passkey; create an account with one, or add one when signed in |
+| `GET /api/auth/google?next=/path`, then Google calls `GET /api/auth/google/callback` | Public | Sign in with Google, or link it when signed in. Failures end at `/login?error=…` |
 | `/api/mcp` | Public | The search and a tour's values for AI assistants, over MCP (see "MCP endpoint"); answered like `/api/tours` |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Health check"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
 
@@ -773,26 +778,31 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ## Accounts
 
-Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys and favorites. The pages are `/login`, `/account` and `/favorites`; the header links those that fit.
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account` and `/favorites`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
 
   | Key | Holds | Expires |
   |---|---|---|
-  | `user:<id>` | When it was created | 2 years after the last use |
+  | `user:<id>`, `google:<hash>` | When it was created, the hash of a linked Google account; the account that belongs to | 2 years after the last use |
   | `user:<id>:passkeys`, `passkey:<credential>` | Per passkey the public key, a counter, its transports and when it was added; the account it belongs to | With the account |
-  | `user:<id>:favorites` | Per favorite our ID of the tour, its source, its ID there, activity and title | With the account |
+  | `user:<id>:favorites`, `user:<id>:hidden` | Per favorite or hidden tour our ID of the tour, its source, its ID there, activity and title | With the account |
   | `user:<id>:sessions`, `session:<hash>` | The account's sessions, by the SHA-256 of the token in the cookie | 180 days after the last use |
   | `webauthn:challenge:<id>` | The challenge of a passkey being created or used, once | 5 minutes |
 
-- **Passkeys** (`passkeys.ts`, [SimpleWebAuthn](https://simplewebauthn.dev)): the browser offers those it has for the site, so there is no name to type. They are bound to the host: another domain needs new ones, and a preview can't sign in. The last one can't be removed.
+- **Passkeys** (`passkeys.ts`, [SimpleWebAuthn](https://simplewebauthn.dev)): the browser offers those it has for the site, so there is no name to type. They are bound to the host: another domain needs new ones, and a preview can't sign in. The last sign-in method can't be removed.
+- **Google** (`google.ts`, [Arctic](https://arcticjs.dev)): OpenID Connect with PKCE and only the `openid` scope, so Google tells no more than its ID of the account, stored as an HMAC. A cookie keeps the flow for 10 minutes. An account has at most one Google account; one that belongs to another account is refused.
 - **Requests that change something** have to come from the site's own pages (`Origin`), besides the session cookie being `HttpOnly` and `SameSite=Lax`.
-- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for changing favorites, 60 for reading with a session cookie and 120 for searching with one; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
-- **Favorites** (`src/server/favorites.ts`): at most 100 (`MAX_FAVORITES`), each one route. Their stars read one store in the browser (`useFavorites.ts`); signed out, a star leads to `/login?favorite=<id>`, which saves it after signing in.
+- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for changing favorites and hidden tours, 60 for reading with a session cookie and 120 for searching with one; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
+- **Favorites** (`src/server/favorites.ts`): at most 100 (`MAX_MARKS`), each one route. Their stars read one store in the browser (`useMarks.ts`); signed out, a star leads to `/login?favorite=<id>`, which saves it after signing in (with Google, the callback does).
   - **In the list** those that fit come first. The server orders it, as it is paged there: the home page and `/api/tours` read the favorites of a request with a session cookie. The MCP endpoint doesn't.
   - **When a tour's ID changes:** one listed under another since (`legs.same_as`) counts as that one (`listedAs` in `search.ts`). One that was withdrawn and comes back gets a new ID; the favorites page finds it by its record at the source and stores the new ID. One gone for good stays there by its title until removed.
   - **`/favorites`** has every favorite on every day with a forecast, from today on, whatever the filters say (`searchFavorites` in `search.ts`, `src/lib/tours/favorites.ts`): ratings, travel time or why there is none, closures and firing. Those with the next day rated good for both the weather and the conditions, and with a connection, come first. The station is the one remembered with the filters in the browser. On days without an avalanche bulletin it says that the danger isn't known yet.
-- **When Redis fails,** a visitor counts as signed out, and the list says that the favorites aren't first.
+- **Hidden tours** (same file): at most 1,000, each one route, for tours done or not wanted; a tour is a favorite, hidden or neither. The button shows only when signed in.
+  - **Left out** of the list, the map and the counts, on the server like a filter (`hidden` in `ResultOptions`). A search by name still has them, among those the filters leave out. The tour's page, variants and the MCP endpoint don't change.
+  - **Shown again** by "undo", with the same button, or from the list of them below the results (this activity's) and on the account page (all).
+  - One that was withdrawn and comes back under a new ID is no longer hidden.
+- **When Redis fails,** a visitor counts as signed out, and the list says that it doesn't take favorites and hidden tours into account.
 
 ## Environment variables
 
@@ -803,6 +813,8 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for the accounts and their rate limits. Without them nobody can sign in |
 | `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
+| `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | For signing in with Google: OAuth client (type "Web application") from the Google Cloud Console, with the redirect URI `https://gipfelfenster.vercel.app/api/auth/google/callback` and only the `openid` scope |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
 | `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The GitHub App for release-please, so the release PR's checks run without approval |

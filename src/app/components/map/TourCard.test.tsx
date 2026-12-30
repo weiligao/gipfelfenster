@@ -7,6 +7,8 @@ import { parseTourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { PlaceCard, TourCard } from "./TourCard";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const marker = (id: number): TourMarker => ({

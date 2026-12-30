@@ -4,6 +4,7 @@ import type { TourActivity } from "@/lib/tours/tour";
 import { BackToTours } from "./BackToTours";
 import { Disclaimer } from "./Disclaimer";
 import { FavoriteButton } from "./FavoriteButton";
+import { HideButton } from "./HideButton";
 import { GpxLink } from "./GpxLink";
 import { ShareButton } from "./ShareButton";
 import { TitleText } from "./TitleText";
@@ -11,7 +12,7 @@ import type { ShownTitle } from "@/lib/tours/titles";
 
 /**
  * The top of a tour's page: the way back, the disclaimer, and the card with the tour's
- * type above its title, the choice of day and station (`fields`) and the rest of the page. The favorite's star, sharing and the GPX file
+ * type above its title, the choice of day and station (`fields`) and the rest of the page. The favorite's star, hiding, sharing and the GPX file
  * are at the top right: beside the title, or on phones, where that needs the width, beside the way back.
  */
 export function TourPageTop({
@@ -40,6 +41,7 @@ export function TourPageTop({
   const actions = (at: string) => (
     <div className={`relative flex shrink-0 gap-2 ${at}`}>
       <FavoriteButton tour={{ id, title: title.title }} isFramed messages={messages} />
+      <HideButton tour={{ id, title: title.title }} isFramed messages={messages} />
       <ShareButton path={sharePath} title={title.title} messages={messages} />
       {gpxPath && <GpxLink href={gpxPath} messages={messages} />}
     </div>

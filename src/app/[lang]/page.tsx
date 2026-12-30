@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
-import { visitorFavorites } from "@/server/favorites";
+import { visitorMarks } from "@/server/favorites";
 import { countOtherActivities, searchDay } from "@/server/search";
 import { pageLocale } from "@/app/page-locale";
 import { BrandHeader } from "@/app/components/BrandHeader";
@@ -30,9 +30,9 @@ export default async function HomePage({
   const messages = getMessages(locale);
   const search = parseTourSearch(await searchParams);
   const today = swissDate(new Date());
-  const favorites = await visitorFavorites({ headers: await headers() });
+  const marks = await visitorMarks({ headers: await headers() });
   const [day, others] = await Promise.all([
-    searchDay(search, today, locale, { withLeftOut: true, favorites: favorites ?? undefined }),
+    searchDay(search, today, locale, { withLeftOut: true, ...marks }),
     countOtherActivities(search, locale),
   ]);
   const { results, origin } = day;
@@ -60,7 +60,7 @@ export default async function HomePage({
                 {fill(messages.results.noTravel, { date: formatDay(day.date, messages.intlLocale) })}
               </p>
             )}
-            {favorites === null && (
+            {marks === null && (
               <p role="status" className="border-b border-rock-200 bg-rock-50 px-4 py-3 text-sm text-rock-700">
                 {messages.favorites.loadFailed}
               </p>
@@ -83,6 +83,7 @@ export default async function HomePage({
                 messages={messages}
                 withTravel={day.withTravel}
                 withWeather={day.withWeather}
+                withHide={marks?.isSignedIn ?? false}
               />
             )}
           </SearchShell>

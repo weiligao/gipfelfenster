@@ -18,6 +18,8 @@ export const MAX_AGE_HOURS = {
   swisstopo: 32 * 24,
   /** Monthly (`import-via-ferratas.yml`). */
   via_ferratas: 32 * 24,
+  /** Monthly (`huts-abroad.yml`). */
+  huts_abroad: 32 * 24,
   /** Nightly (`travel-times.yml`). */
   travel: 36,
   /** Four times a day (`weather.yml`). */
