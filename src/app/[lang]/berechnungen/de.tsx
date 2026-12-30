@@ -178,45 +178,47 @@ export function Content() {
         <p>
           Die Schwierigkeit stammt aus der Quelle der Tour. Ski-, Schneeschuhtouren und Wanderungen (T1 bis T6) stehen
           auf den Skalen des SAC, Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Andere Skalen rechnet
-          Gipfelfenster um. Umfasst eine Stufe zwei, gilt die leichtere, die Tour kann also schwieriger sein:
+          Gipfelfenster um. Die schwierigsten Touren können schwieriger sein als die umgerechnete Stufe:
         </p>
         <ul>
           <li>
-            <strong>Wanderland Schweiz:</strong> «Leicht» wird zu T1 und «mittel», das T2 bis T3 umfasst, zu T2.
-            Hindernisfreie Wege gelten als T1, denn ihre Stufe gilt für den Rollstuhl.
+            <strong>Wanderland Schweiz:</strong> leicht = T1, mittel = T2, schwer = T4 (kommt bisher nicht vor).
+            Hindernisfreie Wege sind immer T1, denn ihre Stufe gilt für den Rollstuhl.
           </li>
           <li>
-            <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1, «mittel» zu WT2 und «schwer» zu WT3.
+            <strong>Mountainbikeland Schweiz:</strong> leicht = S0, mittel = S1, schwer = S2.
           </li>
           <li>
-            <strong>Mountainbikeland Schweiz:</strong> «Leicht» wird zu S0, «mittel» zu S1 und «schwierig» zu S2. Auf
-            schwierigen Routen sind ausnahmsweise auch Stellen mit S3 möglich.
+            <strong>Signalisierte Schneeschuhrouten:</strong> leicht = WT1, mittel = WT2, schwer = WT3.
           </li>
           <li>
-            <strong>Signalisierte Winterwanderwege:</strong> Die Quelle gibt keine Schwierigkeit an, deshalb fehlt hier
-            der Filter.
+            <strong>Camptocamp, Schneeschuhtouren:</strong> R1 bis R5 = WT1 bis WT5.
           </li>
           <li>
-            <strong>Klettersteige:</strong> Gibt die Quelle keine Schwierigkeit (K1 bis K6) an, gilt die von
-            OpenStreetMap, ohne «+» und «-». Hat ein Klettersteig mehrere Teile, zählt meist der schwierigste.
+            <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V5 = S0 bis S4.
+          </li>
+        </ul>
+        <p>Gibt die Quelle keine Schwierigkeit an:</p>
+        <ul>
+          <li>
+            <strong>Signalisierte Winterwanderwege:</strong> Für sie gibt es keinen Filter.
           </li>
           <li>
-            <strong>Camptocamp, Schneeschuhtouren:</strong> R1 bis R5 werden zu WT1 bis WT5.
-          </li>
-          <li>
-            <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 umfasst S4 bis S5 und
-            wird zu S4.
+            <strong>Klettersteige (K1 bis K6):</strong> Es gilt die Schwierigkeit von OpenStreetMap, ohne «+» und «-».
+            Hat ein Klettersteig mehrere Teile, zählt meist der schwierigste.
           </li>
         </ul>
         <More>
           <p>
             Für die Mountainbike-Skala von Camptocamp gibt es keine offizielle Umrechnung. Gipfelfenster stützt sich auf
-            die Beschreibungen beider Skalen. Camptocamp bewertet die Route als Ganzes; kurze Stellen können schwieriger
-            sein.
+            die Beschreibungen beider Skalen. V5 umfasst S4 und S5, Gipfelfenster nimmt S4. Camptocamp bewertet die
+            Route als Ganzes; kurze Stellen können schwieriger sein.
           </p>
           <p>
             Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
-            Langsamverkehr» von SchweizMobil (2020).
+            Langsamverkehr» von SchweizMobil (2020). Bei Wanderland umfasst «mittel» T2 und T3, «schwer» T4 und T5.
+            Gipfelfenster nimmt die leichtere Stufe. Schwierige Routen von Mountainbikeland können ausnahmsweise Stellen
+            mit S3 haben.
           </p>
           <p>
             Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich

@@ -174,44 +174,48 @@ export function Content() {
         <h2>Grade</h2>
         <p>
           The grade comes from the tour&apos;s source. Ski tours, snowshoe tours and hikes (T1 to T6) use the scales of
-          the SAC, mountain bike tours the Singletrail scale (S0 to S5). Gipfelfenster converts other scales. If a grade
-          covers two, the easier one counts, so the tour can be harder:
+          the SAC, mountain bike tours the Singletrail scale (S0 to S5). Gipfelfenster converts other scales. The
+          hardest tours can be harder than the converted grade:
         </p>
         <ul>
           <li>
-            <strong>Hiking in Switzerland (Wanderland):</strong> “Easy” becomes T1 and “medium”, which covers T2 to T3,
-            becomes T2. Obstacle-free trails count as T1, as their grade is meant for wheelchairs.
+            <strong>Hiking in Switzerland (Wanderland):</strong> easy = T1, medium = T2, difficult = T4 (none so far).
+            Obstacle-free trails are always T1, as their grade is meant for wheelchairs.
           </li>
           <li>
-            <strong>Signposted snowshoe trails:</strong> “Easy” becomes WT1, “medium” WT2 and “difficult” WT3.
+            <strong>Mountain biking in Switzerland (Mountainbikeland):</strong> easy = S0, medium = S1, difficult = S2.
           </li>
           <li>
-            <strong>Mountain biking in Switzerland (Mountainbikeland):</strong> “Easy” becomes S0, “medium” S1 and
-            “difficult” S2. Difficult routes can, as an exception, also have sections with S3.
+            <strong>Signposted snowshoe trails:</strong> easy = WT1, medium = WT2, difficult = WT3.
           </li>
           <li>
-            <strong>Signposted winter hiking trails:</strong> The source gives no grade, so there is no filter for it.
+            <strong>Camptocamp, snowshoe tours:</strong> R1 to R5 = WT1 to WT5.
           </li>
           <li>
-            <strong>Via ferratas:</strong> If the source gives no grade (K1 to K6), OpenStreetMap&apos;s applies,
-            without “+” and “-”. If a via ferrata has several parts, the hardest one mostly counts.
+            <strong>Camptocamp, mountain bike tours:</strong> V1 to V5 = S0 to S4.
+          </li>
+        </ul>
+        <p>If the source gives no grade:</p>
+        <ul>
+          <li>
+            <strong>Signposted winter hiking trails:</strong> There is no grade filter for them.
           </li>
           <li>
-            <strong>Camptocamp, snowshoe tours:</strong> R1 to R5 become WT1 to WT5.
-          </li>
-          <li>
-            <strong>Camptocamp, mountain bike tours:</strong> V1 to V4 become S0 to S3. V5 covers S4 to S5 and becomes
-            S4.
+            <strong>Via ferratas (K1 to K6):</strong> OpenStreetMap&apos;s grade applies, without “+” and “-”. If a via
+            ferrata has several parts, the hardest one mostly counts.
           </li>
         </ul>
         <More>
           <p>
             There is no official conversion for Camptocamp&apos;s mountain bike scale. Gipfelfenster relies on the
-            descriptions of both scales. Camptocamp grades the route as a whole; short sections can be harder.
+            descriptions of both scales. V5 covers S4 and S5; Gipfelfenster takes S4. Camptocamp grades the route as a
+            whole; short sections can be harder.
           </p>
           <p>
             The conversion for Wanderland and Mountainbikeland follows SwitzerlandMobility&apos;s handbook
-            “Schwierigkeitsgrade Langsamverkehr” (2020).
+            “Schwierigkeitsgrade Langsamverkehr” (2020). In Wanderland, “medium” covers T2 and T3, “difficult” T4 and
+            T5. Gipfelfenster takes the easier grade. Difficult Mountainbikeland routes can, as an exception, have
+            sections with S3.
           </p>
           <p>
             The handbook names no SAC grades for the signposted snowshoe trails. Gipfelfenster relies on its
