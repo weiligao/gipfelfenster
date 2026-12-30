@@ -159,7 +159,7 @@ describe("loadTours", () => {
     expect(hikes).toMatchObject([
       {
         title: "Pazolastock-Rheinquelle-Weg",
-        grade: { value: { label: "T2–T3" } },
+        grade: { value: { label: "T2" } },
         similar: [
           {
             title: "Rheinquelle-Rundweg",

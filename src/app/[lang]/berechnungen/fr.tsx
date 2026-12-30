@@ -183,17 +183,17 @@ export function Content() {
         <p>
           La difficulté vient de la source de la course. Les randonnées à ski, les randonnées en raquettes et les
           randonnées (T1 à T6) utilisent les échelles du CAS, les tours à VTT l&apos;échelle Singletrail (S0 à S5).
-          Gipfelfenster convertit les autres échelles :
+          Gipfelfenster convertit les autres échelles. Si un degré en couvre deux, le plus facile compte, la course peut
+          donc être plus difficile :
         </p>
         <ul>
           <li>
-            <strong>La Suisse à pied :</strong> « Facile » devient T1 et « moyen » T2–T3 ; vous trouvez une course en
-            T2–T3 sous les deux degrés. Les chemins sans obstacles comptent comme T1, car leur difficulté est prévue
-            pour les fauteuils roulants.
+            <strong>La Suisse à pied :</strong> « Facile » devient T1 et « moyen », qui couvre T2 à T3, devient T2. Les
+            chemins sans obstacles comptent comme T1, car leur difficulté est prévue pour les fauteuils roulants.
           </li>
           <li>
-            <strong>Chemins de randonnée en raquettes balisés :</strong> « Facile » devient WT1–WT2, « moyen » WT2 et
-            « difficile » WT3 ; vous trouvez une course en WT1–WT2 sous les deux degrés.
+            <strong>Chemins de randonnée en raquettes balisés :</strong> « Facile » devient WT1, « moyen » WT2 et
+            « difficile » WT3.
           </li>
           <li>
             <strong>La Suisse à VTT :</strong> « Facile » devient S0, « moyen » S1 et « difficile » S2. Les itinéraires
@@ -212,8 +212,7 @@ export function Content() {
             <strong>Camptocamp, courses en raquettes :</strong> R1 à R5 deviennent WT1 à WT5.
           </li>
           <li>
-            <strong>Camptocamp, tours à VTT :</strong> V1 à V4 deviennent S0 à S3. V5 correspond à S4 à S5 ; vous
-            trouvez une telle course sous les deux degrés.
+            <strong>Camptocamp, tours à VTT :</strong> V1 à V4 deviennent S0 à S3. V5 couvre S4 à S5 et devient S4.
           </li>
         </ul>
         <More>
@@ -231,7 +230,7 @@ export function Content() {
             sur ses descriptions : facile n&apos;est pas raide et en général sans danger, moyen est moyennement raide et
             en partie exposé, difficile est souvent raide et exposé. WT1 et WT2 sont aussi raides l&apos;un que
             l&apos;autre, mais selon le CAS seul WT1 est sans danger d&apos;avalanches. « Facile » n&apos;en dit rien,
-            c&apos;est pourquoi il correspond aux deux.
+            un tel itinéraire peut donc aussi être en WT2.
           </p>
           <p>
             Il n&apos;existe pas non plus de conversion officielle pour l&apos;échelle raquettes de Camptocamp. Selon

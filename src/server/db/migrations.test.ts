@@ -7,7 +7,7 @@ import { postgis } from "@electric-sql/pglite-postgis";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { queryRows } from "./query";
 import * as schema from "./schema";
 
@@ -29,12 +29,11 @@ async function migrationsBefore(tag: string): Promise<string> {
   return dir;
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
-  folder = await migrationsBefore("0012_leg-links");
 }, 60_000);
 
-afterAll(async () => {
+afterEach(async () => {
   await client.close();
   await rm(folder, { recursive: true, force: true });
 });
@@ -42,6 +41,7 @@ afterAll(async () => {
 describe("0012_leg-links", () => {
   it("links every existing leg to its Camptocamp route", async () => {
     const db = drizzle(client, { schema });
+    folder = await migrationsBefore("0012_leg-links");
     await migrate(db, { migrationsFolder: folder });
     await db.execute(sql`
       INSERT INTO legs (source, external_id, kind, activity, title, lang, url, route_type)
@@ -64,5 +64,38 @@ describe("0012_leg-links", () => {
         url: "https://www.camptocamp.org/routes/48889/de",
       })),
     );
+  }, 60_000);
+});
+
+describe("0042_single-grades", () => {
+  it("gives a tour with a double grade the easier one, and makes the page read the tours anew", async () => {
+    const db = drizzle(client, { schema });
+    folder = await migrationsBefore("0042_single-grades");
+    await migrate(db, { migrationsFolder: folder });
+    const grades: [string, number][] = [
+      ["T2–T3", 2.5],
+      ["WT1–WT2", 1.5],
+      ["S4–S5", 5],
+      ["T3", 3],
+    ];
+    for (const [label, rank] of grades) {
+      await db.execute(sql`
+        INSERT INTO legs (source, external_id, kind, activity, title, lang, url, route_type, grade_label, grade_rank)
+        VALUES ('wanderland', ${label}, 'day-tour', 'hiking', 'A', 'de', 'https://example.org', 'traverse', ${label}, ${rank})`);
+    }
+    await db.execute(
+      sql`INSERT INTO meta (key, value, updated_at) VALUES ('tours', '{}', '2026-12-28T03:00:00Z'), ('snow', '{}', '2026-12-28T03:00:00Z')`,
+    );
+
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    expect(await queryRows(db, sql`SELECT grade_label, grade_rank FROM legs ORDER BY id`)).toEqual([
+      { grade_label: "T2", grade_rank: 2 },
+      { grade_label: "WT1", grade_rank: 1 },
+      { grade_label: "S4", grade_rank: 5 },
+      { grade_label: "T3", grade_rank: 3 },
+    ]);
+    const changed = await queryRows(db, sql`SELECT key FROM meta WHERE updated_at <> '2026-12-28T03:00:00Z'`);
+    expect(changed).toEqual([{ key: "tours" }]);
   }, 60_000);
 });

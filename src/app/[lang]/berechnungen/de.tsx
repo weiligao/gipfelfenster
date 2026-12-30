@@ -178,16 +178,15 @@ export function Content() {
         <p>
           Die Schwierigkeit stammt aus der Quelle der Tour. Ski-, Schneeschuhtouren und Wanderungen (T1 bis T6) stehen
           auf den Skalen des SAC, Mountainbiketouren auf der Singletrail-Skala (S0 bis S5). Andere Skalen rechnet
-          Gipfelfenster um:
+          Gipfelfenster um. Umfasst eine Stufe zwei, gilt die leichtere, die Tour kann also schwieriger sein:
         </p>
         <ul>
           <li>
-            <strong>Wanderland Schweiz:</strong> «Leicht» wird zu T1 und «mittel» zu T2–T3; eine Tour mit T2–T3 findest
-            du unter beiden Stufen. Hindernisfreie Wege gelten als T1, denn ihre Stufe gilt für den Rollstuhl.
+            <strong>Wanderland Schweiz:</strong> «Leicht» wird zu T1 und «mittel», das T2 bis T3 umfasst, zu T2.
+            Hindernisfreie Wege gelten als T1, denn ihre Stufe gilt für den Rollstuhl.
           </li>
           <li>
-            <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1–WT2, «mittel» zu WT2 und «schwer» zu
-            WT3; eine Tour mit WT1–WT2 findest du unter beiden Stufen.
+            <strong>Signalisierte Schneeschuhrouten:</strong> «Leicht» wird zu WT1, «mittel» zu WT2 und «schwer» zu WT3.
           </li>
           <li>
             <strong>Mountainbikeland Schweiz:</strong> «Leicht» wird zu S0, «mittel» zu S1 und «schwierig» zu S2. Auf
@@ -205,8 +204,8 @@ export function Content() {
             <strong>Camptocamp, Schneeschuhtouren:</strong> R1 bis R5 werden zu WT1 bis WT5.
           </li>
           <li>
-            <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5;
-            eine solche Tour findest du unter beiden Stufen.
+            <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 umfasst S4 bis S5 und
+            wird zu S4.
           </li>
         </ul>
         <More>
@@ -223,7 +222,8 @@ export function Content() {
             Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich
             auf seine Beschreibungen: Leicht ist nicht steil und in der Regel ungefährlich, mittel ist mässig steil und
             teilweise exponiert, schwer ist oft steil und exponiert. WT1 und WT2 sind gleich steil, aber nur bei WT1
-            besteht laut SAC keine Lawinengefahr. Das sagt «leicht» nicht aus, deshalb steht es für beide.
+            besteht laut SAC keine Lawinengefahr. Das sagt «leicht» nicht aus, eine solche Route kann also auch WT2
+            sein.
           </p>
           <p>
             Auch für die Schneeschuh-Skala von Camptocamp gibt es keine offizielle Umrechnung. Laut den Beschreibungen

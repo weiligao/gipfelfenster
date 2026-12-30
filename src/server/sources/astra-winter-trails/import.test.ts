@@ -102,7 +102,7 @@ describe("runTrailsImport", () => {
         title: "Trail 69001",
         routeType: "traverse",
         oneWay: false,
-        grade: { label: "WT1–WT2", original: "leicht" },
+        grade: { label: "WT1", original: "leicht" },
         sources: [{ url: PAGE }],
         alsoAt: [{ source: "snowshoe_trails", title: "Trail 78001" }],
       },

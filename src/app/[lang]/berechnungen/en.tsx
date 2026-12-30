@@ -174,16 +174,16 @@ export function Content() {
         <h2>Grade</h2>
         <p>
           The grade comes from the tour&apos;s source. Ski tours, snowshoe tours and hikes (T1 to T6) use the scales of
-          the SAC, mountain bike tours the Singletrail scale (S0 to S5). Gipfelfenster converts other scales:
+          the SAC, mountain bike tours the Singletrail scale (S0 to S5). Gipfelfenster converts other scales. If a grade
+          covers two, the easier one counts, so the tour can be harder:
         </p>
         <ul>
           <li>
-            <strong>Hiking in Switzerland (Wanderland):</strong> “Easy” becomes T1 and “medium” T2–T3; you find a tour
-            with T2–T3 under both grades. Obstacle-free trails count as T1, as their grade is meant for wheelchairs.
+            <strong>Hiking in Switzerland (Wanderland):</strong> “Easy” becomes T1 and “medium”, which covers T2 to T3,
+            becomes T2. Obstacle-free trails count as T1, as their grade is meant for wheelchairs.
           </li>
           <li>
-            <strong>Signposted snowshoe trails:</strong> “Easy” becomes WT1–WT2, “medium” WT2 and “difficult” WT3; you
-            find a tour with WT1–WT2 under both grades.
+            <strong>Signposted snowshoe trails:</strong> “Easy” becomes WT1, “medium” WT2 and “difficult” WT3.
           </li>
           <li>
             <strong>Mountain biking in Switzerland (Mountainbikeland):</strong> “Easy” becomes S0, “medium” S1 and
@@ -200,8 +200,8 @@ export function Content() {
             <strong>Camptocamp, snowshoe tours:</strong> R1 to R5 become WT1 to WT5.
           </li>
           <li>
-            <strong>Camptocamp, mountain bike tours:</strong> V1 to V4 become S0 to S3. V5 corresponds to S4 to S5; you
-            find such a tour under both grades.
+            <strong>Camptocamp, mountain bike tours:</strong> V1 to V4 become S0 to S3. V5 covers S4 to S5 and becomes
+            S4.
           </li>
         </ul>
         <More>
@@ -217,7 +217,7 @@ export function Content() {
             The handbook names no SAC grades for the signposted snowshoe trails. Gipfelfenster relies on its
             descriptions: easy is not steep and usually not dangerous, medium is moderately steep and partly exposed,
             difficult is often steep and exposed. WT1 and WT2 are equally steep, but according to the SAC only WT1 is
-            free of avalanche danger. “Easy” doesn&apos;t say so, which is why it stands for both.
+            free of avalanche danger. “Easy” doesn&apos;t say so, so such a trail can also be WT2.
           </p>
           <p>
             There is no official conversion for Camptocamp&apos;s snowshoe scale either. By its descriptions, R2 is up
