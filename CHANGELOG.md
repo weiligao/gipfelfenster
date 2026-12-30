@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.33.0](https://github.com/weiligao/gipfelfenster/compare/v1.32.0...v1.33.0) (2026-12-30)
+
+
+### Features
+
+* explain the site in four steps on the first visit ([#401](https://github.com/weiligao/gipfelfenster/issues/401)) ([438b8de](https://github.com/weiligao/gipfelfenster/commit/438b8def8331fbab350bcc06577048d62504bb53))
+
+
+### Bug Fixes
+
+* address French visitors with "tu" ([#400](https://github.com/weiligao/gipfelfenster/issues/400)) ([fd6c006](https://github.com/weiligao/gipfelfenster/commit/fd6c00624935396a789acc00b32368ede37a44c7))
+* take a favorite off its page as soon as its star is removed ([#397](https://github.com/weiligao/gipfelfenster/issues/397)) ([ebe6b23](https://github.com/weiligao/gipfelfenster/commit/ebe6b23fcbd287fb0c8d9f32adbeacce899f1001))
+
 ## [1.32.0](https://github.com/weiligao/gipfelfenster/compare/v1.31.0...v1.32.0) (2026-12-30)
 
 
