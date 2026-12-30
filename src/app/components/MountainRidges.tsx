@@ -11,7 +11,7 @@ export function MountainRidges({ className = "" }: { className?: string }) {
     <div aria-hidden="true" className={`overflow-hidden ${className}`}>
       <svg
         viewBox="-1200 0 1540 120"
-        className="absolute right-7 bottom-0 h-1/2 w-auto max-w-none overflow-visible sm:right-[calc(max(0px,(100%-80rem)/2)+17rem)] sm:h-full"
+        className="absolute right-7 bottom-0 h-1/2 w-auto max-w-none overflow-visible sm:right-[calc(max(0px,(100%-80rem)/2)+20rem)] sm:h-full"
       >
         <defs>
           <radialGradient id="alpenglow" cx="340" cy="110" r="240" gradientUnits="userSpaceOnUse">
