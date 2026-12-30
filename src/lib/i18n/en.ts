@@ -101,7 +101,7 @@ export const en: Messages = {
     sorts: { day: "Next good day", name: "Name" },
     noStop: "No stop",
     noTravel: "No travel time",
-    onDay: "{travel}: {title}, {day}",
+    onDay: "{day}: {title}",
     dangerUnknown: "Avalanche danger not known yet",
     gone: "No longer at the source.",
     label: "Favorite",

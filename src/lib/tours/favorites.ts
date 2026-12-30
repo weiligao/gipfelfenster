@@ -14,7 +14,10 @@ export interface FavoriteDay
   isDangerUnknown: boolean;
 }
 
-export interface FavoriteTour extends Pick<TourSummary, "id" | "activity" | "title" | "lang" | "grade" | "ascentM"> {
+export interface FavoriteTour extends Pick<
+  TourSummary,
+  "id" | "activity" | "title" | "lang" | "site" | "grade" | "ascentM" | "descentM" | "climbNote"
+> {
   days: FavoriteDay[];
 }
 

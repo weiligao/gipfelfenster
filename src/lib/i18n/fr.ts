@@ -101,7 +101,7 @@ export const fr: Messages = {
     sorts: { day: "Prochain bon jour", name: "Nom" },
     noStop: "Pas d'arrêt",
     noTravel: "Pas de temps de trajet",
-    onDay: "{travel} : {title}, {day}",
+    onDay: "{day} : {title}",
     dangerUnknown: "Danger d'avalanches pas encore connu",
     gone: "N'est plus à la source.",
     label: "Favori",

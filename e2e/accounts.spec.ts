@@ -236,9 +236,11 @@ test.describe("favorites", () => {
     await expect(tours).toHaveCount(2);
     // The ski tour has good days, the hike none.
     await expect(tours.first()).toContainText("Rügge Tälti");
-    const days = page.getByRole("main").getByRole("link", { name: /Rügge Tälti, / });
+    const days = page.getByRole("main").getByRole("link", { name: /, .*: .*Rügge Tälti/ });
     expect(await days.count()).toBeGreaterThan(3);
-    await expect(days.first()).toHaveAccessibleName(/^Reisezeit 5:00 h: .*, Heute, /);
+    await expect(days.first()).toHaveAccessibleName(/^Heute, .*: .*Rügge Tälti/);
+    await expect(page.getByText("Reisezeit 5:00 h").first()).toBeVisible();
+    await expect(page.getByText(/· Aufstieg 1'250\sm · Abstieg 1'250\sm$/)).toBeVisible();
     await expect(page.getByText("Lawinengefahr noch nicht bekannt").first()).toBeVisible();
 
     const { violations } = await new AxeBuilder({ page })

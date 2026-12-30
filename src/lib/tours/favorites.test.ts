@@ -29,7 +29,10 @@ const favorite = (id: number, title: string, days: FavoriteDay[]): FavoriteTour 
   title,
   lang: "de",
   grade: null,
+  site: "camptocamp.org",
   ascentM: null,
+  descentM: null,
+  climbNote: null,
   days,
 });
 const order = (tours: FavoriteTour[], sort: "day" | "name" = "day") =>

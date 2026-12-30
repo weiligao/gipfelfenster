@@ -105,7 +105,7 @@ export const de = {
     sorts: { day: "Nächster guter Tag", name: "Name" },
     noStop: "Keine Haltestelle",
     noTravel: "Keine Reisezeit",
-    onDay: "{travel}: {title}, {day}",
+    onDay: "{day}: {title}",
     dangerUnknown: "Lawinengefahr noch nicht bekannt",
     gone: "Nicht mehr bei der Quelle.",
     label: "Favorit",

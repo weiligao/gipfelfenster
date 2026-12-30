@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { Fragment } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { gradeIn } from "@/lib/grades";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { tourPagePath } from "@/lib/tour-search";
 import { hasStops, type FavoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
+import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { dayLabel } from "./day-label";
 import { FavoriteButton } from "./FavoriteButton";
 import { rememberPlace } from "./list-place";
@@ -44,22 +46,24 @@ function Day({
   messages: Messages;
 }) {
   const label = dayLabel(day.date, today, messages);
-  const travel = travelText(day, messages);
   const { ratings } = dayValues(day, day.withWeather, messages);
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 py-1.5 max-sm:border-t max-sm:border-rock-100 sm:flex-col sm:items-start sm:justify-start sm:border-l sm:border-rock-200 sm:py-0 sm:pl-3">
-      <span className="text-xs font-medium text-rock-600">{label}</span>
-      {/* The tour's page on that day, which also has its variants. */}
-      <Link
-        href={localePath(messages.locale, tourPagePath(tour.id, { date: day.date, from }))}
-        prefetch={false}
-        rel="nofollow"
-        aria-label={fill(messages.favorites.onDay, { travel, title: tour.title, day: label })}
-        onClick={() => rememberPlace(place)}
-        className="inline-flex min-h-6 items-center text-glacier-700 tabular-nums hover:underline"
-      >
-        {travel}
-      </Link>
+      <div className="flex items-center">
+        {/* The tour's page on that day, which also has its variants. */}
+        <Link
+          href={localePath(messages.locale, tourPagePath(tour.id, { date: day.date, from }))}
+          prefetch={false}
+          rel="nofollow"
+          aria-label={fill(messages.favorites.onDay, { title: tour.title, day: label })}
+          onClick={() => rememberPlace(place)}
+          className="inline-flex min-h-6 items-center font-medium text-glacier-700 hover:underline"
+        >
+          {label}
+        </Link>
+        <NoticeMark id={`notices-${tour.id}-${day.date}`} tour={day} messages={messages} />
+      </div>
+      <span className="text-xs text-rock-700 tabular-nums">{travelText(day, messages)}</span>
       <div className="flex w-full flex-wrap items-center gap-x-3 text-xs text-rock-700">
         {ratings.map(({ key, label: name, rated, missing }) => (
           <div key={key} className="flex min-h-6 items-center gap-1">
@@ -74,7 +78,6 @@ function Day({
             />
           </div>
         ))}
-        <NoticeMark id={`notices-${tour.id}-${day.date}`} tour={day} messages={messages} />
       </div>
       {day.isDangerUnknown && <span className="w-full text-xs text-rock-600">{messages.favorites.dangerUnknown}</span>}
     </li>
@@ -96,10 +99,26 @@ export function FavoriteCard({
   place: string;
   messages: Messages;
 }) {
+  const climb = (key: "ascent" | "descent", value: FavoriteTour["ascentM"]) =>
+    value && (
+      <>
+        {messages.tour[key]}{" "}
+        <ClimbValue
+          id={`${key}-${tour.id}`}
+          label={messages.tour[key]}
+          // The unit stays with its number.
+          value={formatMeters(value.value, messages.intlLocale).replaceAll(" ", "\u00a0")}
+          note={climbNoteText(tour, key, messages)}
+          align="start"
+          messages={messages}
+        />
+      </>
+    );
   const facts = [
     messages.filters.activities[tour.activity],
     tour.grade && gradeIn(messages.locale, tour.grade.value.label),
-    tour.ascentM && `${messages.tour.ascent} ${formatMeters(tour.ascentM.value, messages.intlLocale)}`,
+    climb("ascent", tour.ascentM),
+    climb("descent", tour.descentM),
   ].filter(Boolean);
   return (
     <li className={card}>
@@ -111,7 +130,15 @@ export function FavoriteCard({
           <h2 className="font-medium text-rock-900">
             <TitleText of={tour} messages={messages} />
           </h2>
-          <p className="text-xs text-rock-600">{facts.join(" · ")}</p>
+          {/* Not a paragraph: a note is a block. */}
+          <div className="text-xs text-rock-600">
+            {facts.map((fact, i) => (
+              <Fragment key={i}>
+                {i > 0 && " · "}
+                {fact}
+              </Fragment>
+            ))}
+          </div>
         </div>
       </div>
       <ul className="mt-2 text-sm sm:grid sm:auto-cols-fr sm:grid-flow-col">

@@ -540,7 +540,10 @@ export async function searchFavorites(
                 title: first.summary.title,
                 lang: first.summary.lang,
                 grade: first.summary.grade,
+                site: first.summary.site,
                 ascentM: first.summary.ascentM,
+                descentM: first.summary.descentM,
+                climbNote: first.summary.climbNote,
                 days: summaries.map(({ summary, data, date }) =>
                   favoriteDay(summary, {
                     date,
