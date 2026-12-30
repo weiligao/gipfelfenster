@@ -131,7 +131,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 
 ### Languages
 
-German, French, Italian and English. French addresses the visitor with "vous", Italian with "tu"; both use the terms of the SAC, SLF and MeteoSwiss. No native reader has checked them (December 2026).
+German, French, Italian and English. French and Italian address the visitor with "tu" and use the terms of the SAC, SLF and MeteoSwiss. No native reader has checked them (December 2026).
 
 - **Addresses** (`src/lib/i18n/locale.ts`): German has no language in the address (`/tour/1`), the others come first (`/en/tour/1`). `PUBLIC_LOCALES` lists the languages with pages; any other answers 404.
 - **Routing:** all pages are in `src/app/[lang]/`. `next.config.ts` rewrites the German addresses to `/de/…` and redirects a visible `/de/…` to `/…`. The two don't loop, as redirects only look at the address asked for. A new page's folder goes into the list there (`src/app/pages.test.ts` checks it).

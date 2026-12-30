@@ -60,7 +60,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Up to date:** when a change makes a doc wrong or incomplete, correct it in the same PR. That includes `README.md`, `CONTRIBUTING.md`, `docs/`, the skills and this file.
 - **Same wording in both repos:** see "Kept in step".
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", never "Sie", also on the privacy and legal pages.
-- **French and Italian** (UI text): Swiss usage, the terms of the SAC, SLF and MeteoSwiss; the visitor is "vous" in French, "tu" in Italian. French has no-break spaces inside « » and before ":", ";", "?" and "!".
+- **French and Italian** (UI text): Swiss usage, the terms of the SAC, SLF and MeteoSwiss; the visitor is "tu" in both. French has no-break spaces inside « » and before ":", ";", "?" and "!".
 - **English** (code, identifiers, comments, docs, commit messages, API and MCP descriptions, `en.ts`): American English. Identifiers, dictionary keys and URL parameters are English and ASCII only, even for Swiss concepts. Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor").
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`), in docs and on the content pages.
 - **Check:** `npm run lint:wording` catches British spellings (except in the French and Italian texts), and "ß", "Sie" and "Ihr" in German UI text.
