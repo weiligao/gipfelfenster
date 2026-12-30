@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.30.0](https://github.com/weiligao/gipfelfenster/compare/v1.29.0...v1.30.0) (2026-12-30)
+
+
+### Features
+
+* compute the walks between tours and their stops ([#378](https://github.com/weiligao/gipfelfenster/issues/378)) ([8809d27](https://github.com/weiligao/gipfelfenster/commit/8809d270b477d764513a38bd46035f0d1b2772ea))
+* filter hikes for barrier-free trails ([#373](https://github.com/weiligao/gipfelfenster/issues/373)) ([b077482](https://github.com/weiligao/gipfelfenster/commit/b077482c4eb4bddfa73f0e080480aa907452b131))
+* give AI assistants the site's new filters, stages and wildlife zones ([#376](https://github.com/weiligao/gipfelfenster/issues/376)) ([932245e](https://github.com/weiligao/gipfelfenster/commit/932245e485fffc5a7681b686014dfb64c9230aeb))
+* give closures and firing icons that don't look like a fair rating ([#355](https://github.com/weiligao/gipfelfenster/issues/355)) ([1639203](https://github.com/weiligao/gipfelfenster/commit/1639203431d1a4727e75141c2febb533342b1aae))
+* hide tours you don't want to see again ([#360](https://github.com/weiligao/gipfelfenster/issues/360)) ([3942f00](https://github.com/weiligao/gipfelfenster/commit/3942f00ed03f7ef2253c1df43f00e9f300d4e2f4))
+* import via ferratas from swisstopo with OpenStreetMap's grades ([#362](https://github.com/weiligao/gipfelfenster/issues/362)) ([e9b9a9e](https://github.com/weiligao/gipfelfenster/commit/e9b9a9e63b1d135c68b21bb989ca52b2c2340cf5))
+* mark tours as favorites and list them first ([#350](https://github.com/weiligao/gipfelfenster/issues/350)) ([5a593d3](https://github.com/weiligao/gipfelfenster/commit/5a593d323cd61e120e472927a5a7c5f7edcb88a9))
+* one switch for tours without public transport ([#372](https://github.com/weiligao/gipfelfenster/issues/372)) ([2bd1085](https://github.com/weiligao/gipfelfenster/commit/2bd1085238d034270277796d984da66eaa663534))
+* refresh the huts abroad every month ([#359](https://github.com/weiligao/gipfelfenster/issues/359)) ([404a8f6](https://github.com/weiligao/gipfelfenster/commit/404a8f673361e6b5aae10587b7f01e7ceb03b80c))
+* remove the temporary data check filters ([#370](https://github.com/weiligao/gipfelfenster/issues/370)) ([aad0988](https://github.com/weiligao/gipfelfenster/commit/aad09888b23c8537538dc7b7d46e86c905332d5e))
+* say what the source gives next to a converted grade ([#365](https://github.com/weiligao/gipfelfenster/issues/365)) ([26d7d17](https://github.com/weiligao/gipfelfenster/commit/26d7d173e0ec58b9c7af39e14c04622c8977d2ff))
+* show favorites on every day of the forecast ([#352](https://github.com/weiligao/gipfelfenster/issues/352)) ([8da76b9](https://github.com/weiligao/gipfelfenster/commit/8da76b932044552b79f0ceb7bea7cd94430c56bd))
+* show journeys at the waypoints and reports first on a tour's page ([#368](https://github.com/weiligao/gipfelfenster/issues/368)) ([dc44915](https://github.com/weiligao/gipfelfenster/commit/dc44915e933c8d65cfafbe0c2aff8d336a494e92))
+* show the account link as an icon on phones ([#356](https://github.com/weiligao/gipfelfenster/issues/356)) ([7f33306](https://github.com/weiligao/gipfelfenster/commit/7f3330603beb607515b5a61115ac23d3a1797fb0))
+* show the avalanche danger as a map layer ([#363](https://github.com/weiligao/gipfelfenster/issues/363)) ([8cc5bbd](https://github.com/weiligao/gipfelfenster/commit/8cc5bbd596336a26a4ae4b3de2590079dacd9088))
+* show the surface of hikes and mountain bike tours ([#371](https://github.com/weiligao/gipfelfenster/issues/371)) ([21e8440](https://github.com/weiligao/gipfelfenster/commit/21e84408c56c27309341f26fee6482d66c69008e))
+* show the waypoints' icons on the map ([#369](https://github.com/weiligao/gipfelfenster/issues/369)) ([2d8879f](https://github.com/weiligao/gipfelfenster/commit/2d8879fbdcba40de1861476bb357bfd81d52eeb7))
+* show thunderstorms, gusts, fog and snow as map layers ([#361](https://github.com/weiligao/gipfelfenster/issues/361)) ([69bf9df](https://github.com/weiligao/gipfelfenster/commit/69bf9df6f3357d12f6dae9ecb0463baec029a951))
+* sign in with Google ([#358](https://github.com/weiligao/gipfelfenster/issues/358)) ([34cac9e](https://github.com/weiligao/gipfelfenster/commit/34cac9e0c283d514eca1b2bf2fdb2810f03a17bf))
+* travel times for the forecast's days, with the way home from stops on the way ([#374](https://github.com/weiligao/gipfelfenster/issues/374)) ([52a776e](https://github.com/weiligao/gipfelfenster/commit/52a776e87dde63917985029c10a88a621ef6bdd1))
+
+
+### Bug Fixes
+
+* draw the closure sign with three even stripes ([#366](https://github.com/weiligao/gipfelfenster/issues/366)) ([02f3df1](https://github.com/weiligao/gipfelfenster/commit/02f3df16fce1cc2c0ac7cc8377cc31f4abf6e017))
+* draw the travel time slider like the others ([#377](https://github.com/weiligao/gipfelfenster/issues/377)) ([be211ce](https://github.com/weiligao/gipfelfenster/commit/be211ce80436f7e689cbf36ef670df091e469416))
+* keep the header links readable ([#353](https://github.com/weiligao/gipfelfenster/issues/353)) ([ade65f6](https://github.com/weiligao/gipfelfenster/commit/ade65f6e4fc314ef9882fa241a73878c22672642))
+* list each tour under one grade only ([#367](https://github.com/weiligao/gipfelfenster/issues/367)) ([e4b7b46](https://github.com/weiligao/gipfelfenster/commit/e4b7b46e4da88307165cefa6318e6880f946a6ef))
+
 ## [1.29.0](https://github.com/weiligao/gipfelfenster/compare/v1.28.0...v1.29.0) (2026-12-30)
 
 
