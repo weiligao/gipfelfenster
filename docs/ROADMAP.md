@@ -10,15 +10,12 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Favorites
 
-Tours marked as favorites, for visitors signed in with a passkey or Google, like UtoTouren, whose code for accounts and favorites is the start. Decided in December 2026, in this order:
+Tours marked as favorites, for visitors with an account (ARCHITECTURE "Accounts"), like in UtoTouren, whose code is the start. Decided in December 2026, in this order:
 
-1. **Accounts,** with passkeys first. A passkey is bound to `gipfelfenster.vercel.app`: another domain needs new ones, and previews can't sign in.
-2. **Favorites:** a star in the list, on the map's card, on a tour's page and among its variants. Favorites that fit come first in the list. One is one route, not all to a summit, and stays until removed; at most 100.
-3. **Favorites page:** every favorite whatever the filters say, a row each with the weather, the conditions and the travel time of every day with a forecast. Nothing is sent to the visitor.
-4. **Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
+1. **Favorites:** a star in the list, on the map's card, on a tour's page and among its variants. Favorites that fit come first in the list. One is one route, not all to a summit, and stays until removed; at most 100.
+2. **Favorites page:** every favorite whatever the filters say, a row each with the weather, the conditions and the travel time of every day with a forecast. Nothing is sent to the visitor.
+3. **Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
 
-- **Account:** without a name or an email address, deleted by the user or after two years without use. It would be the first personal data the app stores, so it needs the `privacy-check` skill and new text on the privacy page.
-- **Storage:** Redis, as in UtoTouren: accounts expire there by themselves, and every PR's preview copies the production database.
 - **Station:** stays in the browser, as now.
 - **Which tour:** our ID, with the source's ID and the activity, as a tour that is withdrawn and comes back gets a new ID of ours.
 - **Hidden tours, on hold:** leave single routes out of the list, the map and the counts until shown again. First collect examples: if they share a region, a distance or a source, a filter is the better tool.

@@ -17,7 +17,7 @@ export async function generateMetadata() {
     path: "/privacy",
     title: "Datenschutz",
     description:
-      "Datenschutzerklärung für Gipfelfenster. Keine Nutzerkonten, minimale Datenerhebung. Gehostet auf Vercel mit anonymisierten Analysen.",
+      "Datenschutzerklärung für Gipfelfenster. Minimale Datenerhebung, freiwilliges Konto ohne Namen und E-Mail-Adresse. Gehostet auf Vercel mit anonymisierten Analysen.",
     noindex: true,
   });
 }
@@ -31,8 +31,9 @@ export default async function PrivacyPage() {
       <section>
         <h2>Überblick</h2>
         <p>
-          Gipfelfenster ist kostenlos und nicht-kommerziell. Es kommt ohne Konten und Cookies aus, erhebt nur anonyme
-          Nutzungsstatistik und speichert keine Personendaten. Es gilt das Schweizer Datenschutzgesetz (nDSG).
+          Gipfelfenster ist kostenlos und nicht-kommerziell. Über dich speichern wir nur kurzlebige, pseudonymisierte
+          Zähler zur Begrenzung von Anfragen und, wenn du eines anlegst, dein Konto, ohne Namen und E-Mail-Adresse. Es
+          gilt das Schweizer Datenschutzgesetz (nDSG).
         </p>
       </section>
 
@@ -93,6 +94,57 @@ export default async function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Konto und Anmeldung</h2>
+        <p>
+          Ein Konto ist freiwillig. Du meldest dich mit einem Passkey an. Wir speichern dafür bei{" "}
+          <ExternalLink href="https://upstash.com">Upstash</ExternalLink>:
+        </p>
+        <ul>
+          <li>
+            <strong>Konto:</strong> eine zufällige Kennung und den Zeitpunkt der Erstellung.
+          </li>
+          <li>
+            <strong>Passkeys:</strong> je Passkey den öffentlichen Schlüssel, einen Zähler, die vom Gerät gemeldeten
+            Verbindungsarten (z. B. «internal») und den Zeitpunkt, zu dem du ihn hinzugefügt hast. Der private Schlüssel
+            und deine Gesichts- oder Fingerabdruckdaten bleiben auf deinem Gerät oder in deinem Passwortmanager.
+          </li>
+          <li>
+            <strong>Sitzungen:</strong> je angemeldetem Browser einen Hashwert (SHA-256) des Sitzungsschlüssels.
+          </li>
+        </ul>
+        <p>
+          Die Anmeldung braucht das Cookie «__Host-session» und kurz «__Host-webauthn» (höchstens 5 Minuten). Sie dienen
+          weder der Verfolgung noch der Werbung.
+        </p>
+        <p>
+          Eine Sitzung endet, wenn du dich abmeldest, spätestens 180 Tage nach ihrer letzten Nutzung. Dein Konto löschen
+          wir 2 Jahre nach seiner letzten Nutzung. Auf der Seite{" "}
+          <Link
+            href={localePath(messages.locale, "/account")}
+            className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
+            Konto
+          </Link>{" "}
+          kannst du es jederzeit selbst löschen: Dann sind alle Angaben sofort gelöscht, und du bist überall abgemeldet.
+          Wir bearbeiten diese Angaben nur, um dir das Konto bereitzustellen.
+        </p>
+        <p>
+          Passkeys funktionieren ohne Dritte. Ob dein Gerät nach PIN, Fingerabdruck oder Gesicht fragt, entscheidet es
+          selbst; Gipfelfenster verlangt es nicht.
+        </p>
+      </section>
+
+      <section>
+        <h2>Anfragebegrenzung</h2>
+        <p>
+          Gegen Missbrauch begrenzen wir die Anfragen pro Client an die Anmeldung und dein Konto. Dazu speichern wir bei
+          Upstash für höchstens etwa zwei Minuten einen Zähler mit einem Hashwert der IP-Adresse (HMAC-SHA-256 mit
+          geheimem Schlüssel), nie die IP-Adresse selbst. Grundlage ist unser berechtigtes Interesse am Schutz des
+          Dienstes (Art. 31 nDSG).
+        </p>
+      </section>
+
+      <section>
         <h2>MCP-Schnittstelle für KI-Assistenten</h2>
         <p>
           Ein KI-Assistent, den du mit der{" "}
@@ -137,6 +189,11 @@ export default async function PrivacyPage() {
           Vercel verarbeitet die Logdaten in den USA. Es ist nach dem Swiss-U.S. Data Privacy Framework zertifiziert,
           das die Schweiz seit dem 15. September 2024 als angemessenen Datenschutz anerkennt, und setzt ergänzend
           Standardvertragsklauseln (SCC) ein.
+        </p>
+        <p>
+          Die Datenbank für die Konten und die Anfragebegrenzung betreibt Upstash in Frankfurt am Main. Deutschland
+          bietet nach Schweizer Recht einen angemessenen Datenschutz (Anhang 1 der Datenschutzverordnung, DSV). Es gilt
+          die <ExternalLink href="https://upstash.com/trust/privacy">Datenschutzerklärung von Upstash</ExternalLink>.
         </p>
       </section>
 
@@ -189,9 +246,16 @@ export default async function PrivacyPage() {
         <h2>Deine Rechte</h2>
         <p>
           Nach dem nDSG hast du das Recht auf Auskunft, Berichtigung und Löschung deiner Daten, auf Einschränkung ihrer
-          Bearbeitung und auf Widerspruch. Gipfelfenster selbst speichert keine Personendaten. Für Server-Logdaten wende
-          dich direkt an Vercel, für alles andere an den{" "}
-          <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Du kannst dich auch beim{" "}
+          Bearbeitung und auf Widerspruch. Dein Konto kannst du auf der Seite{" "}
+          <Link
+            href={localePath(messages.locale, "/account")}
+            className="text-glacier-600 underline underline-offset-2 hover:text-glacier-800"
+          >
+            Konto
+          </Link>{" "}
+          selbst löschen; weitere Angaben über dich speichern wir nicht. Für Server-Logdaten wende dich direkt an
+          Vercel, für alles andere an den <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Du
+          kannst dich auch beim{" "}
           <ExternalLink href="https://www.edoeb.admin.ch">
             Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB)
           </ExternalLink>{" "}

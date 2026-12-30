@@ -13,6 +13,7 @@ const PAGES = [
   "/legal",
   "/berechnungen",
   "/mcp",
+  "/login",
   "/gibt-es-nicht",
   "/gibt/es/nicht",
   "/en",
@@ -21,6 +22,7 @@ const PAGES = [
   "/en/legal",
   "/en/berechnungen",
   "/en/mcp",
+  "/en/login",
   "/en/no-such-page",
   "/fr",
   "/fr?activity=snowshoe-tour&weather=any&conditions=any",
@@ -28,6 +30,7 @@ const PAGES = [
   "/fr/legal",
   "/fr/berechnungen",
   "/fr/mcp",
+  "/fr/login",
   "/fr/no-such-page",
   "/it",
   "/it?activity=snowshoe-tour&weather=any&conditions=any",
@@ -35,6 +38,7 @@ const PAGES = [
   "/it/legal",
   "/it/berechnungen",
   "/it/mcp",
+  "/it/login",
   "/it/no-such-page",
 ];
 
