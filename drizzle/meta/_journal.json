@@ -274,6 +274,13 @@
       "when": 1798586268182,
       "tag": "0038_tour-titles",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798590272378,
+      "tag": "0039_weather-maps",
+      "breakpoints": true
     }
   ]
 }

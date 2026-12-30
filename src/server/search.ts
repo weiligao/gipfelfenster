@@ -32,6 +32,7 @@ import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
 import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
+import type { ShownForecast } from "@/lib/weather/maps";
 import type { WeatherDay } from "@/lib/weather/tour";
 import { findTour, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
@@ -343,6 +344,8 @@ interface SearchedDay {
   withTravel: boolean;
   /** Whether there is a forecast for the day, so the results carry weather and ratings. */
   withWeather: boolean;
+  /** That forecast, for the map's weather layers; null without one. */
+  forecast: ShownForecast | null;
 }
 
 export interface DaySearch extends SearchedDay {
@@ -388,17 +391,18 @@ async function dayOf(search: TourSearch, today: string, locale: Locale) {
     firing: firing && fired && { data: fired, asOf: firing.computedAt, date },
     links: links && linked && { data: linked, asOf: links.computedAt },
   };
-  return { all: shownIn(all, locale), data, from, date, meta };
+  return { all: shownIn(all, locale), data, from, date, meta, forecast };
 }
 
 /** What a page says of the day it shows. */
-function described({ data, from, date, meta }: Awaited<ReturnType<typeof dayOf>>): SearchedDay {
+function described({ data, from, date, meta, forecast }: Awaited<ReturnType<typeof dayOf>>): SearchedDay {
   return {
     origin: from,
     date,
     travelDates: meta && { firstDate: meta.firstDate, lastDate: meta.lastDate, computedAt: meta.computedAt },
     withTravel: data.travel !== null,
     withWeather: data.weather !== null,
+    forecast: forecast && data.weather && { version: forecast.version, day: date, asOf: forecast.computedAt },
   };
 }
 

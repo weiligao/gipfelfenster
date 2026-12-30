@@ -12,6 +12,8 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { iconForecast } from "@/lib/sources/meteoswiss/icon";
+import { iconMaps } from "@/lib/sources/meteoswiss/icon-maps";
+import { MAP_GRID } from "@/lib/weather/maps";
 import type { ForecastPoint } from "@/lib/weather/points";
 import { connectionPerStep } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
@@ -27,16 +29,24 @@ const log = (line: string) => process.stdout.write(`${line}\n`);
 /** Today in Switzerland, YYYY-MM-DD. */
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
 
-/** MeteoSwiss's forecast at the points, read from its model files by the Python extractor. */
+/** MeteoSwiss's forecast at the points and for the maps, read from its model files by the Python extractor. */
 function forecast(points: readonly ForecastPoint[]) {
   const dir = mkdtempSync(join(tmpdir(), "weather-"));
-  const placesPath = join(dir, "places.json");
+  const inputPath = join(dir, "input.json");
   const outPath = join(dir, "forecast.ndjson");
-  writeFileSync(placesPath, JSON.stringify(points));
-  execFileSync(process.env.PYTHON ?? "python3", ["pipelines/weather/extract/extract.py", placesPath, outPath], {
-    stdio: "inherit",
+  const mapsPath = join(dir, "maps.bin");
+  writeFileSync(inputPath, JSON.stringify({ places: points, map: MAP_GRID }));
+  execFileSync(
+    process.env.PYTHON ?? "python3",
+    ["pipelines/weather/extract/extract.py", inputPath, outPath, mapsPath],
+    {
+      stdio: "inherit",
+    },
+  );
+  return Promise.resolve({
+    points: iconForecast(readFileSync(outPath, "utf8"), points),
+    maps: iconMaps(readFileSync(mapsPath)),
   });
-  return Promise.resolve(iconForecast(readFileSync(outPath, "utf8"), points));
 }
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
@@ -54,6 +64,7 @@ async function main(url: string) {
     "",
     `${result.nodes} weather points as ${result.places} places, from MeteoSwiss's ICON-CH1/CH2 files.`,
     `Forecast from ${result.firstDate} to ${result.lastDate}.`,
+    `${result.maps.count} maps, ${Math.round(result.maps.bytes / 1000)} KB.`,
     await withDb(databaseSize),
     "",
   ].join("\n");

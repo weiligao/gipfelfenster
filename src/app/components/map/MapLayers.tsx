@@ -2,11 +2,22 @@
 
 import type { Map } from "maplibre-gl";
 import { useEffect, useState } from "react";
-import type { Messages } from "@/lib/i18n";
+import { formatAsOf } from "@/lib/format";
+import { fill, type Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
+import {
+  DAY_HALVES,
+  HALF_HOURS,
+  MAP_COLORS,
+  type DayHalf,
+  type ShownForecast,
+  type WeatherLayer,
+} from "@/lib/weather/maps";
 import { ExternalLink } from "../ExternalLink";
 import { Tooltip } from "../Tooltip";
 import { isOffered, OVERLAYS, type OverlayId } from "./overlays";
+import { WEATHER_OPACITY } from "./useMapLibre";
+import { useWeatherOnMap } from "./useWeatherOnMap";
 
 /** How a legend draws its color: the line of a way, dashed or dotted, or the box of an area. */
 const SHAPES = {
@@ -22,16 +33,80 @@ const SHAPES = {
   },
 };
 
-/**
- * The button below the zoom buttons that opens the layers to switch on: those that fit the tour type, each with its
- * legend while it is on. All are off when the map opens: their tiles load from geo.admin.ch only once the visitor asks
- * for them.
- */
-export function MapLayers({ map, activity, messages }: { map: Map; activity: TourActivity; messages: Messages }) {
+type LayerId = OverlayId | WeatherLayer;
+
+/** In the order of the list; on the map the clouds lie below. */
+const WEATHER = (["precipitation", "clouds"] as const).map((id) => ({
+  id,
+  legend: MAP_COLORS[id].map((color) => ({ color, shape: "area" as const })),
+  opacity: WEATHER_OPACITY,
+}));
+
+/** The day's half the weather layers show, and when their forecast was made. */
+function WeatherChoice({
+  half,
+  onHalf,
+  forecast,
+  failed,
+  messages,
+}: {
+  half: DayHalf;
+  onHalf: (half: DayHalf) => void;
+  forecast: ShownForecast;
+  failed: boolean;
+  messages: Messages;
+}) {
   const text = messages.map.layers;
-  const [shown, setShown] = useState<readonly OverlayId[]>([]);
-  const offered = OVERLAYS.filter((overlay) => isOffered(overlay, activity));
-  // Another tour type switches off what it doesn't have, so it is still off when the type changes back.
+  return (
+    <div className="mt-1 ml-6">
+      <fieldset>
+        <legend className="sr-only">{text.half}</legend>
+        {DAY_HALVES.map((choice) => (
+          <label key={choice} className="flex min-h-6 cursor-pointer items-center gap-2">
+            <input
+              type="radio"
+              name="weather-half"
+              checked={half === choice}
+              onChange={() => onHalf(choice)}
+              className="size-4 accent-accent"
+            />
+            {fill(text.halfHours, { half: messages.tour.halves[choice], ...HALF_HOURS[choice] })}
+          </label>
+        ))}
+      </fieldset>
+      <p className="mt-1 text-rock-600">
+        {fill(messages.tour.forecastSource, { time: formatAsOf(forecast.asOf, messages.intlLocale) })}
+      </p>
+      {failed && (
+        <p role="alert" className="mt-1 text-rock-800">
+          {text.weatherError}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The button below the zoom buttons that opens the layers to switch on: those that fit the tour type, and on a day with
+ * a forecast the weather, each with its legend while it is on. All are off when the map opens: their pictures load only
+ * once the visitor asks for them.
+ */
+export function MapLayers({
+  map,
+  activity,
+  forecast,
+  messages,
+}: {
+  map: Map;
+  activity: TourActivity;
+  forecast: ShownForecast | null;
+  messages: Messages;
+}) {
+  const text = messages.map.layers;
+  const [shown, setShown] = useState<readonly LayerId[]>([]);
+  const [half, setHalf] = useState<DayHalf>("morning");
+  const offered = [...OVERLAYS.filter((overlay) => isOffered(overlay, activity)), ...(forecast ? WEATHER : [])];
+  // Another tour type or day switches off what it doesn't have, so it is still off when that changes back.
   const kept = shown.filter((id) => offered.some((overlay) => overlay.id === id));
   if (kept.length < shown.length) {
     setShown(kept);
@@ -43,6 +118,7 @@ export function MapLayers({ map, activity, messages }: { map: Map; activity: Tou
       }
     }
   }, [map, shown]);
+  const weatherFailed = useWeatherOnMap(map, { shown, forecast, half });
   return (
     <div className="absolute top-[78px] right-2.5">
       <Tooltip
@@ -107,6 +183,9 @@ export function MapLayers({ map, activity, messages }: { map: Map; activity: Tou
             </li>
           ))}
         </ul>
+        {forecast && WEATHER.some(({ id }) => shown.includes(id)) && (
+          <WeatherChoice half={half} onHalf={setHalf} forecast={forecast} failed={weatherFailed} messages={messages} />
+        )}
       </Tooltip>
     </div>
   );

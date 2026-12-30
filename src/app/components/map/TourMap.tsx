@@ -10,6 +10,7 @@ import { noticeShapes } from "@/lib/notices/shapes";
 import { parseTourQuery, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { boundsOf, clusterMarkers, type Cluster } from "@/lib/tours/clusters";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
+import type { ShownForecast } from "@/lib/weather/maps";
 import { ExternalLink } from "../ExternalLink";
 import { useUpcomingQuery } from "../SearchShell";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
@@ -68,11 +69,14 @@ export function TourMap({
   search: rendered,
   withTravel,
   withWeather,
+  forecast,
   messages,
 }: {
   search: TourSearch;
   withTravel: boolean;
   withWeather: boolean;
+  /** The day's forecast, for the weather layers; null without one. */
+  forecast: ShownForecast | null;
   messages: Messages;
 }) {
   const text = messages.map;
@@ -243,7 +247,7 @@ export function TourMap({
           messages={messages}
         />
       )}
-      {map && <MapLayers map={map} activity={search.activity} messages={messages} />}
+      {map && <MapLayers map={map} activity={search.activity} forecast={forecast} messages={messages} />}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href={`https://www.swisstopo.admin.ch/${messages.locale}`} messages={messages}>
           © swisstopo
