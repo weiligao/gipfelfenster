@@ -90,7 +90,7 @@ describe("loadTourGeometry", () => {
     const ends = (await loadTourGeometry(db, id))?.value.waypoints.map(({ kind, name, end }) => [kind, name, end]);
     await db.execute(sql`DELETE FROM leg_access_points a USING (${hut}) h
       WHERE a.leg_id = h.leg_id AND a.node_id = h.node_id`);
-    expect(ends).toContainEqual(["access-point", "Oberalppass, Bahnhof", "start"]);
+    expect(ends).toContainEqual(["stop", "Oberalppass, Bahnhof", "start"]);
     expect(ends).toContainEqual(["hut", expect.stringContaining("Maighels"), null]);
     expect(ends).toContainEqual(["access-point", "Andermatt", "end"]);
   });

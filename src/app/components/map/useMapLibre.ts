@@ -264,6 +264,14 @@ function styleFor(activity: TourActivity): StyleSpecification {
           "circle-stroke-width": 3,
         },
       },
+      {
+        // Over the dots, which stay where icons would cover each other.
+        id: "waypoint-icons",
+        type: "symbol",
+        source: "route",
+        filter: ["==", ["geometry-type"], "Point"],
+        layout: { "icon-image": ["get", "icon"], "icon-padding": 0, "symbol-sort-key": ["get", "rank"] },
+      },
     ],
   };
 }
@@ -294,6 +302,8 @@ export function useMapLibre(
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
+        // Or a waypoint's icon would hide an avalanche level.
+        crossSourceCollisions: false,
         // The credit is a link of the page, below.
         attributionControl: false,
         locale: {
