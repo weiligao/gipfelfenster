@@ -294,6 +294,12 @@ function walkAnswer(field: string, walk: TripHalf["walk"], credits: Credits) {
     : { straight_line_m: distanceM, note: "No path is known: the walk is longer, or there is none." };
 }
 
+/** Null where the start or the end isn't known. */
+function sunTime(field: string, { sun }: TripHalf, credits: Credits): string | null {
+  const minutes = credits.take(field, sun);
+  return minutes === null ? null : clockTime(minutes);
+}
+
 const HALVES = ["morning", "afternoon"] as const;
 
 type Trip = Record<"out" | "back", TripHalf>;
@@ -461,6 +467,8 @@ export function tourDetails(page: TourPageDay, day: AnswerDay, credits: Credits)
     ...tourAnswer(tour, day, credits),
     activity: ACTIVITY_SLUG[tour.activity],
     journeys: journeys(tour, trip, day, credits),
+    sunrise_at_start: sunTime("sunrise_at_start", trip.out, credits),
+    sunset_at_end: sunTime("sunset_at_end", trip.back, credits),
     waypoints: waypointAnswers(page, day, credits),
     wildlife_zones: wildlifeZones(wildlife, day, credits),
     same_tour_elsewhere: tour.similar.map(({ site, url, title, lang }) => ({

@@ -449,6 +449,8 @@ export const fr: Messages = {
       descent: "{climb} de descente",
       straight: "Arrêt à {km} km (à vol d'oiseau)",
     },
+    sunrise: "Lever du soleil",
+    sunset: "Coucher du soleil",
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} sur sbb.ch",

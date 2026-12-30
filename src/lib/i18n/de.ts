@@ -478,6 +478,9 @@ export const de = {
       descent: "{climb} Abstieg",
       straight: "Haltestelle {km} km entfernt (Luftlinie)",
     },
+    /** At the start and the end, the names of the icons before the times. */
+    sunrise: "Sonnenaufgang",
+    sunset: "Sonnenuntergang",
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",

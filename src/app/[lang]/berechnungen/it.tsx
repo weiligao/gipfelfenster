@@ -10,6 +10,7 @@ import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
+import { SUN_SOURCE } from "@/lib/tours/sources";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -158,6 +159,11 @@ export function Content() {
             piedi, la pagina della gita indica distanza, salita e discesa del percorso più rapido, calcolate sulle
             strade e sui sentieri di swissTLM3D (swisstopo), d&apos;estate come d&apos;inverno. I percorsi su ghiacciaio
             e le chiusure vi mancano. Senza un percorso conosciuto vale la linea d&apos;aria.
+          </li>
+          <li>
+            <strong>Alba e tramonto:</strong> alla partenza e all&apos;arrivo, calcolati con le formule della{" "}
+            <ExternalLink href={SUN_SOURCE.url}>NOAA</ExternalLink> per un orizzonte piatto, con una precisione di circa
+            un minuto. Dietro le montagne il sole arriva più tardi e se ne va prima.
           </li>
         </ul>
         <p>

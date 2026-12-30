@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sunsetMinutes } from "./sun";
+import { sunriseMinutes, sunsetMinutes } from "./sun";
 
 const ANDERMATT = { lon: 8.68, lat: 46.63 };
 const GENEVA = { lon: 6.14, lat: 46.2 };
@@ -9,16 +9,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("sunsetMinutes", () => {
-  // Reference values from Open-Meteo (its archive gives standard time; summer time adds an hour).
+// Reference values from PyEphem, for the sun's center at -0.833°; Open-Meteo has the same sunsets.
+describe("sunriseMinutes and sunsetMinutes", () => {
   it.each([
-    ["winter, Andermatt", "2026-12-14", ANDERMATT, hm(16, 37)],
-    ["summer time, Andermatt", "2026-06-21", ANDERMATT, hm(21, 22)],
-    ["summer time, Geneva", "2026-06-21", GENEVA, hm(21, 30)],
-    ["the day before summer time", "2026-03-28", ANDERMATT, hm(18, 48)],
-    ["the first day of summer time", "2026-03-29", ANDERMATT, hm(19, 49)],
-  ])("%s", (_, date, position, expected) => {
-    expect(Math.abs(sunsetMinutes(date, position) - expected)).toBeLessThanOrEqual(2);
+    ["winter, Andermatt", "2026-12-14", ANDERMATT, hm(8, 2), hm(16, 38)],
+    ["winter, Geneva", "2026-12-14", GENEVA, hm(8, 10), hm(16, 50)],
+    ["summer time, Andermatt", "2026-06-21", ANDERMATT, hm(5, 32), hm(21, 22)],
+    ["summer time, Geneva", "2026-06-21", GENEVA, hm(5, 44), hm(21, 31)],
+    ["the day before summer time", "2026-03-28", ANDERMATT, hm(6, 13), hm(18, 49)],
+    ["the first day of summer time", "2026-03-29", ANDERMATT, hm(7, 11), hm(19, 50)],
+    ["the first day of standard time", "2026-10-25", ANDERMATT, hm(6, 57), hm(17, 21)],
+  ])("%s", (_, date, position, sunrise, sunset) => {
+    expect(Math.abs(sunriseMinutes(date, position) - sunrise)).toBeLessThanOrEqual(1);
+    expect(Math.abs(sunsetMinutes(date, position) - sunset)).toBeLessThanOrEqual(1);
   });
 
   it("moves by an hour when summer time starts", () => {

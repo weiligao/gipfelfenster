@@ -17,7 +17,7 @@ import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { Closures } from "./Closures";
 import { ExternalLink } from "./ExternalLink";
 import { Firing } from "./Firing";
-import { UnknownEndLine, WaypointWays } from "./Journeys";
+import { SunTimes, UnknownEndLine, WaypointWays } from "./Journeys";
 import { MissingValue } from "./MissingValue";
 import { RatingWithNote } from "./RatingNote";
 import { RecentReports } from "./RecentReports";
@@ -317,7 +317,10 @@ export function TourDetails({
               weather={weather}
               profile={ACTIVITY_PROFILES[tour.activity]}
               ways={(place, view) => (
-                <WaypointWays place={place} view={view} trip={trip} origin={origin} date={date} messages={messages} />
+                <>
+                  <WaypointWays place={place} view={view} trip={trip} origin={origin} date={date} messages={messages} />
+                  <SunTimes placeId={place.id} trip={trip} messages={messages} />
+                </>
               )}
               messages={messages}
             />

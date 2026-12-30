@@ -248,6 +248,10 @@ test("offers the days of the forecast, and has the waypoints alone on a later on
   await expect(article.getByRole("heading", { name: "Wegpunkte" })).toBeVisible();
   await expect(article.getByRole("table").filter({ hasText: "Vormittag" })).toHaveCount(0);
   await expect(article.getByRole("button", { name: /^Hinfahrt/ })).toHaveCount(0);
+  // They need neither a forecast nor a timetable.
+  for (const name of ["Sonnenaufgang", "Sonnenuntergang"]) {
+    await expect(article.getByRole("paragraph").filter({ has: page.getByRole("img", { name }) })).toBeVisible();
+  }
 });
 
 test("has the way home from a stop on the way", async ({ page }) => {

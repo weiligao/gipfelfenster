@@ -133,6 +133,25 @@ describe("filterTours by stops and connection", () => {
     });
   });
 
+  it("has sunrise where it starts and sunset where it ends, on any day, unless the place isn't known", () => {
+    const east = end("Ost", { position: { lon: 10.4, lat: 46.6 } });
+    const west = end("West", { position: { lon: 6.1, lat: 46.2 } });
+    const sun = (accessPoints: End[]) => {
+      const { out, back } = tourTrip(
+        tour("Route", { ...oneWay, accessPoints }),
+        { date: "2027-02-01", data: NO_DATA },
+        null,
+      );
+      return [out.sun?.value, back.sun?.value];
+    };
+    const [rise, set] = sun([east, west]);
+    const [riseWest, setEast] = sun([west, east]);
+    // 4.3° farther east, the sun is about 17 minutes earlier.
+    expect((riseWest ?? 0) - (rise ?? 0)).toBeGreaterThan(12);
+    expect((set ?? 0) - (setEast ?? 0)).toBeGreaterThan(12);
+    expect(sun([east])).toEqual([rise, undefined]);
+  });
+
   it("has the way home from a stop on the way, in the same hours as from the end", () => {
     const stop = { id: "Pass", name: "Pass" };
     const point = { ...end("Pass"), kind: "pass" as const };

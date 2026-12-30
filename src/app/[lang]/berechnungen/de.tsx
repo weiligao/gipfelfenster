@@ -10,6 +10,7 @@ import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
 import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
+import { SUN_SOURCE } from "@/lib/tours/sources";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -157,6 +158,11 @@ export function Content() {
             entfernt, stehen Distanz, Aufstieg und Abstieg des schnellsten Wegs auf der Seite der Tour, berechnet auf
             den Strassen und Wegen von swissTLM3D (swisstopo), im Sommer wie im Winter. Wege über Gletscher und
             Sperrungen fehlen dort. Ohne bekannten Weg steht die Luftlinie.
+          </li>
+          <li>
+            <strong>Sonnenaufgang und Sonnenuntergang:</strong> am Start und am Ende, berechnet mit den Formeln der{" "}
+            <ExternalLink href={SUN_SOURCE.url}>NOAA</ExternalLink> für einen flachen Horizont, auf etwa eine Minute
+            genau. Hinter Bergen kommt die Sonne später und geht früher.
           </li>
         </ul>
         <p>
