@@ -33,7 +33,7 @@ export interface FilterState {
   text: string;
   /** The slider of each activity with grades, as places on its scale. */
   grades: Record<GradedActivity, Span>;
-  /** The switch for barrier-free hikes, and the slider over their levels that it shows. */
+  /** The switch for barrier-free hikes, and the slider over their levels that it enables. */
   onlyBarrierFree: boolean;
   barrierFree: Span;
   /** The travel slider; its top end means no limit. */

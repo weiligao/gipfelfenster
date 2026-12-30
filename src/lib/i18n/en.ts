@@ -255,9 +255,9 @@ export const en: Messages = {
     documentOf: "More about the closure: {title}",
     onMap: "map.geo.admin.ch",
     onMapOf: "Closure on map.geo.admin.ch: {title}",
-    none: "No closure reported.",
+    none: "No closure reported. The reports may be incomplete.",
     waypointsOnly: "No route: only the waypoints are checked.",
-    asOf: "As of {time}, may be incomplete.",
+    asOf: "As of {time}.",
   },
   firing: {
     heading: "Military firing",

@@ -261,9 +261,9 @@ export const fr: Messages = {
     documentOf: "En savoir plus sur la fermeture : {title}",
     onMap: "map.geo.admin.ch",
     onMapOf: "Fermeture sur map.geo.admin.ch : {title}",
-    none: "Aucune fermeture signalée.",
+    none: "Aucune fermeture signalée. Les annonces peuvent être incomplètes.",
     waypointsOnly: "Tracé manquant : seuls les points de passage sont vérifiés.",
-    asOf: "État : {time}, peut être incomplet.",
+    asOf: "État : {time}.",
   },
   firing: {
     heading: "Tirs militaires",
