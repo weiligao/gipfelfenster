@@ -15,7 +15,7 @@ const W = 1200;
 const H = 630;
 const FONT = "'Helvetica Neue', Arial, sans-serif";
 const NIGHT_MUTED = "#c3ccd9";
-const LINES = ["Ski- und Schneeschuhtouren in der Schweiz:", "Du setzt die Grenzen, Gipfelfenster findet die Tour."];
+const LINES = ["Bergtouren in der Schweiz:", "Du setzt die Grenzen, Gipfelfenster findet die Tour."];
 
 /** The header's ridges (src/app/components/MountainRidges.tsx), with "var(--color-sun)" resolved
  * and a smaller glow that fades out within the drawing. Update both together. */

@@ -10,7 +10,7 @@ export const fr: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, randonnées à ski et en raquettes, randonnées hivernales et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
+      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, cascades de glace, randonnées à ski et en raquettes, randonnées hivernales et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
   },
   common: {
     skipToContent: "Aller au contenu",

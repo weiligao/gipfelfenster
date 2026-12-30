@@ -24,8 +24,11 @@ export function languageAlternates(path: string, locales = PUBLIC_LOCALES): Reco
   };
 }
 
-/** The site-wide link preview image (public/og-image.png, npm run generate-og-image). */
-const SITE_IMAGE = "/og-image.png";
+/**
+ * The site-wide link preview image (public/og-image.png, npm run generate-og-image). Raise the
+ * version when the image changes: WhatsApp and others may keep the old one for its address.
+ */
+const SITE_IMAGE = "/og-image.png?v=2";
 const SITE_IMAGES = [{ url: SITE_IMAGE, width: 1200, height: 630, alt: "Gipfelfenster" }];
 
 /** A site path as an absolute URL ("/" is the bare APP_URL, as in the sitemap). */

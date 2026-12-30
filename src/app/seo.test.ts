@@ -17,7 +17,9 @@ describe.each([
     const metadata = await generate();
     expect(metadata.alternates?.canonical).toBe(path);
     expect(metadata.openGraph?.url).toBe(path);
-    expect(metadata.openGraph?.images).toEqual([expect.objectContaining({ url: "/og-image.png" })]);
+    expect(metadata.openGraph?.images).toEqual([
+      expect.objectContaining({ url: expect.stringMatching(/^\/og-image\.png\?v=\d+$/) }),
+    ]);
   });
 
   it("is not indexed and names no other languages", async () => {
@@ -64,7 +66,12 @@ describe("siteMetadata", () => {
   });
 
   it("shows the preview image in link previews", () => {
-    expect(siteMetadata("de").openGraph?.images).toEqual([expect.objectContaining({ url: "/og-image.png" })]);
-    expect(siteMetadata("de").twitter).toMatchObject({ card: "summary_large_image", images: ["/og-image.png"] });
+    expect(siteMetadata("de").openGraph?.images).toEqual([
+      expect.objectContaining({ url: expect.stringMatching(/^\/og-image\.png\?v=\d+$/) }),
+    ]);
+    expect(siteMetadata("de").twitter).toMatchObject({
+      card: "summary_large_image",
+      images: [expect.stringMatching(/^\/og-image\.png\?v=\d+$/)],
+    });
   });
 });

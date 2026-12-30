@@ -10,7 +10,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Hikes, high alpine tours, via ferrata tours, climbs, ski and snowshoe tours, winter hikes and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Hikes, high alpine tours, via ferrata tours, rock and ice climbs, ski and snowshoe tours, winter hikes and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
