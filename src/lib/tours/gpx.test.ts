@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { gpxFileName, toCombinedGpx, toGpx } from "./gpx";
+import { gpxFileName, toGpx } from "./gpx";
 
 it("writes the route, its waypoints and where they come from", () => {
   const gpx = toGpx({
@@ -30,38 +30,6 @@ it("writes the route, its waypoints and where they come from", () => {
     "</gpx>",
     "",
   ]);
-});
-
-it("writes several routes as a track each, with its own source, and a shared waypoint once", () => {
-  const track = (name: string, lon: number) => ({
-    title: name,
-    source: { name, url: `https://example.org/${name}` },
-    license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
-    line: [
-      [lon, 46.6],
-      [lon + 0.1, 46.7],
-    ],
-    waypoints: [
-      { name: "Hütte", kind: "hut" as const, end: null, elevationM: 2500, position: { lon: 8.6, lat: 46.7 } },
-    ],
-  });
-  const gpx = toCombinedGpx("Deine Tour", [track("A", 8.5), track("B", 8.6)]);
-  expect(gpx.match(/<wpt /g)).toHaveLength(1);
-  expect(gpx.match(/<trkpt [^>]*>/g)).toEqual([
-    '<trkpt lat="46.6" lon="8.5">',
-    '<trkpt lat="46.7" lon="8.6">',
-    '<trkpt lat="46.6" lon="8.6">',
-    '<trkpt lat="46.7" lon="8.7">',
-  ]);
-  expect(
-    [...gpx.matchAll(/<trk><name>(.*?)<\/name><src>(.*?)<\/src><link href="(.*?)">/g)].map((m) => m.slice(1)),
-  ).toEqual(
-    ["A", "B"].map((name) => [
-      name,
-      `${name}, CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/`,
-      `https://example.org/${name}`,
-    ]),
-  );
 });
 
 it("names the file after the tour", () => {

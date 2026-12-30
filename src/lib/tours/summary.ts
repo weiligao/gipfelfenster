@@ -8,16 +8,10 @@ import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { HutLink, TourWeather } from "../weather/tour";
 import type { UnknownEnd } from "./ends";
 import type { ClimbNote } from "./climb-from";
-import type { StageRef } from "./combined";
 import type { Tour } from "./loaded";
-import type { Connection } from "./stages";
 import type { TourSource } from "./sources";
 import type { TourActivity } from "./tour";
-import type { StageWay } from "./uses";
 import type { TravelStop } from "../travel/stop";
-
-/** The variants listed with a stage of a tour put together. */
-export const MAX_OTHER_ROUTES = 6;
 
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
@@ -111,28 +105,16 @@ export interface OtherRoute {
   grade: Sourced<string> | null;
 }
 
-/** A variant with its values for the day, to compare it: of the weather only the ratings, not every waypoint's values. */
+/** A variant or a stage with its values for the day, to compare it: of the weather only the ratings, not every waypoint's values. */
 export interface Variant extends OtherRoute, Pick<TourSummary, "activity" | "remoteEnds" | "unknownEnd"> {
   travel: Pick<TourTravel, "minutes"> | null;
   weather: Sourced<Pick<TourWeather, "weather" | "conditions">> | null;
 }
 
-/** The tours one can do right before or after a tour (stages.ts). */
+/** The tours one can do right before and after a tour (stages.ts). */
 export interface TourStages {
-  connections: { relation: Connection["relation"]; place: string; routes: OtherRoute[] }[];
-  /** The signposted routes it is a stage of. */
-  series: {
-    name: string;
-    previous: NextStage | null;
-    next: NextStage | null;
-    /** All of them in order, this one included; a stage with another way in each direction twice. */
-    stages: { id: number; number: number; title: string }[];
-  }[];
-}
-
-interface NextStage {
-  route: OtherRoute;
-  variants: OtherRoute[];
+  previous: Variant[];
+  next: Variant[];
 }
 
 /** A start or end without travel times. */
@@ -159,36 +141,6 @@ export interface TripHalf {
   isKnown: boolean;
   /** Whether there are travel times for the date. */
   hasTimes: boolean;
-}
-
-/** One stage of a tour put together (combined.ts). */
-interface CombinedStage {
-  tour: Omit<TourSummary, "travel" | "noConnection" | "reports" | "moreReports" | "kind">;
-  /** Counted from 0, and its date. */
-  day: number;
-  date: string;
-  way: StageWay;
-  /** As it is done here, in meters: only the way up has no descent. */
-  ascentM: number | null;
-  descentM: number | null;
-  /** Whether there is a forecast for the date. */
-  withWeather: boolean;
-  /** Where the stage before ends, if that is another place than where this one starts. */
-  gap: { from: string; to: string } | null;
-  /** What to do instead. */
-  variants: OtherRoute[];
-}
-
-export interface CombinedTour {
-  /** Those that exist, in order. */
-  refs: StageRef[];
-  stages: CombinedStage[];
-  ascentM: number | null;
-  descentM: number | null;
-  out: TripHalf;
-  back: TripHalf;
-  /** What can come before the first stage and after the last. */
-  open: TourStages;
 }
 
 export interface TourResults {

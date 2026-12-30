@@ -1,8 +1,6 @@
-import { gradeIn } from "@/lib/grades";
 import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "@/lib/activities";
-import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { OtherRoute, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
+import type { RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
 import { isClimb, type TourActivity } from "@/lib/tours/tour";
 
 /** Beside the link to its website, where it has one. */
@@ -46,19 +44,6 @@ export function noTravelReason(
 export function moreRoutesHeading({ activity }: Pick<TourSummary, "activity">, messages: Messages): string {
   const { moreRoutes, moreClimbs } = messages.tour.sections;
   return isClimb(activity) ? moreClimbs : moreRoutes;
-}
-
-/** What sets another tour apart: its source, and ascent, descent and grade as far as that gives them. */
-export function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, messages: Messages): string[] {
-  const text = messages.tour;
-  const meters = (label: string, value: number | undefined) =>
-    value === undefined ? null : `${label} ${formatMeters(value, messages.intlLocale)}`;
-  return [
-    site,
-    meters(text.ascent, ascentM?.value),
-    meters(text.descent, descentM?.value),
-    grade && gradeIn(messages.locale, grade.value),
-  ].filter((fact) => fact !== null);
 }
 
 /** Why a tour with a forecast has no rating of its conditions. */

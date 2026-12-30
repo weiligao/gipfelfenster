@@ -9,12 +9,15 @@ import { dayValues } from "./TourDetails";
 
 /** A variant's values below its name, where there is no room for columns: in the same order, the ratings as icons with their notes. */
 export function VariantValues({
+  id,
   route,
   withTravel,
   withWeather,
   messages,
   className,
 }: {
+  /** Tells its notes from those of the same tour elsewhere on the page. */
+  id: string;
   route: Variant;
   withTravel: boolean;
   withWeather: boolean;
@@ -28,7 +31,7 @@ export function VariantValues({
       <>
         {text[key]}{" "}
         <ClimbValue
-          id={`variant-${key}-${route.id}-below`}
+          id={`${id}-${key}-${route.id}-below`}
           label={text[key]}
           value={formatMeters(value.value, messages.intlLocale)}
           note={climbNoteText(route, key, messages)}
@@ -59,7 +62,7 @@ export function VariantValues({
           <div key={key} className="flex min-h-6 items-center gap-1">
             {label}{" "}
             <RatingNote
-              id={`variant-${key}-${route.id}-below`}
+              id={`${id}-${key}-${route.id}-below`}
               label={label}
               rated={rated}
               missing={missing}

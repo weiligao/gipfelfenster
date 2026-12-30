@@ -16,11 +16,6 @@ export interface RouteMark {
 
 const colorAt = (index: number) => ROUTE_COLORS[index % ROUTE_COLORS.length] ?? ROUTE_COLORS[0];
 
-/** The number and color of each stage of a tour, in this order. */
-export function stageMarks(ids: readonly number[]): ReadonlyMap<number, RouteMark> {
-  return new Map([...new Set(ids)].map((id, i) => [id, { number: i + 1, color: colorAt(i) }]));
-}
-
 /** The number and color of each route shown with the tour `id`: the same whichever of them is chosen. */
 export function routeMarks(id: number, group: readonly number[]): ReadonlyMap<number, RouteMark> {
   return new Map(shownWith(id, group).map((route, i) => [route.id, { number: route.number, color: colorAt(i) }]));
