@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.34.0](https://github.com/weiligao/gipfelfenster/compare/v1.33.1...v1.34.0) (2026-12-30)
+
+
+### Features
+
+* add cross-country skiing trails ([#407](https://github.com/weiligao/gipfelfenster/issues/407)) ([8362443](https://github.com/weiligao/gipfelfenster/commit/8362443b89fb627b4fbb8cf16de393145a0d6745))
+* link the local website of cross-country trails ([#408](https://github.com/weiligao/gipfelfenster/issues/408)) ([e3163b9](https://github.com/weiligao/gipfelfenster/commit/e3163b9a35ee14b4f0e99d5e69ede953b29cc19f))
+
 ## [1.33.1](https://github.com/weiligao/gipfelfenster/compare/v1.33.0...v1.33.1) (2026-12-30)
 
 
