@@ -91,6 +91,13 @@ export const en: Messages = {
     passkeyRemoved: "Passkey removed.",
     failed: "That didn't work. Please try again.",
   },
+  favorites: {
+    label: "Favorite",
+    toggle: "Favorite: {title}",
+    saveFailed: "The favorite couldn't be saved. Try again.",
+    full: "You already have {count} favorites. Remove one first.",
+    loadFailed: "Your favorites couldn't be loaded, so they aren't listed first.",
+  },
   notFound: {
     title: "Page not found",
     text: "This page doesn't exist, or no longer does.",
@@ -257,6 +264,7 @@ export const en: Messages = {
     markerLeftOut: "{title}, rating: {rating}, outside your filters",
     unrated: "none",
     group: "{count} tours, zoom in",
+    withFavorite: "with a favorite",
     samePlace: "{count} tours at this place",
     card: "Selected tour",
     ends: { start: "Start", end: "End", both: "Start / end" },

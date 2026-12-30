@@ -32,8 +32,8 @@ export default async function PrivacyPage() {
         <h2>Überblick</h2>
         <p>
           Gipfelfenster ist kostenlos und nicht-kommerziell. Über dich speichern wir nur kurzlebige, pseudonymisierte
-          Zähler zur Begrenzung von Anfragen und, wenn du eines anlegst, dein Konto, ohne Namen und E-Mail-Adresse. Es
-          gilt das Schweizer Datenschutzgesetz (nDSG).
+          Zähler zur Begrenzung von Anfragen und, wenn du eines anlegst, dein Konto mit deinen Favoriten, ohne Namen und
+          E-Mail-Adresse. Es gilt das Schweizer Datenschutzgesetz (nDSG).
         </p>
       </section>
 
@@ -96,8 +96,8 @@ export default async function PrivacyPage() {
       <section>
         <h2>Konto und Anmeldung</h2>
         <p>
-          Ein Konto ist freiwillig. Du meldest dich mit einem Passkey an. Wir speichern dafür bei{" "}
-          <ExternalLink href="https://upstash.com">Upstash</ExternalLink>:
+          Ein Konto ist freiwillig und zeigt dir deine Favoriten auf allen deinen Geräten. Du meldest dich mit einem
+          Passkey an. Wir speichern dafür bei <ExternalLink href="https://upstash.com">Upstash</ExternalLink>:
         </p>
         <ul>
           <li>
@@ -107,6 +107,9 @@ export default async function PrivacyPage() {
             <strong>Passkeys:</strong> je Passkey den öffentlichen Schlüssel, einen Zähler, die vom Gerät gemeldeten
             Verbindungsarten (z. B. «internal») und den Zeitpunkt, zu dem du ihn hinzugefügt hast. Der private Schlüssel
             und deine Gesichts- oder Fingerabdruckdaten bleiben auf deinem Gerät oder in deinem Passwortmanager.
+          </li>
+          <li>
+            <strong>Favoriten:</strong> je Tour unsere Nummer, Quelle, Nummer bei der Quelle, Tourenart und Titel.
           </li>
           <li>
             <strong>Sitzungen:</strong> je angemeldetem Browser einen Hashwert (SHA-256) des Sitzungsschlüssels.
@@ -137,10 +140,10 @@ export default async function PrivacyPage() {
       <section>
         <h2>Anfragebegrenzung</h2>
         <p>
-          Gegen Missbrauch begrenzen wir die Anfragen pro Client an die Anmeldung und dein Konto. Dazu speichern wir bei
-          Upstash für höchstens etwa zwei Minuten einen Zähler mit einem Hashwert der IP-Adresse (HMAC-SHA-256 mit
-          geheimem Schlüssel), nie die IP-Adresse selbst. Grundlage ist unser berechtigtes Interesse am Schutz des
-          Dienstes (Art. 31 nDSG).
+          Gegen Missbrauch begrenzen wir die Anfragen pro Client an die Anmeldung und dein Konto (z. B. deine
+          Favoriten). Dazu speichern wir bei Upstash für höchstens etwa zwei Minuten einen Zähler mit einem Hashwert der
+          IP-Adresse (HMAC-SHA-256 mit geheimem Schlüssel), nie die IP-Adresse selbst. Grundlage ist unser berechtigtes
+          Interesse am Schutz des Dienstes (Art. 31 nDSG).
         </p>
       </section>
 

@@ -45,8 +45,11 @@ export async function createSession(userId: string): Promise<string> {
   return token;
 }
 
+/** A request, or a page's `headers()`. */
+type WithHeaders = Pick<Request, "headers">;
+
 /** The session token from a request's cookies, if any. */
-function tokenOf(request: Request): string | null {
+function tokenOf(request: WithHeaders): string | null {
   const cookies = request.headers.get("cookie") ?? "";
   for (const part of cookies.split(";")) {
     const [name, ...value] = part.trim().split("=");
@@ -58,7 +61,7 @@ function tokenOf(request: Request): string | null {
 }
 
 /** Whether the request carries a session cookie, so that reading its session would cost a Redis read. */
-export function hasSessionCookie(request: Request): boolean {
+export function hasSessionCookie(request: WithHeaders): boolean {
   return tokenOf(request) !== null;
 }
 
@@ -66,7 +69,7 @@ export function hasSessionCookie(request: Request): boolean {
  * The signed-in account's ID, or null. Without a session cookie this doesn't touch
  * Redis, so visitors who never sign in cost nothing.
  */
-export async function getSessionUser(request: Request): Promise<string | null> {
+export async function getSessionUser(request: WithHeaders): Promise<string | null> {
   const token = tokenOf(request);
   if (!token || !redis) {
     return null;

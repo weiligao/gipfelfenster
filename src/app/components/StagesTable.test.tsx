@@ -46,8 +46,8 @@ it("shows the first six without numbers, and the others when one asks for them",
       (cell) => cell.querySelector("a")?.textContent,
     );
   expect(titles()).toEqual(["Tour 1", "Tour 2", "Tour 3", "Tour 4", "Tour 5", "Tour 6"]);
-  // No number in front.
-  expect(container.querySelector("tbody td > div")?.children).toHaveLength(1);
+  // The star and the tour, no number in front.
+  expect(container.querySelector("tbody td > div")?.children).toHaveLength(2);
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/tour/1?date=2026-12-22");
   const all = [...container.querySelectorAll("button")].find(({ textContent }) => textContent === "Alle anzeigen (8)");
   await act(async () => all?.click());

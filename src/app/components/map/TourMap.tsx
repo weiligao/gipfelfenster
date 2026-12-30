@@ -13,6 +13,8 @@ import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import type { ShownForecast } from "@/lib/weather/maps";
 import { ExternalLink } from "../ExternalLink";
 import { useUpcomingQuery } from "../SearchShell";
+import { StarIcon } from "../FavoriteButton";
+import { useFavorites } from "../useFavorites";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import { MapPin } from "./MapPin";
 import { MapLayers } from "./MapLayers";
@@ -69,6 +71,15 @@ function useView(map: MapLibre | null) {
   return view;
 }
 
+/** On the marker of a favorite, or of a group with one. */
+function FavoriteBadge() {
+  return (
+    <span className="absolute -top-1.5 -right-1.5 rounded-full bg-surface p-px text-glacier-600 shadow">
+      <StarIcon isFilled className="size-3.5" />
+    </span>
+  );
+}
+
 export function TourMap({
   search: rendered,
   withTravel,
@@ -89,6 +100,7 @@ export function TourMap({
   const loaded = useMapLibre(container, search.activity, text.title, messages);
   const map = loaded === "failed" ? null : loaded;
   const view = useView(map);
+  const favorites = useFavorites();
   // From the URL itself: choosing a tour changes it without the server, whose `search` keeps the one before.
   const linkedTour = parseTourQuery(useSearchParams().toString()).tour;
   // With the tour the page was opened with, as the filters may leave it out, until its card is closed. Not with
@@ -209,38 +221,42 @@ export function TourMap({
         clusters.filter(inView).map((cluster) => {
           const [first] = cluster.markers;
           const count = cluster.markers.length;
+          const isFavorite = cluster.markers.some(({ id }) => favorites.has(id));
           if (count > 1) {
             return (
               <MapPin
                 key={first.id}
                 map={map}
                 position={cluster.position}
-                label={fill(text.group, { count })}
+                label={`${fill(text.group, { count })}${isFavorite ? `, ${text.withFavorite}` : ""}`}
                 onClick={() => choose(cluster)}
-                className={`h-9 min-w-9 px-1.5 text-sm font-semibold tabular-nums ${
+                className={`relative h-9 min-w-9 px-1.5 text-sm font-semibold tabular-nums ${
                   cluster.markers.some(({ fits }) => fits)
                     ? "rounded-full border-2 border-white bg-[#1e5a84] text-white"
                     : LEFT_OUT_PIN
                 }`}
               >
                 {count}
+                {isFavorite && <FavoriteBadge />}
               </MapPin>
             );
           }
           const rating = worse(first);
+          const label = fill(first.fits ? text.marker : text.markerLeftOut, {
+            title: first.title,
+            rating: rating ? messages.tour.ratings[rating] : text.unrated,
+          });
           return (
             <MapPin
               key={first.id}
               map={map}
               position={first.position}
-              label={fill(first.fits ? text.marker : text.markerLeftOut, {
-                title: first.title,
-                rating: rating ? messages.tour.ratings[rating] : text.unrated,
-              })}
+              label={isFavorite ? `${label}, ${messages.favorites.label}` : label}
               onClick={() => choose(cluster)}
-              className={`h-8 w-8 ${first.fits ? "rounded-full bg-surface" : LEFT_OUT_PIN} ${first.id === selectedId ? "ring-3 ring-[#1e5a84]" : ""}`}
+              className={`relative h-8 w-8 ${first.fits ? "rounded-full bg-surface" : LEFT_OUT_PIN} ${first.id === selectedId ? "ring-3 ring-[#1e5a84]" : ""}`}
             >
               {rating ? <RatingIcon rating={rating} /> : <MissingIcon label={text.unrated} />}
+              {isFavorite && <FavoriteBadge />}
             </MapPin>
           );
         })}

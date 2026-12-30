@@ -10,14 +10,13 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Favorites
 
-Tours marked as favorites, for visitors with an account (ARCHITECTURE "Accounts"), like in UtoTouren, whose code is the start. Decided in December 2026, in this order:
+What works is in ARCHITECTURE, "Accounts". Decided in December 2026, in this order:
 
-1. **Favorites:** a star in the list, on the map's card, on a tour's page and among its variants. Favorites that fit come first in the list. One is one route, not all to a summit, and stays until removed; at most 100.
-2. **Favorites page:** every favorite whatever the filters say, a row each with the weather, the conditions and the travel time of every day with a forecast. Nothing is sent to the visitor.
-3. **Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
+1. **Favorites page:** every favorite whatever the filters say, a row each with the weather, the conditions and the travel time of every day with a forecast. Nothing is sent to the visitor.
+2. **Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
 
 - **Station:** stays in the browser, as now.
-- **Which tour:** our ID, with the source's ID and the activity, as a tour that is withdrawn and comes back gets a new ID of ours.
+- **A tour that is withdrawn and comes back** gets a new ID of ours: the page finds it by the source's ID, which each favorite keeps, and shows one that is gone by its title.
 - **Hidden tours, on hold:** leave single routes out of the list, the map and the counts until shown again. First collect examples: if they share a region, a distance or a source, a filter is the better tool.
 
 ### 2. More about a tour
