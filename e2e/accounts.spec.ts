@@ -438,7 +438,7 @@ test.describe("hidden tours", () => {
     await addAuthenticator(page);
     await createAccount(page, "/?sort=name");
     await (await hideButton(page)).click();
-    await expect(notice(page)).toBeVisible();
+    await expect(notice(page).getByRole("button", { name: "Rückgängig" })).toBeVisible();
     await page.getByText("1 ausgeblendete Tour", { exact: true }).click();
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

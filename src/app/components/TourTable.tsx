@@ -154,8 +154,8 @@ function Row({
                 </div>
               ))}
               {onHide && (
-                <div className="col-span-2 flex justify-end">
-                  <HideButton tour={tour} onClick={onHide} messages={messages} />
+                <div className="col-span-2 -mx-2">
+                  <HideButton isLabeled tour={tour} onClick={onHide} messages={messages} />
                 </div>
               )}
             </dl>

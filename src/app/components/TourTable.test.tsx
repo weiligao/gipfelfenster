@@ -8,6 +8,7 @@ import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { moreRoutesHeading } from "./tour-texts";
 import { TourTable } from "./TourTable";
 import { rememberRows } from "./list-place";
+import { reloadAccount } from "./useAccount";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -390,6 +391,8 @@ describe("TourTable", () => {
         return Response.json(answers[url] ?? {});
       }),
     );
+    // The tests before were signed out.
+    await reloadAccount();
     const container = document.body.appendChild(document.createElement("div"));
     const root = createRoot(container);
     await act(async () => {
@@ -407,7 +410,7 @@ describe("TourTable", () => {
     const hide = container.querySelector<HTMLElement>('[aria-label="Ausblenden: Tour 1"]');
     hide?.focus();
     await act(async () => hide?.click());
-    expect(links(container, 1)).toBe(0);
+    await act(async () => vi.waitFor(() => expect(links(container, 1)).toBe(0)));
     expect(document.activeElement?.textContent).toBe("Tour 2");
 
     await act(async () => {

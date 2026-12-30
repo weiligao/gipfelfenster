@@ -77,7 +77,7 @@ export function HiddenTours({
   }
   return (
     <details className="text-sm text-rock-700">
-      <summary ref={name} className="inline-block min-h-6 cursor-pointer py-1 hover:underline">
+      <summary ref={name} className="min-h-6 w-fit cursor-pointer py-1 hover:underline">
         {left.length === 1 ? text.countOne : fill(text.count, { count: left.length })}
       </summary>
       {list}
