@@ -356,6 +356,8 @@ export const en: Messages = {
         note: "In binding zones only the marked ways are allowed. Not all cantons provide data.",
         link: "wildruhezonen.ch",
       },
+      weather: "Weather",
+      noWeather: "None",
       precipitation: {
         name: "Precipitation",
         legend: ["0.1–0.5 mm/h", "0.5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "5 mm/h or more"],
@@ -365,6 +367,31 @@ export const en: Messages = {
         name: "Clouds",
         legend: ["20–50%", "50–80%", "over 80%"],
         note: "Average of the half day.",
+      },
+      thunderstorm: {
+        name: "Thunderstorms",
+        legend: ["Possible", "Likely"],
+        note: "From the lightning potential, the highest within 5 km.",
+      },
+      gusts: {
+        name: "Gusts",
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "60 km/h or more"],
+        note: "Strongest gust of the half day. Summits and ridges can be windier.",
+      },
+      fog: {
+        name: "Fog",
+        legend: ["Visibility under 1 km"],
+        note: "In at least one hour of the half day, without precipitation.",
+      },
+      freshSnow: {
+        name: "Fresh snow",
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "50 cm or more"],
+        note: "In the 24 hours before 8:00.",
+      },
+      snowDepth: {
+        name: "Snow depth",
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "200 cm or more"],
+        note: "At 8:00 by the forecast, not measured. For a tour's waypoints, the value on its page counts.",
       },
       half: "Half of the day",
       halfHours: "{half}, {from}:00–{to}:00",

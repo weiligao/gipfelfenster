@@ -380,6 +380,8 @@ export const de = {
         /** The site's address in this language, linked. */
         link: "wildruhezonen.ch",
       },
+      weather: "Wetter",
+      noWeather: "Keines",
       precipitation: {
         name: "Niederschlag",
         legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "ab 5 mm/h"],
@@ -389,6 +391,31 @@ export const de = {
         name: "Bewölkung",
         legend: ["20–50 %", "50–80 %", "über 80 %"],
         note: "Durchschnitt der Tageshälfte.",
+      },
+      thunderstorm: {
+        name: "Gewitter",
+        legend: ["Möglich", "Wahrscheinlich"],
+        note: "Aus dem Blitzpotenzial, dem höchsten im Umkreis von 5 km.",
+      },
+      gusts: {
+        name: "Böen",
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "ab 60 km/h"],
+        note: "Stärkste Böe der Tageshälfte. Auf Gipfeln und Graten kann es windiger sein.",
+      },
+      fog: {
+        name: "Nebel",
+        legend: ["Sicht unter 1 km"],
+        note: "In mindestens einer Stunde der Tageshälfte, ohne Niederschlag.",
+      },
+      freshSnow: {
+        name: "Neuschnee",
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "ab 50 cm"],
+        note: "In den 24 Stunden vor 8 Uhr.",
+      },
+      snowDepth: {
+        name: "Schneehöhe",
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "ab 200 cm"],
+        note: "Um 8 Uhr laut Prognose, nicht gemessen. Für die Wegpunkte einer Tour zählt der Wert auf ihrer Seite.",
       },
       /** The choice between morning and afternoon for the weather layers. */
       half: "Tageshälfte",

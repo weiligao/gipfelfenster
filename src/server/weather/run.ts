@@ -10,10 +10,18 @@ import {
   type PointHours,
 } from "@/lib/weather/day";
 import { weatherPlaces, type ForecastPoint } from "@/lib/weather/points";
-import { MAP_COLORS, type ClassMap } from "@/lib/weather/maps";
+import { MAP_LAYERS, WEATHER_LAYERS, partsOf, type ClassMap } from "@/lib/weather/maps";
 import type { WithDb } from "@/server/db/client";
 import { classPng } from "./png";
-import { loadWeatherDay, saveWeatherDays, waypointNodes, weatherMeta, type WeatherDayRecord } from "./store";
+import {
+  loadWeatherDay,
+  loadWeatherMap,
+  saveWeatherDays,
+  waypointNodes,
+  weatherMeta,
+  type WeatherDayRecord,
+  type WeatherMapRecord,
+} from "./store";
 
 /**
  * The weather run (see docs/ARCHITECTURE.md, "Weather"), four times a day: the forecast at every
@@ -113,7 +121,20 @@ export async function runWeather({
     .flatMap(([day, byWindow]) => [...byWindow].map(([window, data]) => ({ day, window, data })));
   const maps = drawn
     .filter(({ day }) => day >= firstDate && day <= lastDate)
-    .map(({ day, half, layer, classes }) => ({ day, half, layer, data: classPng(classes, MAP_COLORS[layer]) }));
+    .map(({ classes, ...place }): WeatherMapRecord => ({
+      ...place,
+      data: classPng(classes, MAP_LAYERS[place.layer].colors),
+    }));
+  // Today's fresh snow fell before the forecast's first hour: as the run before drew it, like the points' values above.
+  for (const layer of WEATHER_LAYERS.filter((id) => partsOf(id).includes("day"))) {
+    const place = { day: today, part: "day" as const, layer };
+    if (live && !maps.some((map) => map.day === today && map.layer === layer)) {
+      const data = await withDb((db) => loadWeatherMap(db, live.version, place));
+      if (data) {
+        maps.push({ ...place, data });
+      }
+    }
+  }
   const version = await withDb((db) => saveWeatherDays(db, { days: records, maps }, { firstDate, lastDate }, now()));
   const bytes = maps.reduce((sum, { data }) => sum + data.length, 0);
   return {

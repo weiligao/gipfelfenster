@@ -28,7 +28,7 @@ import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
-import { DAY_HALVES, MAP_COLORS, MAP_GRID, WEATHER_LAYERS, type WeatherLayer } from "@/lib/weather/maps";
+import { MAP_GRID, MAP_LAYERS, partsOf, WEATHER_LAYERS, type WeatherLayer } from "@/lib/weather/maps";
 import { classPng } from "@/server/weather/png";
 import { saveWeatherDays, waypointNodes, type WeatherDayRecord, type WeatherMapRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
@@ -169,8 +169,8 @@ function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: We
 }
 
 /**
- * The weather maps of the sample's days: on the day after tomorrow, when the forecast has a storm in the east, clouds and
- * precipitation that get thicker from 8° eastward in waves, further west in the afternoon; clear on the others.
+ * The weather maps of the sample's days: on the day after tomorrow, when the forecast has a storm in the east, each layer
+ * gets stronger from 8° eastward in waves, further west in the afternoon; clear on the others.
  */
 function sampleMaps(days: readonly string[]): WeatherMapRecord[] {
   const { width, height, west, east } = MAP_GRID;
@@ -178,17 +178,17 @@ function sampleMaps(days: readonly string[]): WeatherMapRecord[] {
     Uint8Array.from({ length: width * height }, (_, i) => {
       const lon = west + ((i % width) / width) * (east - west);
       const front = start + 0.25 * Math.sin(Math.floor(i / width) / 25) + (layer === "clouds" ? 0 : 0.4);
-      return Math.min(MAP_COLORS[layer].length, Math.max(0, Math.ceil((lon - front) / 0.25)));
+      return Math.min(MAP_LAYERS[layer].colors.length, Math.max(0, Math.ceil((lon - front) / 0.25)));
     });
   return days.flatMap((day, i) =>
-    DAY_HALVES.flatMap((half) =>
-      WEATHER_LAYERS.map((layer) => ({
+    WEATHER_LAYERS.flatMap((layer) =>
+      partsOf(layer).map((part) => ({
         day,
-        half,
+        part,
         layer,
         data: classPng(
-          i === 2 ? classes(layer, half === "morning" ? 8.4 : 7.8) : new Uint8Array(width * height),
-          MAP_COLORS[layer],
+          i === 2 ? classes(layer, part === "afternoon" ? 7.8 : 8.4) : new Uint8Array(width * height),
+          MAP_LAYERS[layer].colors,
         ),
       })),
     ),

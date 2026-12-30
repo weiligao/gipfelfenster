@@ -14,7 +14,7 @@ import type { HutAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
-import type { DayHalf, WeatherLayer } from "@/lib/weather/maps";
+import type { DayPart, WeatherLayer } from "@/lib/weather/maps";
 import {
   boolean,
   customType,
@@ -362,7 +362,7 @@ export const weatherDays = pgTable(
 );
 
 /**
- * The forecast as pictures over the map, under the version of `weather_days`: a PNG per date, half
+ * The forecast as pictures over the map, under the version of `weather_days`: a PNG per date, part
  * of the day and layer (`src/lib/weather/maps.ts`).
  */
 export const weatherMaps = pgTable(
@@ -370,12 +370,13 @@ export const weatherMaps = pgTable(
   {
     version: integer("version").notNull(),
     day: date("day").notNull(),
-    half: text("half").$type<DayHalf>().notNull(),
+    /** Named before there were pictures of a whole day. */
+    part: text("half").$type<DayPart>().notNull(),
     layer: text("layer").$type<WeatherLayer>().notNull(),
     data: bytea("data").notNull(),
     createdAt,
   },
-  (t) => [primaryKey({ columns: [t.version, t.day, t.half, t.layer] })],
+  (t) => [primaryKey({ columns: [t.version, t.day, t.part, t.layer] })],
 );
 
 /**

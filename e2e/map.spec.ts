@@ -406,14 +406,14 @@ test("offers the routes that fit the tour type, and another type switches them o
     await expect(page).toHaveURL(url);
   };
 
-  await open("Hänge über 30°", "Skirouten", "Wildruhezonen", "Niederschlag", "Bewölkung");
+  await open("Hänge über 30°", "Skirouten", "Wildruhezonen");
   await box("Skirouten").check();
   await box("Hänge über 30°").check();
   await expect(layers.getByText("weder Namen noch Schwierigkeit")).toBeVisible();
   await expect.poll(() => from("ch.swisstopo-karto.skitouren")).toBeGreaterThan(0);
 
   await choose("Schneeschuhtour", /activity=snowshoe-tour/);
-  await open("Hänge über 30°", "Schneeschuhrouten", "Wildruhezonen", "Niederschlag", "Bewölkung");
+  await open("Hänge über 30°", "Schneeschuhrouten", "Wildruhezonen");
   await expect(box("Hänge über 30°")).toBeChecked();
   await expect(box("Schneeschuhrouten")).not.toBeChecked();
   await box("Schneeschuhrouten").check();
@@ -422,13 +422,13 @@ test("offers the routes that fit the tour type, and another type switches them o
   await expect.poll(() => from("ch.astra.schneeschuhwanderwege")).toBeGreaterThan(0);
 
   await choose("Winterwandern", /activity=winter-hike/);
-  await open("Hänge über 30°", "Winterwanderwege", "Wildruhezonen", "Niederschlag", "Bewölkung");
+  await open("Hänge über 30°", "Winterwanderwege", "Wildruhezonen");
   await expect(box("Winterwanderwege")).not.toBeChecked();
   await box("Winterwanderwege").check();
   await expect.poll(() => from("ch.astra.winterwanderwege")).toBeGreaterThan(0);
 
   await choose("Wandern", /activity=hike/);
-  await open("Hänge über 30°", "Wanderwege", "Wildruhezonen", "Niederschlag", "Bewölkung");
+  await open("Hänge über 30°", "Wanderwege", "Wildruhezonen");
 
   // The ski routes are off the map too, not only out of the list: moving it loads none of their tiles.
   const before = from("ch.swisstopo-karto.skitouren");
@@ -439,7 +439,7 @@ test("offers the routes that fit the tour type, and another type switches them o
   expect(from("ch.swisstopo-karto.skitouren")).toBe(before);
 
   await choose("Skitour", /activity=ski-tour/);
-  await open("Hänge über 30°", "Skirouten", "Wildruhezonen", "Niederschlag", "Bewölkung");
+  await open("Hänge über 30°", "Skirouten", "Wildruhezonen");
   await expect(box("Skirouten")).not.toBeChecked();
 });
 
@@ -464,24 +464,57 @@ test("lays the day's weather over the map, morning or afternoon, on days with a 
     asked.length = 0;
     await page.goto(path);
     await open();
+    const weather = layers.getByRole("combobox", { name: "Wetter" });
+    // Without thunderstorms, which ski tours aren't rated by.
+    await expect(weather.getByRole("option")).toHaveText([
+      "Keines",
+      "Niederschlag",
+      "Bewölkung",
+      "Böen",
+      "Nebel",
+      "Neuschnee",
+      "Schneehöhe",
+    ]);
     await expect(layers.getByRole("radio")).toHaveCount(0);
     expect(asked).toEqual([]);
-    await layers.getByRole("checkbox", { name: "Niederschlag" }).check();
+    await weather.selectOption("Niederschlag");
     await expect(layers.getByText("ab 5 mm/h")).toBeVisible();
     await expect(layers.getByText(/^Prognose MeteoSwiss vom/)).toBeVisible();
     await expect(layers.getByRole("radio", { name: "Vormittag, 8–12 Uhr" })).toBeChecked();
     await expect.poll(() => asked).toEqual([`200 ${day}/morning/precipitation`]);
     await layers.getByRole("radio", { name: "Nachmittag, 12–16 Uhr" }).check();
     await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/afternoon/precipitation`);
-    await layers.getByRole("checkbox", { name: "Bewölkung" }).check();
-    await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/afternoon/clouds`);
+    await weather.selectOption("Böen");
+    await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/afternoon/gusts`);
+    // The snow is one picture a day.
+    await weather.selectOption("Neuschnee");
+    await expect(layers.getByRole("radio")).toHaveCount(0);
+    await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/day/freshSnow`);
     await expect(layers.getByRole("alert")).toHaveCount(0);
+    await weather.selectOption("Keines");
+    await expect(layers.getByText(/^Prognose MeteoSwiss vom/)).toHaveCount(0);
   }
   // The forecast ends before: no layer, and no empty map that looks like clear weather.
   await page.goto(`/?activity=ski-tour&date=${daysAfter(today, 7)}&weather=any&conditions=any&view=map`);
   await open();
   await expect(layers.getByRole("checkbox", { name: "Wildruhezonen" })).toBeVisible();
-  await expect(layers.getByRole("checkbox", { name: "Niederschlag" })).toHaveCount(0);
+  await expect(layers.getByRole("combobox")).toHaveCount(0);
+});
+
+test("another tour type switches off a weather layer it doesn't have", async ({ page }) => {
+  await mockTiles(page);
+  await page.goto("/?activity=ski-tour&weather=any&conditions=any&view=map");
+  const layers = page.getByRole("dialog", { name: "Kartenebenen" });
+  const weather = layers.getByRole("combobox", { name: "Wetter" });
+  const open = () => page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
+  await open();
+  await weather.selectOption("Neuschnee");
+  await page.keyboard.press("Escape");
+  await page.getByText("Wandern", { exact: true }).first().click();
+  await expect(page).toHaveURL(/activity=hike/);
+  await open();
+  await expect(weather.getByRole("option", { name: "Gewitter" })).toBeAttached();
+  await expect(weather).toHaveValue("");
 });
 
 test("says so when the weather can't be loaded", async ({ page }) => {
@@ -490,7 +523,7 @@ test("says so when the weather can't be loaded", async ({ page }) => {
   await page.goto("/?activity=ski-tour&weather=any&conditions=any&view=map");
   await page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
   const layers = page.getByRole("dialog", { name: "Kartenebenen" });
-  await layers.getByRole("checkbox", { name: "Niederschlag" }).check();
+  await layers.getByRole("combobox", { name: "Wetter" }).selectOption("Niederschlag");
   await expect(layers.getByRole("alert")).toContainText("konnte nicht geladen werden");
 });
 
@@ -509,7 +542,7 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   await page.getByRole("button", { name: "Kartenebenen" }).click();
   await page.getByRole("checkbox", { name: "Hänge über 30°" }).check();
   await page.getByRole("checkbox", { name: "Wanderwege" }).check();
-  await page.getByRole("checkbox", { name: "Niederschlag" }).check();
+  await page.getByRole("combobox", { name: "Wetter" }).selectOption("Schneehöhe");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

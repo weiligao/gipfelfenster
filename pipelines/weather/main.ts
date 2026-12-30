@@ -12,8 +12,7 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { iconForecast } from "@/lib/sources/meteoswiss/icon";
-import { iconMaps } from "@/lib/sources/meteoswiss/icon-maps";
-import { MAP_GRID } from "@/lib/weather/maps";
+import { ICON_MAP, iconMaps } from "@/lib/sources/meteoswiss/icon-maps";
 import type { ForecastPoint } from "@/lib/weather/points";
 import { connectionPerStep } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
@@ -35,7 +34,7 @@ function forecast(points: readonly ForecastPoint[]) {
   const inputPath = join(dir, "input.json");
   const outPath = join(dir, "forecast.ndjson");
   const mapsPath = join(dir, "maps.bin");
-  writeFileSync(inputPath, JSON.stringify({ places: points, map: MAP_GRID }));
+  writeFileSync(inputPath, JSON.stringify({ places: points, map: ICON_MAP }));
   execFileSync(
     process.env.PYTHON ?? "python3",
     ["pipelines/weather/extract/extract.py", inputPath, outPath, mapsPath],

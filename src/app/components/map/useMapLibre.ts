@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import type { Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
-import { MAP_GRID, WEATHER_LAYERS } from "@/lib/weather/maps";
+import { MAP_GRID } from "@/lib/weather/maps";
 import { OVERLAYS } from "./overlays";
 
 /**
@@ -53,6 +53,8 @@ export const LINES_MIN_ZOOM = 12;
  */
 const LINES_COLOR = "#1e5a84";
 
+/** The source and the layer of the weather picture. */
+export const WEATHER = "weather";
 /** The map below stays readable. */
 export const WEATHER_OPACITY = 0.55;
 
@@ -86,21 +88,16 @@ function styleFor(activity: TourActivity): StyleSpecification {
           ]),
         ),
       ),
-      // Empty until `WeatherLayers` gives them a picture.
-      ...Object.fromEntries(
-        WEATHER_LAYERS.map((layer) => [
-          layer,
-          {
-            type: "image" as const,
-            coordinates: [
-              [MAP_GRID.west, MAP_GRID.north],
-              [MAP_GRID.east, MAP_GRID.north],
-              [MAP_GRID.east, MAP_GRID.south],
-              [MAP_GRID.west, MAP_GRID.south],
-            ],
-          },
-        ]),
-      ),
+      // Empty until `useWeatherOnMap` gives it a picture.
+      [WEATHER]: {
+        type: "image",
+        coordinates: [
+          [MAP_GRID.west, MAP_GRID.north],
+          [MAP_GRID.east, MAP_GRID.north],
+          [MAP_GRID.east, MAP_GRID.south],
+          [MAP_GRID.west, MAP_GRID.south],
+        ],
+      },
       lines: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
@@ -111,13 +108,13 @@ function styleFor(activity: TourActivity): StyleSpecification {
     layers: [
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
       { id: "base", type: "raster", source: "base", layout: { visibility: "none" } },
-      ...WEATHER_LAYERS.map((layer) => ({
-        id: layer,
-        type: "raster" as const,
-        source: layer,
-        layout: { visibility: "none" as const },
+      {
+        id: WEATHER,
+        type: "raster",
+        source: WEATHER,
+        layout: { visibility: "none" },
         paint: { "raster-opacity": WEATHER_OPACITY, "raster-fade-duration": 0 },
-      })),
+      },
       // Below the routes; `MapLayers` shows them, and hidden ones load no tiles.
       ...OVERLAYS.flatMap(({ layers, opacity }) =>
         layers.map((layer) => ({

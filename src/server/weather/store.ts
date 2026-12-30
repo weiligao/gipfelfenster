@@ -79,7 +79,7 @@ export async function loadWeatherDay(
 export async function loadWeatherMap(
   db: Db,
   version: number,
-  { day, half, layer }: MapPlace,
+  { day, part, layer }: MapPlace,
 ): Promise<Uint8Array | null> {
   const rows = await db
     .select({ data: weatherMaps.data })
@@ -88,7 +88,7 @@ export async function loadWeatherMap(
       and(
         eq(weatherMaps.version, version),
         eq(weatherMaps.day, day),
-        eq(weatherMaps.half, half),
+        eq(weatherMaps.part, part),
         eq(weatherMaps.layer, layer),
       ),
     );
