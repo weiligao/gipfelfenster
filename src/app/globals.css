@@ -67,6 +67,9 @@
   --color-fair: light-dark(#a15c00, #f0b44c);
   --color-poor: light-dark(#c62828, #f07070);
 
+  /* The firing notice's icon: olive, apart from the green of a good rating. */
+  --color-firing: light-dark(#4b5320, #b3b86a);
+
   /* Logo colors, shared with scripts/brand.mjs (icons). Night is the header band. */
   --color-night: #15233a;
   --color-night-muted: #c3ccd9;

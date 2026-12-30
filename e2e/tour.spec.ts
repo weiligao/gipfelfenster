@@ -327,6 +327,24 @@ test("has a tour's closure in the list's note and, with the same text, on its pa
   expect(results.violations).toEqual([]);
 });
 
+test("has a notice's icon level with the last line of the title", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  await expect(page.getByRole("button", { name: "Sperrungen" })).toBeVisible();
+  // One title fits on a line, the other wraps on phones.
+  const offsets = await page.locator('td button[aria-controls^="notices-"]').evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const middle = (box?: DOMRect) => (box ? box.y + box.height / 2 : NaN);
+      const title = document.createRange();
+      title.selectNodeContents(button.closest("td")?.querySelector('a[href*="/tour/"]') ?? button);
+      return Math.abs(
+        middle(button.querySelector("svg")?.getBoundingClientRect()) - middle([...title.getClientRects()].at(-1)),
+      );
+    }),
+  );
+  expect(offsets.length).toBeGreaterThan(1);
+  expect(offsets.filter((offset) => !(offset <= 1))).toEqual([]);
+});
+
 test("says when no closure is reported, and nothing about them for a snowshoe tour", async ({ page }) => {
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
