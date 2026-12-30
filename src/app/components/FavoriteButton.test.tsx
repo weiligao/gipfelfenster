@@ -97,6 +97,34 @@ it("doesn't change a favorite it couldn't load", async () => {
   expect(container.textContent).toContain(de.favorites.saveFailed);
 });
 
+it("takes a removed favorite off its page at once, back when undone or not saved", async () => {
+  const { GoneFavorite } = await import("./FavoriteCard");
+  const { MarkNotice } = await import("./MarkNotice");
+  await act(async () => {
+    root.render(
+      <>
+        <GoneFavorite tour={{ id: 7, title: "Wildstrubel" }} messages={de} />
+        <MarkNotice messages={de} />
+      </>,
+    );
+  });
+  await click("Wildstrubel");
+  expect(isPressed("Wildstrubel")).toBe(true);
+  expect(container.textContent).toContain(de.favorites.saveFailed);
+
+  answers["DELETE /api/favorites/7"] = {};
+  refresh.mockClear();
+  await click("Wildstrubel");
+  expect(star("Wildstrubel")).toBeNull();
+  expect(container.textContent).toContain("«Wildstrubel» aus den Favoriten entfernt.");
+  expect(refresh).toHaveBeenCalledOnce();
+
+  answers["PUT /api/favorites/7"] = {};
+  const undo = [...container.querySelectorAll("button")].find((button) => button.textContent === "Rückgängig");
+  await act(async () => undo?.click());
+  expect(isPressed("Wildstrubel")).toBe(true);
+});
+
 const hide = (title: string) => container.querySelector<HTMLButtonElement>(`[aria-label="Ausblenden: ${title}"]`);
 const showAgain = (title: string) =>
   container.querySelector<HTMLButtonElement>(`[aria-label="Wieder anzeigen: ${title}"]`);

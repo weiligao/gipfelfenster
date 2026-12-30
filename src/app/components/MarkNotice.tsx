@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { MAX_MARKS } from "@/lib/favorites";
 import { fill, type Messages } from "@/lib/i18n";
-import { closeNotice, undoHiding, useNotice } from "./useMarks";
+import { closeNotice, undoNotice, useNotice } from "./useMarks";
 
 function Undo({ messages }: { messages: Messages }) {
   const router = useRouter();
   const undo = async () => {
-    await undoHiding(() => undefined);
+    await undoNotice(() => undefined);
     router.refresh();
   };
   return (
@@ -22,7 +22,7 @@ function Undo({ messages }: { messages: Messages }) {
   );
 }
 
-/** What hiding a tour did, or why a mark wasn't saved, at the bottom of the window. A live region: it doesn't take the focus. */
+/** What hiding a tour or removing a favorite did, or why a mark wasn't saved, at the bottom of the window. A live region: it doesn't take the focus. */
 export function MarkNotice({ messages }: { messages: Messages }) {
   const notice = useNotice();
   const textOf = (shown: NonNullable<typeof notice>) => {
@@ -30,6 +30,9 @@ export function MarkNotice({ messages }: { messages: Messages }) {
       return fill(shown.before === "favorites" ? messages.hidden.doneFavorite : messages.hidden.done, {
         title: shown.tour.title,
       });
+    }
+    if (shown.kind === "removed") {
+      return fill(messages.favorites.removed, { title: shown.tour.title });
     }
     const text = messages[shown.mark];
     return shown.kind === "full" ? fill(text.full, { count: MAX_MARKS[shown.mark] }) : text.saveFailed;
@@ -39,7 +42,7 @@ export function MarkNotice({ messages }: { messages: Messages }) {
       {notice && (
         <div className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-start gap-2 rounded-md border border-glacier-200 bg-glacier-50 px-3 py-2 text-sm text-glacier-900 shadow-lg">
           <p className="min-w-0 flex-1 py-1">{textOf(notice)}</p>
-          {notice.kind === "hidden" && <Undo messages={messages} />}
+          {(notice.kind === "hidden" || notice.kind === "removed") && <Undo messages={messages} />}
           <button
             type="button"
             aria-label={messages.common.close}

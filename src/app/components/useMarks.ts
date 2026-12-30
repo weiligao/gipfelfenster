@@ -16,7 +16,9 @@ interface State {
 type Notice =
   | { kind: "failed" | "full"; mark: Mark }
   /** `before` is the mark that hiding it replaced. */
-  | { kind: "hidden"; tour: MarkedTour; before: Mark | null };
+  | { kind: "hidden"; tour: MarkedTour; before: Mark | null }
+  /** Gone from the favorites page. */
+  | { kind: "removed"; tour: MarkedTour };
 
 export interface MarkedTour {
   id: number;
@@ -131,14 +133,23 @@ export async function toggleMark(mark: Mark, tour: MarkedTour, signIn: () => voi
   return isSaved;
 }
 
-/** Gives a tour just hidden the mark it had before. */
-export async function undoHiding(signIn: () => void): Promise<void> {
-  if (state.notice?.kind !== "hidden") {
+/** Takes a favorite away and, as its card goes with it, says so. True once it is saved. */
+export async function removeFavorite(tour: MarkedTour, signIn: () => void): Promise<boolean> {
+  const isSaved = await toggleMark("favorites", tour, signIn);
+  if (isSaved) {
+    set({ notice: { kind: "removed", tour } });
+  }
+  return isSaved;
+}
+
+/** Gives a tour just hidden, or removed from the favorites page, the mark it had before. */
+export async function undoNotice(signIn: () => void): Promise<void> {
+  const { notice } = state;
+  if (notice?.kind !== "hidden" && notice?.kind !== "removed") {
     return;
   }
-  const { tour, before } = state.notice;
   set({ notice: null });
-  await change(tour.id, before, signIn);
+  await change(notice.tour.id, notice.kind === "removed" ? "favorites" : notice.before, signIn);
 }
 
 export function closeNotice(): void {

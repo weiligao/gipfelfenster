@@ -31,11 +31,14 @@ export const framedMark = "size-11 rounded-md border border-rock-300 bg-surface 
 export function FavoriteButton({
   tour,
   isFramed = false,
+  onClick = (signIn) => void toggleMark("favorites", tour, signIn),
   messages,
 }: {
   tour: MarkedTour;
   /** Like the buttons it stands beside at the top of a tour's page. */
   isFramed?: boolean;
+  /** Instead of marking or unmarking it. */
+  onClick?: (signIn: () => void) => void;
   messages: Messages;
 }) {
   const isFavorite = useMarks().get(tour.id) === "favorites";
@@ -53,7 +56,7 @@ export function FavoriteButton({
       aria-pressed={isFavorite}
       aria-label={fill(messages.favorites.toggle, { title: tour.title })}
       title={messages.favorites.label}
-      onClick={() => void toggleMark("favorites", tour, signIn)}
+      onClick={() => onClick(signIn)}
       className={`inline-flex shrink-0 cursor-pointer items-center justify-center ${isFramed ? framedMark : plainMark} ${
         isFavorite ? "text-glacier-600" : "text-rock-500 hover:text-rock-700"
       }`}
