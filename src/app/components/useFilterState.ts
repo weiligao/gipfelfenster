@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { STOP_ENDS, type StopEnds } from "@/lib/tours/ends";
 import {
   ACTIVITY_SLUG,
   CLIMB_BOUNDS,
@@ -37,7 +36,6 @@ export interface FilterState {
   travelHours: number;
   ascentM: Span;
   descentM: Span;
-  stops: StopEnds[];
   withoutConnection: boolean;
   withReports: boolean;
   minWeather: MinRating;
@@ -69,7 +67,6 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
-    stops: search.stops,
     withoutConnection: search.withoutConnection,
     withReports: search.withReports,
     minWeather: search.minWeather,
@@ -91,7 +88,6 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
     descentM: toRange(state.descentM, CLIMB_BOUNDS),
-    stops: STOP_ENDS.filter((ends) => state.stops.includes(ends)),
     withoutConnection: state.withoutConnection,
     withReports: state.withReports,
     minWeather: state.minWeather,

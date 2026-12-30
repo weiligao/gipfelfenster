@@ -13,7 +13,6 @@ describe("parseTourSearch", () => {
       grade: OPEN,
       ascentM: OPEN,
       descentM: OPEN,
-      stops: ["both"],
       withoutConnection: false,
       withReports: false,
       travelHours: null,
@@ -50,7 +49,6 @@ describe("parseTourSearch", () => {
         "ascent-min": "500",
         "ascent-max": "1200",
         "descent-min": "300",
-        stops: ["none", "one", "walk"],
         connection: "any",
         reports: "recent",
         "travel-max": "4.5",
@@ -70,7 +68,6 @@ describe("parseTourSearch", () => {
       grade: { min: null, max: 3 },
       ascentM: { min: 500, max: 1200 },
       descentM: { min: 300, max: null },
-      stops: ["one", "none"],
       withoutConnection: true,
       withReports: true,
       travelHours: 4.5,
@@ -200,7 +197,6 @@ describe("tourSearchQuery", () => {
       "grade-max": "3",
       "ascent-min": "800",
       "descent-max": "900",
-      stops: ["both", "one"],
       connection: "any",
       reports: "recent",
       date: "2027-01-16",
@@ -211,18 +207,12 @@ describe("tourSearchQuery", () => {
     });
     const query = tourSearchQuery(search, 2);
     expect(query).toBe(
-      "?date=2027-01-16&from=8509000&activity=ski-tour&q=piz+%26+co&grade-min=2&grade-max=3&ascent-min=800&descent-max=900&stops=both&stops=one&connection=any" +
+      "?date=2027-01-16&from=8509000&activity=ski-tour&q=piz+%26+co&grade-min=2&grade-max=3&ascent-min=800&descent-max=900&connection=any" +
         "&reports=recent&travel-max=5&sort=name&order=desc&page=2",
     );
     const params = new URLSearchParams(query);
     const record = Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)]));
     expect(parseTourSearch(record)).toEqual({ ...search, page: 2 });
-  });
-
-  it("spells out that every stop is shown, since none chosen means the default", () => {
-    const search = parseTourSearch({ activity: "hike", stops: "all" });
-    expect(search).toMatchObject({ stops: [] });
-    expect(tourSearchQuery(search)).toBe("?activity=hike&stops=all");
   });
 
   it("leaves out defaults", () => {

@@ -542,15 +542,15 @@ test("both handles of the grade slider can be moved off its hard end again", asy
   await expect(easiest).toHaveValue("1");
 });
 
-test("lists tours with a stop at both ends until others are chosen", async ({ page }) => {
+test("lists tours with a connection until the others are asked for", async ({ page }) => {
   await page.goto("/?activity=snowshoe-tour&weather=any&conditions=any");
   await count(page, 4, 6);
   await advanced(page);
-  await page.getByText("Keine oder unbekannt", { exact: true }).click();
-  await expect(page).toHaveURL(/stops=both&stops=none/);
+  await page.getByText("Auch Touren ohne ÖV-Verbindung", { exact: true }).click();
+  await expect(page).toHaveURL(/connection=any/);
   await count(page, 6, 6);
-  await page.getByRole("button", { name: /^Haltestelle: .* entfernen$/ }).click();
-  await expect(page).not.toHaveURL(/stops=/);
+  await page.getByRole("button", { name: "Auch Touren ohne ÖV-Verbindung entfernen" }).click();
+  await expect(page).not.toHaveURL(/connection=/);
   await count(page, 4, 6);
 });
 
@@ -565,7 +565,7 @@ test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal",
 });
 
 test("links a signposted snowshoe trail without a page on SchweizMobil to swisstopo's map", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&stops=all&weather=any&conditions=any");
+  await page.goto("/?activity=snowshoe-tour&connection=any&weather=any&conditions=any");
   await openTour(page, /Realp-Goldfinger/);
   await expect(page.getByText("Keine Tourenbeschreibung.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Realp-Goldfinger/ })).toHaveAttribute(

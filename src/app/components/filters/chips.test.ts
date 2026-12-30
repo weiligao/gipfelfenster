@@ -45,21 +45,15 @@ describe("advancedChips", () => {
     const set = state({
       ascentM: { min: CLIMB_BOUNDS.min, max: 1000 },
       descentM: { min: 500, max: 500 },
-      stops: [],
       withoutConnection: true,
       withReports: true,
       minWeather: "any",
       minConditions: "any",
     });
     const chips = advancedChips(set, de);
-    expect(chips).toHaveLength(7);
+    expect(chips).toHaveLength(6);
     expect(chips.map(({ label }) => label)).toEqual(
-      expect.arrayContaining([
-        "Haltestelle: Beliebig",
-        "Auch ohne Verbindung an diesem Tag",
-        "Aufstieg: Bis 1'000 m",
-        "Abstieg: 500 m",
-      ]),
+      expect.arrayContaining(["Auch Touren ohne ÖV-Verbindung", "Aufstieg: Bis 1'000 m", "Abstieg: 500 m"]),
     );
     const cleared = chips.reduce<FilterState>((current, chip) => ({ ...current, ...chip.clear }), set);
     expect(cleared).toEqual(state());

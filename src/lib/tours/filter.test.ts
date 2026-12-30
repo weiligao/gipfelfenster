@@ -85,7 +85,7 @@ const NO_DATA: DayData = {
   firing: null,
   links: null,
 };
-const ALL = { activity: "ski-tour", stops: "all", connection: "any", weather: "any", conditions: "any" };
+const ALL = { activity: "ski-tour", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
   filterTours(
     TOURS,
@@ -112,23 +112,14 @@ describe("filterTours by stops and connection", () => {
     expect(titles({})).toEqual(["Rundtour", "Täschhütte ab Täsch"]);
   });
 
-  it("finds the others by where they have a stop", () => {
-    expect(titles({ stops: "one" })).toEqual([
-      "Abfahrt vom Gipfel",
-      "Ende unbekannt",
-      "Jungfraujoch – Konkordiahütte",
-      "Kronberg ab Schwägalp",
-    ]);
-    expect(titles({ stops: "none" })).toEqual(["Ab Parkplatz", "Start unbekannt"]);
-    expect(titles(ALL)).toHaveLength(TOURS.length);
+  it("lists the others once tours without a connection are asked for", () => {
+    expect(titles({ connection: "any" })).toHaveLength(TOURS.length);
+    expect(titles({ connection: "any" }, notRunning)).toHaveLength(TOURS.length);
   });
 
-  it("hides a tour without a connection that day until it is asked for, and its stops stay the same", () => {
+  it("hides a tour without a connection that day", () => {
     expect(titles({}, data)).toContain("Rundtour");
     expect(titles({}, notRunning)).toEqual([]);
-    expect(titles({ connection: "any" }, notRunning)).toEqual(titles({}));
-    expect(titles({ stops: "one" }, notRunning)).toEqual(titles({ stops: "one" }));
-    expect(titles({ stops: "none" }, notRunning)).toEqual(titles({ stops: "none" }));
   });
 
   it("has the way there and back each on its own, with the stop, when only the connection is missing", () => {
@@ -141,14 +132,15 @@ describe("filterTours by stops and connection", () => {
     });
     expect(rundtour(data)).toBeNull();
     expect(rundtour(NO_DATA)).toBeNull();
-    expect(search({ stops: "one" }, notRunning).tours.every(({ noConnection }) => noConnection === null)).toBe(true);
+    const { tours } = search({ connection: "any" }, notRunning);
+    expect(tours.find(({ title }) => title === "Kronberg ab Schwägalp")?.noConnection).toBeNull();
   });
 
   it("limits only a known travel time", () => {
     expect(titles({ "travel-max": "3" }, data)).toEqual([]);
     // There is a journey to the Jungfraujoch, but none back from the hut.
-    expect(titles({ stops: "one", "travel-max": "3" }, data)).toContain("Jungfraujoch – Konkordiahütte");
-    expect(titles({ stops: "none", "travel-max": "3" }, data)).toContain("Ab Parkplatz");
+    expect(titles({ connection: "any", "travel-max": "3" }, data)).toContain("Jungfraujoch – Konkordiahütte");
+    expect(titles({ connection: "any", "travel-max": "3" }, data)).toContain("Ab Parkplatz");
   });
 });
 
@@ -207,7 +199,7 @@ describe("filterTours by name beyond the filters", () => {
 
   it("says which filter leaves a tour out", () => {
     expect(reasons({})).toEqual([]);
-    expect(reasons({}, { accessPoints: [] })).toEqual(["stops"]);
+    expect(reasons({}, { accessPoints: [] })).toEqual(["connection"]);
     expect(reasons({ "grade-min": "1", "grade-max": "1" })).toEqual(["grade"]);
     expect(reasons({ "ascent-max": "500" })).toEqual(["ascent"]);
     expect(reasons({ "descent-max": "500" })).toEqual(["descent"]);
