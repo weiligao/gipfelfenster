@@ -757,7 +757,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Wildlife zones | The canton's page or document, or FOEN's for a reserve, if the source names one; the federal map with both layers at the tour; one line with when they were fetched |
 | Measured snow | Under the waypoints in the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
 | Huts and inns | Under the name in the waypoint table, its own website («Website») or the SAC's page («SAC-Hüttenseite»); the legal page credits where the address comes from |
-| Local websites of cross-country trails | On the trail's page, under "State of the trail", by its site's name |
+| Local websites of cross-country trails | On the trail's page, under "Tour descriptions", by its site's name |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under each waypoint's name, unless one above links it already, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp
