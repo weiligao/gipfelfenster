@@ -198,6 +198,10 @@ export function Content() {
             der Filter.
           </li>
           <li>
+            <strong>Klettersteige:</strong> Gibt die Quelle keine Schwierigkeit (K1 bis K6) an, gilt die von
+            OpenStreetMap, ohne «+» und «-». Hat ein Klettersteig mehrere Teile, zählt meist der schwierigste.
+          </li>
+          <li>
             <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5;
             eine solche Tour findest du unter beiden Stufen.
           </li>

@@ -39,6 +39,9 @@ workflows:
     '.github/workflows/import-swisstopo.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+    '.github/workflows/import-via-ferratas.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
     '.github/workflows/import-wanderland.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'

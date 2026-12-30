@@ -26,11 +26,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are in ARCHITECTURE.md, "Sources".
 
-### Usable
-
-- **Via ferratas from OpenStreetMap** (`via_ferrata_scale`): 83 places, 67 of them graded; 37 have no waypoint of ours within 1.5 km, 19 of those with a name and a grade (December 2026). First count how many are really via ferratas, not bridges or ladders; under 15 it isn't worth an import. ODbL: credit "© OpenStreetMap contributors"; share-alike applies to a published derived database, not to a page that shows results.
-
-Not planned:
+### Not planned
 
 - **Lines from OpenStreetMap's summer trails for winter tours without one** (4,075 of 8,008 ski tours, 427 of 925 snowshoe tours, December 2026): ski routes don't follow those trails, and closures and wildlife zones would be judged by the wrong line. OpenStreetMap's own ski tours (155 relations, 480 ways) aren't compared yet.
 - **Hiking grades from OpenStreetMap** (`sac_scale`): they grade about 58,000 stretches of path, not tours.

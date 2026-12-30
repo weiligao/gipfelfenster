@@ -14,10 +14,17 @@ export interface FileTour {
   leg: ImportedLeg;
 }
 
+/** A record of the source that is no tour. */
+export interface OtherRecord {
+  kind: string;
+  externalId: string;
+  payload: unknown;
+}
+
 /**
  * Replaces a source's records and tours with those of its file, in one transaction, and writes what
  * `result` makes of the number of tours and of those with stops at their ends to the
- * source's `meta` row. The stops come from the Camptocamp import.
+ * source's `meta` row. `others` are its records besides the tours'. The stops come from the Camptocamp import.
  */
 export async function replaceTours<Result>(
   db: Db,
@@ -25,6 +32,7 @@ export async function replaceTours<Result>(
   mapped: readonly FileTour[],
   at: Date,
   result: (counts: { tours: number; withStops: number }) => Result,
+  others: readonly OtherRecord[] = [],
 ): Promise<Result> {
   return db.transaction(async (tx) => {
     for (const chunk of chunks(mapped)) {
@@ -55,6 +63,9 @@ export async function replaceTours<Result>(
         ),
       ),
     );
+    for (const chunk of chunks(others)) {
+      await tx.insert(sourceRecords).values(chunk.map((record) => ({ ...record, source, version: 1, fetchedAt: at })));
+    }
     const legs = mapped.map(({ leg }) => leg);
     const hasStop = await writePlaces(tx, source, legs, at);
     await writeLegs(tx, source, legs, hasStop, at);

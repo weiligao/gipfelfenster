@@ -10,6 +10,7 @@ import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
 import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
 import reussenbiel from "@/lib/sources/astra-winter-trails/fixtures/winter-78312.json";
+import diavolo from "@/lib/sources/via-ferratas/fixtures/diavolo.json";
 import realp from "@/lib/sources/astra-winter-trails/fixtures/snowshoe-78310.json";
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
 import { parseRoutes } from "@/lib/sources/swisstopo-routes/tour";
@@ -35,6 +36,9 @@ import { setMeta } from "@/server/db/meta";
 import { placeNodes, savePlaceLinks } from "@/server/places/store";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
+import { parseViaFerratas } from "@/lib/sources/openstreetmap/via-ferratas";
+import { parseRoadNames } from "@/lib/sources/via-ferratas/ferrata";
+import { runFerratasImport } from "@/server/sources/via-ferratas/import";
 import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRecord, writeDayTours } from "@/server/sources/camptocamp/store";
@@ -573,6 +577,15 @@ export async function seedSample(
       now: () => now,
     });
   }
+  await runFerratasImport({
+    db,
+    pieces: diavolo.pieces,
+    names: parseRoadNames(diavolo.names),
+    osm: parseViaFerratas(diavolo.osm),
+    elevationsOf: () => Promise.resolve(diavolo.elevations),
+    places,
+    now: () => now,
+  });
   const travel = sampleTravel(today);
   await saveTravelRows(db, travel.rows, { firstDate: today, lastDate: travel.lastDate }, now);
   // The import matches waypoints to MeteoSwiss's points and starts to swisstopo's localities;

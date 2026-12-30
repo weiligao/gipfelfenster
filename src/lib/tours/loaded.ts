@@ -47,7 +47,8 @@ export interface Tour {
   routeType: RouteType;
   /** Only from the first access point to the last. */
   oneWay: boolean;
-  grade: { label: string; original: string; rank: number } | null;
+  /** `from` when another than its source grades it: a via ferrata's page on OpenStreetMap, and when that was read (ISO). */
+  grade: { label: string; original: string; rank: number; from?: { url: string; fetchedAt: string } } | null;
   ascentM: number | null;
   descentM: number | null;
   highestPointM: number | null;

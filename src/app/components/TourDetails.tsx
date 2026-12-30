@@ -8,6 +8,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { TourWildlife } from "@/lib/notices/wildlife";
 import type { Sourced } from "@/lib/sourced";
 import { hasGrades } from "@/lib/tour-search";
+import { FERRATA_GRADE_SOURCE } from "@/lib/tours/sources";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
@@ -99,6 +100,10 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
       label: text.grade,
       value: tour.grade && gradeIn(messages.locale, tour.grade.value.label),
       missing: noGrade,
+      note:
+        tour.grade?.source.name === FERRATA_GRADE_SOURCE.name
+          ? fill(text.gradeFrom, { source: FERRATA_GRADE_SOURCE.name, grade: tour.grade.value.original })
+          : null,
     },
     {
       key: "ascent",
