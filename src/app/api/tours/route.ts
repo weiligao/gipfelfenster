@@ -12,6 +12,8 @@ import { searchDay } from "@/server/search";
 export async function GET(request: NextRequest): Promise<NextResponse<TourResults>> {
   const params = request.nextUrl.searchParams;
   const search = parseTourSearch(Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])));
-  const { results } = await searchDay(search, swissDate(new Date()), apiLocale(params));
+  const { results } = await searchDay(search, swissDate(new Date()), apiLocale(params), {
+    withLeftOut: true,
+  });
   return NextResponse.json(results, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -14,7 +14,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 |---|---|
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
-| Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
+| Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis holds only the accounts (see "Accounts") and their rate-limit counters |
 | Heavy jobs | GitHub Actions: Camptocamp import (weekly), Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo imports (monthly), travel times (nightly, connection scan in TypeScript), weather (from MeteoSwiss's model files, a Python step, four times a day), avalanche bulletin, measured snow and recent reports (twice a day), trail closures and firing notices (daily), wildlife zones (weekly) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
@@ -70,7 +70,7 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Filters** (`src/app/components/Filters.tsx`, their state and the URL in `useFilterState.ts`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
   - **Always visible:** at most four, the ones most people change per search: date, activity, travel time there and back, grade (not for winter hikes, which have none). A new filter goes behind "advanced filters" unless it is used more than one of these.
   - **Advanced filters:** stop and tours without a connection (see "Stops and connection"), ascent, descent, minimum weather and conditions, only tours with a recent report (see "Recent reports"; off by default, and ignored before the first reports run).
-  - **Search:** a text field below the panel, also while that is collapsed (`filters/SearchField.tsx`), finds tours by title (as shown or as the source lists it) or target among those the filters leave, in the list and on the map: every word typed must be somewhere in them, ignoring case and accents. It is `q` in the URL, isn't remembered, and is cut from the address Vercel's statistics get (`Statistics.tsx`).
+  - **Search:** a text field below the panel, also while that is collapsed (`filters/SearchField.tsx`), finds tours by title (as shown or as the source lists it) or target, in the list and on the map: every word typed must be somewhere in them, ignoring case and accents. The tours the filters leave out come after the others, under a heading of their own, each with the filters that do (`leftOutBy`). Below the field are links to the other activities with tours of that name; counting them reads the tours of every activity into memory once per import. The MCP endpoint keeps to the filters. The text is `q` in the URL, isn't remembered, and is cut from the address Vercel's statistics get (`Statistics.tsx`).
   - **Data check** (temporary, `src/lib/tours/data-check.ts`): tours without a line, tours merged from several entries, tours with variants, and tours of a source. Choosing one opens the filters set by default, so they hide nothing.
   - **Missing values:** a tour without a value passes a filter that is open and no other: any grade, any ascent, any rating. A set conditions filter also lets a tour pass on a day when none of the values its type rates can be known: a winter hike after tomorrow, because only avalanche danger rates it and the bulletin ends there (`conditionsPass` in `src/lib/tours/filter.ts`). The travel time limits only tours with a connection.
   - **Defaults:** stay out of the URL; a filter with a strong default ("good" for weather and conditions) counts as set only when loosened. Values different from the default show as chips that remove them. Date, station and activity (by default ski tours from December to April, else hikes, by the date searched) always have a value and show none. "Reset" is there only with a chip. Parameters the app no longer has are ignored.
@@ -79,11 +79,11 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Remembered filters** (`src/app/components/useRememberedFilters.ts`): every filter except the day and the text searched for is kept in the browser's `localStorage` and restored on a visit whose URL sets none. The season's default activity is kept only with a grade, so it changes with the season. The URL stays the search, so links keep working as sent. Nothing about the user is stored on the server.
 - **Map** (`src/app/components/map/`, MapLibre GL JS): the same tours as the list, all of them at once; the switch above the results puts `view=map` in the URL.
   - **Loaded on demand:** the library (about 415 KB compressed) and swisstopo's tiles load only when the map or a tour's page opens, since the tiles show swisstopo the visitor's IP address and the area in view. So the view isn't among the remembered filters.
-  - **Markers:** one per tour at its highest waypoint, with the worse of its two ratings (`worse.ts`), or the only one it has. Close ones are grouped (`src/lib/tours/clusters.ts`): choosing a group zooms in, or lists its tours when they share one place. When a filter changes, they load while the server still renders the page (`useUpcomingQuery`). They are buttons of the page, not drawings on the map, so they work by keyboard and for screen readers.
+  - **Markers:** one per tour at its highest waypoint, with the worse of its two ratings (`worse.ts`), or the only one it has. A tour found by name that the filters leave out has a square, dashed one. Close ones are grouped (`src/lib/tours/clusters.ts`): choosing a group zooms in, or lists its tours when they share one place. When a filter changes, they load while the server still renders the page (`useUpcomingQuery`). They are buttons of the page, not drawings on the map, so they work by keyboard and for screen readers.
   - **Chosen tour:** its line and waypoints from `/api/tours/<id>/geometry`, and a card with its values from `/api/tours/<id>`. `tour=<id>` in the URL opens the map with it chosen, also when the filters leave it out. Choosing another tour changes only the URL (`history.pushState`): neither the page nor the markers are asked for again. The line is drawn before the variants are known, so its color can change once. A map that opens with a tour, here or on its page, stays hidden until its routes are known and then starts there, without loading tiles for another place; only a tour chosen later is flown to. Its waypoints have their names, and "Start" and "Ende" stand where it starts and ends, both in one where it returns to its start. Where names would cover each other or a route's number, those of the ends and the summits come first and the others appear on zooming in (`src/lib/tours/name-room.ts`); "Start" and "Ende" are always there. A tour without a line shows its waypoints only, larger, and the card says that the route is missing.
   - **Its variants:** thinner lines beside the chosen tour's, with the map zoomed so that all fit. Each has a number and a color of its own, which it keeps when another is chosen and which the card shows before its name (`src/app/components/map/colors.ts`). The number is its place among all variants, from the easiest, with the same grade from west to east by their start, without a grade last; a group of more than seven, the number of colors, is split into even parts, and the map shows the chosen tour's (`src/lib/tours/variant-group.ts`). A variant without a line has its number at its start, as a button. The others' stands on a stretch the other lines don't share (`src/lib/tours/label-places.ts`), so the routes can be told apart without color; the colors also differ for the color-blind, and none is blue like the map's water or as dark as its paths. A click on one, or on its name in the card, makes it the chosen tour; the map stays where it is and the others stay in view, also when the filters leave them out. The card's list is the lines' equivalent for keyboards and screen readers.
   - **Notices:** the closed stretches as a red dashed line over the chosen tour's, and the danger zones with firing that day as red areas below it, here and on the tour's page. The wildlife zones in season, orange with a dashed edge, are only on the tour's page.
-  - **All routes in view** (`useLinesInView.ts`): from zoom level 12 on, the other tours the filters leave have a thin line each, below the chosen tour's and its variants', in the markers' blue: a gray looks like the map's paths. Further out the lines would cover the map.
+  - **All routes in view** (`useLinesInView.ts`): from zoom level 12 on, the other tours with a marker have a thin line each, below the chosen tour's and its variants', in the markers' blue: a gray looks like the map's paths. Further out the lines would cover the map.
     - **Loading:** `/api/tours/lines/<activity>/<x>/<y>` has the lines that touch a tile of one fixed grid (Web Mercator zoom 10, about 27 km wide, `src/lib/tours/line-tiles.ts`), each as a whole. The answer doesn't depend on the filters, so the CDN keeps it; the browser draws only the lines of tours that have a marker. A view needs one to four tiles.
     - **Choosing:** a click on a line chooses its tour; where several share the way, the card lists them, as for tours at one place. The lines aren't reachable by keyboard: the markers and the list have the same tours. A tour without a line has only its marker.
     - **Cost (December 2026):** the lines are simplified to about 10 m. Measured on a local database with 14,500 lines (all of ASTRA's and swisstopo's, and copies of swisstopo's in place of Camptocamp's), the fullest tile has about 470 ski tours, 120 KB compressed, and no tile took more than 40 ms without an index on the lines.
@@ -718,6 +718,9 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>/geometry` | Public | One tour's line, if its source has one, and its waypoints, as a `Sourced<T>` (`src/server/tours/geometry.ts`); one database read, then cached by the CDN for a day |
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
+| `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys; without the cookie nothing is read. Every page asks once, for the link in the header |
+| `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its passkeys, sign out |
+| `POST /api/auth/passkey/{login,register}/{options,verify}` | From the site's own pages | Sign in with a passkey; create an account with one, or add one when signed in |
 | `/api/mcp` | Public | The search and a tour's values for AI assistants, over MCP (see "MCP endpoint"); answered like `/api/tours` |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Health check"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
 
@@ -739,6 +742,24 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 - **No rate limit:** it costs what `/api/tours` costs and calls no third party. It stores and logs nothing.
 - **Try it:** `npm run dev:sample`, then `npx @modelcontextprotocol/inspector` with `http://localhost:3000/api/mcp`; in Claude Code, `claude mcp add --transport http gipfelfenster https://gipfelfenster.vercel.app/api/mcp`.
 
+## Accounts
+
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys. The pages are `/login` and `/account`; the header links the one that fits.
+
+- **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
+
+  | Key | Holds | Expires |
+  |---|---|---|
+  | `user:<id>` | When it was created | 2 years after the last use |
+  | `user:<id>:passkeys`, `passkey:<credential>` | Per passkey the public key, a counter, its transports and when it was added; the account it belongs to | With the account |
+  | `user:<id>:sessions`, `session:<hash>` | The account's sessions, by the SHA-256 of the token in the cookie | 180 days after the last use |
+  | `webauthn:challenge:<id>` | The challenge of a passkey being created or used, once | 5 minutes |
+
+- **Passkeys** (`passkeys.ts`, [SimpleWebAuthn](https://simplewebauthn.dev)): the browser offers those it has for the site, so there is no name to type. They are bound to the host: another domain needs new ones, and a preview can't sign in. The last one can't be removed.
+- **Requests that change something** have to come from the site's own pages (`Origin`), besides the session cookie being `HttpOnly` and `SameSite=Lax`.
+- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for reading with a session cookie; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
+- **When Redis fails,** a visitor counts as signed out; the search doesn't use Redis.
+
 ## Environment variables
 
 Values live in Vercel and GitHub, never in the repo. Local development needs none (`npm run dev:sample`, see CONTRIBUTING.md).
@@ -746,12 +767,13 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for rate limits; not read by the app yet |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for the accounts and their rate limits. Without them nobody can sign in |
+| `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
 | `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The GitHub App for release-please, so the release PR's checks run without approval |
 
-The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL`, `REDIS_URL` and a read-only token; the app doesn't use them.
+The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL` and `REDIS_URL`; the app doesn't use them.
 
 ## Decisions for what comes next
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { AccountLink } from "./AccountLink";
 import { LanguageMenu } from "./LanguageMenu";
 import { LogoMark } from "./LogoMark";
 import { MountainRidges } from "./MountainRidges";
@@ -36,7 +37,10 @@ export function BrandHeader({ messages, isHome = false }: { messages: Messages; 
           )}
           <LanguageMenu messages={messages} />
         </div>
-        <p className="mt-2 max-w-[90ch] text-sm text-night-muted">{messages.header.tagline}</p>
+        <div className="mt-2 flex items-end justify-between gap-4">
+          <p className="max-w-[90ch] text-sm text-night-muted">{messages.header.tagline}</p>
+          <AccountLink messages={messages} />
+        </div>
       </div>
     </header>
   );

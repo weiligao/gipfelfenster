@@ -15,6 +15,7 @@ const marker = (id: number): TourMarker => ({
   position: { lon: 8, lat: 46.5 },
   weather: "good",
   conditions: null,
+  fits: true,
 });
 
 it("lists the tours at one place to choose from", async () => {
@@ -26,8 +27,24 @@ it("lists the tours at one place to choose from", async () => {
   });
   expect(container.textContent).toContain("2 Touren an diesem Ort");
   const second = [...container.querySelectorAll("li button")].at(1) as HTMLButtonElement;
+  expect(second.textContent).not.toContain(de.results.leftOut);
   await act(async () => second.click());
   expect(onChoose).toHaveBeenCalledExactlyOnceWith(2);
+  await act(async () => root.unmount());
+});
+
+it("marks a tour at the place that the filters leave out", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const markers = [marker(1), { ...marker(2), fits: false }];
+  await act(async () => {
+    root.render(<PlaceCard markers={markers} onChoose={vi.fn()} onClose={vi.fn()} messages={de} />);
+  });
+  const texts = [...container.querySelectorAll("li")].map((item) => item.textContent);
+  expect(texts).toEqual([
+    expect.not.stringContaining("Ausserhalb"),
+    expect.stringContaining("Ausserhalb deiner Filter"),
+  ]);
   await act(async () => root.unmount());
 });
 
@@ -56,7 +73,7 @@ it("says so when a tour's values can't be loaded", async () => {
   await act(async () => root.unmount());
 });
 
-it("closes only an open note on Escape, and itself on the next", async () => {
+it("says which filters leave the tour out, and closes only an open note on Escape, itself on the next", async () => {
   const container = document.body.appendChild(document.createElement("div"));
   // jsdom has no popovers.
   HTMLElement.prototype.showPopover = vi.fn();
@@ -65,6 +82,7 @@ it("closes only an open note on Escape, and itself on the next", async () => {
   const onClose = vi.fn();
   const tour = {
     ...marker(7),
+    leftOutBy: ["weather", "connection"],
     site: "SAC",
     activity: "hiking",
     target: null,
@@ -95,6 +113,7 @@ it("closes only an open note on Escape, and itself on the next", async () => {
       />,
     );
   });
+  expect(container.textContent).toContain("Ausserhalb deiner Filter: Wetter, Keine Verbindung");
   expect([...container.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
     "Ziel",
     "Schwierigkeit",

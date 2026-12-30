@@ -6,12 +6,14 @@ import { daysAfter } from "./sample-day";
 const PAGES = [
   "/",
   "/?activity=snowshoe-tour&q=a&grade-min=2&grade-max=2&travel-max=6",
+  "/?q=von&travel-max=4&view=map",
   "/?activity=via-ferrata-tour",
   "/?activity=winter-hike",
   "/privacy",
   "/legal",
   "/berechnungen",
   "/mcp",
+  "/login",
   "/gibt-es-nicht",
   "/gibt/es/nicht",
   "/en",
@@ -20,6 +22,7 @@ const PAGES = [
   "/en/legal",
   "/en/berechnungen",
   "/en/mcp",
+  "/en/login",
   "/en/no-such-page",
   "/fr",
   "/fr?activity=snowshoe-tour&weather=any&conditions=any",
@@ -27,6 +30,7 @@ const PAGES = [
   "/fr/legal",
   "/fr/berechnungen",
   "/fr/mcp",
+  "/fr/login",
   "/fr/no-such-page",
   "/it",
   "/it?activity=snowshoe-tour&weather=any&conditions=any",
@@ -34,6 +38,7 @@ const PAGES = [
   "/it/legal",
   "/it/berechnungen",
   "/it/mcp",
+  "/it/login",
   "/it/no-such-page",
 ];
 
