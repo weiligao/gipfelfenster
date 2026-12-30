@@ -1,0 +1,170 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import { dangerButton, errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
+import { createPasskey } from "./passkeyFlow";
+import { reloadAccount, useAccount } from "./useAccount";
+
+type Message = { kind: "ok" | "error"; text: string } | null;
+
+/**
+ * The account page's content: passkeys, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
+ */
+export function AccountPanel({ messages: m }: { messages: Messages }) {
+  const { locale } = m;
+  const router = useRouter();
+  const account = useAccount();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    if (account.status === "signedOut") {
+      router.replace(`${localePath(locale, "/login")}?next=${encodeURIComponent(localePath(locale, "/account"))}`);
+    }
+  }, [account.status, locale, router]);
+
+  if (account.status !== "signedIn") {
+    return (
+      <p role="status" className="text-sm text-rock-600">
+        {m.account.loading}
+      </p>
+    );
+  }
+
+  const formatDate = (time: number) =>
+    new Intl.DateTimeFormat(m.intlLocale, { dateStyle: "long", timeZone: "Europe/Zurich" }).format(time);
+
+  async function act(action: () => Promise<Message>) {
+    setBusy(true);
+    setMessage(null);
+    const result = await action().catch((): Message => ({ kind: "error", text: m.account.failed }));
+    await reloadAccount();
+    setMessage(result);
+    setBusy(false);
+  }
+
+  const removePasskey = (id: string) =>
+    act(async () => {
+      const res = await fetch(`/api/account/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.status === 409) {
+        return { kind: "error", text: m.account.lastPasskey };
+      }
+      return res.ok ? { kind: "ok", text: m.account.passkeyRemoved } : { kind: "error", text: m.account.failed };
+    });
+
+  const addPasskey = () =>
+    act(async () => {
+      const result = await createPasskey();
+      const texts = {
+        ok: m.account.passkeyAdded,
+        exists: m.account.passkeyExists,
+        canceled: m.auth.canceled,
+        tooMany: m.auth.tooMany,
+        failed: m.account.failed,
+      };
+      return { kind: result === "ok" ? "ok" : "error", text: texts[result] };
+    });
+
+  async function leave(path: string, method: "POST" | "DELETE") {
+    setBusy(true);
+    const res = await fetch(path, { method }).catch(() => null);
+    if (!res?.ok) {
+      setMessage({ kind: "error", text: m.account.failed });
+      setBusy(false);
+      return;
+    }
+    window.location.assign(localePath(locale, "/"));
+  }
+
+  return (
+    <div className="space-y-8">
+      <div aria-live="polite">
+        {message && (
+          <p
+            role={message.kind === "error" ? "alert" : "status"}
+            className={message.kind === "error" ? errorBox : noteBox}
+          >
+            {message.text}
+          </p>
+        )}
+      </div>
+
+      <section aria-labelledby="passkeys-heading" className="space-y-3">
+        <h2 id="passkeys-heading" className="text-base font-semibold text-rock-900">
+          {m.account.passkeysHeading}
+        </h2>
+        <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
+          {account.passkeys.map((passkey) => {
+            const date = formatDate(passkey.created);
+            return (
+              <li key={passkey.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
+                {fill(m.account.passkey, { date })}
+                {account.passkeys.length > 1 && (
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    disabled={busy}
+                    aria-label={fill(m.account.removePasskey, { date })}
+                    onClick={() => void removePasskey(passkey.id)}
+                  >
+                    {m.account.remove}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div>
+          <button type="button" className={primaryButton} disabled={busy} onClick={() => void addPasskey()}>
+            {m.account.addPasskey}
+          </button>
+          <p className="mt-1 text-sm text-rock-600">{m.account.addPasskeyHint}</p>
+        </div>
+      </section>
+
+      <section>
+        <button
+          type="button"
+          className={secondaryButton}
+          disabled={busy}
+          onClick={() => void leave("/api/auth/logout", "POST")}
+        >
+          {m.account.signOut}
+        </button>
+      </section>
+
+      <section aria-labelledby="delete-heading" className="space-y-3 border-t border-rock-200 pt-6">
+        <h2 id="delete-heading" className="text-base font-semibold text-rock-900">
+          {m.account.deleteHeading}
+        </h2>
+        <p className="text-sm text-rock-700">{m.account.deleteText}</p>
+        {confirmDelete ? (
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-rock-900">{m.account.deleteConfirm}</p>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                className={dangerButton}
+                disabled={busy}
+                onClick={() => void leave("/api/account", "DELETE")}
+              >
+                {m.account.deleteConfirmButton}
+              </button>
+              <button type="button" className={secondaryButton} disabled={busy} onClick={() => setConfirmDelete(false)}>
+                {m.account.cancel}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className={dangerButton} onClick={() => setConfirmDelete(true)}>
+            {m.account.deleteButton}
+          </button>
+        )}
+      </section>
+    </div>
+  );
+}

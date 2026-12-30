@@ -14,7 +14,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 |---|---|
 | App | Next.js (App Router), TypeScript strict, Tailwind, Vercel Hobby (non-commercial) |
 | Database | Neon Postgres with PostGIS and pg_trgm (Vercel Marketplace), Drizzle ORM |
-| Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis is connected for rate limits but not used yet, since no public route calls a third party |
+| Cache | Memory of the function instance and Next's data cache (see "Request flow"); Upstash Redis holds only the accounts (see "Accounts") and their rate-limit counters |
 | Heavy jobs | GitHub Actions: Camptocamp import (weekly), Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo imports (monthly), travel times (nightly, connection scan in TypeScript), weather (from MeteoSwiss's model files, a Python step, four times a day), avalanche bulletin, measured snow and recent reports (twice a day), trail closures and firing notices (daily), wildlife zones (weekly) |
 | Quality | Vitest, Playwright with axe, ESLint, Prettier, knip, dependency-cruiser, lefthook, release-please |
 
@@ -725,6 +725,9 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
 | `GET /api/tours/combined/gpx?stages=…` | Public | A tour put together as one GPX file: a track per stage, each with its source and license, cut at the target or turned as it is done there (`lineAsDone` in `src/lib/tours/combined.ts`); a stage without a line is left out, 404 when none has one; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
+| `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys; without the cookie nothing is read. Every page asks once, for the link in the header |
+| `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its passkeys, sign out |
+| `POST /api/auth/passkey/{login,register}/{options,verify}` | From the site's own pages | Sign in with a passkey; create an account with one, or add one when signed in |
 | `/api/mcp` | Public | The search and a tour's values for AI assistants, over MCP (see "MCP endpoint"); answered like `/api/tours` |
 | `GET /api/health` | Public | Whether every background job wrote its data recently (see "Health check"); 503 when not, or when the database can't be read. Only the ages, no tour or visitor data. Cached by the CDN for 5 minutes when healthy |
 
@@ -745,6 +748,24 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 - **No rate limit:** it costs what `/api/tours` costs and calls no third party. It stores and logs nothing.
 - **Try it:** `npm run dev:sample`, then `npx @modelcontextprotocol/inspector` with `http://localhost:3000/api/mcp`; in Claude Code, `claude mcp add --transport http gipfelfenster https://gipfelfenster.vercel.app/api/mcp`.
 
+## Accounts
+
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys. The pages are `/login` and `/account`; the header links the one that fits.
+
+- **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
+
+  | Key | Holds | Expires |
+  |---|---|---|
+  | `user:<id>` | When it was created | 2 years after the last use |
+  | `user:<id>:passkeys`, `passkey:<credential>` | Per passkey the public key, a counter, its transports and when it was added; the account it belongs to | With the account |
+  | `user:<id>:sessions`, `session:<hash>` | The account's sessions, by the SHA-256 of the token in the cookie | 180 days after the last use |
+  | `webauthn:challenge:<id>` | The challenge of a passkey being created or used, once | 5 minutes |
+
+- **Passkeys** (`passkeys.ts`, [SimpleWebAuthn](https://simplewebauthn.dev)): the browser offers those it has for the site, so there is no name to type. They are bound to the host: another domain needs new ones, and a preview can't sign in. The last one can't be removed.
+- **Requests that change something** have to come from the site's own pages (`Origin`), besides the session cookie being `HttpOnly` and `SameSite=Lax`.
+- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for reading with a session cookie; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
+- **When Redis fails,** a visitor counts as signed out; the search doesn't use Redis.
+
 ## Environment variables
 
 Values live in Vercel and GitHub, never in the repo. Local development needs none (`npm run dev:sample`, see CONTRIBUTING.md).
@@ -752,12 +773,13 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for rate limits; not read by the app yet |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for the accounts and their rate limits. Without them nobody can sign in |
+| `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
 | `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The GitHub App for release-please, so the release PR's checks run without approval |
 
-The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL`, `REDIS_URL` and a read-only token; the app doesn't use them.
+The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL` and `REDIS_URL`; the app doesn't use them.
 
 ## Decisions for what comes next
 

@@ -28,12 +28,10 @@ The pages and tour titles are there in all four (ARCHITECTURE "Languages"). Fren
 
 ### 3. Favorites
 
-Tours marked as favorites, and a filter for them, for visitors signed in with Google or a passkey, like UtoTouren, whose code for accounts and favorites can be the start.
+Tours marked as favorites, for visitors with an account (ARCHITECTURE "Accounts"), like in UtoTouren, whose code is the start.
 
-- **Account:** without a name or an email address, deleted by the user or after two years without use. It would be the first personal data the app stores, so it needs the `privacy-check` skill and new text on the privacy page.
-- **Storage, to decide:** Postgres holds what is durable here; UtoTouren keeps accounts in Redis.
 - **Which tour:** the source's ID and the activity, as a tour that is withdrawn and comes back gets a new ID of ours.
-- **Google:** needs an OAuth client set up by the owner.
+- **Signing in with Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
 
 ### 4. Clean-up
 

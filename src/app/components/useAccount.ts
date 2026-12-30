@@ -1,0 +1,53 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/** One of the account's passkeys, as the account page lists it. */
+interface AccountPasskey {
+  id: string;
+  created: number;
+}
+
+export type AccountState =
+  { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; passkeys: AccountPasskey[] };
+
+type AccountResponse = { signedIn: false } | { signedIn: true; passkeys: AccountPasskey[] };
+
+// One store for the page: the header link and the account page read the same state.
+// Loaded from /api/account on first use; `reloadAccount` fetches it again after a change.
+const LOADING: AccountState = { status: "loading" };
+let state: AccountState = LOADING;
+let request: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function set(next: AccountState) {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+/** Fetch the account state again, e.g. after signing in or removing a passkey. */
+export function reloadAccount(): Promise<void> {
+  request = fetch("/api/account", { cache: "no-store" })
+    .then((res) => (res.ok ? (res.json() as Promise<AccountResponse>) : Promise.reject(new Error(String(res.status)))))
+    .then((body) => set(body.signedIn ? { status: "signedIn", passkeys: body.passkeys } : { status: "signedOut" }))
+    // Unreachable: treat as signed out, so the page still offers to sign in.
+    .catch(() => set({ status: "signedOut" }));
+  return request;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (!request) {
+    void reloadAccount();
+  }
+  return () => listeners.delete(listener);
+}
+
+/** Whether this browser is signed in, and the account's passkeys. */
+export function useAccount(): AccountState {
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => LOADING,
+  );
+}
