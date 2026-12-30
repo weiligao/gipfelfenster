@@ -73,14 +73,15 @@ export function Content() {
         <ul>
           <li>
             <strong>Cercare gite</strong> (<code className={code}>search_tours</code>)<strong>:</strong> per attività,
-            giorno, fermata di partenza, tempo di viaggio, difficoltà, salita, discesa, meteo, condizioni e testo,{" "}
-            {PAGE_SIZE} gite per pagina. Le impostazioni predefinite sono le stesse del sito: il giorno seguente, da
-            Zürich HB, meteo buono, condizioni buone e fermate alla partenza e all&apos;arrivo.
+            giorno, fermata di partenza, tempo di viaggio, difficoltà, percorsi senza barriere, salita, discesa, meteo,
+            condizioni, resoconti recenti e testo, {PAGE_SIZE} gite per pagina. Le impostazioni predefinite sono le
+            stesse del sito: il giorno seguente, da Zürich HB, meteo buono, condizioni buone e fermate alla partenza e
+            all&apos;arrivo.
           </li>
           <li>
             <strong>Guardare una gita</strong> (<code className={code}>get_tour_details</code>)<strong>:</strong>{" "}
-            viaggio di andata e ritorno, meteo, neve e pericolo di valanghe a ogni punto di passaggio, varianti e link
-            ai resoconti.
+            viaggio di andata e ritorno, meteo, neve e pericolo di valanghe a ogni punto di passaggio, chiusure, tiri
+            militari, zone di tranquillità, varianti, tappe precedenti e successive e link ai resoconti.
           </li>
           <li>
             <strong>Consultare le opzioni</strong> (<code className={code}>get_reference_data</code>)<strong>:</strong>{" "}

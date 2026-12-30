@@ -75,13 +75,14 @@ export function Content() {
         <ul>
           <li>
             <strong>Search tours</strong> (<code className={code}>search_tours</code>)<strong>:</strong> by activity,
-            day, stop you travel from, travel time, grade, ascent, descent, weather, conditions and text, {PAGE_SIZE}{" "}
-            tours per page. The defaults are the same as on the website: the next day, from Zürich HB, good weather,
-            good conditions and stops at start and end.
+            day, stop you travel from, travel time, grade, obstacle-free trails, ascent, descent, weather, conditions,
+            recent reports and text, {PAGE_SIZE} tours per page. The defaults are the same as on the website: the next
+            day, from Zürich HB, good weather, good conditions and stops at start and end.
           </li>
           <li>
             <strong>Look at a tour</strong> (<code className={code}>get_tour_details</code>)<strong>:</strong> journey
-            there and back, weather, snow and avalanche danger at every waypoint, variants and links to tour reports.
+            there and back, weather, snow and avalanche danger at every waypoint, closures, military firing, wildlife
+            rest zones, variants, previous and next stages and links to tour reports.
           </li>
           <li>
             <strong>Look up the choices</strong> (<code className={code}>get_reference_data</code>)<strong>:</strong>{" "}

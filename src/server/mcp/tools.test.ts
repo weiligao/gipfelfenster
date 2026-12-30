@@ -23,7 +23,12 @@ beforeAll(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: "drizzle" });
-  await seedSample(db, new Date("2026-12-14T03:00:00Z"), "2026-12-14", { hikeCopies: 19 });
+  await seedSample(db, new Date("2026-12-14T03:00:00Z"), "2026-12-14", { hikeCopies: 19, stages: true });
+  // The sample has no obstacle-free hike and no stop on the way: a made-up route and a hut get one.
+  await client.exec(`
+    UPDATE legs SET grade_original = 'handicap-medium' WHERE title LIKE '%Rheinquelle%';
+    UPDATE nodes SET stop_id = '8501007', stop_distance_m = 100 WHERE name = 'Badushütte';
+  `);
   database.db = db;
 }, 60_000);
 
@@ -130,6 +135,42 @@ describe("searchTours", () => {
     expect(answer.sources.map(({ name }: { name: string }) => name)).toEqual(["Camptocamp"]);
   });
 
+  it("finds only obstacle-free hikes up to a grade for wheelchairs", async () => {
+    const search = { ...EVERY, activity: "hike" };
+    const answer = parse(await searchTours({ ...search, barrier_free_up_to: "medium" }));
+    expect(answer.total).toBe(2);
+    expect(answer.tours).toMatchObject(Array(2).fill({ wheelchair_grade: "medium" }));
+    expect(answer.search_url).toContain("barrier-free=only&barrier-free-max=2");
+    expect(parse(await searchTours({ ...search, barrier_free_up_to: "difficult" })).total).toBe(2);
+    expect(parse(await searchTours({ ...search, barrier_free_up_to: "easy" })).total).toBe(0);
+  });
+
+  it("finds only tours with a recent report, like the site", async () => {
+    const every = parse(await searchTours({ ...EVERY, activity: "ski-tour" }));
+    const answer = parse(await searchTours({ ...EVERY, activity: "ski-tour", with_recent_report: true }));
+    const linked = await searchDay(parseTourQuery(new URL(answer.search_url).search), swissDate(new Date()));
+    expect(titles(answer)).toEqual(titles(linked.results));
+    expect(answer.total).toBeGreaterThan(0);
+    expect(answer.total).toBeLessThan(every.total);
+  });
+
+  it("says what the source gives for a converted grade, and nothing for one it has itself", async () => {
+    const [bike] = parse(await searchTours({ ...EVERY, activity: "mountain-bike-tour", text: "furka" })).tours;
+    expect(bike).toMatchObject({ grade: "S2", grade_converted_from: "difficult" });
+    const [ski] = parse(await searchTours({ ...EVERY, activity: "ski-tour", text: "badus" })).tours;
+    expect(ski).not.toHaveProperty("grade_converted_from");
+    const [ferrata] = parse(await searchTours({ ...EVERY, activity: "via-ferrata-tour", text: "diavolo" })).tours;
+    expect(ferrata.grade).toMatch(/^K/);
+  });
+
+  it("says whether a bulletin covers the day, only for tours it is rated for", async () => {
+    const bulletinOn = async (activity: string, date: string) =>
+      parse(await searchTours({ activity, date })).has_avalanche_bulletin;
+    expect(await bulletinOn("ski-tour", "2026-12-15")).toBe(true);
+    expect(await bulletinOn("ski-tour", "2026-12-17")).toBe(false);
+    expect(await bulletinOn("hike", "2026-12-15")).toBeUndefined();
+  });
+
   it("names the ends without a stop, and the highest point where there is no target", async () => {
     const [tour] = parse(await searchTours({ ...EVERY, activity: "snowshoe-tour", text: "diablerets" })).tours;
     expect(tour).toMatchObject({ target: null, highest_point_m: 1750, ends_without_stop: ["Les Diablerets"] });
@@ -152,6 +193,8 @@ describe("searchTours", () => {
     expect(await refused({ grade_max: "T3" })).toContain("Valid are: L, WS, ZS, S, SS, AS, EX");
     expect(await refused({ grade_min: "ZS", grade_max: "L" })).toContain("must not be above");
     expect(await refused({ activity: "winter-hike", grade_min: "T1" })).toContain("have no grades");
+    expect(await refused({ barrier_free_up_to: "easy" })).toContain("only for the activity hike");
+    expect(await refused({ activity: "hike", barrier_free_up_to: "easy", grade_max: "T1" })).toContain("are all T1");
     expect(await refused({ ascent_min_m: 1000, ascent_max_m: 500 })).toContain("must not be above");
   });
 
@@ -251,7 +294,67 @@ describe("getTourDetails", () => {
 
   it("has a tour without a day's data, and says so", async () => {
     const answer = parse(await getTourDetails({ id: await idOf("ski-tour", "badus"), date: "2027-02-01" }));
-    expect(answer.tour).toMatchObject({ waypoints: null, journeys: { there: null, back: null } });
+    expect(answer.tour).toMatchObject({ journeys: { there: null, back: null } });
+    expect(answer.tour.waypoints.length).toBeGreaterThan(1);
+    expect(answer.tour.waypoints[0]).toMatchObject({ morning: null, afternoon: null, avalanche_danger: null });
+  });
+
+  it("has no avalanche danger on a day without a bulletin, instead of leaving it out", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("ski-tour", "badus"), date: "2026-12-17" }));
+    expect(answer.tour.waypoints[0]).toMatchObject({ avalanche_danger: null, morning: { sky: expect.any(String) } });
+    const hike = parse(await getTourDetails({ id: await idOf("hike", "pazolastock") }));
+    expect(hike.tour.waypoints[0]).not.toHaveProperty("avalanche_danger");
+  });
+
+  it("names the wildlife zones in the source's words, and nothing for a tour through none", async () => {
+    const id = await idOf("snowshoe-tour", "rosalys");
+    const answer = parse(await getTourDetails({ id, language: "en" }));
+    expect(answer.tour.wildlife_zones).toMatchObject({
+      in_season: [
+        {
+          kind: "federal game reserve",
+          name: "Moléson (Nr. 2.00)",
+          rule: "Zutrittsverbot abseits der eingezeichneten Wege, Leinenpflicht",
+          binding: true,
+          on_route_km: [[expect.any(Number), expect.any(Number)]],
+        },
+      ],
+      out_of_season: [{ kind: "rest zone", name: "Les Rosalys (Nr. 1.0)" }],
+      map_url: expect.stringContaining("lang=en"),
+      note: expect.stringContaining("VD, ZH are missing"),
+    });
+    expect(answer.sources).toContainEqual(
+      expect.objectContaining({ name: "BAFU und Kantone", stated: ["wildlife_zones"] }),
+    );
+    const french = parse(await getTourDetails({ id, language: "fr" }));
+    expect(french.tour.wildlife_zones.in_season[0].rule).toMatch(/^Accès interdit/);
+    const ski = parse(await getTourDetails({ id: await idOf("ski-tour", "badus") }));
+    expect(ski.tour).not.toHaveProperty("wildlife_zones");
+  });
+
+  it("has the stages before and after a tour", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("hike", "pazolastock") }));
+    expect(answer.tour).toMatchObject({ next_stages_total: 1, next_stages: [{ id: expect.any(Number) }] });
+    const [{ id }] = answer.tour.next_stages;
+    const next = parse(await getTourDetails({ id }));
+    expect(next.tour.previous_stages.map((stage: { id: number }) => stage.id)).toContain(answer.tour.id);
+  });
+
+  it("has the way home from a stop on the way, or the timetable on a day without travel times", async () => {
+    const id = await idOf("hike", "pazolastock");
+    const stopOn = async (date: string) =>
+      parse(await getTourDetails({ id, date, language: "en" })).tour.waypoints.find(
+        ({ name }: { name: string }) => name === "Badushütte",
+      ).stop_on_the_way;
+    expect(await stopOn("2026-12-15")).toMatchObject({
+      name: "Les Paccots",
+      back: { from: "Les Paccots", to: "Zürich HB", minutes: expect.any(Number) },
+    });
+    expect(await stopOn("2027-02-01")).toEqual({
+      name: "Les Paccots",
+      back: null,
+      timetable_url: "https://www.sbb.ch/en?stops=Les+Paccots_I8501007%7EZ%C3%BCrich+HB_I8503000&day=2027-02-01",
+    });
   });
 
   it("answers an unknown id with an error", async () => {
