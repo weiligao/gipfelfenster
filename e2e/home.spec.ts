@@ -440,7 +440,7 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await count(page, 4);
 });
 
-test("finds tours by title or target among those the filters leave, in the list and on the map", async ({ page }) => {
+test("finds tours by title or target, in the list and on the map", async ({ page }) => {
   await page.goto("/");
   await count(page, 4);
   const search = page.getByRole("textbox", { name: "Tour oder Ziel suchen" });
@@ -463,6 +463,33 @@ test("finds tours by title or target among those the filters leave, in the list 
   await page.goto("/");
   await expect(search).toHaveValue("");
   await count(page, 4);
+});
+
+test("finds tours by name outside the filters too, and says why they are outside", async ({ page }) => {
+  // Goretzmettlen takes 220 minutes, Rügge Tälti 300.
+  await page.goto("/?q=von&travel-max=4");
+  await count(page, 2);
+  const outside = page
+    .locator("tbody")
+    .filter({ has: page.getByRole("rowheader", { name: "Ausserhalb deiner Filter" }) });
+  await expect(page.locator("tbody").first()).toContainText("Goretzmettlen");
+  await expect(outside).not.toContainText("Goretzmettlen");
+  await expect(outside.getByRole("row", { name: /Rügge Tälti/ })).toContainText("Reisezeit");
+  // Without a name the filters hide it again.
+  await page.getByRole("button", { name: "Suche löschen" }).click();
+  await count(page, 1);
+  await expect(outside).toHaveCount(0);
+
+  await page.getByRole("textbox", { name: "Tour oder Ziel suchen" }).fill("xyzzy");
+  await expect(page.getByText("Keine Tour mit diesem Namen.")).toBeVisible();
+});
+
+test("links the other activities with tours of that name", async ({ page }) => {
+  await page.goto("/?q=pazolastock");
+  await page.getByRole("list", { name: "Auch bei:" }).getByRole("link", { name: "Wandern (1)" }).click();
+  await expect(page).toHaveURL(/activity=hike.*q=pazolastock|q=pazolastock.*activity=hike/);
+  await expect(page.getByRole("radio", { name: "Wandern", exact: true })).toBeChecked();
+  expect(await titles(page)).toEqual([expect.stringContaining("Pazolastock")]);
 });
 
 test("limits the grade and the descent with sliders", async ({ page }) => {

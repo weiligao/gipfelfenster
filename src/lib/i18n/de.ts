@@ -68,6 +68,8 @@ export const de = {
     activeCount: "{count} aktiv",
     search: "Tour oder Ziel suchen",
     searchClear: "Suche löschen",
+    /** Before links to other activities with tours of that name. */
+    otherActivities: "Auch bei:",
     date: "Datum",
     station: "Start",
     stationLabel: "Haltestelle, ab der du reist",
@@ -145,6 +147,11 @@ export const de = {
     shownLong: "{shown} von {total} Touren angezeigt",
     shownShort: "{shown} / {total} Touren",
     none: "Keine Tour passt zu diesen Filtern.",
+    noneNamed: "Keine Tour mit diesem Namen.",
+    /** Heads the tours found by name that the filters leave out. */
+    leftOut: "Ausserhalb deiner Filter",
+    /** Why, where the filter's name doesn't say it. */
+    leftOutBy: { connection: "Keine Verbindung", reports: "Kein Bericht der letzten 14 Tage" },
     showMore: "Mehr anzeigen ({shown} von {total})",
     loading: "Lädt…",
     loaded: "{count} weitere Touren geladen, {shown} von {total} angezeigt.",
@@ -211,6 +218,7 @@ export const de = {
     zoomOut: "Verkleinern",
     /** A tour's marker: the worse of its two ratings. */
     marker: "{title}, Bewertung: {rating}",
+    markerLeftOut: "{title}, Bewertung: {rating}, ausserhalb deiner Filter",
     unrated: "keine",
     group: "{count} Touren, Karte vergrössern",
     samePlace: "{count} Touren an diesem Ort",

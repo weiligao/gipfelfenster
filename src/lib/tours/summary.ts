@@ -19,9 +19,15 @@ import type { TravelStop } from "../travel/stop";
 /** The variants listed with a stage of a tour put together. */
 export const MAX_OTHER_ROUTES = 6;
 
+/** The filters that can leave a tour out. "connection" is a day without one between stops that exist. */
+export type LeftOutBy =
+  "weather" | "conditions" | "travel" | "connection" | "stops" | "grade" | "ascent" | "descent" | "reports" | "check";
+
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
   id: number;
+  /** The filters it doesn't pass, only where it is searched by name; empty for a tour that fits. */
+  leftOutBy: LeftOutBy[];
   activity: TourActivity;
   /** In the visitor's language if its source has one, else in the one it is listed with. */
   title: string;
@@ -163,7 +169,7 @@ export interface TripHalf {
 
 /** One stage of a tour put together (combined.ts). */
 interface CombinedStage {
-  tour: Omit<TourSummary, "travel" | "noConnection" | "reports" | "moreReports" | "kind">;
+  tour: Omit<TourSummary, "leftOutBy" | "travel" | "noConnection" | "reports" | "moreReports" | "kind">;
   /** Counted from 0, and its date. */
   day: number;
   date: string;
@@ -192,7 +198,7 @@ export interface CombinedTour {
 }
 
 export interface TourResults {
-  /** Tours matching the search. */
+  /** Tours listed: those that fit and, in a search by name, the others with that name after them. */
   total: number;
   /** All tours of the chosen activity, with or without the filters. */
   available: number;
@@ -213,6 +219,8 @@ export interface TourMarker {
   /** Null without a forecast for the day, or when nothing is known to rate. */
   weather: Rating | null;
   conditions: Rating | null;
+  /** False for a tour found by name that the filters leave out. */
+  fits: boolean;
 }
 
 /** Where a tour goes, to draw it on the map. */

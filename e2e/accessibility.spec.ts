@@ -6,6 +6,7 @@ import { daysAfter } from "./sample-day";
 const PAGES = [
   "/",
   "/?activity=snowshoe-tour&q=a&grade-min=2&grade-max=2&travel-max=6",
+  "/?q=von&travel-max=4&view=map",
   "/?activity=via-ferrata-tour",
   "/?activity=winter-hike",
   "/privacy",

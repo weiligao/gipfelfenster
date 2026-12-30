@@ -13,6 +13,7 @@ import { rememberRows } from "./list-place";
 
 const tour = (id: number): TourSummary => ({
   id,
+  leftOutBy: [],
   activity: "skitouring",
   title: `Tour ${id}`,
   lang: "de",

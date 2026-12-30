@@ -12,6 +12,7 @@ const MARKER: TourMarker = {
   position: { lon: 7.5, lat: 46.5 },
   weather: "good",
   conditions: null,
+  fits: true,
 };
 
 it("answers the markers of the page's search, not cached in shared caches", async () => {
