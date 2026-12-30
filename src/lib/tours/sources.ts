@@ -1,7 +1,8 @@
 /**
  * The sources tours come from, with the name and license every value from them carries, the site a
  * tour links to, and whether the source states the highest point or it is read from the line.
- * A tour that several have shows the values of the first one here: the official sources, then Camptocamp.
+ * A tour that several have shows the values of the first one here: the official sources, then Camptocamp, and last the
+ * via ferratas of swisstopo, which describes none.
  * Source-independent code reads them here; `src/lib/sources/<source>/` uses them too.
  */
 export const TOUR_SOURCES = {
@@ -56,11 +57,20 @@ export const TOUR_SOURCES = {
     license: { name: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/" },
     highestPoint: "stated",
   },
+  via_ferratas: {
+    name: "swisstopo (swissTLM3D)",
+    site: "map.geo.admin.ch",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+    },
+    highestPoint: "calculated",
+  },
 } as const;
 
 export type TourSource = keyof typeof TOUR_SOURCES;
 
-/** The federal map viewer: the page of a signposted snowshoe or winter hiking trail that SchweizMobil has none for. */
+/** The federal map viewer: the page of a via ferrata, and of a signposted trail in snow that SchweizMobil has none for. */
 export const SWISSTOPO_MAP = "https://map.geo.admin.ch/#/map";
 
 /** Whether a tour's page is only a map, without a description. */
@@ -133,6 +143,12 @@ export const WILDLIFE_SOURCE = {
     name: "Free under fair use. Must provide the source.",
     url: "https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi",
   },
+} as const;
+
+/** Where a via ferrata has its grade from, if its source gives none: the link is to the one graded there. */
+export const FERRATA_GRADE_SOURCE = {
+  name: "OpenStreetMap",
+  license: { name: "ODbL 1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" },
 } as const;
 
 /** Where the websites of huts, inns and lifts come from. */

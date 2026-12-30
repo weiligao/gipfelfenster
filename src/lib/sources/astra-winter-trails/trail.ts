@@ -1,11 +1,10 @@
 import { z } from "zod";
-import { lonLatToLv95 } from "../../geo";
 import { snowshoeTrailGrade } from "../../grades";
 import type { ImportedLeg } from "../../tours/imported";
-import type { LinePoint } from "../../tours/line";
+import { mapPage } from "../../tours/map-page";
 import { UNNAMED, type NamedPlaces } from "../../tours/named-places";
 import { signpostedCourse } from "../../tours/signposted-course";
-import { SWISSTOPO_MAP, TOUR_SOURCES, type TourSource } from "../../tours/sources";
+import { TOUR_SOURCES, type TourSource } from "../../tours/sources";
 import { UNKNOWN_LANGUAGE } from "../../tours/titles";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
@@ -105,16 +104,6 @@ export function mapTrails(
       leg: { ...leg, grade: { value, source: { name, url: leg.url }, license, asOf, method: "parsed" } },
     };
   });
-}
-
-/** The trail on swisstopo's map, which shows ASTRA's trails: the only page there is for one without SchweizMobil's. */
-function mapPage(line: readonly LinePoint[], layer: string): string {
-  const vertices = line.map((vertex) => lonLatToLv95(vertex));
-  const middle = (axis: 0 | 1) => {
-    const values = vertices.map((vertex) => vertex[axis]);
-    return Math.round((Math.min(...values) + Math.max(...values)) / 2);
-  };
-  return `${SWISSTOPO_MAP}?lang=de&center=${middle(0)},${middle(1)}&z=6&topic=ech&layers=${layer}`;
 }
 
 /** What both files say of a trail, so without a grade. */

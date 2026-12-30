@@ -198,6 +198,7 @@ export const de = {
       snowshoe_trails: "Schneeschuhwandern",
       winter_trails: "Winterwandern",
       camptocamp: "Camptocamp",
+      via_ferratas: "Klettersteige (swisstopo)",
     },
     withReports: "Nur mit Bericht der letzten 14 Tage",
     weather: "Wetter",
@@ -476,6 +477,8 @@ export const de = {
       },
       withLift: "Laut {source} mit Bahn.",
     },
+    /** Next to the grade of a via ferrata that its own source doesn't grade. */
+    gradeFrom: "Von {source}, dort als «{grade}» angegeben.",
     noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",

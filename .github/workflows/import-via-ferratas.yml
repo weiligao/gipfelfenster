@@ -1,0 +1,41 @@
+name: "Import: via ferratas"
+
+# Imports swisstopo's via ferratas that Camptocamp doesn't have into the production database, and OpenStreetMap's
+# grades for them and for Camptocamp's without one. The stops come from the Camptocamp import.
+on:
+  schedule:
+    - cron: "47 3 7 * *" # The 7th of each month, 03:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-via-ferratas
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import via ferratas (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the names
+        run: scripts/download-names.sh "$RUNNER_TEMP/names.csv" "$RUNNER_TEMP/roads.csv"
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run import:via-ferratas -- --names "$RUNNER_TEMP/names.csv" --roads "$RUNNER_TEMP/roads.csv"

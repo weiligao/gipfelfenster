@@ -4,6 +4,7 @@ import type { WebsiteEntry } from "@/lib/places/links";
 import { HUTS_QUERY, parseHuts } from "@/lib/sources/openstreetmap/huts";
 import { HUTS_ABROAD_QUERY, parseHutsAbroad, type HutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { LIFTS_QUERY, parseLifts } from "@/lib/sources/openstreetmap/lifts";
+import { parseViaFerratas, VIA_FERRATAS_QUERY, type GradedFerrata } from "@/lib/sources/openstreetmap/via-ferratas";
 import type { NamedPlaces } from "@/lib/tours/named-places";
 import { getWithRetry } from "../http";
 
@@ -27,3 +28,7 @@ export const fetchOsmLifts = async (): Promise<LiftWebsite[]> => parseLifts(awai
 /** Only for `scripts/update-huts-abroad.ts`; `places` are swisstopo's. */
 export const fetchHutsAbroad = async (places: NamedPlaces): Promise<HutsAbroad> =>
   parseHutsAbroad(await query(HUTS_ABROAD_QUERY), places);
+
+/** One request, 0.3 MB. */
+export const fetchGradedFerratas = async (): Promise<GradedFerrata[]> =>
+  parseViaFerratas(await query(VIA_FERRATAS_QUERY));

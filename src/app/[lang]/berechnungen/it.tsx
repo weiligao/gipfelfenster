@@ -200,6 +200,10 @@ export function Content() {
             non c&apos;è un filtro.
           </li>
           <li>
+            <strong>Vie ferrate:</strong> se la fonte non indica una difficoltà (da K1 a K6), vale quella di
+            OpenStreetMap, senza «+» e «-». Se una via ferrata ha più parti, di solito conta la più difficile.
+          </li>
+          <li>
             <strong>Camptocamp, tour in mountain bike:</strong> Da V1 a V4 diventano da S0 a S3. V5 corrisponde a S4–S5;
             trovi una gita del genere sotto entrambi i gradi.
           </li>

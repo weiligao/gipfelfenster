@@ -33,6 +33,7 @@
     "import:mountainbikeland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source mountainbikeland",
     "import:snowshoe-trails": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-winter-trails/main.ts --source snowshoe_trails",
     "import:swisstopo": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-swisstopo/main.ts",
+    "import:via-ferratas": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-via-ferratas/main.ts",
     "import:wanderland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source wanderland",
     "import:winter-trails": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-winter-trails/main.ts --source winter_trails",
     "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts",

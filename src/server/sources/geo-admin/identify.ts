@@ -13,6 +13,8 @@ const PAGE = 200;
 /** Switzerland and a little beyond, in degrees. */
 const EXTENT = "5.5,45.5,11,48";
 
+const FIND = "https://api3.geo.admin.ch/rest/services/api/MapServer/find";
+
 const pageSchema = z.object({ results: z.array(z.unknown()) });
 
 export async function allFeatures(layer: string, options: GetOptions): Promise<unknown[]> {
@@ -42,4 +44,26 @@ export async function allFeatures(layer: string, options: GetOptions): Promise<u
       return features;
     }
   }
+}
+
+/** The features of a layer whose attribute `field` is `value`, with their geometry, in one request: this service has no pages (804 roads of one type came at once). */
+export async function findFeatures(
+  layer: string,
+  { field, value }: { field: string; value: string },
+  options: GetOptions,
+): Promise<unknown[]> {
+  const query = new URLSearchParams({
+    layer,
+    searchField: field,
+    searchText: value,
+    contains: "false",
+    returnGeometry: "true",
+    geometryFormat: "geojson",
+    sr: "4326",
+  });
+  const response = await getWithRetry(`${FIND}?${query}`, options);
+  if (response === null) {
+    throw new Error(`geo.admin.ch has no layer ${layer}`);
+  }
+  return pageSchema.parse(await response.json()).results;
 }

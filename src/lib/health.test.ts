@@ -28,6 +28,7 @@ describe("dataHealth", () => {
       "snowshoe_trails",
       "winter_trails",
       "swisstopo",
+      "via_ferratas",
       "travel",
       "weather",
       "avalanche",

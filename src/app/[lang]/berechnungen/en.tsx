@@ -193,6 +193,10 @@ export function Content() {
             <strong>Signposted winter hiking trails:</strong> The source gives no grade, so there is no filter for it.
           </li>
           <li>
+            <strong>Via ferratas:</strong> If the source gives no grade (K1 to K6), OpenStreetMap&apos;s applies,
+            without “+” and “-”. If a via ferrata has several parts, the hardest one mostly counts.
+          </li>
+          <li>
             <strong>Camptocamp, mountain bike tours:</strong> V1 to V4 become S0 to S3. V5 corresponds to S4 to S5; you
             find such a tour under both grades.
           </li>

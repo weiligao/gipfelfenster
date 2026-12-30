@@ -5,6 +5,7 @@ import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
 import type { StatedValues } from "@/lib/tours/imported";
+import { GRADE_RECORD, type FerrataGrade } from "@/lib/tours/ferrata-grade";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
 import { STOP_THERE_M } from "@/lib/tours/imported";
@@ -51,6 +52,8 @@ interface Row {
   grade_label: string | null;
   grade_original: string | null;
   grade_rank: number | null;
+  /** OpenStreetMap's, where the tour's own source has none. */
+  other_grade: (FerrataGrade & { fetched_at: string }) | null;
   ascent_m: number | null;
   descent_m: number | null;
   highest_point_m: number | null;
@@ -92,6 +95,25 @@ const toPoint = (point: PointRow): Tour["points"][number] => ({
   forecastPage: forecastPage(point.forecast_place, null),
 });
 
+function gradeOf({
+  grade_label: label,
+  grade_original: original,
+  grade_rank: rank,
+  other_grade: other,
+}: Row): Tour["grade"] {
+  if (label !== null && original !== null && rank !== null) {
+    return { label, original, rank };
+  }
+  return (
+    other && {
+      label: other.label,
+      original: other.original,
+      rank: other.rank,
+      from: { url: other.url, fetchedAt: iso(other.fetched_at) },
+    }
+  );
+}
+
 function toTour(row: Row): Tour {
   const oneWay = row.one_way && row.route_type === "traverse";
   const order = row.waypoint_order ?? [];
@@ -119,10 +141,7 @@ function toTour(row: Row): Tour {
     // A loop can be started anywhere, so its direction doesn't matter.
     oneWay,
     hasLine: row.has_line,
-    grade:
-      row.grade_label === null || row.grade_original === null || row.grade_rank === null
-        ? null
-        : { label: row.grade_label, original: row.grade_original, rank: row.grade_rank },
+    grade: gradeOf(row),
     ascentM: row.ascent_m,
     descentM: row.descent_m,
     highestPointM: row.highest_point_m,
@@ -246,6 +265,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     sql`
     SELECT l.id, l.activity, l.title, l.lang, l.titles, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way,
       EXISTS (SELECT 1 FROM leg_lines ll WHERE ll.leg_id = l.id) AS has_line, l.grade_label, l.grade_original, l.grade_rank,
+      g.payload::jsonb || jsonb_build_object('fetched_at', g.fetched_at) AS other_grade,
       l.ascent_m, l.descent_m, l.highest_point_m, l.climb_from_m, l.climb_from_name, l.climb_with_lift,
       l.aspects, l.waypoint_order,
       coalesce((
@@ -275,6 +295,8 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
         WHERE lp.leg_id = l.id
       ), '[]'::json) AS points
     FROM legs l
+    LEFT JOIN source_records g ON l.activity = 'via_ferrata' AND l.grade_label IS NULL
+      AND g.source = 'via_ferratas' AND g.kind = ${GRADE_RECORD} AND g.external_id = l.source || '/' || l.external_id
     CROSS JOIN LATERAL (
       SELECT json_agg(json_build_object('source', ll.source, 'url', ll.url, 'fetched_at', r.fetched_at)
         ORDER BY ll.source, ll.external_id) AS sources

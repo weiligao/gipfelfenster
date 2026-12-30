@@ -73,7 +73,7 @@ jobs:
         # message, before any request: catches module-format errors that type checks miss.
         run: npm run import:camptocamp 2>&1 | grep -q "Usage:"
 
-      - name: Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo imports start
+      - name: Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails, swisstopo and via ferratas imports start
         # As above, for the monthly jobs.
         run: |
           npm run import:mountainbikeland 2>&1 | grep -q "Usage:"
@@ -81,6 +81,7 @@ jobs:
           npm run import:snowshoe-trails 2>&1 | grep -q "Usage:"
           npm run import:winter-trails 2>&1 | grep -q "Usage:"
           npm run import:swisstopo 2>&1 | grep -q "Usage:"
+          npm run import:via-ferratas 2>&1 | grep -q "Usage:"
 
       - name: Architecture rules
         run: npm run lint:architecture

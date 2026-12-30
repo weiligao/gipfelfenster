@@ -22,6 +22,7 @@ import { stopKey } from "../places/links";
 import { linkOf, tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
 import {
   CLOSURE_SOURCE,
+  FERRATA_GRADE_SOURCE,
   FIRING_SOURCE,
   REPORT_SOURCE,
   siteOf,
@@ -206,6 +207,14 @@ function sourcedFrom<T>(link: TourSourceLink, value: T, method: Sourced<T>["meth
   return { value, source: { name, url: link.url }, license, asOf: link.fetchedAt, method };
 }
 
+function gradeOf({ from, ...value }: NonNullable<Tour["grade"]>, primary: TourSourceLink): TourSummary["grade"] {
+  if (!from) {
+    return sourcedFrom(primary, value, "parsed");
+  }
+  const { name, license } = FERRATA_GRADE_SOURCE;
+  return { value, source: { name, url: from.url }, license, asOf: from.fetchedAt, method: "parsed" };
+}
+
 /** The other sources' entries of the tour, each page once and without its own: both directions of a SchweizMobil route have one. */
 function similarTo({ sources, alsoAt }: Tour): SimilarTour[] {
   const own = new Set(sources.map(({ url }) => url));
@@ -313,9 +322,7 @@ function summary(
     hasLine: tour.hasLine,
     remoteEnds: journeyEnds(tour).flatMap((end) => remoteEnd(end, links) ?? []),
     unknownEnd: unknownEnd(tour),
-    grade:
-      tour.grade &&
-      sourced({ label: tour.grade.label, original: tour.grade.original, rank: tour.grade.rank }, "parsed"),
+    grade: tour.grade && gradeOf(tour.grade, primary),
     ascentM: climb(tour.ascentM),
     descentM: climb(tour.descentM),
     climbNote: note && sourced(note, "calculated"),
