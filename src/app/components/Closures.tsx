@@ -4,8 +4,8 @@ import type { TourClosure } from "@/lib/notices/closures";
 import { inLanguage } from "@/lib/notices/translated";
 import type { Sourced } from "@/lib/sourced";
 import { ExternalLink } from "./ExternalLink";
+import { NoticeIcon } from "./NoticeIcon";
 import { kilometers } from "./notice-texts";
-import { WarningIcon } from "./WarningIcon";
 
 /** Which part of the tour is closed: what the map's dashed line shows, in words. */
 function closedPart({ stretches, waypoints }: TourClosure, messages: Messages): string {
@@ -74,7 +74,7 @@ export function Closures({
         <ul className="space-y-3">
           {closures.value.map((closure) => (
             <li key={closureKey(closure)} className="flex gap-2">
-              <WarningIcon />
+              <NoticeIcon kind="closure" />
               <ClosureText closure={closure} title="h3" messages={messages} />
             </li>
           ))}

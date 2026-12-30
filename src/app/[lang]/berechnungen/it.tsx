@@ -695,8 +695,8 @@ export function Content() {
         <p>
           Per {where((profile) => profile.closuresOn.length > 0)} Gipfelfenster mostra le chiusure che l&apos;USTRA
           (Ufficio federale delle strade) e i cantoni segnalano sui sentieri escursionistici e sui percorsi per mountain
-          bike: con un segnale di avvertimento accanto al titolo, con il testo dell&apos;avviso sulla pagina della gita
-          e con una linea tratteggiata sulla carta. Non contano per la valutazione e non nascondono nessuna gita. Gli
+          bike: con una barriera come simbolo accanto al titolo, con il testo dell&apos;avviso sulla pagina della gita e
+          con una linea tratteggiata sulla carta. Non contano per la valutazione e non nascondono nessuna gita. Gli
           avvisi possono essere incompleti; vale la segnaletica sul posto.
         </p>
         <More>
@@ -726,9 +726,9 @@ export function Content() {
         <p>
           Se una gita attraversa la zona di pericolo di una piazza di tiro dell&apos;Esercito svizzero, la sua pagina
           mostra se nel giorno scelto ci sono tiri, con gli orari e l&apos;avviso di tiro. Nei giorni di tiro c&apos;è
-          un segnale di avvertimento accanto al titolo, e la zona è in rosso sulla carta. Anche questo non conta per la
-          valutazione e non nasconde nessuna gita: quando e dove puoi passare, per esempio durante le pause, è scritto
-          nell&apos;avviso di tiro.
+          un mirino accanto al titolo, e la zona è in rosso sulla carta. Anche questo non conta per la valutazione e non
+          nasconde nessuna gita: quando e dove puoi passare, per esempio durante le pause, è scritto nell&apos;avviso di
+          tiro.
         </p>
         <More>
           <ul>

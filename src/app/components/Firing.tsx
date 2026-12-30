@@ -4,8 +4,8 @@ import type { TourFiring, ZoneFiring } from "@/lib/notices/firing";
 import { inLanguage, type Translated } from "@/lib/notices/translated";
 import type { Sourced } from "@/lib/sourced";
 import { ExternalLink } from "./ExternalLink";
+import { NoticeIcon } from "./NoticeIcon";
 import { kilometers } from "./notice-texts";
-import { WarningIcon } from "./WarningIcon";
 
 /** Which part of the tour is in the zone: what the map shows, in words. */
 function insidePart({ parts, waypoints }: ZoneFiring, messages: Messages): string {
@@ -84,7 +84,7 @@ export function Firing({
       <ul className="space-y-3">
         {firing.map((zone) => (
           <li key={zoneKey(zone)} className="flex gap-2">
-            <WarningIcon />
+            <NoticeIcon kind="firing" />
             <FiringText zone={zone} title="h3" messages={messages} />
           </li>
         ))}

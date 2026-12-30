@@ -90,11 +90,8 @@ function Row({
               <FavoriteButton tour={tour} messages={messages} />
             </div>
             <div className="min-w-0">
-              <TourPageLink
-                id={tour.id}
-                search={search}
-                className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
-              >
+              {/* Inline, so that the notices' icons follow the last word of a title that wraps; padded to 24 px to tap. */}
+              <TourPageLink id={tour.id} search={search} className="py-1 font-medium text-glacier-700 hover:underline">
                 <TitleText of={tour} messages={messages} />
               </TourPageLink>
               <NoticeMark id={`notices-${tour.id}`} tour={tour} messages={messages} />

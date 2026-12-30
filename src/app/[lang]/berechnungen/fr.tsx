@@ -722,8 +722,8 @@ export function Content() {
         <p>
           Pour {where((profile) => profile.closuresOn.length > 0)}, Gipfelfenster montre les fermetures que l&apos;OFROU
           (Office fédéral des routes) et les cantons signalent sur les chemins de randonnée et les itinéraires VTT :
-          avec un signal d&apos;avertissement à côté du titre, avec le texte de l&apos;avis sur la page de la course et
-          en traitillé sur la carte. Elles ne comptent pas dans l&apos;évaluation et ne masquent aucune course. Les avis
+          avec une barrière comme symbole à côté du titre, avec le texte de l&apos;avis sur la page de la course et en
+          traitillé sur la carte. Elles ne comptent pas dans l&apos;évaluation et ne masquent aucune course. Les avis
           peuvent être incomplets ; c&apos;est la signalisation sur place qui vaut.
         </p>
         <More>
@@ -752,10 +752,10 @@ export function Content() {
         <h2 id="schiessen">Tirs militaires</h2>
         <p>
           Si une course traverse la zone de danger d&apos;une place de tir de l&apos;Armée suisse, sa page indique
-          s&apos;il y a des tirs le jour choisi, avec les heures et l&apos;avis de tir. Les jours de tir, un signal
-          d&apos;avertissement figure à côté du titre, et la zone est en rouge sur la carte. Cela non plus ne compte pas
-          dans l&apos;évaluation et ne masque aucune course : l&apos;avis de tir indique quand et où vous pouvez passer,
-          par exemple pendant les pauses.
+          s&apos;il y a des tirs le jour choisi, avec les heures et l&apos;avis de tir. Les jours de tir, un réticule
+          figure à côté du titre, et la zone est en rouge sur la carte. Cela non plus ne compte pas dans
+          l&apos;évaluation et ne masque aucune course : l&apos;avis de tir indique quand et où vous pouvez passer, par
+          exemple pendant les pauses.
         </p>
         <More>
           <ul>

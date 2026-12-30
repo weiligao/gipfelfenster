@@ -231,7 +231,7 @@ export const de = {
     loadError: "Weitere Touren nicht geladen. Versuche es nochmals.",
   },
   closures: {
-    /** The section on a tour's page, and the note of the warning sign beside its title. */
+    /** The section on a tour's page, and the note of the sign beside its title. */
     heading: "Sperrungen",
     reason: "Grund: {reason}",
     withDetour: "Mit Umleitung.",

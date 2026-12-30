@@ -660,9 +660,9 @@ export function Content() {
         <h2 id="sperrungen">Sperrungen</h2>
         <p>
           Bei {where((profile) => profile.closuresOn.length > 0)} zeigt Gipfelfenster die Sperrungen, die das ASTRA und
-          die Kantone auf Wanderwegen und Mountainbikerouten melden: mit einem Warnzeichen neben dem Titel, mit dem Text
-          der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen nicht für die
-          Bewertung und blenden keine Tour aus. Die Meldungen können unvollständig sein; es gilt, was vor Ort
+          die Kantone auf Wanderwegen und Mountainbikerouten melden: mit einer Absperrung als Symbol neben dem Titel,
+          mit dem Text der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen nicht für
+          die Bewertung und blenden keine Tour aus. Die Meldungen können unvollständig sein; es gilt, was vor Ort
           signalisiert ist.
         </p>
         <More>
@@ -692,7 +692,7 @@ export function Content() {
         <p>
           Führt eine Tour durch die Gefahrenzone eines Schiessplatzes der Schweizer Armee, zeigt ihre Seite, ob dort am
           gewählten Tag geschossen wird, mit den Zeiten und der Schiessanzeige. An Tagen mit Schiessen steht ein
-          Warnzeichen neben dem Titel, und die Zone ist auf der Karte rot. Auch das zählt nicht für die Bewertung und
+          Fadenkreuz neben dem Titel, und die Zone ist auf der Karte rot. Auch das zählt nicht für die Bewertung und
           blendet keine Tour aus: Wann und wo du passieren kannst, etwa in Schiesspausen, steht in der Schiessanzeige.
         </p>
         <More>

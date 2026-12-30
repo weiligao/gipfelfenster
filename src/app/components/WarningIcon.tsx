@@ -1,4 +1,4 @@
-/** A yellow warning triangle, for the disclaimer and the last connection home. */
+/** A yellow warning triangle, for the disclaimer. */
 export function WarningIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={`shrink-0 ${className}`}>
