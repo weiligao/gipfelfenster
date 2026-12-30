@@ -94,6 +94,8 @@ afterAll(async () => {
 });
 
 describe("runSnow", () => {
+  const silent: SlfMeasurementClient = { ...slf, measurements: () => Promise.resolve([]) };
+
   it("lists the stations near a tour's waypoints, as measured", async () => {
     const meteoswiss = fakeMeteoSwiss();
     const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
@@ -133,7 +135,7 @@ describe("runSnow", () => {
             : "station_abbr;reference_timestamp;hto000d0\nGUE;15.12.2026 00:00;30\n",
         ),
     };
-    const result = await runSnow({ withDb, slf, meteoswiss, now: () => T1 });
+    const result = await runSnow({ withDb, slf: silent, meteoswiss, now: () => T1 });
     const data = await loadMeasuredSnow(db, result.version);
     expect(data?.stations["meteoswiss-automatic:GUE"]?.depthCm).toBe(47);
     expect(data?.stations["meteoswiss-manual:GUE"]).toBeUndefined();
@@ -142,7 +144,6 @@ describe("runSnow", () => {
   it("leaves out measurements older than 3 days", async () => {
     // Without SLF's values, the Oberalppass (2,043 m) gets Gütsch's automatic station, 4 km away;
     // its manual reading, a week old, doesn't count.
-    const silent: SlfMeasurementClient = { ...slf, measurements: () => Promise.resolve([]) };
     const result = await runSnow({ withDb, slf: silent, meteoswiss: fakeMeteoSwiss(), now: () => T1 });
     const data = await loadMeasuredSnow(db, result.version);
     expect(Object.keys(data?.stations ?? {})).toEqual(["meteoswiss-automatic:GUE"]);

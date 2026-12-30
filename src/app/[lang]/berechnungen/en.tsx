@@ -665,10 +665,10 @@ export function Content() {
         </p>
         <More>
           <p>
-            Each tour lists all stations that are at most {MAX_KM} km in a straight line from a waypoint and at most{" "}
-            {MAX_ELEVATION_M} m higher or lower than it. If a station fits several waypoints, it is listed at the
-            nearest one. Measurements older than {MAX_AGE_DAYS} days don&apos;t count. The station&apos;s linked page
-            says when it was measured.
+            Each waypoint lists the nearest station that is at most {MAX_KM} km away in a straight line and at most{" "}
+            {MAX_ELEVATION_M} m higher or lower. If a station fits several waypoints, it is listed at the nearest one.
+            Measurements older than {MAX_AGE_DAYS} days don&apos;t count. The station&apos;s linked page says when it
+            was measured.
           </p>
           <p>
             The automatic stations measure continuously, the observers at the manual stations once in the morning;

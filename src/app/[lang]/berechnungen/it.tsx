@@ -699,8 +699,8 @@ export function Content() {
         </p>
         <More>
           <p>
-            Ogni gita elenca tutte le stazioni che si trovano al massimo a {MAX_KM} km in linea d&apos;aria da un punto
-            di passaggio e al massimo {MAX_ELEVATION_M} m più in alto o più in basso. Se una stazione corrisponde a più
+            Ogni punto di passaggio indica la stazione più vicina che si trova al massimo a {MAX_KM} km in linea
+            d&apos;aria e al massimo {MAX_ELEVATION_M} m più in alto o più in basso. Se una stazione corrisponde a più
             punti di passaggio, figura presso il più vicino. Le misure più vecchie di {MAX_AGE_DAYS} giorni non contano.
             La pagina collegata della stazione dice quando è stata fatta la misura.
           </p>

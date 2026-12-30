@@ -663,10 +663,10 @@ export function Content() {
         </p>
         <More>
           <p>
-            Zu jeder Tour stehen alle Stationen, die in Luftlinie höchstens {MAX_KM} km von einem Wegpunkt entfernt und
-            höchstens {MAX_ELEVATION_M} m höher oder tiefer liegen als dieser. Passt eine Station zu mehreren
-            Wegpunkten, steht sie beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Wann
-            gemessen wurde, steht auf der verlinkten Seite der Station.
+            Bei jedem Wegpunkt steht die nächste Station, die in Luftlinie höchstens {MAX_KM} km entfernt ist und
+            höchstens {MAX_ELEVATION_M} m höher oder tiefer liegt. Passt eine Station zu mehreren Wegpunkten, steht sie
+            beim nächsten. Messungen, die älter als {MAX_AGE_DAYS} Tage sind, zählen nicht. Wann gemessen wurde, steht
+            auf der verlinkten Seite der Station.
           </p>
           <p>
             Die automatischen Stationen messen laufend, die Beobachterinnen und Beobachter an den manuellen Stationen

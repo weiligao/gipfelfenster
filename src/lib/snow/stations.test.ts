@@ -30,9 +30,13 @@ describe("stationsNear", () => {
     ]);
   });
 
-  it("takes every station in reach, also two at the same elevation", () => {
-    const stations = [station("A", 2000, 3), station("B", 2050, 3.5), station("C", 2300, 4.5)];
-    expect(stationsNear([hut], stations).map(({ key }) => key)).toEqual(["slf-imis:A", "slf-imis:B", "slf-imis:C"]);
+  it("takes only the nearest station of each waypoint", () => {
+    const stations = [station("B", 2050, 3.5), station("A", 2000, 3.1), station("C", 2300, 4.5), station("D", 1400, 1)];
+    expect(
+      stationsNear([start, hut], stations)
+        .map(({ key }) => key)
+        .sort(),
+    ).toEqual(["slf-imis:A", "slf-imis:D"]);
   });
 
   it("leaves out stations more than 5 km away or 300 m higher or lower", () => {

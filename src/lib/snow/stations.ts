@@ -1,6 +1,6 @@
 /**
  * Measured snow: snow depth from measuring stations (SLF and MeteoSwiss), listed per tour next to
- * the forecast. A tour gets every station close enough to one of its waypoints in distance and
+ * the forecast. Each waypoint of a tour gets the nearest station close enough to it in distance and
  * elevation that has a current measurement; the value is shown as the station reports it, never combined with the
  * forecast and never part of a rating.
  */
@@ -99,23 +99,22 @@ export function nearAny(places: readonly SnowPlace[], station: SnowStation): boo
   return places.some((place) => withinReach(place, station));
 }
 
-/** Every station close enough to one of these places, with the nearest such place and its distance. */
+/**
+ * For each of these places the nearest station that stands for it, if any: nobody compares several. A station within
+ * reach of more than one place counts for the nearest.
+ */
 export function stationsNear(places: readonly SnowPlace[], stations: readonly SnowStation[]): NearbyStation[] {
-  return stations.flatMap((station) => {
+  const byPlace = new Map<number, NearbyStation>();
+  for (const station of stations) {
     const [nearest] = places
       .filter((place) => withinReach(place, station))
       .map((place) => ({ nodeId: place.id, distanceKm: distanceKm(place, station.position) }))
       .sort((a, b) => a.distanceKm - b.distanceKm);
-    return nearest
-      ? [
-          {
-            key: stationKey(station),
-            nodeId: nearest.nodeId,
-            distanceKm: Math.round(nearest.distanceKm * 10) / 10,
-          },
-        ]
-      : [];
-  });
+    if (nearest && nearest.distanceKm < (byPlace.get(nearest.nodeId)?.distanceKm ?? Infinity)) {
+      byPlace.set(nearest.nodeId, { key: stationKey(station), ...nearest });
+    }
+  }
+  return [...byPlace.values()].map((near) => ({ ...near, distanceKm: Math.round(near.distanceKm * 10) / 10 }));
 }
 
 /** Each tour's stations, with the measurements of the stations used. */
