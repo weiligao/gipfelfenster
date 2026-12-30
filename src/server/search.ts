@@ -566,9 +566,10 @@ export async function searchMarkers(
   search: TourSearch,
   today: string,
   locale: Locale = DEFAULT_LOCALE,
+  options?: Pick<ResultOptions, "hidden">,
 ): Promise<TourMarker[]> {
   const { all, data } = await dayOf(search, today, locale);
-  return tourMarkers(all, search, data);
+  return tourMarkers(all, search, data, options);
 }
 
 /** One tour of the same search with its values for the day, or null when the search doesn't find it. */

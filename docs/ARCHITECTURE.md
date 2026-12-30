@@ -729,8 +729,9 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
 | `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys and whether Google is linked; without the cookie nothing is read. Every page asks once, for the link in the header |
-| `GET /api/favorites` | Session cookie | The account's favorites, as tour IDs |
-| `PUT`, `DELETE /api/favorites/<id>` | Session cookie, from the site's own pages | Mark a tour as a favorite, or remove the mark |
+| `GET /api/favorites` | Session cookie | The account's favorites and hidden tours, as tour IDs |
+| `PUT`, `DELETE /api/favorites/<id>`, `/api/hidden/<id>` | Session cookie, from the site's own pages | Mark a tour as a favorite or hide it, or remove the mark |
+| `GET /api/hidden` | Session cookie | The hidden tours with their titles, for the account page |
 | `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `DELETE /api/account/google`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its sign-in methods, sign out |
 | `POST /api/auth/passkey/{login,register}/{options,verify}` | From the site's own pages | Sign in with a passkey; create an account with one, or add one when signed in |
 | `GET /api/auth/google?next=/path`, then Google calls `GET /api/auth/google/callback` | Public | Sign in with Google, or link it when signed in. Failures end at `/login?error=…` |
@@ -757,7 +758,7 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ## Accounts
 
-Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, and favorites. The pages are `/login`, `/account` and `/favorites`; the header links those that fit.
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account` and `/favorites`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
 
@@ -765,19 +766,23 @@ Optional, copied from UtoTouren (`src/server/auth/`) and like there without a na
   |---|---|---|
   | `user:<id>`, `google:<hash>` | When it was created, the hash of a linked Google account; the account that belongs to | 2 years after the last use |
   | `user:<id>:passkeys`, `passkey:<credential>` | Per passkey the public key, a counter, its transports and when it was added; the account it belongs to | With the account |
-  | `user:<id>:favorites` | Per favorite our ID of the tour, its source, its ID there, activity and title | With the account |
+  | `user:<id>:favorites`, `user:<id>:hidden` | Per favorite or hidden tour our ID of the tour, its source, its ID there, activity and title | With the account |
   | `user:<id>:sessions`, `session:<hash>` | The account's sessions, by the SHA-256 of the token in the cookie | 180 days after the last use |
   | `webauthn:challenge:<id>` | The challenge of a passkey being created or used, once | 5 minutes |
 
 - **Passkeys** (`passkeys.ts`, [SimpleWebAuthn](https://simplewebauthn.dev)): the browser offers those it has for the site, so there is no name to type. They are bound to the host: another domain needs new ones, and a preview can't sign in. The last sign-in method can't be removed.
 - **Google** (`google.ts`, [Arctic](https://arcticjs.dev)): OpenID Connect with PKCE and only the `openid` scope, so Google tells no more than its ID of the account, stored as an HMAC. A cookie keeps the flow for 10 minutes. An account has at most one Google account; one that belongs to another account is refused.
 - **Requests that change something** have to come from the site's own pages (`Origin`), besides the session cookie being `HttpOnly` and `SameSite=Lax`.
-- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for changing favorites, 60 for reading with a session cookie and 120 for searching with one; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
-- **Favorites** (`src/server/favorites.ts`): at most 100 (`MAX_FAVORITES`), each one route. Their stars read one store in the browser (`useFavorites.ts`); signed out, a star leads to `/login?favorite=<id>`, which saves it after signing in (with Google, the callback does).
+- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for changing favorites and hidden tours, 60 for reading with a session cookie and 120 for searching with one; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
+- **Favorites** (`src/server/favorites.ts`): at most 100 (`MAX_MARKS`), each one route. Their stars read one store in the browser (`useMarks.ts`); signed out, a star leads to `/login?favorite=<id>`, which saves it after signing in (with Google, the callback does).
   - **In the list** those that fit come first. The server orders it, as it is paged there: the home page and `/api/tours` read the favorites of a request with a session cookie. The MCP endpoint doesn't.
   - **When a tour's ID changes:** one listed under another since (`legs.same_as`) counts as that one (`listedAs` in `search.ts`). One that was withdrawn and comes back gets a new ID; the favorites page finds it by its record at the source and stores the new ID. One gone for good stays there by its title until removed.
   - **`/favorites`** has every favorite on every day with a forecast, from today on, whatever the filters say (`searchFavorites` in `search.ts`, `src/lib/tours/favorites.ts`): ratings, travel time or why there is none, closures and firing. Those with the next day rated good for both the weather and the conditions, and with a connection, come first. The station is the one remembered with the filters in the browser. On days without an avalanche bulletin it says that the danger isn't known yet.
-- **When Redis fails,** a visitor counts as signed out, and the list says that the favorites aren't first.
+- **Hidden tours** (same file): at most 1,000, each one route, for tours done or not wanted; a tour is a favorite, hidden or neither. The button shows only when signed in.
+  - **Left out** of the list, the map and the counts, on the server like a filter (`hidden` in `ResultOptions`). A search by name still has them, among those the filters leave out. The tour's page, variants and the MCP endpoint don't change.
+  - **Shown again** by "undo", with the same button, or from the list of them below the results (this activity's) and on the account page (all).
+  - One that was withdrawn and comes back under a new ID is no longer hidden.
+- **When Redis fails,** a visitor counts as signed out, and the list says that it doesn't take favorites and hidden tours into account.
 
 ## Environment variables
 

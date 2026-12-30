@@ -6,6 +6,9 @@ import { de } from "@/lib/i18n/de";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 /** The answers by method and path; a path that isn't here isn't reached. */
 let answers: Record<string, { status?: number; body?: unknown }>;
 let root: Root;
@@ -16,7 +19,7 @@ beforeEach(() => {
   vi.resetModules();
   answers = {
     "GET /api/account": { body: { signedIn: true, passkeys: [] } },
-    "GET /api/favorites": { body: { favorites: [7] } },
+    "GET /api/favorites": { body: { favorites: [7], hidden: [9] } },
   };
   vi.stubGlobal(
     "fetch",
@@ -39,13 +42,16 @@ afterEach(async () => {
 
 async function show() {
   const { FavoriteButton } = await import("./FavoriteButton");
-  const { FavoriteNotice } = await import("./FavoriteNotice");
+  const { HideButton } = await import("./HideButton");
+  const { MarkNotice } = await import("./MarkNotice");
   await act(async () => {
     root.render(
       <>
         <FavoriteButton tour={{ id: 7, title: "Wildstrubel" }} messages={de} />
         <FavoriteButton tour={{ id: 8, title: "Niesen" }} messages={de} />
-        <FavoriteNotice messages={de} />
+        <HideButton tour={{ id: 7, title: "Wildstrubel" }} messages={de} />
+        <HideButton tour={{ id: 9, title: "Tödi" }} messages={de} />
+        <MarkNotice messages={de} />
       </>,
     );
   });
@@ -88,4 +94,46 @@ it("doesn't change a favorite it couldn't load", async () => {
   await click("Wildstrubel");
   expect(isPressed("Wildstrubel")).toBe(false);
   expect(container.textContent).toContain(de.favorites.saveFailed);
+});
+
+const hide = (title: string) => container.querySelector<HTMLButtonElement>(`[aria-label="Ausblenden: ${title}"]`);
+const showAgain = (title: string) =>
+  container.querySelector<HTMLButtonElement>(`[aria-label="Wieder anzeigen: ${title}"]`);
+const isHidden = (title: string) => showAgain(title) !== null;
+
+it("hides a tour in place of its star, and undoes both", async () => {
+  await show();
+  expect([isHidden("Wildstrubel"), isHidden("Tödi")]).toEqual([false, true]);
+
+  answers["PUT /api/hidden/7"] = {};
+  refresh.mockClear();
+  await act(async () => hide("Wildstrubel")?.click());
+  expect([isHidden("Wildstrubel"), isPressed("Wildstrubel")]).toEqual([true, false]);
+  expect(container.textContent).toContain("«Wildstrubel» ausgeblendet.");
+  expect(refresh).toHaveBeenCalledOnce();
+
+  // Undone, it is the favorite it was: that mark replaces the other one on the server.
+  answers["PUT /api/favorites/7"] = {};
+  const undo = [...container.querySelectorAll("button")].find((button) => button.textContent === "Rückgängig");
+  await act(async () => undo?.click());
+  expect([isHidden("Wildstrubel"), isPressed("Wildstrubel")]).toEqual([false, true]);
+  expect(container.querySelector("[role=status]")?.textContent).toBe("");
+});
+
+it("shows a hidden tour again, and says so when it can't be saved", async () => {
+  await show();
+  await act(async () => showAgain("Tödi")?.click());
+  expect(isHidden("Tödi")).toBe(true);
+  expect(container.textContent).toContain(de.hidden.saveFailed);
+
+  answers["DELETE /api/hidden/9"] = {};
+  await act(async () => showAgain("Tödi")?.click());
+  expect(isHidden("Tödi")).toBe(false);
+});
+
+it("has no button to hide tours for who is signed out", async () => {
+  answers["GET /api/account"] = { body: { signedIn: false } };
+  await show();
+  expect(hide("Wildstrubel")).toBeNull();
+  expect(star("Wildstrubel")).not.toBeNull();
 });

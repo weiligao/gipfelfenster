@@ -250,6 +250,24 @@ describe("filterTours by name beyond the filters", () => {
     expect(found.tours.map(({ title }) => title)).toEqual(["Horn B", "Horn A", "Horn D", "Horn C"]);
   });
 
+  it("leaves out hidden tours and names them, but still finds them by name", () => {
+    const tours = [horn("A"), horn("B"), horn("C"), tour("Spitz")];
+    const hidden = new Set([tours[1], tours[0]].flatMap((marked) => marked?.id ?? []));
+    const search = (q: string) => parseTourSearch({ weather: "any", conditions: "any", sort: "name", q });
+    const options = { withLeftOut: true, hidden };
+    const found = filterTours(tours, search(""), NO_DATA, options);
+    expect(found.tours.map(({ title }) => title)).toEqual(["Horn C", "Spitz"]);
+    expect(found).toMatchObject({ total: 2, available: 2, hidden: [{ title: "Horn A" }, { title: "Horn B" }] });
+    expect(tourMarkers(tours, search(""), NO_DATA, { hidden }).map(({ title }) => title)).toEqual(["Horn C", "Spitz"]);
+
+    const named = filterTours(tours, search("horn"), NO_DATA, options).tours;
+    expect(named.map(({ title, leftOutBy }) => [title, ...leftOutBy])).toEqual([
+      ["Horn C"],
+      ["Horn A", "hidden"],
+      ["Horn B", "hidden"],
+    ]);
+  });
+
   it("leaves them out without a name, for punctuation alone, and where they aren't asked for", () => {
     const tours = [horn("A"), horn("B", { ascentM: 1500 }), tour("Spitz", { ascentM: 1500 })];
     const found = (q: string, withLeftOut = true) =>

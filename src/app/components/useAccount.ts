@@ -45,6 +45,13 @@ export async function accountLoaded(): Promise<AccountState> {
   return state;
 }
 
+const succeeds = async (path: string, method: "POST" | "DELETE") =>
+  (await fetch(path, { method }).catch(() => null))?.ok ?? false;
+
+/** Both tell whether it worked; the page has to be loaded anew after. */
+export const signOut = () => succeeds("/api/auth/logout", "POST");
+export const deleteAccount = () => succeeds("/api/account", "DELETE");
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!request) {
