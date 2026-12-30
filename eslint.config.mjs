@@ -120,6 +120,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Playwright writes and deletes these while it runs; ESLint would fail on a file that is gone.
+    "test-results/**",
+    "playwright-report/**",
     // CommonJS config for dependency-cruiser. eslint-config-next only registers its
     // React plugin for js/jsx/ts/tsx/mjs files, so the React rules above crash on .cjs.
     ".dependency-cruiser.cjs",

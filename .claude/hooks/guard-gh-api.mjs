@@ -31,6 +31,13 @@ const ALLOWED_WRITES = [
   "POST pulls/*/ccr/comments/*/resolve",
   "POST pulls/*/ccr/comments/*/unresolve",
 ];
+/**
+ * GraphQL, which only works outside the cloud sessions: queries, and as the only mutation resolving or
+ * reopening a review thread, which REST can't do. The query has to be written out in the command.
+ */
+const GRAPHQL_READ = /^\s*(query\b|\{)(?![\s\S]*\b(mutation|subscription)\b)/;
+const GRAPHQL_RESOLVE =
+  /^\s*mutation\b\s*\w*\s*(\([^(){}]*\))?\s*\{\s*(un)?resolveReviewThread\s*\(\s*input\s*:\s*\{[^{}]*\}\s*\)\s*\{[^{}]*(\{[^{}]*\}[^{}]*)*\}\s*\}\s*$/;
 const MERGES = ["PUT pulls/*/merge", "PUT pulls/*/ccr/auto_merge"];
 
 const VALUE_FLAGS = /^(-[HqtpX]|--(header|jq|template|preview|method|cache|hostname))$/;
@@ -72,11 +79,12 @@ function parseCommands(script) {
   return commands;
 }
 
-/** The method and path of a `gh api` call, given the words after `gh api`. */
+/** The method, path and GraphQL query of a `gh api` call, given the words after `gh api`. */
 function parseRequest(args) {
   let method = null;
   let endpoint = null;
   let hasFields = false;
+  const queries = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const inlineMethod = /^(?:-X=?|--method=)(.+)$/.exec(arg)?.[1];
@@ -89,8 +97,14 @@ function parseRequest(args) {
       }
     } else if (FIELD_FLAGS.test(arg)) {
       hasFields = true;
+      let field = arg.replace(/^(-[fF]|--(raw-field|field|input))=?/, "");
       if (/^(-[fF]|--(raw-field|field|input))$/.test(arg)) {
         i++;
+        field = args[i] ?? "";
+      }
+      // A body from a file (`--input`) could hold any query.
+      if (field.startsWith("query=") || arg.startsWith("--input")) {
+        queries.push(field.replace(/^query=/, ""));
       }
     } else if (!arg.startsWith("-")) {
       endpoint ??= arg;
@@ -101,7 +115,7 @@ function parseRequest(args) {
     .replace(/^\//, "")
     .replace(/\?.*$/, "")
     .replace(/^repos\/[^/]+\/[^/]+\//, "");
-  return { method: (method ?? (hasFields ? "POST" : "GET")).toUpperCase(), path };
+  return { method: (method ?? (hasFields ? "POST" : "GET")).toUpperCase(), path, queries };
 }
 
 let command;
@@ -117,9 +131,12 @@ for (const words of parseCommands(command ?? "")) {
   if (start === -1) {
     continue;
   }
-  const { method, path } = parseRequest(words.slice(start + 2));
+  const { method, path, queries } = parseRequest(words.slice(start + 2));
   const request = `${method} ${path}`;
   if (method === "GET" || method === "HEAD" || matches(ALLOWED_WRITES, request)) {
+    continue;
+  }
+  if (path === "graphql" && queries.length === 1 && [GRAPHQL_READ, GRAPHQL_RESOLVE].some((re) => re.test(queries[0]))) {
     continue;
   }
   if (matches(MERGES, request)) {
