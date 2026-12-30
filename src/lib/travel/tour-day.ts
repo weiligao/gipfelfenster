@@ -4,7 +4,7 @@
  * shortest way back from the end among those leaving between 14:00 and shortly after
  * sunset there (the bounds come from the activity profile, `src/lib/activities.ts`).
  * Taking the shortest, not the earliest or latest, skips night trains and connections
- * with long waits. The nearest stop counts, and the next one only where that one has no connection
+ * with long waits. The stop chosen for the place counts, and the next one only where that one has no connection
  * then, not where it is merely faster. The user judges whether the tour fits between the two; the app only
  * says the day has both. A tour whose start or end has no stop or isn't known has no travel time:
  * the way there or back alone would look like all of it.

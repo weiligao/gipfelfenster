@@ -1,7 +1,7 @@
 import { CRAG_PAGES } from "./crag";
 import type { CamptocampTourActivity } from "./record";
 import type { ExclusionReason, RouteMapping } from "./route";
-import { hasTransport, MAX_STOP_DISTANCE_M, type ImportedLeg } from "../../tours/imported";
+import { hasTransport, type ImportedLeg } from "../../tours/imported";
 import type { TourActivity } from "../../tours/tour";
 
 /** The coverage report: what became of the stored routes, and what their tours lack. */
@@ -78,7 +78,7 @@ const REASONS: Record<ExclusionReason, string> = {
 const LACKS: Record<Lack, string> = {
   start: "Start not known",
   end: "Traverse with one known end",
-  stop: `No stop within ${MAX_STOP_DISTANCE_M / 1000} km of the start (a traverse: of both ends)`,
+  stop: "No stop near the start (a traverse: near both ends)",
 };
 
 const ACTIVITY_NAMES: Record<CamptocampTourActivity, string> = {

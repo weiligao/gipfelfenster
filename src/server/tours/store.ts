@@ -1,10 +1,13 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, notInArray, sql, type SQL } from "drizzle-orm";
 import {
+  MAX_NEAREST_STOP_WALK_MIN,
   MAX_NEXT_STOP_DISTANCE_M,
   MAX_NEXT_STOPS,
   MAX_STOP_CLIMB_M,
   MAX_STOP_DISTANCE_M,
+  MAX_STOP_WALK_MIN,
+  MIN_WALK_SAVED_MIN,
   preferStops,
   STOP_THERE_M,
   type ImportedEnd,
@@ -15,7 +18,8 @@ import type { TourSource } from "@/lib/tours/sources";
 import { chunks, excluded, point } from "@/server/db/batch";
 import type { Db } from "@/server/db/query";
 import { mergeSameTours } from "./merge";
-import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops } from "@/server/db/schema";
+import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops, stopWalks } from "@/server/db/schema";
+import { nearestTimedStops } from "./near-stops";
 
 /**
  * Writes one source's legs and places, whichever source it is. An import calls `writePlaces`
@@ -26,7 +30,7 @@ import { legAccessPoints, legLines, legLinks, legPoints, legs, nodes, stops } fr
 
 /**
  * Upserts the access points, summits, passes, huts, crags and waterfalls of `mapped`, once each,
- * deletes the source's other nodes, and finds each place's nearest stop. Returns whether
+ * deletes the source's other nodes, and chooses each place's stop. Returns whether
  * a place, by its external ID, has one that serves a tour starting or ending there.
  */
 export async function writePlaces(
@@ -88,42 +92,53 @@ export async function writePlaces(
 }
 
 /**
- * Finds the nearest stops anew: of one source's places when an import has written them, of every source's when the
- * stops themselves have changed.
+ * Finds the stops anew: of one source's places when an import has written them, of every source's when the stops
+ * themselves or the walks to them have changed. A place without walks yet gets its stop by the straight line.
  */
 export async function assignStops(db: Db, source?: TourSource): Promise<void> {
-  /** Whether a stop serves the place: right there, or within `meters` and about as high, if both elevations are known. */
-  const serves = (distance: SQL, elevation: SQL, meters: number) => sql`(${distance} <= ${STOP_THERE_M}::int
-    OR ${distance} <= ${meters}::int AND coalesce(abs(n2.elevation_m - ${elevation}) <= ${MAX_STOP_CLIMB_M}::int, true))`;
-  const nearestServes = serves(sql`near.distances[1]`, sql`near.elevations[1]`, MAX_STOP_DISTANCE_M);
-  // Nearest stops of each place: the closest of the 8 nearest by the index, measured on the
-  // ellipsoid. Of points too, since a tour can start at one.
+  /** Whether a stop serves the place by the straight line: right there, or within `meters` and about as high, if both elevations are known. */
+  const serves = (stop: SQL, meters: number) => sql`(${stop}.distance <= ${STOP_THERE_M}::int
+    OR ${stop}.distance <= ${meters}::int
+      AND coalesce(abs(n2.elevation_m - ${stop}.elevation_m) <= ${MAX_STOP_CLIMB_M}::int, true))`;
+  // Of points too, since a tour can start at one.
   await db.execute(sql`
     UPDATE ${nodes} AS n
-    SET nearest_stop_m = near.distances[1],
-      stop_id = CASE WHEN ${nearestServes} THEN near.ids[1] END,
-      stop_distance_m = CASE WHEN ${nearestServes} THEN near.distances[1] END,
-      next_stop_ids = ARRAY(
-        SELECT next.id
-        FROM unnest(near.ids, near.distances, near.elevations) WITH ORDINALITY AS next (id, distance, elevation, nr)
-        WHERE ${nearestServes} AND next.nr BETWEEN 2 AND ${1 + MAX_NEXT_STOPS}::int
-          AND ${serves(sql`next.distance`, sql`next.elevation`, MAX_NEXT_STOP_DISTANCE_M)}
-        ORDER BY next.nr
-      ),
-      untimed_stop_id = CASE WHEN ${serves(sql`untimed.distance`, sql`untimed.elevation_m`, MAX_STOP_DISTANCE_M)}
-        THEN untimed.id END
+    SET nearest_stop_m = near.nearest_m,
+      stop_id = near.stop_id,
+      stop_distance_m = near.stop_m,
+      next_stop_ids = coalesce(near.next_ids, '{}'),
+      untimed_stop_id = CASE WHEN ${serves(sql`untimed`, MAX_STOP_DISTANCE_M)} THEN untimed.id END
     FROM ${nodes} AS n2
     LEFT JOIN LATERAL (
-      SELECT array_agg(candidate.id ORDER BY candidate.distance, candidate.id) AS ids,
-        array_agg(candidate.distance ORDER BY candidate.distance, candidate.id) AS distances,
-        array_agg(candidate.elevation_m ORDER BY candidate.distance, candidate.id) AS elevations
-      FROM (
-        SELECT s.id, s.elevation_m, round(ST_Distance(s.position::geography, n2.position::geography))::int AS distance
-        FROM ${stops} AS s
-        WHERE s.has_timetable
-        ORDER BY s.position <-> n2.position
-        LIMIT 8
-      ) AS candidate
+      WITH candidate AS (
+        SELECT s.*, w.minutes FROM (${nearestTimedStops(sql`n2`)}) AS s
+        LEFT JOIN ${stopWalks} AS w ON w.node_id = n2.id AND w.stop_id = s.id
+      ),
+      nearest AS (SELECT * FROM candidate ORDER BY distance, id LIMIT 1),
+      quickest AS (SELECT * FROM candidate WHERE minutes IS NOT NULL ORDER BY minutes, distance, id LIMIT 1),
+      stop AS (
+        SELECT chosen.id, chosen.distance
+        FROM nearest LEFT JOIN quickest ON true
+        CROSS JOIN LATERAL (
+          SELECT ${serves(sql`nearest`, MAX_STOP_DISTANCE_M)}
+            AND coalesce(nearest.minutes <= ${MAX_NEAREST_STOP_WALK_MIN}::int, true) AS nearest_serves
+        ) AS rule
+        JOIN candidate AS chosen ON chosen.id = CASE
+          WHEN quickest.id IS NULL OR nearest.minutes - quickest.minutes <= ${MIN_WALK_SAVED_MIN}::int
+            -- Such as a cable car's station on a glacier, where the network has no path.
+            OR nearest.minutes IS NULL AND rule.nearest_serves THEN nearest.id
+          ELSE quickest.id END
+        WHERE rule.nearest_serves OR quickest.minutes <= ${MAX_STOP_WALK_MIN}::int
+      )
+      SELECT (SELECT distance FROM nearest) AS nearest_m, stop.id AS stop_id, stop.distance AS stop_m,
+        ARRAY(
+          SELECT next.id FROM candidate AS next
+          WHERE next.id <> stop.id AND ${serves(sql`next`, MAX_NEXT_STOP_DISTANCE_M)}
+            AND coalesce(next.minutes <= ${MAX_STOP_WALK_MIN}::int, true)
+          ORDER BY next.minutes, next.distance, next.id
+          LIMIT ${MAX_NEXT_STOPS}::int
+        ) AS next_ids
+      FROM (SELECT 1) AS one LEFT JOIN stop ON true
     ) AS near ON true
     LEFT JOIN LATERAL (
       SELECT candidate.id, candidate.elevation_m, candidate.distance FROM (

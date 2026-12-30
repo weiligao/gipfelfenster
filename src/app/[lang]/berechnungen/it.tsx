@@ -7,7 +7,16 @@ import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
-import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
+import {
+  MAX_NEAREST_STOP_WALK_MIN,
+  MAX_STOP_WALK_MIN,
+  MIN_WALK_SAVED_MIN,
+  MAX_NEXT_STOP_DISTANCE_M,
+  MAX_STOP_CLIMB_M,
+  MAX_STOP_DISTANCE_M,
+  STOP_THERE_M,
+} from "@/lib/tours/imported";
+import { PACE } from "@/lib/walks/network";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { SUN_SOURCE } from "@/lib/tours/sources";
@@ -116,10 +125,13 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>Fermata:</strong> A non più di {number(MAX_STOP_DISTANCE_M / 1000)} km in linea d&apos;aria dalla
-            partenza e dall&apos;arrivo si trova una fermata. Se dista più di {number(STOP_THERE_M)} m, conta solo se è
-            al massimo {number(MAX_STOP_CLIMB_M)} m più in alto o più in basso. Conta solo la fermata più vicina, anche
-            se un&apos;altra un po&apos; più lontana va meglio. Il giorno non ha importanza.
+            <strong>Fermata:</strong> La partenza e l&apos;arrivo hanno una fermata a non più di {MAX_STOP_WALK_MIN}{" "}
+            minuti a piedi, o a non più di {number(MAX_STOP_DISTANCE_M / 1000)} km in linea d&apos;aria. Oltre i{" "}
+            {number(STOP_THERE_M)} m in linea d&apos;aria deve allora essere al massimo {number(MAX_STOP_CLIMB_M)} m più
+            in alto o più in basso; il tragitto a piedi non deve superare {MAX_NEAREST_STOP_WALK_MIN} minuti. Conta la
+            fermata più vicina, a meno che un&apos;altra sia più rapida a piedi di oltre {MIN_WALK_SAVED_MIN} minuti.
+            Questo tempo di cammino serve solo per la scelta, con {number(PACE.km)} km, {PACE.upM} m di salita o{" "}
+            {PACE.downM} m di discesa all&apos;ora. Il giorno non ha importanza.
           </li>
           <li>
             <strong>Collegamento:</strong> In questo giorno c&apos;è un collegamento di andata e ritorno.
@@ -151,7 +163,7 @@ export function Content() {
             {clockTime(travel.leaveFrom)} e {travel.leaveByAfterSunset} minuti dopo il tramonto sul posto.
           </li>
           <li>
-            <strong>Fermata:</strong> la più vicina. Se in questo giorno non ha un collegamento adatto, conta la
+            <strong>Fermata:</strong> scelta come sopra. Se in questo giorno non ha un collegamento adatto, conta la
             successiva entro {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km in linea d&apos;aria.
           </li>
           <li>

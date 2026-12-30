@@ -129,7 +129,7 @@ const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(st
 
 /** By ID, for a tour's own page: its URL doesn't say the activity. */
 const cachedTourPlace = unstable_cache(
-  async (id: number, _version: string | null, _walks: string | null) => findTour(appDb(), id),
+  async (id: number, _version: string | null) => findTour(appDb(), id),
   // Not "tour-place-surface-stops", whose entries have no walks: the data cache outlives a deployment.
   ["tour-place-walks"],
 );
@@ -486,7 +486,7 @@ export async function searchTourPage(
     return null;
   }
   const current = await versions();
-  const place = await cachedTourPlace(id, current.tours, current.walks?.inputs ?? null);
+  const place = await cachedTourPlace(id, current.tours);
   if (place && place.listedAs !== id) {
     return { listedAs: place.listedAs };
   }

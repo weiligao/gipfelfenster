@@ -14,7 +14,7 @@ import type { WildlifeMeta } from "./wildlife/store";
 
 /** The live version of each kind of data: the search's cache keys. Null before a job's first run. */
 export interface Versions {
-  /** When each source's tours were last imported (ISO), joined: any import changes it. */
+  /** When each source's tours were last imported (ISO), joined: any import changes it, and a run of the walks, which choose the stops. */
   tours: string | null;
   travel: TravelMeta | null;
   weather: WeatherMeta | null;
@@ -36,7 +36,16 @@ export async function liveVersions(db: Db): Promise<Versions> {
   const walks = byKey.get(WALKS_KEY);
   return {
     tours:
-      ["tours", "mountainbikeland", "wanderland", "snowshoe_trails", "winter_trails", "swisstopo", "via_ferratas"]
+      [
+        "tours",
+        WALKS_KEY,
+        "mountainbikeland",
+        "wanderland",
+        "snowshoe_trails",
+        "winter_trails",
+        "swisstopo",
+        "via_ferratas",
+      ]
         .flatMap((key) => byKey.get(key)?.updatedAt.toISOString() ?? [])
         .join("|") || null,
     travel: value<TravelMeta>("travel"),

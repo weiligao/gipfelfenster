@@ -7,7 +7,16 @@ import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
-import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
+import {
+  MAX_NEAREST_STOP_WALK_MIN,
+  MAX_STOP_WALK_MIN,
+  MIN_WALK_SAVED_MIN,
+  MAX_NEXT_STOP_DISTANCE_M,
+  MAX_STOP_CLIMB_M,
+  MAX_STOP_DISTANCE_M,
+  STOP_THERE_M,
+} from "@/lib/tours/imported";
+import { PACE } from "@/lib/walks/network";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { SUN_SOURCE } from "@/lib/tours/sources";
@@ -113,10 +122,12 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>Stop:</strong> There is a stop at most {number(MAX_STOP_DISTANCE_M / 1000)} km in a straight line
-            from the start and from the end. If it is more than {number(STOP_THERE_M)} m away, it only counts if it is
-            at most {number(MAX_STOP_CLIMB_M)} m higher or lower. Only the nearest stop counts, even if another one a
-            little farther away would suit better. The day doesn&apos;t matter.
+            <strong>Stop:</strong> The start and the end have a stop at most {MAX_STOP_WALK_MIN} minutes away on foot,
+            or at most {number(MAX_STOP_DISTANCE_M / 1000)} km in a straight line. If the straight line is longer than{" "}
+            {number(STOP_THERE_M)} m, that stop may be at most {number(MAX_STOP_CLIMB_M)} m higher or lower; its walk
+            may take at most {MAX_NEAREST_STOP_WALK_MIN} minutes. The nearest one counts, unless another one is more
+            than {MIN_WALK_SAVED_MIN} minutes quicker on foot. This walking time only serves to choose, with{" "}
+            {number(PACE.km)} km, {PACE.upM} m up or {PACE.downM} m down an hour. The day doesn&apos;t matter.
           </li>
           <li>
             <strong>Connection:</strong> There is a connection there and back on this day.
@@ -148,7 +159,7 @@ export function Content() {
             {clockTime(travel.leaveFrom)} and {travel.leaveByAfterSunset} minutes after sunset there.
           </li>
           <li>
-            <strong>Stop:</strong> the nearest one. If it has no suitable connection on this day, the next one within{" "}
+            <strong>Stop:</strong> chosen as above. If it has no suitable connection on this day, the next one within{" "}
             {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km in a straight line counts.
           </li>
           <li>

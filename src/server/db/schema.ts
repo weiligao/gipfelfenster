@@ -113,11 +113,11 @@ export const nodes = pgTable(
     position: position.notNull(),
     source: text("source", { enum: SOURCES }).notNull(),
     externalId: text("external_id").notNull(),
-    /** Nearest stop with a timetable, null if it is too far or too much higher or lower (`MAX_STOP_CLIMB_M`). */
+    /** The stop with a timetable that serves it (`assignStops` in src/server/tours/store.ts), null without one. */
     stopId: text("stop_id").references(() => stops.id, { onDelete: "set null" }),
-    /** The stops to try, nearest first, on a day without a connection there (`MAX_NEXT_STOPS`, `MAX_NEXT_STOP_DISTANCE_M`). */
+    /** The stops to try, the shortest walk first, on a day without a connection there (`MAX_NEXT_STOPS`, `MAX_NEXT_STOP_DISTANCE_M`). */
     nextStopIds: text("next_stop_ids").array().notNull().default([]),
-    /** Straight-line distance to the nearest stop above. */
+    /** Straight-line distance to that stop. */
     stopDistanceM: integer("stop_distance_m"),
     /** Straight-line distance to the nearest stop, however far. */
     nearestStopM: integer("nearest_stop_m"),
