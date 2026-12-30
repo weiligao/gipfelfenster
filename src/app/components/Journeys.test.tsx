@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import type { RemoteEnd, TripHalf, Waypoint } from "@/lib/tours/summary";
 import type { StopWalk } from "@/lib/walks/to-stop";
-import { UnknownEndLine, WaypointWays } from "./Journeys";
+import { SunTimes, UnknownEndLine, WaypointWays } from "./Journeys";
 import { noTravelReason } from "./tour-texts";
 
 const ORIGIN = { id: "8507000", name: "Bern" };
@@ -29,6 +29,7 @@ const HALF: TripHalf = {
   travel: null,
   stop: null,
   walk: null,
+  sun: null,
   remote: null,
   hasTimes: true,
   page: PAGE,
@@ -118,6 +119,36 @@ it("says once that an end isn't known, with the source's page", () => {
   expect(line("start")).toContain("Start nicht bekannt");
   expect(links(line("start"))).toEqual([PAGE.url]);
   expect(line(null)).toBe("");
+});
+
+describe("sunrise and sunset", () => {
+  const sun = (value: number): TripHalf["sun"] => ({
+    value,
+    source: { name: "NOAA", url: "https://gml.noaa.gov/grad/solcalc/" },
+    license: { name: "Public domain", url: "https://www.weather.gov/disclaimer" },
+    asOf: "2026-12-28T02:30:00.000Z",
+    method: "calculated",
+  });
+  const shown = (placeId: number, endId: number) =>
+    renderToStaticMarkup(
+      <SunTimes
+        placeId={placeId}
+        trip={{ out: { placeId: 1, sun: sun(492) }, back: { placeId: endId, sun: sun(1001) } }}
+        messages={de}
+      />,
+    );
+
+  it("stand where the tour starts and ends, not in between", () => {
+    expect(shown(1, 2)).toMatch(/aria-label="Sonnenaufgang".*08:12/);
+    expect(shown(1, 2)).not.toContain("Sonnenuntergang");
+    expect(shown(2, 2)).toMatch(/aria-label="Sonnenuntergang".*16:41/);
+    expect(shown(2, 2)).not.toContain("Sonnenaufgang");
+    expect(shown(3, 2)).toBe("");
+  });
+
+  it("stand together where a round trip starts and ends", () => {
+    expect(shown(1, 1)).toMatch(/Sonnenaufgang.*08:12.*Sonnenuntergang.*16:41/);
+  });
 });
 
 describe("the walk to the stop", () => {

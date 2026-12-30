@@ -260,6 +260,10 @@ describe("getTourDetails", () => {
       },
     });
     expect(answer.tour.journeys.there.timetable_url).toMatch(/^https:\/\/www\.sbb\.ch\/en\?/);
+    expect(answer.tour).toMatchObject({ sunrise_at_start: "08:03", sunset_at_end: "16:38" });
+    expect(answer.sources).toContainEqual(
+      expect.objectContaining({ name: "NOAA", calculated: ["sunrise_at_start", "sunset_at_end"] }),
+    );
     const summit = answer.tour.waypoints.find(({ name }: { name: string }) => name.startsWith("Six Madun"));
     expect(summit).toMatchObject({
       kind: "Summit",

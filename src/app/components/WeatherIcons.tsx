@@ -263,6 +263,18 @@ const VALUE_PATHS: Record<ValueKind, string[]> = {
   iceDays: [...thermometer(13), "M13 6h8v12h-8Z", "M13 9.5h8", "M15.5 4v3", "M18.5 4v3"],
 };
 
+/** A half sun on the horizon, below an arrow up or down. */
+const HALF_SUN = ["M2.5 20.5h19", "M7 17a5 5 0 0 1 10 0", "M2.5 17h1.5M20 17h1.5M5.3 10.3l1.1 1.1M18.7 10.3l-1.1 1.1"];
+const SUN_PATHS = {
+  sunrise: [...HALF_SUN, "M12 8.5V2.5", "M9 5.5l3-3 3 3"],
+  sunset: [...HALF_SUN, "M12 2.5v6", "M9 5.5l3 3 3-3"],
+};
+
+/** Sunrise or sunset, before its time; `label` names it. */
+export function SunIcon({ kind, label }: { kind: keyof typeof SUN_PATHS; label: string }) {
+  return <LineIcon paths={SUN_PATHS[kind]} label={label} className="text-rock-500" />;
+}
+
 /** What a column of values measures, for its header; `label` names it with its unit. */
 export function ValueIcon({ kind, label }: { kind: ValueKind; label: string }) {
   return <LineIcon paths={VALUE_PATHS[kind]} label={label} className="text-rock-500" />;

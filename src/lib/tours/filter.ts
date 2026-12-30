@@ -14,6 +14,7 @@ import {
 } from "../tour-search";
 import type { TravelStop } from "../travel/stop";
 import { wayBack, wayThere, tourTravel, type TourTravel, type TravelDay } from "../travel/tour-day";
+import { sunriseMinutes, sunsetMinutes } from "../sun";
 import { stopWalk, type StopDistances } from "../walks/to-stop";
 import { closuresOn, type TrailClosures } from "../notices/closures";
 import { firingOn, type FiringNotices } from "../notices/firing";
@@ -29,6 +30,7 @@ import {
   FIRING_SOURCE,
   REPORT_SOURCE,
   siteOf,
+  SUN_SOURCE,
   TOUR_SOURCES,
   WEATHER_SOURCE,
   WILDLIFE_SOURCE,
@@ -280,6 +282,18 @@ export function tourStages(tour: Tour, tours: readonly Tour[], data: DayData): T
 type Half = "out" | "back";
 type HalfWithoutWalk = Omit<TripHalf, "walk">;
 
+function sunAt(half: Half, { position }: AccessPoint, { sources: [primary] }: Tour, date: string): Sourced<number> {
+  const { name, url, license } = SUN_SOURCE;
+  return {
+    value: half === "out" ? sunriseMinutes(date, position) : sunsetMinutes(date, position),
+    source: { name, url },
+    license,
+    // The equations don't age; the place is as its source had it then.
+    asOf: primary.fetchedAt,
+    method: "calculated",
+  };
+}
+
 /** The journey to where a tour starts, or home from where it ends. */
 function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: Tour, day: TripDay): HalfWithoutWalk {
   const { travel: rules } = ACTIVITY_PROFILES[tour.activity];
@@ -291,6 +305,7 @@ function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: To
     placeId: end?.id ?? null,
     travel: found,
     stop: end?.stops[0] ?? null,
+    sun: end && sunAt(half, end, tour, day.date),
     remote: end && remoteEnd(end, day.data.links),
     page: { url: tour.sources[0].url, site: siteOf(tour.sources[0]) },
     hasTimes: travel !== null,

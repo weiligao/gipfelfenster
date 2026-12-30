@@ -101,6 +101,13 @@ export const TRAVEL_SOURCE = {
   license: { name: "Terms of use. Must provide the source.", url: "https://opentransportdata.swiss/en/terms-of-use/" },
 } as const;
 
+/** The equations behind sunrise and sunset (src/lib/sun.ts). */
+export const SUN_SOURCE = {
+  name: "NOAA",
+  url: "https://gml.noaa.gov/grad/solcalc/",
+  license: { name: "Public domain", url: "https://www.weather.gov/disclaimer" },
+} as const;
+
 /** The avalanche bulletin's source: SLF, the WSL Institute for Snow and Avalanche Research. */
 export const AVALANCHE_SOURCE = {
   name: "SLF",

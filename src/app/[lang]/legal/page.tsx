@@ -200,6 +200,12 @@ export default async function LegalPage() {
             </ExternalLink>
             ).
           </li>
+          <li>
+            <strong>
+              <ExternalLink href="https://gml.noaa.gov/grad/solcalc/">NOAA</ExternalLink>:
+            </strong>{" "}
+            Formeln für Sonnenaufgang und Sonnenuntergang (gemeinfrei).
+          </li>
         </ul>
         <p>
           Gipfelfenster übernimmt keine Gewähr für Richtigkeit, Vollständigkeit, Aktualität oder Verfügbarkeit der

@@ -38,6 +38,7 @@ import {
   MEASURED_SNOW_SOURCES,
   PLACE_LINK_SOURCES,
   REPORT_SOURCE,
+  SUN_SOURCE,
   TOUR_SOURCES,
   TRAVEL_SOURCE,
   WALK_SOURCE,
@@ -367,6 +368,7 @@ const SOURCES = [
   { gives: "tour reports (links only)", name: REPORT_SOURCE.name, license: REPORT_SOURCE.license },
   { gives: "stops and travel times", name: TRAVEL_SOURCE.name, license: TRAVEL_SOURCE.license },
   { gives: "walks between stops and tours", name: WALK_SOURCE.name, license: WALK_SOURCE.license },
+  { gives: "sunrise and sunset", name: SUN_SOURCE.name, license: SUN_SOURCE.license },
   { gives: "weather and snow depth", name: WEATHER_SOURCE.name, license: WEATHER_SOURCE.license },
   ...Object.values(PLACE_LINK_SOURCES).map(({ name, license }) => ({
     gives: "websites of huts and lifts",
@@ -431,7 +433,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Get tour details",
       description:
-        "Get one tour on one day: the shortest journeys there and back, the forecast, snow and avalanche danger at each waypoint with links to their sources, links to recent reports, closures, military firing and wildlife zones on the way, its variants, and the stages before and after it.",
+        "Get one tour on one day: the shortest journeys there and back, sunrise at the start and sunset at the end (flat horizon), the forecast, snow and avalanche danger at each waypoint with links to their sources, links to recent reports, closures, military firing and wildlife zones on the way, its variants, and the stages before and after it.",
       inputSchema: getTourDetailsInput,
       annotations: READ_ONLY,
     },

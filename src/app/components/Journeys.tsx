@@ -8,6 +8,7 @@ import type { StopWalk } from "@/lib/walks/to-stop";
 import { ExternalLink } from "./ExternalLink";
 import { missingJourney } from "./tour-texts";
 import { Tooltip } from "./Tooltip";
+import { SunIcon } from "./WeatherIcons";
 
 const LINK =
   "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
@@ -272,4 +273,34 @@ export function WaypointWays({
       </div>
     );
   });
+}
+
+/** Below the ways of a waypoint: sunrise where the tour starts, sunset where it ends; both on one line for a round trip. */
+export function SunTimes({
+  placeId,
+  trip,
+  messages,
+}: {
+  placeId: number;
+  trip: Record<Way, Pick<TripHalf, "placeId" | "sun">>;
+  messages: Messages;
+}) {
+  const times = (
+    [
+      ["sunrise", trip.out],
+      ["sunset", trip.back],
+    ] as const
+  ).flatMap(([kind, half]) => (half.sun && half.placeId === placeId ? [{ kind, minutes: half.sun.value }] : []));
+  return (
+    times.length > 0 && (
+      <p className="flex gap-3 py-0.5 font-normal text-rock-600 tabular-nums">
+        {times.map(({ kind, minutes }) => (
+          <span key={kind} className="flex items-center gap-1.5">
+            <SunIcon kind={kind} label={messages.tour[kind]} />
+            {clockTime(minutes)}
+          </span>
+        ))}
+      </p>
+    )
+  );
 }

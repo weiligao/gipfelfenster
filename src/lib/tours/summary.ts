@@ -152,6 +152,8 @@ export interface TripHalf {
   stop: TravelStop | null;
   /** The walk between that stop, or the journey's, and the place; null where the stop is right there, or it isn't known. */
   walk: Sourced<StopWalk> | null;
+  /** Sunrise where one starts, sunset where one ends, in minutes after midnight; null when the place isn't known. */
+  sun: Sourced<number> | null;
   /** The place without a stop near it; null when the stop isn't the reason. */
   remote: RemoteEnd | null;
   /** The page of the tour that starts or ends there, for how to get there. */

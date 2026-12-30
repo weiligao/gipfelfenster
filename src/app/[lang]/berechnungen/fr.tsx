@@ -20,6 +20,7 @@ import {
 import { PACE } from "@/lib/walks/network";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
+import { SUN_SOURCE } from "@/lib/tours/sources";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -175,6 +176,11 @@ export function Content() {
             chemin le plus rapide, calculées sur les routes et les chemins de swissTLM3D (swisstopo), été comme hiver.
             Les passages sur glacier et les fermetures y manquent. Sans chemin connu, c&apos;est la distance à vol
             d&apos;oiseau.
+          </li>
+          <li>
+            <strong>Lever et coucher du soleil :</strong> au départ et à l&apos;arrivée, calculés avec les formules de
+            la <ExternalLink href={SUN_SOURCE.url}>NOAA</ExternalLink> pour un horizon plat, à une minute près environ.
+            Derrière les montagnes, le soleil arrive plus tard et part plus tôt.
           </li>
         </ul>
         <p>

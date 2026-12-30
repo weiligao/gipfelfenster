@@ -19,6 +19,7 @@ import {
 import { PACE } from "@/lib/walks/network";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
+import { SUN_SOURCE } from "@/lib/tours/sources";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
 import { HUBS, HUBS_PER_STOP } from "@/lib/travel/hubs";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -166,6 +167,11 @@ export function Content() {
             tour&apos;s page has the distance, ascent and descent of the fastest way, calculated on the roads and paths
             of swissTLM3D (swisstopo), the same in summer and winter. Ways across glaciers and closures are missing
             there. Without a known way, it has the straight line.
+          </li>
+          <li>
+            <strong>Sunrise and sunset:</strong> at the start and the end, calculated with the equations of{" "}
+            <ExternalLink href={SUN_SOURCE.url}>NOAA</ExternalLink> for a flat horizon, to about a minute. Behind
+            mountains, the sun comes later and goes earlier.
           </li>
         </ul>
         <p>
