@@ -117,6 +117,7 @@ export const en: Messages = {
     gone: "No longer at the source.",
     label: "Favorite",
     toggle: "Favorite: {title}",
+    removed: "“{title}” removed from your favorites.",
     saveFailed: "The favorite couldn't be saved. Try again.",
     full: "You already have {count} favorites. Remove one first.",
     loadFailed: "Your favorites and hidden tours couldn't be loaded. The list doesn't take them into account.",
