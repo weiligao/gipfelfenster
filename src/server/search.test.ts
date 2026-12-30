@@ -20,6 +20,7 @@ import type {
   searchTour as SearchTourFn,
   searchTourPage as SearchTourPageFn,
   listedAs as ListedAsFn,
+  searchFavorites as SearchFavoritesFn,
 } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -207,13 +208,22 @@ let searchMarkers: typeof SearchMarkersFn;
 let searchTour: typeof SearchTourFn;
 let searchTourPage: typeof SearchTourPageFn;
 let listedAs: typeof ListedAsFn;
+let searchFavorites: typeof SearchFavoritesFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
   cachedVersions.entry = null;
-  ({ searchDay, countOtherActivities, searchMarkers, searchTour, searchTourPage, listedAs, findStations } =
-    await import("./search"));
+  ({
+    searchDay,
+    countOtherActivities,
+    searchMarkers,
+    searchTour,
+    searchTourPage,
+    listedAs,
+    searchFavorites,
+    findStations,
+  } = await import("./search"));
 });
 
 afterEach(() => {
@@ -342,6 +352,27 @@ describe("listedAs", () => {
     const [first, again] = [await listedAs(), await listedAs()];
     expect([first(5), first(1), again(9)]).toEqual([1, 1, 9]);
     expect(loadSameAs).toHaveBeenCalledOnce();
+  });
+});
+
+describe("searchFavorites", () => {
+  const FAVORITE = [{ id: 1, activity: "skitouring" as const }];
+
+  it("has a tour on every day with a forecast from today on, whatever the default filters say", async () => {
+    vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, accessPoints: [] }]);
+    setVersions({ avalanche: AVALANCHE_META });
+    const { tours, origin } = await searchFavorites(FAVORITE, null, "2026-12-15", "de");
+    expect(origin.name).toBe("Zürich HB");
+    expect(tours).toHaveLength(1);
+    expect(tours[0]?.days.map(({ date }) => date)).toEqual(["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]);
+    // The bulletin covers the 14th and 15th.
+    expect(tours[0]?.days.map(({ isDangerUnknown }) => isDangerUnknown)).toEqual([false, true, true, true]);
+    expect(Object.keys(tours[0]?.days[0]?.weather?.value ?? {})).toEqual(["weather", "conditions"]);
+  });
+
+  it("shows tomorrow when the forecast has run out", async () => {
+    const { tours } = await searchFavorites(FAVORITE, null, "2026-12-20", "de");
+    expect(tours[0]?.days).toMatchObject([{ date: "2026-12-21", withWeather: false, weather: null }]);
   });
 });
 

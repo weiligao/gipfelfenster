@@ -10,13 +10,9 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 1. Favorites
 
-What works is in ARCHITECTURE, "Accounts". Decided in December 2026, in this order:
+What works is in ARCHITECTURE, "Accounts".
 
-1. **Favorites page:** every favorite whatever the filters say, a row each with the weather, the conditions and the travel time of every day with a forecast. Nothing is sent to the visitor.
-2. **Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
-
-- **Station:** stays in the browser, as now.
-- **A tour that is withdrawn and comes back** gets a new ID of ours: the page finds it by the source's ID, which each favorite keeps, and shows one that is gone by its title.
+- **Signing in with Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
 - **Hidden tours, on hold:** leave single routes out of the list, the map and the counts until shown again. First collect examples: if they share a region, a distance or a source, a filter is the better tool.
 
 ### 2. More about a tour

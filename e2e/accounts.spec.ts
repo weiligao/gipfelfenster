@@ -189,6 +189,64 @@ test.describe("favorites", () => {
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("the favorites page has every day with a forecast, whatever the filters say", async ({ page }) => {
+    await page.goto("/favorites");
+    await expect(page).toHaveURL("/login?next=%2Ffavorites");
+    await addAuthenticator(page);
+    await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
+    await expect(page).toHaveURL("/favorites");
+
+    // Empty at first: the name search leads to a tour that the filters leave out.
+    await page.getByRole("searchbox", { name: "Tour oder Ziel suchen" }).fill("Rügge");
+    await page.getByRole("button", { name: "Suchen" }).click();
+    await star(page, "Rügge Tälti").click();
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    await page.goto("/?activity=hike&weather=any&conditions=any&q=Rheinquelle");
+    await star(page, "").first().click();
+    await expect.poll(() => saved(page)).toHaveLength(2);
+
+    await header(page).getByRole("link", { name: "Favoriten" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Favoriten");
+    const tours = page.getByRole("main").getByRole("heading", { level: 2 });
+    await expect(tours).toHaveCount(2);
+    // The ski tour has good days, the hike none.
+    await expect(tours.first()).toContainText("Rügge Tälti");
+    const days = page.getByRole("main").getByRole("link", { name: /Rügge Tälti, / });
+    expect(await days.count()).toBeGreaterThan(3);
+    await expect(days.first()).toHaveAccessibleName(/^Reisezeit 5:00 h: .*, Heute, /);
+    await expect(page.getByText("Lawinengefahr noch nicht bekannt").first()).toBeVisible();
+
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // A day leads to the tour's page on it, and back here.
+    await days.nth(1).click();
+    await expect(page).toHaveURL(/\/tour\/\d+\?date=\d{4}-\d{2}-\d{2}$/);
+    await page.getByRole("link", { name: "Zurück zu den Touren" }).click();
+    await expect(page).toHaveURL("/favorites");
+
+    // Removed, it stays until the page is shown again, so a wrong click can be undone.
+    await star(page, "Rügge Tälti").click();
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    await page.reload();
+    await expect(tours).toHaveCount(1);
+  });
+
+  test("the favorites page starts from the station of the search", async ({ page }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name&from=8509000");
+    await star(page, "Rügge Tälti").click();
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    await page.goto("/favorites");
+    await expect(page).toHaveURL("/favorites?from=8509000");
+    await page.getByRole("link", { name: "Name", exact: true }).click();
+    await expect(page).toHaveURL("/favorites?sort=name&from=8509000");
+  });
+
   test("has no tour that doesn't exist, and nothing without an account or from another site", async ({ page }) => {
     await page.goto("/mcp");
     const put = (id: number) =>

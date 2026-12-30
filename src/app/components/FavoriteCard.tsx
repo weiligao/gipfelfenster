@@ -1,0 +1,146 @@
+"use client";
+
+import Link from "next/link";
+import { formatHoursMinutes, formatMeters } from "@/lib/format";
+import { gradeIn } from "@/lib/grades";
+import { fill, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import { tourPagePath } from "@/lib/tour-search";
+import { hasStops, type FavoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
+import { ActivityIcon } from "./ActivityIcon";
+import { dayLabel } from "./day-label";
+import { FavoriteButton } from "./FavoriteButton";
+import { rememberPlace } from "./list-place";
+import { NoticeMark } from "./NoticeMark";
+import { RatingNote } from "./RatingNote";
+import { TitleText } from "./TitleText";
+import { dayValues } from "./TourDetails";
+
+const card = "rounded-lg border border-rock-200 bg-surface px-3 py-3 sm:px-4";
+
+/** The travel time, or in a few words why there is none. */
+function travelText(day: FavoriteDay, { favorites, results, tour }: Messages): string {
+  if (day.travel) {
+    return `${tour.travel} ${formatHoursMinutes(day.travel.minutes)}`;
+  }
+  if (!hasStops(day)) {
+    return favorites.noStop;
+  }
+  return day.withTravel ? results.leftOutBy.connection : favorites.noTravel;
+}
+
+function Day({
+  tour,
+  day,
+  today,
+  from,
+  place,
+  messages,
+}: {
+  tour: FavoriteTour;
+  day: FavoriteDay;
+  today: string;
+  from: string | null;
+  place: string;
+  messages: Messages;
+}) {
+  const label = dayLabel(day.date, today, messages);
+  const travel = travelText(day, messages);
+  const { ratings } = dayValues(day, day.withWeather, messages);
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-3 py-1.5 max-sm:border-t max-sm:border-rock-100 sm:flex-col sm:items-start sm:justify-start sm:border-l sm:border-rock-200 sm:py-0 sm:pl-3">
+      <span className="text-xs font-medium text-rock-600">{label}</span>
+      {/* The tour's page on that day, which also has its variants. */}
+      <Link
+        href={localePath(messages.locale, tourPagePath(tour.id, { date: day.date, from }))}
+        prefetch={false}
+        rel="nofollow"
+        aria-label={fill(messages.favorites.onDay, { travel, title: tour.title, day: label })}
+        onClick={() => rememberPlace(place)}
+        className="inline-flex min-h-6 items-center text-glacier-700 tabular-nums hover:underline"
+      >
+        {travel}
+      </Link>
+      <div className="flex w-full flex-wrap items-center gap-x-3 text-xs text-rock-700">
+        {ratings.map(({ key, label: name, rated, missing }) => (
+          <div key={key} className="flex min-h-6 items-center gap-1">
+            {name}
+            <RatingNote
+              id={`${key}-${tour.id}-${day.date}`}
+              label={name}
+              rated={rated}
+              missing={missing}
+              align="start"
+              messages={messages}
+            />
+          </div>
+        ))}
+        <NoticeMark id={`notices-${tour.id}-${day.date}`} tour={day} messages={messages} />
+      </div>
+      {day.isDangerUnknown && <span className="w-full text-xs text-rock-600">{messages.favorites.dangerUnknown}</span>}
+    </li>
+  );
+}
+
+/** A favorite with every day of the forecast side by side, on phones below each other. */
+export function FavoriteCard({
+  tour,
+  today,
+  from,
+  place,
+  messages,
+}: {
+  tour: FavoriteTour;
+  today: string;
+  from: string | null;
+  /** The page's own path, to come back to from a tour's page. */
+  place: string;
+  messages: Messages;
+}) {
+  const facts = [
+    tour.grade && gradeIn(messages.locale, tour.grade.value.label),
+    tour.ascentM && `${messages.tour.ascent} ${formatMeters(tour.ascentM.value, messages.intlLocale)}`,
+  ].filter(Boolean);
+  return (
+    <li className={card}>
+      <div className="flex items-start gap-1">
+        <div className="-mt-1 -ml-1.5">
+          <FavoriteButton tour={tour} messages={messages} />
+        </div>
+        <div className="min-w-0">
+          <h2 className="flex items-start gap-2 font-medium text-rock-900">
+            <ActivityIcon
+              activity={tour.activity}
+              label={messages.filters.activities[tour.activity]}
+              className="mt-0.5 size-5 shrink-0 text-rock-700"
+            />
+            <span className="min-w-0">
+              <TitleText of={tour} messages={messages} />
+            </span>
+          </h2>
+          {facts.length > 0 && <p className="text-xs text-rock-600">{facts.join(" · ")}</p>}
+        </div>
+      </div>
+      <ul className="mt-2 text-sm sm:grid sm:auto-cols-fr sm:grid-flow-col">
+        {tour.days.map((day) => (
+          <Day key={day.date} tour={tour} day={day} today={today} from={from} place={place} messages={messages} />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+/** A favorite its source no longer has: only its title is left, to remove it. */
+export function GoneFavorite({ tour, messages }: { tour: { id: number; title: string }; messages: Messages }) {
+  return (
+    <li className={`${card} flex items-start gap-1`}>
+      <div className="-mt-1 -ml-1.5">
+        <FavoriteButton tour={tour} messages={messages} />
+      </div>
+      <div>
+        <h2 className="font-medium text-rock-700">{tour.title}</h2>
+        <p className="text-xs text-rock-600">{messages.favorites.gone}</p>
+      </div>
+    </li>
+  );
+}

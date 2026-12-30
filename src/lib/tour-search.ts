@@ -209,7 +209,7 @@ export function nextDay(today: string): string {
 }
 
 /** The days after `from` up to `to` (both YYYY-MM-DD), `from` included. */
-function daysBetween(from: string, to: string): string[] {
+export function daysBetween(from: string, to: string): string[] {
   const days: string[] = [];
   for (let day = from; day <= to; day = nextDay(day)) {
     days.push(day);

@@ -29,6 +29,11 @@ function read(): string | null {
   }
 }
 
+/** The station the filters were last used with; null for the default one. */
+export function rememberedStation(): string | null {
+  return new URLSearchParams(read() ?? "").get("from");
+}
+
 function write(value: string): void {
   try {
     localStorage.setItem(FILTERS_KEY, value);
