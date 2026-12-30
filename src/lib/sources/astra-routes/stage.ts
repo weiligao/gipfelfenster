@@ -8,6 +8,7 @@ import { TOUR_SOURCES } from "../../tours/sources";
 import { UNKNOWN_LANGUAGE } from "../../tours/titles";
 import type { TourActivity } from "../../tours/tour";
 import { readLine } from "../geopackage";
+import { readSurfaces, surfaceOf, type Surfaces } from "./surface";
 
 /**
  * Maps ASTRA's signposted routes, as on SchweizMobil, to tours: "Mountainbikeland Schweiz" and
@@ -77,11 +78,17 @@ export interface MappedStage {
   leg: ImportedLeg;
 }
 
+/** The rows of a file's tables: `Route`, `Etappe` and `Weg`. */
+export interface AstraRows {
+  routes: readonly unknown[];
+  stages: readonly unknown[];
+  ways: readonly unknown[];
+}
+
 /** The tours of the tables' rows. Throws when a row isn't as expected: the data's format has changed. */
 export function mapStages(
   source: AstraSource,
-  routes: readonly unknown[],
-  stages: readonly unknown[],
+  { routes, stages, ways }: AstraRows,
   places: NamedPlaces,
   asOf: string,
 ): MappedStage[] {
@@ -96,6 +103,7 @@ export function mapStages(
     numbers.set(NrR, (numbers.get(NrR) ?? new Set()).add(NrEtappe));
     rows.set(NrR, (rows.get(NrR) ?? 0) + 1);
   }
+  const surfaces = readSurfaces(ways, source === "mountainbikeland");
   const partOf = (NrR: string): RoutePart => {
     if ((numbers.get(NrR)?.size ?? 0) > 1) {
       return "stage";
@@ -104,7 +112,7 @@ export function mapStages(
   };
   return parsed.flatMap((stage) => {
     const route = routeOf.get(stage.NrR);
-    return route ? [mapStage(source, route, stage, partOf(stage.NrR), places, asOf)] : [];
+    return route ? [mapStage(source, route, stage, partOf(stage.NrR), surfaces, places, asOf)] : [];
   });
 }
 
@@ -139,6 +147,7 @@ function mapStage(
   route: z.infer<typeof routeSchema>,
   stage: z.infer<typeof stageSchema>,
   part: RoutePart,
+  surfaces: Surfaces,
   places: NamedPlaces,
   asOf: string,
 ): MappedStage {
@@ -168,6 +177,7 @@ function mapStage(
       descentM: back ? stage.HoeheAufE : stage.HoeheAbE,
       highestPointM: Math.max(...line.map((vertex) => vertex.elevationM ?? -Infinity)),
       stated: statedOf(stage, oneWay),
+      surface: surfaceOf(geom, surfaces),
       aspects: [],
       grade: {
         value: grade(stage.TechnikE, route.Typ_TR === "handicap"),

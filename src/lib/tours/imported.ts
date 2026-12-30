@@ -4,6 +4,7 @@ import type { Sourced } from "../sourced";
 import { isDirected, journeyEnds } from "./journey-ends";
 import type { LinePoint } from "./line";
 import type { TourSource } from "./sources";
+import type { SurfaceKm } from "./surface";
 import type { Titles } from "./titles";
 import type { RouteType, TourActivity } from "./tour";
 import type { NamedKind, PointKind } from "./waypoint-kinds";
@@ -96,6 +97,8 @@ export interface ImportedLeg {
   climbFrom?: ClimbOrigin | null;
   /** Times and length; left out by a source that states none. */
   stated?: Partial<StatedValues>;
+  /** Its surface, only of ASTRA's hiking and mountain bike routes; null when it isn't known. */
+  surface?: SurfaceKm | null;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
   aspects: string[];
   grade: Sourced<Grade> | null;

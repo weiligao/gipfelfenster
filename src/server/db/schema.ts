@@ -13,6 +13,7 @@ import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
 import type { HutAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
+import type { SurfaceKm } from "@/lib/tours/surface";
 import type { Titles } from "@/lib/tours/titles";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import type { DayPart, WeatherLayer } from "@/lib/weather/maps";
@@ -180,6 +181,8 @@ export const legs = pgTable(
     walkingBackMin: integer("walking_back_min"),
     /** The length of the route from its start to its end. */
     distanceKm: real("distance_km"),
+    /** Its kilometers on each surface, calculated from ASTRA's network; null for the other sources. */
+    surface: jsonb("surface").$type<SurfaceKm>(),
     aspects: text("aspects")
       .array()
       .notNull()

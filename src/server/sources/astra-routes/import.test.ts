@@ -16,7 +16,7 @@ import { NamedPlaces } from "@/lib/tours/named-places";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import { queryRows, type Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
-import { loadTours } from "@/server/tours/load";
+import { findTour, loadTours } from "@/server/tours/load";
 import { seedSample } from "@/server/tours/sample";
 import { liveVersions } from "@/server/versions";
 import { readAstraRoutes } from "./geopackage";
@@ -48,7 +48,9 @@ function geopackage(name: string, stages: { route: string; geom: Uint8Array }[])
   const file = new DatabaseSync(path);
   file.exec(`CREATE TABLE Route (fid INTEGER PRIMARY KEY, NrR TEXT, NameR TEXT, Typ_TR TEXT, Richtung TEXT);
     CREATE TABLE Etappe (fid INTEGER PRIMARY KEY, NrR TEXT, NrEtappe INTEGER, Abwicklung TEXT, HoeheAufE REAL,
-      HoeheAbE REAL, DistanzE INTEGER, ZeitStZiE REAL, ZeitZiStE REAL, NameS TEXT, NameZ TEXT, TechnikE TEXT, geom BLOB)`);
+      HoeheAbE REAL, DistanzE INTEGER, ZeitStZiE REAL, ZeitZiStE REAL, NameS TEXT, NameZ TEXT, TechnikE TEXT, geom BLOB);
+    CREATE TABLE Weg (fid INTEGER PRIMARY KEY, BelagTLM TEXT, IsSTrail INTEGER, VerkehrM TEXT, geom BLOB)`);
+  file.prepare("INSERT INTO Weg (BelagTLM, IsSTrail, VerkehrM, geom) VALUES ('paved', 0, '', ?)").run(TRAVERSE);
   for (const { route, geom } of stages) {
     file
       .prepare("INSERT INTO Route (NrR, NameR, Typ_TR, Richtung) VALUES (?, ?, 'local', 'beide')")
@@ -114,6 +116,10 @@ describe("runAstraImport", () => {
     expect(tours[0]?.points.map((point) => [point.kind, point.name])).toEqual([["summit", "Gipfel"]]);
     expect(unpackTours(packTours("mountain_biking", tours))).toEqual(tours);
 
+    // Only the first runs on the network's piece.
+    const surfaces = await Promise.all(tours.map(async ({ id }) => (await findTour(db, id))?.surface));
+    expect(surfaces).toEqual([{ paved: 6.5, unpaved: 0, singleTrail: 0, unknown: 0 }, null]);
+
     expect(await records()).toEqual([{ id: "1-0-out" }, { id: "2-0-out" }]);
     expect(await loadTours(db, "skitouring")).toEqual(skiTours);
     // The page's cached tours are keyed by this.
@@ -176,7 +182,7 @@ describe("runAstraImport", () => {
   it("changes nothing when no stage belongs to a route", async () => {
     const { stages } = readAstraRoutes(join(folder, "again.gpkg"));
     await expect(
-      runAstraImport({ db, source: "mountainbikeland", data: { routes: [], stages }, places: PLACES }),
+      runAstraImport({ db, source: "mountainbikeland", data: { ways: [], routes: [], stages }, places: PLACES }),
     ).rejects.toThrow("nothing was changed");
     expect(await loadTours(db, "mountain_biking")).toHaveLength(1);
   });

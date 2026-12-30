@@ -550,6 +550,10 @@ export async function seedSample(
       data: {
         routes: routes.map((entry) => entry.route),
         stages: routes.map((entry) => ({ ...entry.stage, geom: Buffer.from(entry.stage.geom, "base64") })),
+        ways: [...furkaBike.ways, ...pazolastock.ways].map((way) => ({
+          ...way,
+          geom: Buffer.from(way.geom, "base64"),
+        })),
       },
       places,
       now: () => now,

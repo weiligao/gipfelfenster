@@ -32,7 +32,8 @@ const map = (
   stages: unknown[],
   source: AstraSource = "mountainbikeland",
   places = new NamedPlaces([]),
-) => mapStages(source, routes, stages, places, AS_OF).map(({ leg }) => leg);
+  ways: unknown[] = [],
+) => mapStages(source, { routes, stages, ways }, places, AS_OF).map(({ leg }) => leg);
 
 describe("mapStages", () => {
   it("maps a real loop: one start, the grade and the page", () => {
@@ -134,6 +135,41 @@ describe("mapStages", () => {
     // Mountainbikeland states no times.
     const [ride] = map([route], [{ ...same, ZeitStZiE: null, ZeitZiStE: null }]);
     expect(ride?.stated).toEqual({ walkingMin: null, walkingBackMin: null, distanceKm: 12 });
+  });
+
+  it("adds up the surfaces of the network's pieces a route runs on, without a ride", () => {
+    /** One of the network's pieces, a LineString along the stage. */
+    const way = (from: number, to: number, attributes: object) => ({
+      BelagTLM: "paved",
+      IsSTrail: 0,
+      VerkehrM: "",
+      geom: lineBlob([
+        [2_600_000 + from * 1000, 1_200_000, 0],
+        [2_600_000 + to * 1000, 1_200_000, 0],
+      ]),
+      ...attributes,
+    });
+    const geom = lineBlob(
+      [0, 1, 3, 6, 10, 15].map((km): [number, number, number] => [2_600_000 + km * 1000, 1_200_000, 600]),
+    );
+    const ways = [
+      way(0, 1, {}),
+      // Drawn the other way round.
+      way(3, 1, { BelagTLM: "unpaved" }),
+      way(3, 6, { BelagTLM: "unpaved", IsSTrail: 1 }),
+      way(6, 10, { BelagTLM: "", VerkehrM: "Gondelbahn" }),
+      way(10, 15, { BelagTLM: "" }),
+      // Of another route.
+      way(20, 30, {}),
+    ];
+    const surfaceOf = (pieces: unknown[], source: AstraSource = "mountainbikeland") =>
+      map([route], [{ ...stage, geom }], source, new NamedPlaces([]), pieces)[0]?.surface;
+    expect(surfaceOf(ways)).toEqual({ paved: 1, unpaved: 2, singleTrail: 3, unknown: 5 });
+    // Wanderland hardly marks single trails.
+    expect(surfaceOf(ways, "wanderland")).toEqual({ paved: 1, unpaved: 5, singleTrail: 0, unknown: 5 });
+    // Nothing known: no surface rather than one that says so.
+    expect(surfaceOf([])).toBeNull();
+    expect(() => surfaceOf([way(0, 1, { BelagTLM: "gravel" })])).toThrow();
   });
 
   it("leaves out a feeder, whose route isn't listed", () => {
