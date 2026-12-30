@@ -204,10 +204,10 @@ test.describe("favorites", () => {
     // Empty at first: the name search leads to a tour that the filters leave out.
     await page.getByRole("searchbox", { name: "Tour oder Ziel suchen" }).fill("Rügge");
     await page.getByRole("button", { name: "Suchen" }).click();
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect.poll(() => saved(page)).toHaveLength(1);
     await page.goto("/?activity=hike&weather=any&conditions=any&q=Rheinquelle");
-    await star(page, "").first().click();
+    await clickStar(page, "");
     await expect.poll(() => saved(page)).toHaveLength(2);
 
     await header(page).getByRole("link", { name: "Favoriten" }).click();
@@ -234,7 +234,7 @@ test.describe("favorites", () => {
     await expect(page).toHaveURL("/favorites");
 
     // Removed, it stays until the page is shown again, so a wrong click can be undone.
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
     await expect.poll(() => saved(page)).toHaveLength(1);
     await page.reload();
@@ -244,7 +244,7 @@ test.describe("favorites", () => {
   test("the favorites page starts from the station of the search", async ({ page }) => {
     await addAuthenticator(page);
     await createAccount(page, "/?sort=name&from=8509000");
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect.poll(() => saved(page)).toHaveLength(1);
     await page.goto("/favorites");
     await expect(page).toHaveURL("/favorites?from=8509000");
