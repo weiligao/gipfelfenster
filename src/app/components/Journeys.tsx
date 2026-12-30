@@ -7,7 +7,6 @@ import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
 import { missingJourney } from "./tour-texts";
 import { Tooltip } from "./Tooltip";
-import { WaypointIcon } from "./WeatherIcons";
 
 const LINK =
   "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
@@ -110,12 +109,7 @@ function JourneyNote({
       label={label}
       align="start"
       closeLabel={messages.common.close}
-      trigger={
-        <>
-          <WaypointIcon kind="stop" />
-          <span>{fill(text.wayTimes, { way: text.ways[way], from: departure, to: arrival })}</span>
-        </>
-      }
+      trigger={fill(text.wayTimes, { way: text.ways[way], from: departure, to: arrival })}
     >
       <p className="font-medium text-rock-500">
         {fill(text.journeyTitle, {
