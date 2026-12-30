@@ -120,7 +120,7 @@ export const searchToursInput = z.object({
     'Weather rated at least this good. Default "good"; "any" also lists tours without a rating. Ignored on days without a forecast.',
   ),
   min_conditions: minRating.describe(
-    'Conditions (snow, avalanche danger, wet ground, ice) rated at least this good. Default "good", otherwise like min_weather. Winter hiking trails rate only the avalanche danger: those without a bulletin for the day are listed too, with null conditions.',
+    'Conditions (snow, avalanche danger, wet ground, ice) rated at least this good. Default "good", otherwise like min_weather. Cross-country trails have no rated conditions, and winter hiking trails only the avalanche danger: those without a rating are listed too, with null conditions.',
   ),
   include_without_connection: z
     .boolean()
@@ -200,7 +200,8 @@ function checkStation(from: string | null, origin: DaySearch["origin"]) {
 function gradeRange(activity: TourActivity, min: string | undefined, max: string | undefined): Range {
   const labels = gradesOf(activity).map(({ label }) => label);
   // The letters differ by language and never mean another step.
-  const isGrade = (label: string, grade: string) => PUBLIC_LOCALES.some((locale) => gradeIn(locale, label) === grade);
+  const isGrade = (label: string, grade: string) =>
+    PUBLIC_LOCALES.some((locale) => gradeIn(getMessages(locale), label) === grade);
   const place = (grade: string | undefined) => {
     if (grade === undefined) {
       return null;
@@ -393,7 +394,7 @@ export function getReferenceData({ language }: z.infer<typeof getReferenceDataIn
       value: ACTIVITY_SLUG[activity],
       name: names[activity],
       grade_scale: GRADE_SCALE[activity],
-      grades: gradesOf(activity).map(({ label }) => gradeIn(language ?? DEFAULT_LOCALE, label)),
+      grades: gradesOf(activity).map(({ label }) => gradeIn(getMessages(language ?? DEFAULT_LOCALE), label)),
     })),
     grades_note:
       'Main grades, easiest first. Each includes its "-" and "+" steps: WS is WS-, WS and WS+. In German the SAC writes L, WS, ZS, S, SS, AS and EX for F, PD, AD, D, TD (Italian MD), ED and EX.',
@@ -405,11 +406,12 @@ export function getReferenceData({ language }: z.infer<typeof getReferenceDataIn
   });
 }
 
-export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hiking trails, ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
+export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hiking trails, cross-country skiing trails, ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
 Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint, and for the stages before and after it. Pass the person's language to each.
 By default only tours with good weather and conditions, a stop at both ends and a connection that day are listed. If few fit, say which filters applied before you loosen them.
 Forecasts and travel times cover about 5 days from today, the avalanche bulletin today and tomorrow. Null means unknown, not zero or none.
 Without an avalanche bulletin (has_avalanche_bulletin false), conditions leave the avalanche danger out: say so for tours on snow.
+For cross-country skiing trails, conditions are never rated: whether a trail is open or groomed and its style (classic or skating) are only on its source_url, so say so.
 Pass on closures, military firing and wildlife zones in the source's words, and don't say yourself that a way is open or forbidden.
 Never call a tour safe. Ratings are hints, and how long a tour takes isn't known: don't state a duration as if it came from here.
 Every answer lists its sources with their licenses and what is stated, parsed or calculated. Name the sources you use, link each tour to its page_url or source_url, and say that calculated values are calculated by Gipfelfenster.

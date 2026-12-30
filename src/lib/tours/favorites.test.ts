@@ -66,8 +66,9 @@ describe("sortFavorites", () => {
       favorite(1, "A Skitour", [day(unrated)]),
       favorite(2, "B ohne Prognose", [day({ weather: null })]),
       favorite(3, "Winterwanderweg", [day({ ...unrated, activity: "winter_hiking" })]),
+      favorite(4, "Loipe", [day({ ...unrated, activity: "cross_country_skiing" })]),
     ];
-    expect(order(tours)).toEqual(["Winterwanderweg", "A Skitour", "B ohne Prognose"]);
+    expect(order(tours)).toEqual(["Loipe", "Winterwanderweg", "A Skitour", "B ohne Prognose"]);
   });
 });
 

@@ -9,7 +9,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Eisklettereien, Ski- und Schneeschuhtouren, Winterwanderungen und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Eisklettereien, Ski- und Schneeschuhtouren, Winterwanderungen, Langlaufloipen und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",
@@ -217,6 +217,7 @@ export const de = {
       skitouring: "Skitour",
       snowshoeing: "Schneeschuhtour",
       winter_hiking: "Winterwandern",
+      cross_country_skiing: "Langlaufen",
       hiking: "Wandern",
       via_ferrata: "Klettersteigtour",
       mountaineering: "Hochtour",
@@ -586,6 +587,8 @@ export const de = {
     levels: { easy: "leicht", medium: "mittel", difficult: "schwer" },
     /** Next to the T1 of a barrier-free trail. */
     gradeBarrierFree: "Hindernisfreier Weg: {source} gibt «{grade}» für den Rollstuhl an. Zu Fuss gilt T1.",
+    /** Next to the level of a cross-country trail. */
+    gradeFitness: "Stufe von {source} nach Länge und Aufstieg, nicht nach Technik.",
     noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
@@ -594,6 +597,8 @@ export const de = {
     /** Where the avalanche danger alone is rated. */
     noBulletin:
       "Auf Winterwanderwegen zählt nur die Lawinengefahr, aber das Lawinenbulletin fehlt (nur für heute und morgen, nicht überall).",
+    /** Where nothing is rated. */
+    notRated: "Loipen bewertet Gipfelfenster nicht. Ob sie offen sind, steht auf der Seite der Loipe.",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },

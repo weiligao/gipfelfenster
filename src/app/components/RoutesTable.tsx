@@ -155,7 +155,7 @@ export function RoutesTable({
                   </div>
                 </td>
                 <td className={`${cell} ${wide} whitespace-nowrap`}>
-                  {route.grade ? gradeIn(messages.locale, route.grade.value) : "–"}
+                  {route.grade ? gradeIn(messages, route.grade.value) : "–"}
                 </td>
                 <td className={`${cell} ${wide} text-right whitespace-nowrap tabular-nums`}>
                   {climb("ascent", meters(route.ascentM))}

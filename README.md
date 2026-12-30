@@ -8,7 +8,7 @@
   <a href="https://github.com/weiligao/gipfelfenster/releases/latest"><img src="https://img.shields.io/github/v/release/weiligao/gipfelfenster?label=Release" alt="Latest release"></a>
 </p>
 
-**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss mountain tours that fit your day (hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, ice climbs, mountain bike tours), with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
+**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss mountain tours that fit your day (hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, mountain bike tours), with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
 
 The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.
 
@@ -31,8 +31,8 @@ https://github.com/user-attachments/assets/c8d33126-af48-48b2-8f92-d4302d5ec470
 
 ### Your constraints
 
-- **Day and tour type:** up to 4 days ahead; hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, ice climbs, mountain bike tours
-- **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes; winter hikes have none), round trip or traverse, and elevation gain, with or without tours that miss a value
+- **Day and tour type:** up to 4 days ahead; hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, mountain bike tours
+- **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes, SchweizMobil's levels for cross-country trails; winter hikes have none), round trip or traverse, and elevation gain, with or without tours that miss a value
 - **Travel time** by public transport there and back, from Zürich HB or the station you choose
 - **Weather and conditions:** a minimum rating, good by default, fair or any
 - **Recent reports:** optionally only tours with a report on Camptocamp in the last 14 days
@@ -44,10 +44,10 @@ Every filter but the day is remembered in your browser; the search itself lives 
 - **The tours that fit,** sortable by every column, 20 at a time, or all of them on swisstopo's map with each route
 - **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later; how long the tour takes is yours to judge
 - **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start and the waypoints, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
-- **Measured snow depth** at the SLF and MeteoSwiss stations near the route (within 5 km and 300 m of elevation) on ski and snowshoe tours and winter hikes; shown, not rated
+- **Measured snow depth** at the SLF and MeteoSwiss stations near the route (within 5 km and 300 m of elevation) on ski and snowshoe tours, winter hikes and cross-country trails; shown, not rated
 - **Trail closures** on the route of winter and summer hikes, climbs, alpine and mountain bike tours, with reason, dates and whether there is a detour; shown, not rated
 - **Military firing** in the danger zones a tour leads through, with the day's times and the notice; shown, not rated
-- **Wildlife rest zones and game reserves** a ski or snowshoe tour or winter hike leads through, with their rule and season; shown, not rated
+- **Wildlife rest zones and game reserves** a ski or snowshoe tour, winter hike or cross-country trail leads through, with their rule and season; shown, not rated
 - **Links to huts, inns and lifts** on the way: their own website, the SAC's page or the lift company's website
 - **Reports** from Camptocamp, the recent ones or the last: the day, the reported difficulty and the reporter's rating of the conditions, linked to the report
 - **Tour search for AI assistants:** a public [MCP](https://modelcontextprotocol.io) endpoint with the same search and values, and the sources and licenses in every answer; [how to connect one](https://gipfelfenster.vercel.app/mcp)
@@ -57,7 +57,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Data sources
 
-- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, and its [signposted snowshoe trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b) and [winter hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/474c22a1-ad98-4c65-a9b5-b64ae64c3a97), open government data; [swisstopo](https://www.swisstopo.admin.ch) with the SAC, ski and snowshoe routes and the elevation model swissALTIRegio, and its via ferratas (swissTLM3D), open government data; grades of via ferratas also © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0
+- **Tours:** [Camptocamp](https://www.camptocamp.org) routes, CC BY-SA 3.0; ASTRA [Mountainbikeland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/d4f1ebde-f999-4c56-b4a5-7ec8720a4052) and [Wanderland Schweiz](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/95638869-ef86-4e95-ae60-20e84e8dca8c), signposted mountain bike and hiking routes, and its [signposted snowshoe trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b) and [winter hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/474c22a1-ad98-4c65-a9b5-b64ae64c3a97), open government data; [SchweizMobil](https://schweizmobil.info/de/geodaten), cross-country trails, open use; [swisstopo](https://www.swisstopo.admin.ch) with the SAC, ski and snowshoe routes and the elevation model swissALTIRegio, and its via ferratas (swissTLM3D), open government data; grades of via ferratas also © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0
 - **Timetable and stops:** [opentransportdata.swiss](https://opentransportdata.swiss) GTFS
 - **Weather and forecast snow depth:** [MeteoSwiss](https://www.meteoswiss.admin.ch) models ICON-CH1 and ICON-CH2, open data, CC BY 4.0
 - **Points for the local forecast:** [MeteoSwiss](https://www.meteoswiss.admin.ch) open data, list of local forecast points, CC BY 4.0

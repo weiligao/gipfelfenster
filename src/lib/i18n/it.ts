@@ -7,7 +7,7 @@ export const it: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, cascate di ghiaccio, gite scialpinistiche e con le racchette da neve, escursioni invernali e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
+      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, cascate di ghiaccio, gite scialpinistiche e con le racchette da neve, escursioni invernali, piste di sci di fondo e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
   },
   common: {
     skipToContent: "Vai al contenuto",
@@ -204,6 +204,7 @@ export const it: Messages = {
       skitouring: "Scialpinismo",
       snowshoeing: "Racchette da neve",
       winter_hiking: "Escursione invernale",
+      cross_country_skiing: "Sci di fondo",
       hiking: "Escursione",
       via_ferrata: "Via ferrata",
       mountaineering: "Alta montagna",
@@ -540,6 +541,7 @@ export const it: Messages = {
     gradeConverted: "{source} indica «{grade}», convertito da Gipfelfenster.",
     levels: { easy: "facile", medium: "medio", difficult: "difficile" },
     gradeBarrierFree: "Percorso senza barriere: {source} indica «{grade}» per la sedia a rotelle. A piedi vale T1.",
+    gradeFitness: "Livello di {source} secondo lunghezza e salita, non secondo la tecnica.",
     noGrades: "I sentieri invernali non hanno un grado di difficoltà.",
     noConnection: "Nessun collegamento adatto con i mezzi pubblici in questo giorno.",
     noForecastDay: "Ancora nessuna previsione (solo circa 5 giorni in anticipo).",
@@ -547,6 +549,7 @@ export const it: Messages = {
     noSnowDepth: "Nessuna altezza della neve per i punti di questa gita.",
     noBulletin:
       "Sui sentieri invernali conta solo il pericolo di valanghe, ma il bollettino delle valanghe manca (solo per oggi e domani, non ovunque).",
+    notRated: "Gipfelfenster non valuta le piste di sci di fondo. La pagina della pista indica se è aperta.",
     ratings: { good: "Buono", fair: "Medio", poor: "Cattivo" },
     halves: { morning: "Mattina", afternoon: "Pomeriggio" },
     weatherHalves: { morning: "Meteo mattina", afternoon: "Meteo pomeriggio" },

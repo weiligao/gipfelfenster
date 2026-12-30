@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { barrierFreeLevel, convertedFrom, gradeIn } from "@/lib/grades";
+import { barrierFreeLevel, convertedFrom, fitnessLevel, gradeIn } from "@/lib/grades";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -99,7 +99,10 @@ export function gradeNote({ value, source }: NonNullable<TourSummary["grade"]>, 
   if (wheelchair) {
     return fill(text.gradeBarrierFree, { source: source.name, grade: text.levels[wheelchair] });
   }
-  const from = convertedFrom(value.original);
+  if (fitnessLevel(value.label)) {
+    return fill(text.gradeFitness, { source: source.name });
+  }
+  const from = convertedFrom(value);
   return (
     from &&
     fill(text.gradeConverted, { source: source.name, grade: "word" in from ? text.levels[from.word] : from.step })
@@ -117,7 +120,7 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
     {
       key: "grade",
       label: text.grade,
-      value: tour.grade && gradeIn(messages.locale, tour.grade.value.label),
+      value: tour.grade && gradeIn(messages, tour.grade.value.label),
       missing: noGrade,
       note: tour.grade && gradeNote(tour.grade, messages),
     },

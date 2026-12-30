@@ -1,5 +1,5 @@
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { isOnSnow, ratesOnlyAvalanche } from "@/lib/activities";
+import { isOnSnow, ratesNothing, ratesOnlyAvalanche } from "@/lib/activities";
 import { CARRY_M } from "@/lib/conditions/rating";
 import { en } from "@/lib/i18n/en";
 import { MIN_SHARED_KM, NEAR_KM } from "@/lib/notices/crossing";
@@ -34,6 +34,7 @@ const { number, where, Limits, Scale, More } = calculationParts(en, {
     skitouring: "ski tours",
     snowshoeing: "snowshoe tours",
     winter_hiking: "winter hikes",
+    cross_country_skiing: "cross-country trails",
     hiking: "hikes",
     via_ferrata: "via ferrata tours",
     mountaineering: "high alpine tours",
@@ -139,7 +140,8 @@ export function Content() {
         </p>
         <p>
           If a tour lacks a value, you only see it without the filter for it. Exception: {where(ratesOnlyAvalanche)}{" "}
-          without an <a href="#lawinengefahr">avalanche bulletin</a>.
+          without an <a href="#lawinengefahr">avalanche bulletin</a>, and for the filter “{en.filters.conditions}”{" "}
+          {where(ratesNothing)}.
         </p>
       </section>
 
@@ -223,6 +225,10 @@ export function Content() {
             <strong>Camptocamp, mountain bike tours:</strong> V1 to V5 = S0 to S4.
           </li>
         </ul>
+        <p>
+          Cross-country trails have SchweizMobil&apos;s level: easy up to 8 km and 100 m of ascent, medium up to 16 km
+          and 200 m, otherwise difficult. It says nothing about technique and isn&apos;t the color on the signs.
+        </p>
         <p>If the source gives no grade:</p>
         <ul>
           <li>
@@ -608,6 +614,11 @@ export function Content() {
           For {where(ratesOnlyAvalanche)}, only the avalanche danger counts for the conditions. Without a bulletin for
           the day or the place they aren&apos;t rated, and the filter “{en.filters.conditions}” doesn&apos;t hide the
           tours. That doesn&apos;t mean that the avalanche danger is low.
+        </p>
+        <p>
+          For {where(ratesNothing)}, the conditions are never rated: according to SchweizMobil, the trails lead through
+          terrain safe from avalanches and are closed in case of danger. Whether one is open and groomed is on its page
+          on SchweizMobil.
         </p>
         <Scale
           value="Danger level"

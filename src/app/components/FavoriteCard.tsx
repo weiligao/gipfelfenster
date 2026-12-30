@@ -164,7 +164,7 @@ export function FavoriteCard({
     );
   const facts = [
     messages.filters.activities[tour.activity],
-    tour.grade && gradeIn(messages.locale, tour.grade.value.label),
+    tour.grade && gradeIn(messages, tour.grade.value.label),
     climb("ascent", tour.ascentM),
     climb("descent", tour.descentM),
   ].filter(Boolean);

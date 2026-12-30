@@ -1,4 +1,4 @@
-import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "@/lib/activities";
+import { ACTIVITY_PROFILES, ratesNothing, ratesOnlyAvalanche } from "@/lib/activities";
 import { fill, type Messages } from "@/lib/i18n";
 import { wordsOf } from "@/lib/search-words";
 import type { TourSearch } from "@/lib/tour-search";
@@ -54,5 +54,10 @@ export function moreRoutesHeading({ activity }: Pick<TourSummary, "activity">, m
 }
 
 /** Why a tour with a forecast has no rating of its conditions. */
-export const noConditionsReason = (activity: TourActivity, { tour }: Messages): string =>
-  ratesOnlyAvalanche(ACTIVITY_PROFILES[activity]) ? tour.noBulletin : tour.noSnowDepth;
+export function noConditionsReason(activity: TourActivity, { tour }: Messages): string {
+  const profile = ACTIVITY_PROFILES[activity];
+  if (ratesNothing(profile)) {
+    return tour.notRated;
+  }
+  return ratesOnlyAvalanche(profile) ? tour.noBulletin : tour.noSnowDepth;
+}

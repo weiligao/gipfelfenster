@@ -48,7 +48,11 @@ const BY_SUMMIT: ReadonlySet<TourActivity> = new Set(["skitouring", "snowshoeing
  * canton and SchweizMobil both have it. In December 2026 that were 2 pairs of snowshoe trails, the next most alike
  * shared 85 %; of the winter hiking trails none, and of the 3 pairs above 80 % two were loops or starts of their own.
  */
-const SIGNPOSTED_TRAILS: ReadonlySet<TourSource> = new Set(["snowshoe_trails", "winter_trails"]);
+const SIGNPOSTED_TRAILS: ReadonlySet<TourSource> = new Set([
+  "snowshoe_trails",
+  "winter_trails",
+  "cross_country_trails",
+]);
 export const SAME_TRAIL_SHARE = 0.95;
 /** How far a tour's summit may be from the other's line, and from its summit's elevation. */
 const MAX_SUMMIT_KM = 0.15;

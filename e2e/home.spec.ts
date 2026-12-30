@@ -762,6 +762,26 @@ test("winter hikes have no grade, and stay listed on days without an avalanche b
   );
 });
 
+test("cross-country trails have a level, no rated conditions, and a link to their page", async ({ page, isMobile }) => {
+  await page.goto("/?activity=cross-country-ski&grade-max=1");
+  const title = page.getByRole("row", { name: /Andermatt-Loipe/ });
+  await expect(title).toBeVisible();
+  const row = isMobile ? await openRow(page, title) : title;
+  await expect(row.getByText("leicht")).toBeVisible();
+  // The weather only.
+  await expect(row.getByRole("button", { name: /^(Gut|Mittel|Schlecht)$/ })).toHaveCount(1);
+  await page.goto("/?activity=cross-country-ski&grade-min=2");
+  await expect(title).toHaveCount(0);
+  await page.goto("/?activity=cross-country-ski");
+  await openTour(page, /Andermatt-Loipe/);
+  await expect(page.getByRole("link", { name: /^SchweizMobil: Andermatt-Loipe/ })).toHaveAttribute(
+    "href",
+    "https://schweizmobil.ch/de/langlaufen/route-471",
+  );
+  await page.getByRole("button", { name: "Keine Angabe" }).last().click();
+  await expect(page.getByText("Loipen bewertet Gipfelfenster nicht.")).toBeVisible();
+});
+
 test("the calculations page shows each value's limits side by side and opens its details from the keyboard", async ({
   page,
 }) => {

@@ -51,7 +51,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // For link previews: only what stays the same from day to day.
   const facts = [
     messages.filters.activities[tour.activity],
-    tour.grade && gradeIn(messages.locale, tour.grade.value.label),
+    tour.grade && gradeIn(messages, tour.grade.value.label),
     tour.ascentM && `${messages.tour.ascent} ${formatMeters(tour.ascentM.value, messages.intlLocale)}`,
   ].filter(Boolean);
   return pageMetadata({

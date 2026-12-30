@@ -27,6 +27,7 @@ describe("dataHealth", () => {
       "wanderland",
       "snowshoe_trails",
       "winter_trails",
+      "cross_country_trails",
       "swisstopo",
       "via_ferratas",
       "huts_abroad",

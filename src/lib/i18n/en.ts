@@ -10,7 +10,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Hikes, high alpine tours, via ferrata tours, rock and ice climbs, ski and snowshoe tours, winter hikes and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Hikes, high alpine tours, via ferrata tours, rock and ice climbs, ski and snowshoe tours, winter hikes, cross-country trails and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
@@ -207,6 +207,7 @@ export const en: Messages = {
       skitouring: "Ski tour",
       snowshoeing: "Snowshoe tour",
       winter_hiking: "Winter hike",
+      cross_country_skiing: "Cross-country skiing",
       hiking: "Hike",
       via_ferrata: "Via ferrata tour",
       mountaineering: "High alpine tour",
@@ -539,6 +540,7 @@ export const en: Messages = {
     gradeConverted: "{source} gives “{grade}”, converted by Gipfelfenster.",
     levels: { easy: "easy", medium: "medium", difficult: "difficult" },
     gradeBarrierFree: "Obstacle-free trail: {source} gives “{grade}” for wheelchairs. On foot it counts as T1.",
+    gradeFitness: "{source}'s level by length and ascent, not by technique.",
     noGrades: "Winter hiking trails have no grade.",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "No forecast yet (only about 5 days ahead).",
@@ -546,6 +548,7 @@ export const en: Messages = {
     noSnowDepth: "No snow depth for this tour's points.",
     noBulletin:
       "On winter hiking trails only the avalanche danger counts, but there is no bulletin (only for today and tomorrow, not everywhere).",
+    notRated: "Gipfelfenster doesn't rate cross-country trails. The trail's page says whether it is open.",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
     weatherHalves: { morning: "Weather morning", afternoon: "Weather afternoon" },

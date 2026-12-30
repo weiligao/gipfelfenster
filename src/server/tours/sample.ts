@@ -10,6 +10,7 @@ import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
 import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
 import reussenbiel from "@/lib/sources/astra-winter-trails/fixtures/winter-78312.json";
+import andermatt from "@/lib/sources/schweizmobil-loipen/fixtures/andermatt-471.json";
 import diavolo from "@/lib/sources/via-ferratas/fixtures/diavolo.json";
 import realp from "@/lib/sources/astra-winter-trails/fixtures/snowshoe-78310.json";
 import moleson from "@/lib/sources/swisstopo-routes/fixtures/snowshoe-4775.json";
@@ -43,6 +44,7 @@ import { parseViaFerratas } from "@/lib/sources/openstreetmap/via-ferratas";
 import { parseRoadNames } from "@/lib/sources/via-ferratas/ferrata";
 import { runFerratasImport } from "@/server/sources/via-ferratas/import";
 import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
+import { runTrailsImport as runCrossCountryImport } from "@/server/sources/schweizmobil-loipen/import";
 import { runSwisstopoImport } from "@/server/sources/swisstopo-routes/import";
 import { replaceStops, saveRecord, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { AvalancheDay, DangerLevel } from "@/lib/avalanche/bulletin";
@@ -589,6 +591,12 @@ export async function seedSample(
       now: () => now,
     });
   }
+  await runCrossCountryImport({
+    db,
+    trails: [{ ...andermatt, geom: Buffer.from(andermatt.geom, "base64") }],
+    places,
+    now: () => now,
+  });
   await runFerratasImport({
     db,
     pieces: diavolo.pieces,
