@@ -64,9 +64,19 @@ function apply(id: number, mark: Mark | null) {
   set({ marks });
 }
 
-async function send(method: "PUT" | "DELETE", mark: Mark, id: number): Promise<number> {
-  const res = await fetch(`/api/${mark}/${id}`, { method }).catch(() => null);
-  return res?.status ?? 0;
+let lastSent: Promise<unknown> = Promise.resolve();
+
+/**
+ * After the answer to the change before: a tour starred and hidden at once would get both marks, as the server reads
+ * the marks before it saves one.
+ */
+function send(method: "PUT" | "DELETE", mark: Mark, id: number): Promise<number> {
+  const sent = lastSent.then(async () => {
+    const res = await fetch(`/api/${mark}/${id}`, { method }).catch(() => null);
+    return res?.status ?? 0;
+  });
+  lastSent = sent;
+  return sent;
 }
 
 /** Saves a favorite in the account; the answer's status, or 0 without one. */
