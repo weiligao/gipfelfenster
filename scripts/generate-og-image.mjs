@@ -1,5 +1,5 @@
-// Generates the site-wide link preview image from the brand (scripts/brand.mjs),
-// 1200×630 landscape (WhatsApp, Signal, LinkedIn, X and others): public/og-image.png.
+// Generates the link preview image of each language from the brand (scripts/brand.mjs),
+// 1200×630 landscape (WhatsApp, Signal, LinkedIn, X and others): public/og-image-<language>.png.
 // The layout echoes the app header: night field, the header's mountain ridges on the
 // right, the mark and left-aligned text. Like UtoTouren's scripts/generate-og-image.mjs.
 // Run with: npm run generate-og-image
@@ -7,6 +7,8 @@
 import { dirname, resolve } from "path";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
+import { getMessages } from "../src/lib/i18n/index.ts";
+import { PUBLIC_LOCALES } from "../src/lib/i18n/locale.ts";
 import { MARK_PATHS, NIGHT } from "./brand.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -15,7 +17,6 @@ const W = 1200;
 const H = 630;
 const FONT = "'Helvetica Neue', Arial, sans-serif";
 const NIGHT_MUTED = "#c3ccd9";
-const LINES = ["Ski- und Schneeschuhtouren in der Schweiz:", "Du setzt die Grenzen, Gipfelfenster findet die Tour."];
 
 /** The header's ridges (src/app/components/MountainRidges.tsx), with "var(--color-sun)" resolved
  * and a smaller glow that fades out within the drawing. Update both together. */
@@ -44,7 +45,7 @@ const RIDGES = `<defs><radialGradient id="alpenglow" cx="340" cy="110" r="170" g
         />
       `;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+const image = (tagline) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <defs>
     <linearGradient id="fade" x1="0" x2="1">
       <stop offset="0" stop-color="#fff" stop-opacity="0"/>
@@ -58,17 +59,14 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   </g>
   <g transform="translate(84,70) scale(4.4)">${MARK_PATHS}</g>
   <text x="84" y="295" font-family="${FONT}" font-size="104" font-weight="700" fill="#fff" letter-spacing="-2">Gipfelfenster</text>
-  <text x="88" y="360" font-family="${FONT}" font-size="34" fill="${NIGHT_MUTED}">${LINES[0]}</text>
-  <text x="88" y="406" font-family="${FONT}" font-size="34" fill="${NIGHT_MUTED}">${LINES[1]}</text>
+  <text x="88" y="360" font-family="${FONT}" font-size="34" fill="${NIGHT_MUTED}">${tagline}</text>
 </svg>`;
 
-const outPath = resolve(__dirname, "../public/og-image.png");
-try {
-  await sharp(Buffer.from(svg)).png().toFile(outPath);
+for (const locale of PUBLIC_LOCALES) {
+  const outPath = resolve(__dirname, `../public/og-image-${locale}.png`);
+  await sharp(Buffer.from(image(getMessages(locale).header.tagline)))
+    .png()
+    .toFile(outPath);
   // eslint-disable-next-line no-console
   console.log(`Written: ${outPath}`);
-} catch (err) {
-  // eslint-disable-next-line no-console
-  console.error("Failed to write og-image.png:", err.message);
-  process.exit(1);
 }

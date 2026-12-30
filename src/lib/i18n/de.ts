@@ -9,7 +9,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Ski- und Schneeschuhtouren, Winterwanderungen und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Eisklettereien, Ski- und Schneeschuhtouren, Winterwanderungen und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",

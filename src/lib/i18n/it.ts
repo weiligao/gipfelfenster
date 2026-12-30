@@ -7,7 +7,7 @@ export const it: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, gite scialpinistiche e con le racchette da neve, escursioni invernali e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
+      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, cascate di ghiaccio, gite scialpinistiche e con le racchette da neve, escursioni invernali e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
   },
   common: {
     skipToContent: "Vai al contenuto",

@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import { generateMetadata as legalMetadata } from "@/app/[lang]/legal/page";
 import { generateMetadata as privacyMetadata } from "@/app/[lang]/privacy/page";
 import { languageAlternates, pageMetadata, siteJsonLd, siteMetadata } from "@/app/seo";
+import { PUBLIC_LOCALES } from "@/lib/i18n/locale";
 import type { Metadata } from "next";
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,7 +19,9 @@ describe.each([
     const metadata = await generate();
     expect(metadata.alternates?.canonical).toBe(path);
     expect(metadata.openGraph?.url).toBe(path);
-    expect(metadata.openGraph?.images).toEqual([expect.objectContaining({ url: "/og-image.png" })]);
+    expect(metadata.openGraph?.images).toEqual([
+      expect.objectContaining({ url: expect.stringMatching(/^\/og-image-de\.png\?v=\d+$/) }),
+    ]);
   });
 
   it("is not indexed and names no other languages", async () => {
@@ -64,7 +68,19 @@ describe("siteMetadata", () => {
   });
 
   it("shows the preview image in link previews", () => {
-    expect(siteMetadata("de").openGraph?.images).toEqual([expect.objectContaining({ url: "/og-image.png" })]);
-    expect(siteMetadata("de").twitter).toMatchObject({ card: "summary_large_image", images: ["/og-image.png"] });
+    expect(siteMetadata("de").openGraph?.images).toEqual([
+      expect.objectContaining({ url: expect.stringMatching(/^\/og-image-de\.png\?v=\d+$/) }),
+    ]);
+    expect(siteMetadata("de").twitter).toMatchObject({
+      card: "summary_large_image",
+      images: [expect.stringMatching(/^\/og-image-de\.png\?v=\d+$/)],
+    });
+  });
+
+  it.each(PUBLIC_LOCALES)("has a preview image in the page's language: %s", (locale) => {
+    const image = expect.stringMatching(new RegExp(`^/og-image-${locale}\\.png\\?`));
+    expect(siteMetadata(locale).openGraph?.images).toEqual([expect.objectContaining({ url: image })]);
+    expect(siteMetadata(locale).twitter?.images).toEqual([image]);
+    expect(existsSync(`public/og-image-${locale}.png`)).toBe(true);
   });
 });

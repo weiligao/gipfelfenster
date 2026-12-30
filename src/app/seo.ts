@@ -24,9 +24,13 @@ export function languageAlternates(path: string, locales = PUBLIC_LOCALES): Reco
   };
 }
 
-/** The site-wide link preview image (public/og-image.png, npm run generate-og-image). */
-const SITE_IMAGE = "/og-image.png";
-const SITE_IMAGES = [{ url: SITE_IMAGE, width: 1200, height: 630, alt: "Gipfelfenster" }];
+/**
+ * The link preview image in a language (npm run generate-og-image). Raise the version when the
+ * images change: WhatsApp and others may keep the old one for its address.
+ * public/og-image.png, the only image until version 1.33, stays for links shared back then.
+ */
+const siteImage = (locale: Locale) => `/og-image-${locale}.png?v=1`;
+const siteImages = (locale: Locale) => [{ url: siteImage(locale), width: 1200, height: 630, alt: "Gipfelfenster" }];
 
 /** A site path as an absolute URL ("/" is the bare APP_URL, as in the sitemap). */
 export function absoluteUrl(path: string): string {
@@ -55,7 +59,7 @@ export function pageMetadata({ locale, path, title, description, noindex = false
     description,
     // Languages only for pages in the index: search engines ignore them elsewhere.
     alternates: { canonical: url, languages: noindex ? undefined : languageAlternates(path) },
-    openGraph: { ...siteOpenGraph(locale), images: SITE_IMAGES, url, title, description },
+    openGraph: { ...siteOpenGraph(locale), images: siteImages(locale), url, title, description },
     ...(noindex ? { robots: { index: false } } : {}),
   };
 }
@@ -72,12 +76,18 @@ export function siteMetadata(locale: Locale): Metadata {
     alternates: { canonical: url, languages: languageAlternates("/") },
     title: { default: m.title, template: "%s — Gipfelfenster" },
     description: m.description,
-    openGraph: { ...siteOpenGraph(locale), images: SITE_IMAGES, url, title: m.title, description: m.description },
+    openGraph: {
+      ...siteOpenGraph(locale),
+      images: siteImages(locale),
+      url,
+      title: m.title,
+      description: m.description,
+    },
     twitter: {
       card: "summary_large_image",
       title: m.title,
       description: m.description,
-      images: [SITE_IMAGE],
+      images: [siteImage(locale)],
     },
     robots: { index: true, follow: true },
     // Google Search Console, HTML tag method (the same account as UtoTouren).
