@@ -10,7 +10,9 @@ import {
   type PointHours,
 } from "@/lib/weather/day";
 import { weatherPlaces, type ForecastPoint } from "@/lib/weather/points";
+import { MAP_COLORS, type ClassMap } from "@/lib/weather/maps";
 import type { WithDb } from "@/server/db/client";
+import { classPng } from "./png";
 import { loadWeatherDay, saveWeatherDays, waypointNodes, weatherMeta, type WeatherDayRecord } from "./store";
 
 /**
@@ -21,8 +23,8 @@ import { loadWeatherDay, saveWeatherDays, waypointNodes, weatherMeta, type Weath
 
 export interface WeatherOptions {
   withDb: WithDb;
-  /** Each point's hours, in the same order. */
-  forecast: (points: readonly ForecastPoint[]) => Promise<PointHours[]>;
+  /** Each point's hours, in the same order, and the maps. */
+  forecast: (points: readonly ForecastPoint[]) => Promise<{ points: PointHours[]; maps: ClassMap[] }>;
   /** Today in Switzerland, YYYY-MM-DD: earlier days aren't stored. */
   today: string;
   now?: () => Date;
@@ -35,6 +37,8 @@ export interface WeatherResult {
   places: number;
   firstDate: string;
   lastDate: string;
+  /** How many maps were stored, and their size together. */
+  maps: { count: number; bytes: number };
 }
 
 export async function runWeather({
@@ -63,7 +67,7 @@ export async function runWeather({
       before.set(key, data);
     }
   }
-  const forecasts = await forecast(places.map((place) => place.point));
+  const { points: forecasts, maps: drawn } = await forecast(places.map((place) => place.point));
   if (forecasts.length !== places.length) {
     throw new Error(`The forecast has ${forecasts.length} places for ${places.length}`);
   }
@@ -107,6 +111,17 @@ export async function runWeather({
   const records: WeatherDayRecord[] = [...days]
     .filter(([day]) => day <= lastDate)
     .flatMap(([day, byWindow]) => [...byWindow].map(([window, data]) => ({ day, window, data })));
-  const version = await withDb((db) => saveWeatherDays(db, records, { firstDate, lastDate }, now()));
-  return { version, nodes: nodes.length, places: places.length, firstDate, lastDate };
+  const maps = drawn
+    .filter(({ day }) => day >= firstDate && day <= lastDate)
+    .map(({ day, half, layer, classes }) => ({ day, half, layer, data: classPng(classes, MAP_COLORS[layer]) }));
+  const version = await withDb((db) => saveWeatherDays(db, { days: records, maps }, { firstDate, lastDate }, now()));
+  const bytes = maps.reduce((sum, { data }) => sum + data.length, 0);
+  return {
+    version,
+    nodes: nodes.length,
+    places: places.length,
+    firstDate,
+    lastDate,
+    maps: { count: maps.length, bytes },
+  };
 }

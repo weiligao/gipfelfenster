@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { daysAfter } from "./sample-day";
 
 // The map with swisstopo's tiles mocked: the tests make no request to a third party.
 
@@ -405,14 +406,14 @@ test("offers the routes that fit the tour type, and another type switches them o
     await expect(page).toHaveURL(url);
   };
 
-  await open("Hänge über 30°", "Skirouten", "Wildruhezonen");
+  await open("Hänge über 30°", "Skirouten", "Wildruhezonen", "Niederschlag", "Bewölkung");
   await box("Skirouten").check();
   await box("Hänge über 30°").check();
   await expect(layers.getByText("weder Namen noch Schwierigkeit")).toBeVisible();
   await expect.poll(() => from("ch.swisstopo-karto.skitouren")).toBeGreaterThan(0);
 
   await choose("Schneeschuhtour", /activity=snowshoe-tour/);
-  await open("Hänge über 30°", "Schneeschuhrouten", "Wildruhezonen");
+  await open("Hänge über 30°", "Schneeschuhrouten", "Wildruhezonen", "Niederschlag", "Bewölkung");
   await expect(box("Hänge über 30°")).toBeChecked();
   await expect(box("Schneeschuhrouten")).not.toBeChecked();
   await box("Schneeschuhrouten").check();
@@ -421,13 +422,13 @@ test("offers the routes that fit the tour type, and another type switches them o
   await expect.poll(() => from("ch.astra.schneeschuhwanderwege")).toBeGreaterThan(0);
 
   await choose("Winterwandern", /activity=winter-hike/);
-  await open("Hänge über 30°", "Winterwanderwege", "Wildruhezonen");
+  await open("Hänge über 30°", "Winterwanderwege", "Wildruhezonen", "Niederschlag", "Bewölkung");
   await expect(box("Winterwanderwege")).not.toBeChecked();
   await box("Winterwanderwege").check();
   await expect.poll(() => from("ch.astra.winterwanderwege")).toBeGreaterThan(0);
 
   await choose("Wandern", /activity=hike/);
-  await open("Hänge über 30°", "Wanderwege", "Wildruhezonen");
+  await open("Hänge über 30°", "Wanderwege", "Wildruhezonen", "Niederschlag", "Bewölkung");
 
   // The ski routes are off the map too, not only out of the list: moving it loads none of their tiles.
   const before = from("ch.swisstopo-karto.skitouren");
@@ -438,8 +439,59 @@ test("offers the routes that fit the tour type, and another type switches them o
   expect(from("ch.swisstopo-karto.skitouren")).toBe(before);
 
   await choose("Skitour", /activity=ski-tour/);
-  await open("Hänge über 30°", "Skirouten", "Wildruhezonen");
+  await open("Hänge über 30°", "Skirouten", "Wildruhezonen", "Niederschlag", "Bewölkung");
   await expect(box("Skirouten")).not.toBeChecked();
+});
+
+test("lays the day's weather over the map, morning or afternoon, on days with a forecast", async ({ page, today }) => {
+  await mockTiles(page);
+  const asked: string[] = [];
+  page.on("response", (response) => {
+    const [, path] = /\/api\/weather-maps\/\d+\/(.*)$/.exec(response.url()) ?? [];
+    if (path) {
+      asked.push(`${response.status()} ${path}`);
+    }
+  });
+  const day = daysAfter(today, 2);
+  const layers = page.getByRole("dialog", { name: "Kartenebenen" });
+  const open = () => page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
+  const answer = await page.request.get("/api/tours?activity=ski-tour&weather=any&conditions=any");
+  const { tours } = (await answer.json()) as { tours: { id: number }[] };
+  for (const path of [
+    `/?activity=ski-tour&date=${day}&weather=any&conditions=any&view=map`,
+    `/tour/${tours[0]?.id}?date=${day}`,
+  ]) {
+    asked.length = 0;
+    await page.goto(path);
+    await open();
+    await expect(layers.getByRole("radio")).toHaveCount(0);
+    expect(asked).toEqual([]);
+    await layers.getByRole("checkbox", { name: "Niederschlag" }).check();
+    await expect(layers.getByText("ab 5 mm/h")).toBeVisible();
+    await expect(layers.getByText(/^Prognose MeteoSwiss vom/)).toBeVisible();
+    await expect(layers.getByRole("radio", { name: "Vormittag, 8–12 Uhr" })).toBeChecked();
+    await expect.poll(() => asked).toEqual([`200 ${day}/morning/precipitation`]);
+    await layers.getByRole("radio", { name: "Nachmittag, 12–16 Uhr" }).check();
+    await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/afternoon/precipitation`);
+    await layers.getByRole("checkbox", { name: "Bewölkung" }).check();
+    await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/afternoon/clouds`);
+    await expect(layers.getByRole("alert")).toHaveCount(0);
+  }
+  // The forecast ends before: no layer, and no empty map that looks like clear weather.
+  await page.goto(`/?activity=ski-tour&date=${daysAfter(today, 7)}&weather=any&conditions=any&view=map`);
+  await open();
+  await expect(layers.getByRole("checkbox", { name: "Wildruhezonen" })).toBeVisible();
+  await expect(layers.getByRole("checkbox", { name: "Niederschlag" })).toHaveCount(0);
+});
+
+test("says so when the weather can't be loaded", async ({ page }) => {
+  await mockTiles(page);
+  await page.route("**/api/weather-maps/**", (route) => route.fulfill({ status: 404, body: "{}" }));
+  await page.goto("/?activity=ski-tour&weather=any&conditions=any&view=map");
+  await page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
+  const layers = page.getByRole("dialog", { name: "Kartenebenen" });
+  await layers.getByRole("checkbox", { name: "Niederschlag" }).check();
+  await expect(layers.getByRole("alert")).toContainText("konnte nicht geladen werden");
 });
 
 test("says so when the tours can't be loaded", async ({ page }) => {
@@ -457,6 +509,7 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   await page.getByRole("button", { name: "Kartenebenen" }).click();
   await page.getByRole("checkbox", { name: "Hänge über 30°" }).check();
   await page.getByRole("checkbox", { name: "Wanderwege" }).check();
+  await page.getByRole("checkbox", { name: "Niederschlag" }).check();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

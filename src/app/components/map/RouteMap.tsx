@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useRef } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
+import type { ShownForecast } from "@/lib/weather/maps";
 import { ExternalLink } from "../ExternalLink";
 import { MapLayers } from "./MapLayers";
 import { RouteLabels } from "./RouteLabels";
@@ -18,6 +19,8 @@ export interface ShownTour {
   routeIds: readonly number[];
   /** The notices on the tour (`noticeShapes`). */
   notices: string;
+  /** The day's forecast, for the weather layers; null without one. */
+  forecast: ShownForecast | null;
 }
 
 /** A tour's route with its variants, without the other tours. The page's table is the lines' equivalent for keyboards and screen readers. */
@@ -56,7 +59,7 @@ export function RouteMap({
           messages={messages}
         />
       )}
-      {map && <MapLayers map={map} activity={tour.activity} messages={messages} />}
+      {map && <MapLayers map={map} activity={tour.activity} forecast={tour.forecast} messages={messages} />}
       <p className="absolute top-2 left-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs text-rock-700">
         <ExternalLink href={`https://www.swisstopo.admin.ch/${messages.locale}`} messages={messages}>
           © swisstopo

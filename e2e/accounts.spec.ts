@@ -185,6 +185,26 @@ test.describe("favorites", () => {
     await expect(page.getByRole("button", { name: /(, Favorit|, mit Favorit)$/ })).toHaveCount(1);
   });
 
+  test("another account in the same browser has none of them", async ({ page }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    await clickStar(page, "Rügge Tälti");
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    await header(page).getByRole("link", { name: "Konto" }).click();
+    await page.getByRole("button", { name: "Abmelden" }).click();
+    await expect(header(page).getByRole("link", { name: "Anmelden" })).toBeVisible();
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
+
+    // Without loading a page by its address in between, which would empty the browser's store anyway.
+    await header(page).getByRole("link", { name: "Anmelden" }).click();
+    await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
+    await expect(header(page).getByRole("link", { name: "Konto" })).toBeVisible();
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
+    await clickStar(page, "Rügge Tälti");
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => saved(page)).toHaveLength(1);
+  });
+
   test("takes the mark back when it can't be saved", async ({ page }) => {
     await addAuthenticator(page);
     await createAccount(page, "/?sort=name");

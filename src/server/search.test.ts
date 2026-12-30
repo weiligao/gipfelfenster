@@ -308,6 +308,7 @@ describe("searchTourPage", () => {
       stages: { previous: [], next: [] },
       date: listed.date,
       withWeather: true,
+      forecast: listed.forecast,
     });
     expect(vi.mocked(loadTours).mock.calls[0]?.[1]).toBe("skitouring");
   });
