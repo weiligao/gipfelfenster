@@ -12,7 +12,6 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 What works is in ARCHITECTURE, "Accounts".
 
-- **Signing in with Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
 - **Hidden tours, on hold:** leave single routes out of the list, the map and the counts until shown again. First collect examples: if they share a region, a distance or a source, a filter is the better tool.
 
 ### 2. More about a tour
