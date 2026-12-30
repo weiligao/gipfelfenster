@@ -1,8 +1,6 @@
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
 import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
-import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "./tours/data-check";
 import { STOP_ENDS, type StopEnds } from "./tours/ends";
-import type { TourSource } from "./tours/sources";
 import { ORIGINS } from "./travel/origins";
 
 /**
@@ -30,9 +28,6 @@ export interface TourSearch {
   withoutConnection: boolean;
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
   withReports: boolean;
-  /** Temporary, for checking the imports (`data-check.ts`): any of these; empty for all. */
-  checks: DataCheck[];
-  sources: TourSource[];
   /** Most hours in trains and buses, there and back; null for no limit. */
   travelHours: number | null;
   /** The weather and the conditions at least this good (default "good"); apply on days with a forecast. */
@@ -303,8 +298,6 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     stops: stopChoice(params),
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
-    checks: DATA_CHECKS.filter((check) => all(params, "check").includes(check)),
-    sources: CHECK_SOURCES.filter((source) => all(params, "source").includes(source)),
     travelHours: upTo(first(params, TRAVEL_PARAM), TRAVEL_BOUNDS),
     minWeather: minRating(first(params, "weather")),
     minConditions: minRating(first(params, "conditions")),
@@ -371,12 +364,6 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.withReports) {
     params.set("reports", "recent");
-  }
-  for (const check of search.checks) {
-    params.append("check", check);
-  }
-  for (const source of search.sources) {
-    params.append("source", source);
   }
   if (search.travelHours !== null) {
     params.set(TRAVEL_PARAM, String(search.travelHours));
