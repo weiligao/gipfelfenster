@@ -65,7 +65,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/", destination: "/de" },
-      { source: `/:page(${PAGES.join("|")})/:path*`, destination: "/de/:page/:path*" },
+      // Not one rule with ":path*": without a path it leads to "/de/mcp/", where Vercel doesn't find a clicked link's page.
+      { source: `/:page(${PAGES.join("|")})`, destination: "/de/:page" },
+      { source: `/:page(${PAGES.join("|")})/:path+`, destination: "/de/:page/:path+" },
     ];
   },
   async headers() {
