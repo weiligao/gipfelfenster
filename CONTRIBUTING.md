@@ -55,7 +55,7 @@ No local configuration is needed. `npm run dev:sample` runs the dev server on an
 | CI step | Needs | Command |
 |---|---|---|
 | Build | Node | `npm run build` |
-| Browser tests (`e2e`) | Docker with the PostGIS database from [Testing](#testing), and Chromium for Playwright (once: `npx playwright install chromium`) | `npm run e2e:db`, then `npm run test:e2e` |
+| Browser tests (`e2e`) | Docker with the PostGIS database from [Testing](#testing), and Chromium for Playwright (once: `npx playwright install chromium`) | `npm run test:e2e` |
 | Migrations | Docker, an empty PostGIS database | `npm run db:generate` must leave `drizzle/` unchanged; `npm run e2e:db` on a new database applies every migration from scratch |
 | Weather extractor tests | Python 3.14 (`pipelines/weather/extract/.python-version`) with the extractor's packages | see below |
 | Actions lockfile | [GitHub CLI](https://cli.github.com) with `gh extension install github/gh-actions-lock` | `gh actions-lock --no-fix` |
@@ -156,10 +156,9 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
   ```sh
   docker run -d --platform linux/amd64 --name gipfelfenster-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
   export E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres
-  npm run e2e:db   # applies the migrations and loads the sample; refuses any database not on this machine
   ```
 
-  For `npm run dev`, set `DATABASE_URL` in `.env.local` to the same address.
+  `npm run test:e2e` first runs `npm run e2e:db`, which applies the migrations and replaces the tours with the sample; it refuses any database not on this machine. For `npm run dev`, run it yourself and set `DATABASE_URL` in `.env.local` to the same address.
 
   Without Docker, the browser tests also run on the database of `npm run dev:sample`, while that is running: `E2E_DATABASE_URL=postgres://postgres@127.0.0.1:54329/postgres npm run test:e2e`.
 

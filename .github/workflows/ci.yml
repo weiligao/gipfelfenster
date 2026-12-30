@@ -296,9 +296,6 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Load the sample tours
-        run: npm run e2e:db
-
       - name: Browser tests
         run: npm run test:e2e
 

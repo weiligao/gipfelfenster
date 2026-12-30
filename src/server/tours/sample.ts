@@ -35,6 +35,7 @@ import { MAP_GRID, MAP_LAYERS, partsOf, WEATHER_LAYERS, type WeatherLayer } from
 import { classPng } from "@/server/weather/png";
 import { saveWeatherDays, waypointNodes, type WeatherDayRecord, type WeatherMapRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
+import { stopWalks } from "@/server/db/schema";
 import { placeNodes, savePlaceLinks } from "@/server/places/store";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
@@ -526,6 +527,8 @@ export async function seedSample(
   today: string,
   { hikeCopies: copies = 0, stages = false } = {},
 ): Promise<void> {
+  // Those of a sample loaded before, which the imports would choose the stops by.
+  await db.delete(stopWalks);
   await replaceStops(db, STOPS, now, UNTIMED_STOPS);
   const routes = [...ROUTES, ...hikeCopies(copies)];
   const places = await readNamedPlaces(NAMES);
