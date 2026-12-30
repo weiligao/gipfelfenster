@@ -114,6 +114,7 @@ export const it: Messages = {
     gone: "Non più presente alla fonte.",
     label: "Preferito",
     toggle: "Preferito: {title}",
+    removed: "«{title}» tolta dai preferiti.",
     saveFailed: "Non è stato possibile salvare il preferito. Riprova.",
     full: "Hai già {count} preferiti. Prima rimuovine uno.",
     loadFailed: "Non è stato possibile caricare i tuoi preferiti e le gite nascoste. L'elenco non ne tiene conto.",

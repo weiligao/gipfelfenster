@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { useRouter } from "next/navigation";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { formatHoursMinutes, formatMeters } from "@/lib/format";
 import { gradeIn } from "@/lib/grades";
 import { fill, type Messages } from "@/lib/i18n";
@@ -17,8 +18,50 @@ import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
 import { TitleText } from "./TitleText";
 import { dayValues } from "./TourDetails";
+import { removeFavorite, useMarks, type MarkedTour } from "./useMarks";
 
-const card = "rounded-lg border border-rock-200 bg-surface px-3 py-3 sm:px-4";
+/** A favorite's card with its star. Without the star it goes at once, and is back if that couldn't be saved or is undone. */
+function Card({
+  tour,
+  heading,
+  messages,
+  children,
+}: {
+  tour: MarkedTour;
+  heading: ReactNode;
+  messages: Messages;
+  children?: ReactNode;
+}) {
+  const router = useRouter();
+  const item = useRef<HTMLLIElement>(null);
+  const [isRemoved, setIsRemoved] = useState(false);
+  const isFavorite = useMarks().get(tour.id) === "favorites";
+  const remove = async (signIn: () => void) => {
+    // Its star goes with it: on to that of a card beside it, or to the page's title.
+    const beside = item.current?.nextElementSibling ?? item.current?.previousElementSibling;
+    (beside?.querySelector("button") ?? document.querySelector("h1"))?.focus();
+    setIsRemoved(true);
+    if (await removeFavorite(tour, signIn)) {
+      router.refresh();
+    } else {
+      setIsRemoved(false);
+    }
+  };
+  if (isRemoved && !isFavorite) {
+    return null;
+  }
+  return (
+    <li ref={item} className="rounded-lg border border-rock-200 bg-surface px-3 py-3 sm:px-4">
+      <div className="flex items-start gap-1">
+        <div className="-mt-1 -ml-1.5">
+          <FavoriteButton tour={tour} onClick={(signIn) => void remove(signIn)} messages={messages} />
+        </div>
+        <div className="min-w-0">{heading}</div>
+      </div>
+      {children}
+    </li>
+  );
+}
 
 /** The travel time, or in a few words why there is none. */
 function travelText(day: FavoriteDay, { favorites, results, tour }: Messages): string {
@@ -126,12 +169,11 @@ export function FavoriteCard({
     climb("descent", tour.descentM),
   ].filter(Boolean);
   return (
-    <li className={card}>
-      <div className="flex items-start gap-1">
-        <div className="-mt-1 -ml-1.5">
-          <FavoriteButton tour={tour} messages={messages} />
-        </div>
-        <div className="min-w-0">
+    <Card
+      tour={tour}
+      messages={messages}
+      heading={
+        <>
           <h2 className="font-medium text-rock-900">
             <TitleText of={tour} messages={messages} />
           </h2>
@@ -144,28 +186,30 @@ export function FavoriteCard({
               </Fragment>
             ))}
           </div>
-        </div>
-      </div>
+        </>
+      }
+    >
       <ul className="mt-2 text-sm sm:grid sm:auto-cols-fr sm:grid-flow-col">
         {tour.days.map((day) => (
           <Day key={day.date} tour={tour} day={day} today={today} from={from} place={place} messages={messages} />
         ))}
       </ul>
-    </li>
+    </Card>
   );
 }
 
 /** A favorite its source no longer has: only its title is left, to remove it. */
-export function GoneFavorite({ tour, messages }: { tour: { id: number; title: string }; messages: Messages }) {
+export function GoneFavorite({ tour, messages }: { tour: MarkedTour; messages: Messages }) {
   return (
-    <li className={`${card} flex items-start gap-1`}>
-      <div className="-mt-1 -ml-1.5">
-        <FavoriteButton tour={tour} messages={messages} />
-      </div>
-      <div>
-        <h2 className="font-medium text-rock-700">{tour.title}</h2>
-        <p className="text-xs text-rock-600">{messages.favorites.gone}</p>
-      </div>
-    </li>
+    <Card
+      tour={tour}
+      messages={messages}
+      heading={
+        <>
+          <h2 className="font-medium text-rock-700">{tour.title}</h2>
+          <p className="text-xs text-rock-600">{messages.favorites.gone}</p>
+        </>
+      }
+    />
   );
 }

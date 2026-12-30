@@ -118,6 +118,7 @@ export const fr: Messages = {
     gone: "N'est plus à la source.",
     label: "Favori",
     toggle: "Favori : {title}",
+    removed: "« {title} » retirée des favoris.",
     saveFailed: "Le favori n'a pas pu être enregistré. Réessayez.",
     full: "Vous avez déjà {count} favoris. Supprimez-en un d'abord.",
     loadFailed: "Vos favoris et vos courses masquées n'ont pas pu être chargés. La liste n'en tient pas compte.",

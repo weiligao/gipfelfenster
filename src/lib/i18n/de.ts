@@ -123,6 +123,7 @@ export const de = {
     label: "Favorit",
     /** The star's name; pressed or not tells whether the tour is one. */
     toggle: "Favorit: {title}",
+    removed: "«{title}» aus den Favoriten entfernt.",
     saveFailed: "Der Favorit konnte nicht gespeichert werden. Versuche es noch einmal.",
     full: "Du hast schon {count} Favoriten. Entferne zuerst einen davon.",
     loadFailed:

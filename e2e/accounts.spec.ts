@@ -289,12 +289,23 @@ test.describe("favorites", () => {
     await page.getByRole("link", { name: "Zurück zu den Touren" }).click();
     await expect(page).toHaveURL("/favorites");
 
-    // Removed, it stays until the page is shown again, so a wrong click can be undone.
+    // Removed, it goes at once, and a wrong click can be undone.
     await clickStar(page, "Rügge Tälti");
-    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
-    await expect.poll(() => saved(page)).toHaveLength(1);
-    await page.reload();
     await expect(tours).toHaveCount(1);
+    await expect(page.locator("main li button:focus")).toHaveCount(1);
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    const removed = page.getByRole("status").filter({ hasText: "aus den Favoriten entfernt." });
+    await removed.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(tours).toHaveCount(2);
+    await expect.poll(() => saved(page)).toHaveLength(2);
+
+    // Without the last one, the page says that there are none.
+    await clickStar(page, "Rügge Tälti");
+    await expect(tours).toHaveCount(1);
+    await clickStar(page, "");
+    await expect(tours).toHaveCount(0);
+    await expect(page.getByText("Du hast noch keine Favoriten.")).toBeVisible();
+    await expect.poll(() => saved(page)).toEqual([]);
   });
 
   test("the favorites page starts from the station of the search", async ({ page }) => {

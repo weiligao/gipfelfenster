@@ -84,7 +84,9 @@ export default async function FavoritesPage({
       <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6">
         <div>
           <BackToHomeLink messages={messages} />
-          <h1 className="text-2xl font-bold text-rock-900">{text.title}</h1>
+          <h1 tabIndex={-1} className="text-2xl font-bold text-rock-900">
+            {text.title}
+          </h1>
         </div>
         {favorites === "failed" && (
           <p role="alert" className="text-rock-700">
