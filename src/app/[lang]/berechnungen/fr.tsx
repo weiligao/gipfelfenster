@@ -188,8 +188,8 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>La Suisse à pied :</strong> facile = T1, moyen = T2, difficile = T4 (aucun jusqu&apos;ici). Les
-            chemins sans obstacles sont toujours T1, car leur difficulté est prévue pour les fauteuils roulants.
+            <strong>La Suisse à pied :</strong> facile = T1, moyen = T2. Les chemins sans obstacles sont toujours T1,
+            car leur difficulté est prévue pour les fauteuils roulants.
           </li>
           <li>
             <strong>La Suisse à VTT :</strong> facile = S0, moyen = S1, difficile = S2.
@@ -223,8 +223,8 @@ export function Content() {
           <p>
             La conversion pour La Suisse à pied et La Suisse à VTT suit le manuel de SuisseMobile{" "}
             <span lang="de">«Schwierigkeitsgrade Langsamverkehr»</span> (2020). Pour La Suisse à pied, « moyen » couvre
-            T2 et T3, « difficile » T4 et T5. Gipfelfenster prend le degré le plus facile. Les itinéraires difficiles de
-            La Suisse à VTT peuvent exceptionnellement avoir des passages en S3.
+            T2 et T3 ; Gipfelfenster prend T2. Les itinéraires difficiles de La Suisse à VTT peuvent exceptionnellement
+            avoir des passages en S3.
           </p>
           <p>
             Pour les chemins en raquettes balisés, le manuel n&apos;indique pas de degrés du CAS. Gipfelfenster se fonde

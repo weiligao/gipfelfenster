@@ -179,8 +179,8 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>Hiking in Switzerland (Wanderland):</strong> easy = T1, medium = T2, difficult = T4 (none so far).
-            Obstacle-free trails are always T1, as their grade is meant for wheelchairs.
+            <strong>Hiking in Switzerland (Wanderland):</strong> easy = T1, medium = T2. Obstacle-free trails are always
+            T1, as their grade is meant for wheelchairs.
           </li>
           <li>
             <strong>Mountain biking in Switzerland (Mountainbikeland):</strong> easy = S0, medium = S1, difficult = S2.
@@ -213,9 +213,8 @@ export function Content() {
           </p>
           <p>
             The conversion for Wanderland and Mountainbikeland follows SwitzerlandMobility&apos;s handbook
-            “Schwierigkeitsgrade Langsamverkehr” (2020). In Wanderland, “medium” covers T2 and T3, “difficult” T4 and
-            T5. Gipfelfenster takes the easier grade. Difficult Mountainbikeland routes can, as an exception, have
-            sections with S3.
+            “Schwierigkeitsgrade Langsamverkehr” (2020). In Wanderland, “medium” covers T2 and T3; Gipfelfenster takes
+            T2. Difficult Mountainbikeland routes can, as an exception, have sections with S3.
           </p>
           <p>
             The handbook names no SAC grades for the signposted snowshoe trails. Gipfelfenster relies on its

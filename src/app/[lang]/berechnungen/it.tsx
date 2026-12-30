@@ -183,8 +183,8 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>La Svizzera a piedi:</strong> facile = T1, medio = T2, difficile = T4 (finora nessuno). I percorsi
-            senza barriere sono sempre T1, perché la loro difficoltà è pensata per le sedie a rotelle.
+            <strong>La Svizzera a piedi:</strong> facile = T1, medio = T2. I percorsi senza barriere sono sempre T1,
+            perché la loro difficoltà è pensata per le sedie a rotelle.
           </li>
           <li>
             <strong>La Svizzera in mountain bike:</strong> facile = S0, medio = S1, difficile = S2.
@@ -218,8 +218,8 @@ export function Content() {
           <p>
             La conversione per La Svizzera a piedi e La Svizzera in mountain bike segue il manuale di SvizzeraMobile{" "}
             <span lang="de">«Schwierigkeitsgrade Langsamverkehr»</span> (2020). Per La Svizzera a piedi, «medio»
-            comprende T2 e T3, «difficile» T4 e T5. Gipfelfenster prende il grado più facile. I percorsi difficili de La
-            Svizzera in mountain bike possono avere eccezionalmente passaggi con S3.
+            comprende T2 e T3; Gipfelfenster prende T2. I percorsi difficili de La Svizzera in mountain bike possono
+            avere eccezionalmente passaggi con S3.
           </p>
           <p>
             Per i percorsi con le racchette segnalati il manuale non indica gradi del CAS. Gipfelfenster si basa sulle

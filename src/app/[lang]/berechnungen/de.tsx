@@ -182,8 +182,8 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>Wanderland Schweiz:</strong> leicht = T1, mittel = T2, schwer = T4 (kommt bisher nicht vor).
-            Hindernisfreie Wege sind immer T1, denn ihre Stufe gilt für den Rollstuhl.
+            <strong>Wanderland Schweiz:</strong> leicht = T1, mittel = T2. Hindernisfreie Wege sind immer T1, denn ihre
+            Stufe gilt für den Rollstuhl.
           </li>
           <li>
             <strong>Mountainbikeland Schweiz:</strong> leicht = S0, mittel = S1, schwer = S2.
@@ -216,9 +216,8 @@ export function Content() {
           </p>
           <p>
             Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
-            Langsamverkehr» von SchweizMobil (2020). Bei Wanderland umfasst «mittel» T2 und T3, «schwer» T4 und T5.
-            Gipfelfenster nimmt die leichtere Stufe. Schwierige Routen von Mountainbikeland können ausnahmsweise Stellen
-            mit S3 haben.
+            Langsamverkehr» von SchweizMobil (2020). Bei Wanderland umfasst «mittel» T2 und T3, Gipfelfenster nimmt T2.
+            Schwierige Routen von Mountainbikeland können ausnahmsweise Stellen mit S3 haben.
           </p>
           <p>
             Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich
