@@ -2,7 +2,7 @@ import type { GeoJSONSource, Map as MapLibre, MapLayerMouseEvent } from "maplibr
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { boundsOf } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
-import { isIn, MAX_FIT_ZOOM, shownWithin, type Box } from "@/lib/tours/map-view";
+import { farRoutes, isIn, MAX_FIT_ZOOM, shownWithin, type Box } from "@/lib/tours/map-view";
 import type { LonLat } from "@/lib/geo";
 import type { NoticeShapes } from "@/lib/notices/shapes";
 import type { Sourced } from "@/lib/sourced";
@@ -131,8 +131,9 @@ function fit(
 
 /**
  * What the map moves to and where the numbers go: around the route at once, and around its variants too when all are
- * here. Its variants have the same box, so the map stays where it is when one switches between them. The stages don't
- * count, but have their numbers where the map shows them. The numbers stay in place too; a tour without variants needs none.
+ * here. Its variants have the same box, so the map stays where it is when one switches between them. The stages and
+ * a variant that reaches much further than the others don't count, unless it is the one chosen, but have their numbers
+ * where the map shows them. The numbers stay in place too; a tour without variants needs none.
  */
 function viewOf(
   selectedId: number | null,
@@ -145,7 +146,10 @@ function viewOf(
   const group = drawnOf(marks);
   const variants = group.length > 1 && areHere(group) ? group : [];
   const own = variants.length > 0 ? variants : group.filter(({ id }) => id === selectedId);
-  const positions = own.flatMap(({ id }) => positionsOf(geometries.get(id)));
+  const far = farRoutes(new Map(own.map(({ id }) => [id, positionsOf(geometries.get(id))])));
+  const positions = own
+    .filter(({ id }) => id === selectedId || !far.has(id))
+    .flatMap(({ id }) => positionsOf(geometries.get(id)));
   if (selectedId === null || !geometries.get(selectedId) || positions.length === 0) {
     return { extent: null, places: { onLines: [], atStarts: [] } };
   }
