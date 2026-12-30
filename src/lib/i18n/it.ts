@@ -256,9 +256,9 @@ export const it: Messages = {
     documentOf: "Maggiori informazioni sulla chiusura: {title}",
     onMap: "map.geo.admin.ch",
     onMapOf: "Chiusura su map.geo.admin.ch: {title}",
-    none: "Nessuna chiusura segnalata.",
+    none: "Nessuna chiusura segnalata. Le segnalazioni possono essere incomplete.",
     waypointsOnly: "Tracciato mancante: sono verificati solo i punti di passaggio.",
-    asOf: "Stato: {time}, può essere incompleto.",
+    asOf: "Stato: {time}.",
   },
   firing: {
     heading: "Tiri militari",
