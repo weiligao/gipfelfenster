@@ -15,10 +15,10 @@ export function NoticeIcon({ kind, className = "h-5 w-5" }: { kind: NoticeKind; 
       strokeLinejoin="round"
     >
       {kind === "closure" ? (
-        // A barrier with a board striped in yellow and black, in dark mode too.
+        // A barrier with a yellow board and three black stripes as wide as the gaps between them, in dark mode too.
         <>
           <path d="M2 5h20v9H2Z" fill="var(--color-sun)" stroke="none" />
-          <path d="M6 5h4.5L6 14H2v-1ZM15 5h4.5L15 14h-4.5Z" fill="#18211f" stroke="none" />
+          <path d="M8 5h2.5L6 14H3.5ZM13 5h2.5L11 14H8.5ZM18 5h2.5L16 14h-2.5Z" fill="#18211f" stroke="none" />
           <path d="M2 5h20v9H2ZM6 14v7M18 14v7" />
         </>
       ) : (
