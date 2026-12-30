@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.29.0](https://github.com/weiligao/gipfelfenster/compare/v1.28.0...v1.29.0) (2026-12-30)
+
+
+### Features
+
+* add optional accounts with passkeys ([#349](https://github.com/weiligao/gipfelfenster/issues/349)) ([aa5e035](https://github.com/weiligao/gipfelfenster/commit/aa5e0357126a7e353d138c4d05dbb96cb0d4d3d8))
+* find tours by name whatever the filters say ([#348](https://github.com/weiligao/gipfelfenster/issues/348)) ([5eb802c](https://github.com/weiligao/gipfelfenster/commit/5eb802ccc00f56a8b6dc58d7f6c8544779e89fdf))
+* let AI assistants ask for titles, grades and links in a language ([#347](https://github.com/weiligao/gipfelfenster/issues/347)) ([1a86f5f](https://github.com/weiligao/gipfelfenster/commit/1a86f5fa6eb35305099a02beb6a6f97280f1f824))
+* link each page only once in a tour's waypoint table ([#341](https://github.com/weiligao/gipfelfenster/issues/341)) ([e3e4ebe](https://github.com/weiligao/gipfelfenster/commit/e3e4ebe3c08a44aedf29b78c85bb157a900e3a74))
+* link sources in the visitor's language ([#340](https://github.com/weiligao/gipfelfenster/issues/340)) ([f6f99de](https://github.com/weiligao/gipfelfenster/commit/f6f99de91d3f70b5ea16ccd9980341087e81d37b))
+* name the avalanche regions in the visitor's language ([#346](https://github.com/weiligao/gipfelfenster/issues/346)) ([a19616d](https://github.com/weiligao/gipfelfenster/commit/a19616da3a40b9aa2087aac904d0067fc06c6a05))
+* name tour types in text instead of icons, reorder them and pick the default by season ([#339](https://github.com/weiligao/gipfelfenster/issues/339)) ([b3a7b28](https://github.com/weiligao/gipfelfenster/commit/b3a7b2860ffc60348cbb051ea613b6422fffb8f6))
+* show a tour's previous and next stages instead of putting tours together ([#342](https://github.com/weiligao/gipfelfenster/issues/342)) ([5f5d469](https://github.com/weiligao/gipfelfenster/commit/5f5d46948da19c49a38f82145b7e5bc1d176dfea))
+* show grades with the SAC's letters in each language ([#345](https://github.com/weiligao/gipfelfenster/issues/345)) ([ce4d5bb](https://github.com/weiligao/gipfelfenster/commit/ce4d5bb0ef043c76ac8af5586f5630c110eff54c))
+* show precipitation and clouds as layers on the map ([#351](https://github.com/weiligao/gipfelfenster/issues/351)) ([6ffd689](https://github.com/weiligao/gipfelfenster/commit/6ffd6897c975eb010f30e6b5c0a4d39bf4a4b8b0))
+* show the site in French and Italian too ([#334](https://github.com/weiligao/gipfelfenster/issues/334)) ([1293744](https://github.com/weiligao/gipfelfenster/commit/12937446b55e70df71c1ef2c3299432928688009))
+* show tour titles in the visitor's language ([#343](https://github.com/weiligao/gipfelfenster/issues/343)) ([1c4868f](https://github.com/weiligao/gipfelfenster/commit/1c4868fe14422b5c675b197d6c21066f7a581c57))
+
+
+### Bug Fixes
+
+* ask MeteoSwiss again when its file search fails for a moment ([#335](https://github.com/weiligao/gipfelfenster/issues/335)) ([d46222b](https://github.com/weiligao/gipfelfenster/commit/d46222b42ee31ce2dac2612a594608769075818d))
+
 ## [1.28.0](https://github.com/weiligao/gipfelfenster/compare/v1.27.0...v1.28.0) (2026-12-29)
 
 
