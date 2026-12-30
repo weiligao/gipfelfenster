@@ -16,7 +16,7 @@ import { putFavorite } from "./useFavorites";
 const noSubscribe = () => () => {};
 
 /**
- * The sign-in choices: an existing passkey, or a new account with one.
+ * The sign-in choices: an existing passkey, a new account with one, or Google, whose errors come back as `?error=`.
  * After signing in, it marks the tour in `?favorite=`, whose star led here, and returns to `?next=` (a path on this site).
  */
 export function LoginForm({ messages: m }: { messages: Messages }) {
@@ -36,7 +36,11 @@ export function LoginForm({ messages: m }: { messages: Messages }) {
     tooMany: m.auth.tooMany,
     failed: m.auth.failed,
   };
-  const errorText = result && result !== "ok" ? errorTexts[result] : null;
+  // The last attempt with a passkey, else what Google's callback reports.
+  const googleError = params.get("error");
+  const googleText = googleError === "google_in_use" ? m.auth.googleInUse : m.auth.googleFailed;
+  const passkeyText = result && result !== "ok" ? errorTexts[result] : null;
+  const errorText = passkeyText ?? (googleError && !busy ? googleText : null);
 
   async function run(action: () => Promise<PasskeyResult>) {
     setBusy(true);
@@ -57,15 +61,24 @@ export function LoginForm({ messages: m }: { messages: Messages }) {
 
   if (account.status === "signedIn") {
     return (
-      <div className={noteBox}>
-        <p>{m.auth.signedIn}</p>
-        <Link href={localePath(locale, "/account")} className="mt-2 inline-block font-medium underline">
-          {m.auth.toAccount}
-        </Link>
+      <div className="space-y-6">
+        {/* Linking Google from the account page failed. */}
+        {errorText && (
+          <p role="alert" className={errorBox}>
+            {errorText}
+          </p>
+        )}
+        <div className={noteBox}>
+          <p>{m.auth.signedIn}</p>
+          <Link href={localePath(locale, "/account")} className="mt-2 inline-block font-medium underline">
+            {m.auth.toAccount}
+          </Link>
+        </div>
       </div>
     );
   }
 
+  const google = new URLSearchParams({ next, ...(favorite !== null && { favorite: String(favorite) }) });
   return (
     <div className="space-y-6">
       <div role="alert" aria-live="assertive">
@@ -111,6 +124,20 @@ export function LoginForm({ messages: m }: { messages: Messages }) {
       ) : (
         <p className={noteBox}>{m.auth.noPasskeySupport}</p>
       )}
+
+      <div className="flex items-center gap-3 text-sm text-rock-600" aria-hidden="true">
+        <span className="h-px flex-1 bg-rock-200" />
+        {m.auth.or}
+        <span className="h-px flex-1 bg-rock-200" />
+      </div>
+
+      <section className="space-y-2">
+        {/* Not <Link>: the route leaves the site. */}
+        <a href={`/api/auth/google?${google}`} className={`${secondaryButton} w-full sm:w-auto`}>
+          {m.auth.google}
+        </a>
+        <p className="text-sm text-rock-600">{m.auth.googleHint}</p>
+      </section>
     </div>
   );
 }

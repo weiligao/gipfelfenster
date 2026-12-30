@@ -20,6 +20,9 @@ export async function guardAuthRequest(request: Request, kind: RateLimitKind = "
   return isSameOrigin(request) ? rateLimited(request, kind) : json({ error: "Forbidden" }, 403);
 }
 
+/** The rate limit alone, for the links to and from Google: such navigations send no `Origin`. */
+export const limitAuthRequest = (request: Request) => rateLimited(request, "auth");
+
 /**
  * Check for a request that reads the account. Without a session cookie the read costs
  * nothing, so only requests with one are counted: any value makes the server read
@@ -55,10 +58,10 @@ export function clearCookie(response: NextResponse, name: string): NextResponse 
   return response;
 }
 
-/** The answer to removing a passkey. */
+/** The answer to removing a sign-in method. */
 export function removeResponse(result: RemoveResult): NextResponse {
   if (result === "removed") {
     return json({ ok: true });
   }
-  return result === "last_passkey" ? json({ error: "last_passkey" }, 409) : json({ error: "not_found" }, 404);
+  return result === "last_method" ? json({ error: "last_method" }, 409) : json({ error: "not_found" }, 404);
 }
