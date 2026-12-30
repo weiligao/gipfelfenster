@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "generate-icons": "node scripts/generate-icons.mjs",
-    "generate-og-image": "node scripts/generate-og-image.mjs",
+    "generate-og-image": "tsx scripts/generate-og-image.mjs",
     "check": "node scripts/check.mjs",
     "lint": "eslint",
     "format": "prettier --write .",
