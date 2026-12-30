@@ -18,7 +18,7 @@ function spread(line: Line, count: number): Line {
  * Where each line's number goes: on a stretch the others don't share, clear of their numbers, and as close to the
  * line's middle as that allows. Lines that share all of the way have their numbers side by side along it.
  */
-export function labelPlaces(lines: ReadonlyMap<number, Line>): ReadonlyMap<number, LonLat> {
+export function labelPlaces<K>(lines: ReadonlyMap<K, Line>): ReadonlyMap<K, LonLat> {
   const all = [...lines.values()].flat();
   const lats = all.map(([, lat = 0]) => lat);
   const lons = all.map(([lon = 0]) => lon);
@@ -32,7 +32,7 @@ export function labelPlaces(lines: ReadonlyMap<number, Line>): ReadonlyMap<numbe
       Number.MAX_VALUE,
     );
   const compared = new Map([...lines].map(([id, line]) => [id, spread(line, COMPARED)]));
-  const places = new Map<number, LonLat>();
+  const places = new Map<K, LonLat>();
   for (const [id, line] of lines) {
     const others = [...compared].flatMap(([other, points]) => (other === id ? [] : points));
     const placed = [...places.values()].map(({ lon, lat }) => [lon, lat]);

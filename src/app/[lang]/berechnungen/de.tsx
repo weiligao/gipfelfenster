@@ -303,8 +303,9 @@ export function Content() {
             Überschreitung zählt nur in der beschriebenen Richtung. Das gilt an einer Hütte, einem Gipfel oder einem
             Pass ohne Haltestelle im Umkreis von {number(STOP_THERE_M)} m und am Ziel der Tour, nicht in einem Dorf oder
             an einem Bahnhof, weil dort zu viele Touren beginnen. Dazu kommen immer die benachbarten Etappen einer
-            signalisierten Route. Varianten der Tour und Klettereien stehen nicht dabei. Ob sich das an einem Tag machen
-            lässt, entscheidest du.
+            signalisierten Route. Varianten der Tour und Klettereien stehen nicht dabei. Die Karte zeigt je höchstens{" "}
+            {MAX_ON_MAP}, bei mehr wählst du unter der Tabelle, welche. Ob sich das an einem Tag machen lässt,
+            entscheidest du.
           </p>
           <p>
             Signalisierte Wanderungen, Winterwanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine

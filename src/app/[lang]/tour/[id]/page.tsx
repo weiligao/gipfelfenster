@@ -102,12 +102,12 @@ export default async function TourPage(props: Props) {
     {
       heading: messages.tour.sections.previousStages,
       routes: stages.previous,
-      table: <StagesTable id="previous" stages={stages.previous} {...shown} />,
+      table: <StagesTable kind="previous" tour={tour} stages={stages} {...shown} />,
     },
     {
       heading: messages.tour.sections.nextStages,
       routes: stages.next,
-      table: <StagesTable id="next" stages={stages.next} {...shown} />,
+      table: <StagesTable kind="next" tour={tour} stages={stages} {...shown} />,
     },
   ].filter(({ routes }) => routes.length > 0);
   return (
@@ -116,6 +116,7 @@ export default async function TourPage(props: Props) {
         id={tour.id}
         activity={tour.activity}
         routeIds={tour.group}
+        stages={{ previous: stages.previous.map(({ id }) => id), next: stages.next.map(({ id }) => id) }}
         notices={noticeShapes(tour, wildlife?.value)}
         forecast={forecast}
         bulletin={bulletin}

@@ -305,7 +305,8 @@ export function Content() {
             che finisce altrove conta solo nella direzione descritta. Questo vale a una capanna, a una vetta o a un
             passo senza fermata entro {number(STOP_THERE_M)} m e alla meta della gita, non in un paese o a una stazione,
             perché vi cominciano troppe gite. Si aggiungono sempre le tappe vicine di un percorso segnalato. Le varianti
-            della gita e le arrampicate non ci sono. Decidi tu se è fattibile in un giorno.
+            della gita e le arrampicate non ci sono. La carta ne mostra al massimo {MAX_ON_MAP} per tipo; se sono di
+            più, scegli quali sotto la tabella. Decidi tu se è fattibile in un giorno.
           </p>
           <p>
             Le escursioni, le escursioni invernali e i tour in mountain bike segnalati hanno una meta di questo tipo

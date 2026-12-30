@@ -316,8 +316,9 @@ export function Content() {
             en descendre ; une course qui se termine ailleurs ne compte que dans le sens décrit. Cela vaut à une cabane,
             à un sommet ou à un col sans arrêt dans un rayon de {number(STOP_THERE_M)} m et au but de la course, pas
             dans un village ou à une gare, car trop de courses y commencent. S&apos;y ajoutent toujours les étapes
-            voisines d&apos;un itinéraire balisé. Les variantes de la course et les escalades n&apos;y figurent pas.
-            C&apos;est à vous de décider si c&apos;est faisable en un jour.
+            voisines d&apos;un itinéraire balisé. Les variantes de la course et les escalades n&apos;y figurent pas. La
+            carte en montre au plus {MAX_ON_MAP} de chaque ; s&apos;il y en a plus, vous choisissez lesquelles sous le
+            tableau. C&apos;est à vous de décider si c&apos;est faisable en un jour.
           </p>
           <p>
             Les randonnées, randonnées hivernales et tours à VTT balisés n&apos;ont un tel but que s&apos;ils ne sont

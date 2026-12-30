@@ -179,7 +179,7 @@ export function TourMap({
     hasCard: true,
     areVariantsKnown: tourAnswer?.url === tourUrl,
     notices: last?.id === selectedId ? noticeShapes(last) : "",
-    onVariant: showVariant,
+    onChoose: showVariant,
   });
   const shownIds = useMemo(() => new Set(markers?.map(({ id }) => id)), [markers]);
   useLinesInView(map, view, { activity: search.activity, shownIds, drawnIds: [...marks.keys()], onChoose: pick });
@@ -272,9 +272,8 @@ export function TourMap({
           map={map}
           selectedId={selectedId}
           route={geometry?.value}
-          marks={marks}
           places={places}
-          onVariant={showVariant}
+          onChoose={showVariant}
           messages={messages}
         />
       )}
