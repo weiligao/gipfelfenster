@@ -772,12 +772,14 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 | Tool | What it answers |
 |---|---|
 | `search_tours` | One activity on one day, with the home page's filters, defaults and pages of 20 (`searchDay`). It names the defaults it applied and links the same search on the site |
-| `get_tour_details` | One tour on one day (`searchTourPage`): the journeys, the values at each waypoint that the tour type rates, up to 10 variants |
+| `get_tour_details` | One tour on one day (`searchTourPage`): the journeys, the values at each waypoint that the tour type rates, closures, military firing, wildlife zones, and up to 10 each of the variants, previous and next stages |
 | `get_reference_data` | The activities with their grades (winter hikes have none), and the sources with their licenses |
 
 - **Same values as the pages:** the tools (`src/server/mcp/tools.ts`) call the functions behind the pages, and `src/server/mcp/tours.ts` names the values in English. The steps of the filters are the sliders', so the link finds the same tours.
 - **Sources:** values go in plain, and `src/server/mcp/credits.ts` collects their `Sourced<T>`: each answer lists every source once, with its license, its as-of time and which fields are stated, parsed or calculated. Each tour links its page here and at its source.
 - **Language:** each tool takes `language`, for titles (`title_language` says which one a title is in), grade letters and the linked pages. Without it, titles, grades and tour pages are the German ones, the other links English. The names and reasons of values are always in English.
+- **Left out:** the times, length and surface a source states (see "Times and lengths").
+- **Without a bulletin:** `has_avalanche_bulletin` is false and a waypoint's danger null for the tour types it is rated for, as their conditions then leave it out.
 - **Reports:** links only, because of their license (CC BY-NC-ND).
 - **Arguments:** where the site ignores a parameter it can't read, a tool answers with an error that says what is valid, so an assistant doesn't take the answer to another question for its own. A station can be given by name; the answer says which one was used and which others are similar.
 - **No rate limit:** it costs what `/api/tours` costs and calls no third party. It stores and logs nothing.

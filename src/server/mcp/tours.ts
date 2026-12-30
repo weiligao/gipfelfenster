@@ -2,26 +2,36 @@ import "server-only";
 import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { APP_URL } from "@/lib/app-url";
 import { wetness, type ConditionsCause } from "@/lib/conditions/rating";
-import { gradeIn } from "@/lib/grades";
+import { barrierFreeLevel, convertedFrom, gradeIn } from "@/lib/grades";
 import { fill, getMessages, type Locale } from "@/lib/i18n";
 import { apiPath, localePath } from "@/lib/i18n/locale";
 import { sourcePage } from "@/lib/i18n/source-page";
 import { inLanguage } from "@/lib/notices/translated";
+import type { TourWildlife } from "@/lib/notices/wildlife";
 import type { Rated } from "@/lib/ratings";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
+import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
+import type { Sourced } from "@/lib/sourced";
 import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
-import { TOUR_SOURCES, TRAVEL_SOURCE } from "@/lib/tours/sources";
-import type { OtherRoute, TourSummary, TourWithRoutes, TripHalf, Variant } from "@/lib/tours/summary";
+import { FERRATA_GRADE_SOURCE, TOUR_SOURCES, TRAVEL_SOURCE } from "@/lib/tours/sources";
+import type {
+  OtherRoute,
+  TourStages,
+  TourSummary,
+  TourWithRoutes,
+  TripHalf,
+  Variant,
+  Waypoint,
+} from "@/lib/tours/summary";
 import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ACTIVITY_SLUG, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
-import { sbbLink } from "@/lib/travel/sbb-link";
+import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import type { PointDay } from "@/lib/weather/day";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
-import type { TourPoint, TourWeather } from "@/lib/weather/tour";
 import type { Credits } from "./credits";
 
 /**
@@ -155,6 +165,43 @@ function climbFrom(note: TourSummary["climbNote"], field: string, credits: Credi
   );
 }
 
+/** The wildlife zones it leads through; left out for a tour through none and for one that isn't on snow. */
+function wildlifeZones(wildlife: Sourced<TourWildlife> | null, { linkLocale }: AnswerDay, credits: Credits) {
+  if (!wildlife || wildlife.value.zones.length + wildlife.value.outOfSeason.length === 0) {
+    return undefined;
+  }
+  credits.add("wildlife_zones", wildlife);
+  const { zones, outOfSeason, mapUrl } = wildlife.value;
+  // The source has no English.
+  const ruleLanguage = linkLocale === "en" ? "de" : linkLocale;
+  const kindOf = (kind: (typeof zones)[number]["kind"]) => (kind === "reserve" ? "federal game reserve" : "rest zone");
+  return {
+    in_season: zones.map(({ kind, name, rule, isBinding, season, extra, url, parts, waypoints }) => ({
+      kind: kindOf(kind),
+      name,
+      rule: rule[ruleLanguage],
+      binding: isBinding,
+      season,
+      more: extra ?? undefined,
+      url: url ?? undefined,
+      on_route_km: parts.length > 0 ? parts.map(({ fromKm, toKm }) => [fromKm, toKm]) : undefined,
+      at_waypoints: waypoints.length > 0 ? waypoints : undefined,
+    })),
+    out_of_season: outOfSeason.map(({ kind, name, season }) => ({ kind: kindOf(kind), name, season })),
+    map_url: sourcePage(mapUrl, linkLocale),
+    note: `The marked ways through the zones are only on the map. The rest zones of ${MISSING_CANTONS.join(", ")} are missing.`,
+  };
+}
+
+/** What the source gives for a grade that is converted; undefined for one shown as it has it. */
+function originalGrade({ value, source }: NonNullable<TourSummary["grade"]>): string | undefined {
+  const from = convertedFrom(value.original);
+  if (from) {
+    return "word" in from ? from.word : from.step;
+  }
+  return source.name === FERRATA_GRADE_SOURCE.name && value.original !== value.label ? value.original : undefined;
+}
+
 /** What a list or a tour's own answer has of it. */
 export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) {
   const { travel, unknownEnd } = tour;
@@ -174,6 +221,8 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     source_url: sourceUrl,
     as_of: tour.readAt,
     grade: grade && gradeIn(day.locale, grade.label),
+    grade_converted_from: tour.grade ? originalGrade(tour.grade) : undefined,
+    wheelchair_grade: (grade && barrierFreeLevel(grade.original)) ?? undefined,
     ascent_m: credits.take("ascent_m", tour.ascentM),
     descent_m: credits.take("descent_m", tour.descentM),
     ascent_counted_from: climbFrom(tour.climbNote, "ascent_counted_from", credits),
@@ -212,7 +261,7 @@ function journey(
 }
 
 /** The shortest journeys there and back; where there is only one of them, that one. */
-function journeys(tour: TourWithRoutes, halves: Record<"out" | "back", TripHalf>, day: AnswerDay, credits: Credits) {
+function journeys(tour: TourWithRoutes, halves: Trip, day: AnswerDay, credits: Credits) {
   const { travel } = tour;
   const out = travel ? { stop: travel.startStop, leg: travel.out } : halves.out.travel;
   const back = travel ? { stop: travel.endStop, leg: travel.back } : halves.back.travel;
@@ -227,15 +276,26 @@ function journeys(tour: TourWithRoutes, halves: Record<"out" | "back", TripHalf>
 
 const HALVES = ["morning", "afternoon"] as const;
 
-/** A waypoint's values for the day: those the tour type rates, as in the page's table. */
-function waypoint(
-  { kind, name, elevationM, forecastPage, day, danger, stations, link }: TourPoint,
-  activity: TourActivity,
-  linkLocale: Locale,
-) {
+type Trip = Record<"out" | "back", TripHalf>;
+
+/** A stop on the way, for who cuts the tour short: the nightly run has no journeys from there. */
+function stopOnTheWay({ stop }: Waypoint, { out, back }: Trip, { origin, date, linkLocale }: AnswerDay) {
+  const isEnd = [out, back].some(({ travel, stop: end }) => (travel?.stop ?? end)?.id === stop?.id);
+  return stop && !isEnd && stop.id !== origin.id
+    ? { name: stop.name, timetable_back_url: sbbSearchLink(stop, origin, date, linkLocale) }
+    : undefined;
+}
+
+/** A waypoint's values for the day: those the tour type rates, as in the page's table. Null without a forecast. */
+function waypoint(place: Waypoint, activity: TourActivity, trip: Trip, answerDay: AnswerDay) {
+  const { kind, name, elevationM, forecastPage, day, danger, stations, link } = place;
+  const { linkLocale } = answerDay;
   const profile = ACTIVITY_PROFILES[activity];
   const half = (index: 0 | 1) => {
-    const values = day.halves[index];
+    const values = day?.halves[index];
+    if (!values) {
+      return null;
+    }
     return {
       sky: text.sky[sky(values.code)],
       precipitation_mm_per_hour: values.rainMmH,
@@ -250,10 +310,13 @@ function waypoint(
     kind: KINDS[kind],
     elevation_m: elevationM,
     website_url: link?.value.url,
+    stop_on_the_way: stopOnTheWay(place, trip, answerDay),
     [HALVES[0]]: half(0),
     [HALVES[1]]: half(1),
-    ...ground(day, activity),
-    avalanche_danger: danger ? { level: danger.level, subdivision: danger.subdivision } : undefined,
+    ...(day && ground(day, activity)),
+    avalanche_danger: profile.avalanche
+      ? danger && { level: danger.level, subdivision: danger.subdivision }
+      : undefined,
     avalanche_bulletin_url: danger ? bulletinPdfUrl(danger.regionId, linkLocale) : undefined,
     forecast_url: forecastPage ? forecastPageUrl(forecastPage.place, linkLocale) : undefined,
     measured_snow:
@@ -280,29 +343,27 @@ function ground(day: PointDay, activity: TourActivity) {
   };
 }
 
-function waypoints(
-  weather: TourSummary["weather"],
-  activity: TourActivity,
-  { linkLocale }: AnswerDay,
+/** Every place of the tour in the order one does it, also on a day without a forecast. */
+function waypointAnswers(
+  { tour, waypoints, trip }: Pick<TourPageDay, "tour" | "waypoints" | "trip">,
+  day: AnswerDay,
   credits: Credits,
 ) {
-  if (!weather) {
-    return null;
+  if (tour.weather) {
+    credits.add("waypoints", tour.weather);
+    if (tour.weather.value.avalanche) {
+      credits.add("waypoints.avalanche_danger", tour.weather.value.avalanche);
+    }
   }
-  const { points, avalanche }: TourWeather = weather.value;
-  credits.add("waypoints", weather);
-  if (avalanche) {
-    credits.add("waypoints.avalanche_danger", avalanche);
-  }
-  for (const station of points.flatMap(({ stations }) => stations)) {
-    credits.add("waypoints.measured_snow", station);
-  }
-  for (const { link } of points) {
+  for (const { stations, link } of waypoints) {
+    for (const station of stations) {
+      credits.add("waypoints.measured_snow", station);
+    }
     if (link) {
       credits.add("waypoints.website_url", link);
     }
   }
-  return points.map((point) => waypoint(point, activity, linkLocale));
+  return waypoints.map((place) => waypoint(place, tour.activity, trip, day));
 }
 
 /** Camptocamp's reports are CC BY-NC-ND: linked, never passed on. */
@@ -316,13 +377,19 @@ function reports({ reports, moreReports }: TourWithRoutes, credits: Credits) {
   };
 }
 
-/** Up to 39 climbs share a crag: the page has all of them. */
-const MAX_VARIANTS = 10;
+/** Up to 39 climbs share a crag, and many tours start at some huts: the page has all of them. */
+const MAX_OTHERS = 10;
+type OtherTours = "variants" | "previous_stages" | "next_stages";
 
-function variant(route: OtherRoute & Pick<Variant, "travel" | "weather">, day: AnswerDay, credits: Credits) {
+function otherTour(
+  field: OtherTours,
+  route: OtherRoute & Pick<Variant, "travel" | "weather">,
+  day: AnswerDay,
+  credits: Credits,
+) {
   const page = pageUrl(route.id, day);
   const { weather, conditions } = ratings(route.weather, credits);
-  const grade = credits.take("variants", route.grade);
+  const grade = credits.take(field, route.grade);
   if (route.travel) {
     creditTravel(day, credits);
   }
@@ -331,28 +398,42 @@ function variant(route: OtherRoute & Pick<Variant, "travel" | "weather">, day: A
     title: route.title,
     title_language: titleLanguage(route.lang),
     page_url: page,
-    source: creditTitle("variants", route, page, credits),
+    source: creditTitle(field, route, page, credits),
     grade: grade && gradeIn(day.locale, grade),
-    ascent_m: credits.take("variants", route.ascentM),
-    descent_m: credits.take("variants", route.descentM),
-    ascent_counted_from: climbFrom(route.climbNote, "variants", credits),
+    ascent_m: credits.take(field, route.ascentM),
+    descent_m: credits.take(field, route.descentM),
+    ascent_counted_from: climbFrom(route.climbNote, field, credits),
     travel_minutes: route.travel?.minutes ?? null,
     weather: weather?.rating ?? null,
     conditions: conditions?.rating ?? null,
   };
 }
 
-export function tourDetails(
-  tour: TourWithRoutes,
-  halves: Record<"out" | "back", TripHalf>,
-  day: AnswerDay,
-  credits: Credits,
-) {
+/** The first of the tour's variants or stages, with how many there are. */
+function otherTours(field: OtherTours, routes: readonly Variant[], day: AnswerDay, credits: Credits) {
+  return {
+    [`${field}_total`]: routes.length,
+    [field]: routes.slice(0, MAX_OTHERS).map((route) => otherTour(field, route, day, credits)),
+  };
+}
+
+/** What a tour's page knows of it that day. */
+interface TourPageDay {
+  tour: TourWithRoutes;
+  stages: TourStages;
+  wildlife: Sourced<TourWildlife> | null;
+  waypoints: readonly Waypoint[];
+  trip: Trip;
+}
+
+export function tourDetails(page: TourPageDay, day: AnswerDay, credits: Credits) {
+  const { tour, stages, wildlife, trip } = page;
   return {
     ...tourAnswer(tour, day, credits),
     activity: ACTIVITY_SLUG[tour.activity],
-    journeys: journeys(tour, halves, day, credits),
-    waypoints: waypoints(tour.weather, tour.activity, day, credits),
+    journeys: journeys(tour, trip, day, credits),
+    waypoints: waypointAnswers(page, day, credits),
+    wildlife_zones: wildlifeZones(wildlife, day, credits),
     same_tour_elsewhere: tour.similar.map(({ site, url, title, lang }) => ({
       site,
       url: sourcePage(url, day.locale),
@@ -362,7 +443,8 @@ export function tourDetails(
     approach_url: tour.approachUrl ?? undefined,
     gpx_url: tour.hasLine ? `${APP_URL}${apiPath(day.locale, `/api/tours/${tour.id}/gpx`)}` : null,
     ...reports(tour, credits),
-    variants_total: tour.moreRoutes.length,
-    variants: tour.moreRoutes.slice(0, MAX_VARIANTS).map((route) => variant(route, day, credits)),
+    ...otherTours("variants", tour.moreRoutes, day, credits),
+    ...otherTours("previous_stages", stages.previous, day, credits),
+    ...otherTours("next_stages", stages.next, day, credits),
   };
 }

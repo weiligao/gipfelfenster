@@ -69,13 +69,15 @@ export function Content() {
         <ul>
           <li>
             <strong>Touren suchen</strong> (<code className={code}>search_tours</code>)<strong>:</strong> nach
-            Tourenart, Tag, Starthaltestelle, Reisezeit, Schwierigkeit, Aufstieg, Abstieg, Wetter, Verhältnissen und
-            Text, {PAGE_SIZE} Touren pro Seite. Voreingestellt ist dasselbe wie auf der Website: der nächste Tag, ab
-            Zürich HB, gutes Wetter, gute Verhältnisse und Haltestellen an Start und Ende.
+            Tourenart, Tag, Starthaltestelle, Reisezeit, Schwierigkeit, hindernisfreien Wegen, Aufstieg, Abstieg,
+            Wetter, Verhältnissen, neuen Tourenberichten und Text, {PAGE_SIZE} Touren pro Seite. Voreingestellt ist
+            dasselbe wie auf der Website: der nächste Tag, ab Zürich HB, gutes Wetter, gute Verhältnisse und
+            Haltestellen an Start und Ende.
           </li>
           <li>
             <strong>Eine Tour ansehen</strong> (<code className={code}>get_tour_details</code>)<strong>:</strong> Hin-
-            und Rückreise, Wetter, Schnee und Lawinengefahr an jedem Wegpunkt, Varianten und Links zu Tourenberichten.
+            und Rückreise, Wetter, Schnee und Lawinengefahr an jedem Wegpunkt, Sperrungen, militärisches Schiessen,
+            Wildruhezonen, Varianten, vorherige und nächste Etappen und Links zu Tourenberichten.
           </li>
           <li>
             <strong>Auswahl nachschlagen</strong> (<code className={code}>get_reference_data</code>)<strong>:</strong>{" "}
