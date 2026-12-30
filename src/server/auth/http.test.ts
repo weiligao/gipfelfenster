@@ -70,7 +70,7 @@ describe("helpers", () => {
 
   it("answers removing a passkey", () => {
     expect(removeResponse("removed").status).toBe(200);
-    expect(removeResponse("last_passkey").status).toBe(409);
+    expect(removeResponse("last_method").status).toBe(409);
     expect(removeResponse("not_found").status).toBe(404);
   });
 });

@@ -42,6 +42,7 @@ test("creates an account with a passkey, signs out, and signs in again", async (
 
   await page.goto("/account");
   await expect(page.getByRole("listitem").filter({ hasText: /^Passkey vom / })).toHaveCount(1);
+  await expect(page.getByText("Dein Konto ist nicht mit Google verknüpft.")).toBeVisible();
 
   await page.getByRole("button", { name: "Abmelden" }).click();
   await expect(page).toHaveURL("/");
@@ -51,6 +52,34 @@ test("creates an account with a passkey, signs out, and signs in again", async (
   await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
   await expect(page).toHaveURL("/mcp");
   await expect(accountMenu(page)).toBeVisible();
+});
+
+test("signing in with Google asks Google for the account ID only", async ({ page, baseURL }) => {
+  await page.goto("/login?next=/mcp&favorite=12");
+  const href = await page.getByRole("link", { name: "Mit Google anmelden" }).getAttribute("href");
+  expect(href).toBe("/api/auth/google?next=%2Fmcp&favorite=12");
+
+  // Read the redirect without following it, so the test never contacts Google.
+  const response = await page.request.get(href ?? "", { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  const url = new URL(response.headers().location ?? "");
+  expect(url.origin).toBe("https://accounts.google.com");
+  expect(url.searchParams.get("scope")).toBe("openid");
+  expect(url.searchParams.get("redirect_uri")).toBe(`${baseURL}/api/auth/google/callback`);
+});
+
+test("a Google callback that doesn't match the flow ends on the sign-in page with a message", async ({ page }) => {
+  await page.goto("/api/auth/google/callback?code=x&state=forged");
+  await expect(page).toHaveURL("/login?error=google");
+  const error = page.getByRole("main").getByRole("alert");
+  await expect(error).toHaveText("Die Anmeldung mit Google hat nicht geklappt. Versuche es noch einmal.");
+
+  // Also when it was to link Google to an account that is signed in.
+  await addAuthenticator(page);
+  await createAccount(page);
+  await page.goto("/login?error=google_in_use");
+  await expect(error).toContainText("gehört schon zu einem anderen Gipfelfenster-Konto");
+  await expect(page.getByText("Du bist angemeldet.")).toBeVisible();
 });
 
 test("adds a passkey on another device, and keeps the last one", async ({ page }) => {

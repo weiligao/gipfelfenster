@@ -14,7 +14,7 @@ import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 type Message = { kind: "ok" | "error"; text: string } | null;
 
 /**
- * The account page's content: passkeys, the hidden tours, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
+ * The account page's content: passkeys, the Google link, the hidden tours, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
  */
 export function AccountPanel({ messages: m }: { messages: Messages }) {
   const { locale } = m;
@@ -53,13 +53,14 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
     setBusy(false);
   }
 
-  const removePasskey = (id: string) =>
+  const methods = account.passkeys.length + (account.google ? 1 : 0);
+  const removeMethod = (path: string, done: string) =>
     act(async () => {
-      const res = await fetch(`/api/account/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" });
+      const res = await fetch(path, { method: "DELETE" });
       if (res.status === 409) {
-        return { kind: "error", text: m.account.lastPasskey };
+        return { kind: "error", text: m.account.lastMethod };
       }
-      return res.ok ? { kind: "ok", text: m.account.passkeyRemoved } : { kind: "error", text: m.account.failed };
+      return res.ok ? { kind: "ok", text: done } : { kind: "error", text: m.account.failed };
     });
 
   const addPasskey = () =>
@@ -102,19 +103,25 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
         <h2 id="passkeys-heading" className="text-base font-semibold text-rock-900">
           {m.account.passkeysHeading}
         </h2>
-        <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
+        {account.passkeys.length === 0 && <p className="text-sm text-rock-700">{m.account.noPasskeys}</p>}
+        <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface empty:hidden">
           {account.passkeys.map((passkey) => {
             const date = formatDate(passkey.created);
             return (
               <li key={passkey.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
                 {fill(m.account.passkey, { date })}
-                {account.passkeys.length > 1 && (
+                {methods > 1 && (
                   <button
                     type="button"
                     className={secondaryButton}
                     disabled={busy}
                     aria-label={fill(m.account.removePasskey, { date })}
-                    onClick={() => void removePasskey(passkey.id)}
+                    onClick={() =>
+                      void removeMethod(
+                        `/api/account/passkeys/${encodeURIComponent(passkey.id)}`,
+                        m.account.passkeyRemoved,
+                      )
+                    }
                   >
                     {m.account.remove}
                   </button>
@@ -129,6 +136,31 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
           </button>
           <p className="mt-1 text-sm text-rock-600">{m.account.addPasskeyHint}</p>
         </div>
+      </section>
+
+      <section aria-labelledby="google-heading" className="space-y-3">
+        <h2 id="google-heading" className="text-base font-semibold text-rock-900">
+          Google
+        </h2>
+        <p className="text-sm text-rock-700">{account.google ? m.account.googleLinked : m.account.googleNotLinked}</p>
+        {account.google && methods > 1 && (
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={busy}
+            onClick={() => void removeMethod("/api/account/google", m.account.googleUnlinked)}
+          >
+            {m.account.unlinkGoogle}
+          </button>
+        )}
+        {!account.google && (
+          <a
+            href={`/api/auth/google?next=${encodeURIComponent(localePath(locale, "/account"))}`}
+            className={secondaryButton}
+          >
+            {m.account.linkGoogle}
+          </a>
+        )}
       </section>
 
       {hidden && (

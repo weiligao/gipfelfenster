@@ -97,7 +97,7 @@ export default async function PrivacyPage() {
         <h2>Konto und Anmeldung</h2>
         <p>
           Ein Konto ist freiwillig. Damit hast du deine Favoriten und ausgeblendeten Touren auf allen deinen Geräten. Du
-          meldest dich mit einem Passkey an. Wir speichern dafür bei{" "}
+          meldest dich mit einem Passkey oder mit Google an. Wir speichern dafür bei{" "}
           <ExternalLink href="https://upstash.com">Upstash</ExternalLink>:
         </p>
         <ul>
@@ -110,6 +110,11 @@ export default async function PrivacyPage() {
             und deine Gesichts- oder Fingerabdruckdaten bleiben auf deinem Gerät oder in deinem Passwortmanager.
           </li>
           <li>
+            <strong>Google:</strong> einen mit einem geheimen Schlüssel gebildeten Hashwert (HMAC-SHA-256) der
+            Kennnummer deines Google-Kontos, nie die Kennnummer selbst. Name, E-Mail-Adresse und Profilbild fragen wir
+            nicht an.
+          </li>
+          <li>
             <strong>Favoriten und ausgeblendete Touren:</strong> je Tour unsere Nummer, Quelle, Nummer bei der Quelle,
             Tourenart und Titel.
           </li>
@@ -118,8 +123,8 @@ export default async function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Die Anmeldung braucht das Cookie «__Host-session» und kurz «__Host-webauthn» (höchstens 5 Minuten). Sie dienen
-          weder der Verfolgung noch der Werbung.
+          Die Anmeldung braucht das Cookie «__Host-session» und kurz «__Host-webauthn» (höchstens 5 Minuten) oder
+          «__Host-google» (höchstens 10 Minuten). Sie dienen weder der Verfolgung noch der Werbung.
         </p>
         <p>
           Eine Sitzung endet, wenn du dich abmeldest, spätestens 180 Tage nach ihrer letzten Nutzung. Dein Konto löschen
@@ -134,6 +139,8 @@ export default async function PrivacyPage() {
           Wir bearbeiten diese Angaben nur, um dir das Konto bereitzustellen.
         </p>
         <p>
+          Wählst du «Mit Google anmelden», erfährt Google, dass du dich bei Gipfelfenster anmeldest. Es gilt die{" "}
+          <ExternalLink href="https://policies.google.com/privacy">Datenschutzerklärung von Google</ExternalLink>.
           Passkeys funktionieren ohne Dritte. Ob dein Gerät nach PIN, Fingerabdruck oder Gesicht fragt, entscheidet es
           selbst; Gipfelfenster verlangt es nicht.
         </p>
@@ -199,6 +206,10 @@ export default async function PrivacyPage() {
           Die Datenbank für die Konten und die Anfragebegrenzung betreibt Upstash in Frankfurt am Main. Deutschland
           bietet nach Schweizer Recht einen angemessenen Datenschutz (Anhang 1 der Datenschutzverordnung, DSV). Es gilt
           die <ExternalLink href="https://upstash.com/trust/privacy">Datenschutzerklärung von Upstash</ExternalLink>.
+        </p>
+        <p>
+          Meldest du dich mit Google an, übermittelt Google LLC (USA) die Kennnummer deines Google-Kontos an unseren
+          Server bei Vercel. Auch Google LLC ist nach dem Swiss-U.S. Data Privacy Framework zertifiziert.
         </p>
       </section>
 

@@ -39,6 +39,9 @@ async function main(port: string) {
         // Before any in .env.local, so no real credentials load.
         KV_REST_API_URL: redisUrl,
         KV_REST_API_TOKEN: "e2e",
+        AUTH_SECRET: "e2e-auth-secret",
+        GOOGLE_CLIENT_ID: "e2e-client-id",
+        GOOGLE_CLIENT_SECRET: "e2e-client-secret",
       },
     },
   );

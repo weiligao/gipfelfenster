@@ -21,6 +21,9 @@ export const LANGUAGE_NAMES: Record<Locale, string> = {
 export const findLocale = (value: string | null | undefined, locales = PUBLIC_LOCALES): Locale | undefined =>
   locales.find((locale) => locale === value);
 
+/** The language of a page's address. */
+export const localeOfPath = (path: string): Locale => findLocale(/^\/([^/?#]*)/.exec(path)?.[1]) ?? DEFAULT_LOCALE;
+
 /** The address of `path` (German, with its query, e.g. "/?activity=hike") in a language. */
 export function localePath(locale: Locale, path: string): string {
   if (locale === DEFAULT_LOCALE) {

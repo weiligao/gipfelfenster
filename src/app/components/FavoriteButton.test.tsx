@@ -97,7 +97,9 @@ it("doesn't change a favorite it couldn't load", async () => {
 });
 
 const hide = (title: string) => container.querySelector<HTMLButtonElement>(`[aria-label="Ausblenden: ${title}"]`);
-const isHidden = (title: string) => hide(title)?.getAttribute("aria-pressed") === "true";
+const showAgain = (title: string) =>
+  container.querySelector<HTMLButtonElement>(`[aria-label="Wieder anzeigen: ${title}"]`);
+const isHidden = (title: string) => showAgain(title) !== null;
 
 it("hides a tour in place of its star, and undoes both", async () => {
   await show();
@@ -120,12 +122,12 @@ it("hides a tour in place of its star, and undoes both", async () => {
 
 it("shows a hidden tour again, and says so when it can't be saved", async () => {
   await show();
-  await act(async () => hide("Tödi")?.click());
+  await act(async () => showAgain("Tödi")?.click());
   expect(isHidden("Tödi")).toBe(true);
   expect(container.textContent).toContain(de.hidden.saveFailed);
 
   answers["DELETE /api/hidden/9"] = {};
-  await act(async () => hide("Tödi")?.click());
+  await act(async () => showAgain("Tödi")?.click());
   expect(isHidden("Tödi")).toBe(false);
 });
 

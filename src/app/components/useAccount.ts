@@ -9,9 +9,9 @@ interface AccountPasskey {
 }
 
 export type AccountState =
-  { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; passkeys: AccountPasskey[] };
+  { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; passkeys: AccountPasskey[]; google: boolean };
 
-type AccountResponse = { signedIn: false } | { signedIn: true; passkeys: AccountPasskey[] };
+type AccountResponse = { signedIn: false } | { signedIn: true; passkeys: AccountPasskey[]; google: boolean };
 
 // One store for the page: the header link and the account page read the same state.
 // Loaded from /api/account on first use; `reloadAccount` fetches it again after a change.
@@ -29,7 +29,11 @@ function set(next: AccountState) {
 export function reloadAccount(): Promise<void> {
   request = fetch("/api/account", { cache: "no-store" })
     .then((res) => (res.ok ? (res.json() as Promise<AccountResponse>) : Promise.reject(new Error(String(res.status)))))
-    .then((body) => set(body.signedIn ? { status: "signedIn", passkeys: body.passkeys } : { status: "signedOut" }))
+    .then((body) =>
+      set(
+        body.signedIn ? { status: "signedIn", passkeys: body.passkeys, google: body.google } : { status: "signedOut" },
+      ),
+    )
     // Unreachable: treat as signed out, so the page still offers to sign in.
     .catch(() => set({ status: "signedOut" }));
   return request;
@@ -56,7 +60,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Whether this browser is signed in, and the account's passkeys. */
+/** Whether this browser is signed in, and the account's sign-in methods. */
 export function useAccount(): AccountState {
   return useSyncExternalStore(
     subscribe,
