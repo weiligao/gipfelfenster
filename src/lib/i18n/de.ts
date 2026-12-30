@@ -114,7 +114,6 @@ export const de = {
     empty: "Du hast noch keine Favoriten. Suche eine Tour und markiere sie mit dem Stern.",
     search: "Suchen",
     unavailable: "Deine Favoriten konnten nicht geladen werden. Versuche es später noch einmal.",
-    order: "Reihenfolge",
     sorts: { day: "Nächster guter Tag", name: "Name" },
     noStop: "Keine Haltestelle",
     noTravel: "Keine Reisezeit",
@@ -132,10 +131,12 @@ export const de = {
   /** Tours the visitor leaves out of the list. */
   hidden: {
     heading: "Ausgeblendete Touren",
+    metaDescription: "Die Touren, die du ausgeblendet hast.",
     empty: "Du hast keine Touren ausgeblendet.",
     label: "Ausblenden",
     toggle: "Ausblenden: {title}",
     done: "«{title}» ausgeblendet.",
+    doneFavorite: "«{title}» ausgeblendet und aus den Favoriten entfernt.",
     undo: "Rückgängig",
     count: "{count} ausgeblendete Touren",
     countOne: "1 ausgeblendete Tour",

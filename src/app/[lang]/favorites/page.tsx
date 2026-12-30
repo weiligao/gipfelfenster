@@ -97,7 +97,10 @@ export default async function FavoritesPage({
             <RememberedStation />
             <Disclaimer messages={messages} />
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <nav aria-label={text.order}>
+              <nav aria-labelledby="sort-label" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span id="sort-label" className="text-sm font-medium text-rock-600">
+                  {messages.sort.label}
+                </span>
                 <ul className="inline-flex rounded-md border border-rock-300 bg-surface p-0.5 text-sm font-medium">
                   {SORTS.map((choice) => (
                     <li key={choice}>

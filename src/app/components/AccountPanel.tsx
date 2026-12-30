@@ -5,16 +5,13 @@ import { useEffect, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { dangerButton, errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
-import { HiddenTours } from "./HiddenTours";
 import { createPasskey } from "./passkeyFlow";
 import { deleteAccount, reloadAccount, signOut, useAccount } from "./useAccount";
-import { useJson } from "./useJson";
-import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 
 type Message = { kind: "ok" | "error"; text: string } | null;
 
 /**
- * The account page's content: passkeys, the Google link, the hidden tours, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
+ * The account page's content: passkeys, the Google link, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
  */
 export function AccountPanel({ messages: m }: { messages: Messages }) {
   const { locale } = m;
@@ -23,9 +20,6 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const hidden = useJson<{ tours: { id: number; title: string }[] }>(
-    account.status === "signedIn" ? "/api/hidden" : null,
-  );
 
   useEffect(() => {
     if (account.status === "signedOut") {
@@ -162,14 +156,6 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
           </a>
         )}
       </section>
-
-      {hidden && (
-        <HiddenTours
-          isSection
-          tours={hidden.data?.tours.map((tour) => ({ ...tour, lang: UNKNOWN_LANGUAGE })) ?? null}
-          messages={m}
-        />
-      )}
 
       <section>
         <button type="button" className={secondaryButton} disabled={busy} onClick={() => void leave(signOut)}>
