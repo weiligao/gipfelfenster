@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.32.0](https://github.com/weiligao/gipfelfenster/compare/v1.31.0...v1.32.0) (2026-12-30)
+
+
+### Features
+
+* give hidden tours their own page and label the order of the favorites ([#393](https://github.com/weiligao/gipfelfenster/issues/393)) ([c9de4bb](https://github.com/weiligao/gipfelfenster/commit/c9de4bb44228fd0d1e90b3f534c6f95fb7eb8d5b))
+
+
+### Bug Fixes
+
+* show at once that a clicked page loads, and search faster ([#394](https://github.com/weiligao/gipfelfenster/issues/394)) ([3d6a0ed](https://github.com/weiligao/gipfelfenster/commit/3d6a0edd17e86f2aa251f5fd12c3bfe2c42fd0d2))
+
 ## [1.31.0](https://github.com/weiligao/gipfelfenster/compare/v1.30.0...v1.31.0) (2026-12-30)
 
 
