@@ -448,6 +448,7 @@ export const fr: Messages = {
       ascent: "{climb} de montée",
       descent: "{climb} de descente",
       straight: "Arrêt à {km} km (à vol d'oiseau)",
+      reversed: "À pied : comme à l'aller, en sens inverse",
     },
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",

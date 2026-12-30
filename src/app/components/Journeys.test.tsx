@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import type { RemoteEnd, TripHalf, Waypoint } from "@/lib/tours/summary";
 import type { StopWalk } from "@/lib/walks/to-stop";
@@ -120,7 +120,7 @@ it("says once that an end isn't known, with the source's page", () => {
   expect(line(null)).toBe("");
 });
 
-it("says how far the stop is on foot, or in a straight line where no path is known, also without a journey", () => {
+describe("the walk to the stop", () => {
   const walk = (value: StopWalk): TripHalf["walk"] => ({
     value,
     source: { name: "swisstopo", url: "https://www.swisstopo.admin.ch" },
@@ -130,7 +130,28 @@ it("says how far the stop is on foot, or in a straight line where no path is kno
   });
   const onFoot = walk({ distanceM: 2364, climb: { ascentM: 289, descentM: 4 } });
   const straight = walk({ distanceM: 1758, climb: null });
-  const markup = html({ stop: STOP, travel, walk: onFoot }, { stop: STOP, walk: straight });
-  expect(markup).toContain(">Fussweg: 2.4 km, 290 m Aufstieg<");
-  expect(markup).toContain(">Haltestelle 1.8 km entfernt (Luftlinie)<");
+
+  it("has its distance and climb, or the straight line where no path is known, also without a journey", () => {
+    const markup = html({ stop: STOP, travel, walk: onFoot }, { stop: ORIGIN, walk: straight });
+    expect(markup).toContain(">Fussweg: 2.4 km, 290 m Aufstieg<");
+    expect(markup).toContain(">Haltestelle 1.8 km entfernt (Luftlinie)<");
+  });
+
+  it("refers to the way there on the way back between the same place and stop", () => {
+    const back = walk({ distanceM: 2364, climb: { ascentM: 4, descentM: 289 } });
+    const markup = html({ stop: STOP, travel, walk: onFoot }, { stop: STOP, travel, walk: back });
+    expect(markup).toContain(">Fussweg: 2.4 km, 290 m Aufstieg<");
+    expect(markup).toContain(">Fussweg: wie Hinfahrt, umgekehrt<");
+    expect(markup).not.toContain("Abstieg");
+  });
+
+  it("has the numbers on the way back where it ends at another place or stop", () => {
+    const back = walk({ distanceM: 900, climb: { ascentM: 4, descentM: 289 } });
+    expect(html({ stop: STOP, walk: onFoot }, { stop: ORIGIN, walk: back })).toContain(
+      ">Fussweg: 0.9 km, 290 m Abstieg<",
+    );
+    expect(html({ placeId: 2, stop: STOP, walk: onFoot }, { stop: STOP, walk: back })).toContain(
+      ">Fussweg: 0.9 km, 290 m Abstieg<",
+    );
+  });
 });

@@ -87,7 +87,6 @@ export const WEATHER_SOURCE = {
   license: { name: "CC BY 4.0", url: "https://opendatadocs.meteoswiss.ch/general/terms-of-use" },
 } as const;
 
-/** The source of stops and travel times: the timetable (GTFS) of the open data platform for Swiss public transport. */
 /** The roads and paths behind the walks between stops and tours (src/lib/walks). */
 export const WALK_SOURCE = {
   name: TOUR_SOURCES.via_ferratas.name,
@@ -95,6 +94,7 @@ export const WALK_SOURCE = {
   license: TOUR_SOURCES.via_ferratas.license,
 };
 
+/** The source of stops and travel times: the timetable (GTFS) of the open data platform for Swiss public transport. */
 export const TRAVEL_SOURCE = {
   name: "opentransportdata.swiss",
   url: "https://opentransportdata.swiss",

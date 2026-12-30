@@ -146,16 +146,25 @@ function JourneyNote({
 /** Less than this up or down isn't worth a word. */
 const MIN_CLIMB_M = 10;
 
-/** How far the stop is on foot, or in a straight line where no path is known; no time, as for the tour itself. */
-function WalkLine({ walk: { distanceM, climb }, messages }: { walk: StopWalk; messages: Messages }) {
+const WALK_LINE = "font-normal text-rock-600 tabular-nums";
+
+/**
+ * How far the stop is on foot, or in a straight line where no path is known; no time, as for the tour itself.
+ * "reversed": the way back is the way there, which stands above.
+ */
+function WalkLine({ walk, messages }: { walk: StopWalk | "reversed"; messages: Messages }) {
   const text = messages.tour.walk;
+  if (walk === "reversed") {
+    return <p className={WALK_LINE}>{text.reversed}</p>;
+  }
+  const { distanceM, climb } = walk;
   const km = formatNumber(distanceM / 1000, messages.intlLocale);
   const climbs = (["ascent", "descent"] as const).flatMap((way) => {
     const meters = Math.round((climb?.[`${way}M`] ?? 0) / 10) * 10;
     return meters >= MIN_CLIMB_M ? fill(text[way], { climb: formatMeters(meters, messages.intlLocale) }) : [];
   });
   return (
-    <p className="font-normal text-rock-600 tabular-nums">
+    <p className={WALK_LINE}>
       {climb ? fill(text.onFoot, { way: [`${km} km`, ...climbs].join(", ") }) : fill(text.straight, { km })}
     </p>
   );
@@ -258,6 +267,8 @@ export function WaypointWays({
   if (ways.length === 2 && remote) {
     return <MissingWay way={null} half={trip.out} origin={origin} place={place} messages={messages} />;
   }
+  const [stopThere, stopBack] = [trip.out, trip.back].map(({ travel, stop }) => (travel?.stop ?? stop)?.id);
+  const sameWalk = ways.length === 2 && stopThere === stopBack;
   return ways.map((way) => {
     const half = trip[way];
     return (
@@ -265,7 +276,7 @@ export function WaypointWays({
         {wayLine(way, half.date, half.travel) ?? (
           <MissingWay way={way} half={half} origin={origin} place={place} messages={messages} />
         )}
-        {half.walk && <WalkLine walk={half.walk.value} messages={messages} />}
+        {half.walk && <WalkLine walk={way === "back" && sameWalk ? "reversed" : half.walk.value} messages={messages} />}
       </div>
     );
   });
