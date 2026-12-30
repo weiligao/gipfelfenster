@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { CHECK_SOURCES, DATA_CHECKS } from "@/lib/tours/data-check";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -31,7 +30,7 @@ import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { Select } from "./Select";
 import { StationField } from "./StationField";
-import { useFilterState, type FilterState, type Span } from "./useFilterState";
+import { useFilterState, type Span } from "./useFilterState";
 
 /**
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
@@ -76,11 +75,6 @@ function Chevron({ className = "" }: { className?: string }) {
   );
 }
 
-/** A chip group's choice after one of its chips was switched. */
-function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
-  return on ? [...chosen, value] : chosen.filter((other) => other !== value);
-}
-
 /** The slider over an activity's main grades. */
 function GradeRange({
   activity,
@@ -109,13 +103,6 @@ function GradeRange({
     />
   );
 }
-
-/** What the data check opens, so the filters set by default hide none of the tours to check. */
-const OPEN_DEFAULTS: Partial<FilterState> = {
-  withoutConnection: true,
-  minWeather: "any",
-  minConditions: "any",
-};
 
 export function Filters({
   search,
@@ -151,9 +138,7 @@ export function Filters({
       search.descentM.min !== null ||
       search.descentM.max !== null ||
       search.withoutConnection ||
-      search.withReports ||
-      search.checks.length > 0 ||
-      search.sources.length > 0,
+      search.withReports,
   );
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
@@ -393,47 +378,6 @@ export function Filters({
                   </FilterRow>
                 );
               })}
-
-              <FilterRow id="filter-check" label={text.check}>
-                {DATA_CHECKS.map((check) => (
-                  <label key={check} className={chip}>
-                    <input
-                      type="checkbox"
-                      name="check"
-                      value={check}
-                      checked={state.checks.includes(check)}
-                      onChange={(event) =>
-                        update({
-                          ...(event.target.checked ? OPEN_DEFAULTS : {}),
-                          checks: toggled(state.checks, check, event.target.checked),
-                        })
-                      }
-                      className="sr-only"
-                    />
-                    {text.checks[check]}
-                  </label>
-                ))}
-              </FilterRow>
-              <FilterRow id="filter-source" label={text.source}>
-                {CHECK_SOURCES.map((source) => (
-                  <label key={source} className={chip}>
-                    <input
-                      type="checkbox"
-                      name="source"
-                      value={source}
-                      checked={state.sources.includes(source)}
-                      onChange={(event) =>
-                        update({
-                          ...(event.target.checked ? OPEN_DEFAULTS : {}),
-                          sources: toggled(state.sources, source, event.target.checked),
-                        })
-                      }
-                      className="sr-only"
-                    />
-                    {text.sources[source]}
-                  </label>
-                ))}
-              </FilterRow>
             </div>
           </div>
 

@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CHECK_SOURCES, DATA_CHECKS, type DataCheck } from "@/lib/tours/data-check";
-import type { TourSource } from "@/lib/tours/sources";
 import {
   ACTIVITY_SLUG,
   CLIMB_BOUNDS,
@@ -40,8 +38,6 @@ export interface FilterState {
   descentM: Span;
   withoutConnection: boolean;
   withReports: boolean;
-  checks: DataCheck[];
-  sources: TourSource[];
   minWeather: MinRating;
   minConditions: MinRating;
 }
@@ -73,8 +69,6 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
     withoutConnection: search.withoutConnection,
     withReports: search.withReports,
-    checks: search.checks,
-    sources: search.sources,
     minWeather: search.minWeather,
     minConditions: search.minConditions,
   };
@@ -96,8 +90,6 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     descentM: toRange(state.descentM, CLIMB_BOUNDS),
     withoutConnection: state.withoutConnection,
     withReports: state.withReports,
-    checks: DATA_CHECKS.filter((check) => state.checks.includes(check)),
-    sources: CHECK_SOURCES.filter((source) => state.sources.includes(source)),
     minWeather: state.minWeather,
     minConditions: state.minConditions,
     sort: display.sort,

@@ -47,13 +47,11 @@ describe("advancedChips", () => {
       descentM: { min: 500, max: 500 },
       withoutConnection: true,
       withReports: true,
-      checks: ["merged"],
-      sources: ["swisstopo"],
       minWeather: "any",
       minConditions: "any",
     });
     const chips = advancedChips(set, de);
-    expect(chips).toHaveLength(8);
+    expect(chips).toHaveLength(6);
     expect(chips.map(({ label }) => label)).toEqual(
       expect.arrayContaining(["Auch Touren ohne ÖV-Verbindung", "Aufstieg: Bis 1'000 m", "Abstieg: 500 m"]),
     );

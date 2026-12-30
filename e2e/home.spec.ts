@@ -554,15 +554,6 @@ test("lists tours with a connection until the others are asked for", async ({ pa
   await count(page, 4, 6);
 });
 
-test("the data check opens the filters set by default", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour");
-  await advanced(page);
-  await page.getByText("Mehrere Varianten", { exact: true }).click();
-  await expect(page).toHaveURL(/connection=any&check=variants&weather=any&conditions=any/);
-  await count(page, 2, 6);
-  expect(await titles(page)).toEqual([expect.stringContaining("Moléson"), expect.stringContaining("Moléson")]);
-});
-
 test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal", async ({ page }) => {
   // WT3- belongs to WT3.
   await page.goto("/?activity=snowshoe-tour&grade-min=3&grade-max=3");
@@ -574,7 +565,7 @@ test("links a snowshoe tour of swisstopo and the SAC to the SAC's route portal",
 });
 
 test("links a signposted snowshoe trail without a page on SchweizMobil to swisstopo's map", async ({ page }) => {
-  await page.goto("/?activity=snowshoe-tour&source=snowshoe_trails&connection=any&weather=any&conditions=any");
+  await page.goto("/?activity=snowshoe-tour&connection=any&weather=any&conditions=any");
   await openTour(page, /Realp-Goldfinger/);
   await expect(page.getByText("Keine Tourenbeschreibung.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Realp-Goldfinger/ })).toHaveAttribute(

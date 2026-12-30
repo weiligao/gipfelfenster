@@ -401,8 +401,7 @@ test("offers the routes that fit the tour type, and another type switches them o
   const box = (name: string) => layers.getByRole("checkbox", { name });
   const choose = async (type: string, url: RegExp) => {
     await page.keyboard.press("Escape");
-    // The data check among the advanced filters, further down, has a source of the same name.
-    await page.getByText(type, { exact: true }).first().click();
+    await page.getByText(type, { exact: true }).click();
     await expect(page).toHaveURL(url);
   };
 

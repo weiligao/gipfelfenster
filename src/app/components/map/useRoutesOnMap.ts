@@ -8,6 +8,7 @@ import type { TourGeometry } from "@/lib/tours/summary";
 import { routeMarks, type RouteMark } from "./colors";
 import { useGeometries } from "./useGeometries";
 import { LINE_TARGETS, NOTHING, VARIANT_TARGETS } from "./useMapLibre";
+import { addWaypointIcons, waypointFeatures } from "./waypoints";
 
 export interface RoutePlaces {
   /** Where each line's number goes. */
@@ -16,9 +17,8 @@ export interface RoutePlaces {
   atStarts: { ids: number[]; position: LonLat }[];
 }
 
-function toFeatures({ line, waypoints }: TourGeometry, color: string) {
-  // Without a line they are all there is to see.
-  const radius = line ? 5 : 8;
+function toFeatures(route: TourGeometry, color: string) {
+  const { line } = route;
   return {
     type: "FeatureCollection" as const,
     features: [
@@ -31,11 +31,7 @@ function toFeatures({ line, waypoints }: TourGeometry, color: string) {
             },
           ]
         : []),
-      ...waypoints.map(({ position }) => ({
-        type: "Feature" as const,
-        properties: { color, radius },
-        geometry: { type: "Point" as const, coordinates: [position.lon, position.lat] },
-      })),
+      ...waypointFeatures(route, color),
     ],
   };
 }
@@ -147,6 +143,9 @@ export function useRoutesOnMap(
   const color = selectedId === null ? undefined : marks.get(selectedId)?.color;
   useEffect(() => {
     const route = geometry?.value;
+    if (map && route && color) {
+      addWaypointIcons(map, route.waypoints, color);
+    }
     void map?.getSource<GeoJSONSource>("route")?.setData(route && color ? toFeatures(route, color) : NOTHING);
   }, [map, geometry, color]);
   useEffect(() => {

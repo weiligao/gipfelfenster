@@ -31,7 +31,6 @@ import {
   WILDLIFE_SOURCE,
 } from "./sources";
 import { hasStops, unknownEnd } from "./ends";
-import { passesCheck } from "./data-check";
 import { journeyEnds, traverseEnds } from "./journey-ends";
 import type { StatedValues } from "./imported";
 import type { Tour, TourSourceLink } from "./loaded";
@@ -52,7 +51,7 @@ import { climbNote } from "./climb-from";
 import { stagesBeside } from "./stages";
 import { inGroupOrder } from "./variant-group";
 import { shownTitle } from "./titles";
-import { areVariants, shownTarget, toursWithVariants } from "./variants";
+import { areVariants, shownTarget } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -408,9 +407,6 @@ function matchingTours(
   const ranks = gradeRanks(search);
   const words = wordsOf(search.text);
   const isNamed = words.length > 0;
-  const withVariants = search.checks.includes("variants")
-    ? toursWithVariants(tours, search.activity)
-    : new Set<number>();
 
   /** The filters on what is the same every day. */
   const leftOutAlways = (tour: Tour): LeftOutBy[] => [
@@ -418,7 +414,6 @@ function matchingTours(
     ...when("grade", ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))),
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
-    ...when("check", !passesCheck(tour, search.checks, search.sources, withVariants)),
     ...when("hidden", hidden?.has(tour.id) ?? false),
   ];
   const leftOutByRatings = (tour: Tour, forecast: TourSummary["weather"]): LeftOutBy[] =>
