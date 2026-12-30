@@ -12,6 +12,10 @@
 
 The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.
 
+<!-- GitHub shows a player only for the bare address. -->
+<!-- markdownlint-disable-next-line MD034 -->
+https://github.com/user-attachments/assets/c8d33126-af48-48b2-8f92-d4302d5ec470
+
 ## Features
 
 ### Your constraints
