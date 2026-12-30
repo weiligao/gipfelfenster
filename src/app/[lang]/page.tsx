@@ -9,6 +9,7 @@ import { pageLocale } from "@/app/page-locale";
 import { BrandHeader } from "@/app/components/BrandHeader";
 import { Disclaimer } from "@/app/components/Disclaimer";
 import { Filters } from "@/app/components/Filters";
+import { Intro } from "@/app/components/Intro";
 import { SearchShell } from "@/app/components/SearchShell";
 import { ScrollToTop } from "@/app/components/ScrollToTop";
 import { TourTable } from "@/app/components/TourTable";
@@ -40,7 +41,9 @@ export default async function HomePage({
     <>
       <BrandHeader messages={messages} isHome />
       <main id="main-content" className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6">
-        <Disclaimer messages={messages} />
+        <Disclaimer messages={messages}>
+          <Intro messages={messages} />
+        </Disclaimer>
         <section aria-labelledby="results-title" className="rounded-lg border border-rock-200 bg-surface">
           <SearchShell
             filters={

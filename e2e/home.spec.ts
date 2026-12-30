@@ -19,7 +19,7 @@ const count = (page: Page, shown: number, total = 4) =>
   ).toBeVisible();
 
 /** Opens "Erweiterte Filter". */
-const advanced = (page: Page) => page.getByText("Erweiterte Filter").click();
+const advanced = (page: Page) => page.getByRole("button", { name: "Erweiterte Filter" }).click();
 
 /** The tours' titles: each leads to its tour's page. */
 const tourTitles = (page: Page) => page.locator('tbody tr a[href^="/tour/"]');

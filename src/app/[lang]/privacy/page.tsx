@@ -71,6 +71,9 @@ export default async function PrivacyPage() {
             Sprachversion ausblendest oder die Sprache wechselst. Er richtet sich nach den Sprachen, die dein Browser
             mitteilt; diese werden weder gespeichert noch übertragen.
           </li>
+          <li>
+            <strong>Einführung:</strong> «intro» mit «seen», sobald du sie geschlossen hast.
+          </li>
         </ul>
         <p>
           Filter und Suchtext stehen in der Adresse der Seite. Unser Server braucht sie, um passende Touren zu finden,

@@ -158,6 +158,29 @@ export const fr: Messages = {
     title: "Remarque",
     text: "Les évaluations aident à faire un premier choix. Elles ne disent pas si une course est sûre : vérifie toi-même les conditions actuelles et décide sur place.",
   },
+  intro: {
+    title: "Bienvenue sur Gipfelfenster",
+    open: "Comment ça marche",
+    steps: [
+      {
+        title: "Fixer vos limites",
+        text: "Choisissez le départ, le jour, l'activité, le temps de trajet et la difficulté. La montée, la descente, la météo et les conditions se trouvent sous « Filtres avancés ».",
+      },
+      {
+        title: "Comparer les courses",
+        text: "Vous voyez les courses qui conviennent en liste ou sur la carte, d'abord seulement celles avec une bonne météo, de bonnes conditions et une liaison en transports publics. Si aucune ne convient, assouplissez les filtres.",
+      },
+      {
+        title: "Regarder une course",
+        text: "Sa page montre l'itinéraire, les liaisons et les prévisions aux points de passage, avec des liens vers les sources.",
+      },
+      {
+        title: "Décider vous-même",
+        text: "Les évaluations ne disent pas si une course est sûre : vérifiez vous-même les conditions actuelles et décidez sur place.",
+      },
+    ],
+    start: "C'est parti",
+  },
   filters: {
     title: "Filtres",
     activeCount: "{count} actifs",

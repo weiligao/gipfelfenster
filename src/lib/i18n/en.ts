@@ -157,6 +157,29 @@ export const en: Messages = {
     title: "Note",
     text: "The ratings help narrow down tours. They don't say whether a tour is safe: check the current conditions yourself and decide on site.",
   },
+  intro: {
+    title: "Welcome to Gipfelfenster",
+    open: "How it works",
+    steps: [
+      {
+        title: "Set your limits",
+        text: "Choose where you start, the day, the activity, the travel time and the grade. Ascent, descent, weather and conditions are under “Advanced filters”.",
+      },
+      {
+        title: "Compare tours",
+        text: "You see the tours that fit as a list or on the map, at first only those with good weather, good conditions and a public transport connection. If none fits, loosen the filters.",
+      },
+      {
+        title: "Look at a tour",
+        text: "Its page has the route, the connections and the forecast at the waypoints, with links to the sources.",
+      },
+      {
+        title: "Decide yourself",
+        text: "The ratings don't say whether a tour is safe: check the current conditions yourself and decide on site.",
+      },
+    ],
+    start: "Get started",
+  },
   filters: {
     title: "Filters",
     activeCount: "{count} active",

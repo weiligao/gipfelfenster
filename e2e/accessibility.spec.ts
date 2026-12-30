@@ -61,6 +61,16 @@ for (const path of PAGES) {
   });
 }
 
+test("the intro has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "So funktioniert es" }).click();
+  await expect(page.getByRole("dialog", { name: "Willkommen bei Gipfelfenster" })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("the list with a rating's note open has no WCAG 2.2 AA violations", async ({ page, isMobile, today }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
   await page.goto(`/?date=${daysAfter(today, 2)}&activity=ski-tour&weather=any&conditions=any`);
