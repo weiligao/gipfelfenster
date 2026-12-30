@@ -82,7 +82,7 @@ export function Content() {
         <p>
           Pour chaque course et chaque jour, Gipfelfenster évalue la météo et les conditions : bon, moyen ou mauvais. Il
           compare pour cela les valeurs des prévisions et du bulletin d&apos;avalanches avec des limites qui dépendent
-          de l&apos;activité et figurent plus bas. Vous pouvez filtrer selon ces évaluations.
+          de l&apos;activité et figurent plus bas. Tu peux filtrer selon ces évaluations.
         </p>
         <ul>
           <li>
@@ -103,7 +103,7 @@ export function Content() {
         </p>
         <p>
           Le symbole sur la carte montre la plus mauvaise des deux évaluations ou, si l&apos;une manque, l&apos;autre.
-          En choisissant une course, vous voyez les deux.
+          En choisissant une course, tu vois les deux.
         </p>
         <p>
           Les limites sont des règles empiriques fondées sur les indications de services météorologiques, du SLF et de
@@ -112,17 +112,17 @@ export function Content() {
         </p>
         <p>
           <strong>Bon ne veut pas dire sûr.</strong> L&apos;évaluation ne tient compte ni du terrain, de la raideur des
-          pentes et de la difficulté de l&apos;itinéraire, ni de votre expérience et des conditions sur place. Les
-          prévisions peuvent être fausses. L&apos;évaluation ne remplace ni votre propre planification ni votre jugement
-          sur place : c&apos;est vous qui décidez si et comment vous faites une course.
+          pentes et de la difficulté de l&apos;itinéraire, ni de ton expérience et des conditions sur place. Les
+          prévisions peuvent être fausses. L&apos;évaluation ne remplace ni ta propre planification ni ton jugement sur
+          place : c&apos;est toi qui décides si et comment tu fais une course.
         </p>
       </section>
 
       <section>
-        <h2>Quelles courses vous voyez</h2>
+        <h2>Quelles courses tu vois</h2>
         <p>
-          Sans autre choix, vous voyez les courses qui remplissent les deux points suivants ; vous trouvez les autres
-          sous {quoted(fr.filters.advanced)} :
+          Sans autre choix, tu vois les courses qui remplissent les deux points suivants ; tu trouves les autres sous{" "}
+          {quoted(fr.filters.advanced)} :
         </p>
         <ul>
           <li>
@@ -144,7 +144,7 @@ export function Content() {
           selon la source.
         </p>
         <p>
-          S&apos;il manque une valeur à une course, vous ne la voyez que sans le filtre correspondant. Exception :{" "}
+          S&apos;il manque une valeur à une course, tu ne la vois que sans le filtre correspondant. Exception :{" "}
           {where(ratesOnlyAvalanche)} sans <a href="#lawinengefahr">bulletin d&apos;avalanches</a>.
         </p>
       </section>
@@ -153,8 +153,8 @@ export function Content() {
         <h2>Temps de trajet</h2>
         <p>
           Le temps de trajet est la somme de l&apos;aller le plus court et du retour le plus court en transports publics
-          depuis l&apos;arrêt choisi, ou depuis {ORIGINS[0].name} si vous n&apos;en choisissez aucun, selon
-          l&apos;horaire et sans retards :
+          depuis l&apos;arrêt choisi, ou depuis {ORIGINS[0].name} si tu n&apos;en choisis aucun, selon l&apos;horaire et
+          sans retards :
         </p>
         <ul>
           <li>
@@ -187,8 +187,8 @@ export function Content() {
           Si une course mène à un autre endroit, c&apos;est le sens dans lequel ses points de passage sont listés qui
           vaut. Il n&apos;y a pas de temps de trajet si le départ ou l&apos;arrivée n&apos;est pas connu ou n&apos;a pas
           d&apos;arrêt à proximité, ou si l&apos;arrêt manque dans les données de l&apos;horaire, le plus souvent pour
-          les télésièges et les bus saisonniers. Gipfelfenster n&apos;estime pas la durée de la course : c&apos;est vous
-          qui décidez si le temps entre les deux suffit. Les temps et la distance de la source figurent tels quels sur
+          les télésièges et les bus saisonniers. Gipfelfenster n&apos;estime pas la durée de la course : c&apos;est toi
+          qui décides si le temps entre les deux suffit. Les temps et la distance de la source figurent tels quels sur
           la page de la course ; la liste, les filtres et les évaluations ne les utilisent pas.
         </p>
         <p>
@@ -200,9 +200,9 @@ export function Content() {
         <More>
           <p>Si plusieurs liaisons sont aussi courtes, c&apos;est la plus tardive qui compte.</p>
           <p>
-            Chaque nuit, Gipfelfenster calcule les liaisons depuis {HUBS.length} grandes gares. Si vous partez d&apos;un
-            autre arrêt, il compose le trajet en deux parties : de votre arrêt à l&apos;une des {HUBS_PER_STOP} de ces
-            gares que vous atteignez le plus vite, puis, après un changement, jusqu&apos;à la course. Pour le retour,
+            Chaque nuit, Gipfelfenster calcule les liaisons depuis {HUBS.length} grandes gares. Si tu pars d&apos;un
+            autre arrêt, il compose le trajet en deux parties : de ton arrêt à l&apos;une des {HUBS_PER_STOP} de ces
+            gares que tu atteins le plus vite, puis, après un changement, jusqu&apos;à la course. Pour le retour,
             c&apos;est l&apos;inverse. Le temps de trajet peut donc être plus long qu&apos;avec la liaison la plus
             rapide, mais jamais plus court. Les liens vers l&apos;horaire des CFF montrent les liaisons réelles.
           </p>
@@ -220,8 +220,8 @@ export function Content() {
         <ul>
           <li>
             <strong>La Suisse à pied :</strong> facile = T1, moyen = T2. Les chemins sans obstacles sont toujours T1,
-            car leur difficulté est prévue pour les fauteuils roulants. Vous pouvez filtrer selon celle-ci dans les
-            filtres avancés.
+            car leur difficulté est prévue pour les fauteuils roulants. Tu peux filtrer selon celle-ci dans les filtres
+            avancés.
           </li>
           <li>
             <strong>La Suisse à VTT :</strong> facile = S0, moyen = S1, difficile = S2.
@@ -317,8 +317,8 @@ export function Content() {
             à un sommet ou à un col sans arrêt dans un rayon de {number(STOP_THERE_M)} m et au but de la course, pas
             dans un village ou à une gare, car trop de courses y commencent. S&apos;y ajoutent toujours les étapes
             voisines d&apos;un itinéraire balisé. Les variantes de la course et les escalades n&apos;y figurent pas. La
-            carte en montre au plus {MAX_ON_MAP} de chaque ; s&apos;il y en a plus, vous choisissez lesquelles sous le
-            tableau. C&apos;est à vous de décider si c&apos;est faisable en un jour.
+            carte en montre au plus {MAX_ON_MAP} de chaque ; s&apos;il y en a plus, tu choisis lesquelles sous le
+            tableau. C&apos;est à toi de décider si c&apos;est faisable en un jour.
           </p>
           <p>
             Les randonnées, randonnées hivernales et tours à VTT balisés n&apos;ont un tel but que s&apos;ils ne sont
@@ -340,11 +340,10 @@ export function Content() {
         </p>
         <More>
           <p>
-            Les points de passage sont dans l&apos;ordre dans lequel vous faites la course : le long de
-            l&apos;itinéraire, si la source l&apos;a dessiné. Sinon, l&apos;ordre est estimé : le chemin le plus court
-            depuis le départ par tous les points de passage, jusqu&apos;à l&apos;autre extrémité si la course se termine
-            ailleurs, et retour au départ pour une boucle. Un point de passage derrière une arête peut donc être au
-            mauvais endroit.
+            Les points de passage sont dans l&apos;ordre dans lequel tu fais la course : le long de l&apos;itinéraire,
+            si la source l&apos;a dessiné. Sinon, l&apos;ordre est estimé : le chemin le plus court depuis le départ par
+            tous les points de passage, jusqu&apos;à l&apos;autre extrémité si la course se termine ailleurs, et retour
+            au départ pour une boucle. Un point de passage derrière une arête peut donc être au mauvais endroit.
           </p>
           <p>
             Les points de passage viennent des noms de la carte nationale de swisstopo, selon les mêmes règles pour
@@ -429,7 +428,7 @@ export function Content() {
         <p>
           Gipfelfenster reconnaît les orages au potentiel de foudre du modèle, le plus élevé dans un rayon de{" "}
           {LIGHTNING_RADIUS_KM} km du point. Pour {where((profile) => profile.weatherLimits.thunderstorm === "fair")},
-          vous pouvez faire demi-tour avant un orage ; pour{" "}
+          tu peux faire demi-tour avant un orage ; pour{" "}
           {where((profile) => profile.weatherLimits.thunderstorm === "poor")}, on ne quitte pas vite un câble, une paroi
           ou une arête.
         </p>
@@ -490,7 +489,7 @@ export function Content() {
             ["30 à 40 km/h", "Désagréable sur les arêtes."],
             ["40 à 50 km/h", "Les rafales font perdre l'équilibre."],
             ["50 à 60 km/h", "Il est difficile de marcher, dangereux sur les arêtes."],
-            ["plus de 60 km/h", "Les rafales peuvent vous renverser."],
+            ["plus de 60 km/h", "Les rafales peuvent te renverser."],
           ]}
         />
         <Limits of="gusts" />
@@ -682,8 +681,8 @@ export function Content() {
         />
         <Limits of="avalanche" />
         <p className="mt-2">
-          Bon ne veut pas dire sûr : beaucoup d&apos;accidents d&apos;avalanche se produisent aussi au degré 2. Vous
-          pouvez évaluer les pentes le long de votre itinéraire avec{" "}
+          Bon ne veut pas dire sûr : beaucoup d&apos;accidents d&apos;avalanche se produisent aussi au degré 2. Tu peux
+          évaluer les pentes le long de ton itinéraire avec{" "}
           <ExternalLink href="https://www.whiterisk.ch" messages={fr}>
             White Risk
           </ExternalLink>{" "}
@@ -719,9 +718,9 @@ export function Content() {
               compte.
             </li>
             <li>
-              <strong>Pourquoi le degré {avalanche.poorFrom} est mauvais :</strong> Avec un danger marqué, votre
-              sécurité dépend du choix des pentes, et Gipfelfenster ne connaît pas la raideur des pentes.
-              L&apos;évaluation ne remplace pas une appréciation avec le bulletin complet, la carte et sur place.
+              <strong>Pourquoi le degré {avalanche.poorFrom} est mauvais :</strong> Avec un danger marqué, ta sécurité
+              dépend du choix des pentes, et Gipfelfenster ne connaît pas la raideur des pentes. L&apos;évaluation ne
+              remplace pas une appréciation avec le bulletin complet, la carte et sur place.
             </li>
           </ul>
         </More>
@@ -729,8 +728,8 @@ export function Content() {
         <h3 id="gemessene-schneehoehe">Hauteur de neige mesurée et neige fraîche</h3>
         <p>
           Pour {where(isOnSnow)}, le tableau renvoie sous les points de passage aux stations de mesure du SLF et de
-          MétéoSuisse à proximité. Vous y trouvez la hauteur de neige mesurée. Le tableau montre aussi la neige fraîche
-          des dernières 24 heures. Ni l&apos;une ni l&apos;autre n&apos;est évaluée ; elles vous permettent de vérifier
+          MétéoSuisse à proximité. Tu y trouves la hauteur de neige mesurée. Le tableau montre aussi la neige fraîche
+          des dernières 24 heures. Ni l&apos;une ni l&apos;autre n&apos;est évaluée ; elles te permettent de vérifier
           les prévisions.
         </p>
         <More>
@@ -743,7 +742,7 @@ export function Content() {
           <p>
             Les stations automatiques mesurent en continu, les observatrices et observateurs des stations manuelles une
             fois le matin ; MétéoSuisse publie ces valeurs un à deux jours plus tard. La mesure vaut pour un endroit
-            plat et abrité près de la station, pas pour le jour que vous cherchez. La neige fraîche augmente le danger
+            plat et abrité près de la station, pas pour le jour que tu cherches. La neige fraîche augmente le danger
             d&apos;avalanches.
           </p>
         </More>
@@ -756,10 +755,10 @@ export function Content() {
         </p>
         <More>
           <p>
-            Pour chacun, vous voyez la date, la difficulté indiquée, convertie dans l&apos;échelle de la course, et, si
+            Pour chacun, tu vois la date, la difficulté indiquée, convertie dans l&apos;échelle de la course, et, si
             elle existe, l&apos;appréciation des conditions. Elle vaut pour le jour du compte rendu, pas pour
-            aujourd&apos;hui. Sous {quoted(fr.filters.advanced)}, vous pouvez n&apos;afficher que les courses avec un
-            compte rendu des {REPORT_DAYS} derniers jours.
+            aujourd&apos;hui. Sous {quoted(fr.filters.advanced)}, tu peux n&apos;afficher que les courses avec un compte
+            rendu des {REPORT_DAYS} derniers jours.
           </p>
         </More>
       </section>
@@ -801,7 +800,7 @@ export function Content() {
           Si une course traverse la zone de danger d&apos;une place de tir de l&apos;Armée suisse, sa page indique
           s&apos;il y a des tirs le jour choisi, avec les heures et l&apos;avis de tir. Les jours de tir, un réticule
           figure à côté du titre, et la zone est en rouge sur la carte. Cela non plus ne compte pas dans
-          l&apos;évaluation et ne masque aucune course : l&apos;avis de tir indique quand et où vous pouvez passer, par
+          l&apos;évaluation et ne masque aucune course : l&apos;avis de tir indique quand et où tu peux passer, par
           exemple pendant les pauses.
         </p>
         <More>
@@ -824,9 +823,9 @@ export function Content() {
           Pour {where(isOnSnow)}, la page de la course montre quelles zones de tranquillité pour la faune sauvage et
           quels districts francs fédéraux l&apos;itinéraire traverse, avec la règle et la période de protection dans les
           termes de la source. Pendant la période de protection, ils sont en orange sur la carte. Ils ne comptent pas
-          dans l&apos;évaluation et ne masquent aucune course. Gipfelfenster ne dit pas si vous pouvez traverser une
-          zone : les chemins indiqués figurent sur la carte fédérale liée, et les routes déneigées et chemins de
-          randonnée hivernale manquent dans les données.
+          dans l&apos;évaluation et ne masquent aucune course. Gipfelfenster ne dit pas si tu peux traverser une zone :
+          les chemins indiqués figurent sur la carte fédérale liée, et les routes déneigées et chemins de randonnée
+          hivernale manquent dans les données.
         </p>
         <More>
           <ul>

@@ -40,7 +40,7 @@ export function Content() {
             Model Context Protocol (MCP)
           </ExternalLink>
           , un standard ouvert, les assistants IA accèdent à des données externes. Par l&apos;interface MCP de
-          Gipfelfenster, un assistant cherche les mêmes courses que vous sur ce site, par exemple : « Quelles randonnées
+          Gipfelfenster, un assistant cherche les mêmes courses que toi sur ce site, par exemple : « Quelles randonnées
           à ski jusqu&apos;à WS conviennent samedi, avec quatre heures de trajet au plus depuis Berne ? » ou « Quel
           temps fera-t-il dimanche sur cette course ? »
         </p>
@@ -49,9 +49,7 @@ export function Content() {
 
       <section>
         <h2>Configuration</h2>
-        <p>
-          Ajoutez cette adresse dans votre assistant IA comme connecteur personnalisé (aussi « plugin » ou « app ») :
-        </p>
+        <p>Ajoute cette adresse dans ton assistant IA comme connecteur personnalisé (aussi « plugin » ou « app ») :</p>
         <CodeBlock label="Adresse de l'interface">{MCP_URL}</CodeBlock>
         <p>Instructions :</p>
         <ul>
@@ -102,8 +100,8 @@ export function Content() {
             <Link href={localePath("fr", "/berechnungen")} className={pageLink}>
               calculées
             </Link>{" "}
-            et ne disent jamais qu&apos;une course est sûre. Les assistants font aussi des erreurs : vérifiez leurs
-            indications auprès de la source liée et décidez sur place.
+            et ne disent jamais qu&apos;une course est sûre. Les assistants font aussi des erreurs : vérifie leurs
+            indications auprès de la source liée et décide sur place.
           </li>
           <li>
             <strong>Sources :</strong> Chaque réponse nomme ses{" "}
@@ -113,12 +111,12 @@ export function Content() {
             et dit quelles valeurs sont calculées.
           </li>
           <li>
-            <strong>Langue :</strong> Si l&apos;assistant transmet votre langue, les titres des courses, les difficultés
-            et les liens sont en français, en allemand, en italien ou en anglais. Beaucoup de titres n&apos;existent que
+            <strong>Langue :</strong> Si l&apos;assistant transmet ta langue, les titres des courses, les difficultés et
+            les liens sont en français, en allemand, en italien ou en anglais. Beaucoup de titres n&apos;existent que
             dans une seule langue.
           </li>
           <li>
-            <strong>Protection des données :</strong> Ce que vous demandez parvient d&apos;abord au fournisseur de votre
+            <strong>Protection des données :</strong> Ce que tu demandes parvient d&apos;abord au fournisseur de ton
             assistant. Ce qui arrive chez Gipfelfenster figure dans la{" "}
             <Link href={localePath("fr", "/privacy")} hrefLang="de" className={pageLink}>
               déclaration de protection des données (en allemand)
