@@ -3,6 +3,7 @@ import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { AccountLink } from "./AccountLink";
 import { LanguageMenu } from "./LanguageMenu";
+import { LinkProgress } from "./LoadingBar";
 import { LogoMark } from "./LogoMark";
 import { MountainRidges } from "./MountainRidges";
 
@@ -34,6 +35,7 @@ export function BrandHeader({ messages, isHome = false }: { messages: Messages; 
             >
               <LogoMark className="h-9 w-9" />
               Gipfelfenster
+              <LinkProgress />
             </Link>
           )}
           {/* The blurred night patch fades the ridges out behind the links, as in UtoTouren; on phones the

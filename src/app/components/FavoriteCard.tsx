@@ -12,6 +12,7 @@ import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { dayLabel } from "./day-label";
 import { FavoriteButton } from "./FavoriteButton";
 import { rememberPlace } from "./list-place";
+import { LinkProgress } from "./LoadingBar";
 import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
 import { TitleText } from "./TitleText";
@@ -60,6 +61,7 @@ function Day({
           className="inline-flex min-h-6 items-center font-medium text-glacier-700 hover:underline"
         >
           {label}
+          <LinkProgress />
         </Link>
         <NoticeMark id={`notices-${tour.id}-${day.date}`} tour={day} messages={messages} />
       </div>

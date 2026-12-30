@@ -1,11 +1,12 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import type { Locale, Messages } from "@/lib/i18n";
 import { rememberLanguageChoice } from "@/lib/i18n/browser-language";
 import { LANGUAGE_NAMES, localePath, PUBLIC_LOCALES, withoutLocale } from "@/lib/i18n/locale";
 import { HeaderMenu, MENU_ENTRY } from "./HeaderMenu";
+import { LoadingBar } from "./LoadingBar";
 
 interface Props {
   messages: Messages;
@@ -14,6 +15,13 @@ interface Props {
 
 function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: string }) {
   const path = withoutLocale(usePathname(), locales);
+  const [isLeaving, setIsLeaving] = useState(false);
+  useEffect(() => {
+    // The browser's Back can show this page again as it was left.
+    const onShow = () => setIsLeaving(false);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   return (
     <HeaderMenu
       label={
@@ -38,6 +46,8 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
               rememberLanguageChoice();
               // The server doesn't know the anchor.
               event.currentTarget.hash = window.location.hash;
+              const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey;
+              setIsLeaving(!opensElsewhere && locale !== messages.locale);
             }}
             className={`${MENU_ENTRY} ${locale === messages.locale ? "font-semibold" : ""}`}
           >
@@ -45,6 +55,7 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
           </a>
         </li>
       ))}
+      {isLeaving && <LoadingBar />}
     </HeaderMenu>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LinkProgress } from "./LoadingBar";
 
 /** A way back above a page's title, with a left arrow. */
 export function BackLink({
@@ -29,6 +30,7 @@ export function BackLink({
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M11 18l-6-6 6-6" />
       </svg>
       {children}
+      <LinkProgress />
     </Link>
   );
 }

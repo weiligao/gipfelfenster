@@ -6,6 +6,7 @@ import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { StarIcon } from "./FavoriteButton";
 import { HeaderMenu, MENU_ENTRY } from "./HeaderMenu";
+import { LinkProgress, LoadingBar } from "./LoadingBar";
 import { signOut, useAccount } from "./useAccount";
 
 const LINK_CLASS =
@@ -41,13 +42,15 @@ function AccountMenu({ messages }: { messages: Messages }) {
       }
     >
       <li>
-        <Link href={localePath(locale, "/account#hidden")} prefetch={false} className={MENU_ENTRY}>
+        <Link href={localePath(locale, "/account#hidden")} className={MENU_ENTRY}>
           {messages.hidden.heading}
+          <LinkProgress />
         </Link>
       </li>
       <li>
-        <Link href={localePath(locale, "/account")} prefetch={false} className={MENU_ENTRY}>
+        <Link href={localePath(locale, "/account")} className={MENU_ENTRY}>
           {messages.header.account}
+          <LinkProgress />
         </Link>
       </li>
       <li>
@@ -59,6 +62,7 @@ function AccountMenu({ messages }: { messages: Messages }) {
         >
           {messages.account.signOut}
         </button>
+        {state === "busy" && <LoadingBar />}
         {state === "failed" && (
           <p role="alert" className="px-3 py-1.5">
             {messages.account.failed}
@@ -83,12 +87,14 @@ export function AccountLink({ messages }: { messages: Messages }) {
           <Link href={localePath(messages.locale, "/favorites")} prefetch={false} className={LINK_CLASS}>
             <StarIcon isFilled className="size-5 sm:hidden" />
             <span className="max-sm:sr-only">{messages.favorites.title}</span>
+            <LinkProgress />
           </Link>
           <AccountMenu messages={messages} />
         </>
       ) : (
         <Link href={localePath(messages.locale, "/login")} className={LINK_CLASS}>
           {messages.header.signIn}
+          <LinkProgress />
         </Link>
       )}
     </div>
