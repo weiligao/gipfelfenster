@@ -734,10 +734,10 @@ export function Content() {
         </p>
         <More>
           <p>
-            Chaque course liste toutes les stations qui se trouvent à {MAX_KM} km au plus à vol d&apos;oiseau d&apos;un
-            point de passage et à {MAX_ELEVATION_M} m au plus au-dessus ou au-dessous. Si une station convient à
-            plusieurs points de passage, elle figure au plus proche. Les mesures de plus de {MAX_AGE_DAYS} jours ne
-            comptent pas. La page liée de la station indique quand la mesure a été faite.
+            Chaque point de passage indique la station la plus proche qui se trouve à {MAX_KM} km au plus à vol
+            d&apos;oiseau et à {MAX_ELEVATION_M} m au plus au-dessus ou au-dessous. Si une station convient à plusieurs
+            points de passage, elle figure au plus proche. Les mesures de plus de {MAX_AGE_DAYS} jours ne comptent pas.
+            La page liée de la station indique quand la mesure a été faite.
           </p>
           <p>
             Les stations automatiques mesurent en continu, les observatrices et observateurs des stations manuelles une
