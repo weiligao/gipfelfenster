@@ -204,6 +204,9 @@ export function Content() {
             OpenStreetMap, senza «+» e «-». Se una via ferrata ha più parti, di solito conta la più difficile.
           </li>
           <li>
+            <strong>Camptocamp, gite con le racchette:</strong> Da R1 a R5 diventano da WT1 a WT5.
+          </li>
+          <li>
             <strong>Camptocamp, tour in mountain bike:</strong> Da V1 a V4 diventano da S0 a S3. V5 corrisponde a S4–S5;
             trovi una gita del genere sotto entrambi i gradi.
           </li>
@@ -223,6 +226,11 @@ export function Content() {
             sue descrizioni: facile non è ripido e di regola non è pericoloso, medio è moderatamente ripido e in parte
             esposto, difficile è spesso ripido ed esposto. WT1 e WT2 sono ugualmente ripidi, ma secondo il CAS solo WT1
             è senza pericolo di valanghe. «Facile» non dice nulla in proposito, perciò corrisponde a entrambi.
+          </p>
+          <p>
+            Neanche per la scala delle racchette di Camptocamp esiste una conversione ufficiale. Secondo le descrizioni,
+            R2 arriva a circa 20° e non è segnalato, R3 è più ripido, R4 parte da 30° e R5 da circa 35°. Per R2, le gite
+            del CAS alle stesse cime sono WT2 circa tanto spesso quanto WT3.
           </p>
         </More>
       </section>

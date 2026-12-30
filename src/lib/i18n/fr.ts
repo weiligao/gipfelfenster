@@ -502,6 +502,8 @@ export const fr: Messages = {
       withLift: "Avec une remontée, selon {source}.",
     },
     gradeFrom: "De {source}, où elle est indiquée « {grade} ».",
+    gradeConverted: "{source} indique « {grade} », converti par Gipfelfenster.",
+    levels: { easy: "facile", medium: "moyen", difficult: "difficile", barrierFree: "sans obstacles" },
     noGrades: "Les chemins de randonnée hivernale n'ont pas de degré de difficulté.",
     noConnection: "Aucune liaison adaptée en transports publics ce jour-là.",
     noForecastDay: "Pas encore de prévisions (seulement 5 jours à l'avance environ).",

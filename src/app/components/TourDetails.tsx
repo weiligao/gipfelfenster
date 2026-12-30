@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { gradeIn } from "@/lib/grades";
+import { convertedFrom, gradeIn } from "@/lib/grades";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -87,6 +87,19 @@ export function dayValues(
   return { travelTime, noTravel, ratings };
 }
 
+/** Who gives the grade if not the tour's source, or what its source gives if the grade is converted. */
+export function gradeNote({ value, source }: NonNullable<TourSummary["grade"]>, messages: Messages): string | null {
+  const text = messages.tour;
+  if (source.name === FERRATA_GRADE_SOURCE.name) {
+    return fill(text.gradeFrom, { source: source.name, grade: value.original });
+  }
+  const from = convertedFrom(value.original);
+  return (
+    from &&
+    fill(text.gradeConverted, { source: source.name, grade: "word" in from ? text.levels[from.word] : from.step })
+  );
+}
+
 /** What a tour's row and its page both show. */
 export function tourValues(tour: TourSummary, withWeather: boolean, messages: Messages) {
   const text = messages.tour;
@@ -100,10 +113,7 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
       label: text.grade,
       value: tour.grade && gradeIn(messages.locale, tour.grade.value.label),
       missing: noGrade,
-      note:
-        tour.grade?.source.name === FERRATA_GRADE_SOURCE.name
-          ? fill(text.gradeFrom, { source: FERRATA_GRADE_SOURCE.name, grade: tour.grade.value.original })
-          : null,
+      note: tour.grade && gradeNote(tour.grade, messages),
     },
     {
       key: "ascent",

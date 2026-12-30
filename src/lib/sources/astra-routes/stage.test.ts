@@ -69,7 +69,7 @@ describe("mapStages", () => {
   it("grades a barrier-free trail T1: its level is for wheelchairs", () => {
     const trail = { ...route, Typ_TR: "handicap" };
     const [leg] = map([trail], [{ ...stage, TechnikE: "difficult" }], "wanderland");
-    expect(leg?.grade?.value.label).toBe("T1");
+    expect(leg?.grade?.value).toMatchObject({ label: "T1", original: "handicap" });
   });
 
   it("takes ends less than 200 m apart for a loop, and none farther apart, also in the same place", () => {

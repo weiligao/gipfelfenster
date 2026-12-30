@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { mtbGrade, skiGrade, viaFerrataGrade, wanderlandGrade, type Grade } from "@/lib/grades";
 import { de } from "@/lib/i18n/de";
 import type { StatedValues } from "@/lib/tours/imported";
-import { routeValues, withTime } from "./TourDetails";
+import { gradeNote, routeValues, withTime } from "./TourDetails";
 
 const NONE = { ascentMin: null, descentMin: null, walkingMin: null, walkingBackMin: null, distanceKm: null };
 const shown = (stated: Partial<StatedValues>) =>
@@ -22,6 +23,33 @@ describe("routeValues", () => {
   it("leaves out what the source doesn't state", () => {
     expect(shown({})).toEqual([]);
     expect(shown({ walkingMin: 45 })).toEqual(["Gehzeit: 0:45 h"]);
+  });
+});
+
+describe("gradeNote", () => {
+  const note = (value: Grade | null, name: string) =>
+    value &&
+    gradeNote(
+      {
+        value,
+        source: { name, url: "https://example.org" },
+        license: { name: "Test", url: "https://example.org" },
+        asOf: "2026-12-14T03:00:00.000Z",
+        method: "stated",
+      },
+      de,
+    );
+
+  it("says what the source gives for a converted grade", () => {
+    expect(note(wanderlandGrade("medium"), "SchweizMobil")).toBe(
+      "SchweizMobil gibt «mittel» an, umgerechnet von Gipfelfenster.",
+    );
+    expect(note(mtbGrade("V3"), "Camptocamp")).toBe("Camptocamp gibt «V3» an, umgerechnet von Gipfelfenster.");
+  });
+
+  it("names OpenStreetMap, and has nothing to say about a grade with the same steps", () => {
+    expect(note(viaFerrataGrade("K3"), "OpenStreetMap")).toBe("Von OpenStreetMap, dort als «K3» angegeben.");
+    expect(note(skiGrade("PD+"), "Camptocamp")).toBeNull();
   });
 });
 

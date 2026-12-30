@@ -502,6 +502,8 @@ export const en: Messages = {
       withLift: "With a lift, according to {source}.",
     },
     gradeFrom: "From {source}, given there as “{grade}”.",
+    gradeConverted: "{source} gives “{grade}”, converted by Gipfelfenster.",
+    levels: { easy: "easy", medium: "medium", difficult: "difficult", barrierFree: "barrier-free" },
     noGrades: "Winter hiking trails have no grade.",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "No forecast yet (only about 5 days ahead).",

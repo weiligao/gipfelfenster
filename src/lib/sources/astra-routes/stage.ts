@@ -62,7 +62,7 @@ export const ASTRA_SOURCES = {
     activity: "hiking",
     page: "https://schweizmobil.ch/de/wanderland",
     // A barrier-free trail's level rates how hard it is in a wheelchair, not the hike.
-    grade: (level, barrierFree) => wanderlandGrade(barrierFree ? "easy" : level),
+    grade: (level, barrierFree) => wanderlandGrade(barrierFree ? "handicap" : level),
   },
 } as const satisfies Record<
   string,

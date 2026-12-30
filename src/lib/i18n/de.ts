@@ -540,6 +540,9 @@ export const de = {
     },
     /** Next to the grade of a via ferrata that its own source doesn't grade. */
     gradeFrom: "Von {source}, dort als «{grade}» angegeben.",
+    /** Next to a grade on another scale than its source's, with the source's step or one of these words. */
+    gradeConverted: "{source} gibt «{grade}» an, umgerechnet von Gipfelfenster.",
+    levels: { easy: "leicht", medium: "mittel", difficult: "schwer", barrierFree: "hindernisfrei" },
     noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
