@@ -62,7 +62,7 @@ for (const path of PAGES) {
 
 test("the list with a rating's note open has no WCAG 2.2 AA violations", async ({ page, isMobile, today }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
-  await page.goto(`/?date=${daysAfter(today, 2)}&weather=any&conditions=any`);
+  await page.goto(`/?date=${daysAfter(today, 2)}&activity=ski-tour&weather=any&conditions=any`);
   if (isMobile) {
     // Ratings are in the details of each row.
     for (const button of await page.getByRole("button", { name: /^Angaben zu / }).all()) {
@@ -109,7 +109,7 @@ test("the page of a signposted route's stage has no WCAG 2.2 AA violations", asy
 
 test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", async ({ page, today }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
-  await page.goto(`/?date=${daysAfter(today, 2)}&weather=any&conditions=any`);
+  await page.goto(`/?date=${daysAfter(today, 2)}&activity=ski-tour&weather=any&conditions=any`);
   await page.getByRole("link", { name: /Maighels/ }).click();
   await expect(page).toHaveTitle(/Maighels/);
   const weather = page
@@ -129,7 +129,7 @@ test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", as
 for (const home of ["/", "/en", "/fr", "/it"]) {
   test(`a tour's page with the avalanche danger has no WCAG 2.2 AA violations, from ${home}`, async ({ page }) => {
     // The sample's tomorrow, the default date, has an avalanche bulletin.
-    await page.goto(home);
+    await page.goto(`${home}?activity=ski-tour`);
     await page.getByRole("link", { name: /Maighels/ }).click();
     await expect(page).toHaveTitle(/Maighels/);
     const results = await new AxeBuilder({ page })

@@ -222,39 +222,41 @@ afterEach(() => {
 
 describe("searchMarkers", () => {
   it("answers the same search with a marker at the highest waypoint and the day's ratings", async () => {
-    expect(await searchMarkers(parseTourSearch({}), "2026-12-14")).toEqual([
+    expect(await searchMarkers(parseTourSearch({ activity: "ski-tour" }), "2026-12-14")).toEqual([
       { id: 1, title: "Testtour", position: { lon: 7.5, lat: 46.5 }, weather: "good", conditions: "good", fits: true },
     ]);
   });
 
   it("has no ratings on a day without a forecast", async () => {
-    const [marker] = await searchMarkers(parseTourSearch({ date: "2026-12-24" }), "2026-12-14");
+    const [marker] = await searchMarkers(parseTourSearch({ activity: "ski-tour", date: "2026-12-24" }), "2026-12-14");
     expect(marker).toMatchObject({ weather: null, conditions: null });
   });
 
   it("puts a tour without a waypoint at its access point", async () => {
     vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, points: [] }]);
-    const [marker] = await searchMarkers(parseTourSearch({}), "2026-12-14");
+    const [marker] = await searchMarkers(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(marker?.position).toEqual({ lon: 7.49, lat: 46.52 });
   });
 
   it("leaves out what the list leaves out", async () => {
     vi.mocked(loadTravelDay).mockResolvedValue(null);
     vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": [0, 0, 90, -6, 3, 0, 90, -8, 60, 12] });
-    expect(await searchMarkers(parseTourSearch({}), "2026-12-14")).toEqual([]);
-    expect(await searchMarkers(parseTourSearch({ weather: "any" }), "2026-12-14")).toMatchObject([{ weather: "poor" }]);
+    expect(await searchMarkers(parseTourSearch({ activity: "ski-tour" }), "2026-12-14")).toEqual([]);
+    expect(await searchMarkers(parseTourSearch({ activity: "ski-tour", weather: "any" }), "2026-12-14")).toMatchObject([
+      { weather: "poor" },
+    ]);
   });
 
   it("has every page's tours", async () => {
     vi.mocked(loadTours).mockResolvedValue(Array.from({ length: 45 }, (_, i) => ({ ...TOUR, id: i + 1 })));
-    expect(await searchMarkers(parseTourSearch({ page: "2" }), "2026-12-14")).toHaveLength(45);
+    expect(await searchMarkers(parseTourSearch({ activity: "ski-tour", page: "2" }), "2026-12-14")).toHaveLength(45);
   });
 });
 
 describe("searchTour", () => {
   it("has the values the list shows for the tour", async () => {
-    const { results } = await searchDay(parseTourSearch({}), "2026-12-14");
-    expect(await searchTour(1, parseTourSearch({}), "2026-12-14")).toEqual({
+    const { results } = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
+    expect(await searchTour(1, parseTourSearch({ activity: "ski-tour" }), "2026-12-14")).toEqual({
       ...results.tours[0],
       moreRoutes: [],
       group: [1],
@@ -264,22 +266,24 @@ describe("searchTour", () => {
   it("has the title in the visitor's language, the source's otherwise", async () => {
     vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, titles: { fr: "Course test" } }]);
     const titleIn = async (...locale: [] | ["fr" | "it"]) =>
-      (await searchTour(1, parseTourSearch({}), "2026-12-14", ...locale))?.title;
+      (await searchTour(1, parseTourSearch({ activity: "ski-tour" }), "2026-12-14", ...locale))?.title;
     expect(await titleIn()).toBe("Testtour");
     expect(await titleIn("fr")).toBe("Course test");
     expect(await titleIn("it")).toBe("Testtour");
   });
 
   it("finds a tour the filters leave out, and is null for an unknown one", async () => {
-    expect(await searchTour(2, parseTourSearch({}), "2026-12-14")).toBeNull();
-    expect(await searchTour(1, parseTourSearch({ type: "traverse" }), "2026-12-14")).toMatchObject({ id: 1 });
+    expect(await searchTour(2, parseTourSearch({ activity: "ski-tour" }), "2026-12-14")).toBeNull();
+    expect(
+      await searchTour(1, parseTourSearch({ activity: "ski-tour", type: "traverse" }), "2026-12-14"),
+    ).toMatchObject({ id: 1 });
   });
 });
 
 it("has a variant's travel time and ratings, without its waypoints' values", async () => {
   const variant = { ...TOUR, id: 2, variants: [1] };
   vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, variants: [2] }, variant]);
-  const found = await searchTour(1, parseTourSearch({}), "2026-12-14");
+  const found = await searchTour(1, parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
   const [route] = found?.moreRoutes ?? [];
   expect(route).toMatchObject({ id: 2, travel: { minutes: found?.travel?.minutes }, remoteEnds: [] });
   expect(Object.keys(route?.weather?.value ?? {})).toEqual(["weather", "conditions"]);
@@ -290,7 +294,7 @@ describe("searchTourPage", () => {
 
   it("finds a tour by its ID alone, with the day it is shown for", async () => {
     vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
-    const listed = await searchDay(parseTourSearch({}), "2026-12-14");
+    const listed = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     const page = await searchTourPage(1, search, "2026-12-14");
     expect(page).toMatchObject({
       tour: { id: 1, moreRoutes: [] },
@@ -306,7 +310,7 @@ describe("searchTourPage", () => {
   it("has the wildlife zones of a tour on snow, which no search reads", async () => {
     vi.mocked(loadWildlifeZones).mockResolvedValue({ zones: {}, tours: {} });
     setVersions({ wildlife: { version: 4, computedAt: "2026-12-15T04:50:00.000Z" } });
-    await searchDay(parseTourSearch({}), "2026-12-14");
+    await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(loadWildlifeZones).not.toHaveBeenCalled();
     vi.mocked(findTour).mockResolvedValue({ activity: "skitouring", listedAs: 1, stated: STATED });
     expect(await searchTourPage(1, search, "2026-12-14")).toMatchObject({
@@ -356,13 +360,13 @@ describe("countOtherActivities", () => {
 
   it("counts the tours of that name in each other activity, whatever the filters say", async () => {
     load({ skitouring: ["Testhorn"], hiking: ["Testhorn", "Kleines Testhorn", "Spitz"], rock_climbing: ["Spitz"] });
-    const search = parseTourSearch({ q: "testhorn", "ascent-max": "100" });
+    const search = parseTourSearch({ activity: "ski-tour", q: "testhorn", "ascent-max": "100" });
     expect(await countOtherActivities(search, "de")).toEqual([{ activity: "hiking", count: 2 }]);
   });
 
   it("reads no tours without a name", async () => {
     vi.mocked(loadTours).mockClear();
-    expect(await countOtherActivities(parseTourSearch({ q: "–" }), "de")).toEqual([]);
+    expect(await countOtherActivities(parseTourSearch({ activity: "ski-tour", q: "–" }), "de")).toEqual([]);
     expect(loadTours).not.toHaveBeenCalled();
   });
 });
@@ -380,7 +384,7 @@ describe("searchDay", () => {
   });
 
   it("searches tomorrow by default, with that day's travel times", async () => {
-    const day = await searchDay(parseTourSearch({}), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(day.date).toBe("2026-12-15");
     expect(day.withTravel).toBe(true);
     expect(day.travelDates).toEqual({
@@ -398,7 +402,7 @@ describe("searchDay", () => {
     const row = (stop: string, departure: number, arrival: number) =>
       Buffer.from(encodeTravelRow(new Map([[stop, [{ departure, arrival }]]]))).toString("base64");
 
-    const SEARCH = parseTourSearch({ from: HOME.id });
+    const SEARCH = parseTourSearch({ activity: "ski-tour", from: HOME.id });
 
     beforeEach(() => {
       // Its hubs are Zürich HB (7 minutes to change) and Luzern (5 minutes).
@@ -447,7 +451,7 @@ describe("searchDay", () => {
     });
 
     it("has no travel from a stop without hubs", async () => {
-      const day = await searchDay(parseTourSearch({ from: "8599999" }), "2026-12-14");
+      const day = await searchDay(parseTourSearch({ activity: "ski-tour", from: "8599999" }), "2026-12-14");
       expect(day.origin.name).toBe("Nirgends");
       expect(day.withTravel).toBe(false);
       expect(loadTravelDay).not.toHaveBeenCalled();
@@ -457,30 +461,30 @@ describe("searchDay", () => {
 
   describe("the station travel starts from", () => {
     it("is Zürich HB without one in the URL", async () => {
-      const day = await searchDay(parseTourSearch({}), "2026-12-14");
+      const day = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
       expect(day.origin).toEqual({ id: "8503000", name: "Zürich HB" });
       expect(loadStopNames).not.toHaveBeenCalled();
     });
 
     it("names a hub from the hub list, and travels from it", async () => {
-      const day = await searchDay(parseTourSearch({ from: "8509000" }), "2026-12-14");
+      const day = await searchDay(parseTourSearch({ activity: "ski-tour", from: "8509000" }), "2026-12-14");
       expect(day.origin).toEqual({ id: "8509000", name: "Chur" });
       expect(loadStopNames).not.toHaveBeenCalled();
       expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8509000", "2026-12-15");
     });
 
     it("is Zürich HB for a number of no stop, as if none were set", async () => {
-      const day = await searchDay(parseTourSearch({ from: "8599998" }), "2026-12-14");
+      const day = await searchDay(parseTourSearch({ activity: "ski-tour", from: "8599998" }), "2026-12-14");
       expect(day.origin.id).toBe("8503000");
       expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
     });
 
     it("reads the stop names once a day, however many numbers are asked for", async () => {
       for (const from of ["8599990", "8599991", "8599992", "8500999"]) {
-        await searchDay(parseTourSearch({ from }), "2026-12-14");
+        await searchDay(parseTourSearch({ activity: "ski-tour", from }), "2026-12-14");
       }
       expect(loadStopNames).toHaveBeenCalledTimes(1);
-      await searchDay(parseTourSearch({ from: "8599993" }), "2026-12-15");
+      await searchDay(parseTourSearch({ activity: "ski-tour", from: "8599993" }), "2026-12-15");
       expect(loadStopNames).toHaveBeenCalledTimes(2);
     });
   });
@@ -493,7 +497,7 @@ describe("searchDay", () => {
   });
 
   it("lists the tours without travel for a date the nightly run doesn't cover", async () => {
-    const day = await searchDay(parseTourSearch({ date: "2027-02-01" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", date: "2027-02-01" }), "2026-12-14");
     expect(day.withTravel).toBe(false);
     expect(loadTravelDay).not.toHaveBeenCalled();
     expect(day.results.tours.map((tour) => tour.travel)).toEqual([null]);
@@ -501,14 +505,14 @@ describe("searchDay", () => {
 
   it("works before the first nightly run", async () => {
     setVersions({ travel: null });
-    const day = await searchDay(parseTourSearch({}), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(day.withTravel).toBe(false);
     expect(day.travelDates).toBeNull();
   });
 
   it("answers a repeated search from memory, without loading again", async () => {
-    await searchDay(parseTourSearch({}), "2026-12-14");
-    const again = await searchDay(parseTourSearch({ "ascent-max": "1500" }), "2026-12-14");
+    await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
+    const again = await searchDay(parseTourSearch({ activity: "ski-tour", "ascent-max": "1500" }), "2026-12-14");
     expect(again.results.total).toBe(1);
     expect(loadTours).toHaveBeenCalledTimes(1);
     expect(loadTravelDay).toHaveBeenCalledTimes(1);
@@ -525,14 +529,14 @@ describe("searchDay", () => {
 
     it("uses them for a few minutes, without asking the database", async () => {
       cachedMinutesAgo(9);
-      await searchDay(parseTourSearch({}), "2026-12-14");
+      await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
       expect(usedVersion()).toBe(2);
       expect(liveVersions).not.toHaveBeenCalled();
     });
 
     it("reads the live ones for the first visitor after a quiet night", async () => {
       cachedMinutesAgo(8 * 60);
-      await searchDay(parseTourSearch({}), "2026-12-14");
+      await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
       expect(usedVersion()).toBe(3);
     });
 
@@ -540,7 +544,7 @@ describe("searchDay", () => {
       const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
       cachedMinutesAgo(8 * 60);
       vi.mocked(liveVersions).mockRejectedValue(new Error("connection refused"));
-      await searchDay(parseTourSearch({}), "2026-12-14");
+      await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
       expect(usedVersion()).toBe(2);
       expect(log).toHaveBeenCalledOnce();
       log.mockRestore();
@@ -549,28 +553,28 @@ describe("searchDay", () => {
 
   it("loads again once a minute has passed and the versions changed", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-14T08:00:00Z") });
-    await searchDay(parseTourSearch({}), "2026-12-14");
+    await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     setVersions({ tours: "2026-12-21T03:00:00.000Z", travel: { ...META, version: 4 } });
 
     vi.advanceTimersByTime(30_000);
-    await searchDay(parseTourSearch({}), "2026-12-14");
+    await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(loadTours).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(30_000);
-    await searchDay(parseTourSearch({}), "2026-12-14");
+    await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(loadTours).toHaveBeenCalledTimes(2);
     expect(loadTravelDay).toHaveBeenLastCalledWith({}, 4, "8503000", "2026-12-15");
   });
 
   it("tries again after a failed load instead of keeping the failure", async () => {
     vi.mocked(loadTours).mockRejectedValueOnce(new Error("connection lost"));
-    await expect(searchDay(parseTourSearch({}), "2026-12-14")).rejects.toThrow("connection lost");
-    const day = await searchDay(parseTourSearch({}), "2026-12-14");
+    await expect(searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14")).rejects.toThrow("connection lost");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(day.results.total).toBe(1);
   });
 
   it("adds the day's forecast at each weather point, for the activity's window", async () => {
-    const day = await searchDay(parseTourSearch({}), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(loadWeatherDay).toHaveBeenCalledWith({}, 7, "2026-12-15", "8-12-16");
     const weather = day.results.tours[0]?.weather;
     expect(weather?.asOf).toBe("2026-12-14T04:40:00.000Z");
@@ -594,20 +598,20 @@ describe("searchDay", () => {
 
   it("hides tours below the minimum weather, by default Gut", async () => {
     vi.mocked(loadWeatherDay).mockResolvedValue({ "10": PACKED, "11": [95, 30, 80, -20, 3, 0, 25, -8, 60, 12] });
-    expect((await searchDay(parseTourSearch({}), "2026-12-14")).results.total).toBe(0);
-    const any = await searchDay(parseTourSearch({ weather: "any" }), "2026-12-14");
+    expect((await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14")).results.total).toBe(0);
+    const any = await searchDay(parseTourSearch({ activity: "ski-tour", weather: "any" }), "2026-12-14");
     expect(any.results.tours[0]?.weather?.value.weather.rating).toBe("poor");
   });
 
   it("has no forecast for a day after the last one", async () => {
-    const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", date: "2026-12-20" }), "2026-12-14");
     expect(loadWeatherDay).not.toHaveBeenCalled();
     expect(day.results.tours[0]?.weather).toBeNull();
   });
 
   it("adds the day's avalanche danger at each point and rates the conditions with it", async () => {
     setVersions({ avalanche: AVALANCHE_META });
-    const day = await searchDay(parseTourSearch({ conditions: "any" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", conditions: "any" }), "2026-12-14");
     expect(loadAvalancheDay).toHaveBeenCalledWith({}, 2, "2026-12-15");
     const weather = day.results.tours[0]?.weather?.value;
     expect(weather?.points.map((point) => point.danger?.level)).toEqual([3, 3]);
@@ -617,7 +621,7 @@ describe("searchDay", () => {
 
   it("adds the latest measured snow, whichever day has a forecast, without changing the rating", async () => {
     setVersions({ snow: { version: 4, computedAt: "2026-12-14T07:15:00.000Z" } });
-    const day = await searchDay(parseTourSearch({ date: "2026-12-17" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", date: "2026-12-17" }), "2026-12-14");
     expect(loadMeasuredSnow).toHaveBeenCalledWith({}, 4);
     const weather = day.results.tours[0]?.weather?.value;
     expect(weather?.points.map(({ stations }) => stations.map(({ value }) => value.depthCm))).toEqual([[25], []]);
@@ -627,14 +631,14 @@ describe("searchDay", () => {
 
   it("reads no measured snow for a day without a forecast", async () => {
     setVersions({ snow: { version: 4, computedAt: "2026-12-14T07:15:00.000Z" } });
-    const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", date: "2026-12-20" }), "2026-12-14");
     expect(loadMeasuredSnow).not.toHaveBeenCalled();
     expect(day.withWeather).toBe(false);
   });
 
   it("adds the tour's last reports and marks those of the 14 days before today, whichever day is searched", async () => {
     setVersions({ reports: { version: 2, computedAt: "2026-12-14T05:00:00.000Z" } });
-    const day = await searchDay(parseTourSearch({ date: "2026-12-20" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", date: "2026-12-20" }), "2026-12-14");
     expect(loadRecentReports).toHaveBeenCalledWith({}, 2);
     const reports = day.results.tours[0]?.reports;
     expect(reports).toMatchObject({
@@ -657,27 +661,27 @@ describe("searchDay", () => {
 
   it("lists only tours with a recent report when asked", async () => {
     setVersions({ reports: { version: 2, computedAt: "2026-12-14T05:00:00.000Z" } });
-    const search = parseTourSearch({ reports: "recent" });
+    const search = parseTourSearch({ activity: "ski-tour", reports: "recent" });
     expect((await searchDay(search, "2026-12-14")).results.total).toBe(1);
     // Three weeks later both reports are too old.
     expect((await searchDay(search, "2027-01-04")).results.total).toBe(0);
-    expect((await searchDay(parseTourSearch({}), "2027-01-04")).results.total).toBe(1);
+    expect((await searchDay(parseTourSearch({ activity: "ski-tour" }), "2027-01-04")).results.total).toBe(1);
   });
 
   it("ignores the reports filter before the first reports run", async () => {
-    const day = await searchDay(parseTourSearch({ reports: "recent" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", reports: "recent" }), "2026-12-14");
     expect(day.results.total).toBe(1);
   });
 
   it("has no reports before the first reports run", async () => {
-    const day = await searchDay(parseTourSearch({}), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(loadRecentReports).not.toHaveBeenCalled();
     expect(day.results.tours[0]?.reports).toBeNull();
   });
 
   it("has no avalanche danger for a day without a bulletin", async () => {
     setVersions({ avalanche: AVALANCHE_META });
-    const day = await searchDay(parseTourSearch({ date: "2026-12-16" }), "2026-12-14");
+    const day = await searchDay(parseTourSearch({ activity: "ski-tour", date: "2026-12-16" }), "2026-12-14");
     expect(loadAvalancheDay).not.toHaveBeenCalled();
     expect(day.results.tours[0]?.weather?.value.avalanche).toBeNull();
   });

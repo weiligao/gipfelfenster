@@ -250,9 +250,9 @@ function answerDay(day: Omit<DaySearch, "results">, from: string | null, languag
 export function searchTours(args: z.infer<typeof searchToursInput>): Promise<ToolResult> {
   return answered(async () => {
     const today = swissDate(new Date());
-    const activity = activityOf(args.activity) ?? "skitouring";
     const { from, others } = await stationOf(args.station, today);
     const defaults = parseTourSearch({});
+    const activity = activityOf(args.activity) ?? defaults.activity;
     const search: TourSearch = {
       ...defaults,
       activity,
@@ -356,7 +356,7 @@ export function getReferenceData({ language }: z.infer<typeof getReferenceDataIn
   });
 }
 
-export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: ski and snowshoe tours, winter hiking trails, hikes, via ferratas, alpine tours, rock and ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
+export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hiking trails, ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
 Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint. Pass the person's language to each.
 By default only tours with good weather and conditions and a stop at both ends are listed. If few fit, say which filters applied before you loosen them.
 Forecasts reach about 5 days ahead, the avalanche bulletin covers today and tomorrow, and travel times about 2 weeks. Null means unknown, not zero or none.

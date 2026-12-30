@@ -8,7 +8,7 @@
   <a href="https://github.com/weiligao/gipfelfenster/releases/latest"><img src="https://img.shields.io/github/v/release/weiligao/gipfelfenster?label=Release" alt="Latest release"></a>
 </p>
 
-**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss mountain tours that fit your day (ski and snowshoe tours, winter and summer hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours), with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
+**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss mountain tours that fit your day (hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, ice climbs, mountain bike tours), with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
 
 The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.
 
@@ -16,7 +16,7 @@ The ratings are hints to narrow down tours, not a statement that a tour is safe.
 
 ### Your constraints
 
-- **Day and tour type:** up to 14 days ahead; ski and snowshoe tours, winter and summer hikes, via ferratas, alpine tours, rock and ice climbs, mountain bike tours
+- **Day and tour type:** up to 14 days ahead; hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, ice climbs, mountain bike tours
 - **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes; winter hikes have none), round trip or traverse, and elevation gain, with or without tours that miss a value
 - **Travel time** by public transport there and back, from Zürich HB or the station you choose
 - **Weather and conditions:** a minimum rating, good by default, fair or any
