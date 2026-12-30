@@ -57,6 +57,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 ## Writing
 
 - **Brief:** keep every text, on the website and in the repo, as short as it can be and still be clear. Say things once, leave out what the context already shows, and don't lengthen a text you edit without need. A link to another site names only its destination («sbb.ch», not «Auf sbb.ch»). Never shorten away a fact someone relies on: a limit, a retention time, a legal basis, a license, a safety note.
+- **Up to date:** when a change makes a doc wrong or incomplete, correct it in the same PR. That includes `README.md`, `CONTRIBUTING.md`, `docs/`, the skills and this file.
 - **Same wording in both repos:** see "Kept in step".
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; Swiss usage (Velo, parkieren, Billett); dates as "Di., 15.12."; quotation marks «…»; the visitor is "du", never "Sie", also on the privacy and legal pages.
 - **French and Italian** (UI text): Swiss usage, the terms of the SAC, SLF and MeteoSwiss; the visitor is "vous" in French, "tu" in Italian. French has no-break spaces inside « » and before ":", ";", "?" and "!".
