@@ -34,7 +34,10 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
     <details ref={menu} className="group relative">
       <summary className="inline-flex min-h-6 cursor-pointer list-none items-center gap-1.5 rounded px-2 py-1 text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-white [&::-webkit-details-marker]:hidden">
         <span className="sr-only">{messages.languageMenu.label}: </span>
-        {LANGUAGE_NAMES[messages.locale]}
+        <span className="max-sm:sr-only">{LANGUAGE_NAMES[messages.locale]}</span>
+        <span aria-hidden="true" className="uppercase sm:hidden">
+          {messages.locale}
+        </span>
         <svg
           aria-hidden="true"
           viewBox="4 4 16 16"
