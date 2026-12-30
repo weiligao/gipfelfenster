@@ -287,6 +287,18 @@ describe("getTourDetails", () => {
     );
   });
 
+  it("links the local website of a cross-country trail", async () => {
+    const answer = parse(await getTourDetails({ id: await idOf("cross-country-ski", "andermatt") }));
+    expect(answer.tour).toMatchObject({
+      grade: "leicht",
+      conditions: null,
+      local_website_url: expect.stringMatching(/^https/),
+    });
+    expect(answer.sources).toContainEqual(
+      expect.objectContaining({ stated: expect.arrayContaining(["local_website_url"]) }),
+    );
+  });
+
   it("links Camptocamp's reports under their own license and passes nothing on of them", async () => {
     const answer = parse(await getTourDetails({ id: await idOf("ski-tour", "blatti") }));
     expect(answer.tour.report_urls).toHaveLength(3);

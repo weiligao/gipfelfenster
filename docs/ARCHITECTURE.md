@@ -162,7 +162,7 @@ flowchart LR
   G -->|daily| C[Trail closures: ASTRA, hiking and mountain bike trails]
   G -->|daily| F[Firing notices: Swiss Armed Forces, next 10 days]
   G -->|weekly| Z[Wildlife zones: FOEN and the cantons]
-  G -->|weekly| L[Links: websites of huts, inns and lifts]
+  G -->|weekly| L[Links: websites of huts, inns, lifts and cross-country centers]
   G -->|monthly| H[Huts abroad: OpenStreetMap, for the tour imports]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
@@ -255,7 +255,7 @@ On the 8th of each month and on demand (`.github/workflows/import-schweizmobil-l
    - **Line:** in five trails the parts are out of order or turned around, so each part is followed by the next in the file or, if that isn't within 100 m, by the nearest. A gap over 100 m fails the run (the widest has 54 m).
    - **Start and end:** the line's ends, with the source's names; 149 are round trips. All but 7 have a stop of swisstopo's names within 2 km of their ends.
    - **Values:** ascent, descent and length are the source's, the highest point and the other waypoints are read from the line.
-   - **Not in the data:** technique, classic or skating, skiing times, and whether a trail is open. The trail's page on SchweizMobil has style and state, often changing rooms and rental too, so the tour's page links it for them.
+   - **Not in the data:** technique, classic or skating, skiing times, and whether a trail is open. The trail's page on SchweizMobil has style and state, often changing rooms and rental too, so the tour's page links it for them, and the local website (see "Links to huts and lifts").
 3. **Save:** as for ASTRA's routes, in one transaction.
 
 ### swisstopo import
@@ -467,7 +467,7 @@ Only a tour's page reads them (`searchTourPage`), so a search doesn't load them.
 
 ### Links to huts and lifts
 
-Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut, inn and lift station on a tour, and for each lift stop that a start or end lacks travel times for: a hut's own website where a source has one, and for a lift its own or that of the company that runs it.
+Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand (`.github/workflows/links.yml`, code in `pipelines/links`, `src/server/places/` and `src/lib/places/links.ts`): one link for each hut, inn and lift station on a tour, for each lift stop that a start or end lacks travel times for, and for each cross-country trail with a center, club or region that has one: a hut's own website where a source has one, and for a lift its own or that of the company that runs it.
 
 1. **Sources for huts, in this order:** OpenStreetMap, Camptocamp, and the SAC's page for the hut. A place gets the next source's link only when the one before has none or its page is gone. In December 2026, before any check of the pages: 747 of 1,346 huts and inns from OpenStreetMap, 25 more from Camptocamp and 9 more from the SAC, together 78 % of the times a tour passes one. Most of the others are inns.
    - **OpenStreetMap:** one request to the Swiss association's Overpass server, whose data is a few days old and ends a little beyond the border. Anyone can edit these addresses, so only http and https ones are taken.
@@ -479,12 +479,13 @@ Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand
    - **OpenStreetMap** (172 more): the website of a lift that ends within 150 m, or the home page of the site that most of the company's other lifts have.
    - **By hand** (373 more): `src/lib/places/lift-companies.ts`, 75 companies that neither source has, or only with an outdated address.
    - **Number 830** is shared by the villages' cable cars in Valais, so none of them gets another's website.
-4. **Check** (`src/server/places/check.ts`): each page is opened, with https first.
+4. **Cross-country trails:** `src/lib/places/ski-centers.ts`, a list by hand by the trail's number, for changing rooms, lockers, rental and the pass: 143 of the 162 trails have one (December 2026). It has the center's or club's page about them where there is one, otherwise theirs or the region's about the trails; none that only describes a route. The page never says itself that a center has lockers.
+5. **Check** (`src/server/places/check.ts`): each page is opened, with https first.
    - **Gone** (404, 410, no such domain, or a certificate for another domain, of which browsers warn): a page shown until now stays for one more run, in case it is back, then the next source's takes its place.
-   - **Moved** to another site: not shown for a hut, as an expired domain often leads to whoever sells it. Shown for a lift, as companies change their address: all 15 found in December 2026 were right.
+   - **Moved** to another site: not shown for a hut, as an expired domain often leads to whoever sells it. Nor for a cross-country trail, as many are clubs' sites. Shown for a lift, as companies change their address: all 15 found in December 2026 were right.
    - **Unclear** (refused, an error, no answer): shown, as some sites refuse every program.
    - The run's summary lists all of them.
-5. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID, a lift stop's by `stop-` and its number, as the place beside it can be a hut or a summit. A run that leaves fewer than 80 % of the links before, of huts or of lifts, fails and changes nothing.
+6. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID, a lift stop's by `stop-` and its number, as the place beside it can be a hut or a summit, and a cross-country trail's by `trail-` and the trail's number. A run that leaves fewer than 80 % of the links before, of huts, of lifts or of cross-country trails, fails and changes nothing.
 
 ### Walks to the stops
 
@@ -683,7 +684,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `trail_closures`: version → JSON with the closures on a tour, in the source's words, and each tour's with the closed stretch of its line. `meta.closures` names the version in use and when it was fetched.
 - `firing_notices`: version → JSON with the danger zones on a tour, their days with firing and each tour's zones, with where it is inside. `meta.firing` names the version in use and when it was fetched.
 - `wildlife_zones`: version → JSON with the rest zones and game reserves on a tour on snow, in the source's words, and each tour's, with where it is inside. `meta.wildlife` names the version in use and when it was fetched.
-- `place_links`: version → JSON with the link of each hut and inn, by node ID. Apart from `nodes`, so an import doesn't touch it and a new version doesn't change the cached tours. `meta.links` names the version in use and when the pages were checked.
+- `place_links`: version → JSON with the link of each hut and inn, by node ID, and of lift stops and cross-country trails by their own keys. Apart from `nodes`, so an import doesn't touch it and a new version doesn't change the cached tours. `meta.links` names the version in use and when the pages were checked.
 - `huts_abroad`: version → JSON with the huts beyond the border, for the tour imports (see "Waypoints"). `meta.huts_abroad` names the version in use.
 - `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
 - `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
@@ -756,6 +757,7 @@ Every displayed value is a `Sourced<T>`: value, source name and URL, as-of time,
 | Wildlife zones | The canton's page or document, or FOEN's for a reserve, if the source names one; the federal map with both layers at the tour; one line with when they were fetched |
 | Measured snow | Under the waypoints in the table, each station by name, linked to its snow depth at MeteoSwiss or on SLF's White Risk (its page says when it measured) |
 | Huts and inns | Under the name in the waypoint table, its own website («Website») or the SAC's page («SAC-Hüttenseite»); the legal page credits where the address comes from |
+| Local websites of cross-country trails | On the trail's page, under "State of the trail", by its site's name |
 | Avalanche danger | Under the waypoint table: «Lawinenbulletin SLF vom …», when it was published. Per waypoint, on tour types that rate it, the danger column shows its region's level; SLF's problems and texts are left to its PDF. Under each waypoint's name, unless one above links it already, its region's bulletin as SLF's PDF (`aws.slf.ch/api/bulletin/document/regional/<lang>/<region>`, `src/lib/sources/slf/bulletin-link.ts`), only on days with a bulletin, since the PDF is always the latest |
 
 ### Camptocamp

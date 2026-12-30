@@ -602,6 +602,8 @@ export const de = {
     notRated: "Loipen bewertet Gipfelfenster nicht. Ob sie offen sind, steht auf der Seite der Loipe.",
     /** Before the link to a cross-country trail's page at its source. */
     trailState: "Offen oder geschlossen, klassisch oder Skating, oft auch Garderoben und Miete:",
+    /** Before the website of a cross-country trail's center, club or region. */
+    localSite: "Website vor Ort:",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },

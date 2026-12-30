@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  CENTER_LINK_SOURCES,
   entryOf,
   HUT_LINK_SOURCES,
   keptLink,
@@ -7,8 +8,10 @@ import {
   type LinkSource,
   type PlaceLinks,
   stopKey,
+  trailKey,
   type WebsiteEntry,
 } from "@/lib/places/links";
+import { SKI_CENTER_WEBSITES } from "@/lib/places/ski-centers";
 import { liftWebsites, type LiftSources } from "@/lib/places/lifts";
 import { hutWebsite } from "@/lib/sources/camptocamp/hut";
 import type { WithDb } from "@/server/db/client";
@@ -18,7 +21,8 @@ import { currentPlaceLinks, placeNodes, savePlaceLinks, untimedStopIds, type Pla
 
 /**
  * The links run (see docs/ARCHITECTURE.md, "Links to huts and lifts"), weekly: finds a website for each hut, inn and
- * lift station on a tour, and each lift stop near one that has no timetable data, opens it, and stores those that work under a new version. A place without a working link from
+ * lift station on a tour, and each lift stop near one that has no timetable data, takes those of
+ * cross-country centers from a list by hand, opens each, and stores those that work under a new version. A place without a working link from
  * one source gets the next one's.
  */
 
@@ -28,6 +32,8 @@ export interface LinksOptions {
   camptocamp: Pick<CamptocampClient, "listHuts" | "getWaypoint">;
   sacHuts: () => WebsiteEntry[];
   lifts: () => Promise<LiftSources>;
+  /** The local website of a cross-country trail, by the trail's number. */
+  centers?: Readonly<Record<string, string>>;
   check?: CheckOptions;
   now?: () => Date;
   log?: (line: string) => void;
@@ -35,7 +41,7 @@ export interface LinksOptions {
 
 /** The places of one kind with a link, by source. */
 export interface Linked {
-  kind: "huts" | "lifts";
+  kind: "huts" | "lifts" | "centers";
   places: number;
   linked: Partial<Record<LinkSource, number>>;
 }
@@ -44,11 +50,12 @@ export interface LinksResult {
   version: number;
   huts: Linked;
   lifts: Linked;
+  centers: Linked;
   /** The links that didn't simply work, to look at. */
   problems: (CheckedLink & { source: LinkSource })[];
 }
 
-/** A node ID, or a stop's `stopKey`. */
+/** A node ID, a stop's `stopKey` or a trail's `trailKey`. */
 type Key = number | string;
 
 /** A source's website for each place that has one there; `left` are those still without a link. */
@@ -56,9 +63,9 @@ type Websites<P extends { id: Key }> = (left: readonly P[]) => Promise<Map<Key, 
 
 /**
  * Lift companies change their address and forward the old one: all 15 that led to another site in December 2026 were
- * right. The many small sites of huts aren't checked for that, so theirs may be expired domains.
+ * right. The many small sites of huts aren't checked for that, so theirs may be expired domains; nor are those of ski clubs.
  */
-const SHOW_MOVED = { huts: false, lifts: true };
+const SHOW_MOVED = { huts: false, lifts: true, centers: false };
 
 /** When fewer of the links before are left, a source answered with only a part of its entries. */
 const MIN_KEPT = 0.8;
@@ -69,6 +76,7 @@ export async function runLinks({
   camptocamp,
   sacHuts,
   lifts: liftSources,
+  centers = SKI_CENTER_WEBSITES,
   check,
   now = () => new Date(),
   log = () => {},
@@ -139,8 +147,15 @@ export async function runLinks({
     timetable: () => ofLifts.timetable,
     "by-hand": () => ofLifts["by-hand"],
   });
+  const trails = new Map(Object.entries(centers).map(([number, url]) => [trailKey(number), url]));
+  const centerResult = await link(
+    "centers",
+    [...trails.keys()].map((id) => ({ id })),
+    CENTER_LINK_SOURCES,
+    { centers: () => trails },
+  );
   const version = await withDb((db) => savePlaceLinks(db, links, now()));
-  return { version, huts: hutResult, lifts: liftResult, problems };
+  return { version, huts: hutResult, lifts: liftResult, centers: centerResult, problems };
 }
 
 function entryUrls(huts: readonly Place[], entries: readonly WebsiteEntry[]): Map<number, string> {

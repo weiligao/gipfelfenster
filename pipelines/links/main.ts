@@ -34,7 +34,7 @@ const line = ({ kind, places, linked }: Linked) =>
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(url: string, sac: string, stops: string, feed: string) {
-  const { version, huts, lifts, problems } = await runLinks({
+  const { version, huts, lifts, centers, problems } = await runLinks({
     withDb: connectionPerStep(url),
     osmHuts: fetchOsmHuts,
     camptocamp: createCamptocampClient(),
@@ -47,10 +47,11 @@ async function main(url: string, sac: string, stops: string, feed: string) {
     log,
   });
   const summary = [
-    `## Links to huts and lifts (version ${version})`,
+    `## Links to huts, lifts and cross-country centers (version ${version})`,
     "",
     line(huts),
     line(lifts),
+    line(centers),
     "",
     "Unclear links are shown, moved ones only for lifts, gone ones only until the next run.",
     "",

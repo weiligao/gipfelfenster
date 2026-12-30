@@ -41,7 +41,8 @@ import type { TravelDay } from "@/lib/travel/tour-day";
 import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { ShownForecast } from "@/lib/weather/maps";
-import type { WeatherDay } from "@/lib/weather/tour";
+import { linkOf, type HutLink, type WeatherDay } from "@/lib/weather/tour";
+import { trailKeyOf } from "@/lib/places/links";
 import { findTour, loadSameAs, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
@@ -474,6 +475,8 @@ export async function searchTourPage(
       surface: Sourced<SurfaceKm> | null;
       /** Null for a tour that isn't on snow. */
       wildlife: Sourced<TourWildlife> | null;
+      /** The website of a cross-country trail's center, club or region; null where none is known. */
+      localSite: Sourced<HutLink> | null;
       stages: TourStages;
       waypoints: Waypoint[];
       out: TripHalf;
@@ -505,6 +508,7 @@ export async function searchTourPage(
         stated: statedValues(loaded, place.stated),
         surface: place.surface && surfaceAt(loaded, place.surface),
         wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
+        localSite: linkOf(trailKeyOf(tour.url) ?? "", day.data.links),
         stages: tourStages(loaded, day.all, day.data),
         ...tourTrip(loaded, day, tour.travel, walks && { distances: place.stopDistances, asOf: walks.computedAt }),
         waypoints: tourWaypoints(loaded, day.data, place.stops),
