@@ -5,7 +5,7 @@ import { labelPlaces } from "@/lib/tours/label-places";
 import type { LonLat } from "@/lib/geo";
 import type { NoticeShapes } from "@/lib/notices/shapes";
 import type { TourGeometry } from "@/lib/tours/summary";
-import { routeMarks, stageMarks, type RouteMark } from "./colors";
+import { routeMarks, type RouteMark } from "./colors";
 import { useGeometries } from "./useGeometries";
 import { LINE_TARGETS, NOTHING, VARIANT_TARGETS } from "./useMapLibre";
 
@@ -103,8 +103,7 @@ function fit(
 
 /**
  * Draws a tour's route in bold and its variants as thinner lines, each in its color, and moves the map to them. A
- * click on a variant calls `onVariant`. `routeIds` are the tour and its variants, or with `areStages` the stages of
- * one tour, none of them chosen.
+ * click on a variant calls `onVariant`. `routeIds` are the tour and its variants.
  *
  * With the tour it opens with, the map is hidden (`isOpening`) until all routes are known, and then starts there:
  * no flight from the whole of Switzerland, and no second one for the variants.
@@ -115,13 +114,11 @@ export function useRoutesOnMap(
   routeIds: readonly number[],
   {
     hasCard,
-    areStages = false,
     areVariantsKnown = true,
     notices = "",
     onVariant: choose,
   }: {
     hasCard: boolean;
-    areStages?: boolean;
     /** Whether `routeIds` has the variants yet. */
     areVariantsKnown?: boolean;
     /** The notices on the tour chosen (`noticeShapes`). */
@@ -131,13 +128,10 @@ export function useRoutesOnMap(
 ) {
   const [openedWith] = useState(selectedId);
   const routeKey = routeIds.join();
-  const marks = useMemo(() => {
-    const ids = idsOf(routeKey);
-    if (selectedId !== null) {
-      return routeMarks(selectedId, ids);
-    }
-    return stageMarks(areStages ? ids : []);
-  }, [selectedId, routeKey, areStages]);
+  const marks = useMemo(
+    () => (selectedId === null ? new Map<number, RouteMark>() : routeMarks(selectedId, idsOf(routeKey))),
+    [selectedId, routeKey],
+  );
   const drawn = [...marks.keys()];
   const variantIds = drawn.filter((id) => id !== selectedId);
   const variantKey = variantIds.join();
@@ -145,7 +139,7 @@ export function useRoutesOnMap(
   const geometry = selectedId === null ? undefined : geometries.get(selectedId);
   const isOpened = selectedId === openedWith;
   // Only once: later the map stays while other routes load.
-  const [isPlaced, setPlaced] = useState(selectedId === null && !areStages);
+  const [isPlaced, setPlaced] = useState(selectedId === null);
   const isOpening = !isPlaced && isOpened && !(areVariantsKnown && drawn.every((id) => geometries.has(id)));
   if (!isPlaced && !isOpening) {
     setPlaced(true);
@@ -175,7 +169,7 @@ export function useRoutesOnMap(
   // Around the route at once, and around its variants too when all are here. The same box for each of them, so
   // the map stays where it is when one switches between them.
   const isComplete = variantIds.length > 0 && variantIds.every((id) => geometries.has(id));
-  const shown = geometry || areStages ? [selectedId, ...(isComplete ? variantIds : [])] : [];
+  const shown = geometry ? [selectedId, ...(isComplete ? variantIds : [])] : [];
   // The numbers stay in place too; a tour without variants needs none.
   const labeledKey = isComplete && shown.length > 0 ? drawn.join() : "";
   const places = useMemo((): RoutePlaces => {
@@ -203,7 +197,6 @@ export function useRoutesOnMap(
         ]
       : [];
   });
-  // Stages put together have none.
   const hasNames = selectedId !== null;
   const box = all.length > 0 && !isOpening ? boundsOf(all).join() : null;
   useEffect(() => {

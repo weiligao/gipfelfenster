@@ -21,6 +21,8 @@
  *   Mountainbikeland's technique (easy, medium, difficult) is shown as S0, S1 and S2.
  */
 
+import type { Locale } from "./i18n";
+
 export const GRADE_SCALES = [
   "sac-ski",
   "sac-snowshoe",
@@ -36,7 +38,7 @@ export type GradeScale = (typeof GRADE_SCALES)[number];
 
 export interface Grade {
   scale: GradeScale;
-  /** Shown in the UI, e.g. "WS+". */
+  /** With the SAC's German letters, e.g. "WS+"; `gradeIn` has those of the page's language. */
   label: string;
   /** As the source gives it, e.g. "PD+". */
   original: string;
@@ -53,6 +55,19 @@ const ALPINE_TO_SAC: readonly (readonly [string, string])[] = [
   ["TD", "SS"],
   ["ED", "AS"],
 ];
+
+/** The letters of a step in the SAC's French and English tours; in Italian, it writes MD ("molto difficile") for TD. */
+const letterIn = (alpine: string, locale: Locale) => (locale === "it" && alpine === "TD" ? "MD" : alpine);
+
+/**
+ * A grade's label as the SAC writes it in a language: "WS+" is "PD+" outside German. The other scales are the same in
+ * every language.
+ */
+export function gradeIn(locale: Locale, label: string): string {
+  const [, step, modifier = ""] = /^([A-Z]+)([+-]?)$/.exec(label) ?? [];
+  const alpine = ALPINE_TO_SAC.find(([, sac]) => sac === step)?.[0];
+  return locale === "de" || alpine === undefined ? label : `${letterIn(alpine, locale)}${modifier}`;
+}
 
 /** Ranks per step: each step has "-", plain and "+". */
 const RANKS_PER_STEP = 3;

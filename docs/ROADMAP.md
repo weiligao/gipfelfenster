@@ -8,21 +8,14 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 **What waits for what:** the languages touch every page, so changes to the pages come first. The rest can start any time; changes to the database go one after another.
 
-### 1. Four languages
-
-The pages and tour titles are there in all four (ARCHITECTURE "Languages"). French and Italian were written without a native reader.
-
-- **Names of the avalanche regions:** in German on every page; SLF has them in all four (`/caaml/<language>/geojson`, December 2026).
-- **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
-
-### 2. Favorites
+### 1. Favorites
 
 Tours marked as favorites, for visitors signed in with a passkey or Google, like UtoTouren, whose code for accounts and favorites is the start. Decided in December 2026, in this order:
 
-1. **Accounts,** with passkeys first. Needs `AUTH_SECRET` in Vercel before the release. A passkey is bound to `gipfelfenster.vercel.app`: another domain needs new ones, and previews can't sign in.
-2. **Favorites:** a star in the list, on the map's card, on a tour's page and among its variants. Favorites that fit come first in the list. One is one route, not all to a summit, and stays until removed; at most 100. A tour put together can't be one at first.
+1. **Accounts,** with passkeys first. A passkey is bound to `gipfelfenster.vercel.app`: another domain needs new ones, and previews can't sign in.
+2. **Favorites:** a star in the list, on the map's card, on a tour's page and among its variants. Favorites that fit come first in the list. One is one route, not all to a summit, and stays until removed; at most 100.
 3. **Favorites page:** every favorite whatever the filters say, a row each with the weather, the conditions and the travel time of every day with a forecast. Nothing is sent to the visitor.
-4. **Google:** needs an OAuth client set up by the owner.
+4. **Google:** needs an OAuth client set up by the owner, and `AUTH_SECRET` in Vercel for the HMAC of Google's ID.
 
 - **Account:** without a name or an email address, deleted by the user or after two years without use. It would be the first personal data the app stores, so it needs the `privacy-check` skill and new text on the privacy page.
 - **Storage:** Redis, as in UtoTouren: accounts expire there by themselves, and every PR's preview copies the production database.
@@ -30,7 +23,7 @@ Tours marked as favorites, for visitors signed in with a passkey or Google, like
 - **Which tour:** our ID, with the source's ID and the activity, as a tour that is withdrawn and comes back gets a new ID of ours.
 - **Hidden tours, on hold:** leave single routes out of the list, the map and the counts until shown again. First collect examples: if they share a region, a distance or a source, a filter is the better tool.
 
-### 3. More about a tour
+### 2. More about a tour
 
 - **Weather as a map layer:** precipitation and clouds on the chosen day, morning and afternoon, up to 5 days ahead. MeteoSwiss has no forecast layer on geo.admin.ch (December 2026), so the weather job would draw it from the ICON grid it already downloads (CC BY). Open: where the images are stored and how large they get.
 - **The walk to the stop:** distances are straight lines, so a stop can be across a valley or a long walk away (Felskinn is 1.7 km from the Britanniahütte). Show the distance beside a stop more than 500 m away: 39 of 720 tours in a sample on 29 December 2026, 13 of them more than half an hour on foot. The time itself would need a path network (554 MB for Switzerland).
@@ -40,7 +33,7 @@ Tours marked as favorites, for visitors signed in with a passkey or Google, like
   - **Lifts:** the 75 companies in `src/lib/places/lift-companies.ts`. One lift per company is enough where the company has a site of its own, as its other lifts get that site's home page; where the address is a page on a village's or region's site, each lift needs it. Then the company leaves the list. Also correct the addresses there that are gone or lead to another site.
   - **How:** in OpenStreetMap's editor, or with a script over its API (0.6, OAuth 2.0, with a test server). Someone looks at each change before it is sent: edits without that fall under the [Automated Edits code of conduct](https://wiki.openstreetmap.org/wiki/Automated_Edits_code_of_conduct) and need a discussion with the community first. Each address comes from the place's own site, not from Camptocamp, whose license (CC BY-SA) doesn't fit OpenStreetMap's.
 
-### 4. Clean-up
+### 3. Clean-up
 
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.

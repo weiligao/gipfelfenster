@@ -247,18 +247,13 @@ export function Content() {
             the others at the same place are under “{en.tour.sections.moreClimbs}”.
           </p>
           <p>
-            Under “{en.tour.sections.stages}”, a tour&apos;s page lists the neighboring stages of a signposted route. It
-            also lists tours of the same type that end where the tour starts, or start where it ends: at a hut, a summit
-            or a pass without a stop within {number(STOP_THERE_M)} m, or at the tour&apos;s target. A tour there and
-            back can also end at its target; a tour that ends elsewhere only counts in the described direction. In a
-            village or at a station there are none, as too many tours start there. You decide whether it can be done in
-            one day.
-          </p>
-          <p>
-            You can put together a tour of your own from such stages. The travel time then counts the journey there on
-            the first day and the journey back on the last. Each stage has the weather and conditions of its day. Of a
-            tour that leads to a hut and back, only the ascent counts if the next stage starts at the hut, and after the
-            night there only the descent.
+            Under “{en.tour.sections.previousStages}”, a tour&apos;s page lists the tours of the same type that end
+            where it starts, and under “{en.tour.sections.nextStages}” those that start where it ends. A tour there and
+            back can also end at its target, or only lead down from there; a tour that ends elsewhere only counts in the
+            described direction. This applies at a hut, a summit or a pass without a stop within {number(STOP_THERE_M)}{" "}
+            m and at the tour&apos;s target, not in a village or at a station, as too many tours start there. The
+            neighboring stages of a signposted route are always there. Variants of the tour and climbs aren&apos;t. You
+            decide whether it can be done in one day.
           </p>
           <p>
             Signposted hikes, winter hikes and mountain bike tours only have such a target if they aren&apos;t a stage

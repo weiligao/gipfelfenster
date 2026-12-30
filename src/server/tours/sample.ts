@@ -180,6 +180,7 @@ function sampleAvalanche(nodes: readonly WeatherNode[], today: string, now: Date
       id,
       {
         ...region,
+        ...(id === "1111" && { names: { fr: "Préalpes vaudoises", it: "Prealpi vodesi", en: "Vaud Prealps" } }),
         level: moderate(region.level),
         problems: region.problems.map((problem) => ({ ...problem, level: problem.level && moderate(problem.level) })),
       },

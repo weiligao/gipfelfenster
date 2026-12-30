@@ -264,19 +264,14 @@ export function Content() {
             {quoted(fr.tour.sections.moreClimbs)}.
           </p>
           <p>
-            Sous {quoted(fr.tour.sections.stages)}, la page d&apos;une course liste les étapes voisines d&apos;un
-            itinéraire balisé. Elle liste aussi des courses de la même activité qui se terminent là où la course
-            commence, ou commencent là où elle se termine : à une cabane, à un sommet ou à un col sans arrêt dans un
-            rayon de {number(STOP_THERE_M)} m, ou au but de la course. Une course aller et retour peut aussi se terminer
-            à son but ; une course qui se termine ailleurs ne compte que dans le sens décrit. Dans un village ou à une
-            gare, il n&apos;y en a pas, car trop de courses y commencent. C&apos;est à vous de décider si c&apos;est
-            faisable en un jour.
-          </p>
-          <p>
-            Avec de telles étapes, vous pouvez composer votre propre course. Le temps de trajet compte alors
-            l&apos;aller du premier jour et le retour du dernier. Chaque étape a la météo et les conditions de son jour.
-            D&apos;une course qui mène à une cabane et en revient, seule la montée compte si l&apos;étape suivante part
-            de la cabane, et après la nuit passée là, seule la descente.
+            Sous {quoted(fr.tour.sections.previousStages)}, la page d&apos;une course liste les courses de la même
+            activité qui se terminent là où elle commence, et sous {quoted(fr.tour.sections.nextStages)} celles qui
+            commencent là où elle se termine. Une course aller et retour peut aussi se terminer à son but, ou seulement
+            en descendre ; une course qui se termine ailleurs ne compte que dans le sens décrit. Cela vaut à une cabane,
+            à un sommet ou à un col sans arrêt dans un rayon de {number(STOP_THERE_M)} m et au but de la course, pas
+            dans un village ou à une gare, car trop de courses y commencent. S&apos;y ajoutent toujours les étapes
+            voisines d&apos;un itinéraire balisé. Les variantes de la course et les escalades n&apos;y figurent pas.
+            C&apos;est à vous de décider si c&apos;est faisable en un jour.
           </p>
           <p>
             Les randonnées, randonnées hivernales et tours à VTT balisés n&apos;ont un tel but que s&apos;ils ne sont
