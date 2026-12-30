@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.33.1](https://github.com/weiligao/gipfelfenster/compare/v1.33.0...v1.33.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* address French visitors with "tu" in the intro ([#403](https://github.com/weiligao/gipfelfenster/issues/403)) ([de16741](https://github.com/weiligao/gipfelfenster/commit/de16741e6fbfed512759b0a5623ef208dfbb85f5))
+* show the site's tagline in the page's language in the link preview ([#404](https://github.com/weiligao/gipfelfenster/issues/404)) ([97f6718](https://github.com/weiligao/gipfelfenster/commit/97f67187f2e9ecb2d53e0f0510642fc35dcfa80e))
+
 ## [1.33.0](https://github.com/weiligao/gipfelfenster/compare/v1.32.0...v1.33.0) (2026-12-30)
 
 
