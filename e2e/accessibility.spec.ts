@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
+import { daysAfter } from "./sample-day";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PAGES = [
@@ -54,12 +55,9 @@ for (const path of PAGES) {
   });
 }
 
-test("the list with a rating's note open has no WCAG 2.2 AA violations", async ({ page, isMobile }) => {
+test("the list with a rating's note open has no WCAG 2.2 AA violations", async ({ page, isMobile, today }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(new Date());
-  const date = new Date(`${today}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 2);
-  await page.goto(`/?date=${date.toISOString().slice(0, 10)}&weather=any&conditions=any`);
+  await page.goto(`/?date=${daysAfter(today, 2)}&weather=any&conditions=any`);
   if (isMobile) {
     // Ratings are in the details of each row.
     for (const button of await page.getByRole("button", { name: /^Angaben zu / }).all()) {
@@ -104,10 +102,9 @@ test("the page of a signposted route's stage has no WCAG 2.2 AA violations", asy
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", async ({ page }) => {
+test("a tour's page with a rating's note open has no WCAG 2.2 AA violations", async ({ page, today }) => {
   // The sample's day after tomorrow has ratings and reasons at every tour.
-  const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Europe/Zurich" });
-  await page.goto(`/?date=${inTwoDays}&weather=any&conditions=any`);
+  await page.goto(`/?date=${daysAfter(today, 2)}&weather=any&conditions=any`);
   await page.getByRole("link", { name: /Maighels/ }).click();
   await expect(page).toHaveTitle(/Maighels/);
   const weather = page
