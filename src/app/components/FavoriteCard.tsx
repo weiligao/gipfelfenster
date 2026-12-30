@@ -49,7 +49,7 @@ function Day({
   const { ratings } = dayValues(day, day.withWeather, messages);
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 py-1.5 max-sm:border-t max-sm:border-rock-100 sm:flex-col sm:items-start sm:justify-start sm:border-l sm:border-rock-200 sm:py-0 sm:pl-3">
-      <div className="flex items-center">
+      <div className="flex items-center max-sm:w-full">
         {/* The tour's page on that day, which also has its variants. */}
         <Link
           href={localePath(messages.locale, tourPagePath(tour.id, { date: day.date, from }))}
@@ -63,8 +63,9 @@ function Day({
         </Link>
         <NoticeMark id={`notices-${tour.id}-${day.date}`} tour={day} messages={messages} />
       </div>
-      <span className="text-xs text-rock-700 tabular-nums">{travelText(day, messages)}</span>
-      <div className="flex w-full flex-wrap items-center gap-x-3 text-xs text-rock-700">
+      {/* On phones at the end of the ratings' row, so that their marks stay below each other. */}
+      <span className="text-xs text-rock-700 tabular-nums max-sm:order-1">{travelText(day, messages)}</span>
+      <div className="flex flex-wrap items-center gap-x-3 text-xs text-rock-700 sm:w-full">
         {ratings.map(({ key, label: name, rated, missing }) => (
           <div key={key} className="flex min-h-6 items-center gap-1">
             {name}
@@ -79,7 +80,9 @@ function Day({
           </div>
         ))}
       </div>
-      {day.isDangerUnknown && <span className="w-full text-xs text-rock-600">{messages.favorites.dangerUnknown}</span>}
+      {day.isDangerUnknown && (
+        <span className="w-full text-xs text-rock-600 max-sm:order-2">{messages.favorites.dangerUnknown}</span>
+      )}
     </li>
   );
 }
