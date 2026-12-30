@@ -14,7 +14,15 @@ import { createSession } from "@/server/auth/session";
 import { createUser, deleteUser, USER_TTL_SECONDS } from "@/server/auth/users";
 import { listed, listedAs } from "@/server/search";
 import { findByRecord, findFavorite } from "@/server/tours/load";
-import { addFavorite, addMark, favoritesOfVisitor, getMarks, hiddenTours, removeMark, visitorMarks } from "./favorites";
+import {
+  addFavorite,
+  addMark,
+  favoritesOfVisitor,
+  getMarks,
+  hiddenOfVisitor,
+  removeMark,
+  visitorMarks,
+} from "./favorites";
 
 const getFavorites = async (userId: string) => (await getMarks(userId)).favorites;
 
@@ -89,7 +97,8 @@ describe("favorites", () => {
     await addFavorite("u1", 12);
     await addMark("hidden", "u1", 12);
     await expect(getMarks("u1")).resolves.toEqual({ favorites: [], hidden: [12] });
-    await expect(hiddenTours("u1")).resolves.toEqual([{ id: 12, title: "Tour 12" }]);
+    const visitor = { headers: new Headers({ cookie: `__Host-session=${await createSession("u1")}` }) };
+    await expect(hiddenOfVisitor(visitor)).resolves.toEqual([{ id: 12, title: "Tour 12" }]);
     // Marked under the ID it had before.
     sameAs.set(12, 7);
     await addFavorite("u1", 7);

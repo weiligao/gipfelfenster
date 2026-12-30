@@ -80,7 +80,7 @@ export async function removeMark(mark: Mark, userId: string, tourId: number): Pr
 export const addFavorite = (userId: string, tourId: number) => addMark("favorites", userId, tourId);
 
 /** The tours an account hides, of every activity, by title. */
-export async function hiddenTours(userId: string): Promise<{ id: number; title: string }[]> {
+async function hiddenTours(userId: string): Promise<{ id: number; title: string }[]> {
   const stored = (await db().hgetall<Record<string, MarkRecord>>(markKey(userId, "hidden"))) ?? {};
   return Object.entries(stored)
     .map(([id, { title }]) => ({ id: Number(id), title }))
@@ -161,3 +161,6 @@ export async function visitorMarks(request: Pick<Request, "headers">): Promise<V
 
 /** For the favorites' own page. */
 export const favoritesOfVisitor = (request: Pick<Request, "headers">) => ofVisitor(request, currentFavorites);
+
+/** For the hidden tours' own page. */
+export const hiddenOfVisitor = (request: Pick<Request, "headers">) => ofVisitor(request, hiddenTours);

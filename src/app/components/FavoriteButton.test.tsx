@@ -110,7 +110,7 @@ it("hides a tour in place of its star, and undoes both", async () => {
   refresh.mockClear();
   await act(async () => hide("Wildstrubel")?.click());
   expect([isHidden("Wildstrubel"), isPressed("Wildstrubel")]).toEqual([true, false]);
-  expect(container.textContent).toContain("«Wildstrubel» ausgeblendet.");
+  expect(container.textContent).toContain("«Wildstrubel» ausgeblendet und aus den Favoriten entfernt.");
   expect(refresh).toHaveBeenCalledOnce();
 
   // Undone, it is the favorite it was: that mark replaces the other one on the server.

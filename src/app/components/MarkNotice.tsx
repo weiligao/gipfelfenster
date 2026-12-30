@@ -27,7 +27,9 @@ export function MarkNotice({ messages }: { messages: Messages }) {
   const notice = useNotice();
   const textOf = (shown: NonNullable<typeof notice>) => {
     if (shown.kind === "hidden") {
-      return fill(messages.hidden.done, { title: shown.tour.title });
+      return fill(shown.before === "favorites" ? messages.hidden.doneFavorite : messages.hidden.done, {
+        title: shown.tour.title,
+      });
     }
     const text = messages[shown.mark];
     return shown.kind === "full" ? fill(text.full, { count: MAX_MARKS[shown.mark] }) : text.saveFailed;

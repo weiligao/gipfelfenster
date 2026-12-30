@@ -1,25 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import type { HiddenTour } from "@/lib/tours/summary";
 import { TitleText } from "./TitleText";
 import { toggleMark, useMarks } from "./useMarks";
 
-/** Where the header's menu leads to on the account page. */
-const ANCHOR = "hidden";
-
 /** The tours the visitor hides, each with a button to show it again. */
 export function HiddenTours({
   tours,
-  isSection = false,
+  isPage = false,
   messages,
 }: {
   /** Null when they couldn't be loaded. */
   tours: readonly HiddenTour[] | null;
-  /** A section of the account page, also without any; otherwise folded up below the list, if there are any. */
-  isSection?: boolean;
+  /** The content of their own page with its title, also without any; otherwise folded up below the list, if there are any. */
+  isPage?: boolean;
   messages: Messages;
 }) {
   const router = useRouter();
@@ -29,12 +26,6 @@ export function HiddenTours({
   // One shown again goes at once, and is back if it couldn't be saved or is hidden anew.
   const [shownAgain, setShownAgain] = useState<ReadonlySet<number>>(new Set());
   const left = (tours ?? []).filter(({ id }) => !shownAgain.has(id) || marks.get(id) === "hidden");
-  // The section comes after the page has loaded, so the browser didn't find it.
-  useEffect(() => {
-    if (isSection && window.location.hash === `#${ANCHOR}`) {
-      name.current?.scrollIntoView();
-    }
-  }, [isSection]);
   const show = async (tour: HiddenTour) => {
     // Its button goes with it.
     name.current?.focus();
@@ -61,15 +52,15 @@ export function HiddenTours({
       ))}
     </ul>
   );
-  if (isSection) {
+  if (isPage) {
     return (
-      <section id={ANCHOR} aria-labelledby="hidden-heading" className="space-y-3 text-sm text-rock-700">
-        <h2 ref={name} id="hidden-heading" tabIndex={-1} className="text-base font-semibold text-rock-900">
+      <div className="space-y-6 text-sm text-rock-700">
+        <h1 ref={name} tabIndex={-1} className="text-2xl font-bold text-rock-900">
           {text.heading}
-        </h2>
+        </h1>
         {tours === null && <p role="alert">{messages.account.failed}</p>}
         {tours !== null && (left.length > 0 ? list : <p>{text.empty}</p>)}
-      </section>
+      </div>
     );
   }
   if (left.length === 0) {
