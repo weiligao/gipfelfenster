@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   alpineGrade,
   gradeGroups,
+  gradeIn,
   hikingGrade,
   iceGrade,
   mountainbikelandGrade,
@@ -229,6 +230,23 @@ describe("the summer and climbing scales", () => {
   it("puts a rock grade in the group of its number", () => {
     const six = gradeGroups("french-rock").find((group) => group.label === "6");
     expect(six?.ranks).toEqual(["6a", "6a+", "6b", "6b+", "6c", "6c+"].map((original) => rockGrade(original)?.rank));
+  });
+});
+
+describe("gradeIn", () => {
+  it('has the letters the SAC uses in the language, with "-" and "+"', () => {
+    const labels = ["L", "WS+", "ZS-", "S", "SS", "AS", "EX"];
+    expect(labels.map((label) => gradeIn("de", label))).toEqual(labels);
+    for (const locale of ["fr", "en"] as const) {
+      expect(labels.map((label) => gradeIn(locale, label))).toEqual(["F", "PD+", "AD-", "D", "TD", "ED", "EX"]);
+    }
+    expect(labels.map((label) => gradeIn("it", label))).toEqual(["F", "PD+", "AD-", "D", "MD", "ED", "EX"]);
+  });
+
+  it("leaves the other scales as they are", () => {
+    for (const label of ["WT3-", "WT1–WT2", "T2–T3", "K4", "6a+", "WI5", "S2", "S4–S5"]) {
+      expect(gradeIn("fr", label)).toBe(label);
+    }
   });
 });
 

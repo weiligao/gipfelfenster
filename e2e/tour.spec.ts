@@ -87,41 +87,24 @@ test("says from where an ascent is counted, in the list and on the tour's page",
   expect(results.violations).toEqual([]);
 });
 
-test("leads through the stages of a signposted route", async ({ page }) => {
+/** The tours a section of a tour's page lists. */
+const listed = (page: Page, heading: string) =>
+  page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: heading, exact: true }) })
+    .getByRole("row")
+    .getByRole("link");
+
+test("lists the previous and the next stages, and leads to them", async ({ page }) => {
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
   await expect(title(page)).toHaveText(/Etappe 2: Andermatt – Andermatt/);
-  await page.getByText("Alle 2 Etappen").click();
-  await expect(page.locator("ol [aria-current]")).toHaveText("Andermatt – Andermatt");
   // The first stage is listed under the other route it belongs to.
-  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg", exact: true }).click();
+  await listed(page, "Vorherige Etappen").filter({ hasText: "Pazolastock-Rheinquelle-Weg" }).first().click();
   await expect(title(page)).toHaveText(/Pazolastock/);
-  await expect(page.getByText("Nächste Etappe", { exact: true })).toBeVisible();
-});
-
-test("puts a tour together from stages, with a night between them when one chooses it", async ({ page }) => {
-  await page.goto("/?activity=hike&weather=any&conditions=any");
-  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
-  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
-  await expect(title(page)).toHaveText("Deine Tour");
-  await expect(page).toHaveURL(/stages=\d+-\d+/);
-  await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeHidden();
-  await page.getByRole("link", { name: "Dazwischen übernachten" }).click();
-  await expect(page).toHaveURL(/stages=\d+_\d+/);
-  await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeVisible();
-  await expect(page.getByText("2 Tage", { exact: true })).toBeVisible();
-  // There to the first start, home from the last end.
-  await expect(page.getByText("Oberalppass", { exact: true })).toBeVisible();
-  await expect(page.getByText("Andermatt", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Ohne Übernachtung weiter" }).click();
-  await expect(page).toHaveURL(/stages=\d+-\d+/);
-  await expect(page.getByRole("heading", { level: 3, name: /^Tag 2: / })).toBeHidden();
-  // With one stage left it is that tour.
-  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg entfernen" }).click();
-  await expect(title(page)).toHaveText(/Etappe 2/);
-  for (const unknown of ["", "?stages=abc", "?stages=2147483647-2147483646"]) {
-    expect((await page.goto(`/tour/combined${unknown}`))?.status()).toBe(404);
-  }
+  await expect(listed(page, "Nächste Etappen").filter({ hasText: "Rheinquelle-Rundweg, Etappe 2" })).toBeVisible();
+  // The page of a tour put together is gone.
+  expect((await page.goto("/tour/combined?stages=1-2"))?.status()).toBe(404);
 });
 
 test("opens from the map's card, and Back opens the map with the tour chosen", async ({ page }) => {
@@ -299,19 +282,6 @@ test("links a hut on the way to its website, or to the SAC's page", async ({ pag
     "href",
     /^https:\/\/www\.sac-cas\.ch\//,
   );
-});
-
-test("has a tour put together as one GPX file", async ({ page, request }) => {
-  await page.goto("/?activity=hike&weather=any&conditions=any");
-  await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
-  await page.getByRole("link", { name: "Pazolastock-Rheinquelle-Weg davor einfügen" }).click();
-  await expect(title(page)).toHaveText("Deine Tour");
-  const link = page.getByRole("link", { name: "GPX herunterladen" });
-  const file = await request.get((await link.getAttribute("href")) ?? "");
-  expect(await file.text()).toMatch(/<trk><name>Pazolastock[^]*<trk><name>Rheinquelle-Rundweg, Etappe 2/);
-  const download = page.waitForEvent("download");
-  await link.click();
-  expect((await download).suggestedFilename()).toBe("deine-tour.gpx");
 });
 
 test("has the route as a GPX file, and says so when its source has none", async ({ page }) => {

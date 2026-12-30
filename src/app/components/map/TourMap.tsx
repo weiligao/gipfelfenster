@@ -151,7 +151,7 @@ export function TourMap({
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, selectedId, routeIds, {
     hasCard: true,
     areVariantsKnown: tourAnswer?.url === tourUrl,
-    notices: last?.id === selectedId ? noticeShapes([last]) : "",
+    notices: last?.id === selectedId ? noticeShapes(last) : "",
     onVariant: showVariant,
   });
   const shownIds = useMemo(() => new Set(markers?.map(({ id }) => id)), [markers]);

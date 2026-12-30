@@ -8,14 +8,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 **What waits for what:** the languages touch every page, so changes to the pages come first. Favorites wait for the languages. The rest can start any time; changes to the database go one after another.
 
-### 1. Four languages
-
-The pages and tour titles are there in all four (ARCHITECTURE "Languages"). French and Italian were written without a native reader.
-
-- **Names of the avalanche regions:** in German on every page; SLF has them in all four (`/caaml/<language>/geojson`, December 2026).
-- **Grades:** shown with the SAC's German letters (L, WS, ZS, S) in every language. In French and Italian it writes F, PD, AD, D (December 2026). Open whether to convert them there.
-
-### 2. More about a tour
+### 1. More about a tour
 
 - **Links to huts and lifts, by hand:** open the links of the 100 huts most tours pass and of the lift companies once, as the weekly check only sees whether a page answers. Lifts still without a website (December 2026): Languard (Pontresina), Embd–Schalb, Riddes–Isérables, Crappa (Flumserberg), and Braggio and Landarenca in the Val Calanca.
 - **Websites into OpenStreetMap:** add the missing websites of huts, inns and lifts there instead of keeping them by hand; the weekly links run then finds them without a change here.
@@ -26,7 +19,7 @@ The pages and tour titles are there in all four (ARCHITECTURE "Languages"). Fren
 - **A farther stop that fits better:** only the nearest stop is judged, so a place has none if that one is too far below or above, even if the next would count: Alp Laret has Celerina, Cresta Run (854 m away, 359 m lower), not Chantarella (921 m, 106 m lower). Judging the 8 nearest would give 37 more of 5,974 tours a stop at both ends, 12 of them winter hikes (December 2026, without Camptocamp's). Not a clear win: of the 14 such access points Camptocamp rates, 9 have no public transport. The time of the walk (see above) would tell them apart.
 - **Weather as a map layer:** precipitation and clouds on the chosen day, morning and afternoon, up to 5 days ahead. MeteoSwiss has no forecast layer on geo.admin.ch (December 2026), so the weather job would draw it from the ICON grid it already downloads (CC BY). Open: where the images are stored and how large they get.
 
-### 3. Favorites
+### 2. Favorites
 
 Tours marked as favorites, and a filter for them, for visitors signed in with Google or a passkey, like UtoTouren, whose code for accounts and favorites can be the start.
 
@@ -35,7 +28,7 @@ Tours marked as favorites, and a filter for them, for visitors signed in with Go
 - **Which tour:** the source's ID and the activity, as a tour that is withdrawn and comes back gets a new ID of ours.
 - **Google:** needs an OAuth client set up by the owner.
 
-### 4. Clean-up
+### 3. Clean-up
 
 - **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.

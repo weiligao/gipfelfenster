@@ -9,7 +9,7 @@ import { TitleText } from "./TitleText";
 import type { ShownTitle } from "@/lib/tours/titles";
 
 /**
- * The top of a tour's page and of a tour put together: the way back, the disclaimer, and the card with the tour's
+ * The top of a tour's page: the way back, the disclaimer, and the card with the tour's
  * type above its title, the choice of day and station (`fields`) and the rest of the page. Sharing and the GPX file
  * are at the top right: beside the title, or on phones, where that needs the width, beside the way back.
  */
@@ -20,28 +20,23 @@ export function TourPageTop({
   sharePath,
   gpxPath,
   fields,
-  note,
-  className,
   messages,
   children,
 }: {
   /** The list, for who came by a link. */
   back: string;
   activity: TourActivity;
-  /** A tour's, or the text of a tour put together. */
-  title: string | ShownTitle;
+  title: ShownTitle;
   sharePath: string;
   /** Null when there is no route to download. */
   gpxPath: string | null;
   fields: ReactNode;
-  note?: ReactNode;
-  className: string;
   messages: Messages;
   children: ReactNode;
 }) {
   const actions = (at: string) => (
     <div className={`relative flex shrink-0 gap-2 ${at}`}>
-      <ShareButton path={sharePath} title={typeof title === "string" ? title : title.title} messages={messages} />
+      <ShareButton path={sharePath} title={title.title} messages={messages} />
       {gpxPath && <GpxLink href={gpxPath} messages={messages} />}
     </div>
   );
@@ -53,13 +48,13 @@ export function TourPageTop({
       </div>
       {/* Before the ratings, as on the home page. */}
       <Disclaimer messages={messages} />
-      <article className={`rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6 ${className}`}>
+      <article className="space-y-5 rounded-lg border border-rock-200 bg-surface px-4 py-5 sm:px-6">
         <header className="space-y-3">
           <div className="flex items-start justify-between gap-6">
             <div className="min-w-0">
               <p className="text-sm font-medium text-rock-500">{messages.filters.activities[activity]}</p>
               <h1 className="text-xl font-semibold text-rock-900 sm:text-2xl">
-                {typeof title === "string" ? title : <TitleText of={title} messages={messages} />}
+                <TitleText of={title} messages={messages} />
               </h1>
             </div>
             {actions("max-sm:hidden")}
@@ -68,7 +63,6 @@ export function TourPageTop({
           <div className="grid grid-cols-[auto_minmax(0,24rem)] gap-x-3 gap-y-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-6">
             {fields}
           </div>
-          {note}
         </header>
         {children}
       </article>

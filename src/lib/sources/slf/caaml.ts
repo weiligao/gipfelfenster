@@ -70,6 +70,16 @@ export interface ParsedBulletin {
 /** The region id without SLF's country prefix: "CH-2224" → "2224", as its PDF link takes it. */
 const regionId = (id: string) => id.replace(/^CH-/, "");
 
+const namesSchema = z.object({
+  features: z.array(z.object({ properties: propertiesSchema.pick({ regions: true }) })),
+});
+
+/** Region id → its name in the language of the file. */
+export function parseRegionNames(raw: unknown): Map<string, string> {
+  const regions = namesSchema.parse(raw).features.flatMap(({ properties }) => properties.regions);
+  return new Map(regions.map(({ regionID, name }) => [regionId(regionID), name]));
+}
+
 export function parseBulletin(raw: unknown): ParsedBulletin {
   const { features } = collectionSchema.parse(raw);
   const regions: Record<string, RegionBulletin> = {};

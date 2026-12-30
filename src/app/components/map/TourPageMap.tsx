@@ -25,7 +25,7 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
   const show = (id: number) => {
     if (shown) {
       // At once, without waiting for its page.
-      setShown({ ...shown, id, notices: "", routeIds: shown.id === null ? [id] : shown.routeIds });
+      setShown({ ...shown, id, notices: "" });
       router.push(localePath(messages.locale, tourPagePath(id, shown)), { scroll: false });
     }
   };

@@ -87,14 +87,15 @@ function GradeRange({
   activity,
   value,
   onChange,
-  text,
+  messages,
 }: {
   activity: GradedActivity;
   value: Span;
   onChange: (value: Span) => void;
-  text: Messages["filters"];
+  messages: Messages;
 }) {
-  const { grades, format } = gradeLabels(activity);
+  const text = messages.filters;
+  const { grades, format } = gradeLabels(activity, messages.locale);
   const bounds = gradeBounds(activity);
   return (
     <RangeField
@@ -300,7 +301,7 @@ export function Filters({
                   activity={activity}
                   value={state.grades[activity]}
                   onChange={(value) => slide("grades", { ...state.grades, [activity]: value })}
-                  text={text}
+                  messages={messages}
                 />
               </FilterRow>
             </div>
