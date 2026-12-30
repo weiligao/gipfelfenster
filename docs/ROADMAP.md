@@ -23,7 +23,7 @@ Not open data, so nothing is read from these sources until their owner agrees. T
 |---|---|---|
 | More recent reports | [Skitour.fr](https://skitour.fr/api/) (API with a key; reports CC BY-NC-ND 4.0) and [Gulliver](https://www.gulliver.it) (only with permission) | 7 reports each in Switzerland in 14 days |
 | More rock climbs | OpenBeta | 175 climbs in Switzerland, all at one placeholder position |
-| More rock climbs | [theCrag](https://www.thecrag.com/en/article/api) | Its API needs a signed agreement and is closed to non-commercial apps; how much it has in Switzerland wasn't checked |
+| More rock climbs | [theCrag](https://www.thecrag.com/en/article/api) | Its API needs a signed agreement, is closed to non-commercial apps and by default forbids storing the data; how much it has in Switzerland wasn't checked |
 | More tours of every type | [Outdooractive](https://developers.outdooractive.com/Overview/Guidelines.html) | Commercial: its API needs a paid license |
 | More huts | Refuges.info | 82 of its 84 staffed huts in Switzerland are here already, and about half the entries have the owner's contact |
 | Lines for winter tours without one (4,075 of 8,008 ski tours, 427 of 925 snowshoe tours) | OpenStreetMap's summer trails | Ski routes don't follow them, and closures and wildlife zones would be judged by the wrong line. OpenStreetMap's own ski tours (155 relations, 480 ways) aren't compared yet |
