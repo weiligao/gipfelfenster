@@ -1,35 +1,44 @@
 # Roadmap
 
-What is still open for Gipfelfenster, in order, and the sources it needs. How things work today is in [ARCHITECTURE.md](ARCHITECTURE.md), what shipped when in the [changelog](../CHANGELOG.md).
+What could come next for Gipfelfenster: data we could use, data that needs its owner's permission first, and what was ruled out. How things work today is in [ARCHITECTURE.md](ARCHITECTURE.md), what shipped when in the [changelog](../CHANGELOG.md).
 
-**How this file is kept:** the rule is in [AGENTS.md](../AGENTS.md), "Roadmap". A source that isn't used yet stands under "Sources" below until it is.
+**How this file is kept:** the rule is in [AGENTS.md](../AGENTS.md), "Roadmap". Everything here was checked in December 2026; check terms, limits and endpoints again before building on them.
 
-## Open, in this order
+## Maybe
 
-**What waits for what:** the languages touch every page, so changes to the pages come first. The rest can start any time; changes to the database go one after another.
+Open to us, but nothing is decided: each would bring little or needs a closer look first. The most useful first.
 
-### 1. More about a tour
+| Use case | Source | What it would bring | What speaks against it |
+|---|---|---|---|
+| Hardest stretch of a hike | OpenStreetMap (`sac_scale`; ODbL) | A note such as "hardest stretch T3": SchweizMobil's "medium" covers T2 and T3, and we show T2. 8 of 32 such hikes have a T3 or T4 stretch | For two in three hikes with a line, less than half of the way is graded. As the missing grade itself it helps few: about 3% of the hikes have none, and most of those have no line |
+| Surface of Camptocamp's hikes | swisstopo, swissTLM3D (`BELAGSART`, paved or natural) | The bar that signposted hikes have, for a third of Camptocamp's: the others have no line | Each line has to be matched to the nearest paths. The walks to the stops already read the file |
+| Seasons and descriptions of signposted routes | Switzerland Tourism's API (MySwitzerland; key, 1,000 requests a day; CC BY-SA 4.0) | A season for half of the hikes, and a short text in four languages | The texts are mostly promotional. Its 1,891 entries are all SchweizMobil's and here already |
+| Lines for ski tours without one (4,075 of 8,008) | OpenStreetMap's ski tours (155 relations; ODbL) | A line for at most 60: those whose start and target one of them passes | Whether it is the same route has to be checked for each |
+| More rock climbs | [OpenBeta](https://openbeta.io) (CC0) | 52 climbs at three crags we don't have | The rest of its 175 in Switzerland are at crags we have (70), boulder problems (41) or in climbing gyms (12) |
+| More crags | OpenStreetMap (`sport=climbing`; ODbL) | 862 named places over 1 km from our climbs | Places, not climbs: only 53 have a grade |
+| More huts | [Refuges.info](https://www.refuges.info) (CC BY-SA 2.0) | 371 huts and shelters we don't have | Only 46 of them are above 1,500 m, and 82 of its 84 staffed huts are here already. Its field on whom to ask often names a private person with a phone number, so it couldn't be stored |
+| More recent reports | [Skitour.fr](https://skitour.fr/api/) (key; reports CC BY-NC-ND 4.0, so links only) | 7 in Switzerland in 14 days | Few, and only of ski tours |
 
-- **Websites into OpenStreetMap:** add the missing websites of huts, inns and lifts there instead of keeping them by hand; the weekly links run then finds them without a change here.
-  - **Huts and inns (December 2026):** of the 2,028 in swissNAMES3D, 953 have no website in OpenStreetMap or at the SAC, 910 of them inns. 607 of the 953 are in OpenStreetMap and only lack the website. Start with those most tours pass; the links run doesn't list them yet. Another 61 inns have a place with a website and another name within 200 m: the same inn renamed, or a neighbor.
-  - **Lifts:** the 75 companies in `src/lib/places/lift-companies.ts`. One lift per company is enough where the company has a site of its own, as its other lifts get that site's home page; where the address is a page on a village's or region's site, each lift needs it. Then the company leaves the list. Also correct the addresses there that are gone or lead to another site.
-  - **How:** in OpenStreetMap's editor, or with a script over its API (0.6, OAuth 2.0, with a test server). Someone looks at each change before it is sent: edits without that fall under the [Automated Edits code of conduct](https://wiki.openstreetmap.org/wiki/Automated_Edits_code_of_conduct) and need a discussion with the community first. Each address comes from the place's own site, not from Camptocamp, whose license (CC BY-SA) doesn't fit OpenStreetMap's.
+## Needs permission first
 
-### 2. Clean-up
+Not open data, so nothing is read from these sources until their owner agrees. The most useful first. Commercial tour portals aren't listed.
 
-- **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, then for 14 days instead of 5, which grow with the stops; the summaries of the import and weather jobs show it.
+| Source | What for | Why it can't be used yet | Whom to ask |
+|---|---|---|---|
+| [Gipfelbuch](https://www.gipfelbuch.ch/verhaeltnisse/uebersicht), conditions reports | Recent reports beside Camptocamp's, for every tour type: 157 in Switzerland in 14 days, against 65 on Camptocamp | Everything is protected: publishing it elsewhere or feeding it into other systems needs [Bergportal's express consent](https://www.gipfelbuch.ch/rechtliches). Camptocamp's API already has their title, date, place and link (`/partner-outings`), but its own docs ask for each site's agreement | Bergportal GmbH, Sarnen ([imprint](https://www.gipfelbuch.ch/impressum)); then [Camptocamp](https://www.camptocamp.org), to read them from its API |
+| [SAC route portal](https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/), all but ski and snowshoe tours | Alpine tours, alpine hikes, rock climbs and via ferratas, as we have its ski and snowshoe tours; also its database of climbing restrictions | Only the ski and snowshoe routes are open data, through swisstopo. The rest (more than 7,500 routes in all) is mostly for subscribers, and public use needs the [SAC's written consent](https://www.sac-cas.ch/de/meta/impressum/impressum-web/) | Swiss Alpine Club, Bern ([contact](https://www.sac-cas.ch/de/kontakt/)) |
+| [Hikr](https://www.hikr.org) | Recent reports, above all of hikes and alpine tours | The [authors keep the copyright](https://www.hikr.org/post6340.html), and Hikr may only show their reports on its own site. It could agree to links with title and date; texts need each author. The site refuses automated requests (403) | The Hikr team ([about](https://www.hikr.org/about-us.php)) |
+| [Skitourenguru](https://www.skitourenguru.com) | Its daily avalanche risk for each ski route, shown as its own value with a link | [Private, non-commercial use only](https://wiki.skitourenguru.com/de/articles/a0017.html); republishing and its API need consent | Skitourenguru GmbH (`info@skitourenguru.com`) |
+| [hut-reservation.org](https://www.hut-reservation.org) | Free beds in a tour's huts, for tours of several days | No public interface or terms for third parties found; it is run by the alpine clubs of Switzerland, Germany, Austria and South Tyrol | Swiss Alpine Club, as above |
+| [Schweizer Wanderwege](https://www.schweizer-wanderwege.ch/de/wandervorschlaege), hike suggestions | More than 1,500 described hikes, beside Wanderland's signposted ones | [Private, non-commercial use only](https://www.schweizer-wanderwege.ch/de/nutzungsbedingungen); links and quotes are allowed | Schweizer Wanderwege, Bern ([imprint](https://www.schweizer-wanderwege.ch/de/impressum)) |
+| [Gulliver](https://www.gulliver.it) | Recent reports, mostly of ski tours: 7 in Switzerland in 14 days | Only with its permission | Gulliver's team, through the site |
 
-## Sources
+## Ruled out
 
-Checked in December 2026; check terms, limits and endpoints again before building on them. The sources in use are in ARCHITECTURE.md, "Sources".
-
-### Not planned
-
-- **Surface of Camptocamp's hikes from swissTLM3D** (`BELAGSART`, paved or natural): a file of 517 MB, and each line, which a third of the hikes have, would have to be matched to the nearest paths. Worth another look if the walk to the stop reads the same file.
-- **Switzerland Tourism's API** (MySwitzerland; key, 1,000 requests a day): its 1,891 hiking, mountain bike, snowshoe and winter hiking entries are all SchweizMobil's and here already (December 2026). It would add a short, mostly promotional description of each in four languages (CC BY-SA 4.0), and a season for half of the hikes.
-- **Lines from OpenStreetMap's summer trails for winter tours without one** (4,075 of 8,008 ski tours, 427 of 925 snowshoe tours, December 2026): ski routes don't follow those trails, and closures and wildlife zones would be judged by the wrong line. OpenStreetMap's own ski tours (155 relations, 480 ways) aren't compared yet.
-- **Hiking grades from OpenStreetMap** (`sac_scale`): they grade about 58,000 stretches of path, not tours.
-- **OpenBeta:** 175 climbs in Switzerland, all at one placeholder position (December 2026).
-- **Refuges.info:** 82 of its 84 staffed huts in Switzerland are here already (December 2026), and about half the entries have the owner's contact.
-- **Stages from Camptocamp's links between routes:** in a sample of 1,251 routes (December 2026) 148 pairs were linked, and only about 5 were stages.
-- **Car parks as missing starts:** where the start is known, the OpenStreetMap car park nearest to the target is it in 32 of 101 rock climbs within 2 km and in 24 of 204 other tours (December 2026).
+| Use case | Source | Why |
+|---|---|---|
+| More rock climbs | [theCrag](https://www.thecrag.com/en/article/api) | Its API needs a signed agreement, is closed to non-commercial apps and by default forbids storing the data |
+| More tours of every type | [Outdooractive](https://developers.outdooractive.com/Overview/Guidelines.html) | Commercial: its API needs a paid license |
+| Lines for winter tours | OpenStreetMap's summer trails | Ski routes don't follow them, so closures and wildlife zones would be judged by the wrong line |
+| Missing starts | OpenStreetMap's car parks | Mostly wrong: where the start is known, the car park nearest to the target, if within 2 km, is it for only about 1 in 3 rock climbs and 1 in 4 other tours |
+| Stages of a longer tour | Camptocamp's links between routes | Few routes have one (31 of 360), and a link doesn't say whether it leads to a variant, a neighbor or a part of a longer tour, nor in which order |
