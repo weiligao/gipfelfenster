@@ -67,10 +67,10 @@ describe("0012_leg-links", () => {
   }, 60_000);
 });
 
-describe("0042_single-grades", () => {
+describe("0043_single-grades", () => {
   it("gives a tour with a double grade the easier one, and makes the page read the tours anew", async () => {
     const db = drizzle(client, { schema });
-    folder = await migrationsBefore("0042_single-grades");
+    folder = await migrationsBefore("0043_single-grades");
     await migrate(db, { migrationsFolder: folder });
     const grades: [string, number][] = [
       ["T2–T3", 2.5],

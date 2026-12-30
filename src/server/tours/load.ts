@@ -5,6 +5,7 @@ import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
 import type { StatedValues } from "@/lib/tours/imported";
+import type { SurfaceKm } from "@/lib/tours/surface";
 import { GRADE_RECORD, type FerrataGrade } from "@/lib/tours/ferrata-grade";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
@@ -178,13 +179,14 @@ const KNOWN_SOURCES = sql.join(
 
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
- * same tour. With the times and length its source states, which only that page shows, so the cached tours don't grow.
+ * same tour. With the times and length its source states and its surface, which only that page shows, so the cached
+ * tours don't grow.
  * Null when there is none.
  */
 export async function findTour(
   db: Db,
   id: number,
-): Promise<{ activity: TourActivity; listedAs: number; stated: StatedValues } | null> {
+): Promise<{ activity: TourActivity; listedAs: number; stated: StatedValues; surface: SurfaceKm | null } | null> {
   const [row] = await queryRows<{
     activity: TourActivity;
     listed_as: number;
@@ -193,10 +195,11 @@ export async function findTour(
     walking_min: number | null;
     walking_back_min: number | null;
     distance_km: number | null;
+    surface: SurfaceKm | null;
   }>(
     db,
     sql`SELECT activity, coalesce(same_as, id) AS listed_as,
-          ascent_min, descent_min, walking_min, walking_back_min, distance_km
+          ascent_min, descent_min, walking_min, walking_back_min, distance_km, surface
         FROM legs WHERE id = ${id}`,
   );
   return row
@@ -210,6 +213,7 @@ export async function findTour(
           walkingBackMin: row.walking_back_min,
           distanceKm: row.distance_km,
         },
+        surface: row.surface,
       }
     : null;
 }

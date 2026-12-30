@@ -19,7 +19,6 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 2. Clean-up
 
-- **Data check filter:** the temporary filter (`src/lib/tours/data-check.ts`) goes once the imports are checked by hand.
 - **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.
 
 ## Sources
@@ -28,6 +27,8 @@ Checked in December 2026; check terms, limits and endpoints again before buildin
 
 ### Not planned
 
+- **Surface of Camptocamp's hikes from swissTLM3D** (`BELAGSART`, paved or natural): a file of 517 MB, and each line, which a third of the hikes have, would have to be matched to the nearest paths. Worth another look if the walk to the stop reads the same file.
+- **Switzerland Tourism's API** (MySwitzerland; key, 1,000 requests a day): its 1,891 hiking, mountain bike, snowshoe and winter hiking entries are all SchweizMobil's and here already (December 2026). It would add a short, mostly promotional description of each in four languages (CC BY-SA 4.0), and a season for half of the hikes.
 - **Lines from OpenStreetMap's summer trails for winter tours without one** (4,075 of 8,008 ski tours, 427 of 925 snowshoe tours, December 2026): ski routes don't follow those trails, and closures and wildlife zones would be judged by the wrong line. OpenStreetMap's own ski tours (155 relations, 480 ways) aren't compared yet.
 - **Hiking grades from OpenStreetMap** (`sac_scale`): they grade about 58,000 stretches of path, not tours.
 - **OpenBeta:** 175 climbs in Switzerland, all at one placeholder position (December 2026).

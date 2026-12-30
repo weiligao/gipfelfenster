@@ -161,6 +161,12 @@ export function Content() {
           dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du. Zeiten und Distanz aus
           der Quelle stehen unverändert auf der Seite der Tour; Liste, Filter und Bewertungen verwenden sie nicht.
         </p>
+        <p>
+          <strong>{de.surface.heading}:</strong> Bei den Wander- und Mountainbikerouten des ASTRA berechnet
+          Gipfelfenster aus dessen Wegnetz, wie viele Kilometer auf welchem Belag liegen. Fahrten mit Schiff, Bus oder
+          Bahn zählen nicht mit. Singletrails sind nur bei Mountainbiketouren ausgewiesen und zählen nicht zum
+          Naturbelag.
+        </p>
         <More>
           <p>Sind mehrere Verbindungen gleich kurz, zählt die späteste.</p>
           <p>

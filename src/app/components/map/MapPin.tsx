@@ -5,11 +5,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { LonLat } from "@/lib/geo";
 
-/** Where an element is to its place; beside it, the place's dot stays in view. */
+/** Where an element is to its place; beside it, the place's icon stays in view. */
 const SIDES = {
   on: { anchor: "center" },
-  above: { anchor: "bottom", offset: [0, -12] },
-  below: { anchor: "top", offset: [0, 10] },
+  above: { anchor: "bottom", offset: [0, -16] },
+  below: { anchor: "top", offset: [0, 14] },
 } satisfies Record<string, MarkerOptions>;
 
 /** An element that stays at a place on the map; clicks go through it to the map with `pointerEvents` "none". */

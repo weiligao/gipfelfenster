@@ -31,9 +31,9 @@ import {
   WILDLIFE_SOURCE,
 } from "./sources";
 import { stopEnds, unknownEnd } from "./ends";
-import { passesCheck } from "./data-check";
 import { journeyEnds, traverseEnds } from "./journey-ends";
 import type { StatedValues } from "./imported";
+import type { SurfaceKm } from "./surface";
 import type { Tour, TourSourceLink } from "./loaded";
 import {
   type OtherRoute,
@@ -52,7 +52,7 @@ import { climbNote } from "./climb-from";
 import { stagesBeside } from "./stages";
 import { inGroupOrder } from "./variant-group";
 import { shownTitle } from "./titles";
-import { areVariants, shownTarget, toursWithVariants } from "./variants";
+import { areVariants, shownTarget } from "./variants";
 
 /**
  * Filtering, sorting and paging of the tours, in memory: the server loads (and
@@ -172,6 +172,11 @@ function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): T
 /** Its source's times and length, for the tour's own page only: the list, the filters and the ratings don't use them. */
 export function statedValues({ sources: [primary] }: Tour, stated: StatedValues): Sourced<StatedValues> {
   return sourcedFrom(primary, stated, "stated");
+}
+
+/** Its surface, for the tour's own page only, like the stated values. */
+export function surfaceAt({ sources: [primary] }: Tour, surface: SurfaceKm): Sourced<SurfaceKm> {
+  return sourcedFrom(primary, surface, "calculated");
 }
 
 /** The wildlife zones on it, for the tour's own page only, like the stated values. */
@@ -409,9 +414,6 @@ function matchingTours(
   const words = wordsOf(search.text);
   const isNamed = words.length > 0;
   const stops = new Set(search.stops);
-  const withVariants = search.checks.includes("variants")
-    ? toursWithVariants(tours, search.activity)
-    : new Set<number>();
 
   /** The filters on what is the same every day. */
   const leftOutAlways = (tour: Tour): LeftOutBy[] => [
@@ -419,7 +421,6 @@ function matchingTours(
     ...when("grade", ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))),
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
-    ...when("check", !passesCheck(tour, search.checks, search.sources, withVariants)),
     ...when("hidden", hidden?.has(tour.id) ?? false),
   ];
   const leftOutByRatings = (tour: Tour, forecast: TourSummary["weather"]): LeftOutBy[] =>

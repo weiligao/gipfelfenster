@@ -10,6 +10,7 @@ import type { Sourced } from "@/lib/sourced";
 import { hasGrades } from "@/lib/tour-search";
 import { FERRATA_GRADE_SOURCE } from "@/lib/tours/sources";
 import type { StatedValues } from "@/lib/tours/imported";
+import type { SurfaceKm } from "@/lib/tours/surface";
 import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { climbNoteText, ClimbValue } from "./ClimbValue";
@@ -21,6 +22,7 @@ import { MissingValue } from "./MissingValue";
 import { RatingWithNote } from "./RatingNote";
 import { RecentReports } from "./RecentReports";
 import { noConditionsReason, noTravelReason } from "./tour-texts";
+import { Surface } from "./Surface";
 import { TourSources } from "./TourTitle";
 import { WaypointTable } from "./WeatherDetails";
 import { Wildlife } from "./Wildlife";
@@ -179,6 +181,7 @@ const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 export function TourDetails({
   tour,
   stated,
+  surface,
   wildlife,
   withTravel,
   withWeather,
@@ -191,6 +194,8 @@ export function TourDetails({
   tour: TourSummary;
   /** What its source says of times and length. */
   stated: Sourced<StatedValues>;
+  /** Null when it isn't known. */
+  surface: Sourced<SurfaceKm> | null;
   /** The wildlife zones on it; null for a tour that isn't on snow. */
   wildlife: Sourced<TourWildlife> | null;
   withTravel: boolean;
@@ -270,6 +275,11 @@ export function TourDetails({
           </div>
         ))}
       </dl>
+      {surface && (
+        <Section heading={messages.surface.heading} className={fullWidth}>
+          <Surface surface={surface} messages={messages} />
+        </Section>
+      )}
       {tour.closures && (
         <Section heading={messages.closures.heading} className={fullWidth}>
           <Closures closures={tour.closures} hasLine={tour.hasLine} messages={messages} />
