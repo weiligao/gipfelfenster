@@ -47,15 +47,16 @@ test("home page shows the name and the safety note", async ({ page }) => {
   );
 });
 
-test("starts with ski tours in winter and hikes in summer", async ({ page }) => {
-  for (const [date, name] of [
-    ["2099-01-01", "Skitour"],
-    ["2099-07-01", "Wandern"],
-  ]) {
+// A test each: a visit remembers its filters for the next one.
+for (const [season, date, name] of [
+  ["winter", "2099-01-01", "Skitour"],
+  ["summer", "2099-07-01", "Wandern"],
+] as const) {
+  test(`starts with ${name} in ${season}`, async ({ page }) => {
     await page.goto(`/?date=${date}`);
     await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
-  }
-});
+  });
+}
 
 test("lists each tour's values, on phones behind a button", async ({ page, isMobile }) => {
   await page.goto("/?activity=ski-tour");
