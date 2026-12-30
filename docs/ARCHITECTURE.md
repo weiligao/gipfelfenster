@@ -33,6 +33,7 @@ Within `src/lib/` and `src/server/`, code is named by where data comes from and 
 - **`tours/`:** what doesn't depend on a source: the tour types (`src/lib/tours/tour.ts`), a tour as loaded from the database (`src/lib/tours/loaded.ts`), the legs an import hands over and the stop rule (`src/lib/tours/imported.ts`), writing them (`src/server/tours/store.ts`), filtering, the cached form and the result list (`src/lib/tours/`), loading tours from the database and the sample tours (`src/server/tours/`). Code here never imports from `sources/`; sources map to its types.
 - **`notices/`:** what is reported along a tour, such as closed trails: which tours a line or an area concerns (`src/lib/notices/crossing.ts`) and on which days (`closures.ts`, `firing.ts`, `wildlife.ts`). It doesn't depend on a source either.
 - **`travel/`:** travel times, from the GTFS timetable.
+- **`walks/`:** the walks between a tour's start or end and the stops around it, along swisstopo's paths.
 
 ## Request flow
 
@@ -465,6 +466,18 @@ Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand
    - The run's summary lists all of them.
 5. **Store:** one row in `place_links` under a new version named in `meta.links`: each place's link by node ID, a lift stop's by `stop-` and its number, as the place beside it can be a hut or a summit. A run that leaves fewer than 80 % of the links before, of huts or of lifts, fails and changes nothing.
 
+### Walks to the stops
+
+At the start of the travel times workflow (code in `pipelines/walks`, `src/server/walks/`, `src/lib/walks/`): the shortest walk from each start and end to its 8 nearest timed stops within 3 km, stored in `stop_walks`. Nothing shows or uses them yet. If it fails, the travel times are still computed.
+
+- **When:** only if a start, an end, a stop near one or the edition changed (a hash in `meta.stop_walks`); then all are computed anew, in about a minute.
+- **Paths:** the roads and paths of swissTLM3D (2.1 million), read by ranges out of the 3.6 GB file: 517 MB. The edition is in `src/server/sources/swisstlm3d/client.ts`; swisstopo publishes one a year. Left out: motorways, private driveways, via ferratas and closed roads. Nothing of them is stored.
+- **Network:** ways meet where their ends have the same position and elevation. A place joins the nearest path within 400 m, and those up to 15 m farther, but no piece of fewer than 200 junctions.
+- **Shortest:** by walking time (4.2 km, 300 m up or 500 m down an hour, plus half of the lesser time), averaged over both directions, so the way back is the way there. The time only compares walks; the app shows none. Walks over 4 hours are left out.
+- **No walk:** where no path leads to a stop, such as at glacier stations, and abroad, where swissTLM3D ends.
+- **Winter trails aren't added** (December 2026): their lines change no walk to a stop in use by more than 0.1 km, and some cross a frozen lake.
+- **Checked** in December 2026: 83 % of 731 distances within 10 % of OpenStreetMap's.
+
 ## Travel times
 
 Computed every night and after each tour import, which can bring stops without journeys yet (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the 5 dates of the forecast (today and the next 4), from each origin to every stop where a tour of a type the search offers starts or ends, and back; from the stops within 200 m of the other waypoints only back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results.
@@ -635,6 +648,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `leg_lines`: a leg's line from each source that has one, in three dimensions, simplified to within 5 m (`src/lib/tours/line.ts`). About half of Camptocamp's lines have no elevations (`has_elevation` false); gaps in the others are filled from the neighboring vertices.
 - `leg_points`: the waypoints of a leg; with its access points, they are where the weather and snow are checked.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
+- `stop_walks`: start or end and stop → distance, ascent and descent on foot, and the minutes that compare walks (see "Walks to the stops").
 - `stops` (from GTFS, with the elevation of the Federal Office of Transport's list), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
 - `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per stop. `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
@@ -681,6 +695,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Elevations along those routes and via ferratas, and of huts abroad | swisstopo, [swissALTIRegio](https://www.swisstopo.admin.ch/en/height-model-swissaltiregio-20240405) (`ch.swisstopo.swissaltiregio`), GeoTIFF read in parts | swisstopo import, monthly, about 3,100 requests, 0.8 GB; huts abroad run and via ferratas import, monthly | Free open government data, no key | As above |
 | Via ferratas | swisstopo, swissTLM3D (`ch.swisstopo.swisstlm3d-strassen`, geo.admin.ch API); their names from swissNAMES3D | Via ferratas import, monthly, 1 request, 0.25 MB | Free open government data, no key; fair use | As above |
 | Grades of via ferratas | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Via ferratas import, monthly, 1 request, 0.35 MB; the server refuses the same query again within minutes | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
+| Walks to the stops | swisstopo, swissTLM3D (`ch.swisstopo.swisstlm3d`), shapefile of the roads and paths | Travel times workflow, 517 MB, only when a place or stop changed | Free open government data, no key; fair use | As above |
 | Names of summits, passes, huts, stops, lift stations and places | swisstopo, swissNAMES3D (`ch.swisstopo.swissnames3d`), CSV | Every tour import, 33 MB | Free open government data, no key | As above |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |

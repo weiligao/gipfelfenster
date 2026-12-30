@@ -143,6 +143,29 @@ export const nodes = pgTable(
 );
 
 /**
+ * The walks between a start or end and the timed stops around it, along swisstopo's paths (src/lib/walks/network.ts),
+ * from the place to the stop: on the way back, ascent and descent swap. None where no path leads there.
+ * `meta.stop_walks` holds what they were computed from.
+ */
+export const stopWalks = pgTable(
+  "stop_walks",
+  {
+    nodeId: integer("node_id")
+      .notNull()
+      .references(() => nodes.id, { onDelete: "cascade" }),
+    stopId: text("stop_id")
+      .notNull()
+      .references(() => stops.id, { onDelete: "cascade" }),
+    distanceM: integer("distance_m").notNull(),
+    ascentM: integer("ascent_m").notNull(),
+    descentM: integer("descent_m").notNull(),
+    /** Only to compare walks, never shown: the average of both directions. */
+    minutes: smallint("minutes").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.nodeId, t.stopId] })],
+);
+
+/**
  * A route segment for one activity. Now only whole day tours
  * (`kind` = "day-tour"); approaches and summit routes for hut tours come later.
  * Values follow `ImportedLeg` in src/lib/tours/imported.ts; the source records it comes from

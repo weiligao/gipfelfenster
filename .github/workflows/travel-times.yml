@@ -2,7 +2,8 @@ name: "Data: travel times"
 
 # Computes the journeys from each origin (src/lib/travel/origins.ts) to every trailhead
 # stop and back, and home from the stops on the way, for the 5 days of the forecast, from the current Swiss GTFS feed, and stores them in
-# the production database under a new version (see docs/ARCHITECTURE.md, "Travel times").
+# the production database under a new version (see docs/ARCHITECTURE.md, "Travel times"). Before that, the walks
+# between the tours' starts and ends and the stops around them ("Walks to the stops").
 on:
   schedule:
     - cron: "30 2 * * *" # 02:30 UTC, after the feed's nightly update
@@ -51,7 +52,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Compute the walks to the stops
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run walks
+
       - name: Download the GTFS feed
+        # Also if the walks failed: the next run tries them again.
+        if: success() || failure()
         # The timetable in force today (scripts/download-gtfs.sh). In the days before the
         # December change, dates after it get no journeys.
         run: |
@@ -59,6 +67,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/feed.zip" -d "$RUNNER_TEMP/feed"
 
       - name: Compute and store
+        if: success() || failure()
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           # Empty on the nightly schedule.
