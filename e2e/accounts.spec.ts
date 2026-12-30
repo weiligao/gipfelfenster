@@ -126,6 +126,11 @@ test("the account page has no WCAG 2.2 AA violations detected by axe", async ({ 
 test.describe("favorites", () => {
   const star = (page: Page, tour: string) =>
     page.getByRole("main").getByRole("button", { name: new RegExp(`^Favorit: .*${tour}`) });
+  /** Clicks a star once the page's scripts run: only then does the header have its account link. */
+  async function clickStar(page: Page, tour: string) {
+    await expect(header(page).getByRole("link", { name: /^(Konto|Anmelden)$/ })).toBeVisible();
+    await star(page, tour).first().click();
+  }
   const titles = (page: Page) => page.locator('tbody tr a[href*="/tour/"]').allTextContents();
   /** The favorites the server has, not only what the page shows. */
   const saved = async (page: Page) => {
@@ -137,7 +142,7 @@ test.describe("favorites", () => {
     await addAuthenticator(page);
     await page.goto("/?sort=name");
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Anmelden");
     await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
 
@@ -152,7 +157,7 @@ test.describe("favorites", () => {
   test("marks and unmarks a tour in the list and on its page, by keyboard too", async ({ page }) => {
     await addAuthenticator(page);
     await createAccount(page, "/?sort=name");
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect.poll(() => saved(page)).toHaveLength(1);
 
     await page.getByRole("link", { name: /Rügge Tälti/ }).click();
@@ -184,7 +189,7 @@ test.describe("favorites", () => {
     await addAuthenticator(page);
     await createAccount(page, "/?sort=name");
     await page.route("**/api/favorites/*", (route) => route.fulfill({ status: 500, json: {} }));
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect(page.getByText("Der Favorit konnte nicht gespeichert werden.")).toBeVisible();
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
   });
@@ -262,7 +267,7 @@ test.describe("favorites", () => {
   test("the list with a favorite has no WCAG 2.2 AA violations detected by axe", async ({ page }) => {
     await addAuthenticator(page);
     await createAccount(page, "/?sort=name");
-    await star(page, "Rügge Tälti").click();
+    await clickStar(page, "Rügge Tälti");
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "true");
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
