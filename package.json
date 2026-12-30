@@ -37,6 +37,7 @@
     "import:wanderland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source wanderland",
     "import:winter-trails": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-winter-trails/main.ts --source winter_trails",
     "travel-times": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/travel-times/main.ts",
+    "walks": "NODE_OPTIONS='--conditions=react-server --max-old-space-size=8192' tsx pipelines/walks/main.ts",
     "avalanche": "NODE_OPTIONS=--conditions=react-server tsx pipelines/avalanche/main.ts",
     "snow": "NODE_OPTIONS=--conditions=react-server tsx pipelines/snow/main.ts",
     "closures": "NODE_OPTIONS=--conditions=react-server tsx pipelines/closures/main.ts",
