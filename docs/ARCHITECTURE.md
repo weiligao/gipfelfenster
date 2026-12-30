@@ -154,6 +154,7 @@ flowchart LR
   G -->|daily| F[Firing notices: Swiss Armed Forces, next 10 days]
   G -->|weekly| Z[Wildlife zones: FOEN and the cantons]
   G -->|weekly| L[Links: websites of huts, inns and lifts]
+  G -->|monthly| H[Huts abroad: OpenStreetMap, for the tour imports]
   G -->|on main| M[Database migrations]
   CI --> PG[(Neon Postgres)]
   MI --> PG
@@ -167,6 +168,7 @@ flowchart LR
   F --> PG
   Z --> PG
   L --> PG
+  H --> PG
   M --> PG
 ```
 
@@ -174,7 +176,7 @@ Each job writes a new version and switches to it in one transaction, so the site
 
 ### Health check
 
-A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours, the wildlife zones and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it daily and fails when it isn't healthy; GitHub then notifies the user who added the workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
+A failed job notifies only through GitHub's own email, and GitHub disables scheduled workflows in a public repository after 60 days without activity, so a job can stop without anyone noticing. `GET /api/health` reads when each job last wrote its `meta` row and answers 503 once one has missed more than one run (`MAX_AGE_HOURS` in `src/lib/health.ts`: the tours, the wildlife zones and the links to huts and lifts after 8 days, the Mountainbikeland, Wanderland, snowshoe trails, winter hiking trails and swisstopo routes and the huts abroad after 32, travel times after 36 hours, the weather after 15, the avalanche danger, measured snow and reports after 26, the trail closures and firing notices after 52). `.github/workflows/health.yml` polls it daily and fails when it isn't healthy; GitHub then notifies the user who added the workflow or last changed its schedule. Run it by hand under Actions → Data: health check.
 
 ### Camptocamp import
 
@@ -279,12 +281,12 @@ Every source's tours get their waypoints by the same rules (`src/lib/tours/named
 - **Camptocamp's bisses and localities:** waypoints, a bisse with an icon of its own and a locality with that of local names, on about 450 routes, most of which have at most two others. One that is most likely swisstopo's summit, pass, hut or lift station is that place. Where Camptocamp names no start or end, the end of the line is swisstopo's place there, else the summit, pass, hut, waterfall, bisse or locality Camptocamp links there. Where the route has a line, one far from it is left out.
 - **swisstopo's targets:** have swissNAMES3D's name where they are found there by name and elevation, as other sources' tours to the same place do ("Gehrihore", not "Gehrihore / Gehrihorn"), otherwise the SAC's. They are a pass or a summit by the place with the target's name, otherwise the nearest as high; a summit without one. A pass that isn't in swissNAMES3D is therefore shown as a summit (16 routes).
 - **Huts:** found by their building use; three bivouacs without one in the data (such as the Fusshornbiwak) by their name. swisstopo files staffed mountain huts and remote inns under one use, so the page says "hut or inn". Those below 1,000 m are left out.
-- **Huts abroad:** swissNAMES3D ends near the border, so the mountain huts and bivouacs beyond it come from OpenStreetMap: 381 in a file in the repo (`src/lib/sources/openstreetmap/huts-abroad.json`), so no import depends on an Overpass server.
+- **Huts abroad:** swissNAMES3D ends near the border, so the mountain huts and bivouacs beyond it come from OpenStreetMap: 381 in December 2026. A job of its own stores them on the 1st of each month and on demand (`.github/workflows/huts-abroad.yml`, `src/server/places/huts-abroad.ts`), and the imports read them from there, so none depends on an Overpass server.
   - **Rules:** the same as for swisstopo's huts, except that a source's own name for a start, an end or a hut stays. Camptocamp's own huts abroad therefore stay too, and one that is in both is listed once.
   - **Elevations:** from swissALTIRegio, as for the SAC's routes, because 100 have none in OpenStreetMap. Where they have one, the two differ by 5 m in the median and by more than 50 m for 7 huts (December 2026).
-  - **Left out:** those swissNAMES3D has (8 in December 2026), those without a name (17), and those closed to the public.
+  - **Left out:** those swissNAMES3D has (8 in December 2026), those without a name (17), those closed to the public (`access=no`), and those given up (`abandoned=yes`, 1: a former barracks). `access=private` stays: most of the 12 are club huts with a key to fetch.
   - **Effect:** 44 official tours gained one, 26 huts in all (18 ski and 3 snowshoe tours, 15 hikes, 8 rides). Each import's summary counts its tours.
-  - **Refresh:** by hand, about once a year: `npm run update-huts-abroad -- --names <swissNAMES3D_PKT.csv>`, then read the diff, as anyone can edit OpenStreetMap.
+  - **Checks:** a run that finds fewer than 90 % of the huts before, or more than 50 that swissNAMES3D has (then the Swiss ones are in the answer), fails and changes nothing. After some weeks in December 2026 a refresh had the same 381. Anyone can edit OpenStreetMap, so the job summary names the huts added, removed, renamed and moved.
 - **Not used:** swisstopo's lakes, waterfalls, campsites, viewpoints, caves, springs, lookout towers and boulders. They add nothing to a rating, and where they would fill a gap there is nearly always a stop or a local name. Its car parks are mostly those at stations.
 
 #### Limits
@@ -619,6 +621,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `firing_notices`: version → JSON with the danger zones on a tour, their days with firing and each tour's zones, with where it is inside. `meta.firing` names the version in use and when it was fetched.
 - `wildlife_zones`: version → JSON with the rest zones and game reserves on a tour on snow, in the source's words, and each tour's, with where it is inside. `meta.wildlife` names the version in use and when it was fetched.
 - `place_links`: version → JSON with the link of each hut and inn, by node ID. Apart from `nodes`, so an import doesn't touch it and a new version doesn't change the cached tours. `meta.links` names the version in use and when the pages were checked.
+- `huts_abroad`: version → JSON with the huts beyond the border, for the tour imports (see "Waypoints"). `meta.huts_abroad` names the version in use.
 - `recent_reports`: version → JSON with the Camptocamp outings of the last 14 days (stated values only), each tour's last three, however old, how many it has once its route is complete, and the routes whose reports are all in `route_reports`. `meta.reports` names the version in use and when it was fetched.
 - `route_reports`: Camptocamp route and tour type → JSON with all its reports, newest first. Not versioned: a run adds to it.
 
@@ -651,7 +654,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Ski, snowshoe and winter hiking routes on the map | swisstopo with the SAC, WMTS `ch.swisstopo-karto.skitouren` and `ch.swisstopo-karto.schneeschuhrouten`; ASTRA, `ch.astra.schneeschuhwanderwege` and `ch.astra.winterwanderwege` (tiles up to zoom 17), PNG tiles in Web Mercator | The visitor's browser, only while the layer is on | Free open government data, no key | Credit swisstopo, ASTRA and the cantons |
 | Wildlife rest zones, federal game reserves | FOEN and the cantons, WMTS `ch.bafu.wrz-wildruhezonen_portal` and `ch.bafu.wrz-jagdbanngebiete_select` (tiles up to zoom 18), PNG tiles in Web Mercator | The visitor's browser, only while the layer is on | [Free under fair use](https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi) (about 20,000 users a day in a web app), no key | Credit FOEN and the cantons |
 | Ski and snowshoe routes | swisstopo with the SAC, GeoPackages (`ch.swisstopo-karto.skitouren` and `ch.swisstopo-karto.schneeschuhrouten` on data.geo.admin.ch) | swisstopo import, monthly, 25 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
-| Elevations along those routes and of huts abroad | swisstopo, [swissALTIRegio](https://www.swisstopo.admin.ch/en/height-model-swissaltiregio-20240405) (`ch.swisstopo.swissaltiregio`), GeoTIFF read in parts | swisstopo import, monthly, about 3,100 requests, 0.8 GB; by hand with the huts abroad | Free open government data, no key | As above |
+| Elevations along those routes and of huts abroad | swisstopo, [swissALTIRegio](https://www.swisstopo.admin.ch/en/height-model-swissaltiregio-20240405) (`ch.swisstopo.swissaltiregio`), GeoTIFF read in parts | swisstopo import, monthly, about 3,100 requests, 0.8 GB; huts abroad run, monthly | Free open government data, no key | As above |
 | Names of summits, passes, huts, stops, lift stations and places | swisstopo, swissNAMES3D (`ch.swisstopo.swissnames3d`), CSV | Every tour import, 33 MB | Free open government data, no key | As above |
 | Localities | swisstopo, Amtliches Ortschaftenverzeichnis mit PLZ (WGS84 CSV) | Camptocamp import, weekly | Free open government data | Credit swisstopo |
 | Local forecast points | MeteoSwiss open data, `ogd-local-forecasting_meta_point.csv` | Camptocamp import, weekly | Free open government data | CC BY 4.0, credit MeteoSwiss |
@@ -661,7 +664,7 @@ Checked in December 2026; check terms, limits and endpoints again before relying
 | Trail closures | ASTRA and the cantons, closures on [hiking trails](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a) and [mountain bike routes](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972) (`ch.astra.wanderland-sperrungen_umleitungen`, `ch.astra.mountainbikeland-sperrungen_umleitungen`), geo.admin.ch API | Closures pipeline, daily, 7 requests, 7 MB | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit ASTRA and the cantons |
 | Firing notices | Swiss Armed Forces, [danger zones and firing notices](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc) (`ch.vbs.schiessanzeigen`), geo.admin.ch API | Closures workflow, daily, 2 requests, 1 MB; the source updates nightly | Free open government data, no key; fair use | [Open use](https://opendata.swiss/en/terms-of-use#terms_by), credit the Swiss Armed Forces |
 | Wildlife zones on a tour | FOEN and the cantons, [wildlife rest zones](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/4a0c8bc7-89d1-484e-a34a-454a31267c41) and [federal game reserves](https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/35f25047-ea29-4422-9497-3dac46e00eb9) (`ch.bafu.wrz-wildruhezonen_portal`, `ch.bafu.wrz-jagdbanngebiete_select`), geo.admin.ch API | Wildlife workflow, weekly, about 22 requests, 15 MB | Free, no key; fair use | Reserves: open data, credit FOEN. Rest zones: per canton, on [geodienste.ch](https://www.geodienste.ch/services/wildruhezonen); the federal record states no terms for reuse, and a FOEN description of 2018 reportedly says "by agreement with the data owners" (not seen). Credit FOEN and the cantons |
-| Huts beyond the border | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Nobody at run time; a file in the repo, refreshed by hand, 1 request, 0.2 MB | Free, no key | ODbL 1.0 (also the file), credit "© OpenStreetMap contributors" |
+| Huts beyond the border | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Huts abroad run, monthly, 1 request, 0.2 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
 | Websites of huts, inns and lifts | [OpenStreetMap](https://www.openstreetmap.org/copyright), Overpass server of the Swiss association (`overpass.osm.ch`) | Links run, weekly, 2 requests, 9 MB | Free, no key | ODbL 1.0, credit "© OpenStreetMap contributors" |
 | Websites of huts | [Camptocamp](https://www.camptocamp.org) API v6, waypoints | Links run, weekly, up to a few hundred requests, one a second | Free, no key | CC BY-SA 3.0, credit Camptocamp |
 | The SAC's hut pages | swisstopo with the SAC, GeoPackage `ch.swisstopo.unterkuenfte-winter` on data.geo.admin.ch | Links run, weekly, 0.3 MB | Free open government data, no key | [Open use](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices), credit swisstopo |
