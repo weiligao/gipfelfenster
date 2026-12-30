@@ -628,6 +628,8 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 
 ## Data storage
 
+**Limits:** Neon's free plan ends at 1 GB, and Vercel's data cache skips an entry over 2 MB ("Request flow"). On 30 December 2026 the database had 528 MB, and the largest entry, the ski tours, about 1.3 MB. At 850 MB or 1.7 MB, act before adding data: store less, or move the search's coarse filters into Postgres, so the tours needn't be cached whole. The summaries of the import and weather jobs show the database's size.
+
 ### Data model
 
 - `nodes`: access points and waypoints (`POINT_KINDS` in `src/lib/tours/waypoint-kinds.ts`); access points with the stop that serves them and its distance, the stops to try next (`next_stop_ids`), how far the nearest stop is at all, and what is there (`place_kind`: hut, summit, pass, stop, lift station or local name; the page shows its icon); all of them with their MeteoSwiss forecast page, whether it exists, and the locality it is for (none when the page is the waypoint's own).
