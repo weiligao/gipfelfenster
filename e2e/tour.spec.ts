@@ -19,7 +19,8 @@ test("opens from the list, switches to a variant and goes back to the row", asyn
   // Only the others, with the day's ratings, whose reasons open as in the list.
   await expect(variants.getByRole("link", { name: /Von Les Rosalys/ })).toHaveCount(0);
   const other = variants.getByRole("row").filter({ hasText: /Variante/ });
-  await other.getByRole("button").first().click();
+  // After the star.
+  await other.getByRole("button").nth(1).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await variants.getByRole("link", { name: /^Variante/ }).click();

@@ -477,6 +477,13 @@ function matchingTours(
 
 const when = (filter: LeftOutBy, isLeftOut: boolean): LeftOutBy[] => (isLeftOut ? [filter] : []);
 
+export interface ResultOptions {
+  /** Whether a search by name also has the tours the filters leave out, after the others. */
+  withLeftOut: boolean;
+  /** The visitor's favorites, listed first among those that fit and among the others. */
+  favorites?: ReadonlySet<number>;
+}
+
 const fits = ({ leftOutBy }: TourSummary) => leftOutBy.length === 0;
 
 /** The tour with the ways there and back each on its own, if only a connection is missing: for the tours shown, not for all. */
@@ -549,13 +556,17 @@ export function filterTours(
   tours: readonly Tour[],
   search: TourSearch,
   data: DayData,
-  options = { withLeftOut: false },
+  { withLeftOut, favorites }: ResultOptions = { withLeftOut: false },
 ): TourResults {
-  const matching = matchingTours(tours, { ...search, tour: null }, data, options);
+  const matching = matchingTours(tours, { ...search, tour: null }, data, { withLeftOut });
   // Without travel times for the day, a list sorted by them is sorted by name.
   const sort = search.sort === "travel" && data.travel === null ? "name" : search.sort;
   const inOrder = sorter(sort, search.order);
-  matching.sort((a, b) => Number(fits(b.summary)) - Number(fits(a.summary)) || inOrder(a.summary, b.summary));
+  const isFavorite = ({ id }: TourSummary) => favorites?.has(id) ?? false;
+  matching.sort(
+    ({ summary: a }, { summary: b }) =>
+      Number(fits(b)) - Number(fits(a)) || Number(isFavorite(b)) - Number(isFavorite(a)) || inOrder(a, b),
+  );
 
   const total = matching.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

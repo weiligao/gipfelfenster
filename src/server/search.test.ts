@@ -3,7 +3,7 @@ import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
 import { encodeTravelRow } from "@/lib/travel/rows";
-import { findTour, loadTours } from "@/server/tours/load";
+import { findTour, loadSameAs, loadTours } from "@/server/tours/load";
 import { encodeCatchments } from "@/server/travel/catchments";
 import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay } from "@/server/travel/store";
 import { loadWeatherDay } from "@/server/weather/store";
@@ -19,6 +19,7 @@ import type {
   searchMarkers as SearchMarkersFn,
   searchTour as SearchTourFn,
   searchTourPage as SearchTourPageFn,
+  listedAs as ListedAsFn,
 } from "./search";
 
 type SearchDay = typeof SearchDayFn;
@@ -35,7 +36,7 @@ vi.mock("next/cache", () => ({
   },
 }));
 vi.mock("@/server/db/client", () => ({ appDb: () => ({}) }));
-vi.mock("@/server/tours/load", () => ({ findTour: vi.fn(), loadTours: vi.fn() }));
+vi.mock("@/server/tours/load", () => ({ findTour: vi.fn(), loadSameAs: vi.fn(), loadTours: vi.fn() }));
 vi.mock("@/server/versions", () => ({ liveVersions: vi.fn() }));
 vi.mock("@/server/travel/store", () => ({
   loadTravelDay: vi.fn(),
@@ -205,12 +206,13 @@ let countOtherActivities: typeof CountOtherActivitiesFn;
 let searchMarkers: typeof SearchMarkersFn;
 let searchTour: typeof SearchTourFn;
 let searchTourPage: typeof SearchTourPageFn;
+let listedAs: typeof ListedAsFn;
 let findStations: typeof FindStationsFn;
 beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
   cachedVersions.entry = null;
-  ({ searchDay, countOtherActivities, searchMarkers, searchTour, searchTourPage, findStations } =
+  ({ searchDay, countOtherActivities, searchMarkers, searchTour, searchTourPage, listedAs, findStations } =
     await import("./search"));
 });
 
@@ -329,6 +331,17 @@ describe("searchTourPage", () => {
       expect(await searchTourPage(id, search, "2026-12-14")).toBeNull();
     }
     expect(findTour).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("listedAs", () => {
+  it("is the tour another one is the same as, read once per import", async () => {
+    vi.mocked(loadSameAs)
+      .mockReset()
+      .mockResolvedValue([[5, 1]]);
+    const [first, again] = [await listedAs(), await listedAs()];
+    expect([first(5), first(1), again(9)]).toEqual([1, 1, 9]);
+    expect(loadSameAs).toHaveBeenCalledOnce();
   });
 });
 

@@ -16,8 +16,8 @@ export function json(body: unknown, status = 200): NextResponse {
  * site's pages, and the client must be under the rate limit. Returns the response to
  * send instead, or null to go on.
  */
-export async function guardAuthRequest(request: Request): Promise<NextResponse | null> {
-  return isSameOrigin(request) ? rateLimited(request, "auth") : json({ error: "Forbidden" }, 403);
+export async function guardAuthRequest(request: Request, kind: RateLimitKind = "auth"): Promise<NextResponse | null> {
+  return isSameOrigin(request) ? rateLimited(request, kind) : json({ error: "Forbidden" }, 403);
 }
 
 /**

@@ -2,14 +2,17 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TourResults } from "@/lib/tours/summary";
 import { searchDay } from "@/server/search";
+import { visitorFavorites } from "@/server/favorites";
 import { GET } from "./route";
 
 vi.mock("@/server/search", () => ({ searchDay: vi.fn() }));
+vi.mock("@/server/favorites", () => ({ visitorFavorites: vi.fn() }));
 
 const RESULTS: TourResults = { total: 45, available: 120, page: 2, pages: 3, tours: [] };
 
 beforeEach(() => {
   vi.mocked(searchDay).mockReset();
+  vi.mocked(visitorFavorites).mockResolvedValue(new Set([7]));
   vi.mocked(searchDay).mockResolvedValue({
     results: RESULTS,
     origin: { id: "8503000", name: "Zürich HB" },
@@ -34,8 +37,14 @@ describe("GET /api/tours", () => {
       from: "8509000",
       page: 2,
     });
-    // Like the page, so a search by name goes on with the tours the filters leave out.
-    expect(vi.mocked(searchDay).mock.calls[0]?.[3]).toEqual({ withLeftOut: true });
+    // Like the page, so a search by name goes on with the tours the filters leave out, and the favorites come first.
+    expect(vi.mocked(searchDay).mock.calls[0]?.[3]).toEqual({ withLeftOut: true, favorites: new Set([7]) });
+  });
+
+  it("answers without the favorites when they can't be read", async () => {
+    vi.mocked(visitorFavorites).mockResolvedValue(null);
+    expect((await GET(new NextRequest("https://example.test/api/tours"))).status).toBe(200);
+    expect(vi.mocked(searchDay).mock.calls[0]?.[3]?.favorites).toBeUndefined();
   });
 
   it("ignores parameters that don't parse, like the page does", async () => {

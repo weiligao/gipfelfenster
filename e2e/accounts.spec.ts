@@ -122,3 +122,94 @@ test("the account page has no WCAG 2.2 AA violations detected by axe", async ({ 
   expect(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test.describe("favorites", () => {
+  const star = (page: Page, tour: string) =>
+    page.getByRole("main").getByRole("button", { name: new RegExp(`^Favorit: .*${tour}`) });
+  const titles = (page: Page) => page.locator('tbody tr a[href*="/tour/"]').allTextContents();
+  /** The favorites the server has, not only what the page shows. */
+  const saved = async (page: Page) => {
+    const response = await page.request.get("/api/favorites");
+    return ((await response.json()) as { favorites: number[] }).favorites;
+  };
+
+  test("a star clicked signed out marks the tour after signing in", async ({ page }) => {
+    await addAuthenticator(page);
+    await page.goto("/?sort=name");
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
+    await star(page, "Rügge Tälti").click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Anmelden");
+    await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
+
+    await expect(page).toHaveURL("/?sort=name");
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "true");
+    // It comes first, before those the order would put there.
+    const [first, ...others] = await titles(page);
+    expect(first).toContain("Rügge Tälti");
+    expect(others.some((title) => title.localeCompare(first ?? "", "de") < 0)).toBe(true);
+  });
+
+  test("marks and unmarks a tour in the list and on its page, by keyboard too", async ({ page }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    await star(page, "Rügge Tälti").click();
+    await expect.poll(() => saved(page)).toHaveLength(1);
+
+    await page.getByRole("link", { name: /Rügge Tälti/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Rügge Tälti");
+    const own = star(page, "Rügge Tälti").and(page.getByTitle("Favorit")).filter({ visible: true }).first();
+    await expect(own).toHaveAttribute("aria-pressed", "true");
+    await own.focus();
+    await page.keyboard.press("Enter");
+    await expect(own).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => saved(page)).toEqual([]);
+  });
+
+  test("marks a favorite on the map, alone and in a group, and from its card", async ({ page }) => {
+    // A tile's address is no data the test needs.
+    await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+    await addAuthenticator(page);
+    await createAccount(page, "/?view=map&q=Rügge");
+    await page.getByRole("button", { name: /Rügge Tälti.*, Bewertung: / }).click();
+    const card = page.getByRole("region", { name: "Gewählte Tour" });
+    await card.getByRole("button", { name: /^Favorit: / }).click();
+    await expect(page.getByRole("button", { name: /Rügge Tälti.*, Bewertung: .*, Favorit$/ })).toBeVisible();
+    await expect.poll(() => saved(page)).toHaveLength(1);
+
+    await page.goto("/?view=map");
+    await expect(page.getByRole("button", { name: /(, Favorit|, mit Favorit)$/ })).toHaveCount(1);
+  });
+
+  test("takes the mark back when it can't be saved", async ({ page }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    await page.route("**/api/favorites/*", (route) => route.fulfill({ status: 500, json: {} }));
+    await star(page, "Rügge Tälti").click();
+    await expect(page.getByText("Der Favorit konnte nicht gespeichert werden.")).toBeVisible();
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("has no tour that doesn't exist, and nothing without an account or from another site", async ({ page }) => {
+    await page.goto("/mcp");
+    const put = (id: number) =>
+      page.evaluate(async (tour) => (await fetch(`/api/favorites/${tour}`, { method: "PUT" })).status, id);
+    expect(await put(1)).toBe(401);
+    await addAuthenticator(page);
+    await createAccount(page);
+    expect(await put(2_000_000_000)).toBe(404);
+    const elsewhere = await page.request.put("/api/favorites/1", { headers: { origin: "https://evil.test" } });
+    expect(elsewhere.status()).toBe(403);
+  });
+
+  test("the list with a favorite has no WCAG 2.2 AA violations detected by axe", async ({ page }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    await star(page, "Rügge Tälti").click();
+    await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "true");
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});

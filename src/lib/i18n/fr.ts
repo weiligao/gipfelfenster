@@ -91,6 +91,13 @@ export const fr: Messages = {
     passkeyRemoved: "Clé d'accès supprimée.",
     failed: "Cela n'a pas fonctionné. Réessayez.",
   },
+  favorites: {
+    label: "Favori",
+    toggle: "Favori : {title}",
+    saveFailed: "Le favori n'a pas pu être enregistré. Réessayez.",
+    full: "Vous avez déjà {count} favoris. Supprimez-en un d'abord.",
+    loadFailed: "Vos favoris n'ont pas pu être chargés et ne figurent donc pas en tête de liste.",
+  },
   notFound: {
     title: "Page introuvable",
     text: "Cette page n'existe pas ou n'existe plus.",
@@ -257,6 +264,7 @@ export const fr: Messages = {
     markerLeftOut: "{title}, évaluation : {rating}, hors de vos filtres",
     unrated: "aucune",
     group: "{count} courses, agrandir la carte",
+    withFavorite: "avec un favori",
     samePlace: "{count} courses à cet endroit",
     card: "Course choisie",
     ends: { start: "Départ", end: "Arrivée", both: "Départ / arrivée" },

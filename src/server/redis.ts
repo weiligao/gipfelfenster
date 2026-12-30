@@ -13,5 +13,8 @@ export function redisToken(env: NodeJS.ProcessEnv = process.env): string | undef
 
 const { url, token } = { url: process.env.KV_REST_API_URL, token: redisToken() };
 
-/** Upstash Redis, for the accounts and the rate limits; null without its variables (local development). */
-export const redis = url && token ? new Redis({ url, token }) : null;
+/**
+ * Upstash Redis, for the accounts and the rate limits; null without its variables (local development). Tried twice, not
+ * the client's six times, which take over 4 seconds: while Redis is down, a signed-in visitor's search waits for it.
+ */
+export const redis = url && token ? new Redis({ url, token, retry: { retries: 1 } }) : null;

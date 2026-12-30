@@ -35,6 +35,12 @@ export function reloadAccount(): Promise<void> {
   return request;
 }
 
+/** The account's state once it is known. */
+export async function accountLoaded(): Promise<AccountState> {
+  await (request ?? reloadAccount());
+  return state;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!request) {

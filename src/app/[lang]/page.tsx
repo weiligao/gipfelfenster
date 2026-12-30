@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { formatDay } from "@/lib/format";
 import { fill, getMessages } from "@/lib/i18n";
 import { dateChoices, parseTourSearch, swissDate, tourSearchQuery } from "@/lib/tour-search";
+import { visitorFavorites } from "@/server/favorites";
 import { countOtherActivities, searchDay } from "@/server/search";
 import { pageLocale } from "@/app/page-locale";
 import { BrandHeader } from "@/app/components/BrandHeader";
@@ -28,8 +30,9 @@ export default async function HomePage({
   const messages = getMessages(locale);
   const search = parseTourSearch(await searchParams);
   const today = swissDate(new Date());
+  const favorites = await visitorFavorites({ headers: await headers() });
   const [day, others] = await Promise.all([
-    searchDay(search, today, locale, { withLeftOut: true }),
+    searchDay(search, today, locale, { withLeftOut: true, favorites: favorites ?? undefined }),
     countOtherActivities(search, locale),
   ]);
   const { results, origin } = day;
@@ -55,6 +58,11 @@ export default async function HomePage({
             {!day.withTravel && (
               <p role="status" className="border-b border-rock-200 bg-rock-50 px-4 py-3 text-sm text-rock-700">
                 {fill(messages.results.noTravel, { date: formatDay(day.date, messages.intlLocale) })}
+              </p>
+            )}
+            {favorites === null && (
+              <p role="status" className="border-b border-rock-200 bg-rock-50 px-4 py-3 text-sm text-rock-700">
+                {messages.favorites.loadFailed}
               </p>
             )}
             <ViewSwitch search={search} messages={messages} />

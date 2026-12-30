@@ -6,22 +6,25 @@ import { useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { tourIdFrom } from "@/lib/favorites";
 import { safeNextPath } from "@/lib/next-path";
 import { errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
 import { createPasskey, signInWithPasskey, type PasskeyResult } from "./passkeyFlow";
 import { reloadAccount, useAccount } from "./useAccount";
+import { putFavorite } from "./useFavorites";
 
 const noSubscribe = () => () => {};
 
 /**
  * The sign-in choices: an existing passkey, or a new account with one.
- * After signing in, it returns to `?next=` (a path on this site).
+ * After signing in, it marks the tour in `?favorite=`, whose star led here, and returns to `?next=` (a path on this site).
  */
 export function LoginForm({ messages: m }: { messages: Messages }) {
   const { locale } = m;
   const params = useSearchParams();
   const account = useAccount();
   const next = safeNextPath(params.get("next"), localePath(locale, "/"));
+  const favorite = tourIdFrom(params.get("favorite"));
   // Assume support until the browser says otherwise, so the server HTML shows the buttons.
   const supportsPasskeys = useSyncExternalStore(noSubscribe, browserSupportsWebAuthn, () => true);
   const [busy, setBusy] = useState(false);
@@ -40,6 +43,10 @@ export function LoginForm({ messages: m }: { messages: Messages }) {
     setResult(null);
     const outcome = await action();
     if (outcome === "ok") {
+      if (favorite !== null) {
+        // Should it fail, the star back on the page is empty and can be clicked again.
+        await putFavorite(favorite);
+      }
       await reloadAccount();
       window.location.assign(next);
       return;

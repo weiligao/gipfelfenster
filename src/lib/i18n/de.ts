@@ -95,6 +95,14 @@ export const de = {
     passkeyRemoved: "Passkey entfernt.",
     failed: "Das hat nicht geklappt. Versuche es noch einmal.",
   },
+  favorites: {
+    label: "Favorit",
+    /** The star's name; pressed or not tells whether the tour is one. */
+    toggle: "Favorit: {title}",
+    saveFailed: "Der Favorit konnte nicht gespeichert werden. Versuche es noch einmal.",
+    full: "Du hast schon {count} Favoriten. Entferne zuerst einen davon.",
+    loadFailed: "Deine Favoriten konnten nicht geladen werden und stehen deshalb nicht zuoberst.",
+  },
   notFound: {
     title: "Seite nicht gefunden",
     text: "Diese Seite gibt es nicht oder nicht mehr.",
@@ -272,6 +280,8 @@ export const de = {
     markerLeftOut: "{title}, Bewertung: {rating}, ausserhalb deiner Filter",
     unrated: "keine",
     group: "{count} Touren, Karte vergrössern",
+    /** Added to a group's name. */
+    withFavorite: "mit Favorit",
     samePlace: "{count} Touren an diesem Ort",
     card: "Gewählte Tour",
     /** On the map, where the chosen tour starts and ends. */
