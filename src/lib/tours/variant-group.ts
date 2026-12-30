@@ -1,6 +1,6 @@
 import type { Tour } from "./loaded";
 
-/** The variants on the map at once, the chosen one included: it has a color for each (`ROUTE_COLORS`). */
+/** The variants on the map at once, the chosen one included, and the previous or next stages: it has a color for each (`ROUTE_COLORS`). */
 export const MAX_ON_MAP = 7;
 
 /**
@@ -13,13 +13,16 @@ export function inGroupOrder(tours: readonly Tour[]): Tour[] {
   return tours.toSorted((a, b) => rank(a) - rank(b) || east(a) - east(b) || a.id - b.id);
 }
 
-/**
- * Those of a group shown together with `id`, each with its number in the whole group. A larger group is split into
- * parts of about the same size, the same ones whichever tour of a part is chosen.
- */
-export function shownWith(id: number, group: readonly number[]): { id: number; number: number }[] {
-  const parts = Math.ceil(group.length / MAX_ON_MAP);
-  const partOf = (index: number) => Math.floor((index * parts) / group.length);
-  const own = partOf(group.indexOf(id));
-  return group.flatMap((other, index) => (partOf(index) === own ? [{ id: other, number: index + 1 }] : []));
+type Part = { id: number; number: number }[];
+
+/** A group in parts of about the same size, as many as the map shows at once at most, each tour with its number in the whole group. */
+export function partsOf(group: readonly number[]): Part[] {
+  const count = Math.ceil(group.length / MAX_ON_MAP);
+  const parts = Array.from({ length: count }, (): Part => []);
+  group.forEach((id, index) => parts[Math.floor((index * count) / group.length)]?.push({ id, number: index + 1 }));
+  return parts;
 }
+
+/** The part of a group shown together with `id`: the same one whichever of its tours is chosen. */
+export const shownWith = (id: number, group: readonly number[]): Part =>
+  partsOf(group).find((part) => part.some((tour) => tour.id === id)) ?? [];

@@ -8,13 +8,20 @@ import type { RouteMark } from "./map/colors";
 import { VariantValues } from "./VariantValues";
 import { TitleText } from "./TitleText";
 
-/** A route's number, on its line and before its name in the card; the chosen one's is larger. */
+/** Like the lines on the map: filled, or an edge in the line's style. */
+const NUMBER_STYLES: Record<RouteMark["kind"], string> = {
+  variant: "border-white text-white",
+  previous: "border-dotted bg-white ring-1 ring-white",
+  next: "border-dashed bg-white ring-1 ring-white",
+};
+
+/** A route's number, on its line and before its name in the card and the tables; the chosen one's is larger. */
 export function RouteNumber({ mark, isChosen = false }: { mark: RouteMark; isChosen?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      style={{ backgroundColor: mark.color }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 border-white font-semibold text-white tabular-nums ${isChosen ? "h-7 w-7 text-sm" : "h-5.5 w-5.5 text-xs"}`}
+      style={mark.kind === "variant" ? { backgroundColor: mark.color } : { borderColor: mark.color, color: mark.color }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 font-semibold tabular-nums ${NUMBER_STYLES[mark.kind]} ${isChosen ? "h-7 w-7 text-sm" : "h-5.5 w-5.5 text-xs"}`}
     >
       {mark.number}
     </span>

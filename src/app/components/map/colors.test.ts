@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routeMarks } from "./colors";
+import { routeMarks, stageMarks } from "./colors";
 
 type Rgb = [number, number, number];
 
@@ -88,5 +88,35 @@ describe("routeMarks", () => {
     for (const id of seven) {
       expect(marksOf(id)).toEqual(marksOf(10));
     }
+  });
+});
+
+describe("stageMarks", () => {
+  const ids = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
+  const colorsOf = (marks: ReadonlyMap<number, { color: string }>) => [...marks.values()].map(({ color }) => color);
+
+  it("gives each its own color while there are enough, after the variants'", () => {
+    const { previous, next } = stageMarks(
+      1,
+      [1, 2],
+      { previous: [11, 12], next: [21, 22, 23] },
+      { previous: 0, next: 0 },
+    );
+    const all = [routeMarks(1, [1, 2]), previous, next].flatMap(colorsOf);
+    expect(new Set(all).size).toBe(7);
+    expect(previous.get(11)).toMatchObject({ number: 1, kind: "previous" });
+    expect(next.get(23)).toMatchObject({ number: 3, kind: "next" });
+  });
+
+  it("splits many into even parts, whose colors differ within each kind", () => {
+    const stages = { previous: ids(100, 15), next: ids(200, 8) };
+    const first = stageMarks(1, [1], stages, { previous: 0, next: 0 });
+    const second = stageMarks(1, [1], stages, { previous: 1, next: 0 });
+    expect([...second.previous].map(([id, { number }]) => [id, number])).toEqual(
+      ids(5, 5).map((i) => [100 + i, i + 1]),
+    );
+    expect(new Set(colorsOf(second.previous)).size).toBe(5);
+    expect(second.next).toEqual(first.next);
+    expect(first.next.size).toBe(4);
   });
 });

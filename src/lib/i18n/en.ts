@@ -301,7 +301,11 @@ export const en: Messages = {
     samePlace: "{count} tours at this place",
     card: "Selected tour",
     ends: { start: "Start", end: "End", both: "Start / end" },
-    variant: "Variant {number}",
+    number: {
+      variant: "Variant {number}",
+      previous: "Previous stage {number}",
+      next: "Next stage {number}",
+    },
     noLine: "{source} has no route: only the waypoints are shown.",
     shown: "{count} tours on the map.",
     loadError: "Tours not loaded. Reload the page or switch to the list.",
@@ -455,6 +459,7 @@ export const en: Messages = {
     allDetails: "All details",
     allDetailsOf: "All details: {title}",
     showAll: "Show all ({count})",
+    onMap: "On the map",
     sections: {
       waypoints: "Waypoints",
       reports: "Tour reports",

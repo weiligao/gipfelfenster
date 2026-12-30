@@ -14,7 +14,7 @@ import { MAP_GRID } from "@/lib/weather/maps";
 import { OVERLAYS } from "./overlays";
 
 /**
- * swisstopo's national map in the browser, with layers for a tour's route and its variants (`useRoutesOnMap.ts`) and
+ * swisstopo's national map in the browser, with layers for a tour's route, its variants and its stages (`useRoutesOnMap.ts`) and
  * for the lines of the other tours in view (`useLinesInView.ts`).
  */
 
@@ -30,6 +30,9 @@ export const NOTHING = { type: "FeatureCollection" as const, features: [] };
 /** Set on each feature: a route and its variants have a color each. */
 const COLOR: ExpressionSpecification = ["get", "color"];
 
+/** Set on each stage: a tour that is both a previous and a next one has its two lines side by side. */
+const OFFSET: ExpressionSpecification = ["get", "offset"];
+
 /** Closed stretches of the chosen tour, and danger zones with firing. */
 const NOTICE_COLOR = "#c80000";
 /**
@@ -40,6 +43,8 @@ const WILDLIFE_COLOR = "#c25700";
 
 /** The layer that takes the clicks on the variants. */
 export const VARIANT_TARGETS = "variant-targets";
+/** The one that takes those on the previous and next stages. */
+export const STAGE_TARGETS = "stage-targets";
 /** The one that takes those on the other tours' lines. */
 export const LINE_TARGETS = "line-targets";
 /** The chosen tour's line. */
@@ -103,6 +108,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
       },
       [DANGER]: { type: "geojson", data: NOTHING },
       lines: { type: "geojson", data: NOTHING },
+      stages: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
       closures: { type: "geojson", data: NOTHING },
@@ -198,6 +204,36 @@ function styleFor(activity: TourActivity): StyleSpecification {
         type: "line",
         source: "lines",
         minzoom: LINES_MIN_ZOOM,
+        paint: { "line-width": 24, "line-opacity": 0 },
+      },
+      {
+        id: "stages-casing",
+        type: "line",
+        source: "stages",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#ffffff", "line-width": 6, "line-offset": OFFSET },
+      },
+      {
+        // Dots: dashes without length, with round ends.
+        id: "stages-previous",
+        type: "line",
+        source: "stages",
+        filter: ["==", ["get", "kind"], "previous"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": COLOR, "line-width": 4, "line-offset": OFFSET, "line-dasharray": [0, 1.75] },
+      },
+      {
+        id: "stages-next",
+        type: "line",
+        source: "stages",
+        filter: ["==", ["get", "kind"], "next"],
+        layout: { "line-join": "round" },
+        paint: { "line-color": COLOR, "line-width": 3, "line-offset": OFFSET, "line-dasharray": [3, 1.75] },
+      },
+      {
+        id: STAGE_TARGETS,
+        type: "line",
+        source: "stages",
         paint: { "line-width": 24, "line-opacity": 0 },
       },
       {

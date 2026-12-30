@@ -117,6 +117,10 @@ test("lists the previous and the next stages, and leads to them", async ({ page 
   await page.goto("/?activity=hike&weather=any&conditions=any");
   await page.getByRole("link", { name: /^Rheinquelle-Rundweg, Etappe 2/ }).click();
   await expect(title(page)).toHaveText(/Etappe 2: Andermatt – Andermatt/);
+  // On the map too: dotted lines and numbers, which the legend explains.
+  const map = page.locator("main > div").filter({ has: page.locator("canvas") });
+  await expect(map.getByRole("listitem").filter({ hasText: "Vorherige Etappen" })).toBeVisible();
+  await expect(map.locator(".maplibregl-marker .border-dotted").first()).toBeVisible();
   // The first stage is listed under the other route it belongs to.
   await listed(page, "Vorherige Etappen").filter({ hasText: "Pazolastock-Rheinquelle-Weg" }).first().click();
   await expect(title(page)).toHaveText(/Pazolastock/);

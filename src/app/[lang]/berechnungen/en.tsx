@@ -295,8 +295,9 @@ export function Content() {
             back can also end at its target, or only lead down from there; a tour that ends elsewhere only counts in the
             described direction. This applies at a hut, a summit or a pass without a stop within {number(STOP_THERE_M)}{" "}
             m and at the tour&apos;s target, not in a village or at a station, as too many tours start there. The
-            neighboring stages of a signposted route are always there. Variants of the tour and climbs aren&apos;t. You
-            decide whether it can be done in one day.
+            neighboring stages of a signposted route are always there. Variants of the tour and climbs aren&apos;t. The
+            map shows at most {MAX_ON_MAP} of each; if there are more, you choose which below the table. You decide
+            whether it can be done in one day.
           </p>
           <p>
             Signposted hikes, winter hikes and mountain bike tours only have such a target if they aren&apos;t a stage

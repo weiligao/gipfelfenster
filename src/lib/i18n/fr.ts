@@ -307,7 +307,11 @@ export const fr: Messages = {
     samePlace: "{count} courses à cet endroit",
     card: "Course choisie",
     ends: { start: "Départ", end: "Arrivée", both: "Départ / arrivée" },
-    variant: "Variante {number}",
+    number: {
+      variant: "Variante {number}",
+      previous: "Étape précédente {number}",
+      next: "Étape suivante {number}",
+    },
     noLine: "Tracé manquant chez {source} : seuls les points de passage sont indiqués.",
     shown: "{count} courses sur la carte.",
     loadError: "Courses non chargées. Rechargez la page ou passez à la liste.",
@@ -461,6 +465,7 @@ export const fr: Messages = {
     allDetails: "Tous les détails",
     allDetailsOf: "Tous les détails : {title}",
     showAll: "Tout afficher ({count})",
+    onMap: "Sur la carte",
     sections: {
       waypoints: "Points de passage",
       reports: "Comptes rendus",

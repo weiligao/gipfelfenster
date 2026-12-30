@@ -324,8 +324,12 @@ export const de = {
     card: "Gewählte Tour",
     /** On the map, where the chosen tour starts and ends. */
     ends: { start: "Start", end: "Ende", both: "Start / Ende" },
-    /** A variant's number, a button. */
-    variant: "Variante {number}",
+    /** A route's number, a button. */
+    number: {
+      variant: "Variante {number}",
+      previous: "Vorherige Etappe {number}",
+      next: "Nächste Etappe {number}",
+    },
     noLine: "Route fehlt bei {source}: Eingezeichnet sind nur die Wegpunkte.",
     shown: "{count} Touren auf der Karte.",
     loadError: "Touren nicht geladen. Lade die Seite neu oder wechsle zur Liste.",
@@ -494,6 +498,8 @@ export const de = {
     allDetails: "Alle Angaben",
     allDetailsOf: "Alle Angaben: {title}",
     showAll: "Alle anzeigen ({count})",
+    /** Which of many stages the map shows: "1–5", "6–10". */
+    onMap: "Auf der Karte",
     sections: {
       waypoints: "Wegpunkte",
       reports: "Tourenberichte",

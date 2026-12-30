@@ -303,7 +303,11 @@ export const it: Messages = {
     samePlace: "{count} gite in questo luogo",
     card: "Gita scelta",
     ends: { start: "Partenza", end: "Arrivo", both: "Partenza / arrivo" },
-    variant: "Variante {number}",
+    number: {
+      variant: "Variante {number}",
+      previous: "Tappa precedente {number}",
+      next: "Tappa successiva {number}",
+    },
     noLine: "Tracciato mancante da {source}: sono segnati solo i punti di passaggio.",
     shown: "{count} gite sulla carta.",
     loadError: "Gite non caricate. Ricarica la pagina o passa alla lista.",
@@ -457,6 +461,7 @@ export const it: Messages = {
     allDetails: "Tutti i dettagli",
     allDetailsOf: "Tutti i dettagli: {title}",
     showAll: "Mostra tutto ({count})",
+    onMap: "Sulla carta",
     sections: {
       waypoints: "Punti di passaggio",
       reports: "Resoconti",
