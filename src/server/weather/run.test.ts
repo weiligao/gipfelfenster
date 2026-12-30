@@ -11,13 +11,14 @@ import hike from "@/lib/sources/camptocamp/fixtures/route-1944951.json";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { pointDays, unpackPointDay, type PointHours } from "@/lib/weather/day";
 import fixture from "@/lib/weather/fixtures/forecast-2-points.json";
+import { MAP_GRID, type ClassMap } from "@/lib/weather/maps";
 import type { ForecastPoint } from "@/lib/weather/points";
 import type { WithDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import { runWeather } from "./run";
-import { loadWeatherDay, weatherMeta } from "./store";
+import { loadWeatherDay, loadWeatherMap, weatherMeta } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
 /** Without swisstopo's names, a route has Camptocamp's waypoints. */
@@ -62,11 +63,20 @@ function from(time: string): PointHours {
   };
 }
 
+const PIXELS = MAP_GRID.width * MAP_GRID.height;
+/** A map of the day before, one of the day and one of the day after the last. */
+const MAPS: ClassMap[] = ["2026-12-13", "2026-12-15", "2026-12-19"].map((day) => ({
+  day,
+  half: "morning",
+  layer: "clouds",
+  classes: new Uint8Array(PIXELS).fill(1),
+}));
+
 function fakeForecast() {
   const asked: ForecastPoint[][] = [];
   const forecast = vi.fn((points: readonly ForecastPoint[]) => {
     asked.push([...points]);
-    return Promise.resolve(points.map(() => hours));
+    return Promise.resolve({ points: points.map(() => hours), maps: MAPS });
   });
   return { forecast, asked };
 }
@@ -111,6 +121,7 @@ describe("runWeather", () => {
       firstDate: "2026-12-14",
       // The saved forecast ends at 13:00 on the 19th.
       lastDate: "2026-12-18",
+      maps: { count: 1, bytes: expect.any(Number) as number },
     });
     expect(asked[0]?.every((point) => point.elevationM !== null && point.elevationM % 50 === 0)).toBe(true);
     expect(await weatherMeta(db)).toMatchObject({ version: 1, firstDate: "2026-12-14", lastDate: "2026-12-18" });
@@ -131,6 +142,21 @@ describe("runWeather", () => {
     expect(await loadWeatherDay(db, 1, "2026-12-15", "8-12-16")).toBeNull();
   });
 
+  it("stores the maps of the days covered, and removes them with their version", async () => {
+    const live = (await weatherMeta(db))?.version ?? 0;
+    const map = (version: number, day: string) =>
+      loadWeatherMap(db, version, { day, half: "morning", layer: "clouds" });
+    expect(
+      Buffer.from((await map(live, "2026-12-15")) ?? [])
+        .subarray(1, 4)
+        .toString(),
+    ).toBe("PNG");
+    expect(await map(live, "2026-12-13")).toBeNull();
+    expect(await map(live, "2026-12-19")).toBeNull();
+    expect(await map(live - 1, "2026-12-15")).not.toBeNull();
+    expect(await map(live - 2, "2026-12-15")).toBeNull();
+  });
+
   it("takes the rain before today from the run before, and the earlier rain from the day before", async () => {
     const { forecast } = fakeForecast();
     await runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 });
@@ -145,7 +171,7 @@ describe("runWeather", () => {
     expect(pointDays(late, ACTIVITY_PROFILES.skitouring.weather).get("2026-12-14")?.rainBeforeMm).toBeNull();
     await runWeather({
       withDb,
-      forecast: (points) => Promise.resolve(points.map(() => late)),
+      forecast: (points) => Promise.resolve({ points: points.map(() => late), maps: [] }),
       today: "2026-12-14",
       now: () => T1,
     });
@@ -158,7 +184,7 @@ describe("runWeather", () => {
   });
 
   it("stores nothing when the forecast doesn't answer every place", async () => {
-    const forecast = vi.fn(() => Promise.resolve([hours]));
+    const forecast = vi.fn(() => Promise.resolve({ points: [hours], maps: [] }));
     await expect(runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 })).rejects.toThrow(
       "The forecast has 1 places for 9",
     );

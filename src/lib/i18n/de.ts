@@ -329,6 +329,20 @@ export const de = {
         /** The site's address in this language, linked. */
         link: "wildruhezonen.ch",
       },
+      precipitation: {
+        name: "Niederschlag",
+        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "ab 5 mm/h"],
+        note: "Nasseste Stunde der Tageshälfte, Regen oder Schnee.",
+      },
+      clouds: {
+        name: "Bewölkung",
+        legend: ["20–50 %", "50–80 %", "über 80 %"],
+        note: "Durchschnitt der Tageshälfte.",
+      },
+      /** The choice between morning and afternoon for the weather layers. */
+      half: "Tageshälfte",
+      halfHours: "{half}, {from}–{to} Uhr",
+      weatherError: "Die Wetterkarte konnte nicht geladen werden. Lade die Seite neu.",
     },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
     needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",

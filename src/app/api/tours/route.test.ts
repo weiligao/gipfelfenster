@@ -17,6 +17,7 @@ beforeEach(() => {
     travelDates: null,
     withTravel: false,
     withWeather: false,
+    forecast: null,
   });
 });
 

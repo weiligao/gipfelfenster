@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { Messages } from "@/lib/i18n";
 import type { TourSearch } from "@/lib/tour-search";
+import type { ShownForecast } from "@/lib/weather/maps";
 
 /** The map library is large and only runs in the browser: it loads when someone opens the map. */
 const TourMap = dynamic(() => import("./TourMap").then((module) => module.TourMap), {
@@ -14,11 +15,13 @@ export function MapLoader({
   search,
   withTravel,
   withWeather,
+  forecast,
   messages,
 }: {
   search: TourSearch;
   withTravel: boolean;
   withWeather: boolean;
+  forecast: ShownForecast | null;
   messages: Messages;
 }) {
   return (
@@ -26,7 +29,13 @@ export function MapLoader({
       <noscript>
         <p className="px-4 py-12 text-center text-sm text-rock-700">{messages.map.needsJavaScript}</p>
       </noscript>
-      <TourMap search={search} withTravel={withTravel} withWeather={withWeather} messages={messages} />
+      <TourMap
+        search={search}
+        withTravel={withTravel}
+        withWeather={withWeather}
+        forecast={forecast}
+        messages={messages}
+      />
     </>
   );
 }

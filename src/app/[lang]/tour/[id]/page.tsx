@@ -79,6 +79,7 @@ export default async function TourPage(props: Props) {
     travelDates,
     withTravel,
     withWeather,
+    forecast,
   } = await request(props);
   const messages = getMessages(locale);
   const today = swissDate(new Date());
@@ -113,6 +114,7 @@ export default async function TourPage(props: Props) {
         activity={tour.activity}
         routeIds={tour.group}
         notices={noticeShapes(tour, wildlife?.value)}
+        forecast={forecast}
         {...search}
       />
       <TourPageTop

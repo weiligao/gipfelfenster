@@ -28,7 +28,9 @@ import { saveTravelRows, type TravelRowRecord } from "@/server/travel/store";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { packPointDay, windowKey, type PointDay } from "@/lib/weather/day";
 import type { WeatherNode } from "@/lib/weather/points";
-import { saveWeatherDays, waypointNodes, type WeatherDayRecord } from "@/server/weather/store";
+import { DAY_HALVES, MAP_COLORS, MAP_GRID, WEATHER_LAYERS, type WeatherLayer } from "@/lib/weather/maps";
+import { classPng } from "@/server/weather/png";
+import { saveWeatherDays, waypointNodes, type WeatherDayRecord, type WeatherMapRecord } from "@/server/weather/store";
 import { setMeta } from "@/server/db/meta";
 import { placeNodes, savePlaceLinks } from "@/server/places/store";
 import { runAstraImport } from "@/server/sources/astra-routes/import";
@@ -164,6 +166,33 @@ function sampleWeather(nodes: readonly WeatherNode[], today: string): { days: We
     days.push({ day: date, window, data });
   }
   return { days, lastDate: days.at(-1)?.day ?? today };
+}
+
+/**
+ * The weather maps of the sample's days: on the day after tomorrow, when the forecast has a storm in the east, clouds and
+ * precipitation that get thicker from 8° eastward in waves, further west in the afternoon; clear on the others.
+ */
+function sampleMaps(days: readonly string[]): WeatherMapRecord[] {
+  const { width, height, west, east } = MAP_GRID;
+  const classes = (layer: WeatherLayer, start: number) =>
+    Uint8Array.from({ length: width * height }, (_, i) => {
+      const lon = west + ((i % width) / width) * (east - west);
+      const front = start + 0.25 * Math.sin(Math.floor(i / width) / 25) + (layer === "clouds" ? 0 : 0.4);
+      return Math.min(MAP_COLORS[layer].length, Math.max(0, Math.ceil((lon - front) / 0.25)));
+    });
+  return days.flatMap((day, i) =>
+    DAY_HALVES.flatMap((half) =>
+      WEATHER_LAYERS.map((layer) => ({
+        day,
+        half,
+        layer,
+        data: classPng(
+          i === 2 ? classes(layer, half === "morning" ? 8.4 : 7.8) : new Uint8Array(width * height),
+          MAP_COLORS[layer],
+        ),
+      })),
+    ),
+  );
 }
 
 /**
@@ -558,7 +587,12 @@ export async function seedSample(
   );
   const weather = sampleWeather(await waypointNodes(db), today);
   const nodes = await waypointNodes(db);
-  await saveWeatherDays(db, weather.days, { firstDate: today, lastDate: weather.lastDate }, now);
+  await saveWeatherDays(
+    db,
+    { days: weather.days, maps: sampleMaps(weather.days.map(({ day }) => day)) },
+    { firstDate: today, lastDate: weather.lastDate },
+    now,
+  );
   await saveAvalancheDays(db, sampleAvalanche(nodes, today, now), now);
   await saveMeasuredSnow(db, sampleSnow(await snowTours(db), now), now);
   await saveRecentReports(db, await sampleReports(db, today), now);
