@@ -71,6 +71,7 @@ export default async function HomePage({
                 search={search}
                 withTravel={day.withTravel}
                 withWeather={day.withWeather}
+                forecast={day.forecast}
                 messages={messages}
               />
             ) : (

@@ -140,8 +140,8 @@ export default async function LegalPage() {
             <strong>
               <ExternalLink href="https://www.meteoswiss.admin.ch">MeteoSchweiz</ExternalLink>:
             </strong>{" "}
-            Wetterprognose (Modelle ICON-CH1 und ICON-CH2), gemessene Schneehöhe und die Lokalprognose-Punkte für
-            Gipfel, Pässe und Hütten; Open Government Data, Lizenz{" "}
+            Wetterprognose (Modelle ICON-CH1 und ICON-CH2, auch als Kartenebenen), gemessene Schneehöhe und die
+            Lokalprognose-Punkte für Gipfel, Pässe und Hütten; Open Government Data, Lizenz{" "}
             <ExternalLink href="https://opendatadocs.meteoswiss.ch/general/terms-of-use">CC BY 4.0</ExternalLink>.
           </li>
           <li>

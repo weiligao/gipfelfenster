@@ -8,7 +8,7 @@ from unittest import mock
 
 import numpy as np
 
-from extract import Run, _search, area_max, cells_within, hourly_amount, nearest_cells, plan_hours
+from extract import Run, _search, area_max, cells_within, hourly_amount, map_cells, nearest_cells, picture, plan_hours
 
 UTC = timezone.utc
 
@@ -54,6 +54,26 @@ class AreaMaxTest(unittest.TestCase):
 
     def test_is_missing_when_every_cell_is(self):
         self.assertEqual(area_max(np.array([9999.0, 9999.0]), [np.array([0, 1])], 9999.0), [None])
+
+
+class MapCellsTest(unittest.TestCase):
+    grid = {"west": 6.0, "east": 8.0, "south": 46.0, "north": 48.0, "width": 2, "height": 2}
+
+    def test_goes_row_by_row_from_the_northwest(self):
+        lon, lat = [6.5, 7.5, 6.5, 7.5], [46.5, 46.5, 47.5, 47.5]
+        self.assertEqual(list(map_cells(lon, lat, self.grid)), [2, 3, 0, 1])
+
+    def test_spaces_the_rows_as_web_mercator_does(self):
+        # The middle between 40° and 60° lies at 51.1° in Web Mercator, not at 50°.
+        grid = {"west": 6.0, "east": 8.0, "south": 40.0, "north": 60.0, "width": 1, "height": 1}
+        self.assertEqual(list(map_cells([7.0, 7.0], [50.0, 51.1], grid)), [1])
+
+
+class PictureTest(unittest.TestCase):
+    def test_has_nan_where_a_value_is_missing(self):
+        pixels = picture(np.array([1.5, 9999.0, 3.0]), 9999.0, np.array([2, 1, 0]))
+        self.assertEqual((pixels[0], pixels[2], pixels.dtype.str), (3.0, 1.5, "<f4"))
+        self.assertTrue(np.isnan(pixels[1]))
 
 
 class PlanHoursTest(unittest.TestCase):
