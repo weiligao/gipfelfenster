@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { TEXT_PARAM } from "@/lib/tour-search";
+import { ACTIVITY_SLUG, parseTourSearch, RANGE_PARAMS, TEXT_PARAM } from "@/lib/tour-search";
 
 /** The `localStorage` key; the privacy page names it. */
 const FILTERS_KEY = "filters";
 
 /**
  * The query without the day, the text searched for, the page, the view and the chosen tour: those aren't remembered. The map loads its
- * tiles from swisstopo, so it only opens when the visitor asks for it.
+ * tiles from swisstopo, so it only opens when the visitor asks for it. The season's default activity isn't either, so it
+ * changes with the season; with a grade it is, as each activity has its own scale.
  */
 function remembered(query: string): string {
   const params = new URLSearchParams(query);
@@ -17,6 +18,10 @@ function remembered(query: string): string {
   params.delete("page");
   params.delete("view");
   params.delete("tour");
+  const graded = params.has(RANGE_PARAMS.grade.min) || params.has(RANGE_PARAMS.grade.max);
+  if (!graded && params.get("activity") === ACTIVITY_SLUG[parseTourSearch({}).activity]) {
+    params.delete("activity");
+  }
   return params.toString();
 }
 
