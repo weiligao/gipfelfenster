@@ -230,8 +230,8 @@ describe("loadTours", () => {
     expect(await distance()).toEqual({ placeId, stopId, distanceM: 1700, climb: { ascentM: 40, descentM: 10 } });
   });
 
-  it("names every import, the key its cache is kept under", async () => {
-    expect((await liveVersions(db)).tours).toBe(Array(7).fill(NOW.toISOString()).join("|"));
+  it("names every import and the walks, the key its cache is kept under", async () => {
+    expect((await liveVersions(db)).tours).toBe(Array(8).fill(NOW.toISOString()).join("|"));
   });
 });
 

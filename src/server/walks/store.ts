@@ -6,6 +6,8 @@ import { chunks } from "@/server/db/batch";
 import { setMeta } from "@/server/db/meta";
 import { queryRows, type Db } from "@/server/db/query";
 import { meta, stopWalks } from "@/server/db/schema";
+import { nearestTimedStops } from "@/server/tours/near-stops";
+import { assignStops } from "@/server/tours/store";
 
 export const WALKS_KEY = "stop_walks";
 
@@ -15,8 +17,7 @@ export interface WalksMeta {
   computedAt: string;
 }
 
-/** The stops a place could use: as many and as far as any rule for its stop looks at. */
-const NEAREST = 8;
+/** Farther ones are never within any limit for a stop (src/lib/tours/imported.ts). */
 const WITHIN_M = 3000;
 
 interface StopNear extends LonLat {
@@ -27,7 +28,10 @@ export interface PlaceWithStops extends LonLat {
   stops: StopNear[];
 }
 
-/** Every start and end with timed stops around it, and those stops. */
+/**
+ * Every start and end with timed stops around it, and those stops. Also a start its tour lost for want of a stop: the
+ * next import decides by its walks.
+ */
 export function placesWithStops(db: Db): Promise<PlaceWithStops[]> {
   return queryRows<PlaceWithStops>(
     db,
@@ -35,18 +39,10 @@ export function placesWithStops(db: Db): Promise<PlaceWithStops[]> {
       FROM nodes n JOIN LATERAL (
         SELECT json_agg(json_build_object('id', s.id, 'lon', ST_X(s.position), 'lat', ST_Y(s.position)) ORDER BY s.id)
           AS stops
-        FROM (
-          SELECT id, position, ST_Distance(position::geography, n.position::geography) AS distance_m
-          FROM (
-            -- By degrees, which the index can: some more than needed, as a degree is shorter from west to east.
-            SELECT id, position FROM stops WHERE has_timetable
-            ORDER BY position <-> n.position LIMIT ${2 * NEAREST}::int
-          ) candidate
-          ORDER BY distance_m LIMIT ${NEAREST}::int
-        ) s
-        WHERE s.distance_m <= ${WITHIN_M}::int
+        FROM (${nearestTimedStops(sql`n`)}) s
+        WHERE s.distance <= ${WITHIN_M}::int
       ) near ON near.stops IS NOT NULL
-      WHERE n.id IN (SELECT node_id FROM leg_access_points)
+      WHERE n.kind = 'access-point' OR n.id IN (SELECT node_id FROM leg_access_points)
       ORDER BY n.id`,
   );
 }
@@ -62,6 +58,7 @@ export interface StopWalk extends Walk {
   stopId: string;
 }
 
+/** Replaces the walks, and with them the stop of every place. */
 export async function replaceWalks(db: Db, walks: readonly StopWalk[], inputs: string, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.delete(stopWalks);
@@ -76,6 +73,7 @@ export async function replaceWalks(db: Db, walks: readonly StopWalk[], inputs: s
         })),
       );
     }
+    await assignStops(tx);
     await setMeta(tx, WALKS_KEY, { inputs }, now);
   });
 }

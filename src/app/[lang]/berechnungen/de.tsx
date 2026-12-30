@@ -7,7 +7,16 @@ import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
-import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
+import {
+  MAX_NEAREST_STOP_WALK_MIN,
+  MAX_STOP_WALK_MIN,
+  MIN_WALK_SAVED_MIN,
+  MAX_NEXT_STOP_DISTANCE_M,
+  MAX_STOP_CLIMB_M,
+  MAX_STOP_DISTANCE_M,
+  STOP_THERE_M,
+} from "@/lib/tours/imported";
+import { PACE } from "@/lib/walks/network";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
@@ -113,10 +122,13 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>Haltestelle:</strong> Höchstens {number(MAX_STOP_DISTANCE_M / 1000)} km Luftlinie vom Start und vom
-            Ende liegt eine Haltestelle. Ist sie mehr als {number(STOP_THERE_M)} m entfernt, zählt sie nur, wenn sie
-            höchstens {number(MAX_STOP_CLIMB_M)} m höher oder tiefer liegt. Es zählt nur die nächste Haltestelle, auch
-            wenn eine andere etwas weiter weg besser passt. Der Tag spielt keine Rolle.
+            <strong>Haltestelle:</strong> Start und Ende haben eine Haltestelle, die zu Fuss höchstens{" "}
+            {MAX_STOP_WALK_MIN} Minuten entfernt ist oder in Luftlinie höchstens {number(MAX_STOP_DISTANCE_M / 1000)}{" "}
+            km. Bei mehr als {number(STOP_THERE_M)} m Luftlinie darf sie dabei höchstens {number(MAX_STOP_CLIMB_M)} m
+            höher oder tiefer liegen; der Fussweg darf höchstens {MAX_NEAREST_STOP_WALK_MIN} Minuten dauern. Es zählt
+            die nächste, ausser eine andere ist zu Fuss mehr als {MIN_WALK_SAVED_MIN} Minuten schneller erreicht. Diese
+            Gehzeit dient nur der Auswahl, mit {number(PACE.km)} km, {PACE.upM} m Aufstieg oder {PACE.downM} m Abstieg
+            pro Stunde. Der Tag spielt keine Rolle.
           </li>
           <li>
             <strong>Verbindung:</strong> An diesem Tag gibt es eine Verbindung hin und zurück.
@@ -149,7 +161,7 @@ export function Content() {
             {clockTime(travel.leaveFrom)} und {travel.leaveByAfterSunset} Minuten nach Sonnenuntergang dort.
           </li>
           <li>
-            <strong>Haltestelle:</strong> die nächstgelegene. Hat sie an diesem Tag keine passende Verbindung, zählt die
+            <strong>Haltestelle:</strong> wie oben gewählt. Hat sie an diesem Tag keine passende Verbindung, zählt die
             nächste im Umkreis von {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km Luftlinie.
           </li>
           <li>

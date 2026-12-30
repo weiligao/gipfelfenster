@@ -111,6 +111,17 @@ export function distinctEnds(ends: readonly ImportedEnd[]): ImportedEnd[] {
   return [...new Map(ends.map((end) => [end.externalId, end])).values()];
 }
 
+/** A stop this near on foot serves a place, however far or high it is; the times are the network's (src/lib/walks). */
+export const MAX_STOP_WALK_MIN = 45;
+/**
+ * The nearest stop also serves a place under the limits below, by the straight line, unless its walk is longer than
+ * this. On 1,065 places Camptocamp rates, the two together are right for 996, the straight line alone for 995; no
+ * tour lost its stop (December 2026).
+ */
+export const MAX_NEAREST_STOP_WALK_MIN = 120;
+/** Another stop replaces the nearest if its walk is this much shorter. */
+export const MIN_WALK_SAVED_MIN = 10;
+
 /** How far an access point may be from its stop, in a straight line. */
 export const MAX_STOP_DISTANCE_M = 2000;
 /** A stop this near is right there, however much higher or lower. */
@@ -123,7 +134,7 @@ export const STOP_THERE_M = 500;
 export const MAX_STOP_CLIMB_M = 200;
 
 /**
- * Where the nearest stop has no connection that day, the next ones count, but only this close: farther ones are often
+ * Where the stop has no connection that day, the next ones count, but only this close: farther ones are often
  * across a valley. Three stops reach 366 of the 387 tours that gain a journey from any stop this close (December 2026).
  */
 export const MAX_NEXT_STOP_DISTANCE_M = 1000;

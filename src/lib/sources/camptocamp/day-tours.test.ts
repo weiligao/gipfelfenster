@@ -73,7 +73,7 @@ describe("coverage", () => {
         "| Imported, but | Routes |",
         "|---|---|",
         "| Start not known | 1 |",
-        "| No stop within 2 km of the start (a traverse: of both ends) | 1 |",
+        "| No stop near the start (a traverse: near both ends) | 1 |",
         "",
         "From the page of their crag, 0 climbs got a start and 0 a link to the approach.",
         "",
