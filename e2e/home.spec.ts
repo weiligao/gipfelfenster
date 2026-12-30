@@ -644,6 +644,16 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveURL(/grade-max=2/);
     await count(page, 1, 6);
   });
+
+  test("submits each tour type's grades, also with the hikes' slider disabled", async ({ page }) => {
+    await page.goto("/?activity=hike&barrier-free=only");
+    await page.getByText("Eisklettern", { exact: true }).click();
+    await page.getByRole("slider", { name: "Schwierigkeit von" }).fill("2");
+    await page.getByRole("button", { name: "Anwenden" }).click();
+    await expect(page).toHaveURL(/activity=ice-climbing/);
+    // The links on the page have the grade the server read.
+    await expect(page.locator('a[href*="activity=ice-climbing&grade-min=2&view=map"]')).toBeVisible();
+  });
 });
 
 test("filters hikes for barrier-free trails, by their level for wheelchairs", async ({ page }) => {
@@ -651,15 +661,26 @@ test("filters hikes for barrier-free trails, by their level for wheelchairs", as
   const grade = page.getByRole("slider", { name: "Schwierigkeit von" });
   await expect(grade).toBeVisible();
   await page.getByRole("button", { name: /^Erweiterte Filter/ }).click();
+  const level = page.getByRole("slider", { name: "Schwierigkeit im Rollstuhl bis" });
+  await expect(level).toBeDisabled();
+  // The switch moves nothing: the filters above and below it stay as far apart. The click may scroll the page.
+  const top = async (name: string) => (await page.getByRole("group", { name }).boundingBox())?.y ?? NaN;
+  const distance = async () => (await top("Wetter")) - (await top("Reisezeit"));
+  const before = await distance();
   await page.getByRole("switch", { name: "Nur hindernisfreie Wege" }).click();
   // They are all T1. The sample has none.
-  await expect(grade).toBeHidden();
+  await expect(grade).toBeDisabled();
+  await expect(level).toBeEnabled();
+  expect(await distance()).toBeCloseTo(before, 0);
   await count(page, 0, 22);
-  await page.getByRole("slider", { name: "Schwierigkeit im Rollstuhl bis" }).fill("1");
+  await level.fill("1");
   await expect(page).toHaveURL(/barrier-free=only&barrier-free-max=1/);
+  // A link with the filter opens the advanced filters.
+  await page.reload();
+  await expect(level).toBeVisible();
   await page.getByRole("button", { name: "Hindernisfrei: Bis Leicht entfernen" }).click();
   await expect(page).not.toHaveURL(/barrier-free/);
-  await expect(grade).toBeVisible();
+  await expect(grade).toBeEnabled();
   await count(page, 22, 22);
 });
 

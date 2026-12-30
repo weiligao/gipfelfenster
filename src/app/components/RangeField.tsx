@@ -10,18 +10,29 @@ const INPUT =
   "absolute inset-x-0 top-0 h-6 w-full appearance-none bg-transparent " +
   "[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-surface [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:shadow " +
   "[&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-accent " +
+  "disabled:[&::-webkit-slider-thumb]:cursor-not-allowed disabled:[&::-webkit-slider-thumb]:bg-rock-400 disabled:[&::-moz-range-thumb]:cursor-not-allowed disabled:[&::-moz-range-thumb]:bg-rock-400 " +
   "focus-visible:outline-none [&:focus-visible::-webkit-slider-thumb]:outline-2 [&:focus-visible::-webkit-slider-thumb]:outline-offset-2 [&:focus-visible::-webkit-slider-thumb]:outline-glacier-600 [&:focus-visible::-moz-range-thumb]:outline-2 [&:focus-visible::-moz-range-thumb]:outline-offset-2 [&:focus-visible::-moz-range-thumb]:outline-glacier-600";
 
 const percentOf = (bounds: RangeBounds, n: number) => ((n - bounds.min) / (bounds.max - bounds.min)) * 100;
 
 /** The track, filled between two values. */
-function Track({ bounds, from, to }: { bounds: RangeBounds; from: number; to: number }) {
+function Track({
+  bounds,
+  from,
+  to,
+  disabled = false,
+}: {
+  bounds: RangeBounds;
+  from: number;
+  to: number;
+  disabled?: boolean;
+}) {
   return (
     <>
       <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-rock-200" />
       <div
         aria-hidden="true"
-        className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent"
+        className={`absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full ${disabled ? "bg-rock-400" : "bg-accent"}`}
         style={{ left: `${percentOf(bounds, from)}%`, right: `${100 - percentOf(bounds, to)}%` }}
       />
     </>
@@ -80,6 +91,7 @@ export function RangeField({
   format,
   summary,
   marks,
+  disabled = false,
 }: {
   names: { min: string; max: string };
   labels: { min: string; max: string };
@@ -91,12 +103,14 @@ export function RangeField({
   summary: string;
   /** What stands below each step, for a slider with few; the values are read out by `format`. */
   marks?: readonly string[];
+  /** Drawn in gray, keeping its place, while another filter makes it pointless. */
+  disabled?: boolean;
 }) {
   return (
     <div className="flex w-full max-w-sm flex-col gap-1">
-      <span className="text-sm text-rock-800 tabular-nums">{summary}</span>
+      <span className={`text-sm tabular-nums ${disabled ? "text-rock-500" : "text-rock-800"}`}>{summary}</span>
       <div className="relative h-6">
-        <Track bounds={bounds} from={value.min} to={value.max} />
+        <Track bounds={bounds} from={value.min} to={value.max} disabled={disabled} />
         <input
           type="range"
           name={names.min}
@@ -106,6 +120,7 @@ export function RangeField({
           max={bounds.max}
           step={bounds.step}
           value={value.min}
+          disabled={disabled}
           onChange={(event) => onChange({ min: Math.min(Number(event.target.value), value.max), max: value.max })}
           // With both at the top, this handle is the only one that can move.
           className={`${INPUT} pointer-events-none ${value.min === bounds.max ? "z-10" : ""}`}
@@ -119,6 +134,7 @@ export function RangeField({
           max={bounds.max}
           step={bounds.step}
           value={value.max}
+          disabled={disabled}
           onChange={(event) => onChange({ min: value.min, max: Math.max(Number(event.target.value), value.min) })}
           className={`${INPUT} pointer-events-none`}
         />

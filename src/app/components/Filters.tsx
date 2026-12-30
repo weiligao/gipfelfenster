@@ -83,27 +83,40 @@ function GradeRange({
   activity,
   value,
   onChange,
+  onlyEasiest,
   messages,
 }: {
   activity: GradedActivity;
   value: Span;
   onChange: (value: Span) => void;
+  /** Another filter lists only tours of the easiest grade: the slider shows it and can't be moved. */
+  onlyEasiest: boolean;
   messages: Messages;
 }) {
   const text = messages.filters;
   const { grades, format } = gradeLabels(activity, messages.locale);
   const bounds = gradeBounds(activity);
   return (
-    <RangeField
-      names={RANGE_PARAMS.grade}
-      labels={{ min: fill(text.rangeFrom, { label: text.grade }), max: fill(text.rangeTo, { label: text.grade }) }}
-      bounds={bounds}
-      value={value}
-      onChange={onChange}
-      format={format}
-      summary={rangeSummary(value, bounds, format, text)}
-      marks={grades}
-    />
+    <>
+      {onlyEasiest && (
+        // Without JavaScript the form has to submit every activity's grades (see `gradeRange`), and a disabled slider isn't.
+        <>
+          <input type="hidden" name={RANGE_PARAMS.grade.min} value={value.min} />
+          <input type="hidden" name={RANGE_PARAMS.grade.max} value={value.max} />
+        </>
+      )}
+      <RangeField
+        names={RANGE_PARAMS.grade}
+        labels={{ min: fill(text.rangeFrom, { label: text.grade }), max: fill(text.rangeTo, { label: text.grade }) }}
+        bounds={bounds}
+        value={onlyEasiest ? { min: bounds.min, max: bounds.min } : value}
+        onChange={onChange}
+        format={format}
+        summary={onlyEasiest ? format(bounds.min) : rangeSummary(value, bounds, format, text)}
+        marks={grades}
+        disabled={onlyEasiest}
+      />
+    </>
   );
 }
 
@@ -140,6 +153,7 @@ export function Filters({
       search.ascentM.max !== null ||
       search.descentM.min !== null ||
       search.descentM.max !== null ||
+      search.barrierFree !== null ||
       search.withoutConnection ||
       search.withReports,
   );
@@ -277,16 +291,14 @@ export function Filters({
           </FilterRow>
 
           {GRADED_ACTIVITIES.map((activity) => (
-            <div
-              key={activity}
-              // Barrier-free trails are all T1. Hidden, not left out: without JavaScript the form submits every slider.
-              className={activity === "hiking" && wantsBarrierFree(state) ? "hidden" : GRADE_ROW_CLASS[activity]}
-            >
+            <div key={activity} className={GRADE_ROW_CLASS[activity]}>
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
                 <GradeRange
                   activity={activity}
                   value={state.grades[activity]}
                   onChange={(value) => slide("grades", { ...state.grades, [activity]: value })}
+                  // Barrier-free trails are all T1.
+                  onlyEasiest={activity === "hiking" && wantsBarrierFree(state)}
                   messages={messages}
                 />
               </FilterRow>
@@ -364,23 +376,22 @@ export function Filters({
                       {text.onlyBarrierFree}
                     </Switch>
                     {state.onlyBarrierFree && (
-                      <>
-                        <input type="hidden" name={BARRIER_FREE_PARAM} value={BARRIER_FREE_ONLY} />
-                        <RangeField
-                          names={RANGE_PARAMS.barrierFree}
-                          labels={{
-                            min: fill(text.rangeFrom, { label: text.barrierFreeLevel }),
-                            max: fill(text.rangeTo, { label: text.barrierFreeLevel }),
-                          }}
-                          bounds={BARRIER_FREE_BOUNDS}
-                          value={state.barrierFree}
-                          onChange={(value) => slide("barrierFree", value)}
-                          format={wheelchair.format}
-                          summary={rangeSummary(state.barrierFree, BARRIER_FREE_BOUNDS, wheelchair.format, text)}
-                          marks={wheelchair.levels}
-                        />
-                      </>
+                      <input type="hidden" name={BARRIER_FREE_PARAM} value={BARRIER_FREE_ONLY} />
                     )}
+                    <RangeField
+                      names={RANGE_PARAMS.barrierFree}
+                      labels={{
+                        min: fill(text.rangeFrom, { label: text.barrierFreeLevel }),
+                        max: fill(text.rangeTo, { label: text.barrierFreeLevel }),
+                      }}
+                      bounds={BARRIER_FREE_BOUNDS}
+                      value={state.barrierFree}
+                      onChange={(value) => slide("barrierFree", value)}
+                      format={wheelchair.format}
+                      summary={rangeSummary(state.barrierFree, BARRIER_FREE_BOUNDS, wheelchair.format, text)}
+                      marks={wheelchair.levels}
+                      disabled={!state.onlyBarrierFree}
+                    />
                   </div>
                 </FilterRow>
               </div>
