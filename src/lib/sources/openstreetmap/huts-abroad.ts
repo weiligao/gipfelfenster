@@ -1,35 +1,36 @@
 import { z } from "zod";
+import { distanceKm, type LonLat } from "../../geo";
 import { isSimilar, SAME_WAYPOINT_KM, type NamedPlace, type NamedPlaces } from "../../tours/named-places";
 import { elementsOf, HUT_AREA, hutSchema, MOUNTAIN_HUTS, positionOf } from "./huts";
-import file from "./huts-abroad.json";
 
 /**
- * The mountain huts beyond the border, where swissNAMES3D has almost none. They come from a file in the repo, so no
- * import depends on an Overpass server; `scripts/update-huts-abroad.ts` writes it.
+ * The mountain huts beyond the border, where swissNAMES3D has almost none. A job of their own stores them
+ * (`src/server/places/huts-abroad.ts`), so no import depends on an Overpass server.
  */
 
-/** One that is closed to the public (`access=no`) is no hut to a visitor. */
+/**
+ * One that is closed to the public (`access=no`) or given up is no hut to a visitor. `access=private` stays: in December
+ * 2026 most of the 12 were club huts with a key to fetch.
+ */
 export const HUTS_ABROAD_QUERY = [
   "[out:json][timeout:60];",
   'area["ISO3166-1"="CH"][admin_level=2]->.ch;',
-  `(nwr${MOUNTAIN_HUTS}[access!=no]${HUT_AREA};-nwr(area.ch)${MOUNTAIN_HUTS};);`,
+  `(nwr${MOUNTAIN_HUTS}[access!=no][abandoned!=yes]${HUT_AREA};-nwr(area.ch)${MOUNTAIN_HUTS};);`,
   "out center tags;",
 ].join("");
 
-const hutAbroadSchema = z.object({
+export interface HutAbroad extends LonLat {
   /** OpenStreetMap's type and number: "way/123". */
-  id: z.string().regex(/^(node|way|relation)\/\d+$/),
-  name: z.string().min(1),
-  lon: z.number(),
-  lat: z.number(),
+  id: string;
+  name: string;
   /** By swisstopo's model, as many huts have none in OpenStreetMap. */
-  elevationM: z.number(),
-});
-export type HutAbroad = z.infer<typeof hutAbroadSchema>;
+  elevationM: number;
+}
 
 const elementSchema = hutSchema.extend({ type: z.string(), id: z.number() });
 
-const toPlace = ({ id, name, lon, lat, elevationM }: HutAbroad): NamedPlace => ({
+/** As a place on a tour. */
+export const hutPlace = ({ id, name, lon, lat, elevationM }: HutAbroad): NamedPlace => ({
   id: `osm-${id}`,
   kind: "hut",
   name,
@@ -72,10 +73,40 @@ export function parseHutsAbroad(answer: unknown, places: NamedPlaces): HutsAbroa
   if (result.official > MAX_OFFICIAL) {
     throw new Error(`swisstopo has ${result.official} of the huts: the answer isn't only those abroad`);
   }
-  // In a fixed order, so a refresh shows only what changed.
-  result.huts.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
   return result;
 }
 
-/** The huts of the file, as places on a tour. */
-export const hutsAbroad = (): NamedPlace[] => z.array(hutAbroadSchema).parse(file).map(toPlace);
+/**
+ * How many of the last run's huts must be left: with fewer, the answer has only a part of them. In December 2026 a
+ * refresh after some weeks had the same 381.
+ */
+const MIN_KEPT = 0.9;
+
+export interface HutChanges {
+  added: string[];
+  removed: string[];
+  renamed: string[];
+  moved: string[];
+}
+
+/** Farther than a corrected outline moves a hut's center. */
+const MOVED_KM = 0.1;
+
+/** What a run changes, by name, for its summary: anyone can edit OpenStreetMap. Throws when too few huts are left. */
+export function hutChanges(before: readonly HutAbroad[], after: readonly HutAbroad[]): HutChanges {
+  if (after.length < before.length * MIN_KEPT) {
+    throw new Error(`Only ${after.length} huts abroad, ${before.length} before`);
+  }
+  const old = new Map(before.map((hut) => [hut.id, hut]));
+  const ids = new Set(after.map(({ id }) => id));
+  const stayed = after.flatMap((hut) => {
+    const was = old.get(hut.id);
+    return was ? [{ hut, was }] : [];
+  });
+  return {
+    added: after.filter(({ id }) => !old.has(id)).map(({ name }) => name),
+    removed: before.filter(({ id }) => !ids.has(id)).map(({ name }) => name),
+    renamed: stayed.filter(({ hut, was }) => hut.name !== was.name).map(({ hut, was }) => `${was.name} → ${hut.name}`),
+    moved: stayed.filter(({ hut, was }) => distanceKm(hut, was) > MOVED_KM).map(({ hut }) => hut.name),
+  };
+}

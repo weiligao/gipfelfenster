@@ -11,11 +11,11 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { coverageMarkdown } from "@/lib/sources/camptocamp/day-tours";
-import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { createCamptocampClient } from "@/server/sources/camptocamp/client";
 import { runCamptocampImport } from "@/server/sources/camptocamp/import";
-import { createDb } from "@/server/db/client";
+import { connectionPerStep, createDb } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
+import { loadHutsAbroad } from "@/server/places/huts-abroad";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { createForecastPageCheck } from "@/server/sources/meteoswiss/forecast-page";
 
@@ -55,7 +55,7 @@ async function main(
   forecastPoints: string,
   names: string,
 ) {
-  const places = await readNamedPlaces(names, hutsAbroad());
+  const places = await readNamedPlaces(names, await connectionPerStep(url)(loadHutsAbroad));
   const { db, close } = createDb(url);
   try {
     const result = await runCamptocampImport({

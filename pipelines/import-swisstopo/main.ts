@@ -10,9 +10,9 @@
  */
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
-import { createDb } from "@/server/db/client";
+import { connectionPerStep, createDb } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
+import { loadHutsAbroad } from "@/server/places/huts-abroad";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
 import { readElevations } from "@/server/sources/swissaltiregio/elevation";
 import { readSwisstopoRoutes } from "@/server/sources/swisstopo-routes/geopackage";
@@ -34,7 +34,7 @@ if (!ski || !snowshoe || !names || !url) {
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(url: string, files: { ski: string; snowshoe: string; names: string }) {
   const routes = [...readSwisstopoRoutes("ski", files.ski), ...readSwisstopoRoutes("snowshoe", files.snowshoe)];
-  const places = await readNamedPlaces(files.names, hutsAbroad());
+  const places = await readNamedPlaces(files.names, await connectionPerStep(url)(loadHutsAbroad));
   const { db, close } = createDb(url);
   try {
     const result = await runSwisstopoImport({

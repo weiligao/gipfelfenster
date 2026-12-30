@@ -24,6 +24,6 @@ export const fetchOsmHuts = async (): Promise<WebsiteEntry[]> => parseHuts(await
 
 export const fetchOsmLifts = async (): Promise<LiftWebsite[]> => parseLifts(await query(LIFTS_QUERY));
 
-/** Only for `scripts/update-huts-abroad.ts`; `places` are swisstopo's. */
+/** One request, 0.2 MB; `places` are swisstopo's. */
 export const fetchHutsAbroad = async (places: NamedPlaces): Promise<HutsAbroad> =>
   parseHutsAbroad(await query(HUTS_ABROAD_QUERY), places);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NamedPlaces } from "../../tours/named-places";
-import { hutsAbroad, parseHutsAbroad } from "./huts-abroad";
+import { hutChanges, hutPlace, parseHutsAbroad, type HutAbroad } from "./huts-abroad";
 
 const NO_NAMES = new NamedPlaces([]);
 const aosta = {
@@ -11,13 +11,11 @@ const aosta = {
 };
 
 describe("parseHutsAbroad", () => {
-  it("reads huts, sorted by ID", () => {
+  it("reads huts", () => {
     const bivouac = { type: "node", id: 10, lat: 46, lon: 8, tags: { name: "Bivacco" } };
-    const other = { ...bivouac, id: 9 };
-    expect(parseHutsAbroad({ elements: [aosta, bivouac, other] }, NO_NAMES).huts).toEqual([
-      { id: "node/9", name: "Bivacco", lat: 46, lon: 8 },
-      { id: "node/10", name: "Bivacco", lat: 46, lon: 8 },
+    expect(parseHutsAbroad({ elements: [aosta, bivouac] }, NO_NAMES).huts).toEqual([
       { id: "way/2", name: "Rifugio Aosta", lat: 45.98, lon: 7.5 },
+      { id: "node/10", name: "Bivacco", lat: 46, lon: 8 },
     ]);
   });
 
@@ -42,13 +40,41 @@ it("fails when the answer has the Swiss huts too", () => {
   expect(() => parseHutsAbroad({ elements }, names)).toThrow("51 of the huts");
 });
 
-it("has the file's huts as places that aren't swisstopo's, each once", () => {
-  const huts = hutsAbroad();
-  expect(huts.length).toBeGreaterThan(200);
-  expect(new Set(huts.map(({ id }) => id)).size).toBe(huts.length);
-  expect(huts.find(({ name }) => name === "Rifugio Maria Luisa")).toMatchObject({
-    id: expect.stringMatching(/^osm-(node|way)\/\d+$/),
+const hut = (id: number, change: Partial<HutAbroad> = {}): HutAbroad => ({
+  id: `node/${id}`,
+  name: `Hut ${id}`,
+  lon: 7.5,
+  lat: 45.98,
+  elevationM: 2781,
+  ...change,
+});
+
+it("is a hut on a tour that isn't swisstopo's", () => {
+  expect(hutPlace(hut(1))).toEqual({
+    id: "osm-node/1",
     kind: "hut",
+    name: "Hut 1",
+    position: { lon: 7.5, lat: 45.98 },
+    elevationM: 2781,
     isUnofficial: true,
+  });
+});
+
+describe("hutChanges", () => {
+  const before = Array.from({ length: 20 }, (_, id) => hut(id));
+
+  it("names what a run changes", () => {
+    const after = [hut(0, { name: "New name" }), hut(1, { lat: 45.982 }), hut(2, { lat: 45.9801 }), ...before.slice(4)];
+    expect(hutChanges(before, [...after, hut(20)])).toEqual({
+      added: ["Hut 20"],
+      removed: ["Hut 3"],
+      renamed: ["Hut 0 → New name"],
+      moved: ["Hut 1"],
+    });
+  });
+
+  it("fails when more than a tenth of the huts are gone", () => {
+    expect(hutChanges(before, before.slice(2)).removed).toHaveLength(2);
+    expect(() => hutChanges(before, before.slice(3))).toThrow("Only 17 huts abroad, 20 before");
   });
 });
