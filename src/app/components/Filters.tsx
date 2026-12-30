@@ -9,6 +9,9 @@ import type { TravelStop } from "@/lib/travel/stop";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
   ACTIVITIES,
+  BARRIER_FREE_BOUNDS,
+  BARRIER_FREE_ONLY,
+  BARRIER_FREE_PARAM,
   CLIMB_BOUNDS,
   ACTIVITY_SLUG,
   GRADED_ACTIVITIES,
@@ -22,7 +25,7 @@ import {
   type TourSearch,
 } from "@/lib/tour-search";
 import { dayLabel } from "./day-label";
-import { advancedChips, gradeLabels, mainChips, rangeSummary } from "./filters/chips";
+import { advancedChips, barrierFreeLabels, gradeLabels, mainChips, rangeSummary } from "./filters/chips";
 import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
 import { SearchField } from "./filters/SearchField";
@@ -30,7 +33,7 @@ import { Switch } from "./filters/Switch";
 import { RangeField } from "./RangeField";
 import { Select } from "./Select";
 import { StationField } from "./StationField";
-import { useFilterState, type Span } from "./useFilterState";
+import { useFilterState, wantsBarrierFree, type Span } from "./useFilterState";
 
 /**
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
@@ -145,6 +148,7 @@ export function Filters({
   const meters = (value: number) => fill(text.metersUnit, { value: number(value) });
   const travel = (value: number) => (value < TRAVEL_BOUNDS.max ? hours(value) : text.travelAny);
 
+  const wheelchair = barrierFreeLabels(messages);
   const advanced = advancedChips(state, messages);
   const chips = [...mainChips(state, messages), ...advanced];
   const advancedButton = useRef<HTMLButtonElement>(null);
@@ -280,7 +284,11 @@ export function Filters({
           </FilterRow>
 
           {GRADED_ACTIVITIES.map((activity) => (
-            <div key={activity} className={GRADE_ROW_CLASS[activity]}>
+            <div
+              key={activity}
+              // Barrier-free trails are all T1. Hidden, not left out: without JavaScript the form submits every slider.
+              className={activity === "hiking" && wantsBarrierFree(state) ? "hidden" : GRADE_ROW_CLASS[activity]}
+            >
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
                 <GradeRange
                   activity={activity}
@@ -345,6 +353,44 @@ export function Filters({
                   />
                 </FilterRow>
               ))}
+
+              <div className={GRADE_ROW_CLASS.hiking}>
+                <FilterRow
+                  id="filter-barrier-free"
+                  label={
+                    <NoteTitle
+                      id="barrier-free-note"
+                      title={text.barrierFree}
+                      note={text.barrierFreeNote}
+                      messages={messages}
+                    />
+                  }
+                >
+                  <div className="flex w-full flex-col gap-3">
+                    <Switch checked={state.onlyBarrierFree} onChange={(on) => update({ onlyBarrierFree: on })}>
+                      {text.onlyBarrierFree}
+                    </Switch>
+                    {state.onlyBarrierFree && (
+                      <>
+                        <input type="hidden" name={BARRIER_FREE_PARAM} value={BARRIER_FREE_ONLY} />
+                        <RangeField
+                          names={RANGE_PARAMS.barrierFree}
+                          labels={{
+                            min: fill(text.rangeFrom, { label: text.barrierFreeLevel }),
+                            max: fill(text.rangeTo, { label: text.barrierFreeLevel }),
+                          }}
+                          bounds={BARRIER_FREE_BOUNDS}
+                          value={state.barrierFree}
+                          onChange={(value) => slide("barrierFree", value)}
+                          format={wheelchair.format}
+                          summary={rangeSummary(state.barrierFree, BARRIER_FREE_BOUNDS, wheelchair.format, text)}
+                          marks={wheelchair.levels}
+                        />
+                      </>
+                    )}
+                  </div>
+                </FilterRow>
+              </div>
 
               {(["minWeather", "minConditions"] as const).map((key) => {
                 const isWeather = key === "minWeather";
@@ -431,7 +477,7 @@ export function Filters({
                     <a
                       href={localePath(
                         messages.locale,
-                        `/${tourSearchQuery({ ...search, activity, grade: { min: null, max: null }, tour: null, page: 1 })}`,
+                        `/${tourSearchQuery({ ...search, activity, grade: { min: null, max: null }, barrierFree: null, tour: null, page: 1 })}`,
                       )}
                       rel="nofollow"
                       onClick={(event) => {

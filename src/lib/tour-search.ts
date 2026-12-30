@@ -1,5 +1,5 @@
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
-import { gradeGroups, type GradeGroup, type GradeScale } from "./grades";
+import { BARRIER_FREE_LEVELS, gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { ORIGINS } from "./travel/origins";
 
 /**
@@ -17,6 +17,11 @@ export interface TourSearch {
   text: string;
   /** The easiest and the hardest main grade, as places on the activity's scale from 1 (`gradeBounds`); null ends are open. */
   grade: Range;
+  /**
+   * Only barrier-free hikes with one of these levels for wheelchairs, as places from 1 for the easiest; null for all
+   * hikes. All of them are T1, so `grade` doesn't apply with it.
+   */
+  barrierFree: Range | null;
   /** Ascent in meters; null ends are open. A tour without one passes only when both are. */
   ascentM: Range;
   /** Descent in meters, like the ascent. */
@@ -132,6 +137,12 @@ export const gradeBounds = (activity: GradedActivity): RangeBounds => ({
   step: 1,
 });
 
+/** The slider over the levels of barrier-free trails, `BARRIER_FREE_LEVELS` from 1. */
+export const BARRIER_FREE_BOUNDS: RangeBounds = { min: 1, max: BARRIER_FREE_LEVELS.length, step: 1 };
+/** Says that only barrier-free hikes are listed; its slider has names of its own. */
+export const BARRIER_FREE_PARAM = "barrier-free";
+export const BARRIER_FREE_ONLY = "only";
+
 /** The text search's parameter. */
 export const TEXT_PARAM = "q";
 /** Longer than any title someone would type. */
@@ -139,6 +150,7 @@ export const MAX_TEXT = 100;
 
 export const RANGE_PARAMS = {
   grade: { min: "grade-min", max: "grade-max" },
+  barrierFree: { min: "barrier-free-min", max: "barrier-free-max" },
   ascentM: { min: "ascent-min", max: "ascent-max" },
   descentM: { min: "descent-min", max: "descent-max" },
 } as const;
@@ -238,16 +250,30 @@ function gradeRange(params: SearchParams, activity: TourActivity): Range {
   if (!hasGrades(activity)) {
     return { min: null, max: null };
   }
-  const bounds = gradeBounds(activity);
-  const place = (name: string): number | null => {
+  const text = (name: string) => {
     const values = all(params, name);
-    const text = values[values.length > 1 ? GRADED_ACTIVITIES.indexOf(activity) : 0] ?? "";
+    return values[values.length > 1 ? GRADED_ACTIVITIES.indexOf(activity) : 0] ?? "";
+  };
+  return places(text(RANGE_PARAMS.grade.min), text(RANGE_PARAMS.grade.max), gradeBounds(activity));
+}
+
+/** A range of places on a scale, ends included: one place alone can be chosen at either end. */
+function places(minText: string, maxText: string, bounds: RangeBounds): Range {
+  const place = (text: string): number | null => {
     const value = /^\d+$/.test(text) ? Number(text) : 0;
     return value >= bounds.min && value <= bounds.max ? value : null;
   };
-  const [from, to] = [place(RANGE_PARAMS.grade.min) ?? bounds.min, place(RANGE_PARAMS.grade.max) ?? bounds.max];
+  const [from, to] = [place(minText) ?? bounds.min, place(maxText) ?? bounds.max];
   const [min, max] = [Math.min(from, to), Math.max(from, to)];
   return { min: min > bounds.min ? min : null, max: max < bounds.max ? max : null };
+}
+
+function barrierFreeRange(params: SearchParams, activity: TourActivity): Range | null {
+  if (activity !== "hiking" || first(params, BARRIER_FREE_PARAM) !== BARRIER_FREE_ONLY) {
+    return null;
+  }
+  const names = RANGE_PARAMS.barrierFree;
+  return places(first(params, names.min), first(params, names.max), BARRIER_FREE_BOUNDS);
 }
 
 function minRating(value: string): MinRating {
@@ -270,12 +296,14 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
   const page = Number(first(params, "page"));
   const view = first(params, "view") === "map" ? "map" : "list";
   const tour = Number(first(params, "tour"));
+  const barrierFree = barrierFreeRange(params, activity);
   return {
     date: day,
     from: stop(first(params, "from")),
     activity,
     text: searchText(first(params, TEXT_PARAM)),
-    grade: gradeRange(params, activity),
+    grade: barrierFree ? { min: null, max: null } : gradeRange(params, activity),
+    barrierFree,
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
     withoutConnection: first(params, "connection") === "any",
@@ -327,8 +355,11 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (search.text !== "") {
     params.set(TEXT_PARAM, search.text);
   }
-  for (const key of ["grade", "ascentM", "descentM"] as const) {
-    const { min, max } = search[key];
+  if (search.barrierFree) {
+    params.set(BARRIER_FREE_PARAM, BARRIER_FREE_ONLY);
+  }
+  for (const key of ["grade", "barrierFree", "ascentM", "descentM"] as const) {
+    const { min, max } = search[key] ?? { min: null, max: null };
     if (min !== null) {
       params.set(RANGE_PARAMS[key].min, String(min));
     }

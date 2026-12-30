@@ -191,6 +191,12 @@ export const fr: Messages = {
       mountain_biking: "VTT",
     },
     grade: "Difficulté",
+    barrierFree: "Sans obstacles",
+    onlyBarrierFree: "Seulement les chemins sans obstacles",
+    barrierFreeLevel: "Difficulté en fauteuil roulant",
+    barrierFreeLevels: { easy: "Facile", medium: "Moyen", difficult: "Difficile" },
+    barrierFreeNote:
+      "Chemins que La Suisse à pied indique comme sans obstacles. Le degré vaut pour le fauteuil roulant. Gipfelfenster ne vérifie pas si les arrêts et les liaisons sont sans obstacles.",
     ascent: "Montée",
     descent: "Descente",
     rangeFrom: "{label}, de",
@@ -496,7 +502,9 @@ export const fr: Messages = {
     },
     gradeFrom: "De {source}, où elle est indiquée « {grade} ».",
     gradeConverted: "{source} indique « {grade} », converti par Gipfelfenster.",
-    levels: { easy: "facile", medium: "moyen", difficult: "difficile", barrierFree: "sans obstacles" },
+    levels: { easy: "facile", medium: "moyen", difficult: "difficile" },
+    gradeBarrierFree:
+      "Chemin sans obstacles : {source} indique « {grade} » pour le fauteuil roulant. À pied, il compte comme T1.",
     noGrades: "Les chemins de randonnée hivernale n'ont pas de degré de difficulté.",
     noConnection: "Aucune liaison adaptée en transports publics ce jour-là.",
     noForecastDay: "Pas encore de prévisions (seulement 5 jours à l'avance environ).",

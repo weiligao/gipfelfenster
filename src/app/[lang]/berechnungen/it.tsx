@@ -190,7 +190,8 @@ export function Content() {
         <ul>
           <li>
             <strong>La Svizzera a piedi:</strong> facile = T1, medio = T2. I percorsi senza barriere sono sempre T1,
-            perché la loro difficoltà è pensata per le sedie a rotelle.
+            perché la loro difficoltà è pensata per le sedie a rotelle. Puoi filtrare in base a questa nei filtri
+            avanzati.
           </li>
           <li>
             <strong>La Svizzera in mountain bike:</strong> facile = S0, medio = S1, difficile = S2.

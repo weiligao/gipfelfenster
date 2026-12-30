@@ -155,11 +155,7 @@ export function hikingGrade(original: string): Grade | null {
   return numbered(original, /^T([1-6])$/, "sac-hiking", "T");
 }
 
-/** ASTRA's type of a barrier-free trail. */
-const BARRIER_FREE = "handicap";
-
 const WANDERLAND_GRADES = {
-  [BARRIER_FREE]: { label: "T1", rank: 1 },
   easy: { label: "T1", rank: 1 },
   medium: { label: "T2", rank: 2 },
   difficult: { label: "T4", rank: 4 },
@@ -168,11 +164,27 @@ const WANDERLAND_GRADES = {
 /**
  * The technique of ASTRA's Wanderland on the SAC hiking scale, from SchweizMobil's manual
  * "Schwierigkeitsgrade Langsamverkehr" (2020, page 3): easy is a yellow trail, up to T1; medium a
- * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far); the easier one counts. A barrier-free trail
- * is T1 whatever its level.
+ * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far); the easier one counts.
  */
 export function wanderlandGrade(original: keyof typeof WANDERLAND_GRADES): Grade {
   return { scale: "sac-hiking", ...WANDERLAND_GRADES[original], original };
+}
+
+/** How hard a barrier-free trail is in a wheelchair, easiest first. */
+export const BARRIER_FREE_LEVELS = ["easy", "medium", "difficult"] as const;
+export type BarrierFreeLevel = (typeof BARRIER_FREE_LEVELS)[number];
+
+/** ASTRA's type of a barrier-free trail, before its level: "handicap-medium". */
+const BARRIER_FREE = "handicap-";
+
+/** A barrier-free trail of Wanderland: T1 on foot whatever its level, which rates it for wheelchairs. */
+export function barrierFreeGrade(level: BarrierFreeLevel): Grade {
+  return { scale: "sac-hiking", label: "T1", rank: 1, original: BARRIER_FREE + level };
+}
+
+/** A trail's level for wheelchairs, from the grade its source gives; null for one that isn't barrier-free. */
+export function barrierFreeLevel(original: string): BarrierFreeLevel | null {
+  return BARRIER_FREE_LEVELS.find((level) => original === BARRIER_FREE + level) ?? null;
 }
 
 /** The via ferrata grade (K1 … K6), or null if unknown. */
@@ -252,7 +264,6 @@ const LEVELS = {
   leicht: "easy",
   mittel: "medium",
   schwer: "difficult",
-  [BARRIER_FREE]: "barrierFree",
 } as const;
 
 export type LevelWord = (typeof LEVELS)[keyof typeof LEVELS];

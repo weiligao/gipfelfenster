@@ -195,7 +195,8 @@ export function Content() {
         <ul>
           <li>
             <strong>La Suisse à pied :</strong> facile = T1, moyen = T2. Les chemins sans obstacles sont toujours T1,
-            car leur difficulté est prévue pour les fauteuils roulants.
+            car leur difficulté est prévue pour les fauteuils roulants. Vous pouvez filtrer selon celle-ci dans les
+            filtres avancés.
           </li>
           <li>
             <strong>La Suisse à VTT :</strong> facile = S0, moyen = S1, difficile = S2.

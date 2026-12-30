@@ -10,6 +10,25 @@ const state = (change: Partial<FilterState> = {}): FilterState => ({
   ...change,
 });
 
+describe("the barrier-free filter", () => {
+  const hike = (change: Partial<FilterState>) => state({ activity: "hiking", onlyBarrierFree: true, ...change });
+  const labels = (set: FilterState) =>
+    [mainChips(set, de), advancedChips(set, de)].map((chips) => chips.map(({ label }) => label));
+
+  it("has its levels in a chip that switches it off, and none for the grades", () => {
+    const { grades } = state();
+    const set = hike({ barrierFree: { min: 1, max: 2 }, grades: { ...grades, hiking: { min: 2, max: 3 } } });
+    expect(labels(set)).toEqual([[], ["Hindernisfrei: Bis Mittel"]]);
+    const off = { ...set, ...advancedChips(set, de)[0]?.clear };
+    expect(labels(off)).toEqual([["Schwierigkeit: T2 – T3"], []]);
+    expect(labels(hike({}))).toEqual([[], ["Hindernisfrei: Beliebig"]]);
+  });
+
+  it("counts for hikes only", () => {
+    expect(labels(state({ onlyBarrierFree: true }))).toEqual([[], []]);
+  });
+});
+
 describe("mainChips", () => {
   it("lists nothing without a limit, also when another activity's grades are limited", () => {
     const { grades } = state();

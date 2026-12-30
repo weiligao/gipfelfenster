@@ -210,6 +210,27 @@ describe("filterTours by name beyond the filters", () => {
     expect(reasons({ reports: "recent" }, {}, { ...NO_DATA, reports })).toEqual(["reports"]);
   });
 
+  it("lists only barrier-free hikes of the levels chosen, with their filter", () => {
+    const hike = (title: string, original: string | null) =>
+      horn(title, { activity: "hiking", grade: original === null ? null : { label: "T1", original, rank: 1 } });
+    const hikes = [
+      hike("A", "handicap-easy"),
+      hike("B", "handicap-medium"),
+      hike("C", "handicap-difficult"),
+      hike("D", "easy"),
+      hike("E", null),
+    ];
+    const titles = (params: Record<string, string>) =>
+      find(hikes, { activity: "hike", ...params }).tours.map(({ title }) => title);
+    expect(titles({})).toHaveLength(5);
+    expect(titles({ "barrier-free": "only" })).toEqual([hikes[0], hikes[1], hikes[2]].map((tour) => tour?.title));
+    expect(titles({ "barrier-free": "only", "barrier-free-min": "2", "barrier-free-max": "2" })).toEqual([
+      hikes[1]?.title,
+    ]);
+    const missed = find([hike("D", "easy")], { activity: "hike", q: "horn", "barrier-free": "only" });
+    expect(missed.tours[0]?.leftOutBy).toEqual(["barrierFree"]);
+  });
+
   it("names every filter that does, not only the first", () => {
     expect(reasons({ "ascent-max": "500", "travel-max": "4" }, {}, day)).toEqual(["travel", "ascent"]);
   });
