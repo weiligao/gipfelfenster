@@ -4,10 +4,10 @@ import type { Messages } from "@/lib/i18n";
 import type { TourSummary } from "@/lib/tours/summary";
 import { closureKey, closuresAsOf, ClosureText } from "./Closures";
 import { firingAsOf, FiringText, zoneKey } from "./Firing";
+import { NoticeIcon } from "./NoticeIcon";
 import { Tooltip } from "./Tooltip";
-import { WarningIcon } from "./WarningIcon";
 
-/** Beside a tour's title: a warning sign that opens a note with the day's closures and firing. Nothing without any. */
+/** Beside a tour's title: a sign each for the day's closures and firing, which open one note with both. Nothing without any. */
 export function NoticeMark({
   id,
   tour: { closures, firing },
@@ -33,10 +33,11 @@ export function NoticeMark({
         align="start"
         closeLabel={messages.common.close}
         trigger={
-          <>
-            <WarningIcon className="h-4 w-4" />
+          <span className="flex gap-1">
+            {isClosed && <NoticeIcon kind="closure" className="h-4 w-4" />}
+            {hasFiring && <NoticeIcon kind="firing" className="h-4 w-4" />}
             <span className="sr-only">{label}</span>
-          </>
+          </span>
         }
       >
         <p className="font-semibold">{label}</p>

@@ -658,7 +658,7 @@ export function Content() {
         <h2 id="sperrungen">Closures</h2>
         <p>
           For {where((profile) => profile.closuresOn.length > 0)}, Gipfelfenster shows the closures that FEDRO (the
-          Federal Roads Office) and the cantons report on hiking trails and mountain bike routes: with a warning sign
+          Federal Roads Office) and the cantons report on hiking trails and mountain bike routes: with a barrier icon
           next to the title, with the text of the report on the tour&apos;s page and as a dashed line on the map. They
           don&apos;t count for the rating and don&apos;t hide any tour. The reports can be incomplete; what is
           signposted on site applies.
@@ -689,8 +689,8 @@ export function Content() {
         <h2 id="schiessen">Military firing</h2>
         <p>
           If a tour leads through the danger zone of a firing range of the Swiss Armed Forces, its page shows whether
-          there is firing on the chosen day, with the times and the firing notice. On days with firing there is a
-          warning sign next to the title, and the zone is red on the map. This doesn&apos;t count for the rating either
+          there is firing on the chosen day, with the times and the firing notice. On days with firing there are
+          crosshairs next to the title, and the zone is red on the map. This doesn&apos;t count for the rating either
           and doesn&apos;t hide any tour: when and where you can pass, such as during breaks in the firing, is in the
           firing notice.
         </p>
