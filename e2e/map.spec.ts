@@ -464,10 +464,10 @@ test("lays the day's weather over the map, morning or afternoon, on days with a 
     asked.length = 0;
     await page.goto(path);
     await open();
-    const weather = layers.getByRole("combobox", { name: "Wetter" });
+    const weather = layers.getByRole("combobox", { name: "Prognose" });
     // Without thunderstorms, which ski tours aren't rated by.
     await expect(weather.getByRole("option")).toHaveText([
-      "Keines",
+      "Keine",
       "Niederschlag",
       "Bewölkung",
       "Böen",
@@ -491,7 +491,7 @@ test("lays the day's weather over the map, morning or afternoon, on days with a 
     await expect(layers.getByRole("radio")).toHaveCount(0);
     await expect.poll(() => asked.at(-1)).toBe(`200 ${day}/day/freshSnow`);
     await expect(layers.getByRole("alert")).toHaveCount(0);
-    await weather.selectOption("Keines");
+    await weather.selectOption("Keine");
     await expect(layers.getByText(/^Prognose MeteoSwiss vom/)).toHaveCount(0);
   }
   // The forecast ends before: no layer, and no empty map that looks like clear weather.
@@ -501,11 +501,59 @@ test("lays the day's weather over the map, morning or afternoon, on days with a 
   await expect(layers.getByRole("combobox")).toHaveCount(0);
 });
 
+test("lays the avalanche danger of SLF's bulletin over the map, on its days and for the types it rates", async ({
+  page,
+  today,
+}) => {
+  await mockTiles(page);
+  const asked: string[] = [];
+  page.on("response", (response) => {
+    const [, day] = /\/api\/avalanche-maps\/\d+\/(.*)$/.exec(response.url()) ?? [];
+    if (day) {
+      asked.push(`${response.status()} ${day}`);
+    }
+  });
+  const layers = page.getByRole("dialog", { name: "Kartenebenen" });
+  const choice = layers.getByRole("combobox", { name: "Prognose" });
+  const danger = layers.getByRole("option", { name: "Lawinengefahr" });
+  const open = () => page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
+  const tomorrow = daysAfter(today, 1);
+  const answer = await page.request.get("/api/tours?activity=ski-tour&weather=any&conditions=any");
+  const { tours } = (await answer.json()) as { tours: { id: number }[] };
+  for (const path of [
+    `/?activity=ski-tour&date=${tomorrow}&weather=any&conditions=any&view=map`,
+    `/tour/${tours[0]?.id}?date=${tomorrow}`,
+  ]) {
+    asked.length = 0;
+    await page.goto(path);
+    await open();
+    await expect(danger).toBeAttached();
+    expect(asked).toEqual([]);
+    await choice.selectOption("Lawinengefahr");
+    await expect.poll(() => asked).toEqual([`200 ${tomorrow}`]);
+    await expect(layers.getByText("3 Erheblich")).toBeVisible();
+    await expect(layers.getByText("Nicht bewertet")).toBeVisible();
+    await expect(layers.getByRole("link", { name: /^Lawinenbulletin SLF vom/ })).toBeVisible();
+    await expect(layers.getByRole("radio")).toHaveCount(0);
+    await expect(layers.getByRole("alert")).toHaveCount(0);
+  }
+  // The bulletin ends tomorrow, and mountain bike tours aren't rated by it.
+  for (const path of [
+    `/?activity=ski-tour&date=${daysAfter(today, 2)}&weather=any&conditions=any&view=map`,
+    `/?activity=mountain-bike-tour&date=${tomorrow}&weather=any&conditions=any&view=map`,
+  ]) {
+    await page.goto(path);
+    await open();
+    await expect(choice).toBeVisible();
+    await expect(danger).toHaveCount(0);
+  }
+});
+
 test("another tour type switches off a weather layer it doesn't have", async ({ page }) => {
   await mockTiles(page);
   await page.goto("/?activity=ski-tour&weather=any&conditions=any&view=map");
   const layers = page.getByRole("dialog", { name: "Kartenebenen" });
-  const weather = layers.getByRole("combobox", { name: "Wetter" });
+  const weather = layers.getByRole("combobox", { name: "Prognose" });
   const open = () => page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
   await open();
   await weather.selectOption("Neuschnee");
@@ -517,14 +565,19 @@ test("another tour type switches off a weather layer it doesn't have", async ({ 
   await expect(weather).toHaveValue("");
 });
 
-test("says so when the weather can't be loaded", async ({ page }) => {
+test("says so when the weather or the danger can't be loaded", async ({ page }) => {
   await mockTiles(page);
-  await page.route("**/api/weather-maps/**", (route) => route.fulfill({ status: 404, body: "{}" }));
+  await page.route(/\/api\/(weather|avalanche)-maps\//, (route) => route.fulfill({ status: 404, body: "{}" }));
   await page.goto("/?activity=ski-tour&weather=any&conditions=any&view=map");
   await page.getByRole("button", { name: "Kartenebenen" }).press("Enter");
   const layers = page.getByRole("dialog", { name: "Kartenebenen" });
-  await layers.getByRole("combobox", { name: "Wetter" }).selectOption("Niederschlag");
-  await expect(layers.getByRole("alert")).toContainText("konnte nicht geladen werden");
+  const choice = layers.getByRole("combobox", { name: "Prognose" });
+  for (const layer of ["Niederschlag", "Lawinengefahr"]) {
+    await choice.selectOption(layer);
+    await expect(layers.getByRole("alert")).toContainText("konnte nicht geladen werden");
+    await choice.selectOption("Keine");
+    await expect(layers.getByRole("alert")).toHaveCount(0);
+  }
 });
 
 test("says so when the tours can't be loaded", async ({ page }) => {
@@ -542,7 +595,7 @@ test("the map and its card have no WCAG 2.2 AA violations and no horizontal scro
   await page.getByRole("button", { name: "Kartenebenen" }).click();
   await page.getByRole("checkbox", { name: "Hänge über 30°" }).check();
   await page.getByRole("checkbox", { name: "Wanderwege" }).check();
-  await page.getByRole("combobox", { name: "Wetter" }).selectOption("Schneehöhe");
+  await page.getByRole("combobox", { name: "Prognose" }).selectOption("Schneehöhe");
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

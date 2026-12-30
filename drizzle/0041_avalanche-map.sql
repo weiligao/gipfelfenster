@@ -1,0 +1,1 @@
+ALTER TABLE "avalanche_days" ADD COLUMN "shapes" jsonb;

@@ -1,6 +1,8 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
+import { dangerAreas, type DangerArea } from "@/lib/avalanche/map";
+import type { RegionShape } from "@/lib/avalanche/regions";
 import type { Db } from "@/server/db/query";
 import { avalancheDays } from "@/server/db/schema";
 import { readVersion, saveVersion, type DatedVersionMeta } from "@/server/db/versioned";
@@ -11,6 +13,7 @@ export type AvalancheMeta = DatedVersionMeta;
 export interface AvalancheDayRecord {
   day: string;
   data: AvalancheDay;
+  shapes: readonly RegionShape[];
 }
 
 export function avalancheMeta(db: Db): Promise<AvalancheMeta | null> {
@@ -44,4 +47,14 @@ export async function loadAvalancheDay(db: Db, version: number, day: string): Pr
     .from(avalancheDays)
     .where(sql`${avalancheDays.version} = ${version} AND ${avalancheDays.day} = ${day}`);
   return rows[0]?.data ?? null;
+}
+
+/** One day's danger as areas for the map; null when that day has no bulletin or its version no outlines. */
+export async function loadDangerAreas(db: Db, version: number, day: string): Promise<DangerArea[] | null> {
+  const rows = await db
+    .select({ regions: sql<AvalancheDay["regions"]>`${avalancheDays.data} -> 'regions'`, shapes: avalancheDays.shapes })
+    .from(avalancheDays)
+    .where(sql`${avalancheDays.version} = ${version} AND ${avalancheDays.day} = ${day}`);
+  const [row] = rows;
+  return row?.shapes ? dangerAreas(row.shapes, row.regions) : null;
 }

@@ -55,8 +55,11 @@ const LINES_COLOR = "#1e5a84";
 
 /** The source and the layer of the weather picture. */
 export const WEATHER = "weather";
+/** The source of the avalanche danger per region, and its layers. */
+export const DANGER = "avalanche";
+export const DANGER_LAYERS = [DANGER, "avalanche-borders", "avalanche-levels"];
 /** The map below stays readable. */
-export const WEATHER_OPACITY = 0.55;
+export const AREA_OPACITY = 0.55;
 
 const tilesOf = (layer: string, format: "jpeg" | "png") =>
   `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${format}`;
@@ -88,7 +91,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
           ]),
         ),
       ),
-      // Empty until `useWeatherOnMap` gives it a picture.
+      // Empty until `useAreasOnMap` gives it a picture.
       [WEATHER]: {
         type: "image",
         coordinates: [
@@ -98,6 +101,7 @@ function styleFor(activity: TourActivity): StyleSpecification {
           [MAP_GRID.west, MAP_GRID.south],
         ],
       },
+      [DANGER]: { type: "geojson", data: NOTHING },
       lines: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
@@ -113,7 +117,29 @@ function styleFor(activity: TourActivity): StyleSpecification {
         type: "raster",
         source: WEATHER,
         layout: { visibility: "none" },
-        paint: { "raster-opacity": WEATHER_OPACITY, "raster-fade-duration": 0 },
+        paint: { "raster-opacity": AREA_OPACITY, "raster-fade-duration": 0 },
+      },
+      {
+        id: DANGER,
+        type: "fill",
+        source: DANGER,
+        layout: { visibility: "none" },
+        paint: { "fill-color": COLOR, "fill-opacity": AREA_OPACITY },
+      },
+      {
+        id: "avalanche-borders",
+        type: "line",
+        source: DANGER,
+        layout: { visibility: "none" },
+        paint: { "line-color": "#404040", "line-width": 0.75 },
+      },
+      {
+        // The level as a number too, not only as a color.
+        id: "avalanche-levels",
+        type: "symbol",
+        source: DANGER,
+        filter: ["has", "icon"],
+        layout: { visibility: "none", "icon-image": ["get", "icon"] },
       },
       // Below the routes; `MapLayers` shows them, and hidden ones load no tiles.
       ...OVERLAYS.flatMap(({ layers, opacity }) =>

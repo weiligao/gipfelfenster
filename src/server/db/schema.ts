@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
+import type { RegionShape } from "@/lib/avalanche/regions";
 import { GRADE_SCALES } from "@/lib/grades";
 import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
@@ -390,6 +391,8 @@ export const avalancheDays = pgTable(
     version: integer("version").notNull(),
     day: date("day").notNull(),
     data: jsonb("data").$type<AvalancheDay>().notNull(),
+    /** Every warning region's outline, for the map alone; null in rows from before it had them. */
+    shapes: jsonb("shapes").$type<readonly RegionShape[]>(),
     createdAt,
   },
   (t) => [primaryKey({ columns: [t.version, t.day] })],

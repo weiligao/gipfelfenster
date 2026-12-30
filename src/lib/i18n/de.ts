@@ -381,8 +381,13 @@ export const de = {
         /** The site's address in this language, linked. */
         link: "wildruhezonen.ch",
       },
-      weather: "Wetter",
-      noWeather: "Keines",
+      forecast: "Prognose",
+      noForecast: "Keine",
+      avalanche: {
+        name: "Lawinengefahr",
+        notRated: "Nicht bewertet",
+        note: "Höchste Stufe des Tages für die ganze Region. Vor Ort zählen Hangneigung, Exposition und Höhe.",
+      },
       precipitation: {
         name: "Niederschlag",
         legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "ab 5 mm/h"],
@@ -421,7 +426,7 @@ export const de = {
       /** The choice between morning and afternoon for the weather layers. */
       half: "Tageshälfte",
       halfHours: "{half}, {from}–{to} Uhr",
-      weatherError: "Die Wetterkarte konnte nicht geladen werden. Lade die Seite neu.",
+      areasError: "Die Karte konnte nicht geladen werden. Lade die Seite neu.",
     },
     unsupported: "Dein Browser kann die Karte nicht anzeigen. In der Liste findest du dieselben Touren.",
     needsJavaScript: "Die Karte braucht JavaScript. In der Liste findest du dieselben Touren.",

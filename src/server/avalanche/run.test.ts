@@ -15,7 +15,7 @@ import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { SlfClient } from "@/server/sources/slf/client";
 import { waypointNodes } from "@/server/weather/store";
 import { runAvalanche } from "./run";
-import { avalancheMeta, loadAvalancheDay } from "./store";
+import { avalancheMeta, loadAvalancheDay, loadDangerAreas } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
 /** Without swisstopo's names, a route has Camptocamp's waypoints. */
@@ -88,6 +88,10 @@ describe("runAvalanche", () => {
     expect(new Set(Object.values(day?.nodeRegions ?? {}))).toEqual(new Set(["2223", "5212", "1111", "9111"]));
     expect(day?.regions["2224"]?.level).toBe(3);
     expect(day?.regions["9111"]).toBeUndefined();
+    // Every region is on the map, also those without a bulletin.
+    const areas = await loadDangerAreas(db, result.version, "2026-12-15");
+    expect(areas).toHaveLength(winter.features.length);
+    expect(areas?.filter(({ level }) => level !== null)).toHaveLength(7);
   });
 
   it("stores tomorrow too once it is out, as a new version", async () => {

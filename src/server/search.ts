@@ -363,6 +363,8 @@ interface SearchedDay {
   withWeather: boolean;
   /** That forecast, for the map's weather layers; null without one. */
   forecast: ShownForecast | null;
+  /** The day's avalanche bulletin, for the map; null without one. */
+  bulletin: ShownForecast | null;
 }
 
 export interface DaySearch extends SearchedDay {
@@ -408,11 +410,11 @@ async function dayOf(search: TourSearch, today: string, locale: Locale) {
     firing: firing && fired && { data: fired, asOf: firing.computedAt, date },
     links: links && linked && { data: linked, asOf: links.computedAt },
   };
-  return { all: shownIn(all, locale), data, from, date, meta, forecast };
+  return { all: shownIn(all, locale), data, from, date, meta, forecast, bulletin };
 }
 
 /** What a page says of the day it shows. */
-function described({ data, from, date, meta, forecast }: Awaited<ReturnType<typeof dayOf>>): SearchedDay {
+function described({ data, from, date, meta, forecast, bulletin }: Awaited<ReturnType<typeof dayOf>>): SearchedDay {
   return {
     origin: from,
     date,
@@ -420,6 +422,7 @@ function described({ data, from, date, meta, forecast }: Awaited<ReturnType<type
     withTravel: data.travel !== null,
     withWeather: data.weather !== null,
     forecast: forecast && data.weather && { version: forecast.version, day: date, asOf: forecast.computedAt },
+    bulletin: bulletin && data.avalanche && { version: bulletin.version, day: date, asOf: data.avalanche.publishedAt },
   };
 }
 
