@@ -28,10 +28,13 @@ const MIN_JUNCTIONS = 200;
 /** Walks longer than this aren't looked for. */
 const MAX_MINUTES = 240;
 
-/** 4.2 km an hour, or 300 m up or 500 m down, and half of the lesser of the two times. */
+/** What one walks in an hour. */
+export const PACE = { km: 4.2, upM: 300, downM: 500 };
+
+/** The longer of the times for the distance and for the climb, and half of the other. */
 function minutesOneWay(distance: number, up: number, down: number): number {
-  const flat = distance / 4200;
-  const steep = up / 300 + down / 500;
+  const flat = distance / (PACE.km * 1000);
+  const steep = up / PACE.upM + down / PACE.downM;
   return 60 * (Math.max(flat, steep) + Math.min(flat, steep) / 2);
 }
 /** The same both ways, so that the way back is the way there. */

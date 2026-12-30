@@ -8,7 +8,16 @@ import { MAX_REPORTS, REPORT_DAYS } from "@/lib/reports/recent";
 import { MAX_AGE_DAYS, MAX_ELEVATION_M, MAX_KM } from "@/lib/snow/stations";
 import { MISSING_CANTONS } from "@/lib/sources/bafu-zones/cantons";
 import { MIN_HUT_M } from "@/lib/sources/swissnames/place";
-import { MAX_NEXT_STOP_DISTANCE_M, MAX_STOP_CLIMB_M, MAX_STOP_DISTANCE_M, STOP_THERE_M } from "@/lib/tours/imported";
+import {
+  MAX_NEAREST_STOP_WALK_MIN,
+  MAX_STOP_WALK_MIN,
+  MIN_WALK_SAVED_MIN,
+  MAX_NEXT_STOP_DISTANCE_M,
+  MAX_STOP_CLIMB_M,
+  MAX_STOP_DISTANCE_M,
+  STOP_THERE_M,
+} from "@/lib/tours/imported";
+import { PACE } from "@/lib/walks/network";
 import { END_KM, END_STOP_KM, LOCAL_NAME_KM, MAX_GAP_KM, ON_ROUTE_KM, TOP_ABOVE_M } from "@/lib/tours/named-places";
 import { MAX_ENDS_KM, ON_PATHS, ON_SNOW, SAME_TRAIL_SHARE, VARIANT_SHARE } from "@/lib/tours/same-tour";
 import { MAX_ON_MAP } from "@/lib/tours/variant-group";
@@ -116,10 +125,13 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>Arrêt :</strong> Un arrêt se trouve à {number(MAX_STOP_DISTANCE_M / 1000)} km au plus à vol
-            d&apos;oiseau du départ et de l&apos;arrivée. S&apos;il est à plus de {number(STOP_THERE_M)} m, il ne compte
-            que s&apos;il est au maximum {number(MAX_STOP_CLIMB_M)} m plus haut ou plus bas. Seul l&apos;arrêt le plus
-            proche compte, même si un autre un peu plus éloigné convient mieux. Le jour ne joue aucun rôle.
+            <strong>Arrêt :</strong> Le départ et l&apos;arrivée ont un arrêt à {MAX_STOP_WALK_MIN} minutes à pied au
+            plus, ou à {number(MAX_STOP_DISTANCE_M / 1000)} km au plus à vol d&apos;oiseau. À plus de{" "}
+            {number(STOP_THERE_M)} m à vol d&apos;oiseau, il doit alors être au maximum {number(MAX_STOP_CLIMB_M)} m
+            plus haut ou plus bas ; le chemin à pied ne doit pas dépasser {MAX_NEAREST_STOP_WALK_MIN} minutes.
+            C&apos;est l&apos;arrêt le plus proche qui compte, sauf si un autre est plus rapide à pied de plus de{" "}
+            {MIN_WALK_SAVED_MIN} minutes. Ce temps de marche ne sert qu&apos;à choisir, avec {number(PACE.km)} km,{" "}
+            {PACE.upM} m de montée ou {PACE.downM} m de descente par heure. Le jour ne joue aucun rôle.
           </li>
           <li>
             <strong>Liaison :</strong> Ce jour-là, il existe une liaison à l&apos;aller et au retour.
@@ -153,8 +165,9 @@ export function Content() {
             {clockTime(travel.leaveFrom)} et {travel.leaveByAfterSunset} minutes après le coucher du soleil sur place.
           </li>
           <li>
-            <strong>Arrêt :</strong> le plus proche. S&apos;il n&apos;a pas de liaison adaptée ce jour-là, c&apos;est le
-            suivant dans un rayon de {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km à vol d&apos;oiseau qui compte.
+            <strong>Arrêt :</strong> choisi comme ci-dessus. S&apos;il n&apos;a pas de liaison adaptée ce jour-là,
+            c&apos;est le suivant dans un rayon de {number(MAX_NEXT_STOP_DISTANCE_M / 1000)} km à vol d&apos;oiseau qui
+            compte.
           </li>
           <li>
             <strong>Chemin à pied :</strong> il n&apos;est pas compris. Si l&apos;arrêt est à plus de{" "}

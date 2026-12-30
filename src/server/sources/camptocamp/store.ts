@@ -129,7 +129,7 @@ export async function activeRecords(db: Db, kind: RecordKind): Promise<{ payload
 
 /**
  * Rebuilds the tours from the mapped routes, in one transaction (`src/server/tours/store.ts`):
- * their places with the nearest stops, then the legs.
+ * their places with their stops, then the legs.
  */
 export async function writeDayTours(db: Db, mappings: readonly RouteMapping[], now: Date): Promise<Coverage> {
   return db.transaction(async (tx) => {

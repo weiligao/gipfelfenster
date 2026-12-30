@@ -38,7 +38,7 @@ beforeAll(async () => {
     .values([
       { ...node, name: "Start", externalId: "1", position: at(0, 0) },
       { ...node, name: "Remote", externalId: "2", position: at(30_000, 0) },
-      { ...node, name: "No start", externalId: "3", position: at(0, 0) },
+      { ...node, kind: "summit", name: "No start", externalId: "3", position: at(0, 0) },
     ])
     .returning({ id: schema.nodes.id });
   const [leg] = await db
@@ -112,4 +112,10 @@ it("keeps the walks when no paths come", async () => {
   async function* none(): AsyncGenerator<Line> {}
   await expect(run(none, "2028-02")).rejects.toThrow("no paths");
   expect(await db.$count(schema.stopWalks)).toBe(2);
+});
+
+it("chooses the stops by the new walks", async () => {
+  // Straight across the gorge "across" is the nearest.
+  const [start] = await db.select().from(schema.nodes).where(eq(schema.nodes.externalId, "1"));
+  expect(start).toMatchObject({ stopId: "near", nextStopIds: ["across"] });
 });
