@@ -84,8 +84,9 @@ function Row({
     <>
       <tr id={`tour-${tour.id}`} className="border-b border-rock-100 hover:bg-rock-50">
         <td className={`${td} max-sm:py-2 max-sm:pl-4 max-sm:align-middle`}>
-          <div className="flex items-start gap-1">
-            <div className="-mt-1.5 -ml-1.5">
+          <div className="flex items-center gap-1">
+            {/* Not taller than one line of the title, so the title stays level with the other columns. */}
+            <div className="-my-1.5 -ml-1.5">
               <FavoriteButton tour={tour} messages={messages} />
             </div>
             <div className="min-w-0">
