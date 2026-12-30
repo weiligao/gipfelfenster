@@ -495,7 +495,6 @@ export const en: Messages = {
       previousStages: "Previous stages",
       nextStages: "Next stages",
       approach: "Approach",
-      trailState: "State of the trail",
     },
     approach: "Camptocamp",
     reports: {
@@ -550,7 +549,6 @@ export const en: Messages = {
     noBulletin:
       "On winter hiking trails only the avalanche danger counts, but there is no bulletin (only for today and tomorrow, not everywhere).",
     notRated: "Gipfelfenster doesn't rate cross-country trails. The trail's page says whether it is open.",
-    trailState: "Open or closed, classic or skating, often also changing rooms and rental:",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
     weatherHalves: { morning: "Weather morning", afternoon: "Weather afternoon" },

@@ -536,7 +536,6 @@ export const de = {
       previousStages: "Vorherige Etappen",
       nextStages: "Nächste Etappen",
       approach: "Zustieg",
-      trailState: "Zustand der Loipe",
     },
     /** A climb's link to the way to its crag. */
     approach: "Camptocamp",
@@ -600,8 +599,6 @@ export const de = {
       "Auf Winterwanderwegen zählt nur die Lawinengefahr, aber das Lawinenbulletin fehlt (nur für heute und morgen, nicht überall).",
     /** Where nothing is rated. */
     notRated: "Loipen bewertet Gipfelfenster nicht. Ob sie offen sind, steht auf der Seite der Loipe.",
-    /** Before the link to a cross-country trail's page at its source. */
-    trailState: "Offen oder geschlossen, klassisch oder Skating, oft auch Garderoben und Miete:",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },

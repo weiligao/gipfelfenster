@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { barrierFreeLevel, convertedFrom, fitnessLevel, gradeIn } from "@/lib/grades";
-import { ACTIVITY_PROFILES, ratesNothing } from "@/lib/activities";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourWildlife } from "@/lib/notices/wildlife";
@@ -295,20 +295,6 @@ export function TourDetails({
           <ExternalLink href={tour.approachUrl} hint={text.sections.approach} messages={messages}>
             {text.approach}
           </ExternalLink>
-        </Section>
-      )}
-      {ratesNothing(ACTIVITY_PROFILES[tour.activity]) && (
-        <Section heading={text.sections.trailState}>
-          <p className="text-rock-800">
-            {text.trailState}{" "}
-            <ExternalLink
-              href={tour.url}
-              label={fill(text.onSource, { title: text.sections.trailState, source: tour.site })}
-              messages={messages}
-            >
-              {tour.site}
-            </ExternalLink>
-          </p>
         </Section>
       )}
       <Section heading={text.sections.sources}>

@@ -762,10 +762,7 @@ test("winter hikes have no grade, and stay listed on days without an avalanche b
   );
 });
 
-test("cross-country trails have a level, no rated conditions, and a link to their state", async ({
-  page,
-  isMobile,
-}) => {
+test("cross-country trails have a level, no rated conditions, and a link to their page", async ({ page, isMobile }) => {
   await page.goto("/?activity=cross-country-ski&grade-max=1");
   const title = page.getByRole("row", { name: /Andermatt-Loipe/ });
   await expect(title).toBeVisible();
@@ -777,7 +774,7 @@ test("cross-country trails have a level, no rated conditions, and a link to thei
   await expect(title).toHaveCount(0);
   await page.goto("/?activity=cross-country-ski");
   await openTour(page, /Andermatt-Loipe/);
-  await expect(page.getByRole("link", { name: /^SchweizMobil: Zustand der Loipe/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /^SchweizMobil: Andermatt-Loipe/ })).toHaveAttribute(
     "href",
     "https://schweizmobil.ch/de/langlaufen/route-471",
   );
