@@ -34,6 +34,8 @@ describe("GET /api/tours", () => {
       from: "8509000",
       page: 2,
     });
+    // Like the page, so a search by name goes on with the tours the filters leave out.
+    expect(vi.mocked(searchDay).mock.calls[0]?.[3]).toEqual({ withLeftOut: true });
   });
 
   it("ignores parameters that don't parse, like the page does", async () => {

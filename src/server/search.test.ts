@@ -15,6 +15,7 @@ import { loadWildlifeZones } from "@/server/wildlife/store";
 import type {
   findStations as FindStationsFn,
   searchDay as SearchDayFn,
+  countOtherActivities as CountOtherActivitiesFn,
   searchMarkers as SearchMarkersFn,
   searchTour as SearchTourFn,
   searchTourPage as SearchTourPageFn,
@@ -200,6 +201,7 @@ beforeEach(() => {
 
 // Each test gets a fresh module, so nothing stays in its memory from the test before.
 let searchDay: SearchDay;
+let countOtherActivities: typeof CountOtherActivitiesFn;
 let searchMarkers: typeof SearchMarkersFn;
 let searchTour: typeof SearchTourFn;
 let searchTourPage: typeof SearchTourPageFn;
@@ -208,7 +210,8 @@ beforeEach(async () => {
   vi.resetModules();
   cacheKeys.length = 0;
   cachedVersions.entry = null;
-  ({ searchDay, searchMarkers, searchTour, searchTourPage, findStations } = await import("./search"));
+  ({ searchDay, countOtherActivities, searchMarkers, searchTour, searchTourPage, findStations } =
+    await import("./search"));
 });
 
 afterEach(() => {
@@ -218,7 +221,7 @@ afterEach(() => {
 describe("searchMarkers", () => {
   it("answers the same search with a marker at the highest waypoint and the day's ratings", async () => {
     expect(await searchMarkers(parseTourSearch({}), "2026-12-14")).toEqual([
-      { id: 1, title: "Testtour", position: { lon: 7.5, lat: 46.5 }, weather: "good", conditions: "good" },
+      { id: 1, title: "Testtour", position: { lon: 7.5, lat: 46.5 }, weather: "good", conditions: "good", fits: true },
     ]);
   });
 
@@ -326,6 +329,27 @@ describe("searchTourPage", () => {
       expect(await searchTourPage(id, search, "2026-12-14")).toBeNull();
     }
     expect(findTour).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("countOtherActivities", () => {
+  const load = (perActivity: Partial<Record<string, string[]>>) =>
+    vi
+      .mocked(loadTours)
+      .mockImplementation(async (_db, activity) =>
+        (perActivity[activity] ?? []).map((title, i) => ({ ...TOUR, id: i + 1, activity, title })),
+      );
+
+  it("counts the tours of that name in each other activity, whatever the filters say", async () => {
+    load({ skitouring: ["Testhorn"], hiking: ["Testhorn", "Kleines Testhorn", "Spitz"], rock_climbing: ["Spitz"] });
+    const search = parseTourSearch({ q: "testhorn", "ascent-max": "100" });
+    expect(await countOtherActivities(search, "de")).toEqual([{ activity: "hiking", count: 2 }]);
+  });
+
+  it("reads no tours without a name", async () => {
+    vi.mocked(loadTours).mockClear();
+    expect(await countOtherActivities(parseTourSearch({ q: "–" }), "de")).toEqual([]);
+    expect(loadTours).not.toHaveBeenCalled();
   });
 });
 

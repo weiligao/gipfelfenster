@@ -80,7 +80,7 @@ export function MapPin({
         event.stopPropagation();
         onClick();
       }}
-      className={`flex cursor-pointer items-center justify-center rounded-full shadow-md ${className}`}
+      className={`flex cursor-pointer items-center justify-center shadow-md ${className}`}
     >
       {children}
     </button>,
