@@ -11,7 +11,7 @@ import { safeNextPath } from "@/lib/next-path";
 import { errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
 import { createPasskey, signInWithPasskey, type PasskeyResult } from "./passkeyFlow";
 import { reloadAccount, useAccount } from "./useAccount";
-import { putFavorite } from "./useFavorites";
+import { putFavorite } from "./useMarks";
 
 const noSubscribe = () => () => {};
 

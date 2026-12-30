@@ -1,4 +1,5 @@
 import "server-only";
+import type { Mark } from "@/lib/favorites";
 import { redis } from "@/server/redis";
 import type { Redis } from "@upstash/redis";
 import { createHmac, randomBytes } from "node:crypto";
@@ -6,7 +7,7 @@ import { createHmac, randomBytes } from "node:crypto";
 /**
  * Accounts in Redis, copied from UtoTouren. An account has no name or email: only a random
  * ID, its passkeys, optionally a linked Google account (as an HMAC of Google's ID) and its
- * favorites. Every key of an account expires 2 years after its last use; `refreshUser`
+ * favorites and hidden tours. Every key of an account expires 2 years after its last use; `refreshUser`
  * pushes that back, so abandoned accounts disappear by themselves.
  */
 
@@ -14,7 +15,7 @@ export const USER_TTL_SECONDS = 2 * 365 * 24 * 60 * 60;
 
 const userKey = (userId: string) => `user:${userId}`;
 const passkeysKey = (userId: string) => `user:${userId}:passkeys`;
-export const favoritesKey = (userId: string) => `user:${userId}:favorites`;
+export const markKey = (userId: string, mark: Mark) => `user:${userId}:${mark}`;
 export const sessionsKey = (userId: string) => `user:${userId}:sessions`;
 const passkeyIndexKey = (credentialId: string) => `passkey:${credentialId}`;
 const googleIndexKey = (googleHash: string) => `google:${googleHash}`;
@@ -178,7 +179,8 @@ async function allKeys(userId: string): Promise<string[]> {
     userKey(userId),
     passkeysKey(userId),
     sessionsKey(userId),
-    favoritesKey(userId),
+    markKey(userId, "favorites"),
+    markKey(userId, "hidden"),
     ...credentialIds.map(passkeyIndexKey),
     ...(hash ? [googleIndexKey(hash)] : []),
     ...sessions.map((session) => `session:${session}`),

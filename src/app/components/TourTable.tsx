@@ -7,6 +7,8 @@ import { apiPath, localePath } from "@/lib/i18n/locale";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ClimbValue } from "./ClimbValue";
 import { FavoriteButton } from "./FavoriteButton";
+import { HiddenTours } from "./HiddenTours";
+import { HideButton } from "./HideButton";
 import { MissingValue } from "./MissingValue";
 import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
@@ -16,6 +18,8 @@ import { tourValues, widerKeys } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
 import { TitleText } from "./TitleText";
 import { leftOutText, noTours } from "./tour-texts";
+import { useMarks } from "./useMarks";
+import { wordsOf } from "@/lib/search-words";
 
 /**
  * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
@@ -38,12 +42,15 @@ function Row({
   search,
   withTravel,
   withWeather,
+  onHide,
   messages,
 }: {
   tour: TourSummary;
   search: TourSearch;
   withTravel: boolean;
   withWeather: boolean;
+  /** Called before the tour is hidden or shown again; null without the button for it. */
+  onHide: (() => void) | null;
   messages: Messages;
 }) {
   const text = messages.tour;
@@ -106,6 +113,11 @@ function Row({
             {content(`${key}-${tour.id}`)}
           </td>
         ))}
+        {onHide && (
+          <td className={`${wide} py-1.5 pr-2 align-top`}>
+            <HideButton tour={tour} onClick={onHide} messages={messages} />
+          </td>
+        )}
         {/* Phones have no columns: a button opens the values below the title. */}
         <td className="w-11 py-1 pr-2 sm:hidden">
           <button
@@ -141,6 +153,11 @@ function Row({
                   </dd>
                 </div>
               ))}
+              {onHide && (
+                <div className="col-span-2 -mx-2">
+                  <HideButton isLabeled tour={tour} onClick={onHide} messages={messages} />
+                </div>
+              )}
             </dl>
           )}
         </td>
@@ -155,12 +172,15 @@ export function TourTable({
   messages,
   withTravel,
   withWeather,
+  withHide,
 }: {
   results: TourResults;
   search: TourSearch;
   messages: Messages;
   withTravel: boolean;
   withWeather: boolean;
+  /** Signed in, a visitor can hide tours. */
+  withHide: boolean;
 }) {
   const text = messages.results;
   const columns = messages.tour;
@@ -179,7 +199,16 @@ export function TourTable({
   const table = useRef<HTMLTableElement>(null);
   // New data since then may have moved a kept one up to the first page.
   const first = new Set(results.tours.map(({ id }) => id));
-  const tours = [...results.tours, ...more.filter(({ id }) => !first.has(id))];
+  const marks = useMarks();
+  // A search by name has hidden tours, too, and says so.
+  const isNamed = wordsOf(search.text).length > 0;
+  const tours = [...results.tours, ...more.filter(({ id }) => !first.has(id))].filter(
+    ({ id }) => isNamed || marks.get(id) !== "hidden",
+  );
+  /** Set once a tour was hidden: the tours after the last one loaded have moved up since. */
+  const [hasMoved, setHasMoved] = useState(false);
+  /** The tour whose row moves once the server has answered, and takes the focus with it. */
+  const moving = useRef<number | null>(null);
   const shown = (results.page - 1) * PAGE_SIZE + tours.length;
 
   // Focus moves to a tour's title, the first link of its row: the first added, or the last listed when the last page added none. It would otherwise stay
@@ -190,19 +219,44 @@ export function TourTable({
     }
   }, [focusTour]);
 
+  // In a search by name, a tour just hidden goes to those the filters leave out.
+  useEffect(() => {
+    if (moving.current !== null && document.activeElement === document.body) {
+      table.current?.querySelector(`[id="tour-${moving.current}"]`)?.querySelector<HTMLElement>("a")?.focus();
+    }
+    moving.current = null;
+  }, [results]);
+
+  function onHide(tour: TourSummary) {
+    setHasMoved(true);
+    if (isNamed) {
+      moving.current = tour.id;
+      return;
+    }
+    // Its row goes, and with it the button that has the focus.
+    const index = tours.indexOf(tour);
+    const beside = tours[index + 1] ?? tours[index - 1];
+    setFocusTour(beside ? { id: beside.id } : null);
+  }
+
+  async function fetchPage(number: number): Promise<TourResults> {
+    const response = await fetch(apiPath(messages.locale, `/api/tours${tourSearchQuery(search, number)}`));
+    if (!response.ok) {
+      throw new Error(`GET /api/tours: ${response.status}`);
+    }
+    return (await response.json()) as TourResults;
+  }
+
   async function loadMore() {
     setState("loading");
     try {
-      const response = await fetch(apiPath(messages.locale, `/api/tours${tourSearchQuery(search, page + 1)}`));
-      if (!response.ok) {
-        throw new Error(`GET /api/tours: ${response.status}`);
-      }
-      const next = (await response.json()) as TourResults;
+      const [next, again] = await Promise.all([fetchPage(page + 1), hasMoved ? fetchPage(page) : null]);
+      setHasMoved(false);
       // The next page is searched now, so when a job published new data since the first
       // page, the order may have shifted: skip tours already listed. One that moved up
       // past the pages loaded is missed until the page is reloaded.
       const listed = new Set(tours.map((tour) => tour.id));
-      const added = next.tours.filter((tour) => !listed.has(tour.id));
+      const added = [...(again?.tours ?? []), ...next.tours].filter((tour) => !listed.has(tour.id));
       setMore([...more, ...added]);
       setPage(next.page);
       rememberRows(query, next.page, [...more, ...added]);
@@ -225,8 +279,18 @@ export function TourTable({
     }
   }
 
+  const hidden = withHide && results.hidden.length > 0 && (
+    <div className="border-t border-rock-200 px-4 py-3 empty:hidden">
+      <HiddenTours tours={results.hidden} messages={messages} />
+    </div>
+  );
   if (tours.length === 0) {
-    return <p className="px-4 py-12 text-center text-sm text-rock-600">{noTours(search, messages)}</p>;
+    return (
+      <>
+        <p className="px-4 py-12 text-center text-sm text-rock-600">{noTours(search, messages)}</p>
+        {hidden}
+      </>
+    );
   }
   const row = (tour: TourSummary) => (
     <Row
@@ -235,6 +299,7 @@ export function TourTable({
       search={search}
       withTravel={withTravel}
       withWeather={withWeather}
+      onHide={withHide ? () => onHide(tour) : null}
       messages={messages}
     />
   );
@@ -290,6 +355,11 @@ export function TourTable({
                   </th>
                 </>
               )}
+              {withHide && (
+                <th scope="col" className="w-10">
+                  <span className="sr-only">{messages.hidden.label}</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>{tours.filter(({ leftOutBy }) => leftOutBy.length === 0).map(row)}</tbody>
@@ -298,7 +368,7 @@ export function TourTable({
               <tr className="border-b border-rock-200 bg-rock-50">
                 <th
                   scope="rowgroup"
-                  colSpan={withTravel ? 8 : 7}
+                  colSpan={7 + Number(withTravel) + Number(withHide)}
                   className="px-2 py-2 text-left font-medium text-rock-700 max-sm:pl-4 xl:px-4"
                 >
                   {text.leftOut}
@@ -334,6 +404,7 @@ export function TourTable({
           )}
         </div>
       )}
+      {hidden}
       {/* Outside the block above, which the last page removes: a live region has to stay in the page. */}
       <p role="status" className="sr-only">
         {announcement}

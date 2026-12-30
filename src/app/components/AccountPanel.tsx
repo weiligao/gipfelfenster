@@ -5,13 +5,16 @@ import { useEffect, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { dangerButton, errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
+import { HiddenTours } from "./HiddenTours";
 import { createPasskey } from "./passkeyFlow";
-import { reloadAccount, useAccount } from "./useAccount";
+import { deleteAccount, reloadAccount, signOut, useAccount } from "./useAccount";
+import { useJson } from "./useJson";
+import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 
 type Message = { kind: "ok" | "error"; text: string } | null;
 
 /**
- * The account page's content: passkeys, the Google link, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
+ * The account page's content: passkeys, the Google link, the hidden tours, signing out and deleting the account. Signed out, it sends the visitor to the sign-in page.
  */
 export function AccountPanel({ messages: m }: { messages: Messages }) {
   const { locale } = m;
@@ -20,6 +23,9 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const hidden = useJson<{ tours: { id: number; title: string }[] }>(
+    account.status === "signedIn" ? "/api/hidden" : null,
+  );
 
   useEffect(() => {
     if (account.status === "signedOut") {
@@ -70,10 +76,9 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
       return { kind: result === "ok" ? "ok" : "error", text: texts[result] };
     });
 
-  async function leave(path: string, method: "POST" | "DELETE") {
+  async function leave(action: () => Promise<boolean>) {
     setBusy(true);
-    const res = await fetch(path, { method }).catch(() => null);
-    if (!res?.ok) {
+    if (!(await action())) {
       setMessage({ kind: "error", text: m.account.failed });
       setBusy(false);
       return;
@@ -158,13 +163,16 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
         )}
       </section>
 
+      {hidden && (
+        <HiddenTours
+          isSection
+          tours={hidden.data?.tours.map((tour) => ({ ...tour, lang: UNKNOWN_LANGUAGE })) ?? null}
+          messages={m}
+        />
+      )}
+
       <section>
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={() => void leave("/api/auth/logout", "POST")}
-        >
+        <button type="button" className={secondaryButton} disabled={busy} onClick={() => void leave(signOut)}>
           {m.account.signOut}
         </button>
       </section>
@@ -178,12 +186,7 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
           <div className="space-y-3">
             <p className="text-sm font-medium text-rock-900">{m.account.deleteConfirm}</p>
             <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={dangerButton}
-                disabled={busy}
-                onClick={() => void leave("/api/account", "DELETE")}
-              >
+              <button type="button" className={dangerButton} disabled={busy} onClick={() => void leave(deleteAccount)}>
                 {m.account.deleteConfirmButton}
               </button>
               <button type="button" className={secondaryButton} disabled={busy} onClick={() => setConfirmDelete(false)}>

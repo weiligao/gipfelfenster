@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { TourResults } from "@/lib/tours/summary";
 import { apiLocale } from "@/lib/i18n/locale";
 import { parseTourSearch, swissDate } from "@/lib/tour-search";
-import { visitorFavorites } from "@/server/favorites";
+import { visitorMarks } from "@/server/favorites";
 import { searchDay } from "@/server/search";
 
 /**
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<TourResult
   const { results } = await searchDay(search, swissDate(new Date()), apiLocale(params), {
     withLeftOut: true,
     // Without them, if they can't be read: the page says so.
-    favorites: (await visitorFavorites(request)) ?? undefined,
+    ...(await visitorMarks(request)),
   });
   return NextResponse.json(results, { headers: { "Cache-Control": "private, no-store" } });
 }

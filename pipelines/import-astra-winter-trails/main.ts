@@ -11,10 +11,10 @@
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { TRAIL_SOURCES, type TrailSource } from "@/lib/sources/astra-winter-trails/trail";
-import { hutsAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { TOUR_SOURCES } from "@/lib/tours/sources";
-import { createDb } from "@/server/db/client";
+import { connectionPerStep, createDb } from "@/server/db/client";
 import { databaseSize } from "@/server/db/size";
+import { loadHutsAbroad } from "@/server/places/huts-abroad";
 import { readTrails } from "@/server/sources/astra-winter-trails/geopackage";
 import { runTrailsImport } from "@/server/sources/astra-winter-trails/import";
 import { readNamedPlaces } from "@/server/sources/swissnames/read";
@@ -33,7 +33,7 @@ if (!source || !values.geopackage || !values.names || !url) {
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main(source: TrailSource, url: string, files: { geopackage: string; names: string }) {
   const trails = readTrails(source, files.geopackage);
-  const places = await readNamedPlaces(files.names, hutsAbroad());
+  const places = await readNamedPlaces(files.names, await connectionPerStep(url)(loadHutsAbroad));
   const { db, close } = createDb(url);
   try {
     const result = await runTrailsImport({ db, source, trails, places });

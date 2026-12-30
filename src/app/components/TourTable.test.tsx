@@ -8,6 +8,9 @@ import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { moreRoutesHeading } from "./tour-texts";
 import { TourTable } from "./TourTable";
 import { rememberRows } from "./list-place";
+import { reloadAccount } from "./useAccount";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -46,6 +49,7 @@ const results = (page: number, tours: TourSummary[]): TourResults => ({
   available: 40,
   page,
   pages: 2,
+  hidden: [],
   tours,
 });
 
@@ -75,6 +79,7 @@ describe("TourTable", () => {
           messages={de}
           withTravel={false}
           withWeather={false}
+          withHide={false}
         />,
       );
     });
@@ -109,6 +114,7 @@ describe("TourTable", () => {
           messages={de}
           withTravel={false}
           withWeather={false}
+          withHide={false}
         />,
       );
     });
@@ -139,6 +145,7 @@ describe("TourTable", () => {
           messages={de}
           withTravel={false}
           withWeather={false}
+          withHide={false}
         />,
       );
     });
@@ -175,6 +182,7 @@ describe("TourTable", () => {
           messages={de}
           withTravel={false}
           withWeather={false}
+          withHide={false}
         />,
       );
     });
@@ -206,6 +214,7 @@ describe("TourTable", () => {
       available: 6,
       page,
       pages: 4,
+      hidden: [],
       tours: pages[page - 1] ?? [],
     });
     vi.stubGlobal(
@@ -216,7 +225,14 @@ describe("TourTable", () => {
     const root = createRoot(container);
     await act(async () => {
       root.render(
-        <TourTable results={at(1)} search={parseTourSearch({})} messages={de} withTravel={false} withWeather={false} />,
+        <TourTable
+          results={at(1)}
+          search={parseTourSearch({})}
+          messages={de}
+          withTravel={false}
+          withWeather={false}
+          withHide={false}
+        />,
       );
     });
     const status = container.querySelector('[role="status"]');
@@ -258,6 +274,7 @@ describe("TourTable", () => {
             messages={de}
             withTravel={false}
             withWeather={false}
+            withHide={false}
           />,
         );
       });
@@ -290,6 +307,7 @@ describe("TourTable", () => {
           messages={de}
           withTravel={false}
           withWeather={false}
+          withHide={false}
         />,
       );
     });
@@ -315,6 +333,7 @@ describe("TourTable", () => {
       available: 5,
       page,
       pages: 3,
+      hidden: [],
       tours: pages[page - 1] ?? [],
     });
     vi.stubGlobal(
@@ -325,7 +344,14 @@ describe("TourTable", () => {
     const root = createRoot(container);
     await act(async () => {
       root.render(
-        <TourTable results={at(1)} search={parseTourSearch({})} messages={de} withTravel={false} withWeather={false} />,
+        <TourTable
+          results={at(1)}
+          search={parseTourSearch({})}
+          messages={de}
+          withTravel={false}
+          withWeather={false}
+          withHide={false}
+        />,
       );
     });
     const showMore = () => [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"));
@@ -345,6 +371,54 @@ describe("TourTable", () => {
     await act(async () => {
       root.unmount();
     });
+    container.remove();
+  });
+
+  it("moves the focus to the next tour when one is hidden, and then skips none", async () => {
+    // Without tour 1, tour 3 moves up to the first page.
+    const pages: Record<string, TourSummary[]> = { "1": [tour(2), tour(3)], "2": [tour(4)] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.startsWith("/api/tours")) {
+          const page = new URL(url, "http://x").searchParams.get("page") ?? "1";
+          return Response.json(results(Number(page), pages[page] ?? []));
+        }
+        const answers: Record<string, unknown> = {
+          "/api/account": { signedIn: true, passkeys: [] },
+          "/api/favorites": { favorites: [], hidden: [] },
+        };
+        return Response.json(answers[url] ?? {});
+      }),
+    );
+    // The tests before were signed out.
+    await reloadAccount();
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <TourTable
+          results={results(1, [tour(1), tour(2)])}
+          search={parseTourSearch({})}
+          messages={de}
+          withTravel={false}
+          withWeather={false}
+          withHide
+        />,
+      );
+    });
+    const hide = container.querySelector<HTMLElement>('[aria-label="Ausblenden: Tour 1"]');
+    hide?.focus();
+    await act(async () => hide?.click());
+    await act(async () => vi.waitFor(() => expect(links(container, 1)).toBe(0)));
+    expect(document.activeElement?.textContent).toBe("Tour 2");
+
+    await act(async () => {
+      [...container.querySelectorAll("a")].find((a) => a.textContent.startsWith("Mehr anzeigen"))?.click();
+    });
+    const titles = [...container.querySelectorAll('tr[id^="tour-"] a[href^="/tour/"]')].map((a) => a.textContent);
+    expect(titles).toEqual(["Tour 2", "Tour 3", "Tour 4"]);
+    await act(async () => root.unmount());
     container.remove();
   });
 

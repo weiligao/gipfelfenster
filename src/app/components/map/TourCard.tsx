@@ -6,6 +6,7 @@ import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { ClimbValue } from "../ClimbValue";
 import { FavoriteButton } from "../FavoriteButton";
+import { HideButton } from "../HideButton";
 import { MissingValue } from "../MissingValue";
 import { NoticeMark } from "../NoticeMark";
 import { RatingWithNote } from "../RatingNote";
@@ -229,7 +230,7 @@ export function TourCard({
         </dl>
       )}
       {tour && (
-        <p className="mt-3 text-xs">
+        <div className="mt-3 flex items-center justify-between text-xs">
           <TourPageLink
             id={tour.id}
             search={search}
@@ -238,7 +239,8 @@ export function TourCard({
           >
             {text.allDetails}
           </TourPageLink>
-        </p>
+          <HideButton tour={tour} messages={messages} />
+        </div>
       )}
       {routeNote && <p className="mt-3 text-xs text-rock-600">{routeNote}</p>}
       {tour && tour.moreRoutes.length > 0 && (

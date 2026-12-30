@@ -10,6 +10,7 @@ import type { WildlifeNotices } from "@/lib/notices/wildlife";
 import type { PlaceLinks } from "@/lib/places/links";
 import type { MeasuredSnow } from "@/lib/snow/stations";
 import type { LinePoint } from "@/lib/tours/line";
+import type { HutAbroad } from "@/lib/sources/openstreetmap/huts-abroad";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
@@ -444,6 +445,16 @@ export const wildlifeZones = pgTable("wildlife_zones", {
 export const placeLinks = pgTable("place_links", {
   version: integer("version").primaryKey(),
   data: jsonb("data").$type<PlaceLinks>().notNull(),
+  createdAt,
+});
+
+/**
+ * The mountain huts beyond the border per run, under a version like `trail_closures`, for the tour imports.
+ * `meta.huts_abroad` names the version in use.
+ */
+export const hutsAbroad = pgTable("huts_abroad", {
+  version: integer("version").primaryKey(),
+  data: jsonb("data").$type<HutAbroad[]>().notNull(),
   createdAt,
 });
 

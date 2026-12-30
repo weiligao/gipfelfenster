@@ -1,0 +1,42 @@
+name: "Data: huts abroad"
+
+# Fetches the mountain huts beyond the border from OpenStreetMap and stores them in the production
+# database under a new version, for the tour imports (see docs/ARCHITECTURE.md, "Waypoints").
+on:
+  schedule:
+    - cron: "47 3 1 * *" # The 1st of each month, 03:47 UTC, before the monthly tour imports
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: huts-abroad
+  cancel-in-progress: false
+
+jobs:
+  huts-abroad:
+    name: Fetch huts abroad (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the names
+        run: scripts/download-names.sh "$RUNNER_TEMP/names.csv"
+
+      # One request to OpenStreetMap; the elevations come from swisstopo's model, about a minute.
+      - name: Fetch and store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run huts-abroad -- --names "$RUNNER_TEMP/names.csv"

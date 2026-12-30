@@ -5,7 +5,7 @@ import { PUBLIC_LOCALES } from "@/lib/i18n/locale";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { siteJsonLd } from "../seo";
 import "../globals.css";
-import { FavoriteNotice } from "./FavoriteNotice";
+import { MarkNotice } from "./MarkNotice";
 import { Footer } from "./Footer";
 import { LanguageSuggestion } from "./LanguageSuggestion";
 import { LocaleProvider } from "./LocaleProvider";
@@ -89,7 +89,7 @@ export function RootDocument({ messages, children }: { messages: Messages; child
         )}
         <LocaleProvider messages={messages}>{children}</LocaleProvider>
         <Footer messages={messages} />
-        <FavoriteNotice messages={messages} />
+        <MarkNotice messages={messages} />
         <Statistics />
       </body>
     </html>
