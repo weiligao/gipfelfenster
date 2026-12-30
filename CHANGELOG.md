@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.31.0](https://github.com/weiligao/gipfelfenster/compare/v1.30.0...v1.31.0) (2026-12-30)
+
+
+### Features
+
+* choose each tour's stop by the walk ([#381](https://github.com/weiligao/gipfelfenster/issues/381)) ([fa69ee6](https://github.com/weiligao/gipfelfenster/commit/fa69ee6df41a8c3a2dc605d7f4e4c61c396be797))
+* list only the nearest snow station per waypoint ([#384](https://github.com/weiligao/gipfelfenster/issues/384)) ([34796d3](https://github.com/weiligao/gipfelfenster/commit/34796d32fafd5967d7193f1892a5d1d3fcbb05c4))
+* show sunrise at a tour's start and sunset at its end ([#383](https://github.com/weiligao/gipfelfenster/issues/383)) ([8fbe793](https://github.com/weiligao/gipfelfenster/commit/8fbe7937b57a70780eb21cc2f659937ba1580e82))
+* show the previous and next stages on a tour's map ([#390](https://github.com/weiligao/gipfelfenster/issues/390)) ([17b7583](https://github.com/weiligao/gipfelfenster/commit/17b75839a620c5bd8caafb3aff112e5f8d304016))
+* show the walk between the stop and the tour ([#379](https://github.com/weiligao/gipfelfenster/issues/379)) ([8d2a3cc](https://github.com/weiligao/gipfelfenster/commit/8d2a3cca27ea3d60cf24b53e007b05061357e794))
+* switch the previous and next stages on a tour's map on and off ([fed7a49](https://github.com/weiligao/gipfelfenster/commit/fed7a4983abc2249ff0f1af35676dce8e93094ad))
+* switch the stages on a tour's map on and off ([#392](https://github.com/weiligao/gipfelfenster/issues/392)) ([fed7a49](https://github.com/weiligao/gipfelfenster/commit/fed7a4983abc2249ff0f1af35676dce8e93094ad))
+
+
+### Bug Fixes
+
+* find the German pages when their link is clicked ([#382](https://github.com/weiligao/gipfelfenster/issues/382)) ([e09e406](https://github.com/weiligao/gipfelfenster/commit/e09e4064efaa63421b55c0c1ccea256de7e27d40))
+* fit a tour's map to its variants, except very long ones, and not to its stages ([#391](https://github.com/weiligao/gipfelfenster/issues/391)) ([dc3d9fe](https://github.com/weiligao/gipfelfenster/commit/dc3d9fef930187d63cb918f661723ab5ed341adf))
+* keep only the last mark of a tour starred and hidden at once ([#388](https://github.com/weiligao/gipfelfenster/issues/388)) ([90690c4](https://github.com/weiligao/gipfelfenster/commit/90690c45f712855d0de6552443e4d7ba502adfcd))
+* keep the filters in place when switching to barrier-free trails ([#385](https://github.com/weiligao/gipfelfenster/issues/385)) ([aa0e65e](https://github.com/weiligao/gipfelfenster/commit/aa0e65e21673ef6ffd8fd3e466943f099bf2ed71))
+* say only once that closures may be incomplete ([#387](https://github.com/weiligao/gipfelfenster/issues/387)) ([1ab15dd](https://github.com/weiligao/gipfelfenster/commit/1ab15dd6944e3195ea751d720e0326e3bbf66433))
+
 ## [1.30.0](https://github.com/weiligao/gipfelfenster/compare/v1.29.0...v1.30.0) (2026-12-30)
 
 
