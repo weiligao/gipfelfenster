@@ -32,32 +32,24 @@ describe("mountainbikelandGrade", () => {
 });
 
 describe("wanderlandGrade", () => {
-  it("shows T1 for easy, and finds T2–T3 under both", () => {
+  it("shows T1 for easy and T2 for medium, each under one grade", () => {
     const chips = (rank: number) =>
       gradeGroups("sac-hiking").flatMap(({ label, ranks }) => (ranks.includes(rank) ? [label] : []));
     expect(wanderlandGrade("easy")).toMatchObject({ label: "T1", original: "easy" });
-    expect(wanderlandGrade("medium")).toMatchObject({ label: "T2–T3", original: "medium" });
+    expect(wanderlandGrade("medium")).toMatchObject({ label: "T2", original: "medium" });
     expect(chips(wanderlandGrade("easy").rank)).toEqual(["T1"]);
-    expect(chips(wanderlandGrade("medium").rank)).toEqual(["T2", "T3"]);
+    expect(chips(wanderlandGrade("medium").rank)).toEqual(["T2"]);
     expect(chips(hikingGrade("T3")?.rank ?? 0)).toEqual(["T3"]);
   });
 });
 
 describe("snowshoeTrailGrade", () => {
   it.each([
+    ["leicht", "WT1"],
     ["mittel", "WT2"],
     ["schwer", "WT3"],
   ] as const)("shows %s as %s, on the SAC's ranks", (original, label) => {
     expect(snowshoeTrailGrade(original)).toEqual({ ...sacSnowshoeGrade(label), original });
-  });
-
-  it("shows WT1–WT2 for leicht, and finds it under both", () => {
-    const grade = snowshoeTrailGrade("leicht");
-    expect(grade).toMatchObject({ scale: "sac-snowshoe", label: "WT1–WT2", original: "leicht" });
-    const chips = gradeGroups("sac-snowshoe").flatMap(({ label, ranks }) =>
-      ranks.includes(grade.rank) ? [label] : [],
-    );
-    expect(chips).toEqual(["WT1", "WT2"]);
   });
 });
 
@@ -262,7 +254,7 @@ describe("gradeIn", () => {
   });
 
   it("leaves the other scales as they are", () => {
-    for (const label of ["WT3-", "WT1–WT2", "T2–T3", "K4", "6a+", "WI5", "S2", "S4–S5"]) {
+    for (const label of ["WT3-", "T2", "K4", "6a+", "WI5", "S2"]) {
       expect(gradeIn("fr", label)).toBe(label);
     }
   });
@@ -275,7 +267,7 @@ describe("mtbGrade", () => {
       "S1",
       "S2",
       "S3",
-      "S4–S5",
+      "S4",
     ]);
     expect(mtbGrade("V3")).toEqual({ scale: "mtb-descent", label: "S2", original: "V3", rank: 3 });
   });
@@ -284,11 +276,11 @@ describe("mtbGrade", () => {
     expect(mtbGrade(original)).toBeNull();
   });
 
-  it("has a chip for S0 to S5, with V5 in both S4 and S5", () => {
+  it("has a chip for S0 to S5, with V5 in S4 only", () => {
     const chipsOf = (original: string) =>
       gradeGroups("mtb-descent")
         .filter((group) => group.ranks.includes(mtbGrade(original)?.rank ?? -1))
         .map((group) => group.label);
-    expect(["V1", "V2", "V3", "V4", "V5"].map(chipsOf)).toEqual([["S0"], ["S1"], ["S2"], ["S3"], ["S4", "S5"]]);
+    expect(["V1", "V2", "V3", "V4", "V5"].map(chipsOf)).toEqual([["S0"], ["S1"], ["S2"], ["S3"], ["S4"]]);
   });
 });

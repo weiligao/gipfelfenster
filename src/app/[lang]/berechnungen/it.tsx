@@ -185,53 +185,54 @@ export function Content() {
         <p>
           La difficoltà viene dalla fonte della gita. Le gite scialpinistiche, le escursioni con le racchette da neve e
           le escursioni (da T1 a T6) usano le scale del CAS, i tour in mountain bike la scala Singletrail (da S0 a S5).
-          Gipfelfenster converte le altre scale:
+          Gipfelfenster converte le altre scale. Le gite più difficili possono superare il grado convertito:
         </p>
         <ul>
           <li>
-            <strong>La Svizzera a piedi:</strong> «Facile» diventa T1 e «medio» T2–T3; trovi una gita con T2–T3 sotto
-            entrambi i gradi. I percorsi senza barriere contano come T1, perché la loro difficoltà è pensata per le
-            sedie a rotelle.
+            <strong>La Svizzera a piedi:</strong> facile = T1, medio = T2. I percorsi senza barriere sono sempre T1,
+            perché la loro difficoltà è pensata per le sedie a rotelle.
           </li>
           <li>
-            <strong>Percorsi con le racchette segnalati:</strong> «Facile» diventa WT1–WT2, «medio» WT2 e «difficile»
-            WT3; trovi una gita con WT1–WT2 sotto entrambi i gradi.
+            <strong>La Svizzera in mountain bike:</strong> facile = S0, medio = S1, difficile = S2.
           </li>
           <li>
-            <strong>La Svizzera in mountain bike:</strong> «Facile» diventa S0, «medio» S1 e «difficile» S2. I percorsi
-            difficili possono avere eccezionalmente anche passaggi con S3.
+            <strong>Percorsi con le racchette segnalati:</strong> facile = WT1, medio = WT2, difficile = WT3.
           </li>
           <li>
-            <strong>Sentieri escursionistici invernali segnalati:</strong> La fonte non indica una difficoltà, quindi
-            non c&apos;è un filtro.
+            <strong>Camptocamp, gite con le racchette:</strong> da R1 a R5 = da WT1 a WT5.
           </li>
           <li>
-            <strong>Vie ferrate:</strong> se la fonte non indica una difficoltà (da K1 a K6), vale quella di
-            OpenStreetMap, senza «+» e «-». Se una via ferrata ha più parti, di solito conta la più difficile.
+            <strong>Camptocamp, tour in mountain bike:</strong> da V1 a V5 = da S0 a S4.
+          </li>
+        </ul>
+        <p>Se la fonte non indica una difficoltà:</p>
+        <ul>
+          <li>
+            <strong>Sentieri escursionistici invernali segnalati:</strong> Per questi non c&apos;è un filtro.
           </li>
           <li>
-            <strong>Camptocamp, gite con le racchette:</strong> Da R1 a R5 diventano da WT1 a WT5.
-          </li>
-          <li>
-            <strong>Camptocamp, tour in mountain bike:</strong> Da V1 a V4 diventano da S0 a S3. V5 corrisponde a S4–S5;
-            trovi una gita del genere sotto entrambi i gradi.
+            <strong>Vie ferrate (da K1 a K6):</strong> Vale la difficoltà di OpenStreetMap, senza «+» e «-». Se una via
+            ferrata ha più parti, di solito conta la più difficile.
           </li>
         </ul>
         <More>
           <p>
             Per la scala mountain bike di Camptocamp non esiste una conversione ufficiale. Gipfelfenster si basa sulle
-            descrizioni delle due scale. Camptocamp valuta il percorso nel suo insieme; brevi passaggi possono essere
-            più difficili.
+            descrizioni delle due scale. V5 comprende S4 e S5; Gipfelfenster prende S4. Camptocamp valuta il percorso
+            nel suo insieme; brevi passaggi possono essere più difficili.
           </p>
           <p>
             La conversione per La Svizzera a piedi e La Svizzera in mountain bike segue il manuale di SvizzeraMobile{" "}
-            <span lang="de">«Schwierigkeitsgrade Langsamverkehr»</span> (2020).
+            <span lang="de">«Schwierigkeitsgrade Langsamverkehr»</span> (2020). Per La Svizzera a piedi, «medio»
+            comprende T2 e T3; Gipfelfenster prende T2. I percorsi difficili de La Svizzera in mountain bike possono
+            avere eccezionalmente passaggi con S3.
           </p>
           <p>
             Per i percorsi con le racchette segnalati il manuale non indica gradi del CAS. Gipfelfenster si basa sulle
             sue descrizioni: facile non è ripido e di regola non è pericoloso, medio è moderatamente ripido e in parte
             esposto, difficile è spesso ripido ed esposto. WT1 e WT2 sono ugualmente ripidi, ma secondo il CAS solo WT1
-            è senza pericolo di valanghe. «Facile» non dice nulla in proposito, perciò corrisponde a entrambi.
+            è senza pericolo di valanghe. «Facile» non dice nulla in proposito, perciò un percorso del genere può essere
+            anche WT2.
           </p>
           <p>
             Neanche per la scala delle racchette di Camptocamp esiste una conversione ufficiale. Secondo le descrizioni,

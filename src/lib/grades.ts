@@ -135,19 +135,16 @@ export function sacSnowshoeGrade(original: string): Grade | null {
 }
 
 const SNOWSHOE_TRAIL_GRADES = {
-  leicht: { label: "WT1–WT2", rank: 1.5 },
+  leicht: { label: "WT1", rank: 1 },
   mittel: { label: "WT2", rank: 2 },
   schwer: { label: "WT3", rank: 3 },
 } as const;
-
-/** The rank of a trail that is WT1 or WT2. */
-const WT_SPAN = SNOWSHOE_TRAIL_GRADES.leicht.rank;
 
 /**
  * The technique of ASTRA's signposted snowshoe trails on the SAC snowshoe scale. No official conversion exists; from
  * SchweizMobil's manual "Schwierigkeitsgrade Langsamverkehr" (2020, page 9): leicht is not steep and mostly safe
  * ground, mittel moderately steep and exposed in places, schwer often steep and exposed. WT1 and WT2 are equally
- * steep, but only WT1 has no avalanche danger, which leicht doesn't promise.
+ * steep, but only WT1 has no avalanche danger, which leicht doesn't promise: WT1 is the easier of the two.
  */
 export function snowshoeTrailGrade(original: keyof typeof SNOWSHOE_TRAIL_GRADES): Grade {
   return { scale: "sac-snowshoe", ...SNOWSHOE_TRAIL_GRADES[original], original };
@@ -164,16 +161,14 @@ const BARRIER_FREE = "handicap";
 const WANDERLAND_GRADES = {
   [BARRIER_FREE]: { label: "T1", rank: 1 },
   easy: { label: "T1", rank: 1 },
-  medium: { label: "T2–T3", rank: 2.5 },
-  difficult: { label: "T4–T5", rank: 4.5 },
+  medium: { label: "T2", rank: 2 },
+  difficult: { label: "T4", rank: 4 },
 } as const;
-
-const HIKING_SPANS = Object.values(WANDERLAND_GRADES).flatMap(({ rank }) => (Number.isInteger(rank) ? [] : [rank]));
 
 /**
  * The technique of ASTRA's Wanderland on the SAC hiking scale, from SchweizMobil's manual
  * "Schwierigkeitsgrade Langsamverkehr" (2020, page 3): easy is a yellow trail, up to T1; medium a
- * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far). A barrier-free trail
+ * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far); the easier one counts. A barrier-free trail
  * is T1 whatever its level.
  */
 export function wanderlandGrade(original: keyof typeof WANDERLAND_GRADES): Grade {
@@ -226,7 +221,7 @@ export function iceGrade(original: string): Grade | null {
 /**
  * Camptocamp's mountain bike descent grade (V1 … V5) on the singletrail scale (S0 … S5), or null
  * if unknown. No official conversion exists; from Camptocamp's descriptions, V1–V4 match S0–S3
- * one step apart, and V5 ("trials riders only, otherwise carry") spans S4 and S5.
+ * one step apart, and V5 ("trials riders only, otherwise carry") spans S4 and S5, of which the easier one counts.
  */
 export function mtbGrade(original: string): Grade | null {
   const match = /^V([1-5])$/.exec(original);
@@ -234,7 +229,7 @@ export function mtbGrade(original: string): Grade | null {
     return null;
   }
   const rank = Number(match[1]);
-  return { scale: "mtb-descent", label: rank === 5 ? "S4–S5" : `S${rank - 1}`, original, rank };
+  return { scale: "mtb-descent", label: `S${rank - 1}`, original, rank };
 }
 
 const MOUNTAINBIKELAND_GRADES = { easy: "S0", medium: "S1", difficult: "S2" } as const;
@@ -283,22 +278,13 @@ export interface GradeGroup {
 export function gradeGroups(scale: GradeScale): GradeGroup[] {
   switch (scale) {
     case "sac-snowshoe":
-      // WT6 too, though Camptocamp's grades stop at R5 (WT5). A grade that spans two counts as both.
+      // WT6 too, though Camptocamp's grades stop at R5 (WT5).
       return [1, 2, 3, 4, 5, 6].map((level) => ({
         label: `WT${level}`,
-        ranks: [
-          level - WT_MODIFIER_RANK,
-          level,
-          level + WT_MODIFIER_RANK,
-          ...(Math.abs(WT_SPAN - level) < 1 ? [WT_SPAN] : []),
-        ],
+        ranks: [level - WT_MODIFIER_RANK, level, level + WT_MODIFIER_RANK],
       }));
     case "sac-hiking":
-      // A grade that spans two counts as both.
-      return [1, 2, 3, 4, 5, 6].map((level) => ({
-        label: `T${level}`,
-        ranks: [level, ...HIKING_SPANS.filter((rank) => Math.abs(rank - level) < 1)],
-      }));
+      return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `T${level}`, ranks: [level] }));
     case "via-ferrata":
       return [1, 2, 3, 4, 5, 6].map((level) => ({ label: `K${level}`, ranks: [level] }));
     case "french-rock":
@@ -310,8 +296,8 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
     case "wi-ice":
       return [2, 3, 4, 5, 6, 7].map((level) => ({ label: `WI${level}`, ranks: [level * 2, level * 2 + 1] }));
     case "mtb-descent":
-      // S0 … S3 are V1 … V4; V5 counts as S4 and as S5.
-      return [0, 1, 2, 3, 4, 5].map((level) => ({ label: `S${level}`, ranks: [Math.min(level + 1, 5)] }));
+      // S0 … S4 are V1 … V5; no source gives S5.
+      return [0, 1, 2, 3, 4, 5].map((level) => ({ label: `S${level}`, ranks: [level + 1] }));
     case "sac-ski":
     case "sac-alpine":
       break;

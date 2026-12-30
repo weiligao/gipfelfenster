@@ -63,7 +63,7 @@ describe("mapStages", () => {
       title: "Pazolastock-Rheinquelle-Weg",
       url: "https://schweizmobil.ch/de/wanderland/route-676",
       routeType: "round-trip",
-      grade: { value: { label: "T2–T3", original: "medium" }, source: { name: "Wanderland Schweiz (ASTRA)" } },
+      grade: { value: { label: "T2", original: "medium" }, source: { name: "Wanderland Schweiz (ASTRA)" } },
     });
   });
 

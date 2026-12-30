@@ -189,55 +189,55 @@ export function Content() {
         <p>
           La difficulté vient de la source de la course. Les randonnées à ski, les randonnées en raquettes et les
           randonnées (T1 à T6) utilisent les échelles du CAS, les tours à VTT l&apos;échelle Singletrail (S0 à S5).
-          Gipfelfenster convertit les autres échelles :
+          Gipfelfenster convertit les autres échelles. Les courses les plus difficiles peuvent dépasser le degré
+          converti :
         </p>
         <ul>
           <li>
-            <strong>La Suisse à pied :</strong> « Facile » devient T1 et « moyen » T2–T3 ; vous trouvez une course en
-            T2–T3 sous les deux degrés. Les chemins sans obstacles comptent comme T1, car leur difficulté est prévue
-            pour les fauteuils roulants.
+            <strong>La Suisse à pied :</strong> facile = T1, moyen = T2. Les chemins sans obstacles sont toujours T1,
+            car leur difficulté est prévue pour les fauteuils roulants.
           </li>
           <li>
-            <strong>Chemins de randonnée en raquettes balisés :</strong> « Facile » devient WT1–WT2, « moyen » WT2 et
-            « difficile » WT3 ; vous trouvez une course en WT1–WT2 sous les deux degrés.
+            <strong>La Suisse à VTT :</strong> facile = S0, moyen = S1, difficile = S2.
           </li>
           <li>
-            <strong>La Suisse à VTT :</strong> « Facile » devient S0, « moyen » S1 et « difficile » S2. Les itinéraires
-            difficiles peuvent exceptionnellement avoir aussi des passages en S3.
+            <strong>Chemins de randonnée en raquettes balisés :</strong> facile = WT1, moyen = WT2, difficile = WT3.
           </li>
           <li>
-            <strong>Chemins de randonnée hivernale balisés :</strong> La source n&apos;indique pas de difficulté, il
-            n&apos;y a donc pas de filtre.
+            <strong>Camptocamp, courses en raquettes :</strong> R1 à R5 = WT1 à WT5.
           </li>
           <li>
-            <strong>Via ferrata :</strong> si la source n&apos;indique pas de difficulté (K1 à K6), celle
-            d&apos;OpenStreetMap s&apos;applique, sans « + » ni « - ». Si une via ferrata a plusieurs parties,
-            c&apos;est le plus souvent la plus difficile qui compte.
+            <strong>Camptocamp, tours à VTT :</strong> V1 à V5 = S0 à S4.
+          </li>
+        </ul>
+        <p>Si la source n&apos;indique pas de difficulté :</p>
+        <ul>
+          <li>
+            <strong>Chemins de randonnée hivernale balisés :</strong> Il n&apos;y a pas de filtre pour eux.
           </li>
           <li>
-            <strong>Camptocamp, courses en raquettes :</strong> R1 à R5 deviennent WT1 à WT5.
-          </li>
-          <li>
-            <strong>Camptocamp, tours à VTT :</strong> V1 à V4 deviennent S0 à S3. V5 correspond à S4 à S5 ; vous
-            trouvez une telle course sous les deux degrés.
+            <strong>Via ferrata (K1 à K6) :</strong> La difficulté d&apos;OpenStreetMap s&apos;applique, sans « + » ni
+            « - ». Si une via ferrata a plusieurs parties, c&apos;est le plus souvent la plus difficile qui compte.
           </li>
         </ul>
         <More>
           <p>
             Il n&apos;existe pas de conversion officielle pour l&apos;échelle VTT de Camptocamp. Gipfelfenster se fonde
-            sur les descriptions des deux échelles. Camptocamp cote l&apos;itinéraire dans son ensemble ; de courts
-            passages peuvent être plus difficiles.
+            sur les descriptions des deux échelles. V5 couvre S4 et S5 ; Gipfelfenster prend S4. Camptocamp cote
+            l&apos;itinéraire dans son ensemble ; de courts passages peuvent être plus difficiles.
           </p>
           <p>
             La conversion pour La Suisse à pied et La Suisse à VTT suit le manuel de SuisseMobile{" "}
-            <span lang="de">«Schwierigkeitsgrade Langsamverkehr»</span> (2020).
+            <span lang="de">«Schwierigkeitsgrade Langsamverkehr»</span> (2020). Pour La Suisse à pied, « moyen » couvre
+            T2 et T3 ; Gipfelfenster prend T2. Les itinéraires difficiles de La Suisse à VTT peuvent exceptionnellement
+            avoir des passages en S3.
           </p>
           <p>
             Pour les chemins en raquettes balisés, le manuel n&apos;indique pas de degrés du CAS. Gipfelfenster se fonde
             sur ses descriptions : facile n&apos;est pas raide et en général sans danger, moyen est moyennement raide et
             en partie exposé, difficile est souvent raide et exposé. WT1 et WT2 sont aussi raides l&apos;un que
             l&apos;autre, mais selon le CAS seul WT1 est sans danger d&apos;avalanches. « Facile » n&apos;en dit rien,
-            c&apos;est pourquoi il correspond aux deux.
+            un tel itinéraire peut donc aussi être en WT2.
           </p>
           <p>
             Il n&apos;existe pas non plus de conversion officielle pour l&apos;échelle raquettes de Camptocamp. Selon
