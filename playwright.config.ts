@@ -7,7 +7,8 @@ const PORT = 3200;
  *
  * The app server runs without cache credentials and against a local database only
  * (`E2E_DATABASE_URL`, prepared with `npm run e2e:db`), so tests never reach production
- * data or third-party APIs. Pages that need data get fixtures.
+ * data or third-party APIs. Its clock is set to the day the sample was loaded for (`e2e/start.ts`), so a run may
+ * pass midnight. Pages that need data get fixtures.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -36,7 +37,7 @@ export default defineConfig({
   ],
   webServer: {
     // The sample's versions never change, so cached answers would outlive a newly loaded sample.
-    command: `rm -rf .next/cache/fetch-cache && npm run build && npx next start --port ${PORT}`,
+    command: `rm -rf .next/cache/fetch-cache && npm run build && npx tsx e2e/start.ts ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
