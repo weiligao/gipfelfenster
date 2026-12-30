@@ -342,6 +342,8 @@ export const fr: Messages = {
         note: "Dans les zones contraignantes, seuls les chemins indiqués sont autorisés. Tous les cantons ne fournissent pas de données.",
         link: "zones-de-tranquillite.ch",
       },
+      weather: "Météo",
+      noWeather: "Aucune",
       precipitation: {
         name: "Précipitations",
         legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "dès 5 mm/h"],
@@ -351,6 +353,31 @@ export const fr: Messages = {
         name: "Nébulosité",
         legend: ["20–50 %", "50–80 %", "plus de 80 %"],
         note: "Moyenne de la demi-journée.",
+      },
+      thunderstorm: {
+        name: "Orages",
+        legend: ["Possibles", "Probables"],
+        note: "D'après le potentiel de foudre, le plus élevé dans un rayon de 5 km.",
+      },
+      gusts: {
+        name: "Rafales",
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "dès 60 km/h"],
+        note: "Rafale la plus forte de la demi-journée. Il peut y avoir plus de vent sur les sommets et les arêtes.",
+      },
+      fog: {
+        name: "Brouillard",
+        legend: ["Visibilité inférieure à 1 km"],
+        note: "Pendant au moins une heure de la demi-journée, sans précipitations.",
+      },
+      freshSnow: {
+        name: "Neige fraîche",
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "dès 50 cm"],
+        note: "Dans les 24 heures avant 8 h.",
+      },
+      snowDepth: {
+        name: "Hauteur de neige",
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "dès 200 cm"],
+        note: "À 8 h selon les prévisions, non mesurée. Pour les points de passage d'une course, la valeur sur sa page fait foi.",
       },
       half: "Demi-journée",
       halfHours: "{half}, {from} h–{to} h",

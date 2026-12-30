@@ -67,7 +67,7 @@ const PIXELS = MAP_GRID.width * MAP_GRID.height;
 /** A map of the day before, one of the day and one of the day after the last. */
 const MAPS: ClassMap[] = ["2026-12-13", "2026-12-15", "2026-12-19"].map((day) => ({
   day,
-  half: "morning",
+  part: "morning",
   layer: "clouds",
   classes: new Uint8Array(PIXELS).fill(1),
 }));
@@ -145,7 +145,7 @@ describe("runWeather", () => {
   it("stores the maps of the days covered, and removes them with their version", async () => {
     const live = (await weatherMeta(db))?.version ?? 0;
     const map = (version: number, day: string) =>
-      loadWeatherMap(db, version, { day, half: "morning", layer: "clouds" });
+      loadWeatherMap(db, version, { day, part: "morning", layer: "clouds" });
     expect(
       Buffer.from((await map(live, "2026-12-15")) ?? [])
         .subarray(1, 4)
@@ -155,6 +155,22 @@ describe("runWeather", () => {
     expect(await map(live, "2026-12-19")).toBeNull();
     expect(await map(live - 1, "2026-12-15")).not.toBeNull();
     expect(await map(live - 2, "2026-12-15")).toBeNull();
+  });
+
+  it("keeps today's fresh snow as the run before drew it, when the forecast no longer reaches back", async () => {
+    const place = { day: "2026-12-14", part: "day", layer: "freshSnow" } as const;
+    const run = (maps: ClassMap[]) =>
+      runWeather({
+        withDb,
+        forecast: (points) => Promise.resolve({ points: points.map(() => hours), maps }),
+        today: "2026-12-14",
+        now: () => T1,
+      });
+    const { version } = await run([{ ...place, classes: new Uint8Array(PIXELS).fill(2) }]);
+    const drawn = await loadWeatherMap(db, version, place);
+    expect(drawn).not.toBeNull();
+    expect(await run([])).toMatchObject({ version: version + 1, maps: { count: 1 } });
+    expect(await loadWeatherMap(db, version + 1, place)).toEqual(drawn);
   });
 
   it("takes the rain before today from the run before, and the earlier rain from the day before", async () => {
@@ -184,10 +200,11 @@ describe("runWeather", () => {
   });
 
   it("stores nothing when the forecast doesn't answer every place", async () => {
+    const live = (await weatherMeta(db))?.version;
     const forecast = vi.fn(() => Promise.resolve({ points: [hours], maps: [] }));
     await expect(runWeather({ withDb, forecast, today: "2026-12-14", now: () => T1 })).rejects.toThrow(
       "The forecast has 1 places for 9",
     );
-    expect((await weatherMeta(db))?.version).toBe(5);
+    expect((await weatherMeta(db))?.version).toBe(live);
   });
 });

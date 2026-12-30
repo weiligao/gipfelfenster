@@ -8,9 +8,10 @@ Run by .github/workflows/weather.yml between the two npm steps of the weather ru
 docs/ARCHITECTURE.md, "Weather"). `input.json` has the `places`, a list of {"lat", "lon",
 "elevationM"}, and the `map` to fill (`MAP_GRID` in src/lib/weather/maps.ts). `forecast.ndjson` has one line per place, in the same order, with each hour's raw values at
 the place's grid cell; the lightning potential (LPI) is the highest of the cells within 5 km.
-`maps.bin` has a line of JSON, {"hours": ["2026-12-19T07:00Z", …]}, and then for each of these
-hours two pictures of float32 (little-endian, rows from the north, NaN where missing): the
-precipitation of the hour before in mm and the cloud cover in percent. Everything derived from
+`maps.bin` has a line of JSON, {"hours": ["2026-12-19T07:00Z", …], "pictures": [["CLCT", 7],
+…]}, and then for each picture, a variable in one of these hours, its float32 values
+(little-endian, rows from the north, NaN where missing). As at the places, TOT_PREC and SNOW_GSP
+are the amount of the hour before, and LPI is the highest within 5 km. Everything derived from
 them (units, elevation, wind chill, weather code, half days) happens in TypeScript
 (src/lib/sources/meteoswiss/), where it is tested.
 
@@ -31,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 import eccodes
 import numpy as np
+from scipy.ndimage import maximum_filter
 from scipy.spatial import cKDTree
 
 STAC = "https://data.geo.admin.ch/api/stac/v1"
@@ -238,6 +240,16 @@ def picture(values, missing, cells):
     return np.where(at == missing, np.nan, at).astype("<f4")
 
 
+def picture_max(pixels, grid, radius_km=LIGHTNING_RADIUS_KM):
+    """Per pixel the highest value within `radius_km`; a missing one stays missing."""
+    rows = pixels.reshape(grid["height"], grid["width"])
+    per_pixel = (grid["north"] - grid["south"]) * KM_PER_DEGREE / grid["height"]
+    reach = np.arange(-int(radius_km / per_pixel), int(radius_km / per_pixel) + 1) * per_pixel
+    disc = np.hypot(*np.meshgrid(reach, reach)) <= radius_km
+    highest = maximum_filter(np.nan_to_num(rows, nan=-np.inf), footprint=disc, mode="nearest")
+    return np.where(np.isnan(rows), np.nan, highest).astype("<f4").ravel()
+
+
 def _grid(model):
     """The cells' longitude, latitude and terrain height, from the model's constants file."""
     assets = json.loads(_download(f"{STAC}/collections/{COLLECTION.format(model)}", timeout=60))["assets"]
@@ -303,10 +315,19 @@ def main(input_path, out_path, maps_path, now=None):
             if source.step > 1:
                 wanted.add((source.run, variable, source.step - 1))
 
-    # The map's hours, and the files its pictures need.
-    shown = [(hour, source) for hour, source in hours if grid["from"] <= hour.astimezone(SWISS).hour < grid["to"]]
-    drawn = {(source.run, "CLCT", source.step) for _, source in shown}
-    drawn |= {(source.run, "TOT_PREC", step) for _, source in shown for step in (source.step - 1, source.step)}
+    # The maps' pictures: each variable in the hours of the day it is needed for, as (variable, hour's index).
+    drawn = [
+        (variable, i)
+        for variable, (first, end) in grid["hours"].items()
+        for i, (hour, _) in enumerate(hours)
+        if first <= hour.astimezone(SWISS).hour < end
+    ]
+    kept = set()
+    for variable, i in drawn:
+        source = hours[i][1]
+        kept.add((source.run, variable, source.step))
+        if variable in ACCUMULATED:
+            kept.add((source.run, variable, source.step - 1))
 
     def fetch(key):
         run, variable, step = key
@@ -315,7 +336,10 @@ def main(input_path, out_path, maps_path, now=None):
             at_places = area_max(field, areas[run.model], missing)
         else:
             at_places = [None if v == missing else float(v) for v in field[cells[run.model]]]
-        return key, at_places, picture(field, missing, pixels[run.model]) if key in drawn else None
+        if key not in kept:
+            return key, at_places, None
+        drawing = picture(field, missing, pixels[run.model])
+        return key, at_places, picture_max(drawing, grid) if variable in AREA_MAX else drawing
 
     values, pictures = {}, {}
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
@@ -325,12 +349,14 @@ def main(input_path, out_path, maps_path, now=None):
                 pictures[key] = drawing
 
     with open(maps_path, "wb") as out:
-        out.write(json.dumps({"hours": [hour.strftime("%Y-%m-%dT%H:00Z") for hour, _ in shown]}).encode() + b"\n")
-        for _, source in shown:
-            total = pictures[(source.run, "TOT_PREC", source.step)]
-            before = pictures[(source.run, "TOT_PREC", source.step - 1)] if source.step > 1 else 0
-            out.write(np.maximum(total - before, 0).astype("<f4").tobytes())
-            out.write(pictures[(source.run, "CLCT", source.step)].tobytes())
+        header = {"hours": [hour.strftime("%Y-%m-%dT%H:00Z") for hour, _ in hours], "pictures": drawn}
+        out.write(json.dumps(header).encode() + b"\n")
+        for variable, i in drawn:
+            run, step = hours[i][1].run, hours[i][1].step
+            drawing = pictures[(run, variable, step)]
+            if variable in ACCUMULATED and step > 1:
+                drawing = np.maximum(drawing - pictures[(run, variable, step - 1)], 0)
+            out.write(drawing.astype("<f4").tobytes())
 
     with open(out_path, "w") as out:
         for i in range(len(places)):

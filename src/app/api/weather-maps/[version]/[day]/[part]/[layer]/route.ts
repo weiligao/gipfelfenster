@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DAY_HALVES, WEATHER_LAYERS } from "@/lib/weather/maps";
+import { DAY_PARTS, WEATHER_LAYERS } from "@/lib/weather/maps";
 import { appDb } from "@/server/db/client";
 import { loadWeatherMap } from "@/server/weather/store";
 
@@ -18,15 +18,15 @@ function isDate(text: string): boolean {
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ version: string; day: string; half: string; layer: string }> },
+  { params }: { params: Promise<{ version: string; day: string; part: string; layer: string }> },
 ) {
   const asked = await params;
-  const half = DAY_HALVES.find((known) => known === asked.half);
+  const part = DAY_PARTS.find((known) => known === asked.part);
   const layer = WEATHER_LAYERS.find((known) => known === asked.layer);
   const isKnown = /^[1-9]\d{0,8}$/.test(asked.version) && isDate(asked.day);
   const map =
-    isKnown && half && layer
-      ? await loadWeatherMap(appDb(), Number(asked.version), { day: asked.day, half, layer })
+    isKnown && part && layer
+      ? await loadWeatherMap(appDb(), Number(asked.version), { day: asked.day, part, layer })
       : null;
   if (!map) {
     return NextResponse.json({ error: "No such map" }, { status: 404, headers: { "Cache-Control": "no-store" } });

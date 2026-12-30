@@ -48,7 +48,7 @@ const LAPSE_C_PER_M = 0.0065;
  * denser; this lies between. It only gives the fresh snow shown and how heavy a snowfall's icon
  * is; the snow depth rated is the model's own.
  */
-const SNOW_CM_PER_MM = 0.7;
+export const SNOW_CM_PER_MM = 0.7;
 const FOG_VISIBILITY_M = 1000;
 /** Less than this is no precipitation. */
 const WET_MM = 0.1;
@@ -81,6 +81,10 @@ export function windChill(celsius: number, windKmh: number): number {
   return Math.min(celsius, 13.12 + 0.6215 * celsius - 11.37 * v + 0.3965 * celsius * v);
 }
 
+/** Fog: a visibility under 1 km that no precipitation explains. */
+export const isFog = ({ visibilityM, precipitationMm }: { visibilityM: number; precipitationMm: number }) =>
+  visibilityM < FOG_VISIBILITY_M && precipitationMm < WET_MM;
+
 /**
  * A WMO weather code for the hour, as far as the model tells: thunderstorm (95), snow (71, 73,
  * 75) or rain (61, 63, 65) by intensity, fog (45: visibility under 1 km without precipitation),
@@ -102,7 +106,7 @@ export function weatherCode(hour: {
     }
     return byStep(hour.precipitationMm, [2.5, 7.6], [61, 63, 65]);
   }
-  if (hour.visibilityM < FOG_VISIBILITY_M) {
+  if (isFog(hour)) {
     return 45;
   }
   return byStep(hour.cloudPercent, [20, 50, 80], [0, 1, 2, 3]);

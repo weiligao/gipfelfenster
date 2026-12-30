@@ -8,7 +8,7 @@ from unittest import mock
 
 import numpy as np
 
-from extract import Run, _search, area_max, cells_within, hourly_amount, map_cells, nearest_cells, picture, plan_hours
+from extract import Run, _search, area_max, cells_within, hourly_amount, map_cells, nearest_cells, picture, picture_max, plan_hours
 
 UTC = timezone.utc
 
@@ -74,6 +74,18 @@ class PictureTest(unittest.TestCase):
         pixels = picture(np.array([1.5, 9999.0, 3.0]), 9999.0, np.array([2, 1, 0]))
         self.assertEqual((pixels[0], pixels[2], pixels.dtype.str), (3.0, 1.5, "<f4"))
         self.assertTrue(np.isnan(pixels[1]))
+
+
+class PictureMaxTest(unittest.TestCase):
+    def test_spreads_the_highest_value_5_km_around(self):
+        # 21 × 21 pixels of about 1 km; the peak is in the middle, and one value is missing.
+        grid = {"width": 21, "height": 21, "north": 46.189, "south": 46.0}
+        pixels = np.zeros(21 * 21)
+        pixels[10 * 21 + 10] = 3.0
+        pixels[10 * 21 + 12] = np.nan
+        rows = picture_max(pixels, grid).reshape(21, 21)
+        self.assertEqual([rows[10, 14], rows[10, 16], rows[6, 10], rows[14, 14]], [3.0, 0.0, 3.0, 0.0])
+        self.assertTrue(np.isnan(rows[10, 12]))
 
 
 class PlanHoursTest(unittest.TestCase):

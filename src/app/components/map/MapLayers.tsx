@@ -4,16 +4,20 @@ import type { Map } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import { formatAsOf } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
   DAY_HALVES,
   HALF_HOURS,
-  MAP_COLORS,
+  MAP_LAYERS,
+  weatherLayersFor,
+  weatherMapPath,
   type DayHalf,
   type ShownForecast,
   type WeatherLayer,
 } from "@/lib/weather/maps";
 import { ExternalLink } from "../ExternalLink";
+import { Select } from "../Select";
 import { Tooltip } from "../Tooltip";
 import { isOffered, OVERLAYS, type OverlayId } from "./overlays";
 import { WEATHER_OPACITY } from "./useMapLibre";
@@ -33,23 +37,42 @@ const SHAPES = {
   },
 };
 
-type LayerId = OverlayId | WeatherLayer;
+/** What a layer's colors mean, as see-through as on the map. */
+function Legend({
+  entries,
+  opacity,
+}: {
+  entries: readonly { color: string; shape: keyof typeof SHAPES; name: string | undefined }[];
+  opacity: number;
+}) {
+  return (
+    <ul className="space-y-0.5">
+      {entries.map(({ color, shape, name }) => (
+        <li key={name} className="flex items-center gap-2">
+          <span aria-hidden="true" className={`w-5 shrink-0 bg-white ${SHAPES[shape].height}`}>
+            <span className="block h-full" style={{ background: SHAPES[shape].fill(color), opacity }} />
+          </span>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-/** In the order of the list; on the map the clouds lie below. */
-const WEATHER = (["precipitation", "clouds"] as const).map((id) => ({
-  id,
-  legend: MAP_COLORS[id].map((color) => ({ color, shape: "area" as const })),
-  opacity: WEATHER_OPACITY,
-}));
-
-/** The day's half the weather layers show, and when their forecast was made. */
+/** The choice of one weather layer, as two colored areas over each other can't be read, and of the half of the day. */
 function WeatherChoice({
+  layers,
+  chosen,
+  onChoose,
   half,
   onHalf,
   forecast,
   failed,
   messages,
 }: {
+  layers: readonly WeatherLayer[];
+  chosen: WeatherLayer | null;
+  onChoose: (layer: WeatherLayer | null) => void;
   half: DayHalf;
   onHalf: (half: DayHalf) => void;
   forecast: ShownForecast;
@@ -58,37 +81,66 @@ function WeatherChoice({
 }) {
   const text = messages.map.layers;
   return (
-    <div className="mt-1 ml-6">
-      <fieldset>
-        <legend className="sr-only">{text.half}</legend>
-        {DAY_HALVES.map((choice) => (
-          <label key={choice} className="flex min-h-6 cursor-pointer items-center gap-2">
-            <input
-              type="radio"
-              name="weather-half"
-              checked={half === choice}
-              onChange={() => onHalf(choice)}
-              className="size-4 accent-accent"
-            />
-            {fill(text.halfHours, { half: messages.tour.halves[choice], ...HALF_HOURS[choice] })}
-          </label>
-        ))}
-      </fieldset>
-      <p className="mt-1 text-rock-600">
-        {fill(messages.tour.forecastSource, { time: formatAsOf(forecast.asOf, messages.intlLocale) })}
-      </p>
-      {failed && (
-        <p role="alert" className="mt-1 text-rock-800">
-          {text.weatherError}
-        </p>
+    <div className="mt-2 border-t border-rock-200 pt-2">
+      <label className="flex items-center gap-2">
+        <span>{text.weather}</span>
+        <Select
+          value={chosen ?? ""}
+          onChange={(event) => onChoose(layers.find((layer) => layer === event.target.value) ?? null)}
+        >
+          <option value="">{text.noWeather}</option>
+          {layers.map((layer) => (
+            <option key={layer} value={layer}>
+              {text[layer].name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      {chosen && (
+        <div className="mt-2">
+          {MAP_LAYERS[chosen].per === "half" && (
+            <fieldset className="mb-2">
+              <legend className="sr-only">{text.half}</legend>
+              {DAY_HALVES.map((choice) => (
+                <label key={choice} className="flex min-h-6 cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    name="weather-half"
+                    checked={half === choice}
+                    onChange={() => onHalf(choice)}
+                    className="size-4 accent-accent"
+                  />
+                  {fill(text.halfHours, { half: messages.tour.halves[choice], ...HALF_HOURS[choice] })}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <Legend
+            entries={MAP_LAYERS[chosen].colors.map((color, i) => ({
+              color,
+              shape: "area",
+              name: text[chosen].legend[i],
+            }))}
+            opacity={WEATHER_OPACITY}
+          />
+          <p className="mt-1 text-rock-600">{text[chosen].note}</p>
+          <p className="mt-1 text-rock-600">
+            {fill(messages.tour.forecastSource, { time: formatAsOf(forecast.asOf, messages.intlLocale) })}
+          </p>
+          {failed && (
+            <p role="alert" className="mt-1 text-rock-800">
+              {text.weatherError}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
 /**
- * The button below the zoom buttons that opens the layers to switch on: those that fit the tour type, and on a day with
- * a forecast the weather, each with its legend while it is on. All are off when the map opens: their pictures load only
+ * The button below the zoom buttons that opens the layers to switch on: those that fit the tour type, each with its
+ * legend while it is on, and on a day with a forecast one of the weather. All are off when the map opens: their pictures load only
  * once the visitor asks for them.
  */
 export function MapLayers({
@@ -103,13 +155,18 @@ export function MapLayers({
   messages: Messages;
 }) {
   const text = messages.map.layers;
-  const [shown, setShown] = useState<readonly LayerId[]>([]);
+  const [shown, setShown] = useState<readonly OverlayId[]>([]);
+  const [weather, setWeather] = useState<WeatherLayer | null>(null);
   const [half, setHalf] = useState<DayHalf>("morning");
-  const offered = [...OVERLAYS.filter((overlay) => isOffered(overlay, activity)), ...(forecast ? WEATHER : [])];
+  const offered = OVERLAYS.filter((overlay) => isOffered(overlay, activity));
+  const weatherLayers = forecast ? weatherLayersFor(ACTIVITY_PROFILES[activity]) : [];
   // Another tour type or day switches off what it doesn't have, so it is still off when that changes back.
   const kept = shown.filter((id) => offered.some((overlay) => overlay.id === id));
   if (kept.length < shown.length) {
     setShown(kept);
+  }
+  if (weather && !weatherLayers.includes(weather)) {
+    setWeather(null);
   }
   useEffect(() => {
     for (const { id, layers } of OVERLAYS) {
@@ -118,7 +175,16 @@ export function MapLayers({
       }
     }
   }, [map, shown]);
-  const weatherFailed = useWeatherOnMap(map, { shown, forecast, half });
+  const weatherFailed = useWeatherOnMap(
+    map,
+    forecast && weather
+      ? weatherMapPath(forecast.version, {
+          day: forecast.day,
+          part: MAP_LAYERS[weather].per === "half" ? half : "day",
+          layer: weather,
+        })
+      : null,
+  );
   return (
     <div className="absolute top-[78px] right-2.5">
       <Tooltip
@@ -159,17 +225,10 @@ export function MapLayers({
               </label>
               {shown.includes(id) && (
                 <div className="mt-1 mb-2 ml-6">
-                  <ul className="space-y-0.5">
-                    {legend.map(({ color, shape }, index) => (
-                      <li key={text[id].legend[index]} className="flex items-center gap-2">
-                        <span aria-hidden="true" className={`w-5 shrink-0 bg-white ${SHAPES[shape].height}`}>
-                          {/* As see-through as on the map. */}
-                          <span className="block h-full" style={{ background: SHAPES[shape].fill(color), opacity }} />
-                        </span>
-                        {text[id].legend[index]}
-                      </li>
-                    ))}
-                  </ul>
+                  <Legend
+                    entries={legend.map((entry, i) => ({ ...entry, name: text[id].legend[i] }))}
+                    opacity={opacity}
+                  />
                   <p className="mt-1 text-rock-600">{text[id].note}</p>
                   {id === "wildlife" && (
                     <p className="mt-1">
@@ -183,8 +242,17 @@ export function MapLayers({
             </li>
           ))}
         </ul>
-        {forecast && WEATHER.some(({ id }) => shown.includes(id)) && (
-          <WeatherChoice half={half} onHalf={setHalf} forecast={forecast} failed={weatherFailed} messages={messages} />
+        {forecast && (
+          <WeatherChoice
+            layers={weatherLayers}
+            chosen={weather}
+            onChoose={setWeather}
+            half={half}
+            onHalf={setHalf}
+            forecast={forecast}
+            failed={weatherFailed}
+            messages={messages}
+          />
         )}
       </Tooltip>
     </div>

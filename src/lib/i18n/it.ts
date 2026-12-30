@@ -340,6 +340,8 @@ export const it: Messages = {
         note: "Nelle zone vincolanti sono autorizzati solo i sentieri segnati. Non tutti i cantoni forniscono dati.",
         link: "zone-di-tranquillita.ch",
       },
+      weather: "Meteo",
+      noWeather: "Nessuno",
       precipitation: {
         name: "Precipitazioni",
         legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "da 5 mm/h"],
@@ -349,6 +351,31 @@ export const it: Messages = {
         name: "Nuvolosità",
         legend: ["20–50 %", "50–80 %", "oltre 80 %"],
         note: "Media della mezza giornata.",
+      },
+      thunderstorm: {
+        name: "Temporali",
+        legend: ["Possibili", "Probabili"],
+        note: "Dal potenziale di fulmini, il più alto nel raggio di 5 km.",
+      },
+      gusts: {
+        name: "Raffiche",
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "da 60 km/h"],
+        note: "Raffica più forte della mezza giornata. Su cime e creste può esserci più vento.",
+      },
+      fog: {
+        name: "Nebbia",
+        legend: ["Visibilità inferiore a 1 km"],
+        note: "In almeno un'ora della mezza giornata, senza precipitazioni.",
+      },
+      freshSnow: {
+        name: "Neve fresca",
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "da 50 cm"],
+        note: "Nelle 24 ore prima delle 8.",
+      },
+      snowDepth: {
+        name: "Altezza della neve",
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "da 200 cm"],
+        note: "Alle 8 secondo la previsione, non misurata. Per i punti di una gita vale il valore sulla sua pagina.",
       },
       half: "Metà della giornata",
       halfHours: "{half}, ore {from}–{to}",
