@@ -48,8 +48,19 @@ test("home page shows the name and the safety note", async ({ page }) => {
   );
 });
 
+// A test each: a visit remembers its filters for the next one.
+for (const [season, date, name] of [
+  ["winter", "2099-01-01", "Skitour"],
+  ["summer", "2099-07-01", "Wandern"],
+] as const) {
+  test(`starts with ${name} in ${season}`, async ({ page }) => {
+    await page.goto(`/?date=${date}`);
+    await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
+  });
+}
+
 test("lists each tour's values, on phones behind a button", async ({ page, isMobile }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await count(page, 4);
   const title = page.getByRole("row", { name: /Rügge Tälti/ });
   // The title leads to the tour's page, which links the source.
@@ -66,7 +77,7 @@ test("lists each tour's values, on phones behind a button", async ({ page, isMob
 });
 
 test("sorts by travel time by default, and by any column either way", async ({ page, isMobile }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await expect(page.getByRole("combobox", { name: "Datum" })).toHaveValue(/\d{4}-\d{2}-\d{2}/);
   expect((await titles(page))[0]).toContain("Goretzmettlen");
   expect((await titles(page)).at(-1)).toContain("Uf der Flue");
@@ -96,7 +107,7 @@ test("sorts by travel time by default, and by any column either way", async ({ p
 });
 
 test("shows the journeys behind the travel time on the tour's page", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await openTour(page, /Rügge Tälti/);
   const details = page.getByRole("article");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
@@ -116,7 +127,7 @@ test("shows the journeys behind the travel time on the tour's page", async ({ pa
 });
 
 test("limits the travel time there and back", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await page.getByRole("slider", { name: "Reisezeit höchstens" }).fill("6");
   await expect(page).toHaveURL(/travel-max=6/);
   await count(page, 3);
@@ -124,7 +135,7 @@ test("limits the travel time there and back", async ({ page }) => {
 });
 
 test("says when there are no connections for a day yet", async ({ page }) => {
-  await page.goto("/?date=2099-01-01");
+  await page.goto("/?date=2099-01-01&activity=ski-tour");
   await expect(page.getByRole("status").filter({ hasText: "Noch keine Verbindungen" })).toBeVisible();
   // Nor a forecast: the rating filters don't apply, so all tours show.
   // The rating columns stay, each cell saying why it is empty.
@@ -135,7 +146,7 @@ test("says when there are no connections for a day yet", async ({ page }) => {
 
 test("rates weather and conditions, and shows only good days by default", async ({ page, isMobile, today }) => {
   // The sample's day after tomorrow: storm at the Oberalp traverse, thin snow at Rügge Tälti.
-  await page.goto(`/?date=${daysAfter(today, 2)}`);
+  await page.goto(`/?date=${daysAfter(today, 2)}&activity=ski-tour`);
   await count(page, 2);
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Maighels"));
   expect(await titles(page)).not.toContainEqual(expect.stringContaining("Rügge Tälti"));
@@ -243,7 +254,7 @@ test("rates weather and conditions, and shows only good days by default", async 
 });
 
 test("shows the last three reports of a tour, each linked to Camptocamp, and all when asked", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await openTour(page, /Uf der Flue/);
   const details = page.getByRole("article");
   await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
@@ -265,12 +276,12 @@ test("shows the last three reports of a tour, each linked to Camptocamp, and all
 });
 
 test("shows a tour's last report when none is recent, and says when there is none", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await openTour(page, /Maighels/);
   const details = page.getByRole("article");
   await expect(details.getByRole("link", { name: "Bericht vom Sa., 2.3.2019 auf Camptocamp" })).toBeVisible();
   await expect(details.getByRole("button", { name: "Alle Berichte anzeigen" })).toHaveCount(0);
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await openTour(page, /Rügge Tälti/);
   await expect(details.getByText("Keine Tourenberichte.")).toBeVisible();
 });
@@ -287,8 +298,8 @@ test("keeps a URL that spells out default filters", async ({ page, today }) => {
 
 test("shows the avalanche danger at each waypoint, with a link to SLF's bulletin", async ({ page }) => {
   // The sample's tomorrow, the default date, has a bulletin: Nördliche Urseren at the Oberalp pass, Südliches
-  // Tavetsch further up. "/" and not "?date=…": the filters drop a default date from the URL, which re-renders the page.
-  await page.goto("/");
+  // Tavetsch further up. No "?date=…": the filters drop a default date from the URL, which re-renders the page.
+  await page.goto("/?activity=ski-tour");
   await openTour(page, /Maighels/);
   const details = page.getByRole("article");
   const table = details.getByRole("table").filter({ visible: true });
@@ -415,7 +426,7 @@ test("filter chips are high enough for a thumb on phones", async ({ page, isMobi
 });
 
 test("filters by ascent with the slider", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await advanced(page);
   await page.getByRole("slider", { name: "Aufstieg bis" }).fill("1100");
   await expect(page).toHaveURL(/ascent-max=1100/);
@@ -424,7 +435,7 @@ test("filters by ascent with the slider", async ({ page }) => {
 });
 
 test("shows only tours with a recent report when asked", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await count(page, 4);
   await advanced(page);
   const reports = page.getByRole("switch", { name: "Nur mit Bericht der letzten 14 Tage" });
@@ -441,7 +452,7 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
 });
 
 test("finds tours by title or target, in the list and on the map", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await count(page, 4);
   const search = page.getByRole("textbox", { name: "Tour oder Ziel suchen" });
   await search.fill("furflue");
@@ -467,7 +478,7 @@ test("finds tours by title or target, in the list and on the map", async ({ page
 
 test("finds tours by name outside the filters too, and says why they are outside", async ({ page }) => {
   // Goretzmettlen takes 220 minutes, Rügge Tälti 300.
-  await page.goto("/?q=von&travel-max=4");
+  await page.goto("/?activity=ski-tour&q=von&travel-max=4");
   await count(page, 2);
   const outside = page
     .locator("tbody")
@@ -485,7 +496,7 @@ test("finds tours by name outside the filters too, and says why they are outside
 });
 
 test("links the other activities with tours of that name", async ({ page }) => {
-  await page.goto("/?q=pazolastock");
+  await page.goto("/?activity=ski-tour&q=pazolastock");
   await page.getByRole("list", { name: "Auch bei:" }).getByRole("link", { name: "Wandern (1)" }).click();
   await expect(page).toHaveURL(/activity=hike.*q=pazolastock|q=pazolastock.*activity=hike/);
   await expect(page.getByRole("radio", { name: "Wandern", exact: true })).toBeChecked();
@@ -493,7 +504,7 @@ test("links the other activities with tours of that name", async ({ page }) => {
 });
 
 test("limits the grade and the descent with sliders", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await count(page, 4);
   const hardest = page.getByRole("slider", { name: "Schwierigkeit bis" });
   await expect(hardest).toHaveAttribute("aria-valuetext", "EX");
@@ -604,7 +615,7 @@ test("keeps the chosen theme", async ({ page }) => {
 });
 
 test("links to the privacy and legal pages", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await page.getByRole("link", { name: "Datenschutz" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Datenschutzerklärung" })).toBeVisible();
   await page.getByRole("link", { name: "Impressum" }).click();
@@ -748,7 +759,7 @@ test("Mehr anzeigen adds the next tours below the first ones, each once", async 
 });
 
 test("Back undoes the last filter change, and a slider's moves are one step", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?activity=ski-tour");
   await count(page, 4);
   const reports = page.getByRole("switch", { name: "Nur mit Bericht der letzten 14 Tage" });
   await advanced(page);

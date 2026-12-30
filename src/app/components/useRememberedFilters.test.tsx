@@ -21,6 +21,8 @@ const render = (query: string) =>
   });
 
 beforeEach(() => {
+  // In winter: ski tours are the default.
+  vi.useFakeTimers({ now: new Date("2026-12-14T12:00:00Z"), toFake: ["Date"] });
   localStorage.clear();
   restore.mockClear();
   root = createRoot(document.createElement("div"));
@@ -31,6 +33,7 @@ afterEach(async () => {
     root.unmount();
   });
   vi.restoreAllMocks();
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
 });
 
@@ -57,6 +60,18 @@ describe("useRememberedFilters", () => {
     await render("?activity=hike");
     await render("?activity=skitouring");
     expect(localStorage.getItem("filters")).toBe("activity=skitouring");
+  });
+
+  it("doesn't remember the season's default activity, unless with a grade", async () => {
+    await render("?activity=ski-tour");
+    expect(localStorage.getItem("filters")).toBe("");
+    await render("?activity=ski-tour&travel-max=3");
+    expect(localStorage.getItem("filters")).toBe("travel-max=3");
+    await render("?activity=ski-tour&grade-max=3");
+    expect(localStorage.getItem("filters")).toBe("activity=ski-tour&grade-max=3");
+    vi.setSystemTime(new Date("2027-07-01T12:00:00Z"));
+    await render("?activity=ski-tour");
+    expect(localStorage.getItem("filters")).toBe("activity=ski-tour");
   });
 
   it("leaves a link that sets filters as it was sent", async () => {

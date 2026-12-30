@@ -4,11 +4,11 @@ import { dateChoices, nextDay, parseTourSearch, swissDate, tourPagePath, tourSea
 const OPEN = { min: null, max: null };
 
 describe("parseTourSearch", () => {
-  it("defaults to ski tours with no filters", () => {
-    expect(parseTourSearch({})).toEqual({
+  it("defaults to the season's activity with no filters", () => {
+    expect(parseTourSearch({}, "2026-07-01")).toEqual({
       date: null,
       from: null,
-      activity: "skitouring",
+      activity: "hiking",
       text: "",
       grade: OPEN,
       ascentM: OPEN,
@@ -27,6 +27,19 @@ describe("parseTourSearch", () => {
       tour: null,
       page: 1,
     });
+  });
+
+  it("takes the season from the chosen date, else from tomorrow", () => {
+    const activityOn = (day: string) => parseTourSearch({ date: day }, "2026-07-01").activity;
+    expect(["2026-11-30", "2026-12-01", "2027-04-30", "2027-05-01"].map(activityOn)).toEqual([
+      "hiking",
+      "skitouring",
+      "skitouring",
+      "hiking",
+    ]);
+    expect(parseTourSearch({}, "2026-11-30").activity).toBe("skitouring");
+    expect(parseTourSearch({}, "2027-04-30").activity).toBe("hiking");
+    expect(parseTourSearch({ activity: "hike" }, "2026-12-15").activity).toBe("hiking");
   });
 
   it("reads every field", () => {
@@ -86,10 +99,10 @@ describe("parseTourSearch", () => {
   });
 
   it("keeps the tour chosen on the map in the URL, not in the list's", () => {
-    const map = parseTourSearch({ view: "map", tour: "7" });
+    const map = parseTourSearch({ activity: "hike", view: "map", tour: "7" });
     expect(map.tour).toBe(7);
-    expect(tourSearchQuery(map)).toBe("?activity=ski-tour&view=map&tour=7");
-    expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=ski-tour");
+    expect(tourSearchQuery(map)).toBe("?activity=hike&view=map&tour=7");
+    expect(tourSearchQuery({ ...map, view: "list" })).toBe("?activity=hike");
     expect(parseTourSearch({ tour: "7" }).tour).toBeNull();
     expect(parseTourSearch({ view: "map", tour: "-1" }).tour).toBeNull();
   });
@@ -117,13 +130,13 @@ describe("parseTourSearch", () => {
 
   it("reads the chosen activity's slider from the form without JavaScript, which submits them all", () => {
     const params = {
-      "grade-min": ["2", "3", "1", "1", "1", "1", "1", "1"],
-      "grade-max": ["7", "4", "6", "6", "7", "8", "6", "6"],
+      "grade-min": ["1", "1", "1", "1", "2", "3", "4", "1"],
+      "grade-max": ["6", "7", "6", "8", "7", "4", "6", "6"],
     };
     expect(parseTourSearch({ activity: "ski-tour", ...params }).grade).toEqual({ min: 2, max: null });
     expect(parseTourSearch({ activity: "snowshoe-tour", ...params }).grade).toEqual({ min: 3, max: 4 });
     // Winter hikes have no grades, so no slider either: those after it don't move up.
-    expect(parseTourSearch({ activity: "climbing", ...params }).grade).toEqual(OPEN);
+    expect(parseTourSearch({ activity: "ice-climbing", ...params }).grade).toEqual({ min: 4, max: null });
     expect(parseTourSearch({ activity: "winter-hike", ...params }).grade).toEqual(OPEN);
   });
 
@@ -215,13 +228,13 @@ describe("tourSearchQuery", () => {
   });
 
   it("spells out that every stop is shown, since none chosen means the default", () => {
-    const search = parseTourSearch({ stops: "all" });
+    const search = parseTourSearch({ activity: "hike", stops: "all" });
     expect(search).toMatchObject({ stops: [] });
-    expect(tourSearchQuery(search)).toBe("?activity=ski-tour&stops=all");
+    expect(tourSearchQuery(search)).toBe("?activity=hike&stops=all");
   });
 
   it("leaves out defaults", () => {
-    expect(tourSearchQuery(parseTourSearch({}))).toBe("?activity=ski-tour");
+    expect(tourSearchQuery(parseTourSearch({ activity: "hike" }))).toBe("?activity=hike");
   });
 });
 

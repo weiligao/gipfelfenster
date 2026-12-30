@@ -85,9 +85,13 @@ const NO_DATA: DayData = {
   firing: null,
   links: null,
 };
-const ALL = { stops: "all", connection: "any", weather: "any", conditions: "any" };
+const ALL = { activity: "ski-tour", stops: "all", connection: "any", weather: "any", conditions: "any" };
 const search = (params: Record<string, string | string[]>, data = NO_DATA) =>
-  filterTours(TOURS, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data);
+  filterTours(
+    TOURS,
+    parseTourSearch({ activity: "ski-tour", weather: "any", conditions: "any", sort: "name", ...params }),
+    data,
+  );
 const titles = (params: Record<string, string | string[]>, data = NO_DATA) =>
   search(params, data).tours.map((found) => found.title);
 
@@ -190,9 +194,14 @@ describe("filterTours by name beyond the filters", () => {
   const day: DayData = { ...NO_DATA, travel, weather: { asOf: DATE, points: new Map() } };
   const horn = (name: string, change: Partial<Tour> = {}) => tour(`Horn ${name}`, change);
   const find = (tours: Tour[], params: Record<string, string | string[]>, data = NO_DATA, withLeftOut = true) =>
-    filterTours(tours, parseTourSearch({ weather: "any", conditions: "any", sort: "name", ...params }), data, {
-      withLeftOut,
-    });
+    filterTours(
+      tours,
+      parseTourSearch({ activity: "ski-tour", weather: "any", conditions: "any", sort: "name", ...params }),
+      data,
+      {
+        withLeftOut,
+      },
+    );
   const reasons = (params: Record<string, string>, change: Partial<Tour> = {}, data = NO_DATA) =>
     find([horn("A", change)], { q: "horn", ...params }, data).tours[0]?.leftOutBy;
 
@@ -254,9 +263,11 @@ describe("filterTours by name beyond the filters", () => {
   it("marks them on the map, and counts names whatever the filters say", () => {
     const tours = [horn("A"), horn("B", { ascentM: 1500 }), tour("Spitz")];
     const fits = (params: Record<string, string>) =>
-      tourMarkers(tours, parseTourSearch({ weather: "any", conditions: "any", ...params }), NO_DATA).map(
-        (marker) => marker.fits,
-      );
+      tourMarkers(
+        tours,
+        parseTourSearch({ activity: "ski-tour", weather: "any", conditions: "any", ...params }),
+        NO_DATA,
+      ).map((marker) => marker.fits);
     expect(fits({ q: "horn", "ascent-max": "1000" })).toEqual([true, false]);
     expect(fits({ "ascent-max": "1000" })).toEqual([true, true]);
     expect(countNamed(tours, "HORN")).toBe(2);
@@ -540,6 +551,8 @@ describe("closures", () => {
 
   it("aren't looked for on ski tours, nor known before the first run", () => {
     expect(on("2026-12-15", "skitouring")?.closures).toBeNull();
-    expect(first && tourSummary(TOURS, first.id, parseTourSearch({}), NO_DATA)?.closures).toBeNull();
+    expect(
+      first && tourSummary(TOURS, first.id, parseTourSearch({ activity: "ski-tour" }), NO_DATA)?.closures,
+    ).toBeNull();
   });
 });
