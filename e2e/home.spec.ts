@@ -525,6 +525,17 @@ test("limits the grade and the descent with sliders", async ({ page }) => {
   await count(page, 4);
 });
 
+test("draws the travel slider like the others, and a click on its track moves it", async ({ page }) => {
+  await page.goto("/?activity=ski-tour");
+  const travel = page.getByRole("slider", { name: "Reisezeit höchstens" });
+  // A native slider gets a brighter color from iOS in dark mode.
+  await expect(travel).toHaveCSS("appearance", "none");
+  await expect(page.getByRole("slider", { name: "Schwierigkeit bis" })).toHaveCSS("appearance", "none");
+  await travel.click();
+  await expect(travel).not.toHaveValue("8");
+  await expect(page).toHaveURL(/travel-max=/);
+});
+
 test("both handles of the grade slider can be moved off its hard end again", async ({ page }) => {
   await page.goto("/?activity=ski-tour&grade-min=7");
   const easiest = page.getByRole("slider", { name: "Schwierigkeit von" });

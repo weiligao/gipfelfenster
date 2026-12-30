@@ -30,7 +30,7 @@ import { FilterRow } from "./filters/FilterRow";
 import { NoteTitle } from "./filters/NoteTitle";
 import { SearchField } from "./filters/SearchField";
 import { Switch } from "./filters/Switch";
-import { RangeField } from "./RangeField";
+import { LimitField, RangeField } from "./RangeField";
 import { Select } from "./Select";
 import { StationField } from "./StationField";
 import { useFilterState, wantsBarrierFree, type Span } from "./useFilterState";
@@ -266,21 +266,14 @@ export function Filters({
             id="filter-travel"
             label={<NoteTitle id="travel-note" title={text.travel} note={text.travelNote} messages={messages} />}
           >
-            <div className="flex w-full max-w-sm flex-col gap-1">
-              <span className="text-sm text-rock-800 tabular-nums">{travel(state.travelHours)}</span>
-              <input
-                type="range"
-                name={TRAVEL_PARAM}
-                aria-label={text.travelLimit}
-                aria-valuetext={travel(state.travelHours)}
-                min={TRAVEL_BOUNDS.min}
-                max={TRAVEL_BOUNDS.max}
-                step={TRAVEL_BOUNDS.step}
-                value={state.travelHours}
-                onChange={(event) => slide("travelHours", Number(event.target.value))}
-                className="h-6 w-full cursor-pointer accent-accent"
-              />
-            </div>
+            <LimitField
+              name={TRAVEL_PARAM}
+              label={text.travelLimit}
+              bounds={TRAVEL_BOUNDS}
+              value={state.travelHours}
+              onChange={(value) => slide("travelHours", value)}
+              format={travel}
+            />
           </FilterRow>
 
           {GRADED_ACTIVITIES.map((activity) => (
