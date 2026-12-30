@@ -2,6 +2,7 @@ import type { GeoJSONSource, Map as MapLibre, MapLayerMouseEvent } from "maplibr
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { boundsOf } from "@/lib/tours/clusters";
 import { labelPlaces } from "@/lib/tours/label-places";
+import { around, farRoutes, isIn, type Box } from "@/lib/tours/map-view";
 import type { LonLat } from "@/lib/geo";
 import type { NoticeShapes } from "@/lib/notices/shapes";
 import type { Sourced } from "@/lib/sourced";
@@ -21,7 +22,7 @@ interface Drawn {
 export interface RoutePlaces {
   /** Where each line's number goes. */
   onLines: (Drawn & { position: LonLat })[];
-  /** The tours without a line, by where they start. */
+  /** The tours without a line, by where they start or first come into view. */
   atStarts: { routes: Drawn[]; position: LonLat }[];
 }
 
@@ -29,8 +30,6 @@ const NO_STAGES: Stages<ReadonlyMap<number, RouteMark>> = { previous: new Map(),
 
 const drawnOf = (marks: ReadonlyMap<number, RouteMark>): Drawn[] =>
   [...marks].map(([id, mark]) => ({ key: `${mark.kind}-${id}`, id, mark }));
-
-type Box = [west: number, south: number, east: number, north: number];
 
 /** Every place a route goes to. */
 const positionsOf = (geometry: Sourced<TourGeometry> | null | undefined): LonLat[] =>
@@ -40,16 +39,6 @@ const positionsOf = (geometry: Sourced<TourGeometry> | null | undefined): LonLat
         ...(geometry.value.line ?? []).map(([lon, lat]) => ({ lon, lat })),
       ]
     : [];
-
-/** `box` with half its size more on each side: stages lead away, and further on the tour itself would get too small. */
-function around([west, south, east, north]: Box): Box {
-  // A degree of latitude is about 1.5 times as long as one of longitude here.
-  const lat = Math.max(north - south, (east - west) / 1.5) / 2;
-  return [west - lat * 1.5, south - lat, east + lat * 1.5, north + lat];
-}
-
-const isIn = ([west, south, east, north]: Box, { lon, lat }: LonLat) =>
-  lon >= west && lon <= east && lat >= south && lat <= north;
 
 function toFeatures(route: TourGeometry, color: string) {
   const { line } = route;
@@ -139,8 +128,9 @@ function fit(
 
 /**
  * What the map moves to and where the numbers go: around the route at once, and around the others when all of their kind
- * are here. Its variants have the same box, so the map stays where it is when one switches between them, unless their
- * stages differ. The numbers stay in place too; a tour without variants needs none.
+ * are here. A variant that reaches much further than the others and the stages count only near them. Its variants have
+ * the same box, so the map stays where it is when one switches between them, unless their stages differ or one reaches
+ * that far. The numbers stay in place too; a tour without variants needs none.
  */
 function viewOf(
   selectedId: number | null,
@@ -152,13 +142,17 @@ function viewOf(
   const group = drawnOf(marks);
   const variants = group.length > 1 && areHere(group) ? group : [];
   const own = variants.length > 0 ? variants : group.filter(({ id }) => id === selectedId);
-  const positions = own.flatMap(({ id }) => positionsOf(geometries.get(id)));
+  const far = farRoutes(new Map(own.map(({ id }) => [id, positionsOf(geometries.get(id))])));
+  const isWhole = ({ id }: Drawn) => id === selectedId || !far.has(id);
+  const positions = own.filter(isWhole).flatMap(({ id }) => positionsOf(geometries.get(id)));
   if (selectedId === null || !geometries.get(selectedId) || positions.length === 0) {
     return { extent: null, places: { onLines: [], atStarts: [] } };
   }
   const limit = around(boundsOf(positions));
   const besides = areHere(stages) ? stages : [];
-  const near = besides.flatMap(({ id }) => positionsOf(geometries.get(id)).filter((position) => isIn(limit, position)));
+  const near = [...own.filter((route) => !isWhole(route)), ...besides].flatMap(({ id }) =>
+    positionsOf(geometries.get(id)).filter((position) => isIn(limit, position)),
+  );
 
   const lines = new Map<string, [number, number][]>();
   const atStarts = new Map<string, RoutePlaces["atStarts"][number]>();
@@ -171,9 +165,10 @@ function viewOf(
       const inView = line.filter(([lon, lat]) => isIn(limit, { lon, lat }));
       lines.set(route.key, inView.length > 0 ? inView : line);
     } else if (start && numbered.includes(route)) {
-      const key = `${start.position.lon},${start.position.lat}`;
+      const { position } = [start, ...waypoints].find((waypoint) => isIn(limit, waypoint.position)) ?? start;
+      const key = `${position.lon},${position.lat}`;
       const others = atStarts.get(key)?.routes ?? [];
-      atStarts.set(key, { routes: [...others, route], position: start.position });
+      atStarts.set(key, { routes: [...others, route], position });
     }
   }
   const labels = labelPlaces(lines);
