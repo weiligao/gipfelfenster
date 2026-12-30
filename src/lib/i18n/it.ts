@@ -154,6 +154,29 @@ export const it: Messages = {
     title: "Nota",
     text: "Le valutazioni aiutano a restringere la scelta. Non dicono se una gita è sicura: verifica tu stesso le condizioni attuali e decidi sul posto.",
   },
+  intro: {
+    title: "Ti diamo il benvenuto su Gipfelfenster",
+    open: "Come funziona",
+    steps: [
+      {
+        title: "Fissa i tuoi limiti",
+        text: "Scegli la partenza, il giorno, l'attività, il tempo di viaggio e la difficoltà. Salita, discesa, meteo e condizioni sono in «Filtri avanzati».",
+      },
+      {
+        title: "Confronta le gite",
+        text: "Vedi le gite adatte in un elenco o sulla carta, all'inizio solo quelle con meteo buono, condizioni buone e un collegamento con i mezzi pubblici. Se nessuna è adatta, allenta i filtri.",
+      },
+      {
+        title: "Guarda una gita",
+        text: "La sua pagina mostra il percorso, i collegamenti e le previsioni ai punti di passaggio, con i link alle fonti.",
+      },
+      {
+        title: "Decidi tu",
+        text: "Le valutazioni non dicono se una gita è sicura: verifica tu stesso le condizioni attuali e decidi sul posto.",
+      },
+    ],
+    start: "Iniziamo",
+  },
   filters: {
     title: "Filtri",
     activeCount: "{count} attivi",

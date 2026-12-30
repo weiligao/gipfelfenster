@@ -165,6 +165,30 @@ export const de = {
     title: "Hinweis",
     text: "Die Bewertungen helfen, Touren einzugrenzen. Sie sagen nicht, ob eine Tour sicher ist: Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
   },
+  /** What a first visit to the tours opens with; the button in the note above them opens it again. */
+  intro: {
+    title: "Willkommen bei Gipfelfenster",
+    open: "So funktioniert es",
+    steps: [
+      {
+        title: "Grenzen setzen",
+        text: "Wähle Startort, Tag, Aktivität, Reisezeit und Schwierigkeit. Auf- und Abstieg, Wetter und Verhältnisse sind unter «Erweiterte Filter».",
+      },
+      {
+        title: "Touren vergleichen",
+        text: "Du siehst die passenden Touren als Liste oder auf der Karte, zuerst nur solche mit gutem Wetter, guten Verhältnissen und ÖV-Verbindung. Passt keine, lockere die Filter.",
+      },
+      {
+        title: "Tour ansehen",
+        text: "Auf ihrer Seite findest du Route, Verbindungen und die Prognose an den Wegpunkten, mit Links zu den Quellen.",
+      },
+      {
+        title: "Selbst entscheiden",
+        text: "Die Bewertungen sagen nicht, ob eine Tour sicher ist: Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
+      },
+    ],
+    start: "Los geht's",
+  },
   filters: {
     title: "Filter",
     activeCount: "{count} aktiv",
