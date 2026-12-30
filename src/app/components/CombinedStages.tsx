@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { gradeIn } from "@/lib/grades";
 import { formatDay, formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -72,7 +73,7 @@ export function CombinedStages({
                           {[
                             wayText,
                             tour.site,
-                            tour.grade?.value.label,
+                            tour.grade && gradeIn(messages.locale, tour.grade.value.label),
                             `${messages.tour.ascent} ${meters(stage.ascentM)}`,
                             `${messages.tour.descent} ${meters(stage.descentM)}`,
                           ]

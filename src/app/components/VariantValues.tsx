@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { gradeIn } from "@/lib/grades";
 import { formatMeters } from "@/lib/format";
 import type { Messages } from "@/lib/i18n";
 import type { Variant } from "@/lib/tours/summary";
@@ -37,7 +38,7 @@ export function VariantValues({
       </>
     );
   const facts = [
-    route.grade?.value,
+    route.grade && gradeIn(messages.locale, route.grade.value),
     climb("ascent", route.ascentM),
     climb("descent", route.descentM),
     withTravel && travelTime && `${text.travel} ${travelTime}`,

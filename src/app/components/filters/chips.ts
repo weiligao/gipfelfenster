@@ -1,3 +1,5 @@
+import { gradeIn } from "@/lib/grades";
+import type { Locale } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import {
@@ -40,8 +42,8 @@ export function rangeSummary(
 }
 
 /** The labels of an activity's main grades, by their place on the slider (from 1). */
-export function gradeLabels(activity: GradedActivity) {
-  const grades = gradesOf(activity).map(({ label }) => label);
+export function gradeLabels(activity: GradedActivity, locale: Locale) {
+  const grades = gradesOf(activity).map(({ label }) => gradeIn(locale, label));
   return { grades, format: (place: number) => grades[place - 1] ?? "" };
 }
 
@@ -71,7 +73,7 @@ export function mainChips(state: FilterState, messages: Messages): Chip[] {
     chips.push({
       label: fill(text.chip, {
         label: text.grade,
-        value: rangeSummary(grade, bounds, gradeLabels(activity).format, text),
+        value: rangeSummary(grade, bounds, gradeLabels(activity, messages.locale).format, text),
       }),
       clear: { grades: { ...state.grades, [activity]: { min: bounds.min, max: bounds.max } } },
     });

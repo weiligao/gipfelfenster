@@ -1,3 +1,4 @@
+import { gradeIn } from "@/lib/grades";
 import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "@/lib/activities";
 import { formatMeters } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -56,7 +57,7 @@ export function variantFacts({ site, ascentM, descentM, grade }: OtherRoute, mes
     site,
     meters(text.ascent, ascentM?.value),
     meters(text.descent, descentM?.value),
-    grade?.value ?? null,
+    grade && gradeIn(messages.locale, grade.value),
   ].filter((fact) => fact !== null);
 }
 
