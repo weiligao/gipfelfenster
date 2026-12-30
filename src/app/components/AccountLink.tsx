@@ -41,7 +41,7 @@ function AccountMenu({ messages }: { messages: Messages }) {
       }
     >
       <li>
-        <Link href={localePath(locale, "/account#hidden")} prefetch={false} className={MENU_ENTRY}>
+        <Link href={localePath(locale, "/hidden")} prefetch={false} className={MENU_ENTRY}>
           {messages.hidden.heading}
         </Link>
       </li>

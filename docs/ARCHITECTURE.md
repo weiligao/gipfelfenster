@@ -779,7 +779,6 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys and whether Google is linked; without the cookie nothing is read. Every page asks once, for the link in the header |
 | `GET /api/favorites` | Session cookie | The account's favorites and hidden tours, as tour IDs |
 | `PUT`, `DELETE /api/favorites/<id>`, `/api/hidden/<id>` | Session cookie, from the site's own pages | Mark a tour as a favorite or hide it, or remove the mark |
-| `GET /api/hidden` | Session cookie | The hidden tours with their titles, for the account page |
 | `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `DELETE /api/account/google`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its sign-in methods, sign out |
 | `POST /api/auth/passkey/{login,register}/{options,verify}` | From the site's own pages | Sign in with a passkey; create an account with one, or add one when signed in |
 | `GET /api/auth/google?next=/path`, then Google calls `GET /api/auth/google/callback` | Public | Sign in with Google, or link it when signed in. Failures end at `/login?error=…` |
@@ -808,7 +807,7 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ## Accounts
 
-Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account` and `/favorites`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account`, `/favorites` and `/hidden`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
 
@@ -830,7 +829,8 @@ Optional, copied from UtoTouren (`src/server/auth/`) and like there without a na
   - **`/favorites`** has every favorite on every day with a forecast, from today on, whatever the filters say (`searchFavorites` in `search.ts`, `src/lib/tours/favorites.ts`): ratings, travel time or why there is none, closures and firing. Those with the next day rated good for both the weather and the conditions, and with a connection, come first. The station is the one remembered with the filters in the browser. On days without an avalanche bulletin it says that the danger isn't known yet.
 - **Hidden tours** (same file): at most 1,000, each one route, for tours done or not wanted; a tour is a favorite, hidden or neither. The button shows only when signed in.
   - **Left out** of the list, the map and the counts, on the server like a filter (`hidden` in `ResultOptions`). A search by name still has them, among those the filters leave out. The tour's page, variants and the MCP endpoint don't change.
-  - **Shown again** by "undo", with the same button, or from the list of them below the results (this activity's) and on the account page (all).
+  - **Shown again** by "undo", with the same button, or from the list of them below the results (this activity's) and on `/hidden` (all).
+  - **Hiding a favorite** takes its star without asking first: the notice says so, and its "undo" gives the star back. Showing the tour again later doesn't.
   - One that was withdrawn and comes back under a new ID is no longer hidden.
 - **When Redis fails,** a visitor counts as signed out, and the list says that it doesn't take favorites and hidden tours into account.
 

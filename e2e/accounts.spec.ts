@@ -304,6 +304,7 @@ test.describe("favorites", () => {
     await expect.poll(() => saved(page)).toHaveLength(1);
     await page.goto("/favorites");
     await expect(page).toHaveURL("/favorites?from=8509000");
+    await expect(page.getByText("Sortieren nach", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Name", exact: true }).click();
     await expect(page).toHaveURL("/favorites?sort=name&from=8509000");
   });
@@ -364,7 +365,7 @@ test.describe("favorites", () => {
 test.describe("hidden tours", () => {
   const TOUR = "Rügge Tälti";
   const link = (page: Page) => page.locator("tbody").getByRole("link", { name: new RegExp(TOUR) });
-  const notice = (page: Page) => page.getByRole("status").filter({ hasText: "ausgeblendet." });
+  const notice = (page: Page) => page.getByRole("status").filter({ hasText: "» ausgeblendet" });
   /** In the row, or on phones in the values below the title. */
   async function hideButton(page: Page) {
     await expect(accountMenu(page)).toBeVisible();
@@ -412,9 +413,7 @@ test.describe("hidden tours", () => {
     await expect.poll(() => saved(page)).toEqual([]);
   });
 
-  test("a search by name still finds a hidden tour, the map only then, and the account page lists it", async ({
-    page,
-  }) => {
+  test("a search by name still finds a hidden tour, the map only then, and their page lists it", async ({ page }) => {
     await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
     await addAuthenticator(page);
     await createAccount(page, "/?view=map&q=Rügge");
@@ -432,8 +431,8 @@ test.describe("hidden tours", () => {
 
     await accountMenu(page).click();
     await header(page).getByRole("link", { name: "Ausgeblendete Touren" }).click();
-    await expect(page).toHaveURL("/account#hidden");
-    await expect(page.getByRole("heading", { name: "Ausgeblendete Touren" })).toBeInViewport();
+    await expect(page).toHaveURL("/hidden");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ausgeblendete Touren");
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -453,9 +452,19 @@ test.describe("hidden tours", () => {
     await (await hideButton(page)).click();
     await expect(link(page)).toHaveCount(0);
     await expect.poll(() => saved(page)).toHaveLength(1);
+    await expect(notice(page)).toContainText("aus den Favoriten entfernt");
     await notice(page).getByRole("button", { name: "Rückgängig" }).click();
     await expect(star.first()).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => saved(page)).toEqual([]);
+  });
+
+  test("their page sends signed-out visitors to sign in, and says when there are none", async ({ page }) => {
+    await page.goto("/hidden");
+    await expect(page).toHaveURL("/login?next=%2Fhidden");
+    await addAuthenticator(page);
+    await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
+    await expect(page).toHaveURL("/hidden");
+    await expect(page.getByText("Du hast keine Touren ausgeblendet.")).toBeVisible();
   });
 
   test("the list with a hidden tour has no WCAG 2.2 AA violations, and none can be hidden signed out", async ({
