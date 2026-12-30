@@ -651,7 +651,8 @@ test.describe("without JavaScript", () => {
     await page.getByRole("slider", { name: "Schwierigkeit von" }).fill("2");
     await page.getByRole("button", { name: "Anwenden" }).click();
     await expect(page).toHaveURL(/activity=ice-climbing/);
-    await expect(page.locator("#filter-grade-ice_climbing").getByLabel("Schwierigkeit von")).toHaveValue("2");
+    // The links on the page have the grade the server read.
+    await expect(page.locator('a[href*="activity=ice-climbing&grade-min=2&view=map"]')).toBeVisible();
   });
 });
 
