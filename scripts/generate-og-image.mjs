@@ -8,6 +8,7 @@ import { dirname, resolve } from "path";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { getMessages } from "../src/lib/i18n/index.ts";
+import { PUBLIC_LOCALES } from "../src/lib/i18n/locale.ts";
 import { MARK_PATHS, NIGHT } from "./brand.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -16,13 +17,6 @@ const W = 1200;
 const H = 630;
 const FONT = "'Helvetica Neue', Arial, sans-serif";
 const NIGHT_MUTED = "#c3ccd9";
-/** The line above the site's tagline, per language. */
-const TOPICS = {
-  de: "Bergtouren in der Schweiz:",
-  fr: "Courses de montagne en Suisse\u00a0:",
-  it: "Gite di montagna in Svizzera:",
-  en: "Mountain tours in Switzerland:",
-};
 
 /** The header's ridges (src/app/components/MountainRidges.tsx), with "var(--color-sun)" resolved
  * and a smaller glow that fades out within the drawing. Update both together. */
@@ -51,7 +45,7 @@ const RIDGES = `<defs><radialGradient id="alpenglow" cx="340" cy="110" r="170" g
         />
       `;
 
-const image = (topic, tagline) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+const image = (tagline) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
   <defs>
     <linearGradient id="fade" x1="0" x2="1">
       <stop offset="0" stop-color="#fff" stop-opacity="0"/>
@@ -65,13 +59,12 @@ const image = (topic, tagline) => `<svg xmlns="http://www.w3.org/2000/svg" width
   </g>
   <g transform="translate(84,70) scale(4.4)">${MARK_PATHS}</g>
   <text x="84" y="295" font-family="${FONT}" font-size="104" font-weight="700" fill="#fff" letter-spacing="-2">Gipfelfenster</text>
-  <text x="88" y="360" font-family="${FONT}" font-size="34" fill="${NIGHT_MUTED}">${topic}</text>
-  <text x="88" y="406" font-family="${FONT}" font-size="34" fill="${NIGHT_MUTED}">${tagline}</text>
+  <text x="88" y="360" font-family="${FONT}" font-size="34" fill="${NIGHT_MUTED}">${tagline}</text>
 </svg>`;
 
-for (const [locale, topic] of Object.entries(TOPICS)) {
+for (const locale of PUBLIC_LOCALES) {
   const outPath = resolve(__dirname, `../public/og-image-${locale}.png`);
-  await sharp(Buffer.from(image(topic, getMessages(locale).header.tagline)))
+  await sharp(Buffer.from(image(getMessages(locale).header.tagline)))
     .png()
     .toFile(outPath);
   // eslint-disable-next-line no-console
