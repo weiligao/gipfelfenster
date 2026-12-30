@@ -498,6 +498,8 @@ export const it: Messages = {
       withLift: "Con impianto di risalita, secondo {source}.",
     },
     gradeFrom: "Da {source}, dove è indicata come «{grade}».",
+    gradeConverted: "{source} indica «{grade}», convertito da Gipfelfenster.",
+    levels: { easy: "facile", medium: "medio", difficult: "difficile", barrierFree: "senza ostacoli" },
     noGrades: "I sentieri invernali non hanno un grado di difficoltà.",
     noConnection: "Nessun collegamento adatto con i mezzi pubblici in questo giorno.",
     noForecastDay: "Ancora nessuna previsione (solo circa 5 giorni in anticipo).",

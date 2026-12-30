@@ -209,6 +209,9 @@ export function Content() {
             c&apos;est le plus souvent la plus difficile qui compte.
           </li>
           <li>
+            <strong>Camptocamp, courses en raquettes :</strong> R1 à R5 deviennent WT1 à WT5.
+          </li>
+          <li>
             <strong>Camptocamp, tours à VTT :</strong> V1 à V4 deviennent S0 à S3. V5 correspond à S4 à S5 ; vous
             trouvez une telle course sous les deux degrés.
           </li>
@@ -229,6 +232,12 @@ export function Content() {
             en partie exposé, difficile est souvent raide et exposé. WT1 et WT2 sont aussi raides l&apos;un que
             l&apos;autre, mais selon le CAS seul WT1 est sans danger d&apos;avalanches. « Facile » n&apos;en dit rien,
             c&apos;est pourquoi il correspond aux deux.
+          </p>
+          <p>
+            Il n&apos;existe pas non plus de conversion officielle pour l&apos;échelle raquettes de Camptocamp. Selon
+            ses descriptions, R2 ne dépasse pas environ 20° et n&apos;est pas balisé, R3 est plus raide, R4 commence à
+            30° et R5 à environ 35°. Pour R2, les courses du CAS vers les mêmes sommets sont à peu près aussi souvent
+            WT2 que WT3.
           </p>
         </More>
       </section>

@@ -197,6 +197,9 @@ export function Content() {
             without “+” and “-”. If a via ferrata has several parts, the hardest one mostly counts.
           </li>
           <li>
+            <strong>Camptocamp, snowshoe tours:</strong> R1 to R5 become WT1 to WT5.
+          </li>
+          <li>
             <strong>Camptocamp, mountain bike tours:</strong> V1 to V4 become S0 to S3. V5 corresponds to S4 to S5; you
             find such a tour under both grades.
           </li>
@@ -215,6 +218,11 @@ export function Content() {
             descriptions: easy is not steep and usually not dangerous, medium is moderately steep and partly exposed,
             difficult is often steep and exposed. WT1 and WT2 are equally steep, but according to the SAC only WT1 is
             free of avalanche danger. “Easy” doesn&apos;t say so, which is why it stands for both.
+          </p>
+          <p>
+            There is no official conversion for Camptocamp&apos;s snowshoe scale either. By its descriptions, R2 is up
+            to about 20° steep and not marked, R3 steeper, R4 from 30° and R5 from about 35°. For R2, the SAC&apos;s
+            tours to the same summits are about as often WT2 as WT3.
           </p>
         </More>
       </section>

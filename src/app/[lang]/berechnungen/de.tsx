@@ -202,6 +202,9 @@ export function Content() {
             OpenStreetMap, ohne «+» und «-». Hat ein Klettersteig mehrere Teile, zählt meist der schwierigste.
           </li>
           <li>
+            <strong>Camptocamp, Schneeschuhtouren:</strong> R1 bis R5 werden zu WT1 bis WT5.
+          </li>
+          <li>
             <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V4 werden zu S0 bis S3. V5 entspricht S4 bis S5;
             eine solche Tour findest du unter beiden Stufen.
           </li>
@@ -221,6 +224,11 @@ export function Content() {
             auf seine Beschreibungen: Leicht ist nicht steil und in der Regel ungefährlich, mittel ist mässig steil und
             teilweise exponiert, schwer ist oft steil und exponiert. WT1 und WT2 sind gleich steil, aber nur bei WT1
             besteht laut SAC keine Lawinengefahr. Das sagt «leicht» nicht aus, deshalb steht es für beide.
+          </p>
+          <p>
+            Auch für die Schneeschuh-Skala von Camptocamp gibt es keine offizielle Umrechnung. Laut den Beschreibungen
+            ist R2 höchstens etwa 20° steil und nicht markiert, R3 steiler, R4 ab 30° und R5 ab etwa 35°. Die SAC-Touren
+            auf dieselben Gipfel sind bei R2 etwa gleich oft mit WT2 und WT3 eingestuft.
           </p>
         </More>
       </section>

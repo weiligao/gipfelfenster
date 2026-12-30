@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   alpineGrade,
+  convertedFrom,
   gradeGroups,
   gradeIn,
   hikingGrade,
@@ -86,6 +87,23 @@ describe("skiGrade", () => {
 
   it.each(["", "X", "S3", "pd", "PD++"])("returns null for %j", (original) => {
     expect(skiGrade(original)).toBeNull();
+  });
+});
+
+describe("convertedFrom", () => {
+  it.each([
+    ["easy", { word: "easy" }],
+    ["mittel", { word: "medium" }],
+    ["schwer", { word: "difficult" }],
+    ["handicap", { word: "barrierFree" }],
+    ["R2", { step: "R2" }],
+    ["V5", { step: "V5" }],
+  ])("gives what the source has for %j", (original, from) => {
+    expect(convertedFrom(original)).toEqual(from);
+  });
+
+  it.each(["PD+", "WS", "T3", "WT2", "K3", "5c", "WI4", "S1"])("is null for %j, which isn't converted", (original) => {
+    expect(convertedFrom(original)).toBeNull();
   });
 });
 

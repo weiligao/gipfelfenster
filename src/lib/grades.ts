@@ -6,7 +6,7 @@
  *   scale F … ED7) shown on the SAC ski scale, which uses the same steps:
  *   F = L, PD = WS, AD = ZS, D = S, TD = SS, ED = AS, ED4 and above = EX.
  * - Snowshoe tours: Camptocamp's snowshoe scale R1 … R5 shown on the SAC snowshoe scale
- *   as WT1 … WT5 (R1 = WT1 and so on; WT6 doesn't occur).
+ *   as WT1 … WT5 (R1 = WT1 and so on; WT6 doesn't occur). No official conversion exists.
  * - swisstopo and the SAC give both kinds on the SAC's scales, snowshoe tours with "-" and "+" too.
  * - Hikes: the SAC hiking scale T1 … T6, as Camptocamp gives it (`hiking_rating`).
  * - Via ferratas: the K scale K1 … K6 (`via_ferrata_rating`).
@@ -158,7 +158,11 @@ export function hikingGrade(original: string): Grade | null {
   return numbered(original, /^T([1-6])$/, "sac-hiking", "T");
 }
 
+/** ASTRA's type of a barrier-free trail. */
+const BARRIER_FREE = "handicap";
+
 const WANDERLAND_GRADES = {
+  [BARRIER_FREE]: { label: "T1", rank: 1 },
   easy: { label: "T1", rank: 1 },
   medium: { label: "T2–T3", rank: 2.5 },
   difficult: { label: "T4–T5", rank: 4.5 },
@@ -169,7 +173,8 @@ const HIKING_SPANS = Object.values(WANDERLAND_GRADES).flatMap(({ rank }) => (Num
 /**
  * The technique of ASTRA's Wanderland on the SAC hiking scale, from SchweizMobil's manual
  * "Schwierigkeitsgrade Langsamverkehr" (2020, page 3): easy is a yellow trail, up to T1; medium a
- * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far).
+ * white-red-white one, T2 to T3; difficult a white-blue-white one, T4 to T5 (none so far). A barrier-free trail
+ * is T1 whatever its level.
  */
 export function wanderlandGrade(original: keyof typeof WANDERLAND_GRADES): Grade {
   return { scale: "sac-hiking", ...WANDERLAND_GRADES[original], original };
@@ -242,6 +247,30 @@ const MOUNTAINBIKELAND_GRADES = { easy: "S0", medium: "S1", difficult: "S2" } as
 export function mountainbikelandGrade(original: keyof typeof MOUNTAINBIKELAND_GRADES): Grade {
   const label = MOUNTAINBIKELAND_GRADES[original];
   return { scale: "mtb-descent", label, original, rank: Number(label[1]) + 1 };
+}
+
+/** What ASTRA's data calls a level, by the word for it in the dictionaries (`tour.levels`). */
+const LEVELS = {
+  easy: "easy",
+  medium: "medium",
+  difficult: "difficult",
+  leicht: "easy",
+  mittel: "medium",
+  schwer: "difficult",
+  [BARRIER_FREE]: "barrierFree",
+} as const;
+
+export type LevelWord = (typeof LEVELS)[keyof typeof LEVELS];
+
+/**
+ * What a source gives for a grade that Gipfelfenster converts to another scale: ASTRA's word or Camptocamp's step
+ * (R2, V3). Null for a grade shown as its source has it, or whose scale has the same steps under other letters.
+ */
+export function convertedFrom(original: string): { word: LevelWord } | { step: string } | null {
+  if (original in LEVELS) {
+    return { word: LEVELS[original as keyof typeof LEVELS] };
+  }
+  return /^[RV][1-5]$/.test(original) ? { step: original } : null;
 }
 
 /** A main grade with its "-" and "+" steps, for the grade slider, e.g. WS = WS-, WS, WS+. */
