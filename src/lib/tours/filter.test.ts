@@ -5,7 +5,7 @@ import { gradeGroups } from "../grades";
 import { ACTIVITY_SLUG, GRADE_SCALE, parseTourSearch } from "../tour-search";
 import { tourTravel, type TravelDay } from "../travel/tour-day";
 import type { PointDay } from "../weather/day";
-import { countNamed, filterTours, tourMarkers, tourSummary, tourTrip, type DayData } from "./filter";
+import { countNamed, filterTours, tourMarkers, tourSummary, tourTrip, tourWaypoints, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import type { TourActivity } from "./tour";
 import { packTours, unpackTours } from "./pack";
@@ -131,6 +131,19 @@ describe("filterTours by stops and connection", () => {
       out: { placeId: start?.id, travel: { stop, leg: { arrival: 540 } } },
       back: { placeId: start?.id, travel: null, stop, date: "2026-12-15" },
     });
+  });
+
+  it("has the way home from a stop on the way, in the same hours as from the end", () => {
+    const stop = { id: "Pass", name: "Pass" };
+    const point = { ...end("Pass"), kind: "pass" as const };
+    const found = tour("Route", { points: [point] });
+    const home = (departure: number) => {
+      const day = { ...travel, back: new Map([["Pass", journey(departure, departure + 100)]]) };
+      const places = tourWaypoints(found, { ...NO_DATA, travel: day }, { [point.id]: stop });
+      return places.find(({ id }) => id === point.id)?.home;
+    };
+    expect(home(900)).toEqual({ stop, leg: { departure: 900, arrival: 1000 }, others: 0 });
+    expect(home(700)).toBeNull();
   });
 
   it("puts the tour's own travel at the places it goes to and from", () => {

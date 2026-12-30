@@ -102,8 +102,8 @@ Header, footer, the privacy and legal pages and the light/dark switch follow Uto
 - **Values for the day,** on a tour's page (`TourDetails.tsx`):
   - **At the top:** the same values as the list's, each missing one with the same gray icon and note; with the times and the length its source states, if any (see "Times and lengths"); last the two ratings with their reasons.
   - **Surface** (`Surface.tsx`), only for ASTRA's hikes and mountain bike tours: a bar with the share of each surface, and the shares and kilometers in words. Like the times, it stays out of the list, the filters, the ratings and the MCP answers. The colors follow the ground and were checked by computer for red, green and blue color blindness (`globals.css`).
-  - **Travel** (`WaypointWays` in `Journeys.tsx`): under the waypoints' names. Where the tour starts and ends stand the times of the two journeys the travel time adds up (the nightly rows don't keep the changes in between), or why there is none. Each opens a note with its length, whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has, and a link to it in SBB's timetable. At a waypoint in between with a stop within 200 m, for who cuts the tour short, a link to SBB's timetable home: the nightly run has no journeys for those.
-  - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`); on a day without a forecast, which travel times reach, a list of the waypoints alone.
+  - **Travel** (`WaypointWays` in `Journeys.tsx`): under the waypoints' names. Where the tour starts and ends stand the times of the two journeys the travel time adds up (the nightly rows don't keep the changes in between), or why there is none. Each opens a note with its length, whether it is the one that counts or how many slower ones there are, so the user sees how much room the day has, and a link to it in SBB's timetable. At a waypoint in between with a stop within 200 m, for who cuts the tour short, the way home in the same way, or without one that day a link to SBB's timetable.
+  - **Waypoints:** a table of the weather for the morning and the afternoon and the conditions of the day at each waypoint (`tourWeather` in `src/lib/weather/tour.ts`); on a day without a forecast a list of the waypoints alone.
     - **Order:** the order one does the tour: the stored order, along the route's line or estimated as the shortest way (see `legs`); for a tour without one, the start, the other waypoints from lowest to highest, and a traverse's other end last.
     - **Columns:** one for each value the tour type's rating uses (see "Ratings"; the columns come from the activity's profile in `src/lib/activities.ts`); on ski and snowshoe tours and winter hikes also the fresh snow next to the forecast depth.
     - **Sources:** when the forecast was made, and under each name links to a hut's website, MeteoSwiss's forecast, the region's avalanche bulletin and the snow stations. A page that several waypoints share is linked only at the first of them (`waypointLinks` in `WeatherDetails.tsx`).
@@ -148,7 +148,7 @@ flowchart LR
   G -->|monthly| ST[Snowshoe and winter hiking trails imports: signposted trails]
   G -->|monthly| SI[swisstopo import: ski and snowshoe routes]
   G -->|monthly| VF[Via ferratas import: swisstopo, grades from OpenStreetMap]
-  G -->|nightly| TT[Travel times: connection scan on GTFS, next 14 days]
+  G -->|nightly| TT[Travel times: connection scan on GTFS, next 5 days]
   G -->|four times a day| W[Weather: MeteoSwiss forecast files, next 5 days]
   G -->|twice a day| A[Avalanche danger: SLF bulletin, today and tomorrow]
   G -->|twice a day| S[Measured snow: SLF and MeteoSwiss stations]
@@ -467,7 +467,7 @@ Weekly on Tuesdays at 04:20 UTC, after Monday's Camptocamp import, and on demand
 
 ## Travel times
 
-Computed every night and after each tour import, which can bring stops without journeys yet (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the next 14 dates, from each origin to every stop where a tour of a type the search offers starts or ends, and back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results.
+Computed every night and after each tour import, which can bring stops without journeys yet (`.github/workflows/travel-times.yml`, code in `pipelines/travel-times`, `src/server/travel/` and `src/lib/travel/`) for the 5 dates of the forecast (today and the next 4), from each origin to every stop where a tour of a type the search offers starts or ends, and back; from the stops within 200 m of the other waypoints only back. The logic is pure (`src/lib/travel/`); the pipeline streams the current GTFS feed into flat arrays (only the trips of those dates and the night before) and stores the results.
 
 - **Run time** (on a runner, December 2026): loading the feed takes about 35 seconds and each day about 2.5 seconds with one origin: roughly 1.5 seconds to build the day's timetables, shared by all origins, and 1 second of scans per origin.
 
@@ -502,8 +502,8 @@ Computed every night and after each tour import, which can bring stops without j
 
 One profile scan per direction covers one origin and every trailhead, for every departure time, so the cost grows with the number of origins only. Every Swiss stop as an origin (about 25,000) is out of reach; user-chosen home stations go through hubs.
 
-- **Cost per origin** (measured in December 2026): about 15 seconds of GitHub Actions and, with 5,242 trailhead stops, 6 MB of rows for 14 days, which Postgres compresses to an estimated 60 %. Only the days that changed since the previous night are computed and stored a second time. The rows grow with the stops: a week earlier, with far fewer, they were a third of that.
-- **The limit is storage:** Neon's free 1 GB holds roughly twice today's 60 origins, or twice today's stops, next to the rest of the data (estimated).
+- **Cost per origin** (measured in December 2026): about 15 seconds of GitHub Actions and, with 5,446 trailhead stops, 2.2 MB of rows for 5 days, which Postgres compresses to an estimated 60 %. Only the days that changed since the previous night are computed and stored a second time. The rows grow with the stops: a week earlier, with far fewer, they were a third of that.
+- **The limit is storage:** Neon's free 1 GB. The 60 origins took 375 MB of rows for 14 days, so 5 days take about 135 MB, plus the ways home from the stops on the way (the run's summary counts them).
 
 - **Two segments, not chains:** a hub's stored profile already contains every change after the hub (Zürich HB → Bern → Meiringen is one stored journey). A user's way there is home → hub plus hub → trailhead, the way back trailhead → hub plus hub → home, all stored: a hub's scans give the journeys between the hub and every stop anyway, so they also keep those of the stops whose 3 fastest hubs include it. No live call is needed.
 - **Joining at the hub** (`src/lib/travel/join.ts`): the first stored journey that leaves the hub after the arrival plus the hub's change time from the timetable (2 to 7 minutes). That is exact whenever the best route passes the hub. The search (`src/server/search.ts`) uses a hub's own rows; for any other stop it reads the day's catchments, its hubs' rows and its own legs, joins them at each hub in a few milliseconds, and keeps the useful journeys, as a stored profile does. Filters and ratings then treat the joined day like an origin's.
@@ -636,7 +636,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `leg_points`: the waypoints of a leg; with its access points, they are where the weather and snow are checked.
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stops` (from GTFS, with the elevation of the Federal Office of Transport's list), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
-- `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per trailhead stop. `meta.travel` names the version in use and the dates it covers.
+- `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per stop. `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `weather_maps`: version, date, part of the day, layer → PNG, under the version of `weather_days`.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points); `shapes` has the regions' outlines, read only for the map. `meta.avalanche` names the version in use and the dates it covers.

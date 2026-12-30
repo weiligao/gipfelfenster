@@ -152,6 +152,8 @@ export interface TripHalf {
 export type Waypoint = TourPlace & {
   /** The stop right there. */
   stop: TravelStop | null;
+  /** The way home from there, for who cuts the tour short; null without one that day. */
+  home: OneWay | null;
 };
 
 /** A tour the visitor hides, to show it again. */

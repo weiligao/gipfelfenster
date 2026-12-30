@@ -11,6 +11,7 @@ const inputs = (changes: Partial<DayInputs> = {}): DayInputs => ({
   timetable: buildTimetable({ stopCount: 3, connections, footpaths: [{ from: 1, to: 2, minutes: 4 }] }),
   stops: ["8503000", "8501003", "8501002"],
   trailheads: ["8501002", "8501003"],
+  onTheWay: [],
   settings: { algorithm: 1 },
   ...changes,
 });
@@ -27,6 +28,7 @@ describe("dayInputHash", () => {
       inputs({ timetable: buildTimetable({ stopCount: 3, connections }) }),
       inputs({ stops: ["8503000", "8501002", "8501003"] }),
       inputs({ trailheads: ["8501002"] }),
+      inputs({ onTheWay: ["8503000"] }),
       inputs({ settings: { algorithm: 2 } }),
     ];
     const hashes = new Set([dayInputHash(inputs()), ...variants.map(dayInputHash)]);

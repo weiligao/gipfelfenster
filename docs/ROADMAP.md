@@ -19,7 +19,7 @@ What is still open for Gipfelfenster, in order, and the sources it needs. How th
 
 ### 2. Clean-up
 
-- **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, which grow with the stops; the summaries of the import and weather jobs show it.
+- **Search at this size:** near the 2 MB a cache entry may have (ARCHITECTURE "Request flow"), the coarse filters move into Postgres: an indexed query returns compact candidate rows only; travel, ratings and sorting stay in memory. The database took 634 MB of 1 GB on Neon's free plan on 29 December 2026 (278 MB on the 25th), most of it travel times, then for 14 days instead of 5, which grow with the stops; the summaries of the import and weather jobs show it.
 
 ## Sources
 

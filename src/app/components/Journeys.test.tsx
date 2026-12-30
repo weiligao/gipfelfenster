@@ -42,6 +42,7 @@ const PLACE: Waypoint = {
   stations: [],
   link: null,
   stop: null,
+  home: null,
 };
 const html = (out: Partial<TripHalf>, back: Partial<TripHalf>, place: Partial<Waypoint> = {}) =>
   renderToStaticMarkup(
@@ -100,6 +101,13 @@ it("links the timetable home from a stop in between, not from the one the tour e
   expect(links(html(ends, ends, { stop: STOP }))).toEqual([FROM_STOP]);
   expect(html(ends, ends, { stop: ends.stop })).toBe("");
   expect(html(ends, ends)).toBe("");
+});
+
+it("has the times home from a stop in between with a journey that day", () => {
+  const ends = { placeId: 2, stop: { id: "8500001", name: "Dorf" } };
+  const markup = html(ends, ends, { stop: STOP, home: travel });
+  expect(markup).toContain("Rückfahrt 08:00–09:20");
+  expect(markup).not.toContain("Hinfahrt");
 });
 
 it("says once that an end isn't known, with the source's page", () => {

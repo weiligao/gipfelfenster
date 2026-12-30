@@ -1,7 +1,7 @@
 /**
  * Travel times, run by .github/workflows/travel-times.yml (nightly and on demand):
  *
- *   npm run travel-times -- --feed <folder of the unzipped GTFS feed> [--days 14] [--full]
+ *   npm run travel-times -- --feed <folder of the unzipped GTFS feed> [--days 5] [--full]
  *
  * Days whose inputs haven't changed since the live version are reused; --full computes them all.
  *
@@ -17,13 +17,14 @@ import { runTravelTimes } from "@/server/travel/run";
 const { values } = parseArgs({
   options: {
     feed: { type: "string" },
-    days: { type: "string", default: "14" },
+    // As far as the forecast (pipelines/weather).
+    days: { type: "string", default: "5" },
     full: { type: "boolean", default: false },
   },
 });
 const url = process.env.DATABASE_URL;
 if (!values.feed || !url) {
-  throw new Error("Usage: DATABASE_URL=… npm run travel-times -- --feed <folder> [--days 14] [--full]");
+  throw new Error("Usage: DATABASE_URL=… npm run travel-times -- --feed <folder> [--days 5] [--full]");
 }
 
 const log = (line: string) => process.stdout.write(`${line}\n`);
@@ -47,9 +48,9 @@ async function main(url: string, feedDir: string) {
   const summary = [
     `## Travel times (version ${result.version})`,
     "",
-    `${result.trailheads} trailhead stops, from ${today} for ${values.days} days.`,
+    `${result.trailheads} trailhead stops and ${result.onTheWay} on the way, from ${today} for ${values.days} days.`,
     `${result.computed} origin days computed, ${result.reused} reused (inputs unchanged).`,
-    `Computed rows: ${mb(result.bytes.trailheads)} MB to and from trailheads, ${mb(result.bytes.legs)} MB of legs between stops and hubs.`,
+    `Computed rows: ${mb(result.bytes.trailheads)} MB to and from them, ${mb(result.bytes.legs)} MB of legs between stops and hubs.`,
     "",
     ...result.reached.map((r) =>
       r.out === null

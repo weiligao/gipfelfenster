@@ -125,7 +125,7 @@ describe("searchTours", () => {
 
   it("says that a day has no forecast and no travel times", async () => {
     const answer = parse(await searchTours({ activity: "ski-tour", date: "2027-02-01" }));
-    expect(answer).toMatchObject({ has_forecast: false, has_travel_times: false, travel_times_until: "2026-12-27" });
+    expect(answer).toMatchObject({ has_forecast: false, has_travel_times: false, travel_times_until: "2026-12-18" });
     expect(answer.tours[0]).toMatchObject({ weather: null, conditions: null, travel: null });
     expect(answer.sources.map(({ name }: { name: string }) => name)).toEqual(["Camptocamp"]);
   });
