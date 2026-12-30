@@ -202,6 +202,9 @@ describe("loadTours", () => {
     const { stops } = (await findTour(db, tour?.id ?? 0)) ?? {};
     const at = tour?.accessPoints.map(({ id, name }) => [name, stops?.[id]?.name]) ?? [];
     expect(Object.fromEntries(at)).toEqual({ Andermatt: "Andermatt", "Oberalppass, Bahnhof": "Oberalppass" });
+    const hike = (await loadTours(db, "hiking")).find(({ title }) => title.includes("Niremont"));
+    const onTheWay = (await findTour(db, hike?.id ?? 0))?.stops ?? {};
+    expect(onTheWay[hike?.points[0]?.id ?? 0]).toEqual({ id: "8501010", name: "Niremont" });
   });
 
   it("names every import, the key its cache is kept under", async () => {

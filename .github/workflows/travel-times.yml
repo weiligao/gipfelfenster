@@ -1,7 +1,7 @@
 name: "Data: travel times"
 
 # Computes the journeys from each origin (src/lib/travel/origins.ts) to every trailhead
-# stop and back, for the next 14 days, from the current Swiss GTFS feed, and stores them in
+# stop and back, and home from the stops on the way, for the 5 days of the forecast, from the current Swiss GTFS feed, and stores them in
 # the production database under a new version (see docs/ARCHITECTURE.md, "Travel times").
 on:
   schedule:

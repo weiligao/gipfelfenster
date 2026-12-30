@@ -1,5 +1,6 @@
 import "server-only";
 import { and, sql } from "drizzle-orm";
+import { STOP_AT_M } from "@/lib/tours/named-places";
 import type { TourActivity } from "@/lib/tours/tour";
 import { queryRows, type Db } from "@/server/db/query";
 import { stops, travelRows } from "@/server/db/schema";
@@ -12,7 +13,7 @@ export interface TravelRowRecord {
   origin: string;
   serviceDate: string;
   /**
-   * To and from the trailheads; the legs between the stops of a hub's catchment and the hub;
+   * To the trailheads, and back from them and the stops on the way; the legs between the stops of a hub's catchment and the hub;
    * the day's catchments (`./catchments.ts`), under `CATCHMENTS_ORIGIN`.
    */
   direction: "out" | "back" | "to-hub" | "from-hub" | "catchments";
@@ -44,17 +45,30 @@ export async function inputHashes(db: Db, version: number): Promise<Map<string, 
   return new Map(rows.map((row) => [`${row.origin}|${row.serviceDate}`, row.inputHash ?? ""]));
 }
 
-/** Swiss stop numbers of every stop where a tour of one of these types starts or ends, with those to try next. */
-export async function trailheadStops(db: Db, activities: readonly TourActivity[]): Promise<string[]> {
-  const types = sql.join(
-    activities.map((activity) => sql`${activity}`),
+const sqlList = (values: readonly string[]) =>
+  sql.join(
+    values.map((value) => sql`${value}`),
     sql`, `,
   );
+
+/** Swiss stop numbers of every stop where a tour of one of these types starts or ends, with those to try next. */
+export async function trailheadStops(db: Db, activities: readonly TourActivity[]): Promise<string[]> {
   const rows = await queryRows<{ stop_id: string }>(
     db,
     sql`SELECT DISTINCT unnest(n.stop_id || n.next_stop_ids) AS stop_id FROM leg_access_points lap
         JOIN nodes n ON n.id = lap.node_id JOIN legs l ON l.id = lap.leg_id
-        WHERE n.stop_id IS NOT NULL AND l.activity IN (${types})`,
+        WHERE n.stop_id IS NOT NULL AND l.activity IN (${sqlList(activities)})`,
+  );
+  return rows.map((row) => row.stop_id);
+}
+
+/** Swiss stop numbers of the stops right at the other waypoints of those tours, for the way home from there. */
+export async function waypointStops(db: Db, activities: readonly TourActivity[]): Promise<string[]> {
+  const rows = await queryRows<{ stop_id: string }>(
+    db,
+    sql`SELECT DISTINCT n.stop_id FROM leg_points lp
+        JOIN nodes n ON n.id = lp.node_id JOIN legs l ON l.id = lp.leg_id
+        WHERE n.stop_id IS NOT NULL AND n.stop_distance_m <= ${STOP_AT_M}::int AND l.activity IN (${sqlList(activities)})`,
   );
   return rows.map((row) => row.stop_id);
 }
@@ -124,7 +138,7 @@ async function loadRows<D extends Direction>(
   return entries.every(([, data]) => data !== undefined) ? (Object.fromEntries(entries) as Record<D, string>) : null;
 }
 
-/** An origin's journeys to and from the trailheads (decode with `decodeTravelRow`). */
+/** An origin's journeys to the trailheads, and back from them and the stops on the way (decode with `decodeTravelRow`). */
 export function loadTravelDay(db: Db, version: number, origin: string, date: string) {
   return loadRows(db, version, origin, date, ["out", "back"] as const);
 }

@@ -89,6 +89,7 @@ const STOPS: Stop[] = [
   { id: "8501006", name: "Färnigen", lon: 8.529, lat: 46.736 }, // 1968037
   { id: "8501007", name: "Les Paccots", lon: 6.949, lat: 46.523 }, // 1489451 one end
   { id: "8501008", name: "Semsales", lon: 6.9269, lat: 46.574 }, // 1489451 other end
+  { id: "8501010", name: "Niremont", lon: 6.9575, lat: 46.549 }, // on the way of 1489451
 ];
 
 /** Made up: a stop at the start of 1288231 that the timetable lacks. */
@@ -105,6 +106,7 @@ const TRAVEL_MINUTES: Record<string, number> = {
   "8501006": 110,
   "8501007": 160,
   "8501008": 150,
+  "8501010": 170,
 };
 
 /** Hourly connections: there from 05:30 to 11:30, back from 14:00 to 23:00. */
@@ -116,7 +118,7 @@ function journeys(first: number, last: number, minutes: number): Journey[] {
   return list;
 }
 
-/** Travel rows from Zürich HB for 14 days from `today`, as the nightly job writes them. */
+/** Travel rows from Zürich HB for 5 days from `today`, as the nightly job writes them. */
 function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: string } {
   const out = new Map(
     Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(5 * 60 + 30, 11 * 60 + 30, m)]),
@@ -124,7 +126,7 @@ function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: strin
   const back = new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(14 * 60, 23 * 60, m)]));
   const rows: TravelRowRecord[] = [];
   let date = today;
-  for (let i = 0; i < 14; i += 1, date = nextDay(date)) {
+  for (let i = 0; i < 5; i += 1, date = nextDay(date)) {
     rows.push({ origin: "8503000", serviceDate: date, direction: "out", data: encodeTravelRow(out) });
     rows.push({ origin: "8503000", serviceDate: date, direction: "back", data: encodeTravelRow(back) });
   }
@@ -511,7 +513,7 @@ const HUT_LINKS: Record<string, PlaceLink> = {
 };
 
 /**
- * Loads the sample tours as of `now`, travel times for 14 days, the forecast for 5 days, the
+ * Loads the sample tours as of `now`, travel times and the forecast for 5 days, the
  * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure, firing and
  * wildlife zones: the browser tests search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
  * of two stages.

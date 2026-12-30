@@ -20,11 +20,12 @@ import {
   travelMeta,
   type ReusedDay,
   type TravelRowRecord,
+  waypointStops,
 } from "./store";
 
 /**
  * The nightly travel-time run (see docs/ARCHITECTURE.md, "Travel times"): for each origin
- * and each of the next days, the journeys to and from every trailhead stop, and the legs
+ * and each of the next days, the journeys to and from every trailhead stop, those back from the stops on the way, and the legs
  * between the origin and the stops of its catchment (`src/lib/travel/hubs.ts`).
  */
 
@@ -64,12 +65,14 @@ export interface TravelOptions {
 export interface TravelResult {
   version: number;
   trailheads: number;
-  /** Per origin, trailhead stops reached on the first date, there and back; null when that day was reused. */
+  /** Stops on the way of a tour that are no trailhead. */
+  onTheWay: number;
+  /** Per origin, stops reached on the first date, there and back; null when that day was reused. */
   reached: { origin: string; out: number | null; back: number | null }[];
   /** Origin days computed, and reused from the live version because their inputs are unchanged. */
   computed: number;
   reused: number;
-  /** Bytes of the rows computed: journeys to and from trailheads, and legs between stops and hubs (with the catchments). */
+  /** Bytes of the rows computed: journeys to and from trailheads and stops on the way, and legs between stops and hubs (with the catchments). */
   bytes: { trailheads: number; legs: number };
 }
 
@@ -98,15 +101,19 @@ export async function runTravelTimes({
   }
   // The live version's hashes are read now and its rows extended when saving: runs never
   // overlap (the workflow's concurrency group), so the live version stays the same meanwhile.
-  const { trailheadIds, liveHashes } = await withDb(async (db) => {
+  const { trailheadIds, onTheWayIds, liveHashes } = await withDb(async (db) => {
     const live = full ? null : await travelMeta(db);
+    // Only the tour types the search offers; the others join with their filters.
+    const trailheadIds = (await trailheadStops(db, ACTIVITIES)).filter((id) => stopIndex.has(id));
+    const known = new Set(trailheadIds);
     return {
-      // Only the tour types the search offers; the others join with their filters.
-      trailheadIds: (await trailheadStops(db, ACTIVITIES)).filter((id) => stopIndex.has(id)),
+      trailheadIds,
+      onTheWayIds: (await waypointStops(db, ACTIVITIES)).filter((id) => stopIndex.has(id) && !known.has(id)),
       liveHashes: live ? await inputHashes(db, live.version) : new Map<string, string>(),
     };
   });
   const trailheads = trailheadIds.map((id) => stopIndex.get(id) ?? -1);
+  const homeward = [...trailheads, ...onTheWayIds.map((id) => stopIndex.get(id) ?? -1)];
   const hubs = origins.map((origin) => {
     const index = stopIndex.get(origin.id);
     if (index === undefined) {
@@ -137,7 +144,13 @@ export async function runTravelTimes({
     });
     const date = dates[day] ?? "";
     const serviceDate = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
-    const dayHash = dayInputHash({ timetable: tt, stops: feed.stops, trailheads: trailheadIds, settings });
+    const dayHash = dayInputHash({
+      timetable: tt,
+      stops: feed.stops,
+      trailheads: trailheadIds,
+      onTheWay: onTheWayIds,
+      settings,
+    });
     const dayHubs = hubs.map((hub) => ({ ...hub, inputHash: originInputHash(dayHash, hub.origin.id) }));
     // Every hub's legs depend on all hubs (the catchments): a day is reused or computed whole.
     if (dayHubs.every((hub) => liveHashes.get(`${hub.origin.id}|${serviceDate}`) === hub.inputHash)) {
@@ -161,7 +174,7 @@ export async function runTravelTimes({
         catchments.set(id, [...(catchments.get(id) ?? []), hub]);
       }
       const out = outboundProfile(tt, index, OUT_WINDOW, trailheads);
-      const back = returnProfile(tt, index, BACK_WINDOW, trailheads);
+      const back = returnProfile(tt, index, BACK_WINDOW, homeward);
       add({ origin: origin.id, serviceDate, direction: "out", inputHash }, out, "trailheads");
       add({ origin: origin.id, serviceDate, direction: "back", inputHash }, back, "trailheads");
       add({ origin: origin.id, serviceDate, direction: "to-hub", inputHash }, toHub, "legs");
@@ -190,5 +203,13 @@ export async function runTravelTimes({
       reused,
     ),
   );
-  return { version, trailheads: trailheads.length, reached, computed, reused: reused.length - reusedDays, bytes };
+  return {
+    version,
+    trailheads: trailheads.length,
+    onTheWay: onTheWayIds.length,
+    reached,
+    computed,
+    reused: reused.length - reusedDays,
+    bytes,
+  };
 }

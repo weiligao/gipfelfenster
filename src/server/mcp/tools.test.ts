@@ -130,7 +130,7 @@ describe("searchTours", () => {
 
   it("says that a day has no forecast and no travel times", async () => {
     const answer = parse(await searchTours({ activity: "ski-tour", date: "2027-02-01" }));
-    expect(answer).toMatchObject({ has_forecast: false, has_travel_times: false, travel_times_until: "2026-12-27" });
+    expect(answer).toMatchObject({ has_forecast: false, has_travel_times: false, travel_times_until: "2026-12-18" });
     expect(answer.tours[0]).toMatchObject({ weather: null, conditions: null, travel: null });
     expect(answer.sources.map(({ name }: { name: string }) => name)).toEqual(["Camptocamp"]);
   });
@@ -340,21 +340,21 @@ describe("getTourDetails", () => {
     expect(next.tour.previous_stages.map((stage: { id: number }) => stage.id)).toContain(answer.tour.id);
   });
 
-  it("links the timetable home from a stop on the way", async () => {
-    const answer = parse(await getTourDetails({ id: await idOf("hike", "pazolastock"), language: "en" }));
-    const stops = answer.tour.waypoints.flatMap(({ name, stop_on_the_way: stop }: Record<string, unknown>) =>
-      stop ? [{ at: name, stop }] : [],
-    );
-    expect(stops).toEqual([
-      {
-        at: "Badushütte",
-        stop: {
-          name: "Les Paccots",
-          timetable_back_url:
-            "https://www.sbb.ch/en?stops=Les+Paccots_I8501007%7EZ%C3%BCrich+HB_I8503000&day=2026-12-15",
-        },
-      },
-    ]);
+  it("has the way home from a stop on the way, or the timetable on a day without travel times", async () => {
+    const id = await idOf("hike", "pazolastock");
+    const stopOn = async (date: string) =>
+      parse(await getTourDetails({ id, date, language: "en" })).tour.waypoints.find(
+        ({ name }: { name: string }) => name === "Badushütte",
+      ).stop_on_the_way;
+    expect(await stopOn("2026-12-15")).toMatchObject({
+      name: "Les Paccots",
+      back: { from: "Les Paccots", to: "Zürich HB", minutes: expect.any(Number) },
+    });
+    expect(await stopOn("2027-02-01")).toEqual({
+      name: "Les Paccots",
+      back: null,
+      timetable_url: "https://www.sbb.ch/en?stops=Les+Paccots_I8501007%7EZ%C3%BCrich+HB_I8503000&day=2027-02-01",
+    });
   });
 
   it("answers an unknown id with an error", async () => {

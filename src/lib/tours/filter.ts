@@ -340,13 +340,17 @@ export function tourTrip(tour: Tour, day: TripDay, travel: TourTravel | null): R
   };
 }
 
-/** The places of a tour for its page, with the stop right at each, if any (`stops` by node ID). */
+/** The places of a tour for its page, with the stop right at each, if any (`stops` by node ID), and the way home from it. */
 export function tourWaypoints(tour: Tour, data: DayData, stops: Readonly<Record<number, TravelStop>>): Waypoint[] {
-  const { weather, avalanche, snow, links } = data;
-  return tourPlaces(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche, snow, links).map((place) => ({
-    ...place,
-    stop: stops[place.id] ?? null,
-  }));
+  const { travel, weather, avalanche, snow, links } = data;
+  const profile = ACTIVITY_PROFILES[tour.activity];
+  const positions = new Map([...tour.points, ...tour.accessPoints].map(({ id, position }) => [id, position]));
+  return tourPlaces(tour, weather, profile, avalanche, snow, links).map((place) => {
+    const stop = stops[place.id] ?? null;
+    const position = positions.get(place.id);
+    const home = travel && stop && position ? wayBack({ position, stops: [stop] }, travel, profile.travel) : null;
+    return { ...place, stop, home };
+  });
 }
 
 /** What is said of a start or end without travel times; null for one that has them. */

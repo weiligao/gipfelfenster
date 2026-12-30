@@ -278,12 +278,18 @@ const HALVES = ["morning", "afternoon"] as const;
 
 type Trip = Record<"out" | "back", TripHalf>;
 
-/** A stop on the way, for who cuts the tour short: the nightly run has no journeys from there. */
-function stopOnTheWay({ stop }: Waypoint, { out, back }: Trip, { origin, date, linkLocale }: AnswerDay) {
+/** A stop on the way with the way home from there, for who cuts the tour short; without one that day, SBB's timetable. */
+function stopOnTheWay({ stop, home }: Waypoint, { out, back }: Trip, day: AnswerDay) {
+  const { origin, date, linkLocale } = day;
   const isEnd = [out, back].some(({ travel, stop: end }) => (travel?.stop ?? end)?.id === stop?.id);
-  return stop && !isEnd && stop.id !== origin.id
-    ? { name: stop.name, timetable_back_url: sbbSearchLink(stop, origin, date, linkLocale) }
-    : undefined;
+  if (!stop || isEnd || stop.id === origin.id) {
+    return undefined;
+  }
+  return {
+    name: stop.name,
+    back: home && journey(home.stop, origin, day, home.leg),
+    timetable_url: home ? undefined : sbbSearchLink(stop, origin, date, linkLocale),
+  };
 }
 
 /** A waypoint's values for the day: those the tour type rates, as in the page's table. Null without a forecast. */
@@ -355,12 +361,15 @@ function waypointAnswers(
       credits.add("waypoints.avalanche_danger", tour.weather.value.avalanche);
     }
   }
-  for (const { stations, link } of waypoints) {
+  for (const { stations, link, home } of waypoints) {
     for (const station of stations) {
       credits.add("waypoints.measured_snow", station);
     }
     if (link) {
       credits.add("waypoints.website_url", link);
+    }
+    if (home) {
+      creditTravel(day, credits);
     }
   }
   return waypoints.map((place) => waypoint(place, tour.activity, trip, day));
