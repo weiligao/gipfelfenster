@@ -1,4 +1,7 @@
 import "server-only";
+import type { Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
+import { sourcePage } from "@/lib/i18n/source-page";
 import type { Sourced } from "@/lib/sourced";
 
 type Credit = Pick<Sourced<unknown>, "source" | "license" | "asOf" | "method">;
@@ -20,6 +23,9 @@ const only = (values: ReadonlySet<string>) => (values.size === 1 ? [...values][0
 export class Credits {
   private readonly entries = new Map<string, Entry>();
 
+  /** The sources' pages are linked in `locale`. */
+  constructor(private readonly locale: Locale = DEFAULT_LOCALE) {}
+
   /** `sourced`'s value for the answer's `field`, with its source credited. */
   take<T>(field: string, sourced: Sourced<T> | null): T | null {
     if (sourced === null) {
@@ -39,7 +45,7 @@ export class Credits {
       times: new Set(),
       fields: { stated: new Set(), parsed: new Set(), calculated: new Set() },
     };
-    entry.urls.add(source.url);
+    entry.urls.add(sourcePage(source.url, this.locale));
     entry.times.add(asOf);
     entry.fields[method].add(field);
     this.entries.set(key, entry);

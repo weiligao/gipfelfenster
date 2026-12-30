@@ -109,6 +109,10 @@ export function Content() {
             and says which values are calculated.
           </li>
           <li>
+            <strong>Language:</strong> If the assistant passes on your language, tour titles, grades and links come in
+            English, German, French or Italian. Many titles exist in one language only.
+          </li>
+          <li>
             <strong>Privacy:</strong> What you ask goes first to your assistant&apos;s provider. What reaches
             Gipfelfenster is explained in the{" "}
             <Link href={localePath("en", "/privacy")} hrefLang="de" className={pageLink}>

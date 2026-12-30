@@ -103,6 +103,10 @@ export function Content() {
             und sagt, welche Werte berechnet sind.
           </li>
           <li>
+            <strong>Sprache:</strong> Gibt der Assistent deine Sprache an, kommen Tourentitel, Schwierigkeit und Links
+            auf Deutsch, Französisch, Italienisch oder Englisch. Viele Titel gibt es nur in einer Sprache.
+          </li>
+          <li>
             <strong>Datenschutz:</strong> Was du fragst, erfährt zuerst der Anbieter deines Assistenten. Was bei
             Gipfelfenster ankommt, steht in der{" "}
             <Link href={"/privacy"} className={pageLink}>
