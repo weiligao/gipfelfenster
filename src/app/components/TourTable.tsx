@@ -6,6 +6,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import { apiPath, localePath } from "@/lib/i18n/locale";
 import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ClimbValue } from "./ClimbValue";
+import { FavoriteButton } from "./FavoriteButton";
 import { MissingValue } from "./MissingValue";
 import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
@@ -83,17 +84,25 @@ function Row({
     <>
       <tr id={`tour-${tour.id}`} className="border-b border-rock-100 hover:bg-rock-50">
         <td className={`${td} max-sm:py-2 max-sm:pl-4 max-sm:align-middle`}>
-          <TourPageLink
-            id={tour.id}
-            search={search}
-            className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
-          >
-            <TitleText of={tour} messages={messages} />
-          </TourPageLink>
-          <NoticeMark id={`notices-${tour.id}`} tour={tour} messages={messages} />
-          {tour.leftOutBy.length > 0 && (
-            <p className="text-xs text-rock-600">{leftOutText(tour.leftOutBy, messages)}</p>
-          )}
+          <div className="flex items-center gap-1">
+            {/* Not taller than one line of the title, so the title stays level with the other columns. */}
+            <div className="-my-1.5 -ml-1.5">
+              <FavoriteButton tour={tour} messages={messages} />
+            </div>
+            <div className="min-w-0">
+              <TourPageLink
+                id={tour.id}
+                search={search}
+                className="-mt-0.5 inline-block min-h-6 font-medium text-glacier-700 hover:underline"
+              >
+                <TitleText of={tour} messages={messages} />
+              </TourPageLink>
+              <NoticeMark id={`notices-${tour.id}`} tour={tour} messages={messages} />
+              {tour.leftOutBy.length > 0 && (
+                <p className="text-xs text-rock-600">{leftOutText(tour.leftOutBy, messages)}</p>
+              )}
+            </div>
+          </div>
         </td>
         {cells.map(({ key, className, content }) => (
           <td key={key} className={`${td} ${className}`}>

@@ -726,6 +726,8 @@ The official open data platform for Swiss public transport, run by SBB (SKI+ tea
 | `GET /api/tours/<id>/gpx` | Public | The same as a GPX file to download (`src/lib/tours/gpx.ts`), with the elevations its source gives, its page and its license; 404 without a line; cached likewise |
 | `GET /api/stops?q=` | Public | Up to 8 Swiss stops matching what was typed into the station field (`src/lib/travel/stop-search.ts`), from the stop names the search reads once a day; no third-party API. Cached by the CDN for a day, keyed by the query only |
 | `GET /api/account` | Session cookie | Whether the browser is signed in, and the account's passkeys; without the cookie nothing is read. Every page asks once, for the link in the header |
+| `GET /api/favorites` | Session cookie | The account's favorites, as tour IDs |
+| `PUT`, `DELETE /api/favorites/<id>` | Session cookie, from the site's own pages | Mark a tour as a favorite, or remove the mark |
 | `DELETE /api/account`, `DELETE /api/account/passkeys/<id>`, `POST /api/auth/logout` | Session cookie, from the site's own pages | Delete the account or one of its passkeys, sign out |
 | `POST /api/auth/passkey/{login,register}/{options,verify}` | From the site's own pages | Sign in with a passkey; create an account with one, or add one when signed in |
 | `/api/mcp` | Public | The search and a tour's values for AI assistants, over MCP (see "MCP endpoint"); answered like `/api/tours` |
@@ -751,7 +753,7 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ## Accounts
 
-Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys. The pages are `/login` and `/account`; the header links the one that fits.
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys and favorites. The pages are `/login` and `/account`; the header links the one that fits.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
 
@@ -759,13 +761,17 @@ Optional, copied from UtoTouren (`src/server/auth/`) and like there without a na
   |---|---|---|
   | `user:<id>` | When it was created | 2 years after the last use |
   | `user:<id>:passkeys`, `passkey:<credential>` | Per passkey the public key, a counter, its transports and when it was added; the account it belongs to | With the account |
+  | `user:<id>:favorites` | Per favorite our ID of the tour, its source, its ID there, activity and title | With the account |
   | `user:<id>:sessions`, `session:<hash>` | The account's sessions, by the SHA-256 of the token in the cookie | 180 days after the last use |
   | `webauthn:challenge:<id>` | The challenge of a passkey being created or used, once | 5 minutes |
 
 - **Passkeys** (`passkeys.ts`, [SimpleWebAuthn](https://simplewebauthn.dev)): the browser offers those it has for the site, so there is no name to type. They are bound to the host: another domain needs new ones, and a preview can't sign in. The last one can't be removed.
 - **Requests that change something** have to come from the site's own pages (`Origin`), besides the session cookie being `HttpOnly` and `SameSite=Lax`.
-- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for reading with a session cookie; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
-- **When Redis fails,** a visitor counts as signed out; the search doesn't use Redis.
+- **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for changing favorites, 60 for reading with a session cookie and 120 for searching with one; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
+- **Favorites** (`src/server/favorites.ts`): at most 100 (`MAX_FAVORITES`), each one route. Their stars read one store in the browser (`useFavorites.ts`); signed out, a star leads to `/login?favorite=<id>`, which saves it after signing in.
+  - **In the list** those that fit come first. The server orders it, as it is paged there: the home page and `/api/tours` read the favorites of a request with a session cookie. The MCP endpoint doesn't.
+  - **When a tour's ID changes:** one listed under another since (`legs.same_as`) counts as that one (`listedAs` in `search.ts`). One that was withdrawn and comes back gets a new ID; its record at the source is kept to find it by, which nothing does yet.
+- **When Redis fails,** a visitor counts as signed out, and the list says that the favorites aren't first.
 
 ## Environment variables
 

@@ -195,6 +195,37 @@ export async function findTour(
     : null;
 }
 
+/** What a favorite keeps of a tour (src/server/favorites.ts); of the tour it is listed under, if that is another one. */
+export async function findFavorite(
+  db: Db,
+  id: number,
+): Promise<{ id: number; source: TourSource; externalId: string; activity: TourActivity; title: string } | null> {
+  const [row] = await queryRows<{
+    id: number;
+    source: TourSource;
+    external_id: string;
+    activity: TourActivity;
+    title: string;
+  }>(
+    db,
+    sql`SELECT l.id, l.source, l.external_id, l.activity, l.title
+        FROM legs asked JOIN legs l ON l.id = coalesce(asked.same_as, asked.id)
+        WHERE asked.id = ${id}`,
+  );
+  return row
+    ? { id: row.id, source: row.source, externalId: row.external_id, activity: row.activity, title: row.title }
+    : null;
+}
+
+/** The tours listed under another ID, as both are the same tour, each with that ID. */
+export async function loadSameAs(db: Db): Promise<[number, number][]> {
+  const rows = await queryRows<{ id: number; same_as: number }>(
+    db,
+    sql`SELECT id, same_as FROM legs WHERE same_as IS NOT NULL ORDER BY id`,
+  );
+  return rows.map((row) => [row.id, row.same_as]);
+}
+
 /** The tours listed: those that are the same as another one come with it, in `alsoAt`. */
 export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]> {
   const rows = await queryRows<Row>(

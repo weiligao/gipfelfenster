@@ -10,6 +10,7 @@ import {
   countNamed,
   filterTours,
   statedValues,
+  type ResultOptions,
   tourMarkers,
   tourSummary,
   tourStages,
@@ -20,6 +21,7 @@ import {
 import type { StatedValues } from "@/lib/tours/imported";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
+import { MAX_TOUR_ID } from "@/lib/favorites";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
 import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
 import { ACTIVITIES, nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
@@ -36,7 +38,7 @@ import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { ShownForecast } from "@/lib/weather/maps";
 import type { WeatherDay } from "@/lib/weather/tour";
-import { findTour, loadTours } from "@/server/tours/load";
+import { findTour, loadSameAs, loadTours } from "@/server/tours/load";
 import { appDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import { createMemo } from "@/server/memo";
@@ -127,6 +129,18 @@ const cachedTourPlace = unstable_cache(
   // Not "tour-place", whose entries have no stated values: the data cache outlives a deployment.
   ["tour-place-stated"],
 );
+
+const cachedSameAs = unstable_cache(async (_version: string | null) => loadSameAs(appDb()), ["same-as"]);
+const sameAsInMemory = createMemo<ReadonlyMap<number, number>>();
+
+/** The ID a tour is listed with: its own, or that of the tour it is the same as. */
+export async function listedAs(): Promise<(id: number) => number> {
+  const { tours: version } = await versions();
+  const key = version ?? "";
+  sameAsInMemory.retain((known) => known === key);
+  const sameAs = await sameAsInMemory.get(key, async () => new Map(await cachedSameAs(version)));
+  return (id) => sameAs.get(id) ?? id;
+}
 
 /** The import's version and the cached form's are part of the key: either change is read fresh. */
 const cachedTours = unstable_cache(
@@ -408,12 +422,11 @@ function described({ data, from, date, meta, forecast }: Awaited<ReturnType<type
   };
 }
 
-/** With `withLeftOut`, a search by name also has the tours the filters leave out, after the others. */
 export async function searchDay(
   search: TourSearch,
   today: string,
   locale: Locale = DEFAULT_LOCALE,
-  options = { withLeftOut: false },
+  options?: ResultOptions,
 ): Promise<DaySearch> {
   const day = await dayOf(search, today, locale);
   return { results: filterTours(day.all, search, day.data, options), ...described(day) };
@@ -437,9 +450,6 @@ export async function countOtherActivities(
   return counts.filter(({ count }) => count > 0);
 }
 
-/** The highest ID the database's column holds. */
-const MAX_ID = 2 ** 31 - 1;
-
 /**
  * A tour for its own page, on that day and from that station; `listedAs` when it is listed under another ID, as both are
  * the same tour. Null when there is none.
@@ -462,7 +472,7 @@ export async function searchTourPage(
   | { listedAs: number }
   | null
 > {
-  if (!Number.isInteger(id) || id < 1 || id > MAX_ID) {
+  if (!Number.isInteger(id) || id < 1 || id > MAX_TOUR_ID) {
     return null;
   }
   const place = await cachedTourPlace(id, (await versions()).tours);

@@ -5,6 +5,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import type { TourSearch } from "@/lib/tour-search";
 import type { TourMarker, TourWithRoutes } from "@/lib/tours/summary";
 import { ClimbValue } from "../ClimbValue";
+import { FavoriteButton } from "../FavoriteButton";
 import { MissingValue } from "../MissingValue";
 import { NoticeMark } from "../NoticeMark";
 import { RatingWithNote } from "../RatingNote";
@@ -190,6 +191,9 @@ export function TourCard({
           <RouteNumber mark={mark} isChosen />
         </span>
       )}
+      <span className="-my-1.5 -ml-1.5">
+        <FavoriteButton tour={tour} messages={messages} />
+      </span>
       <TourPageLink id={tour.id} search={search} className="min-w-0 hover:underline">
         <TitleText of={tour} messages={messages} />
       </TourPageLink>

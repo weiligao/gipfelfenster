@@ -236,6 +236,20 @@ describe("filterTours by name beyond the filters", () => {
     expect(numbers.slice(12)).toEqual(numbers.slice(12).toSorted((a, b) => a - b));
   });
 
+  it("lists favorites first, among those that fit and among the others", () => {
+    const tours = [horn("A"), horn("B"), horn("C", { ascentM: 1500 }), horn("D", { ascentM: 1500 })];
+    const favorites = new Set([tours[1], tours[3]].flatMap((favorite) => favorite?.id ?? []));
+    const search = parseTourSearch({
+      weather: "any",
+      conditions: "any",
+      sort: "name",
+      q: "horn",
+      "ascent-max": "1000",
+    });
+    const found = filterTours(tours, search, NO_DATA, { withLeftOut: true, favorites });
+    expect(found.tours.map(({ title }) => title)).toEqual(["Horn B", "Horn A", "Horn D", "Horn C"]);
+  });
+
   it("leaves them out without a name, for punctuation alone, and where they aren't asked for", () => {
     const tours = [horn("A"), horn("B", { ascentM: 1500 }), tour("Spitz", { ascentM: 1500 })];
     const found = (q: string, withLeftOut = true) =>

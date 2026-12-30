@@ -118,6 +118,7 @@ export default async function TourPage(props: Props) {
         {...search}
       />
       <TourPageTop
+        id={tour.id}
         back={list}
         activity={tour.activity}
         title={tour}

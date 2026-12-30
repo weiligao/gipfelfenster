@@ -11,6 +11,7 @@ import { tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { Variant } from "@/lib/tours/summary";
 import { climbNoteText, ClimbValue } from "./ClimbValue";
 import type { RouteMark } from "./map/colors";
+import { FavoriteButton } from "./FavoriteButton";
 import { MissingValue } from "./MissingValue";
 import { RatingNote } from "./RatingNote";
 import { dayValues } from "./TourDetails";
@@ -118,6 +119,9 @@ export function RoutesTable({
                 <td className={cell}>
                   <div className="flex items-start gap-2">
                     {mark && <RouteNumber mark={mark} />}
+                    <div className="-my-1 -mr-1 -ml-1.5">
+                      <FavoriteButton tour={route} messages={messages} />
+                    </div>
                     <div className="min-w-0">
                       <Link
                         href={localePath(messages.locale, tourPagePath(route.id, search))}

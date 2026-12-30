@@ -88,6 +88,13 @@ export const it: Messages = {
     passkeyRemoved: "Passkey rimossa.",
     failed: "Non ha funzionato. Riprova.",
   },
+  favorites: {
+    label: "Preferito",
+    toggle: "Preferito: {title}",
+    saveFailed: "Non è stato possibile salvare il preferito. Riprova.",
+    full: "Hai già {count} preferiti. Prima rimuovine uno.",
+    loadFailed: "Non è stato possibile caricare i tuoi preferiti, perciò non sono in cima all'elenco.",
+  },
   notFound: {
     title: "Pagina non trovata",
     text: "Questa pagina non esiste o non esiste più.",
@@ -255,6 +262,7 @@ export const it: Messages = {
     markerLeftOut: "{title}, valutazione: {rating}, fuori dai tuoi filtri",
     unrated: "nessuna",
     group: "{count} gite, ingrandisci la carta",
+    withFavorite: "con un preferito",
     samePlace: "{count} gite in questo luogo",
     card: "Gita scelta",
     ends: { start: "Partenza", end: "Arrivo", both: "Partenza / arrivo" },
