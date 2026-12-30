@@ -266,7 +266,7 @@ test("shows the last three reports of a tour, each linked to Camptocamp, and all
   await expect(rows.nth(1).getByRole("cell")).toHaveText([/^\w\w\./, "L", "Mittel"]);
   await expect(rows.first().getByRole("link")).toHaveAttribute("href", "https://www.camptocamp.org/outings/1864292");
   await expect(rows.nth(2)).toContainText("Sa., 10.2.2024");
-  await expect(details.getByRole("heading").last()).toHaveText("Tourenberichte");
+  await expect(details.getByRole("heading", { name: "Tourenberichte" })).toBeVisible();
   const oldest = details.getByRole("link", { name: "Bericht vom Sa., 10.2.2018 auf Camptocamp" });
   await expect(oldest).toHaveCount(0);
   const all = details.getByRole("button", { name: "Alle Berichte anzeigen" });

@@ -214,7 +214,7 @@ export function TourDetails({
   };
   const journeys = there ?? tour.noConnection ?? (trip.out.travel || trip.back.travel ? trip : null);
   const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
-  // Waypoints and travel; what follows them spans both columns.
+  // Waypoints and travel; what stands above them spans both columns.
   const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
   const statedMin: Record<string, number | null> = {
     ascent: stated.value.ascentMin,
@@ -225,7 +225,7 @@ export function TourDetails({
     <div
       className={`grid gap-y-6 text-sm ${sideBySide ? "xl:grid-cols-[auto_16rem] xl:justify-start xl:gap-x-16" : ""}`}
     >
-      {/* From xl up waypoints and travel sit side by side; everything else follows below, one after another. */}
+      {/* Waypoints and travel take the most space, so they come last; from xl up they sit side by side. */}
       <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
         {[
           ...values.map(({ note, ...shown }) => {
@@ -293,6 +293,19 @@ export function TourDetails({
         </Section>
       )}
       {otherTours && <div className={`space-y-6 ${fullWidth}`}>{otherTours}</div>}
+      <Section heading={text.sections.sources} className={fullWidth}>
+        <TourSources tour={tour} messages={messages} />
+      </Section>
+      <Section heading={text.sections.reports} className={fullWidth}>
+        <RecentReports
+          // Another tour's starts with its last ones again.
+          key={tour.id}
+          tourId={tour.id}
+          reports={tour.reports?.value ?? []}
+          hasMore={tour.moreReports}
+          messages={messages}
+        />
+      </Section>
       {weather && (
         <Section heading={text.sections.waypoints}>
           <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
@@ -307,19 +320,6 @@ export function TourDetails({
           )}
         </Section>
       )}
-      <Section heading={text.sections.sources} className={fullWidth}>
-        <TourSources tour={tour} messages={messages} />
-      </Section>
-      <Section heading={text.sections.reports} className={fullWidth}>
-        <RecentReports
-          // Another tour's starts with its last ones again.
-          key={tour.id}
-          tourId={tour.id}
-          reports={tour.reports?.value ?? []}
-          hasMore={tour.moreReports}
-          messages={messages}
-        />
-      </Section>
     </div>
   );
 }

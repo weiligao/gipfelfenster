@@ -191,10 +191,11 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
   const day = await box(page.getByRole("combobox", { name: "Datum" }));
   const station = await box(page.getByRole("combobox", { name: "Haltestelle, ab der du reist" }));
   expect(gpx.x - share.right).toBeCloseTo(8, 0);
+  expect([gpx.width, gpx.height]).toEqual([share.width, share.height]);
   expect(card.right - gpx.right).toBeLessThanOrEqual(26);
   if (isMobile) {
     expect(Math.abs(share.middle - back.middle)).toBeLessThan(2);
-    expect(Math.min(share.width, share.height, gpx.height)).toBeGreaterThanOrEqual(44);
+    expect(Math.min(share.width, share.height)).toBeGreaterThanOrEqual(44);
     expect(station.x).toBeCloseTo(day.x, 0);
     expect(station.right).toBeCloseTo(day.right, 0);
   } else {
@@ -202,6 +203,14 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
     expect(share.x).toBeGreaterThan(heading.right);
     expect(day.middle).toBeCloseTo(station.middle, 0);
   }
+});
+
+test("has the waypoints and the travel times below the reports", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(title(page)).toHaveText(/Von Les Rosalys/);
+  const headings = page.getByRole("article").getByRole("heading", { level: 2 });
+  expect((await headings.allTextContents()).slice(-3)).toEqual(["Tourenberichte", "Wegpunkte", "Reise"]);
 });
 
 test("has the tour's type above its title", async ({ page }) => {

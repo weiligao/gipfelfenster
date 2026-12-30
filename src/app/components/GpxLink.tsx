@@ -1,6 +1,6 @@
 import type { Messages } from "@/lib/i18n";
 
-/** Downloads a route for a map app or watch. */
+/** Downloads a route for a map app or watch: an icon the size of those beside it, with the format in it. */
 export function GpxLink({ href, messages }: { href: string; messages: Messages }) {
   return (
     <a
@@ -8,7 +8,7 @@ export function GpxLink({ href, messages }: { href: string; messages: Messages }
       download
       aria-label={messages.tourPage.gpx}
       title={messages.tourPage.gpx}
-      className="inline-flex h-11 items-center gap-1.5 rounded-md border border-rock-300 bg-surface px-3 text-sm text-rock-700 hover:bg-rock-100 sm:h-9"
+      className="inline-flex size-11 items-center justify-center rounded-md border border-rock-300 bg-surface text-rock-700 hover:bg-rock-100 sm:size-9"
     >
       <svg
         aria-hidden="true"
@@ -18,11 +18,13 @@ export function GpxLink({ href, messages }: { href: string; messages: Messages }
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="h-5 w-5 shrink-0"
+        className="h-7 w-7 shrink-0"
       >
-        <path d="M12 3v12m-4-4 4 4 4-4M4 20h16" />
+        <path d="M12 2v9m-4-4 4 4 4-4" />
+        <text x="12" y="22" textAnchor="middle" fill="currentColor" stroke="none" className="text-[8.5px] font-bold">
+          GPX
+        </text>
       </svg>
-      GPX
     </a>
   );
 }
