@@ -16,7 +16,6 @@ import {
   ACTIVITIES,
   ACTIVITY_SLUG,
   CLIMB_BOUNDS,
-  DEFAULT_STOPS,
   GRADE_SCALE,
   gradesOf,
   MAX_TEXT,
@@ -31,7 +30,6 @@ import {
   type Range,
   type TourSearch,
 } from "@/lib/tour-search";
-import { STOP_ENDS } from "@/lib/tours/ends";
 import {
   AVALANCHE_SOURCE,
   PLACE_LINK_SOURCES,
@@ -110,17 +108,12 @@ export const searchToursInput = z.object({
   min_conditions: minRating.describe(
     'Conditions (snow, avalanche danger, wet ground, ice) rated at least this good. Default "good", otherwise like min_weather. Winter hiking trails rate only the avalanche danger: those without a bulletin for the day are listed too, with null conditions.',
   ),
-  stops: z
-    .array(z.enum(STOP_ENDS))
-    .max(STOP_ENDS.length)
-    .optional()
-    .describe(
-      'Whether the tour has a public transport stop at both its start and end, at one or at none. Default ["both"]; all three for every tour.',
-    ),
   include_without_connection: z
     .boolean()
     .optional()
-    .describe("Also tours with stops but no suitable connection that day. Default false."),
+    .describe(
+      "Also tours without a public transport stop at both their start and end, or without a suitable connection that day. Default false.",
+    ),
   sort: z
     .enum(SORTS as [string, ...string[]])
     .optional()
@@ -265,7 +258,6 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       travelHours: args.travel_max_hours ?? null,
       minWeather: MIN_RATINGS.find((rating) => rating === args.min_weather) ?? defaults.minWeather,
       minConditions: MIN_RATINGS.find((rating) => rating === args.min_conditions) ?? defaults.minConditions,
-      stops: STOP_ENDS.filter((ends) => (args.stops ?? DEFAULT_STOPS).includes(ends)),
       withoutConnection: args.include_without_connection ?? false,
       sort: SORTS.find((sort) => sort === args.sort) ?? defaults.sort,
       order: args.order ?? defaults.order,
@@ -281,7 +273,8 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       applied_defaults: {
         min_weather: args.min_weather ? undefined : search.minWeather,
         min_conditions: args.min_conditions ? undefined : search.minConditions,
-        stops: args.stops ? undefined : search.stops,
+        include_without_connection:
+          args.include_without_connection === undefined ? search.withoutConnection : undefined,
       },
       total: results.total,
       total_without_filters: results.available,
@@ -358,7 +351,7 @@ export function getReferenceData({ language }: z.infer<typeof getReferenceDataIn
 
 export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hiking trails, ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
 Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint. Pass the person's language to each.
-By default only tours with good weather and conditions and a stop at both ends are listed. If few fit, say which filters applied before you loosen them.
+By default only tours with good weather and conditions, a stop at both ends and a connection that day are listed. If few fit, say which filters applied before you loosen them.
 Forecasts reach about 5 days ahead, the avalanche bulletin covers today and tomorrow, and travel times about 2 weeks. Null means unknown, not zero or none.
 Never call a tour safe. Ratings are hints, and how long a tour takes isn't known: don't state a duration as if it came from here.
 Every answer lists its sources with their licenses and what is stated, parsed or calculated. Name the sources you use, link each tour to its page_url or source_url, and say that calculated values are calculated by Gipfelfenster.

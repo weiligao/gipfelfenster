@@ -47,7 +47,6 @@ function errorOf(result: Result) {
 const EVERY = {
   min_weather: "any",
   min_conditions: "any",
-  stops: ["both", "one", "none"],
   include_without_connection: true,
 } satisfies Partial<Parameters<typeof searchTours>[0]>;
 
@@ -64,7 +63,7 @@ describe("searchTours", () => {
       station: "Zürich HB",
       has_travel_times: true,
       has_forecast: true,
-      applied_defaults: { min_weather: "good", min_conditions: "good", stops: ["both"] },
+      applied_defaults: { min_weather: "good", min_conditions: "good", include_without_connection: false },
       total: page.results.total,
     });
     expect(titles(answer)).toEqual(titles(page.results));

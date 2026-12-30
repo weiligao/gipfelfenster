@@ -115,10 +115,10 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>{it.filters.stops}:</strong> A non più di {number(MAX_STOP_DISTANCE_M / 1000)} km in linea
-            d&apos;aria dalla partenza e dall&apos;arrivo si trova una fermata. Se dista più di {number(STOP_THERE_M)}{" "}
-            m, conta solo se è al massimo {number(MAX_STOP_CLIMB_M)} m più in alto o più in basso. Conta solo la fermata
-            più vicina, anche se un&apos;altra un po&apos; più lontana va meglio. Il giorno non ha importanza.
+            <strong>Fermata:</strong> A non più di {number(MAX_STOP_DISTANCE_M / 1000)} km in linea d&apos;aria dalla
+            partenza e dall&apos;arrivo si trova una fermata. Se dista più di {number(STOP_THERE_M)} m, conta solo se è
+            al massimo {number(MAX_STOP_CLIMB_M)} m più in alto o più in basso. Conta solo la fermata più vicina, anche
+            se un&apos;altra un po&apos; più lontana va meglio. Il giorno non ha importanza.
           </li>
           <li>
             <strong>Collegamento:</strong> In questo giorno c&apos;è un collegamento di andata e ritorno.

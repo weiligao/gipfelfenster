@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { STOP_ENDS } from "@/lib/tours/ends";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -11,11 +10,9 @@ import type { TourActivity } from "@/lib/tours/tour";
 import {
   ACTIVITIES,
   CLIMB_BOUNDS,
-  DEFAULT_STOPS,
   ACTIVITY_SLUG,
   GRADED_ACTIVITIES,
   gradeBounds,
-  isDefault,
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
@@ -76,11 +73,6 @@ function Chevron({ className = "" }: { className?: string }) {
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
     </svg>
   );
-}
-
-/** A chip group's choice after one of its chips was switched. */
-function toggled<T>(chosen: readonly T[], value: T, on: boolean): T[] {
-  return on ? [...chosen, value] : chosen.filter((other) => other !== value);
 }
 
 /** The slider over an activity's main grades. */
@@ -145,7 +137,6 @@ export function Filters({
       search.ascentM.max !== null ||
       search.descentM.min !== null ||
       search.descentM.max !== null ||
-      !isDefault(search.stops, DEFAULT_STOPS) ||
       search.withoutConnection ||
       search.withReports,
   );
@@ -326,21 +317,6 @@ export function Filters({
             </button>
 
             <div id="advanced-filters" hidden={!advancedOpen} className="mt-4 flex flex-col gap-4">
-              <FilterRow id="filter-stops" label={text.stops}>
-                {STOP_ENDS.map((ends) => (
-                  <label key={ends} className={chip}>
-                    <input
-                      type="checkbox"
-                      name="stops"
-                      value={ends}
-                      checked={state.stops.includes(ends)}
-                      onChange={(event) => update({ stops: toggled(state.stops, ends, event.target.checked) })}
-                      className="sr-only"
-                    />
-                    {text.stopEnds[ends]}
-                  </label>
-                ))}
-              </FilterRow>
               <Switch checked={state.withoutConnection} onChange={(on) => update({ withoutConnection: on })}>
                 {text.withoutConnection}
               </Switch>

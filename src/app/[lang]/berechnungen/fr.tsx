@@ -116,10 +116,10 @@ export function Content() {
         </p>
         <ul>
           <li>
-            <strong>{fr.filters.stops} :</strong> Un arrêt se trouve à {number(MAX_STOP_DISTANCE_M / 1000)} km au plus à
-            vol d&apos;oiseau du départ et de l&apos;arrivée. S&apos;il est à plus de {number(STOP_THERE_M)} m, il ne
-            compte que s&apos;il est au maximum {number(MAX_STOP_CLIMB_M)} m plus haut ou plus bas. Seul l&apos;arrêt le
-            plus proche compte, même si un autre un peu plus éloigné convient mieux. Le jour ne joue aucun rôle.
+            <strong>Arrêt :</strong> Un arrêt se trouve à {number(MAX_STOP_DISTANCE_M / 1000)} km au plus à vol
+            d&apos;oiseau du départ et de l&apos;arrivée. S&apos;il est à plus de {number(STOP_THERE_M)} m, il ne compte
+            que s&apos;il est au maximum {number(MAX_STOP_CLIMB_M)} m plus haut ou plus bas. Seul l&apos;arrêt le plus
+            proche compte, même si un autre un peu plus éloigné convient mieux. Le jour ne joue aucun rôle.
           </li>
           <li>
             <strong>Liaison :</strong> Ce jour-là, il existe une liaison à l&apos;aller et au retour.
