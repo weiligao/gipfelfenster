@@ -217,6 +217,19 @@ export async function findFavorite(
     : null;
 }
 
+/** The ID a record at a source is listed with now, or null when the source no longer has it. */
+export async function findByRecord(
+  db: Db,
+  { source, externalId, activity }: { source: TourSource; externalId: string; activity: TourActivity },
+): Promise<number | null> {
+  const [row] = await queryRows<{ id: number }>(
+    db,
+    sql`SELECT coalesce(same_as, id) AS id FROM legs
+        WHERE source = ${source} AND external_id = ${externalId} AND activity = ${activity}`,
+  );
+  return row?.id ?? null;
+}
+
 /** The tours listed under another ID, as both are the same tour, each with that ID. */
 export async function loadSameAs(db: Db): Promise<[number, number][]> {
   const rows = await queryRows<{ id: number; same_as: number }>(

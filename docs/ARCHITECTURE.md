@@ -753,7 +753,7 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ## Accounts
 
-Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys and favorites. The pages are `/login` and `/account`; the header links the one that fits.
+Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys and favorites. The pages are `/login`, `/account` and `/favorites`; the header links those that fit.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
 
@@ -770,7 +770,8 @@ Optional, copied from UtoTouren (`src/server/auth/`) and like there without a na
 - **Rate limits** (`src/server/rate-limit.ts`): per minute and client 10 for signing in and changes, 60 for changing favorites, 60 for reading with a session cookie and 120 for searching with one; the client is an HMAC of the IP address. Without Redis or when it fails, requests go through.
 - **Favorites** (`src/server/favorites.ts`): at most 100 (`MAX_FAVORITES`), each one route. Their stars read one store in the browser (`useFavorites.ts`); signed out, a star leads to `/login?favorite=<id>`, which saves it after signing in.
   - **In the list** those that fit come first. The server orders it, as it is paged there: the home page and `/api/tours` read the favorites of a request with a session cookie. The MCP endpoint doesn't.
-  - **When a tour's ID changes:** one listed under another since (`legs.same_as`) counts as that one (`listedAs` in `search.ts`). One that was withdrawn and comes back gets a new ID; its record at the source is kept to find it by, which nothing does yet.
+  - **When a tour's ID changes:** one listed under another since (`legs.same_as`) counts as that one (`listedAs` in `search.ts`). One that was withdrawn and comes back gets a new ID; the favorites page finds it by its record at the source and stores the new ID. One gone for good stays there by its title until removed.
+  - **`/favorites`** has every favorite on every day with a forecast, from today on, whatever the filters say (`searchFavorites` in `search.ts`, `src/lib/tours/favorites.ts`): ratings, travel time or why there is none, closures and firing. Those with the next day rated good for both the weather and the conditions, and with a connection, come first. The station is the one remembered with the filters in the browser. On days without an avalanche bulletin it says that the danger isn't known yet.
 - **When Redis fails,** a visitor counts as signed out, and the list says that the favorites aren't first.
 
 ## Environment variables

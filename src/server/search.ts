@@ -18,13 +18,14 @@ import {
   wildlifeAt,
   type DayData,
 } from "@/lib/tours/filter";
+import { favoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
 import type { StatedValues } from "@/lib/tours/imported";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { MAX_TOUR_ID } from "@/lib/favorites";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
 import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
-import { ACTIVITIES, nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
+import { ACTIVITIES, daysBetween, nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { wordsOf } from "@/lib/search-words";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
@@ -498,6 +499,66 @@ export async function searchTourPage(
         ...described(day),
       }
     : null;
+}
+
+/** Whether a tour is listed in its activity. */
+export async function listed(): Promise<(tour: { id: number; activity: TourActivity }) => Promise<boolean>> {
+  const { tours: version } = await versions();
+  return async ({ id, activity }) => (await tours(activity, version)).some((tour) => tour.id === id);
+}
+
+/** These tours, all of them listed, on every day with a forecast from today on, whatever the filters say. */
+export async function searchFavorites(
+  favorites: readonly { id: number; activity: TourActivity }[],
+  from: string | null,
+  today: string,
+  locale: Locale,
+): Promise<{ origin: TravelStop; tours: FavoriteTour[] }> {
+  const { weather } = await versions();
+  // Before the first forecast, and with one that has run out, the travel of tomorrow alone.
+  const dates = weather ? daysBetween(today > weather.firstDate ? today : weather.firstDate, weather.lastDate) : [];
+  const shownDates = dates.length > 0 ? dates : [nextDay(today)];
+  const activities = [...new Set(favorites.map(({ activity }) => activity))];
+  const perActivity = await Promise.all(
+    activities.map(async (activity) => {
+      const search = { ...parseTourSearch({}), activity, from };
+      const days = await Promise.all(shownDates.map((date) => dayOf({ ...search, date }, today, locale)));
+      const ids = favorites.filter((favorite) => favorite.activity === activity).map(({ id }) => id);
+      return ids.flatMap((id): FavoriteTour[] => {
+        const summaries = days.flatMap(({ all, data, date }) => {
+          // Alone, so that its variants aren't looked for on every day.
+          const own = all.filter((tour) => tour.id === id);
+          const summary = tourSummary(own, id, search, data);
+          return summary ? [{ summary, data, date }] : [];
+        });
+        const [first] = summaries;
+        return first
+          ? [
+              {
+                id,
+                activity,
+                title: first.summary.title,
+                lang: first.summary.lang,
+                grade: first.summary.grade,
+                site: first.summary.site,
+                ascentM: first.summary.ascentM,
+                descentM: first.summary.descentM,
+                climbNote: first.summary.climbNote,
+                days: summaries.map(({ summary, data, date }) =>
+                  favoriteDay(summary, {
+                    date,
+                    withTravel: data.travel !== null,
+                    withWeather: data.weather !== null,
+                    withBulletin: data.avalanche !== null,
+                  }),
+                ),
+              },
+            ]
+          : [];
+      });
+    }),
+  );
+  return { origin: await origin(from, today), tours: perActivity.flat() };
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */

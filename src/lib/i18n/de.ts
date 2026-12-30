@@ -96,6 +96,18 @@ export const de = {
     failed: "Das hat nicht geklappt. Versuche es noch einmal.",
   },
   favorites: {
+    title: "Favoriten",
+    metaDescription: "Deine Favoriten an allen Tagen mit Prognose.",
+    empty: "Du hast noch keine Favoriten. Suche eine Tour und markiere sie mit dem Stern.",
+    search: "Suchen",
+    unavailable: "Deine Favoriten konnten nicht geladen werden. Versuche es später noch einmal.",
+    order: "Reihenfolge",
+    sorts: { day: "Nächster guter Tag", name: "Name" },
+    noStop: "Keine Haltestelle",
+    noTravel: "Keine Reisezeit",
+    onDay: "{day}: {title}",
+    dangerUnknown: "Lawinengefahr noch nicht bekannt",
+    gone: "Nicht mehr bei der Quelle.",
     label: "Favorit",
     /** The star's name; pressed or not tells whether the tour is one. */
     toggle: "Favorit: {title}",
