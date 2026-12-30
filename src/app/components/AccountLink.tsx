@@ -7,7 +7,7 @@ import { useAccount } from "./useAccount";
 
 /**
  * "Anmelden" or "Konto" in the header band. Invisible until the browser knows whether it is
- * signed in, so neither the label nor the lines beside it change on load.
+ * signed in, so the label doesn't change on load.
  */
 export function AccountLink({ messages }: { messages: Messages }) {
   const { status } = useAccount();
@@ -15,7 +15,7 @@ export function AccountLink({ messages }: { messages: Messages }) {
   return (
     <Link
       href={localePath(messages.locale, isSignedIn ? "/account" : "/login")}
-      className={`inline-flex min-h-6 shrink-0 items-center rounded text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-white ${status === "loading" ? "invisible" : ""}`}
+      className={`inline-flex min-h-6 items-center rounded px-2 py-1 text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-white ${status === "loading" ? "invisible" : ""}`}
     >
       {isSignedIn ? messages.header.account : messages.header.signIn}
     </Link>

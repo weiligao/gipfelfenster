@@ -6,7 +6,8 @@ import { LanguageMenu } from "./LanguageMenu";
 import { LogoMark } from "./LogoMark";
 import { MountainRidges } from "./MountainRidges";
 
-const BRAND_CLASS = "inline-flex items-center gap-3 text-[1.75rem] font-bold leading-none tracking-tight";
+const BRAND_CLASS =
+  "inline-flex items-center gap-2 text-2xl font-bold leading-none tracking-tight sm:gap-3 sm:text-[1.75rem]";
 
 /**
  * Night-blue band at the top of every page, with mountain ridges in alpenglow fading in
@@ -15,10 +16,10 @@ const BRAND_CLASS = "inline-flex items-center gap-3 text-[1.75rem] font-bold lea
  */
 export function BrandHeader({ messages, isHome = false }: { messages: Messages; isHome?: boolean }) {
   return (
-    <header className="relative isolate z-30 bg-night text-white">
-      <MountainRidges className="absolute inset-y-0 right-0 -z-10 h-full w-full [mask-image:linear-gradient(to_right,transparent,black_45%)] opacity-40 sm:w-3/5 sm:opacity-100" />
+    <header className="relative isolate z-30 overflow-x-clip bg-night text-white">
+      <MountainRidges className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_right,transparent,black)] opacity-70 sm:[mask-image:linear-gradient(to_right,transparent_40%,black_67%)] sm:opacity-100" />
       <div className="mx-auto max-w-7xl px-4 py-4 sm:py-5">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+        <div className="flex flex-col items-start min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between">
           {isHome ? (
             <h1 className={BRAND_CLASS}>
               <LogoMark className="h-9 w-9" />
@@ -35,12 +36,15 @@ export function BrandHeader({ messages, isHome = false }: { messages: Messages; 
               Gipfelfenster
             </Link>
           )}
-          <LanguageMenu messages={messages} />
+          {/* The blurred night patch fades the ridges out behind the links, as in UtoTouren; on phones the
+              ridges stay below them. Under 360 px the links have their own line whatever the account
+              link says, so nothing moves on load. */}
+          <div className="relative -mr-2 flex items-center self-end before:absolute before:-inset-x-6 before:-inset-y-3 before:-z-10 before:rounded-full before:bg-night before:blur-md max-sm:before:hidden min-[360px]:self-auto sm:gap-x-2">
+            <AccountLink messages={messages} />
+            <LanguageMenu messages={messages} />
+          </div>
         </div>
-        <div className="mt-2 flex items-end justify-between gap-4">
-          <p className="max-w-[90ch] text-sm text-night-muted">{messages.header.tagline}</p>
-          <AccountLink messages={messages} />
-        </div>
+        <p className="mt-2 max-w-[90ch] text-sm text-night-muted">{messages.header.tagline}</p>
       </div>
     </header>
   );

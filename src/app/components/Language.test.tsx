@@ -57,7 +57,9 @@ describe("LanguageMenu", () => {
     window.history.replaceState(null, "", "/?activity=hike&stops=one&stops=both");
     await show(<LanguageMenu messages={de} locales={BOTH} />);
     expect(links()).toEqual(["/?activity=hike&stops=one&stops=both", "/en?activity=hike&stops=one&stops=both"]);
-    expect(container.querySelector("summary")?.textContent).toBe("Sprache: Deutsch");
+    // Without the code that phones show instead of the name.
+    const label = [...container.querySelectorAll("summary > :not([aria-hidden])")].map((part) => part.textContent);
+    expect(label.join("")).toBe("Sprache: Deutsch");
     expect(container.querySelector("[aria-current]")?.textContent).toBe("Deutsch");
   });
 
