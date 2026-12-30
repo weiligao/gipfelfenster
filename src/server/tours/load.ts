@@ -10,7 +10,7 @@ import { GRADE_RECORD, type FerrataGrade } from "@/lib/tours/ferrata-grade";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
 import { STOP_THERE_M } from "@/lib/tours/imported";
-import { END_STOP_KM } from "@/lib/tours/named-places";
+import { STOP_AT_M } from "@/lib/tours/named-places";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
 import type { TravelStop } from "@/lib/travel/stop";
 import { queryRows, type Db } from "@/server/db/query";
@@ -178,9 +178,6 @@ const KNOWN_SOURCES = sql.join(
   Object.keys(TOUR_SOURCES).map((source) => sql`${source}`),
   sql`, `,
 );
-
-/** A stop this near is at the waypoint, as at a tour's end (`END_STOP_KM`): from farther away, the way there isn't known. */
-const STOP_AT_M = END_STOP_KM * 1000;
 
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the

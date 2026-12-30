@@ -179,7 +179,7 @@ function MissingWay({
 
 /**
  * Below a waypoint's name: the way there where the tour starts and the way home where it ends, or why there is none.
- * At a stop in between, SBB's timetable home from there, for who cuts the tour short.
+ * At a stop in between, the way home from there, for who cuts the tour short; without one that day, SBB's timetable.
  */
 export function WaypointWays({
   place,
@@ -199,13 +199,28 @@ export function WaypointWays({
   messages: Messages;
 }) {
   const text = messages.tour;
+  const wayLine = (way: Way, day: string, travel: TripHalf["travel"]) =>
+    travel && (
+      // Makes up for the button's negative margin: 24 px to tap for each.
+      <div key={way} className="py-0.5">
+        <JourneyNote
+          id={`journey-${way}-${place.id}-${view}`}
+          way={way}
+          date={day}
+          travel={travel}
+          origin={origin}
+          messages={messages}
+        />
+      </div>
+    );
   const ways = (["out", "back"] as const).filter((way) => trip[way].placeId === place.id);
   if (ways.length === 0) {
     const isEnd = [trip.out, trip.back].some(({ travel, stop }) => (travel?.stop ?? stop)?.id === place.stop?.id);
+    if (!place.stop || isEnd || place.stop.id === origin.id) {
+      return null;
+    }
     return (
-      place.stop &&
-      !isEnd &&
-      place.stop.id !== origin.id && (
+      wayLine("back", date, place.home) ?? (
         <ExternalLink
           href={sbbSearchLink(place.stop, origin, date, messages.locale)}
           hint={place.stop.name}
@@ -224,22 +239,10 @@ export function WaypointWays({
   if (ways.length === 2 && remote) {
     return <MissingWay way={null} half={trip.out} origin={origin} place={place} messages={messages} />;
   }
-  return ways.map((way) => {
-    const { travel, date: day } = trip[way];
-    return travel ? (
-      // Makes up for the button's negative margin: 24 px to tap for each.
-      <div key={way} className="py-0.5">
-        <JourneyNote
-          id={`journey-${way}-${view}`}
-          way={way}
-          date={day}
-          travel={travel}
-          origin={origin}
-          messages={messages}
-        />
-      </div>
-    ) : (
-      <MissingWay key={way} way={way} half={trip[way]} origin={origin} place={place} messages={messages} />
-    );
-  });
+  return ways.map(
+    (way) =>
+      wayLine(way, trip[way].date, trip[way].travel) ?? (
+        <MissingWay key={way} way={way} half={trip[way]} origin={origin} place={place} messages={messages} />
+      ),
+  );
 }

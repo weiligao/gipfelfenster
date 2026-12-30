@@ -14,6 +14,8 @@ export interface DayInputs {
   stops: readonly string[];
   /** Swiss stop numbers of the trailheads. */
   trailheads: readonly string[];
+  /** Swiss stop numbers of the stops on the way, which only have journeys back. */
+  onTheWay: readonly string[];
   /** Everything else that shapes the rows, such as the windows and the algorithm's version. */
   settings: unknown;
 }
@@ -24,7 +26,7 @@ function updateBytes(hash: Hash, name: string, array: ArrayBufferView): void {
   hash.update(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
 }
 
-export function dayInputHash({ timetable: tt, stops, trailheads, settings }: DayInputs): string {
+export function dayInputHash({ timetable: tt, stops, trailheads, onTheWay, settings }: DayInputs): string {
   const hash = createHash("sha256");
   updateBytes(hash, "from", tt.from);
   updateBytes(hash, "to", tt.to);
@@ -39,6 +41,7 @@ export function dayInputHash({ timetable: tt, stops, trailheads, settings }: Day
   updateBytes(hash, "walkMinutes", tt.walksFrom.minutes);
   hash.update(`stops:${stops.join(",")};`);
   hash.update(`trailheads:${[...trailheads].sort().join(",")};`);
+  hash.update(`onTheWay:${[...onTheWay].sort().join(",")};`);
   hash.update(`settings:${JSON.stringify(settings)};`);
   return hash.digest("hex");
 }

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { daysAfter, sampleDay } from "./sample-day";
 
 /** A tour's own page. */
 
@@ -234,16 +235,37 @@ test("has the reports above the variants, and the waypoints last", async ({ page
   ]);
 });
 
-test("has the waypoints with the journeys on a day without a forecast too", async ({ page }) => {
+test("offers the days of the forecast, and has the waypoints alone on a later one a link asks for", async ({
+  page,
+}) => {
   await page.goto(LIST);
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toHaveText(/Von Les Rosalys/);
-  const table = page.getByRole("article").getByRole("table").filter({ hasText: "Vormittag" });
-  await expect(table).toBeVisible();
-  await page.getByRole("combobox", { name: "Datum" }).selectOption({ index: 12 });
-  await expect(table).toHaveCount(0);
-  await page.getByRole("button", { name: /^Hinfahrt \d\d:\d\d–/ }).click();
-  await expect(page.getByRole("dialog", { name: "Kürzeste Hinfahrt" })).toBeVisible();
+  const article = page.getByRole("article");
+  await expect(article.getByRole("table").filter({ hasText: "Vormittag" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Datum" }).getByRole("option")).toHaveCount(5);
+  await page.goto(`${new URL(page.url()).pathname}?date=${daysAfter(await sampleDay(), 12)}`);
+  await expect(article.getByRole("heading", { name: "Wegpunkte" })).toBeVisible();
+  await expect(article.getByRole("table").filter({ hasText: "Vormittag" })).toHaveCount(0);
+  await expect(article.getByRole("button", { name: /^Hinfahrt/ })).toHaveCount(0);
+});
+
+test("has the way home from a stop on the way", async ({ page }) => {
+  await page.goto("/?activity=hike&q=Niremont&weather=any&conditions=any");
+  await page
+    .getByRole("link", { name: /Niremont: en traversée/ })
+    .first()
+    .click();
+  await expect(title(page)).toHaveText(/Niremont/);
+  // The first of the two ways home, above the one from the tour's end.
+  await page
+    .getByRole("article")
+    .getByRole("button", { name: /^Rückfahrt \d\d:\d\d–/ })
+    .first()
+    .click();
+  const note = page.getByRole("dialog", { name: "Kürzeste Rückfahrt" });
+  await expect(note).toContainText("Niremont");
+  await expect(note.getByRole("link", { name: /sbb\.ch/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -430,10 +452,10 @@ test("says on other days that no firing is announced, or that the notices aren't
   await page.getByRole("link", { name: /^Furka Bike/ }).click();
   const firing = firingOf(page);
   await expect(firing).toBeVisible();
-  const days = page.getByLabel("Datum");
-  await days.selectOption({ index: 5 });
+  await page.getByLabel("Datum").selectOption({ index: 4 });
   await expect(firing).toContainText("kein Schiessen angekündigt");
-  await days.selectOption({ index: 12 });
+  // Past the days on offer, by a link.
+  await page.goto(`${new URL(page.url()).pathname}?date=${daysAfter(await sampleDay(), 12)}`);
   await expect(firing).toContainText("noch nicht publiziert");
 });
 
@@ -461,7 +483,7 @@ test("has the wildlife zones in season with their rule, and those out of season 
   expect(results.violations).toEqual([]);
 
   // Its season starts three days after today.
-  await page.getByLabel("Datum").selectOption({ index: 5 });
+  await page.getByLabel("Datum").selectOption({ index: 4 });
   await expect(zones).toHaveCount(2);
   await expect(zones.first()).toContainText("Empfohlen: ");
   await expect(wildlife).not.toContainText("ausserhalb der Schutzzeit");

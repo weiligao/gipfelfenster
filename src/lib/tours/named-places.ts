@@ -47,6 +47,8 @@ const TARGET_M = 60;
 /** A tour starts at a hut, summit or pass this near, or else at a stop or lift station within `END_STOP_KM`. */
 export const END_KM = 0.1;
 export const END_STOP_KM = 0.2;
+/** A stop this near is at the waypoint, as at a tour's end: from farther away, the way there isn't known. */
+export const STOP_AT_M = END_STOP_KM * 1000;
 
 /** Where several places are one waypoint, the first of these stays. */
 const ORDER = ["summit", "pass", "hut", "lift"] as const satisfies NamedKind[];

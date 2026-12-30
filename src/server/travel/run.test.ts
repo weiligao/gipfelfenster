@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
-import { asc } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -203,6 +203,7 @@ describe("runTravelTimes", () => {
     expect(result).toEqual({
       version: 1,
       trailheads: 3,
+      onTheWay: 0,
       reached: [{ origin: "8503000", out: 2, back: 2 }],
       computed: 2,
       reused: 0,
@@ -436,5 +437,34 @@ describe("runTravelTimes", () => {
       { origin: "8503000", out: 2, back: 2 },
       { origin: "8501004", out: 0, back: 0 },
     ]);
+  });
+
+  it("computes only the way home from a stop right at a waypoint on the way", async () => {
+    const id = "8501005";
+    await db.insert(schema.stops).values({ id, name: "Maighels", position: { x: 8.69, y: 46.62 } });
+    const at = (distance: number) =>
+      db.execute(sql`UPDATE nodes SET stop_id = ${id}, stop_distance_m = ${distance} WHERE id =
+        (SELECT min(node_id) FROM leg_points JOIN legs ON legs.id = leg_id WHERE activity = 'skitouring')`);
+    const withStop = feedDir({
+      ...FEED,
+      "stops.txt": [...FEED["stops.txt"], q("ch:1:sloid:1005", "Maighels", "46.62", "8.69", "", "", "", "", id)],
+      "trips.txt": [...FEED["trips.txt"], q("r", "TA", "hut", "", "", "", "", "", "")],
+      "stop_times.txt": [
+        ...FEED["stop_times.txt"],
+        q("hut", "07:45:00", "07:45:00", "ch:1:sloid:3000:1:1", "1", "0", "0"),
+        q("hut", "13:00:00", "13:00:00", "ch:1:sloid:1005", "2", "0", "0"),
+        q("hut", "14:45:00", "14:45:00", "ch:1:sloid:1003", "3", "0", "0"),
+      ],
+    });
+    const run = () => runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: withStop });
+    await at(201);
+    expect(await run()).toMatchObject({ trailheads: 3, onTheWay: 0 });
+    await at(200);
+    const { version, onTheWay } = await run();
+    expect(onTheWay).toBe(1);
+    const day = await loadTravelDay(db, version, "8503000", "2027-01-16");
+    const decode = (base64 = "") => decodeTravelRow(Buffer.from(base64, "base64"));
+    expect(decode(day?.back).get(id)).toEqual([{ departure: 780, arrival: 1023 }]);
+    expect(decode(day?.out).has(id)).toBe(false);
   });
 });
