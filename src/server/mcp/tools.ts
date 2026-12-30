@@ -9,7 +9,9 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { APP_URL } from "@/lib/app-url";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
-import { getMessages } from "@/lib/i18n";
+import { gradeIn } from "@/lib/grades";
+import { getMessages, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, localePath, PUBLIC_LOCALES } from "@/lib/i18n/locale";
 import {
   ACTIVITIES,
   ACTIVITY_SLUG,
@@ -57,6 +59,12 @@ const station = z
   .describe(
     `Where the journey starts: the name of a Swiss public transport stop, e.g. "Bern", or its number. Default: ${ORIGINS[0].name}. The answer names the stop used and others with a similar name.`,
   );
+const language = z
+  .enum(PUBLIC_LOCALES as [Locale, ...Locale[]])
+  .optional()
+  .describe(
+    "The language the person writes in, if it is one of these: titles where their source has it (title_language says which one a title is in), the letters of ski and alpine grades, and the linked pages. Ratings, reasons and sky stay in English. Without it, titles, grades and tour pages are the German ones.",
+  );
 /** The site's sliders have the same steps, so `search_url` finds the same tours. */
 const climb = z
   .number()
@@ -71,6 +79,7 @@ export const searchToursInput = z.object({
   activity: z.enum(SLUGS as [string, ...string[]]).describe("The type of tour."),
   date,
   station,
+  language,
   text: z
     .string()
     .max(MAX_TEXT)
@@ -81,7 +90,7 @@ export const searchToursInput = z.object({
     .max(10)
     .optional()
     .describe(
-      'Easiest main grade, e.g. "WS". Each activity has its own scale, winter-hike none: see get_reference_data.',
+      'Easiest main grade, e.g. "WS" ("PD" in the other languages; both work). Each activity has its own scale, winter-hike none: see get_reference_data.',
     ),
   grade_max: z.string().max(10).optional().describe("Hardest main grade, inclusive, on the same scale."),
   ascent_min_m: climb.describe("Least ascent in meters, in steps of 100."),
@@ -124,9 +133,10 @@ export const getTourDetailsInput = z.object({
   id: z.number().int().min(1).describe("The id of a tour, as search_tours returns it."),
   date,
   station,
+  language,
 });
 
-const getReferenceDataInput = z.object({});
+export const getReferenceDataInput = z.object({ language });
 
 interface ToolResult {
   [key: string]: unknown;
@@ -178,6 +188,8 @@ function checkStation(from: string | null, origin: DaySearch["origin"]) {
 /** The places of the grades on the activity's scale, counted from 1. */
 function gradeRange(activity: TourActivity, min: string | undefined, max: string | undefined): Range {
   const labels = gradesOf(activity).map(({ label }) => label);
+  // The letters differ by language and never mean another step.
+  const isGrade = (label: string, grade: string) => PUBLIC_LOCALES.some((locale) => gradeIn(locale, label) === grade);
   const place = (grade: string | undefined) => {
     if (grade === undefined) {
       return null;
@@ -187,7 +199,7 @@ function gradeRange(activity: TourActivity, min: string | undefined, max: string
         `The tours of ${ACTIVITY_SLUG[activity]} have no grades: leave out grade_min and grade_max.`,
       );
     }
-    const index = labels.indexOf(grade);
+    const index = labels.findIndex((label) => isGrade(label, grade));
     if (index < 0) {
       throw new InvalidArgument(
         `"${grade}" is not a main grade of ${ACTIVITY_SLUG[activity]}. Valid are: ${labels.join(", ")}.`,
@@ -224,8 +236,10 @@ function credited(credits: Credits) {
   return { sources: credits.list(), all_credits_url: `${APP_URL}/legal`, note: NOTE };
 }
 
-function answerDay(day: Omit<DaySearch, "results">, from: string | null): AnswerDay {
+function answerDay(day: Omit<DaySearch, "results">, from: string | null, language: Locale | undefined): AnswerDay {
   return {
+    locale: language ?? DEFAULT_LOCALE,
+    linkLocale: language ?? "en",
     date: day.date,
     origin: day.origin,
     from,
@@ -257,10 +271,10 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       order: args.order ?? defaults.order,
       page: args.page ?? 1,
     };
-    const { results, ...day } = await searchDay(search, today);
+    const { results, ...day } = await searchDay(search, today, args.language);
     checkStation(from, day.origin);
-    const credits = new Credits();
-    const tours = results.tours.map((tour) => tourAnswer(tour, answerDay(day, from), credits));
+    const credits = new Credits(args.language);
+    const tours = results.tours.map((tour) => tourAnswer(tour, answerDay(day, from, args.language), credits));
     return {
       ...dayAnswer(day, others),
       // Filters the assistant didn't set can be why few tours fit.
@@ -273,7 +287,7 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       total_without_filters: results.available,
       page: results.page,
       pages: results.pages,
-      search_url: `${APP_URL}/${tourSearchQuery({ ...search, date: day.date })}`,
+      search_url: `${APP_URL}${localePath(args.language ?? DEFAULT_LOCALE, `/${tourSearchQuery({ ...search, date: day.date })}`)}`,
       tours,
       ...credited(credits),
     };
@@ -284,7 +298,7 @@ export function getTourDetails(args: z.infer<typeof getTourDetailsInput>): Promi
   return answered(async () => {
     const today = swissDate(new Date());
     const { from, others } = await stationOf(args.station, today);
-    const load = (id: number) => searchTourPage(id, { date: args.date ?? null, from }, today);
+    const load = (id: number) => searchTourPage(id, { date: args.date ?? null, from }, today, args.language);
     let found = await load(args.id);
     // An entry that an import merged into another since the assistant got its ID.
     if (found && "listedAs" in found) {
@@ -295,9 +309,9 @@ export function getTourDetails(args: z.infer<typeof getTourDetailsInput>): Promi
     }
     const { tour, stages: _stages, out, back, ...day } = found;
     checkStation(from, day.origin);
-    const credits = new Credits();
+    const credits = new Credits(args.language);
     const { from: start, split, to } = ACTIVITY_PROFILES[tour.activity].weather;
-    const details = tourDetails(tour, { out, back }, answerDay(day, from), credits);
+    const details = tourDetails(tour, { out, back }, answerDay(day, from, args.language), credits);
     return {
       ...dayAnswer(day, others),
       hours: {
@@ -323,16 +337,17 @@ const SOURCES = [
   { gives: "avalanche danger", name: AVALANCHE_SOURCE.name, license: AVALANCHE_SOURCE.license },
 ];
 
-export function getReferenceData(): ToolResult {
+export function getReferenceData({ language }: z.infer<typeof getReferenceDataInput> = {}): ToolResult {
   const names = getMessages("en").filters.activities;
   return jsonResult({
     activities: ACTIVITIES.map((activity) => ({
       value: ACTIVITY_SLUG[activity],
       name: names[activity],
       grade_scale: GRADE_SCALE[activity],
-      grades: gradesOf(activity).map(({ label }) => label),
+      grades: gradesOf(activity).map(({ label }) => gradeIn(language ?? DEFAULT_LOCALE, label)),
     })),
-    grades_note: 'Main grades, easiest first. Each includes its "-" and "+" steps: WS is WS-, WS and WS+.',
+    grades_note:
+      'Main grades, easiest first. Each includes its "-" and "+" steps: WS is WS-, WS and WS+. In German the SAC writes L, WS, ZS, S, SS, AS and EX for F, PD, AD, D, TD (Italian MD), ED and EX.',
     ratings: MIN_RATINGS.filter((rating) => rating !== "any"),
     ratings_explained_url: `${APP_URL}/berechnungen`,
     sources: SOURCES,
@@ -342,7 +357,7 @@ export function getReferenceData(): ToolResult {
 }
 
 export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: ski and snowshoe tours, winter hiking trails, hikes, via ferratas, alpine tours, rock and ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
-Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint.
+Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint. Pass the person's language to each.
 By default only tours with good weather and conditions and a stop at both ends are listed. If few fit, say which filters applied before you loosen them.
 Forecasts reach about 5 days ahead, the avalanche bulletin covers today and tomorrow, and travel times about 2 weeks. Null means unknown, not zero or none.
 Never call a tour safe. Ratings are hints, and how long a tour takes isn't known: don't state a duration as if it came from here.
@@ -382,6 +397,6 @@ export function registerTools(server: McpServer): void {
       inputSchema: getReferenceDataInput,
       annotations: READ_ONLY,
     },
-    () => getReferenceData(),
+    (args) => getReferenceData(args),
   );
 }

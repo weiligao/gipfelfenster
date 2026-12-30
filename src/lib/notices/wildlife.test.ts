@@ -96,7 +96,8 @@ describe("wildlifeOn", () => {
   });
 
   it("gives the map only the outlines in season", () => {
-    const drawn = (date: string) => (JSON.parse(noticeShapes([], on(date))) as { wildlife: unknown[] }).wildlife;
+    const drawn = (date: string) =>
+      (JSON.parse(noticeShapes({ closures: null, firing: null }, on(date))) as { wildlife: unknown[] }).wildlife;
     expect(drawn("2027-04-15")).toHaveLength(3);
     expect(drawn("2027-08-01")).toHaveLength(1);
   });

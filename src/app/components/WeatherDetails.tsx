@@ -331,7 +331,7 @@ function waypointLinks({ points, avalanche }: TourWeather, messages: Messages): 
     if (region) {
       links.push({
         href: bulletinPdfUrl(region.id, language),
-        text: fill(text.avalanche.link, { region: region.name }),
+        text: fill(text.avalanche.link, { region: region.names?.[language] ?? region.name }),
       });
     }
     for (const { value: station } of stations) {

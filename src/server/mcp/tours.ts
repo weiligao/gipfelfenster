@@ -2,12 +2,17 @@ import "server-only";
 import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import { APP_URL } from "@/lib/app-url";
 import { wetness, type ConditionsCause } from "@/lib/conditions/rating";
-import { fill, getMessages } from "@/lib/i18n";
+import { gradeIn } from "@/lib/grades";
+import { fill, getMessages, type Locale } from "@/lib/i18n";
+import { apiPath, localePath } from "@/lib/i18n/locale";
+import { sourcePage } from "@/lib/i18n/source-page";
+import { inLanguage } from "@/lib/notices/translated";
 import type { Rated } from "@/lib/ratings";
 import { forecastPageUrl } from "@/lib/sources/meteoswiss/forecast-page";
 import { bulletinPdfUrl } from "@/lib/sources/slf/bulletin-link";
 import { TOUR_SOURCES, TRAVEL_SOURCE } from "@/lib/tours/sources";
 import type { OtherRoute, TourSummary, TourWithRoutes, TripHalf, Variant } from "@/lib/tours/summary";
+import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ACTIVITY_SLUG, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { Journey } from "@/lib/travel/profile";
@@ -21,6 +26,7 @@ import type { Credits } from "./credits";
 
 /**
  * Tours as the MCP tools answer with them: the values the pages show, in English, without what only a page needs.
+ * Titles, grade letters and linked pages are in the language asked for (`AnswerDay`).
  * Null is a value the source doesn't have; a field the tour's type doesn't rate is left out.
  */
 
@@ -35,11 +41,19 @@ export interface AnswerDay {
   origin: TravelStop;
   /** The search's station; null for the default. */
   from: TourSearch["from"];
+  /** Of titles, grades and pages: German unless the assistant asks for another. */
+  locale: Locale;
+  /** Of the pages and texts that German isn't the default for. */
+  linkLocale: Locale;
   /** When the travel times were computed; null without any for the day. */
   travelAsOf: string | null;
 }
 
-const pageUrl = (id: number, { date, from }: AnswerDay) => `${APP_URL}${tourPagePath(id, { date, from })}`;
+const pageUrl = (id: number, { date, from, locale }: AnswerDay) =>
+  `${APP_URL}${localePath(locale, tourPagePath(id, { date, from }))}`;
+
+/** Undefined where its source doesn't say it. */
+const titleLanguage = (lang: string) => (lang === UNKNOWN_LANGUAGE ? undefined : lang);
 
 /** Its title counts as a value: with it, a tour that has no other is credited too. */
 function creditTitle(
@@ -101,27 +115,28 @@ function creditBulletin(weather: TourSummary["weather"], credits: Credits) {
 }
 
 /** The day's closures on it, in the source's words; left out for the tours none are looked for. */
-function closures(tour: TourSummary, credits: Credits) {
-  return credits.take("closures", tour.closures)?.map(({ texts: { en }, hasDetour, mapUrl }) => ({
-    title: en.title,
-    reason: en.reason,
-    dates: en.dates,
-    has_detour: hasDetour,
-    details: en.text ?? undefined,
-    url: en.url ?? mapUrl,
-  }));
+function closures(tour: TourSummary, { linkLocale }: AnswerDay, credits: Credits) {
+  return credits.take("closures", tour.closures)?.map(({ texts, hasDetour, mapUrl }) => {
+    const { title, reason, dates, text, url } = inLanguage(texts, linkLocale);
+    return { title, reason, dates, has_detour: hasDetour, details: text ?? undefined, url: url ?? mapUrl };
+  });
 }
 
 /** The day's firing in the danger zones it leads through; left out for a tour through none. */
-function firing(tour: TourSummary, credits: Credits) {
+function firing(tour: TourSummary, { linkLocale }: AnswerDay, credits: Credits) {
   if (!tour.firing || tour.firing.value.ranges.length === 0) {
     return undefined;
   }
   const { ranges, isPublished, firing } = credits.take("firing", tour.firing) ?? tour.firing.value;
   return {
-    ranges: ranges.map(({ name, page }) => ({ name, url: page.en })),
+    ranges: ranges.map(({ name, page }) => ({ name, url: page[linkLocale] })),
     notices_published: isPublished,
-    on_this_day: firing.map(({ range, zone, times, notice }) => ({ range, zone, times, notice_url: notice?.en })),
+    on_this_day: firing.map(({ range, zone, times, notice }) => ({
+      range,
+      zone,
+      times,
+      notice_url: notice?.[linkLocale],
+    })),
   };
 }
 
@@ -148,14 +163,17 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
   }
   creditBulletin(tour.weather, credits);
   const target = credits.take("target", tour.target);
+  const grade = credits.take("grade", tour.grade);
+  const sourceUrl = sourcePage(tour.url, day.locale);
   return {
     id: tour.id,
     title: tour.title,
+    title_language: titleLanguage(tour.lang),
     page_url: pageUrl(tour.id, day),
-    source: creditTitle("title", tour, tour.url, credits),
-    source_url: tour.url,
+    source: creditTitle("title", tour, sourceUrl, credits),
+    source_url: sourceUrl,
     as_of: tour.readAt,
-    grade: credits.take("grade", tour.grade)?.label ?? null,
+    grade: grade && gradeIn(day.locale, grade.label),
     ascent_m: credits.take("ascent_m", tour.ascentM),
     descent_m: credits.take("descent_m", tour.descentM),
     ascent_counted_from: climbFrom(tour.climbNote, "ascent_counted_from", credits),
@@ -170,12 +188,17 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     ends_without_stop: tour.remoteEnds.length > 0 ? tour.remoteEnds.map(({ name }) => name) : undefined,
     unknown_end: unknownEnd ?? undefined,
     ...ratings(tour.weather, credits),
-    closures: closures(tour, credits),
-    firing: firing(tour, credits),
+    closures: closures(tour, day, credits),
+    firing: firing(tour, day, credits),
   };
 }
 
-function journey(from: TravelStop, to: TravelStop, date: string, { departure, arrival, via }: Journey) {
+function journey(
+  from: TravelStop,
+  to: TravelStop,
+  { date, linkLocale }: AnswerDay,
+  { departure, arrival, via }: Journey,
+) {
   return {
     from: from.name,
     to: to.name,
@@ -184,7 +207,7 @@ function journey(from: TravelStop, to: TravelStop, date: string, { departure, ar
     minutes: arrival - departure,
     // Joined at a hub: the timetable may know a better way.
     calculated_with_change_at: via?.name,
-    timetable_url: sbbLink(from, to, date, departure, "en"),
+    timetable_url: sbbLink(from, to, date, departure, linkLocale),
   };
 }
 
@@ -197,8 +220,8 @@ function journeys(tour: TourWithRoutes, halves: Record<"out" | "back", TripHalf>
     creditTravel(day, credits);
   }
   return {
-    there: out && journey(day.origin, out.stop, day.date, out.leg),
-    back: back && journey(back.stop, day.origin, day.date, back.leg),
+    there: out && journey(day.origin, out.stop, day, out.leg),
+    back: back && journey(back.stop, day.origin, day, back.leg),
   };
 }
 
@@ -208,6 +231,7 @@ const HALVES = ["morning", "afternoon"] as const;
 function waypoint(
   { kind, name, elevationM, forecastPage, day, danger, stations, link }: TourPoint,
   activity: TourActivity,
+  linkLocale: Locale,
 ) {
   const profile = ACTIVITY_PROFILES[activity];
   const half = (index: 0 | 1) => {
@@ -230,8 +254,8 @@ function waypoint(
     [HALVES[1]]: half(1),
     ...ground(day, activity),
     avalanche_danger: danger ? { level: danger.level, subdivision: danger.subdivision } : undefined,
-    avalanche_bulletin_url: danger ? bulletinPdfUrl(danger.regionId, "en") : undefined,
-    forecast_url: forecastPage ? forecastPageUrl(forecastPage.place, "en") : undefined,
+    avalanche_bulletin_url: danger ? bulletinPdfUrl(danger.regionId, linkLocale) : undefined,
+    forecast_url: forecastPage ? forecastPageUrl(forecastPage.place, linkLocale) : undefined,
     measured_snow:
       stations.length > 0
         ? stations.map(({ value, source }) => ({
@@ -256,7 +280,12 @@ function ground(day: PointDay, activity: TourActivity) {
   };
 }
 
-function waypoints(weather: TourSummary["weather"], activity: TourActivity, credits: Credits) {
+function waypoints(
+  weather: TourSummary["weather"],
+  activity: TourActivity,
+  { linkLocale }: AnswerDay,
+  credits: Credits,
+) {
   if (!weather) {
     return null;
   }
@@ -273,7 +302,7 @@ function waypoints(weather: TourSummary["weather"], activity: TourActivity, cred
       credits.add("waypoints.website_url", link);
     }
   }
-  return points.map((point) => waypoint(point, activity));
+  return points.map((point) => waypoint(point, activity, linkLocale));
 }
 
 /** Camptocamp's reports are CC BY-NC-ND: linked, never passed on. */
@@ -293,15 +322,17 @@ const MAX_VARIANTS = 10;
 function variant(route: OtherRoute & Pick<Variant, "travel" | "weather">, day: AnswerDay, credits: Credits) {
   const page = pageUrl(route.id, day);
   const { weather, conditions } = ratings(route.weather, credits);
+  const grade = credits.take("variants", route.grade);
   if (route.travel) {
     creditTravel(day, credits);
   }
   return {
     id: route.id,
     title: route.title,
+    title_language: titleLanguage(route.lang),
     page_url: page,
     source: creditTitle("variants", route, page, credits),
-    grade: credits.take("variants", route.grade),
+    grade: grade && gradeIn(day.locale, grade),
     ascent_m: credits.take("variants", route.ascentM),
     descent_m: credits.take("variants", route.descentM),
     ascent_counted_from: climbFrom(route.climbNote, "variants", credits),
@@ -321,10 +352,15 @@ export function tourDetails(
     ...tourAnswer(tour, day, credits),
     activity: ACTIVITY_SLUG[tour.activity],
     journeys: journeys(tour, halves, day, credits),
-    waypoints: waypoints(tour.weather, tour.activity, credits),
-    same_tour_elsewhere: tour.similar.map(({ site, url, title }) => ({ site, url, title })),
+    waypoints: waypoints(tour.weather, tour.activity, day, credits),
+    same_tour_elsewhere: tour.similar.map(({ site, url, title, lang }) => ({
+      site,
+      url: sourcePage(url, day.locale),
+      title,
+      title_language: titleLanguage(lang),
+    })),
     approach_url: tour.approachUrl ?? undefined,
-    gpx_url: tour.hasLine ? `${APP_URL}/api/tours/${tour.id}/gpx` : null,
+    gpx_url: tour.hasLine ? `${APP_URL}${apiPath(day.locale, `/api/tours/${tour.id}/gpx`)}` : null,
     ...reports(tour, credits),
     variants_total: tour.moreRoutes.length,
     variants: tour.moreRoutes.slice(0, MAX_VARIANTS).map((route) => variant(route, day, credits)),

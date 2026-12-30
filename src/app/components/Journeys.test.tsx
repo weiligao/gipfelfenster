@@ -62,17 +62,17 @@ it("says to check whether it runs only where no website is linked", () => {
   expect(noTravelReason({ remoteEnds: [LIFT], unknownEnd: null }, de)).toContain("Betrieb selbst prüfen");
 });
 
-it("says on which day each journey is, also where there is none", () => {
+it("has the length in a journey's title, and no date", () => {
   const half = { stop: STOP, remote: null, isKnown: true, hasTimes: true, page: PAGE };
   const travel = { stop: STOP, leg: { departure: 480, arrival: 560 }, others: 0 };
   const html = renderToStaticMarkup(
     <TripJourneys
       out={{ ...half, date: "2026-12-28", travel }}
-      back={{ ...half, date: "2026-12-29", travel: null }}
+      back={{ ...half, date: "2026-12-28", travel: null }}
       origin={ORIGIN}
       messages={de}
     />,
   );
-  expect(html).toContain("Kürzeste Hinfahrt am Mo., 28.12. (1:20 h, früheste)");
-  expect(html).toContain("Kürzeste Rückfahrt am Di., 29.12.<");
+  expect(html).toContain("Kürzeste Hinfahrt (1:20 h, früheste)");
+  expect(html).toContain("Kürzeste Rückfahrt<");
 });

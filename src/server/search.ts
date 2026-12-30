@@ -7,7 +7,7 @@ import { DEFAULT_LOCALE } from "@/lib/i18n/locale";
 import { inLanguage } from "@/lib/tours/in-language";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
-  combinedTour,
+  countNamed,
   filterTours,
   statedValues,
   tourMarkers,
@@ -21,10 +21,9 @@ import type { StatedValues } from "@/lib/tours/imported";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import { chosenStages, combine, stageDays, type StageRef } from "@/lib/tours/combined";
-import type { Use } from "@/lib/tours/uses";
-import type { CombinedTour, TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
-import { nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
+import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
+import { ACTIVITIES, nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
+import { wordsOf } from "@/lib/search-words";
 import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
 import { ORIGINS } from "@/lib/travel/origins";
@@ -405,13 +404,33 @@ function described({ data, from, date, meta }: Awaited<ReturnType<typeof dayOf>>
   };
 }
 
+/** With `withLeftOut`, a search by name also has the tours the filters leave out, after the others. */
 export async function searchDay(
   search: TourSearch,
   today: string,
   locale: Locale = DEFAULT_LOCALE,
+  options = { withLeftOut: false },
 ): Promise<DaySearch> {
   const day = await dayOf(search, today, locale);
-  return { results: filterTours(day.all, search, day.data), ...described(day) };
+  return { results: filterTours(day.all, search, day.data, options), ...described(day) };
+}
+
+/** How many tours of the other activities a search by name finds, whatever the filters say; empty without a name. */
+export async function countOtherActivities(
+  { text, activity: searched }: Pick<TourSearch, "text" | "activity">,
+  locale: Locale,
+): Promise<{ activity: TourActivity; count: number }[]> {
+  if (wordsOf(text).length === 0) {
+    return [];
+  }
+  const { tours: version } = await versions();
+  const counts = await Promise.all(
+    ACTIVITIES.filter((activity) => activity !== searched).map(async (activity) => ({
+      activity,
+      count: countNamed(shownIn(await tours(activity, version), locale), text),
+    })),
+  );
+  return counts.filter(({ count }) => count > 0);
 }
 
 /** The highest ID the database's column holds. */
@@ -460,54 +479,11 @@ export async function searchTourPage(
         tour,
         stated: statedValues(loaded, place.stated),
         wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
-        stages: tourStages(loaded, day.all),
+        stages: tourStages(loaded, day.all, day.data),
         ...tourTrip(loaded, day),
         ...described(day),
       }
     : null;
-}
-
-/** Tours one after another as one, from `date` on; null when none of them exists. */
-export async function searchCombinedTour(
-  refs: readonly StageRef[],
-  { date, from }: Pick<TourSearch, "date" | "from">,
-  today: string,
-  locale: Locale = DEFAULT_LOCALE,
-): Promise<(SearchedDay & { combined: CombinedTour; activity: TourActivity }) | null> {
-  const [first] = refs;
-  const { tours: version } = await versions();
-  const place = first && first.id <= MAX_ID ? await cachedTourPlace(first.id, version) : null;
-  if (!place) {
-    return null;
-  }
-  const { activity } = place;
-  const lastDay = stageDays(refs).at(-1) ?? 0;
-  const dates = [date ?? nextDay(today)];
-  while (dates.length <= lastDay) {
-    dates.push(nextDay(dates.at(-1) ?? today));
-  }
-  const days = await Promise.all(
-    dates.map((each) => dayOf({ ...parseTourSearch({}), activity, date: each, from }, today, locale)),
-  );
-  const [start] = days;
-  const combined = start && combinedTour(refs, start.all, days);
-  return combined ? { combined, activity, ...described(start) } : null;
-}
-
-/** The same tours, each with how it is done as a part of the whole: no day, weather or travel. Empty when none exists. */
-export async function combinedUses(refs: readonly StageRef[]): Promise<{ id: number; use: Use }[]> {
-  const [first] = refs;
-  const { tours: version } = await versions();
-  const place = first && first.id <= MAX_ID ? await cachedTourPlace(first.id, version) : null;
-  if (!place) {
-    return [];
-  }
-  const chosen = chosenStages(refs, await tours(place.activity, version));
-  const uses = combine(chosen.map(({ tour }) => tour));
-  return chosen.flatMap(({ tour }, i) => {
-    const use = uses[i];
-    return use ? [{ id: tour.id, use }] : [];
-  });
 }
 
 /** Every tour of the same search, whichever page it asks for, as markers for the map. */

@@ -260,6 +260,58 @@ describe("getTourDetails", () => {
   });
 });
 
+describe("the language asked for", () => {
+  const search = { ...EVERY, activity: "snowshoe-tour", text: "rosalys" };
+
+  it("is that of titles and pages, and the search finds the title in it", async () => {
+    const french = parse(await searchTours({ ...search, text: "des rosalys", language: "fr" }));
+    expect(french.tours).toMatchObject([
+      { title: "Crête du Moléson: Des Rosalys", title_language: "fr", source: "swisstopo / SAC" },
+    ]);
+    expect(french.tours[0].page_url).toContain("https://gipfelfenster.vercel.app/fr/tour/");
+    expect(french.tours[0].source_url).toContain("https://www.sac-cas.ch/fr/");
+    expect(french.sources).toContainEqual(
+      expect.objectContaining({ name: "swisstopo / SAC", url: french.tours[0].source_url }),
+    );
+    expect(french.search_url).toContain("https://gipfelfenster.vercel.app/fr?");
+  });
+
+  it("leaves a title its source has no other of, and names its language", async () => {
+    const [tour] = parse(await searchTours({ ...search, language: "it" })).tours;
+    expect(tour).toMatchObject({ title: "Crête du Moléson: Von Les Rosalys", title_language: "de" });
+  });
+
+  it("is German for titles, grades and pages when none is given", async () => {
+    const [tour] = parse(await searchTours(search)).tours;
+    expect(tour).toMatchObject({ title: "Crête du Moléson: Von Les Rosalys", title_language: "de" });
+    expect(tour.source_url).toContain("https://www.sac-cas.ch/de/");
+  });
+
+  it("has the grade letters of the language, and takes them in any", async () => {
+    const ski = { ...EVERY, activity: "ski-tour", text: "badus" };
+    const gradeOf = async (args: object) => parse(await searchTours({ ...ski, ...args })).tours[0]?.grade;
+    expect(await gradeOf({})).toBe("WS+");
+    expect(await gradeOf({ language: "fr", grade_min: "PD", grade_max: "PD" })).toBe("PD+");
+    expect(await gradeOf({ grade_min: "PD", grade_max: "WS" })).toBe("WS+");
+    expect(await gradeOf({ grade_min: "MD" })).toBeUndefined();
+    const [activity] = parse(getReferenceData({ language: "it" })).activities.filter(
+      ({ value }: { value: string }) => value === "ski-tour",
+    );
+    expect(activity.grades).toEqual(["F", "PD", "AD", "D", "MD", "ED", "EX"]);
+  });
+
+  it("is that of a tour's links too", async () => {
+    const { tour } = parse(await getTourDetails({ id: await idOf("ski-tour", "badus"), language: "it" }));
+    expect(tour.journeys.there.timetable_url).toMatch(/^https:\/\/www\.sbb\.ch\/it\?/);
+    const urls = tour.waypoints.flatMap((point: Record<string, unknown>) => point.forecast_url ?? []);
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.join()).not.toContain("meteoswiss");
+    const ride = parse(await getTourDetails({ id: await idOf("mountain-bike-tour", "furka"), language: "fr" }));
+    expect(ride.tour.gpx_url).toMatch(/\/gpx\?lang=fr$/);
+    expect(ride.tour.title_language).toBeUndefined();
+  });
+});
+
 describe("getReferenceData", () => {
   it("lists every activity search_tours takes, with grades it takes, and the licenses", async () => {
     const { activities, sources } = parse(getReferenceData());

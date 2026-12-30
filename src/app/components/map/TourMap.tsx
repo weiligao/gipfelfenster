@@ -22,6 +22,7 @@ import { useLinesInView, type MapView } from "./useLinesInView";
 import { MAX_ZOOM, useMapLibre } from "./useMapLibre";
 import { useRoutesOnMap } from "./useRoutesOnMap";
 import { worse } from "./worse";
+import { noTours } from "../tour-texts";
 
 /**
  * The matching tours on swisstopo's national map: one marker per tour at its highest waypoint,
@@ -32,6 +33,9 @@ import { worse } from "./worse";
 
 /** Markers closer than this are grouped, so each can be hit with a finger. */
 const GROUP_PX = 44;
+
+/** A tour found by name that the filters leave out: paler, and square with a dashed edge. */
+const LEFT_OUT_PIN = "rounded-sm border-2 border-dashed border-rock-500 bg-rock-100 text-rock-700";
 
 /** The search for the map's tours: the one just applied, so they load while the server still renders the page. */
 function useMapSearch(search: TourSearch): TourSearch {
@@ -151,7 +155,7 @@ export function TourMap({
   const { geometry, marks, places, isOpening } = useRoutesOnMap(map, selectedId, routeIds, {
     hasCard: true,
     areVariantsKnown: tourAnswer?.url === tourUrl,
-    notices: last?.id === selectedId ? noticeShapes([last]) : "",
+    notices: last?.id === selectedId ? noticeShapes(last) : "",
     onVariant: showVariant,
   });
   const shownIds = useMemo(() => new Set(markers?.map(({ id }) => id)), [markers]);
@@ -209,7 +213,11 @@ export function TourMap({
                 position={cluster.position}
                 label={fill(text.group, { count })}
                 onClick={() => choose(cluster)}
-                className="h-9 min-w-9 border-2 border-white bg-[#1e5a84] px-1.5 text-sm font-semibold text-white tabular-nums"
+                className={`h-9 min-w-9 px-1.5 text-sm font-semibold tabular-nums ${
+                  cluster.markers.some(({ fits }) => fits)
+                    ? "rounded-full border-2 border-white bg-[#1e5a84] text-white"
+                    : LEFT_OUT_PIN
+                }`}
               >
                 {count}
               </MapPin>
@@ -221,12 +229,12 @@ export function TourMap({
               key={first.id}
               map={map}
               position={first.position}
-              label={fill(text.marker, {
+              label={fill(first.fits ? text.marker : text.markerLeftOut, {
                 title: first.title,
                 rating: rating ? messages.tour.ratings[rating] : text.unrated,
               })}
               onClick={() => choose(cluster)}
-              className={`h-8 w-8 bg-surface ${first.id === selectedId ? "ring-3 ring-[#1e5a84]" : ""}`}
+              className={`h-8 w-8 ${first.fits ? "rounded-full bg-surface" : LEFT_OUT_PIN} ${first.id === selectedId ? "ring-3 ring-[#1e5a84]" : ""}`}
             >
               {rating ? <RatingIcon rating={rating} /> : <MissingIcon label={text.unrated} />}
             </MapPin>
@@ -259,7 +267,7 @@ export function TourMap({
       )}
       {!failed && markers?.length === 0 && (
         <p className="absolute inset-x-12 top-12 rounded-md bg-surface p-3 text-center text-sm text-rock-800 shadow">
-          {messages.results.none}
+          {noTours(search, messages)}
         </p>
       )}
       <p role="status" className="sr-only">
