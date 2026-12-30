@@ -16,6 +16,7 @@ import {
   tourSummary,
   tourStages,
   tourTrip,
+  tourWaypoints,
   wildlifeAt,
   type DayData,
 } from "@/lib/tours/filter";
@@ -26,7 +27,7 @@ import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { MAX_TOUR_ID } from "@/lib/favorites";
 import { PACK_FORMAT, packTours, unpackTours, type PackedTours } from "@/lib/tours/pack";
-import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf } from "@/lib/tours/summary";
+import type { TourMarker, TourResults, TourStages, TourWithRoutes, TripHalf, Waypoint } from "@/lib/tours/summary";
 import { ACTIVITIES, daysBetween, nextDay, parseTourSearch, type TourSearch } from "@/lib/tour-search";
 import { wordsOf } from "@/lib/search-words";
 import { HUBS } from "@/lib/travel/hubs";
@@ -129,8 +130,8 @@ const decompressed = <T>(stored: string) => JSON.parse(gunzipSync(Buffer.from(st
 /** By ID, for a tour's own page: its URL doesn't say the activity. */
 const cachedTourPlace = unstable_cache(
   async (id: number, _version: string | null) => findTour(appDb(), id),
-  // Not "tour-place-stated", whose entries have no surface: the data cache outlives a deployment.
-  ["tour-place-surface"],
+  // Not "tour-place-surface", whose entries have no stops: the data cache outlives a deployment.
+  ["tour-place-surface-stops"],
 );
 
 const cachedSameAs = unstable_cache(async (_version: string | null) => loadSameAs(appDb()), ["same-as"]);
@@ -474,6 +475,7 @@ export async function searchTourPage(
       /** Null for a tour that isn't on snow. */
       wildlife: Sourced<TourWildlife> | null;
       stages: TourStages;
+      waypoints: Waypoint[];
       out: TripHalf;
       back: TripHalf;
     })
@@ -503,7 +505,8 @@ export async function searchTourPage(
         surface: place.surface && surfaceAt(loaded, place.surface),
         wildlife: zones && wildlife && wildlifeAt(loaded, { data: wildlife, date: day.date, asOf: zones.computedAt }),
         stages: tourStages(loaded, day.all, day.data),
-        ...tourTrip(loaded, day),
+        ...tourTrip(loaded, day, tour.travel),
+        waypoints: tourWaypoints(loaded, day.data, place.stops),
         ...described(day),
       }
     : null;

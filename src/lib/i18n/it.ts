@@ -430,6 +430,9 @@ export const it: Messages = {
     travel: "Tempo di viaggio",
     outbound: "Andata più breve",
     return: "Ritorno più breve",
+    ways: { out: "Andata", back: "Ritorno" },
+    wayTimes: "{way} {from}–{to}",
+    wayWith: "{way}: {value}",
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} su sbb.ch",
@@ -441,7 +444,6 @@ export const it: Messages = {
     allDetailsOf: "Tutti i dettagli: {title}",
     showAll: "Mostra tutto ({count})",
     sections: {
-      travel: "Viaggio",
       waypoints: "Punti di passaggio",
       reports: "Resoconti",
       sources: "Descrizioni della gita",

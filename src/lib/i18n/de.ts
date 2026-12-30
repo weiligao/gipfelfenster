@@ -460,6 +460,10 @@ export const de = {
     travel: "Reisezeit",
     outbound: "Kürzeste Hinfahrt",
     return: "Kürzeste Rückfahrt",
+    /** At a waypoint: the times of the journey, or a reason or a link in its place. */
+    ways: { out: "Hinfahrt", back: "Rückfahrt" },
+    wayTimes: "{way} {from}–{to}",
+    wayWith: "{way}: {value}",
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",
     onSbbLabel: "{label} auf sbb.ch",
@@ -474,7 +478,6 @@ export const de = {
     allDetailsOf: "Alle Angaben: {title}",
     showAll: "Alle anzeigen ({count})",
     sections: {
-      travel: "Reise",
       waypoints: "Wegpunkte",
       reports: "Tourenberichte",
       sources: "Tourenbeschreibungen",

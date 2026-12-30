@@ -11,7 +11,8 @@ import {
   type TourSearch,
   type TourSort,
 } from "../tour-search";
-import { wayBack, wayThere, tourTravel, type TravelDay } from "../travel/tour-day";
+import type { TravelStop } from "../travel/stop";
+import { wayBack, wayThere, tourTravel, type TourTravel, type TravelDay } from "../travel/tour-day";
 import { closuresOn, type TrailClosures } from "../notices/closures";
 import { firingOn, type FiringNotices } from "../notices/firing";
 import { wildlifeOn, type TourWildlife, type WildlifeNotices } from "../notices/wildlife";
@@ -19,7 +20,7 @@ import type { AvalancheDay } from "../avalanche/bulletin";
 import type { MeasuredSnow } from "../snow/stations";
 import { hasMoreReports, isRecent, shownReports, type RecentReports } from "../reports/recent";
 import { stopKey } from "../places/links";
-import { linkOf, tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
+import { linkOf, tourPlaces, tourWeather, type LinksData, type WeatherDay } from "../weather/tour";
 import {
   CLOSURE_SOURCE,
   FERRATA_GRADE_SOURCE,
@@ -31,7 +32,7 @@ import {
   WILDLIFE_SOURCE,
 } from "./sources";
 import { hasStops, unknownEnd } from "./ends";
-import { journeyEnds, traverseEnds } from "./journey-ends";
+import { isDirected, journeyEnds, traverseEnds } from "./journey-ends";
 import type { StatedValues } from "./imported";
 import type { SurfaceKm } from "./surface";
 import type { Tour, TourSourceLink } from "./loaded";
@@ -44,6 +45,7 @@ import {
   type TourResults,
   type TourStages,
   type TripHalf,
+  type Waypoint,
   type Variant,
   type TourSummary,
   type TourWithRoutes,
@@ -273,11 +275,11 @@ function tripHalf(half: Half, end: Tour["accessPoints"][number] | null, tour: To
     half === "out" ? travel && end && wayThere(end.stops, travel, rules) : travel && end && wayBack(end, travel, rules);
   return {
     date: day.date,
+    placeId: end?.id ?? null,
     travel: found,
     stop: end?.stops[0] ?? null,
     remote: end && remoteEnd(end, day.data.links),
     page: { url: tour.sources[0].url, site: siteOf(tour.sources[0]) },
-    isKnown: end !== null,
     hasTimes: travel !== null,
   };
 }
@@ -288,13 +290,52 @@ interface TripDay {
   data: DayData;
 }
 
-/** How one gets to a tour and home, each on its own: for a tour that has only one of them. */
-export function tourTrip(tour: Tour, day: TripDay): Record<Half, TripHalf> {
+type AccessPoint = Tour["accessPoints"][number];
+
+/** Where the tour's own travel starts and ends: at any of its access points if its direction isn't known. */
+function travelEnds(tour: Tour, { startStop, endStop }: TourTravel): [AccessPoint | null, AccessPoint | null] {
+  const has = ({ stops }: AccessPoint, { id }: TravelStop) => stops.some((stop) => stop.id === id);
+  const points = tour.accessPoints;
+  if (tour.routeType === "round-trip") {
+    const point = points.find((at) => has(at, startStop) && has(at, endStop)) ?? null;
+    return [point, point];
+  }
+  if (isDirected(tour)) {
+    return traverseEnds(points);
+  }
+  const start = points.find((at) => has(at, startStop) && points.some((to) => to !== at && has(to, endStop))) ?? null;
+  return [start, points.find((at) => at !== start && has(at, endStop)) ?? null];
+}
+
+/** How one gets to a tour and home: by `travel`, the tour's own, else each on its own, as there may be only one of them. */
+export function tourTrip(tour: Tour, day: TripDay, travel: TourTravel | null): Record<Half, TripHalf> {
+  if (travel) {
+    const [start, end] = travelEnds(tour, travel);
+    return {
+      out: {
+        ...tripHalf("out", start, tour, day),
+        travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut },
+      },
+      back: {
+        ...tripHalf("back", end, tour, day),
+        travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack },
+      },
+    };
+  }
   const [start, end] = traverseEnds(tour.accessPoints);
   return {
     out: tripHalf("out", start, tour, day),
     back: tripHalf("back", tour.routeType === "round-trip" ? start : end, tour, day),
   };
+}
+
+/** The places of a tour for its page, with the stop right at each, if any (`stops` by node ID). */
+export function tourWaypoints(tour: Tour, data: DayData, stops: Readonly<Record<number, TravelStop>>): Waypoint[] {
+  const { weather, avalanche, snow, links } = data;
+  return tourPlaces(tour, weather, ACTIVITY_PROFILES[tour.activity], avalanche, snow, links).map((place) => ({
+    ...place,
+    stop: stops[place.id] ?? null,
+  }));
 }
 
 /** What is said of a start or end without travel times; null for one that has them. */
@@ -305,10 +346,7 @@ function remoteEnd({ name, remote }: Tour["accessPoints"][number], links: LinksD
 function summary(
   tour: Tour,
   links: LinksData | null,
-): Omit<
-  TourSummary,
-  "kind" | "leftOutBy" | "travel" | "noConnection" | "weather" | "closures" | "firing" | "reports" | "moreReports"
-> {
+): Omit<TourSummary, "kind" | "leftOutBy" | "travel" | "weather" | "closures" | "firing" | "reports" | "moreReports"> {
   const [primary] = tour.sources;
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const target = shownTarget(tour);
@@ -473,7 +511,6 @@ function matchingTours(
         ...summary(tour, data.links),
         leftOutBy: isNamed ? [...byRatings, ...byTravel, ...always, ...byReports] : [],
         travel: day,
-        noConnection: null,
         weather: forecast,
         closures: closuresOf(tour, closures),
         firing: firingAt(tour, firing),
@@ -495,14 +532,6 @@ export interface ResultOptions {
 }
 
 const fits = ({ leftOutBy }: TourSummary) => leftOutBy.length === 0;
-
-/** The tour with the ways there and back each on its own, if only a connection is missing: for the tours shown, not for all. */
-function withWays({ tour, summary }: { tour: Tour; summary: TourSummary }, data: DayData): TourSummary {
-  if (!data.travel || summary.travel || !hasStops(tour)) {
-    return summary;
-  }
-  return { ...summary, noConnection: tourTrip(tour, { date: data.travel.date, data }) };
-}
 
 /** The tours matching `search` for the map: all of them, each at its highest waypoint, with those the filters leave out in a search by name. */
 export function tourMarkers(
@@ -545,7 +574,7 @@ export function tourSummary(
   const moreRoutes = group
     .filter((other) => other !== own)
     .map((other) => ({ ...asRouteBeside(own, other), ...onDay(other, data) }));
-  return { ...withWays(match, data), moreRoutes, group: group.map((other) => other.id) };
+  return { ...match.summary, moreRoutes, group: group.map((other) => other.id) };
 }
 
 /** What a variant or a stage is compared by on the day. */
@@ -597,6 +626,6 @@ export function filterTours(
       .sort((a, b) => a.title.localeCompare(b.title, "de")),
     page,
     pages,
-    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => withWays(match, data)),
+    tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ summary }) => summary),
   };
 }

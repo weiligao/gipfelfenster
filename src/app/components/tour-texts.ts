@@ -6,7 +6,7 @@ import type { LeftOutBy, RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/su
 import { isClimb, type TourActivity } from "@/lib/tours/tour";
 
 /** Beside the link to its website, where it has one. */
-export function remoteEnd({ name, untimed, website }: RemoteEnd, messages: Messages): string {
+function remoteEnd({ name, untimed, website }: RemoteEnd, messages: Messages): string {
   const text = messages.tour.ends;
   if (!untimed) {
     return fill(text.remote, { name });
@@ -30,20 +30,9 @@ export function noTours({ text }: Pick<TourSearch, "text">, messages: Messages):
   return wordsOf(text).length > 0 ? messages.results.noneNamed : messages.results.none;
 }
 
-/** Why there is no way to a tour's start, or none home from its end. */
-export function missingJourney(
-  end: "start" | "end",
-  { remote, isKnown, hasTimes }: TripHalf,
-  messages: Messages,
-): string {
-  if (!isKnown) {
-    return messages.tour.ends[end];
-  }
-  if (remote) {
-    return remoteEnd(remote, messages);
-  }
-  return hasTimes ? messages.tour.noConnection : messages.tourPage.noTravel;
-}
+/** Why there is no way to the place where a tour starts, or none home from where it ends. */
+export const missingJourney = ({ remote }: Pick<TripHalf, "remote">, messages: Messages): string =>
+  remote ? remoteEnd(remote, messages) : messages.tour.noConnection;
 
 /** Why a tour has no travel time, without links: its ends without a stop or that aren't known, else that there is no connection. */
 export function noTravelReason(

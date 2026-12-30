@@ -207,10 +207,11 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
   const day = await box(page.getByRole("combobox", { name: "Datum" }));
   const station = await box(page.getByRole("combobox", { name: "Haltestelle, ab der du reist" }));
   expect(gpx.x - share.right).toBeCloseTo(8, 0);
+  expect([gpx.width, gpx.height]).toEqual([share.width, share.height]);
   expect(card.right - gpx.right).toBeLessThanOrEqual(26);
   if (isMobile) {
     expect(Math.abs(share.middle - back.middle)).toBeLessThan(2);
-    expect(Math.min(share.width, share.height, gpx.height)).toBeGreaterThanOrEqual(44);
+    expect(Math.min(share.width, share.height)).toBeGreaterThanOrEqual(44);
     expect(station.x).toBeCloseTo(day.x, 0);
     expect(station.right).toBeCloseTo(day.right, 0);
   } else {
@@ -218,6 +219,33 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
     expect(share.x).toBeGreaterThan(heading.right);
     expect(day.middle).toBeCloseTo(station.middle, 0);
   }
+});
+
+test("has the reports above the variants, and the waypoints last", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(title(page)).toHaveText(/Von Les Rosalys/);
+  const headings = page.getByRole("article").getByRole("heading", { level: 2 });
+  expect((await headings.allTextContents()).slice(-4)).toEqual([
+    "Tourenbeschreibungen",
+    "Tourenberichte",
+    "Weitere Varianten",
+    "Wegpunkte",
+  ]);
+});
+
+test("has the waypoints with the journeys on a day without a forecast too", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(title(page)).toHaveText(/Von Les Rosalys/);
+  const table = page.getByRole("article").getByRole("table").filter({ hasText: "Vormittag" });
+  await expect(table).toBeVisible();
+  await page.getByRole("combobox", { name: "Datum" }).selectOption({ index: 12 });
+  await expect(table).toHaveCount(0);
+  await page.getByRole("button", { name: /^Hinfahrt \d\d:\d\d–/ }).click();
+  await expect(page.getByRole("dialog", { name: "Kürzeste Hinfahrt" })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
 });
 
 test("has the tour's type above its title", async ({ page }) => {

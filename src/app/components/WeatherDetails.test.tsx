@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { de } from "@/lib/i18n/de";
 import type { PointDay } from "@/lib/weather/day";
-import { tourWeather } from "@/lib/weather/tour";
+import { tourPlaces, tourWeather } from "@/lib/weather/tour";
 import { WaypointTable } from "./WeatherDetails";
 
 const SKI = ACTIVITY_PROFILES.skitouring;
@@ -48,12 +48,15 @@ describe("WaypointTable", () => {
       ]),
     };
     const value = tourWeather(tour, weather, SKI, null);
+    const waypoints = tourPlaces(tour, weather, SKI, null);
     if (!value) {
       throw new Error("no weather");
     }
     expect(value.weather.rating).toBe("poor");
     const html = renderToStaticMarkup(
       <WaypointTable
+        waypoints={waypoints}
+        ways={() => null}
         weather={{
           value,
           source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
@@ -91,11 +94,14 @@ describe("WaypointTable", () => {
       ]),
     };
     const value = tourWeather(tour, weather, SKI, null);
+    const waypoints = tourPlaces(tour, weather, SKI, null);
     if (!value) {
       throw new Error("no weather");
     }
     const html = renderToStaticMarkup(
       <WaypointTable
+        waypoints={waypoints}
+        ways={() => null}
         weather={{
           value,
           source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
@@ -144,11 +150,14 @@ describe("WaypointTable", () => {
       asOf: "2026-12-08T04:20:00Z",
     };
     const value = tourWeather(tour, weather, SKI, null, null, links);
+    const waypoints = tourPlaces(tour, weather, SKI, null, null, links);
     if (!value) {
       throw new Error("no weather");
     }
     const html = renderToStaticMarkup(
       <WaypointTable
+        waypoints={waypoints}
+        ways={() => null}
         weather={{
           value,
           source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
@@ -194,11 +203,14 @@ describe("WaypointTable", () => {
       nodeRegions: { 2: "2223", 3: "2224", 4: "2223", 5: "2224" },
     };
     const value = tourWeather(tour, weather, SKI, avalanche);
+    const waypoints = tourPlaces(tour, weather, SKI, avalanche);
     if (!value) {
       throw new Error("no weather");
     }
     const html = renderToStaticMarkup(
       <WaypointTable
+        waypoints={waypoints}
+        ways={() => null}
         weather={{
           value,
           source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
@@ -248,11 +260,14 @@ describe("WaypointTable", () => {
       asOf: "2026-12-08T04:20:00Z",
     };
     const value = tourWeather(tour, weather, SKI, null, null, links);
+    const waypoints = tourPlaces(tour, weather, SKI, null, null, links);
     if (!value) {
       throw new Error("no weather");
     }
     const html = renderToStaticMarkup(
       <WaypointTable
+        waypoints={waypoints}
+        ways={() => null}
         weather={{
           value,
           source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },
@@ -295,11 +310,17 @@ describe("WaypointTable", () => {
         stations: { "slf-imis:GOS2": station },
         legStations: { [legId]: [{ key: "slf-imis:GOS2", nodeId: 1, distanceKm: 1.2 }] },
       });
+      const waypoints = tourPlaces(tour, weather, SKI, null, {
+        stations: { "slf-imis:GOS2": station },
+        legStations: { [legId]: [{ key: "slf-imis:GOS2", nodeId: 1, distanceKm: 1.2 }] },
+      });
       if (!value) {
         throw new Error("no weather");
       }
       const html = renderToStaticMarkup(
         <WaypointTable
+          waypoints={waypoints}
+          ways={() => null}
           weather={{
             value,
             source: { name: "MeteoSchweiz", url: "https://www.meteoswiss.admin.ch" },

@@ -5,7 +5,7 @@ import type { Rating } from "../ratings";
 import type { ShownReport } from "../reports/recent";
 import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
-import type { HutLink, TourWeather } from "../weather/tour";
+import type { HutLink, TourPlace, TourWeather } from "../weather/tour";
 import type { UnknownEnd } from "./ends";
 import type { ClimbNote } from "./climb-from";
 import type { Tour } from "./loaded";
@@ -55,8 +55,6 @@ export interface TourSummary {
   unknownEnd: UnknownEnd | null;
   /** The tour's travel that day; null without travel times for the date, a stop at both ends or a connection. */
   travel: TourTravel | null;
-  /** With stops at both ends but no travel that day: the way there and back each on its own, one of which may exist. */
-  noConnection: Record<"out" | "back", TripHalf> | null;
   /** The tour's weather that day; null without a forecast for the date or its points. */
   weather: Sourced<TourWeather> | null;
   /**
@@ -137,6 +135,8 @@ export interface RemoteEnd {
 export interface TripHalf {
   /** YYYY-MM-DD. */
   date: string;
+  /** The access point where one starts or ends; null when it isn't known. */
+  placeId: number | null;
   travel: OneWay | null;
   /** The stop there; null without one that has a timetable. */
   stop: TravelStop | null;
@@ -144,11 +144,15 @@ export interface TripHalf {
   remote: RemoteEnd | null;
   /** The page of the tour that starts or ends there, for how to get there. */
   page: Pick<TourSummary, "url" | "site">;
-  /** Whether the place is known. */
-  isKnown: boolean;
   /** Whether there are travel times for the date. */
   hasTimes: boolean;
 }
+
+/** A place of a tour, for its page. */
+export type Waypoint = TourPlace & {
+  /** The stop right there. */
+  stop: TravelStop | null;
+};
 
 /** A tour the visitor hides, to show it again. */
 export interface HiddenTour extends ShownTitle {
