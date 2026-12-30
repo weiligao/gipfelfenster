@@ -477,8 +477,6 @@ export const de = {
       ascent: "{climb} Aufstieg",
       descent: "{climb} Abstieg",
       straight: "Haltestelle {km} km entfernt (Luftlinie)",
-      /** On the way back, from the same place to the same stop. */
-      reversed: "Fussweg: wie Hinfahrt, umgekehrt",
     },
     journeyTitle: "{label} ({duration}, {others})",
     onSbb: "sbb.ch",

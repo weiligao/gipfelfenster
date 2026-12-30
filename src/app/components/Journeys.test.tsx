@@ -137,12 +137,11 @@ describe("the walk to the stop", () => {
     expect(markup).toContain(">Haltestelle 1.8 km entfernt (Luftlinie)<");
   });
 
-  it("refers to the way there on the way back between the same place and stop", () => {
+  it("stands only once between the same place and stop", () => {
     const back = walk({ distanceM: 2364, climb: { ascentM: 4, descentM: 289 } });
     const markup = html({ stop: STOP, travel, walk: onFoot }, { stop: STOP, travel, walk: back });
     expect(markup).toContain(">Fussweg: 2.4 km, 290 m Aufstieg<");
-    expect(markup).toContain(">Fussweg: wie Hinfahrt, umgekehrt<");
-    expect(markup).not.toContain("Abstieg");
+    expect(markup.match(/Fussweg/g)).toHaveLength(1);
   });
 
   it("has the numbers on the way back where it ends at another place or stop", () => {
