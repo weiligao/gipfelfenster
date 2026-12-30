@@ -7,7 +7,6 @@ import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { tourPagePath } from "@/lib/tour-search";
 import { hasStops, type FavoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
-import { ActivityIcon } from "./ActivityIcon";
 import { dayLabel } from "./day-label";
 import { FavoriteButton } from "./FavoriteButton";
 import { rememberPlace } from "./list-place";
@@ -98,6 +97,7 @@ export function FavoriteCard({
   messages: Messages;
 }) {
   const facts = [
+    messages.filters.activities[tour.activity],
     tour.grade && gradeIn(messages.locale, tour.grade.value.label),
     tour.ascentM && `${messages.tour.ascent} ${formatMeters(tour.ascentM.value, messages.intlLocale)}`,
   ].filter(Boolean);
@@ -108,17 +108,10 @@ export function FavoriteCard({
           <FavoriteButton tour={tour} messages={messages} />
         </div>
         <div className="min-w-0">
-          <h2 className="flex items-start gap-2 font-medium text-rock-900">
-            <ActivityIcon
-              activity={tour.activity}
-              label={messages.filters.activities[tour.activity]}
-              className="mt-0.5 size-5 shrink-0 text-rock-700"
-            />
-            <span className="min-w-0">
-              <TitleText of={tour} messages={messages} />
-            </span>
+          <h2 className="font-medium text-rock-900">
+            <TitleText of={tour} messages={messages} />
           </h2>
-          {facts.length > 0 && <p className="text-xs text-rock-600">{facts.join(" · ")}</p>}
+          <p className="text-xs text-rock-600">{facts.join(" · ")}</p>
         </div>
       </div>
       <ul className="mt-2 text-sm sm:grid sm:auto-cols-fr sm:grid-flow-col">
