@@ -1,13 +1,18 @@
 """
-Reads MeteoSwiss's ICON-CH1 and ICON-CH2 forecast (open data, GRIB2) at the weather places.
+Reads MeteoSwiss's ICON-CH1 and ICON-CH2 forecast (open data, GRIB2) at the weather places and
+for the weather maps.
 
-    python extract.py places.json forecast.ndjson
+    python extract.py input.json forecast.ndjson maps.bin
 
 Run by .github/workflows/weather.yml between the two npm steps of the weather run (see
-docs/ARCHITECTURE.md, "Weather"). `places.json` is a list of {"lat", "lon", "elevationM"};
-`forecast.ndjson` has one line per place, in the same order, with each hour's raw values at
-the place's grid cell; the lightning potential (LPI) is the highest of the cells within 5 km. Everything derived from them (units, elevation, wind chill, weather
-code) happens in TypeScript (src/lib/sources/meteoswiss/icon.ts), where it is tested.
+docs/ARCHITECTURE.md, "Weather"). `input.json` has the `places`, a list of {"lat", "lon",
+"elevationM"}, and the `map` to fill (`MAP_GRID` in src/lib/weather/maps.ts). `forecast.ndjson` has one line per place, in the same order, with each hour's raw values at
+the place's grid cell; the lightning potential (LPI) is the highest of the cells within 5 km.
+`maps.bin` has a line of JSON, {"hours": ["2026-12-19T07:00Z", …]}, and then for each of these
+hours two pictures of float32 (little-endian, rows from the north, NaN where missing): the
+precipitation of the hour before in mm and the cloud cover in percent. Everything derived from
+them (units, elevation, wind chill, weather code, half days) happens in TypeScript
+(src/lib/sources/meteoswiss/), where it is tested.
 
 Each hour comes from the latest run that covers it: ICON-CH1 (about 1 km, 33 hours) where it
 reaches, then ICON-CH2 (about 2 km, 5 days). Hours from midnight today on, Swiss time, so
@@ -85,6 +90,19 @@ def cells_within(lon, lat, places, radius_km=LIGHTNING_RADIUS_KM):
     _, nearest = tree.query(points, k=1)
     within = tree.query_ball_point(points, r=radius_km / KM_PER_DEGREE)
     return [np.array(sorted(set(cells) | {int(n)})) for cells, n in zip(within, np.atleast_1d(nearest))]
+
+
+def map_cells(lon, lat, grid):
+    """
+    The nearest grid cell of each pixel's center, row by row from the northwest. The rows are
+    evenly spaced in Web Mercator, as the browser stretches the picture between its corners.
+    """
+    x = grid["west"] + (np.arange(grid["width"]) + 0.5) * (grid["east"] - grid["west"]) / grid["width"]
+    north, south = (np.arcsinh(np.tan(np.radians(grid[edge]))) for edge in ("north", "south"))
+    y = north + (np.arange(grid["height"]) + 0.5) * (south - north) / grid["height"]
+    lons, lats = np.meshgrid(x, np.degrees(np.arctan(np.sinh(y))))
+    tree = cKDTree(np.column_stack([np.asarray(lon) * LON_SCALE, np.asarray(lat)]))
+    return tree.query(np.column_stack([lons.ravel() * LON_SCALE, lats.ravel()]))[1]
 
 
 def area_max(values, areas, missing):
@@ -205,17 +223,19 @@ def _complete(run):
     return None
 
 
-def _values(message, cells, areas=None):
-    """The values at `cells`, or with `areas` the highest of each place's cells."""
+def _field(message):
+    """A file's values on the whole grid, and the number that stands for a missing one."""
     handle = eccodes.codes_new_from_message(message)
     try:
-        values = eccodes.codes_get_values(handle)
-        missing = eccodes.codes_get(handle, "missingValue")
+        return eccodes.codes_get_values(handle), eccodes.codes_get(handle, "missingValue")
     finally:
         eccodes.codes_release(handle)
-    if areas is not None:
-        return area_max(values, areas, missing)
-    return [None if v == missing else float(v) for v in values[cells]]
+
+
+def picture(values, missing, cells):
+    """The values at a map's cells, NaN where missing."""
+    at = values[cells]
+    return np.where(at == missing, np.nan, at).astype("<f4")
 
 
 def _grid(model):
@@ -234,8 +254,9 @@ def _grid(model):
     return fields["tlon"], fields["tlat"], fields["h"]
 
 
-def main(places_path, out_path, now=None):
-    places = json.load(open(places_path))
+def main(input_path, out_path, maps_path, now=None):
+    given = json.load(open(input_path))
+    places, grid = given["places"], given["map"]
     now = now or datetime.now(timezone.utc)
     start = datetime.combine(now.astimezone(SWISS).date(), datetime.min.time(), SWISS).astimezone(timezone.utc)
 
@@ -265,10 +286,12 @@ def main(places_path, out_path, now=None):
     cells = {}
     areas = {}
     heights = {}
+    pixels = {}
     for model in {r.model for r in runs}:
         lon, lat, height = _grid(model)
         cells[model] = nearest_cells(lon, lat, height, places)
         areas[model] = cells_within(lon, lat, places)
+        pixels[model] = map_cells(lon, lat, grid)
         heights[model] = [round(float(height[c])) for c in cells[model]]
 
     # Every file needed: each hour's, and the hour before for accumulated fields.
@@ -280,13 +303,34 @@ def main(places_path, out_path, now=None):
             if source.step > 1:
                 wanted.add((source.run, variable, source.step - 1))
 
+    # The map's hours, and the files its pictures need.
+    shown = [(hour, source) for hour, source in hours if grid["from"] <= hour.astimezone(SWISS).hour < grid["to"]]
+    drawn = {(source.run, "CLCT", source.step) for _, source in shown}
+    drawn |= {(source.run, "TOT_PREC", step) for _, source in shown for step in (source.step - 1, source.step)}
+
     def fetch(key):
         run, variable, step = key
-        area = areas[run.model] if variable in AREA_MAX else None
-        return key, _values(_download(files[run][variable][step]), cells[run.model], area)
+        field, missing = _field(_download(files[run][variable][step]))
+        if variable in AREA_MAX:
+            at_places = area_max(field, areas[run.model], missing)
+        else:
+            at_places = [None if v == missing else float(v) for v in field[cells[run.model]]]
+        return key, at_places, picture(field, missing, pixels[run.model]) if key in drawn else None
 
+    values, pictures = {}, {}
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        values = dict(pool.map(fetch, sorted(wanted, key=lambda k: (k[0].model, k[0].ref, k[1], k[2]))))
+        for key, at_places, drawing in pool.map(fetch, sorted(wanted, key=lambda k: (k[0].model, k[0].ref, k[1], k[2]))):
+            values[key] = at_places
+            if drawing is not None:
+                pictures[key] = drawing
+
+    with open(maps_path, "wb") as out:
+        out.write(json.dumps({"hours": [hour.strftime("%Y-%m-%dT%H:00Z") for hour, _ in shown]}).encode() + b"\n")
+        for _, source in shown:
+            total = pictures[(source.run, "TOT_PREC", source.step)]
+            before = pictures[(source.run, "TOT_PREC", source.step - 1)] if source.step > 1 else 0
+            out.write(np.maximum(total - before, 0).astype("<f4").tobytes())
+            out.write(pictures[(source.run, "CLCT", source.step)].tobytes())
 
     with open(out_path, "w") as out:
         for i in range(len(places)):
@@ -310,4 +354,4 @@ def main(places_path, out_path, now=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3])

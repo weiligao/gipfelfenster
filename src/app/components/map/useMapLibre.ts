@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
 import type { Messages } from "@/lib/i18n";
 import type { TourActivity } from "@/lib/tours/tour";
+import { MAP_GRID, WEATHER_LAYERS } from "@/lib/weather/maps";
 import { OVERLAYS } from "./overlays";
 
 /**
@@ -52,6 +53,9 @@ export const LINES_MIN_ZOOM = 12;
  */
 const LINES_COLOR = "#1e5a84";
 
+/** The map below stays readable. */
+export const WEATHER_OPACITY = 0.55;
+
 const tilesOf = (layer: string, format: "jpeg" | "png") =>
   `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${format}`;
 
@@ -82,6 +86,21 @@ function styleFor(activity: TourActivity): StyleSpecification {
           ]),
         ),
       ),
+      // Empty until `WeatherLayers` gives them a picture.
+      ...Object.fromEntries(
+        WEATHER_LAYERS.map((layer) => [
+          layer,
+          {
+            type: "image" as const,
+            coordinates: [
+              [MAP_GRID.west, MAP_GRID.north],
+              [MAP_GRID.east, MAP_GRID.north],
+              [MAP_GRID.east, MAP_GRID.south],
+              [MAP_GRID.west, MAP_GRID.south],
+            ],
+          },
+        ]),
+      ),
       lines: { type: "geojson", data: NOTHING },
       variants: { type: "geojson", data: NOTHING },
       route: { type: "geojson", data: NOTHING },
@@ -92,6 +111,13 @@ function styleFor(activity: TourActivity): StyleSpecification {
     layers: [
       // Shown once the map is where it opens (`useRoutesOnMap`), so no tiles load for another place.
       { id: "base", type: "raster", source: "base", layout: { visibility: "none" } },
+      ...WEATHER_LAYERS.map((layer) => ({
+        id: layer,
+        type: "raster" as const,
+        source: layer,
+        layout: { visibility: "none" as const },
+        paint: { "raster-opacity": WEATHER_OPACITY, "raster-fade-duration": 0 },
+      })),
       // Below the routes; `MapLayers` shows them, and hidden ones load no tiles.
       ...OVERLAYS.flatMap(({ layers, opacity }) =>
         layers.map((layer) => ({

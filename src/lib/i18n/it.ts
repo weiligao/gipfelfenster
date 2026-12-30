@@ -7,7 +7,7 @@ export const it: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Gite scialpinistiche e con le racchette da neve, escursioni invernali, escursioni, vie ferrate, gite di alta montagna, vie di arrampicata e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
+      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, gite scialpinistiche e con le racchette da neve, escursioni invernali e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
   },
   common: {
     skipToContent: "Vai al contenuto",
@@ -308,6 +308,19 @@ export const it: Messages = {
         note: "Nelle zone vincolanti sono autorizzati solo i sentieri segnati. Non tutti i cantoni forniscono dati.",
         link: "zone-di-tranquillita.ch",
       },
+      precipitation: {
+        name: "Precipitazioni",
+        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "da 5 mm/h"],
+        note: "Ora più bagnata della mezza giornata, pioggia o neve.",
+      },
+      clouds: {
+        name: "Nuvolosità",
+        legend: ["20–50 %", "50–80 %", "oltre 80 %"],
+        note: "Media della mezza giornata.",
+      },
+      half: "Metà della giornata",
+      halfHours: "{half}, ore {from}–{to}",
+      weatherError: "Impossibile caricare la carta meteo. Ricarica la pagina.",
     },
     unsupported: "Il tuo browser non può mostrare la carta. Nella lista trovi le stesse gite.",
     needsJavaScript: "La carta richiede JavaScript. Nella lista trovi le stesse gite.",

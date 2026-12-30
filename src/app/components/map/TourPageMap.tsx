@@ -43,11 +43,11 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
 }
 
 /** Tells the map which tour the page shows. */
-export function ShowOnMap({ id, activity, routeIds, notices, date, from }: Shown) {
+export function ShowOnMap({ id, activity, routeIds, notices, forecast, date, from }: Shown) {
   const show = use(ShowContext);
   const routes = routeIds.join();
   useEffect(() => {
-    show({ id, activity, routeIds: routes ? routes.split(",").map(Number) : [], notices, date, from });
-  }, [show, id, activity, routes, notices, date, from]);
+    show({ id, activity, routeIds: routes ? routes.split(",").map(Number) : [], notices, forecast, date, from });
+  }, [show, id, activity, routes, notices, forecast, date, from]);
   return null;
 }

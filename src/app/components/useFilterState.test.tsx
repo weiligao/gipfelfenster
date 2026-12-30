@@ -39,7 +39,8 @@ async function change(make: () => void) {
 const STEP = { step: true };
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  // In summer: hikes are the default.
+  vi.useFakeTimers({ now: new Date("2026-07-01T12:00:00Z") });
   apply.mockReset();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -57,11 +58,11 @@ describe("useFilterState", () => {
   it("makes each change a step, but a slider's further moves replace its step", async () => {
     await show({});
     await change(() => filters.slide("travelHours", 6));
-    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&travel-max=6", STEP);
+    expect(apply).toHaveBeenLastCalledWith("?activity=hike&travel-max=6", STEP);
     window.history.pushState(null, "", "/?travel-max=6");
     await show({ "travel-max": "6" });
     await change(() => filters.slide("travelHours", 5));
-    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&travel-max=5", { step: false });
+    expect(apply).toHaveBeenLastCalledWith("?activity=hike&travel-max=5", { step: false });
     window.history.replaceState(null, "", "/?travel-max=5");
     await show({ "travel-max": "5" });
     await change(() => filters.update({ withReports: true }));
@@ -71,19 +72,19 @@ describe("useFilterState", () => {
   it("searches once the visitor pauses typing, as one step, and keeps what was typed", async () => {
     await show({});
     await change(() => filters.slide("text", "piz "));
-    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&q=piz", STEP);
-    window.history.pushState(null, "", "/?activity=ski-tour&q=piz");
-    await show({ activity: "ski-tour", q: "piz" });
+    expect(apply).toHaveBeenLastCalledWith("?activity=hike&q=piz", STEP);
+    window.history.pushState(null, "", "/?activity=hike&q=piz");
+    await show({ activity: "hike", q: "piz" });
     expect(filters.state.text).toBe("piz ");
     await change(() => filters.slide("text", "piz pal"));
-    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&q=piz+pal", { step: false });
+    expect(apply).toHaveBeenLastCalledWith("?activity=hike&q=piz+pal", { step: false });
   });
 
   it("stays on the map when a filter changes", async () => {
-    window.history.replaceState(null, "", "/?activity=ski-tour&view=map");
-    await show({ activity: "ski-tour", view: "map" });
+    window.history.replaceState(null, "", "/?activity=hike&view=map");
+    await show({ activity: "hike", view: "map" });
     await change(() => filters.update({ withReports: true }));
-    expect(apply).toHaveBeenLastCalledWith("?activity=ski-tour&reports=recent&view=map", STEP);
+    expect(apply).toHaveBeenLastCalledWith("?activity=hike&reports=recent&view=map", STEP);
   });
 
   it("adds no step after Back, however long the results take", async () => {
@@ -103,6 +104,6 @@ describe("useFilterState", () => {
     await show({});
     await change(() => {});
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(apply).toHaveBeenCalledWith("?activity=ski-tour&reports=recent");
+    expect(apply).toHaveBeenCalledWith("?activity=hike&reports=recent");
   });
 });

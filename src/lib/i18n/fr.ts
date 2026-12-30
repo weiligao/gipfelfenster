@@ -10,7 +10,7 @@ export const fr: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Randonnées à ski et en raquettes, randonnées hivernales, randonnées, via ferrata, courses en haute montagne, voies d'escalade et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Vous fixez les limites, Gipfelfenster trouve la course.",
+      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, randonnées à ski et en raquettes, randonnées hivernales et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Vous fixez les limites, Gipfelfenster trouve la course.",
   },
   common: {
     skipToContent: "Aller au contenu",
@@ -310,6 +310,19 @@ export const fr: Messages = {
         note: "Dans les zones contraignantes, seuls les chemins indiqués sont autorisés. Tous les cantons ne fournissent pas de données.",
         link: "zones-de-tranquillite.ch",
       },
+      precipitation: {
+        name: "Précipitations",
+        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "dès 5 mm/h"],
+        note: "Heure la plus humide de la demi-journée, pluie ou neige.",
+      },
+      clouds: {
+        name: "Nébulosité",
+        legend: ["20–50 %", "50–80 %", "plus de 80 %"],
+        note: "Moyenne de la demi-journée.",
+      },
+      half: "Demi-journée",
+      halfHours: "{half}, {from} h–{to} h",
+      weatherError: "La carte météo n'a pas pu être chargée. Rechargez la page.",
     },
     unsupported: "Votre navigateur ne peut pas afficher la carte. La liste contient les mêmes courses.",
     needsJavaScript: "La carte a besoin de JavaScript. La liste contient les mêmes courses.",

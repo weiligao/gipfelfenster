@@ -22,7 +22,6 @@ Tours marked as favorites, for visitors with an account (ARCHITECTURE "Accounts"
 
 ### 2. More about a tour
 
-- **Weather as a map layer:** precipitation and clouds on the chosen day, morning and afternoon, up to 5 days ahead. MeteoSwiss has no forecast layer on geo.admin.ch (December 2026), so the weather job would draw it from the ICON grid it already downloads (CC BY). Open: where the images are stored and how large they get.
 - **The walk to the stop:** distances are straight lines, so a stop can be across a valley or a long walk away (Felskinn is 1.7 km from the Britanniahütte). Show the distance beside a stop more than 500 m away: 39 of 720 tours in a sample on 29 December 2026, 13 of them more than half an hour on foot. The time itself would need a path network (554 MB for Switzerland).
 - **Links to huts and lifts, by hand:** open the links of the 100 huts most tours pass and of the lift companies once, as the weekly check only sees whether a page answers. Lifts still without a website (December 2026): Languard (Pontresina), Embd–Schalb, Riddes–Isérables, Crappa (Flumserberg), and Braggio and Landarenca in the Val Calanca.
 - **Websites into OpenStreetMap:** add the missing websites of huts, inns and lifts there instead of keeping them by hand; the weekly links run then finds them without a change here.
