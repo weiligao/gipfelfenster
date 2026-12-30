@@ -1,0 +1,45 @@
+name: "Import: cross-country trails"
+
+# Imports SchweizMobil's cross-country trails into the production database. The file is written daily;
+# the trails change little. The stops come from the Camptocamp import.
+on:
+  schedule:
+    - cron: "47 3 8 * *" # The 8th of each month, 03:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-schweizmobil-loipen
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import cross-country trails (Production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the trails and the names
+        run: |
+          scripts/download-names.sh "$RUNNER_TEMP/names.csv"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/trails.gpkg" \
+            https://data.schweizmobil.ch/gpkg_export/crosscountry.gpkg
+
+      - name: Import
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npm run import:schweizmobil-loipen -- --geopackage "$RUNNER_TEMP/trails.gpkg" --names "$RUNNER_TEMP/names.csv"

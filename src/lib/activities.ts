@@ -40,7 +40,7 @@ export interface WeatherLimits {
 /**
  * Snow on the ground. Ski and snowshoe tours need it: good from `goodFromCm` at every point,
  * fair from `fairFromCm`. On foot or on rock it's a hazard: fair from `fairFromCm` at any
- * point, poor from `poorFromCm`. Prepared winter hiking trails are walked on any depth: it is only shown.
+ * point, poor from `poorFromCm`. On prepared trails (winter hiking, cross-country) any depth will do: it is only shown.
  */
 export type SnowLimits =
   | { kind: "need"; goodFromCm: number; fairFromCm: number }
@@ -156,6 +156,9 @@ export const ACTIVITY_PROFILES = {
   // The trails are prepared, so a depth says little; how well they are kept isn't known.
   // Prepared trails, many of them on the paths of the summer network.
   winter_hiking: { ...WINTER_DAY_TOUR, snow: { kind: "shown" }, closuresOn: ["hiking"] },
+  // Groomed, some with machine-made snow. SchweizMobil's manual: they run on ground safe from avalanches and are closed
+  // in case of danger, so nothing is rated.
+  cross_country_skiing: { ...WINTER_DAY_TOUR, snow: { kind: "shown" }, avalanche: null },
   hiking: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
@@ -290,8 +293,15 @@ export const ACTIVITY_PROFILES = {
 export const isOnSnow = ({ snow }: Pick<ActivityProfile, "snow">): boolean => snow !== null && snow.kind !== "hazard";
 
 /**
- * Whether the avalanche danger is all that the conditions rate. Then a tour without a bulletin for the day has
- * nothing to rate, which isn't a value missing: the bulletin reaches only to tomorrow.
+ * Whether the ground is never rated, only at most the avalanche danger. Then a tour without a rating of its conditions
+ * has nothing to rate, which isn't a value missing: the bulletin reaches only to tomorrow.
  */
-export const ratesOnlyAvalanche = ({ snow, avalanche, wetGround, coldSpell }: ConditionsLimits): boolean =>
-  avalanche !== null && (snow === null || snow.kind === "shown") && wetGround === null && coldSpell === null;
+export const mayRateNothing = ({ snow, wetGround, coldSpell }: ConditionsLimits): boolean =>
+  (snow === null || snow.kind === "shown") && wetGround === null && coldSpell === null;
+
+/** Whether the avalanche danger is all that the conditions rate. */
+export const ratesOnlyAvalanche = (limits: ConditionsLimits): boolean =>
+  limits.avalanche !== null && mayRateNothing(limits);
+
+/** Whether the conditions are never rated. */
+export const ratesNothing = (limits: ConditionsLimits): boolean => limits.avalanche === null && mayRateNothing(limits);

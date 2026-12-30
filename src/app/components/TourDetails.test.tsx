@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { barrierFreeGrade, mtbGrade, skiGrade, viaFerrataGrade, wanderlandGrade, type Grade } from "@/lib/grades";
+import {
+  barrierFreeGrade,
+  crossCountryGrade,
+  mtbGrade,
+  skiGrade,
+  viaFerrataGrade,
+  wanderlandGrade,
+  type Grade,
+} from "@/lib/grades";
 import { de } from "@/lib/i18n/de";
 import type { StatedValues } from "@/lib/tours/imported";
 import { gradeNote, routeValues, withTime } from "./TourDetails";
@@ -50,6 +58,12 @@ describe("gradeNote", () => {
   it("gives a barrier-free trail's level for wheelchairs", () => {
     expect(note(barrierFreeGrade("difficult"), "Wanderland Schweiz")).toBe(
       "Hindernisfreier Weg: Wanderland Schweiz gibt «schwer» für den Rollstuhl an. Zu Fuss gilt T1.",
+    );
+  });
+
+  it("says what a cross-country trail's level is about", () => {
+    expect(note(crossCountryGrade("easy"), "SchweizMobil")).toBe(
+      "Stufe von SchweizMobil nach Länge und Aufstieg, nicht nach Technik.",
     );
   });
 

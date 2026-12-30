@@ -1,4 +1,4 @@
-import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "../activities";
+import { ACTIVITY_PROFILES, mayRateNothing } from "../activities";
 import { BARRIER_FREE_LEVELS, barrierFreeLevel } from "../grades";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
@@ -464,10 +464,10 @@ function atLeast(rating: Rating | null, min: MinRating): boolean {
   return rating !== null && ratingRank(rating) <= ratingRank(min);
 }
 
-/** Whether the tour's conditions are at least `min`, or there is nothing to rate: a winter hiking trail without a bulletin. */
+/** Whether the tour's conditions are at least `min`, or there is nothing to rate: a cross-country trail, or a winter hiking trail without a bulletin. */
 function conditionsPass({ activity }: Tour, forecast: TourSummary["weather"], min: MinRating): boolean {
   const conditions = forecast?.value.conditions ?? null;
-  const nothingToRate = forecast !== null && conditions === null && ratesOnlyAvalanche(ACTIVITY_PROFILES[activity]);
+  const nothingToRate = forecast !== null && conditions === null && mayRateNothing(ACTIVITY_PROFILES[activity]);
   return nothingToRate || atLeast(conditions?.rating ?? null, min);
 }
 

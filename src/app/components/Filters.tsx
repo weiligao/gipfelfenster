@@ -55,6 +55,7 @@ const chip = `${chipSize} inline-flex cursor-pointer items-center gap-1.5 rounde
 const GRADE_ROW_CLASS: Record<GradedActivity, string> = {
   skitouring: "hidden group-has-[#activity-ski-tour:checked]:block",
   snowshoeing: "hidden group-has-[#activity-snowshoe-tour:checked]:block",
+  cross_country_skiing: "hidden group-has-[#activity-cross-country-ski:checked]:block",
   hiking: "hidden group-has-[#activity-hike:checked]:block",
   via_ferrata: "hidden group-has-[#activity-via-ferrata-tour:checked]:block",
   mountaineering: "hidden group-has-[#activity-high-alpine-tour:checked]:block",
@@ -94,7 +95,7 @@ function GradeRange({
   messages: Messages;
 }) {
   const text = messages.filters;
-  const { grades, format } = gradeLabels(activity, messages.locale);
+  const { grades, format } = gradeLabels(activity, messages);
   const bounds = gradeBounds(activity);
   return (
     <>

@@ -66,6 +66,12 @@ export const TOUR_SOURCES = {
     },
     highestPoint: "calculated",
   },
+  cross_country_trails: {
+    name: "SchweizMobil",
+    site: "SchweizMobil",
+    license: { name: "Open use. Must provide the source.", url: "https://schweizmobil.info/de/geodaten" },
+    highestPoint: "calculated",
+  },
 } as const;
 
 export type TourSource = keyof typeof TOUR_SOURCES;

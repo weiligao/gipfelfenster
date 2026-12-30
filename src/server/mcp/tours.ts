@@ -195,7 +195,7 @@ function wildlifeZones(wildlife: Sourced<TourWildlife> | null, { linkLocale }: A
 
 /** What the source gives for a grade that is converted; undefined for one shown as it has it. */
 function originalGrade({ value, source }: NonNullable<TourSummary["grade"]>): string | undefined {
-  const from = convertedFrom(value.original);
+  const from = convertedFrom(value);
   if (from) {
     return "word" in from ? from.word : from.step;
   }
@@ -220,7 +220,7 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     source: creditTitle("title", tour, sourceUrl, credits),
     source_url: sourceUrl,
     as_of: tour.readAt,
-    grade: grade && gradeIn(day.locale, grade.label),
+    grade: grade && gradeIn(getMessages(day.locale), grade.label),
     grade_converted_from: tour.grade ? originalGrade(tour.grade) : undefined,
     wheelchair_grade: (grade && barrierFreeLevel(grade.original)) ?? undefined,
     ascent_m: credits.take("ascent_m", tour.ascentM),
@@ -434,7 +434,7 @@ function otherTour(
     title_language: titleLanguage(route.lang),
     page_url: page,
     source: creditTitle(field, route, page, credits),
-    grade: grade && gradeIn(day.locale, grade),
+    grade: grade && gradeIn(getMessages(day.locale), grade),
     ascent_m: credits.take(field, route.ascentM),
     descent_m: credits.take(field, route.descentM),
     ascent_counted_from: climbFrom(route.climbNote, field, credits),

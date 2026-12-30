@@ -41,7 +41,7 @@ export function VariantValues({
       </>
     );
   const facts = [
-    route.grade && gradeIn(messages.locale, route.grade.value),
+    route.grade && gradeIn(messages, route.grade.value),
     climb("ascent", route.ascentM),
     climb("descent", route.descentM),
     withTravel && travelTime && `${text.travel} ${travelTime}`,

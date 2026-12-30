@@ -408,6 +408,9 @@ describe("filterTours by values that can be missing", () => {
     expect(found("winter_hiking", { ...avalanche(2), nodeRegions: {} })).toBe(1);
     expect(found("winter_hiking", avalanche(2))).toBe(1);
     expect(found("winter_hiking", avalanche(3))).toBe(0);
+    // A cross-country trail is never rated, whatever the danger.
+    expect(found("cross_country_skiing", null)).toBe(1);
+    expect(found("cross_country_skiing", avalanche(4))).toBe(1);
     // The others rate the snow too: 20 cm are fair.
     expect(found("snowshoeing", null)).toBe(0);
     expect(found("snowshoeing", null, { conditions: "fair" })).toBe(1);

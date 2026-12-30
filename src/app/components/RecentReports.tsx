@@ -70,7 +70,7 @@ export function RecentReports({
                     {date}
                   </ExternalLink>
                 </td>
-                <td className={cell}>{grade ? gradeIn(messages.locale, grade) : "–"}</td>
+                <td className={cell}>{grade ? gradeIn(messages, grade) : "–"}</td>
                 <td className={cell}>{rating ? text.ratings[rating] : "–"}</td>
               </tr>
             );

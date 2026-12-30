@@ -1,5 +1,4 @@
 import { BARRIER_FREE_LEVELS, gradeIn } from "@/lib/grades";
-import type { Locale } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import {
@@ -41,8 +40,8 @@ export function rangeSummary(
 }
 
 /** The labels of an activity's main grades, by their place on the slider (from 1). */
-export function gradeLabels(activity: GradedActivity, locale: Locale) {
-  const grades = gradesOf(activity).map(({ label }) => gradeIn(locale, label));
+export function gradeLabels(activity: GradedActivity, messages: Messages) {
+  const grades = gradesOf(activity).map(({ label }) => gradeIn(messages, label));
   return { grades, format: (place: number) => grades[place - 1] ?? "" };
 }
 
@@ -79,7 +78,7 @@ export function mainChips(state: FilterState, messages: Messages): Chip[] {
     chips.push({
       label: fill(text.chip, {
         label: text.grade,
-        value: rangeSummary(grade, bounds, gradeLabels(activity, messages.locale).format, text),
+        value: rangeSummary(grade, bounds, gradeLabels(activity, messages).format, text),
       }),
       clear: { grades: { ...state.grades, [activity]: { min: bounds.min, max: bounds.max } } },
     });

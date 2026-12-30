@@ -10,7 +10,7 @@ export const fr: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, cascades de glace, randonnées à ski et en raquettes, randonnées hivernales et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
+      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, cascades de glace, randonnées à ski et en raquettes, randonnées hivernales, pistes de ski de fond et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
   },
   common: {
     skipToContent: "Aller au contenu",
@@ -208,6 +208,7 @@ export const fr: Messages = {
       skitouring: "Randonnée à ski",
       snowshoeing: "Randonnée en raquettes",
       winter_hiking: "Randonnée hivernale",
+      cross_country_skiing: "Ski de fond",
       hiking: "Randonnée",
       via_ferrata: "Via ferrata",
       mountaineering: "Haute montagne",
@@ -500,6 +501,7 @@ export const fr: Messages = {
       previousStages: "Étapes précédentes",
       nextStages: "Étapes suivantes",
       approach: "Approche",
+      trailState: "État de la piste",
     },
     approach: "Camptocamp",
     reports: {
@@ -545,6 +547,7 @@ export const fr: Messages = {
     levels: { easy: "facile", medium: "moyen", difficult: "difficile" },
     gradeBarrierFree:
       "Chemin sans obstacles : {source} indique « {grade} » pour le fauteuil roulant. À pied, il compte comme T1.",
+    gradeFitness: "Niveau de {source} selon la longueur et la montée, pas selon la technique.",
     noGrades: "Les chemins de randonnée hivernale n'ont pas de degré de difficulté.",
     noConnection: "Aucune liaison adaptée en transports publics ce jour-là.",
     noForecastDay: "Pas encore de prévisions (seulement 5 jours à l'avance environ).",
@@ -552,6 +555,8 @@ export const fr: Messages = {
     noSnowDepth: "Aucune hauteur de neige pour les points de cette course.",
     noBulletin:
       "Sur les chemins de randonnée hivernale, seul le danger d'avalanches compte, mais le bulletin d'avalanches manque (seulement pour aujourd'hui et demain, pas partout).",
+    notRated: "Gipfelfenster n'évalue pas les pistes de ski de fond. La page de la piste indique si elle est ouverte.",
+    trailState: "Ouverte ou fermée, classique ou skating, souvent aussi vestiaires et location :",
     ratings: { good: "Bon", fair: "Moyen", poor: "Mauvais" },
     halves: { morning: "Matin", afternoon: "Après-midi" },
     weatherHalves: { morning: "Météo matin", afternoon: "Météo après-midi" },

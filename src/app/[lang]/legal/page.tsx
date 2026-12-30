@@ -126,6 +126,13 @@ export default async function LegalPage() {
           </li>
           <li>
             <strong>
+              <ExternalLink href="https://schweizmobil.ch">SchweizMobil</ExternalLink>:
+            </strong>{" "}
+            Langlaufloipen;{" "}
+            <ExternalLink href="https://schweizmobil.info/de/geodaten">freie Nutzung mit Quellenangabe</ExternalLink>.
+          </li>
+          <li>
+            <strong>
               <ExternalLink href="https://www.armee.ch">Schweizer Armee</ExternalLink>:
             </strong>{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc">

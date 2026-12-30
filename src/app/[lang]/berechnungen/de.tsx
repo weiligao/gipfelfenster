@@ -1,5 +1,5 @@
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { isOnSnow, ratesOnlyAvalanche } from "@/lib/activities";
+import { isOnSnow, ratesNothing, ratesOnlyAvalanche } from "@/lib/activities";
 import { CARRY_M } from "@/lib/conditions/rating";
 import { de } from "@/lib/i18n/de";
 import { MIN_SHARED_KM, NEAR_KM } from "@/lib/notices/crossing";
@@ -35,6 +35,7 @@ const { number, where, Limits, Scale, More } = calculationParts(de, {
     skitouring: "Skitouren",
     snowshoeing: "Schneeschuhtouren",
     winter_hiking: "Winterwanderungen",
+    cross_country_skiing: "Langlaufloipen",
     hiking: "Wanderungen",
     via_ferrata: "Klettersteigtouren",
     mountaineering: "Hochtouren",
@@ -142,7 +143,8 @@ export function Content() {
         </p>
         <p>
           Fehlt einer Tour ein Wert, siehst du sie nur ohne den passenden Filter. Ausnahme: {where(ratesOnlyAvalanche)}{" "}
-          ohne <a href="#lawinengefahr">Lawinenbulletin</a>.
+          ohne <a href="#lawinengefahr">Lawinenbulletin</a>, und für den Filter «{de.filters.conditions}»{" "}
+          {where(ratesNothing)}.
         </p>
       </section>
 
@@ -227,6 +229,10 @@ export function Content() {
             <strong>Camptocamp, Mountainbiketouren:</strong> V1 bis V5 = S0 bis S4.
           </li>
         </ul>
+        <p>
+          Langlaufloipen haben die Stufe von SchweizMobil: leicht bis 8 km und 100 m Aufstieg, mittel bis 16 km und 200
+          m, sonst schwer. Sie sagt nichts über die Technik und ist nicht die Farbe auf den Tafeln.
+        </p>
         <p>Gibt die Quelle keine Schwierigkeit an:</p>
         <ul>
           <li>
@@ -613,6 +619,11 @@ export function Content() {
           Bei {where(ratesOnlyAvalanche)} zählt für die Verhältnisse nur die Lawinengefahr. Ohne Bulletin für den Tag
           oder den Ort sind sie nicht bewertet, und der Filter «{de.filters.conditions}» blendet die Touren nicht aus.
           Das heisst nicht, dass die Lawinengefahr gering ist.
+        </p>
+        <p>
+          Bei {where(ratesNothing)} sind die Verhältnisse nie bewertet: Laut SchweizMobil führen Loipen durch
+          lawinensicheres Gelände und werden bei Gefahr gesperrt. Ob eine offen und gespurt ist, steht auf ihrer Seite
+          bei SchweizMobil.
         </p>
         <Scale
           value="Gefahrenstufe"

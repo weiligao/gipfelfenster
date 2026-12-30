@@ -4,6 +4,7 @@ import {
   barrierFreeGrade,
   barrierFreeLevel,
   convertedFrom,
+  crossCountryGrade,
   gradeGroups,
   gradeIn,
   hikingGrade,
@@ -20,6 +21,7 @@ import {
   wanderlandGrade,
   type Grade,
 } from "./grades";
+import { getMessages } from "./i18n";
 
 describe("mountainbikelandGrade", () => {
   it.each([
@@ -97,17 +99,23 @@ describe("skiGrade", () => {
 
 describe("convertedFrom", () => {
   it.each([
-    ["easy", { word: "easy" }],
-    ["mittel", { word: "medium" }],
-    ["schwer", { word: "difficult" }],
-    ["R2", { step: "R2" }],
-    ["V5", { step: "V5" }],
-  ])("gives what the source has for %j", (original, from) => {
-    expect(convertedFrom(original)).toEqual(from);
+    ["S0", "easy", { word: "easy" }],
+    ["WT2", "mittel", { word: "medium" }],
+    ["WT3", "schwer", { word: "difficult" }],
+    ["WT2", "R2", { step: "R2" }],
+    ["S4", "V5", { step: "V5" }],
+  ])("gives what the source has for %s, %j", (label, original, from) => {
+    expect(convertedFrom({ label, original })).toEqual(from);
   });
 
-  it.each(["PD+", "WS", "T3", "WT2", "K3", "5c", "WI4", "S1"])("is null for %j, which isn't converted", (original) => {
-    expect(convertedFrom(original)).toBeNull();
+  it.each([
+    ["WS+", "PD+"],
+    ["WS", "WS"],
+    ["T3", "T3"],
+    ["WI4", "4"],
+    ["easy", "easy"],
+  ])("is null for %s, %j, which isn't converted", (label, original) => {
+    expect(convertedFrom({ label, original })).toBeNull();
   });
 });
 
@@ -258,17 +266,43 @@ describe("the summer and climbing scales", () => {
 describe("gradeIn", () => {
   it('has the letters the SAC uses in the language, with "-" and "+"', () => {
     const labels = ["L", "WS+", "ZS-", "S", "SS", "AS", "EX"];
-    expect(labels.map((label) => gradeIn("de", label))).toEqual(labels);
+    expect(labels.map((label) => gradeIn(getMessages("de"), label))).toEqual(labels);
     for (const locale of ["fr", "en"] as const) {
-      expect(labels.map((label) => gradeIn(locale, label))).toEqual(["F", "PD+", "AD-", "D", "TD", "ED", "EX"]);
+      expect(labels.map((label) => gradeIn(getMessages(locale), label))).toEqual([
+        "F",
+        "PD+",
+        "AD-",
+        "D",
+        "TD",
+        "ED",
+        "EX",
+      ]);
     }
-    expect(labels.map((label) => gradeIn("it", label))).toEqual(["F", "PD+", "AD-", "D", "MD", "ED", "EX"]);
+    expect(labels.map((label) => gradeIn(getMessages("it"), label))).toEqual([
+      "F",
+      "PD+",
+      "AD-",
+      "D",
+      "MD",
+      "ED",
+      "EX",
+    ]);
   });
 
   it("leaves the other scales as they are", () => {
     for (const label of ["WT3-", "T2", "K4", "6a+", "WI5", "S2"]) {
-      expect(gradeIn("fr", label)).toBe(label);
+      expect(gradeIn(getMessages("fr"), label)).toBe(label);
     }
+  });
+});
+
+describe("crossCountryGrade", () => {
+  it("has SchweizMobil's three levels, each with a place on the slider and a word in the language", () => {
+    const grades = (["easy", "medium", "difficult"] as const).map(crossCountryGrade);
+    expect(gradeGroups("cross-country")).toEqual(grades.map(({ label, rank }) => ({ label, ranks: [rank] })));
+    const words = (locale: "de" | "fr") => grades.map(({ label }) => gradeIn(getMessages(locale), label));
+    expect(words("de")).toEqual(["leicht", "mittel", "schwer"]);
+    expect(words("fr")).toEqual(["facile", "moyen", "difficile"]);
   });
 });
 

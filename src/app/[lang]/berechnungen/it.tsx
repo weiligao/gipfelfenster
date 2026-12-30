@@ -1,5 +1,5 @@
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { isOnSnow, ratesOnlyAvalanche } from "@/lib/activities";
+import { isOnSnow, ratesNothing, ratesOnlyAvalanche } from "@/lib/activities";
 import { CARRY_M } from "@/lib/conditions/rating";
 import { it } from "@/lib/i18n/it";
 import { MIN_SHARED_KM, NEAR_KM } from "@/lib/notices/crossing";
@@ -36,6 +36,7 @@ const { number, where, Limits, Scale, More } = calculationParts(it, {
     skitouring: "le gite scialpinistiche",
     snowshoeing: "le escursioni con le racchette",
     winter_hiking: "le escursioni invernali",
+    cross_country_skiing: "le piste di sci di fondo",
     hiking: "le escursioni",
     via_ferrata: "le vie ferrate",
     mountaineering: "le gite di alta montagna",
@@ -143,7 +144,8 @@ export function Content() {
         </p>
         <p>
           Se a una gita manca un valore, la vedi solo senza il filtro corrispondente. Eccezione:{" "}
-          {where(ratesOnlyAvalanche)} senza <a href="#lawinengefahr">bollettino delle valanghe</a>.
+          {where(ratesOnlyAvalanche)} senza <a href="#lawinengefahr">bollettino delle valanghe</a> e, per il filtro{" "}
+          {quoted(it.filters.conditions)}, {where(ratesNothing)}.
         </p>
       </section>
 
@@ -229,6 +231,10 @@ export function Content() {
             <strong>Camptocamp, tour in mountain bike:</strong> da V1 a V5 = da S0 a S4.
           </li>
         </ul>
+        <p>
+          Le piste di sci di fondo hanno il livello di SchweizMobil: facile fino a 8 km e 100 m di salita, medio fino a
+          16 km e 200 m, altrimenti difficile. Non dice nulla sulla tecnica e non è il colore dei cartelli.
+        </p>
         <p>Se la fonte non indica una difficoltà:</p>
         <ul>
           <li>
@@ -642,6 +648,11 @@ export function Content() {
           Per {where(ratesOnlyAvalanche)} conta solo il pericolo di valanghe per le condizioni. Senza bollettino per il
           giorno o il luogo non sono valutate, e il filtro {quoted(it.filters.conditions)} non nasconde queste gite. Ciò
           non significa che il pericolo di valanghe sia debole.
+        </p>
+        <p>
+          Per {where(ratesNothing)} le condizioni non sono mai valutate: secondo SchweizMobil attraversano terreno
+          sicuro dalle valanghe e sono chiuse in caso di pericolo. Se una pista è aperta e battuta lo dice la sua pagina
+          su SchweizMobil.
         </p>
         <Scale
           value="Grado di pericolo"

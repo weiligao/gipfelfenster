@@ -1,4 +1,4 @@
-import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "../activities";
+import { ACTIVITY_PROFILES, mayRateNothing } from "../activities";
 import type { TourSummary, Variant } from "./summary";
 
 /** A favorite on one day of the forecast, whatever the filters say. */
@@ -51,8 +51,8 @@ export function favoriteDay(
 /** Rated good for the weather and the conditions, as the list does by default, and with a connection if it has stops. */
 function isGood(day: FavoriteDay): boolean {
   const { weather = null, conditions = null } = day.weather?.value ?? {};
-  // Nothing to rate on a winter hiking trail without a bulletin.
-  const conditionsFit = conditions ? conditions.rating === "good" : ratesOnlyAvalanche(ACTIVITY_PROFILES[day.activity]);
+  // Nothing to rate on a cross-country trail, or on a winter hiking trail without a bulletin.
+  const conditionsFit = conditions ? conditions.rating === "good" : mayRateNothing(ACTIVITY_PROFILES[day.activity]);
   const isReached = day.travel !== null || !day.withTravel || !hasStops(day);
   return weather?.rating === "good" && conditionsFit && isReached;
 }

@@ -48,6 +48,7 @@ describe("runWildlife", () => {
     const result = await runWildlife({ withDb, fetchZones: async (kind) => LAYERS[kind], now: () => NOW });
     expect(result).toMatchObject({ restZones: 5, leftOut: 0, reserves: 1, used: 1, inWords: 1 });
     expect(result.tours.map(({ activity }) => activity).toSorted()).toEqual([
+      "cross_country_skiing",
       "skitouring",
       "snowshoeing",
       "winter_hiking",

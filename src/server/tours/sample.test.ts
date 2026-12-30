@@ -50,10 +50,11 @@ describe("seedLocalSample", () => {
     expect(await loadTours(db, "skitouring")).toHaveLength(4);
     expect(await loadTours(db, "snowshoeing")).toHaveLength(6);
     expect(await loadTours(db, "winter_hiking")).toHaveLength(1);
+    expect(await loadTours(db, "cross_country_skiing")).toHaveLength(1);
   });
 
   it("loads again over itself, as each run of the browser tests does", async () => {
-    const activities = ["hiking", "skitouring", "snowshoeing", "winter_hiking"] as const;
+    const activities = ["hiking", "skitouring", "snowshoeing", "winter_hiking", "cross_country_skiing"] as const;
     const load = () => Promise.all(activities.map((activity) => loadTours(db, activity)));
     const before = await load();
     await seedLocalSample(db, "2026-12-14");

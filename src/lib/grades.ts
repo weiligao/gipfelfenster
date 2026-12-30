@@ -19,9 +19,10 @@
  *   easy = V1–V2 (about S0–S1), medium = V3 (S2), difficult = V4–V5 (S3–S5). There is no
  *   official conversion; this reads Camptocamp's descriptions next to the STS's.
  *   Mountainbikeland's technique (easy, medium, difficult) is shown as S0, S1 and S2.
+ * - Cross-country trails: SchweizMobil's easy, medium and difficult, in words.
  */
 
-import type { Locale } from "./i18n";
+import type { Locale, Messages } from "./i18n";
 
 export const GRADE_SCALES = [
   "sac-ski",
@@ -32,13 +33,14 @@ export const GRADE_SCALES = [
   "french-rock",
   "wi-ice",
   "mtb-descent",
+  "cross-country",
 ] as const;
 
 export type GradeScale = (typeof GRADE_SCALES)[number];
 
 export interface Grade {
   scale: GradeScale;
-  /** With the SAC's German letters, e.g. "WS+"; `gradeIn` has those of the page's language. */
+  /** With the SAC's German letters, e.g. "WS+", or an English word ("easy"); `gradeIn` has the page's language. */
   label: string;
   /** As the source gives it, e.g. "PD+". */
   original: string;
@@ -60,10 +62,14 @@ const ALPINE_TO_SAC: readonly (readonly [string, string])[] = [
 const letterIn = (alpine: string, locale: Locale) => (locale === "it" && alpine === "TD" ? "MD" : alpine);
 
 /**
- * A grade's label as the SAC writes it in a language: "WS+" is "PD+" outside German. The other scales are the same in
- * every language.
+ * A grade's label in a language: "WS+" is "PD+" outside German, as the SAC writes it, and a cross-country trail's level
+ * is a word. The other scales are the same in every language.
  */
-export function gradeIn(locale: Locale, label: string): string {
+export function gradeIn({ locale, tour }: Pick<Messages, "locale" | "tour">, label: string): string {
+  const level = fitnessLevel(label);
+  if (level) {
+    return tour.levels[level];
+  }
   const [, step, modifier = ""] = /^([A-Z]+)([+-]?)$/.exec(label) ?? [];
   const alpine = ALPINE_TO_SAC.find(([, sac]) => sac === step)?.[0];
   return locale === "de" || alpine === undefined ? label : `${letterIn(alpine, locale)}${modifier}`;
@@ -256,6 +262,22 @@ export function mountainbikelandGrade(original: keyof typeof MOUNTAINBIKELAND_GR
   return { scale: "mtb-descent", label, original, rank: Number(label[1]) + 1 };
 }
 
+/** SchweizMobil's levels of cross-country trails, easiest first. */
+const CROSS_COUNTRY_LEVELS = ["easy", "medium", "difficult"] as const;
+
+/**
+ * SchweizMobil's level of a cross-country trail. It rates fitness, not technique: from its manual "Schwierigkeitsgrade
+ * Langsamverkehr" (2020, page 10), easy is up to 8 km and 100 m of ascent, medium up to 16 km and 200 m.
+ */
+export function crossCountryGrade(original: (typeof CROSS_COUNTRY_LEVELS)[number]): Grade {
+  return { scale: "cross-country", label: original, original, rank: CROSS_COUNTRY_LEVELS.indexOf(original) + 1 };
+}
+
+/** The level of a cross-country trail, from its label; null for another activity's grade. */
+export function fitnessLevel(label: string): (typeof CROSS_COUNTRY_LEVELS)[number] | null {
+  return CROSS_COUNTRY_LEVELS.find((level) => level === label) ?? null;
+}
+
 /** What ASTRA's data calls a level, by the word for it in the dictionaries (`tour.levels`). */
 const LEVELS = {
   easy: "easy",
@@ -272,7 +294,13 @@ export type LevelWord = (typeof LEVELS)[keyof typeof LEVELS];
  * What a source gives for a grade that Gipfelfenster converts to another scale: ASTRA's word or Camptocamp's step
  * (R2, V3). Null for a grade shown as its source has it, or whose scale has the same steps under other letters.
  */
-export function convertedFrom(original: string): { word: LevelWord } | { step: string } | null {
+export function convertedFrom({
+  label,
+  original,
+}: Pick<Grade, "label" | "original">): { word: LevelWord } | { step: string } | null {
+  if (label === original) {
+    return null;
+  }
   if (original in LEVELS) {
     return { word: LEVELS[original as keyof typeof LEVELS] };
   }
@@ -309,6 +337,8 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
     case "mtb-descent":
       // S0 … S4 are V1 … V5; no source gives S5.
       return [0, 1, 2, 3, 4, 5].map((level) => ({ label: `S${level}`, ranks: [level + 1] }));
+    case "cross-country":
+      return CROSS_COUNTRY_LEVELS.map((label, index) => ({ label, ranks: [index + 1] }));
     case "sac-ski":
     case "sac-alpine":
       break;

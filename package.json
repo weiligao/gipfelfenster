@@ -31,6 +31,7 @@
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
     "import:camptocamp": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-camptocamp/main.ts",
     "import:mountainbikeland": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-routes/main.ts --source mountainbikeland",
+    "import:schweizmobil-loipen": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-schweizmobil-loipen/main.ts",
     "import:snowshoe-trails": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-astra-winter-trails/main.ts --source snowshoe_trails",
     "import:swisstopo": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-swisstopo/main.ts",
     "import:via-ferratas": "NODE_OPTIONS=--conditions=react-server tsx pipelines/import-via-ferratas/main.ts",

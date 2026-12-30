@@ -1,6 +1,6 @@
 /* eslint no-irregular-whitespace: ["error", { "skipJSXText": true, "skipTemplates": true }] -- French has no-break spaces inside « » and before : ; ? ! */
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { isOnSnow, ratesOnlyAvalanche } from "@/lib/activities";
+import { isOnSnow, ratesNothing, ratesOnlyAvalanche } from "@/lib/activities";
 import { CARRY_M } from "@/lib/conditions/rating";
 import { fr } from "@/lib/i18n/fr";
 import { MIN_SHARED_KM, NEAR_KM } from "@/lib/notices/crossing";
@@ -37,6 +37,7 @@ const { number, where, Limits, Scale, More } = calculationParts(fr, {
     skitouring: "les randonnées à ski",
     snowshoeing: "les randonnées en raquettes",
     winter_hiking: "les randonnées hivernales",
+    cross_country_skiing: "les pistes de ski de fond",
     hiking: "les randonnées",
     via_ferrata: "les via ferrata",
     mountaineering: "les courses en haute montagne",
@@ -145,7 +146,8 @@ export function Content() {
         </p>
         <p>
           S&apos;il manque une valeur à une course, tu ne la vois que sans le filtre correspondant. Exception :{" "}
-          {where(ratesOnlyAvalanche)} sans <a href="#lawinengefahr">bulletin d&apos;avalanches</a>.
+          {where(ratesOnlyAvalanche)} sans <a href="#lawinengefahr">bulletin d&apos;avalanches</a>, et pour le filtre{" "}
+          {quoted(fr.filters.conditions)} {where(ratesNothing)}.
         </p>
       </section>
 
@@ -236,6 +238,11 @@ export function Content() {
             <strong>Camptocamp, tours à VTT :</strong> V1 à V5 = S0 à S4.
           </li>
         </ul>
+        <p>
+          Les pistes de ski de fond ont le niveau de SchweizMobil : facile jusqu&apos;à 8 km et 100 m de montée, moyen
+          jusqu&apos;à 16 km et 200 m, sinon difficile. Il ne dit rien de la technique et n&apos;est pas la couleur des
+          panneaux.
+        </p>
         <p>Si la source n&apos;indique pas de difficulté :</p>
         <ul>
           <li>
@@ -666,6 +673,11 @@ export function Content() {
           Pour {where(ratesOnlyAvalanche)}, seul le danger d&apos;avalanches compte pour les conditions. Sans bulletin
           pour le jour ou l&apos;endroit, elles ne sont pas évaluées, et le filtre {quoted(fr.filters.conditions)} ne
           masque pas ces courses. Cela ne veut pas dire que le danger d&apos;avalanches est faible.
+        </p>
+        <p>
+          Pour {where(ratesNothing)}, les conditions ne sont jamais évaluées : selon SchweizMobil, elles traversent un
+          terrain à l&apos;abri des avalanches et sont fermées en cas de danger. Sa page sur SchweizMobil indique si une
+          piste est ouverte et damée.
         </p>
         <Scale
           value="Degré de danger"

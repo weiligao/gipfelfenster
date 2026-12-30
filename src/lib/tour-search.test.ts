@@ -141,11 +141,12 @@ describe("parseTourSearch", () => {
 
   it("reads the chosen activity's slider from the form without JavaScript, which submits them all", () => {
     const params = {
-      "grade-min": ["1", "1", "1", "1", "2", "3", "4", "1"],
-      "grade-max": ["6", "7", "6", "8", "7", "4", "6", "6"],
+      "grade-min": ["1", "1", "1", "1", "2", "3", "2", "4", "1"],
+      "grade-max": ["6", "7", "6", "8", "7", "4", "3", "6", "6"],
     };
     expect(parseTourSearch({ activity: "ski-tour", ...params }).grade).toEqual({ min: 2, max: null });
     expect(parseTourSearch({ activity: "snowshoe-tour", ...params }).grade).toEqual({ min: 3, max: 4 });
+    expect(parseTourSearch({ activity: "cross-country-ski", ...params }).grade).toEqual({ min: 2, max: null });
     // Winter hikes have no grades, so no slider either: those after it don't move up.
     expect(parseTourSearch({ activity: "ice-climbing", ...params }).grade).toEqual({ min: 4, max: null });
     expect(parseTourSearch({ activity: "winter-hike", ...params }).grade).toEqual(OPEN);
