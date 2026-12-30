@@ -6,9 +6,8 @@ const PORT = 3200;
  * Browser tests (Playwright) against a production build, on desktop and phone.
  *
  * The app server runs without cache credentials and against a local database only
- * (`E2E_DATABASE_URL`, prepared with `npm run e2e:db`), so tests never reach production
- * data or third-party APIs. Its clock is set to the day the sample was loaded for (`e2e/start.ts`), so a run may
- * pass midnight. Pages that need data get fixtures.
+ * (`E2E_DATABASE_URL`), so tests never reach production data or third-party APIs. Its clock is set to the day the
+ * sample was loaded for (`e2e/start.ts`), so a run may pass midnight. Pages that need data get fixtures.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -36,8 +35,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // The sample's versions never change, so cached answers would outlive a newly loaded sample.
-    command: `rm -rf .next/cache/fetch-cache && npm run build && npx tsx e2e/start.ts ${PORT}`,
+    // The database gets the branch's migrations and today's sample first. The sample's versions never change, so cached
+    // answers would outlive it.
+    command: `npm run e2e:db && rm -rf .next/cache/fetch-cache && npm run build && npx tsx e2e/start.ts ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
