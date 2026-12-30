@@ -195,3 +195,22 @@ test.describe("a browser that prefers English", () => {
     await expect(bar).toBeHidden();
   });
 });
+
+// French has the longest sign-in link; at 320 px the links have their own line.
+for (const width of [320, 360]) {
+  test(`the header links don't overlap the name on a phone ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/fr/privacy");
+    const header = page.getByRole("banner");
+    const signInLink = header.getByRole("link", { name: "Se connecter" });
+    await expect(signInLink).toBeVisible();
+    const name = await header.getByRole("link", { name: /^Gipfelfenster/ }).boundingBox();
+    const signIn = await signInLink.boundingBox();
+    if (!name || !signIn) {
+      throw new Error("The name or the sign-in link is not visible");
+    }
+    const isBeside = signIn.x >= name.x + name.width;
+    const isBelow = signIn.y >= name.y + name.height;
+    expect(isBeside || isBelow).toBe(true);
+  });
+}

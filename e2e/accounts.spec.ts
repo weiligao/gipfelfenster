@@ -274,6 +274,34 @@ test.describe("favorites", () => {
     await expect(page).toHaveURL("/favorites?sort=name&from=8509000");
   });
 
+  // At 320 px the links have their own line.
+  for (const width of [320, 360]) {
+    test(`the header links of an account don't overlap the name on a phone ${width} px wide`, async ({ page }) => {
+      await addAuthenticator(page);
+      await createAccount(page);
+      await page.setViewportSize({ width, height: 700 });
+      for (const [path, favorites] of [
+        ["/privacy", "Favoriten"],
+        ["/fr/privacy", "Favoris"],
+        ["/it/privacy", "Preferiti"],
+        ["/en/privacy", "Favorites"],
+      ] as const) {
+        await page.goto(path);
+        const link = header(page).getByRole("link", { name: favorites });
+        await expect(link).toBeVisible();
+        const name = await header(page)
+          .getByRole("link", { name: /^Gipfelfenster/ })
+          .boundingBox();
+        const first = await link.boundingBox();
+        if (!name || !first) {
+          throw new Error("The name or the favorites link is not visible");
+        }
+        expect(first.x >= name.x + name.width || first.y >= name.y + name.height, path).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
+      }
+    });
+  }
+
   test("has no tour that doesn't exist, and nothing without an account or from another site", async ({ page }) => {
     await page.goto("/mcp");
     const put = (id: number) =>

@@ -31,10 +31,13 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
     };
   }, []);
   return (
-    <details ref={menu} className="group relative ml-auto">
-      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-white/40 px-2.5 text-sm text-white hover:border-white focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+    <details ref={menu} className="group relative">
+      <summary className="inline-flex min-h-6 cursor-pointer list-none items-center gap-1.5 rounded px-2 py-1 text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-white [&::-webkit-details-marker]:hidden">
         <span className="sr-only">{messages.languageMenu.label}: </span>
-        {LANGUAGE_NAMES[messages.locale]}
+        <span className="max-sm:sr-only">{LANGUAGE_NAMES[messages.locale]}</span>
+        <span aria-hidden="true" className="uppercase sm:hidden">
+          {messages.locale}
+        </span>
         <svg
           aria-hidden="true"
           viewBox="4 4 16 16"
@@ -46,7 +49,7 @@ function Menu({ messages, locales = PUBLIC_LOCALES, query }: Props & { query: st
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </summary>
-      <ul className="absolute top-full right-0 z-20 mt-1 min-w-full rounded-md border border-rock-200 bg-surface py-1 text-sm text-rock-800 shadow-lg">
+      <ul className="absolute top-full right-2 z-20 mt-1 min-w-full rounded-md border border-rock-200 bg-surface py-1 text-sm text-rock-800 shadow-lg">
         {locales.map((locale) => (
           <li key={locale}>
             {/* Not <Link>: a new document, so that nothing on the page keeps the old language. */}
