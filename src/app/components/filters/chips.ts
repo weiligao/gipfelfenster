@@ -1,8 +1,9 @@
-import { gradeIn } from "@/lib/grades";
+import { BARRIER_FREE_LEVELS, gradeIn } from "@/lib/grades";
 import type { Locale } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import {
+  BARRIER_FREE_BOUNDS,
   CLIMB_BOUNDS,
   gradeBounds,
   gradesOf,
@@ -11,7 +12,7 @@ import {
   type GradedActivity,
   type RangeBounds,
 } from "@/lib/tour-search";
-import type { FilterState, Span } from "../useFilterState";
+import { wantsBarrierFree, type FilterState, type Span } from "../useFilterState";
 
 /** Whether a slider has a handle away from the track's ends. */
 const isLimited = (value: Span, bounds: RangeBounds) => value.min > bounds.min || value.max < bounds.max;
@@ -45,6 +46,12 @@ export function gradeLabels(activity: GradedActivity, locale: Locale) {
   return { grades, format: (place: number) => grades[place - 1] ?? "" };
 }
 
+/** The levels of barrier-free trails, by their place on the slider (from 1). */
+export function barrierFreeLabels(messages: Messages) {
+  const levels = BARRIER_FREE_LEVELS.map((level) => messages.filters.barrierFreeLevels[level]);
+  return { levels, format: (place: number) => levels[place - 1] ?? "" };
+}
+
 interface Chip {
   label: string;
   clear: Partial<FilterState>;
@@ -62,7 +69,8 @@ export function mainChips(state: FilterState, messages: Messages): Chip[] {
     });
   }
   const { activity } = state;
-  if (!hasGrades(activity)) {
+  // Barrier-free trails are all T1: with their filter the grades don't apply.
+  if (!hasGrades(activity) || wantsBarrierFree(state)) {
     return chips;
   }
   const grade = state.grades[activity];
@@ -97,6 +105,18 @@ export function advancedChips(state: FilterState, messages: Messages): Chip[] {
         clear: { [key]: { min: CLIMB_BOUNDS.min, max: CLIMB_BOUNDS.max } },
       });
     }
+  }
+  if (wantsBarrierFree(state)) {
+    advanced.push({
+      label: fill(text.chip, {
+        label: text.barrierFree,
+        value: rangeSummary(state.barrierFree, BARRIER_FREE_BOUNDS, barrierFreeLabels(messages).format, text),
+      }),
+      clear: {
+        onlyBarrierFree: false,
+        barrierFree: { min: BARRIER_FREE_BOUNDS.min, max: BARRIER_FREE_BOUNDS.max },
+      },
+    });
   }
   if (state.withReports) {
     advanced.push({ label: text.withReports, clear: { withReports: false } });

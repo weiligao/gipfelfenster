@@ -62,7 +62,7 @@ describe("useRememberedFilters", () => {
     expect(localStorage.getItem("filters")).toBe("activity=skitouring");
   });
 
-  it("doesn't remember the season's default activity, unless with a grade", async () => {
+  it("doesn't remember the season's default activity, unless with a grade or the barrier-free filter", async () => {
     await render("?activity=ski-tour");
     expect(localStorage.getItem("filters")).toBe("");
     await render("?activity=ski-tour&travel-max=3");
@@ -72,6 +72,9 @@ describe("useRememberedFilters", () => {
     vi.setSystemTime(new Date("2027-07-01T12:00:00Z"));
     await render("?activity=ski-tour");
     expect(localStorage.getItem("filters")).toBe("activity=ski-tour");
+    // Only hikes have it: with another season's activity it would be lost.
+    await render("?activity=hike&barrier-free=only");
+    expect(localStorage.getItem("filters")).toBe("activity=hike&barrier-free=only");
   });
 
   it("leaves a link that sets filters as it was sent", async () => {

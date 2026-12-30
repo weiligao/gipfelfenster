@@ -199,6 +199,13 @@ export const de = {
       mountain_biking: "Mountainbiketour",
     },
     grade: "Schwierigkeit",
+    /** Only for hikes. */
+    barrierFree: "Hindernisfrei",
+    onlyBarrierFree: "Nur hindernisfreie Wege",
+    barrierFreeLevel: "Schwierigkeit im Rollstuhl",
+    barrierFreeLevels: { easy: "Leicht", medium: "Mittel", difficult: "Schwer" },
+    barrierFreeNote:
+      "Wege, die Wanderland Schweiz als hindernisfrei führt. Die Stufe gilt für den Rollstuhl. Ob Haltestellen und Verbindungen hindernisfrei sind, prüft Gipfelfenster nicht.",
     ascent: "Aufstieg",
     descent: "Abstieg",
     rangeFrom: "{label} von",
@@ -534,7 +541,9 @@ export const de = {
     gradeFrom: "Von {source}, dort als «{grade}» angegeben.",
     /** Next to a grade on another scale than its source's, with the source's step or one of these words. */
     gradeConverted: "{source} gibt «{grade}» an, umgerechnet von Gipfelfenster.",
-    levels: { easy: "leicht", medium: "mittel", difficult: "schwer", barrierFree: "hindernisfrei" },
+    levels: { easy: "leicht", medium: "mittel", difficult: "schwer" },
+    /** Next to the T1 of a barrier-free trail. */
+    gradeBarrierFree: "Hindernisfreier Weg: {source} gibt «{grade}» für den Rollstuhl an. Zu Fuss gilt T1.",
     noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",

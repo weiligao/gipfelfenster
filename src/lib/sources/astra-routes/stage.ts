@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
+import { barrierFreeGrade, mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
 import type { Locale } from "../../i18n";
 import type { ImportedLeg, StatedValues } from "../../tours/imported";
 import type { NamedPlaces } from "../../tours/named-places";
@@ -63,7 +63,7 @@ export const ASTRA_SOURCES = {
     activity: "hiking",
     page: "https://schweizmobil.ch/de/wanderland",
     // A barrier-free trail's level rates how hard it is in a wheelchair, not the hike.
-    grade: (level, barrierFree) => wanderlandGrade(barrierFree ? "handicap" : level),
+    grade: (level, barrierFree) => (barrierFree ? barrierFreeGrade(level) : wanderlandGrade(level)),
   },
 } as const satisfies Record<
   string,

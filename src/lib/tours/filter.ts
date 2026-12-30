@@ -1,4 +1,5 @@
 import { ACTIVITY_PROFILES, ratesOnlyAvalanche } from "../activities";
+import { BARRIER_FREE_LEVELS, barrierFreeLevel } from "../grades";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
 import { fold, wordsOf } from "../search-words";
@@ -86,6 +87,16 @@ function gradeRanks({ activity, grade: { min, max } }: TourSearch): Set<number> 
   // The places count from 1.
   const chosen = gradesOf(activity).slice((min ?? 1) - 1, max ?? undefined);
   return new Set(chosen.flatMap(({ ranks }) => ranks));
+}
+
+/** Whether a tour is barrier-free and has one of the levels chosen; every tour passes without that filter. */
+function passesBarrierFree({ grade }: Tour, { barrierFree }: TourSearch): boolean {
+  if (barrierFree === null) {
+    return true;
+  }
+  const level = grade && barrierFreeLevel(grade.original);
+  // The places count from 1.
+  return level !== null && within(BARRIER_FREE_LEVELS.indexOf(level) + 1, barrierFree);
 }
 
 function weatherOf(
@@ -456,6 +467,7 @@ function matchingTours(
   const leftOutAlways = (tour: Tour): LeftOutBy[] => [
     ...when("connection", !search.withoutConnection && !hasStops(tour)),
     ...when("grade", ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))),
+    ...when("barrierFree", !passesBarrierFree(tour, search)),
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
     ...when("hidden", hidden?.has(tour.id) ?? false),

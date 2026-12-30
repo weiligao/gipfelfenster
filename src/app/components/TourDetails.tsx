@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { convertedFrom, gradeIn } from "@/lib/grades";
+import { barrierFreeLevel, convertedFrom, gradeIn } from "@/lib/grades";
 import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
@@ -94,6 +94,10 @@ export function gradeNote({ value, source }: NonNullable<TourSummary["grade"]>, 
   const text = messages.tour;
   if (source.name === FERRATA_GRADE_SOURCE.name) {
     return fill(text.gradeFrom, { source: source.name, grade: value.original });
+  }
+  const wheelchair = barrierFreeLevel(value.original);
+  if (wheelchair) {
+    return fill(text.gradeBarrierFree, { source: source.name, grade: text.levels[wheelchair] });
   }
   const from = convertedFrom(value.original);
   return (

@@ -635,6 +635,23 @@ test.describe("without JavaScript", () => {
   });
 });
 
+test("filters hikes for barrier-free trails, by their level for wheelchairs", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any");
+  const grade = page.getByRole("slider", { name: "Schwierigkeit von" });
+  await expect(grade).toBeVisible();
+  await page.getByRole("button", { name: /^Erweiterte Filter/ }).click();
+  await page.getByRole("switch", { name: "Nur hindernisfreie Wege" }).click();
+  // They are all T1. The sample has none.
+  await expect(grade).toBeHidden();
+  await count(page, 0, 22);
+  await page.getByRole("slider", { name: "Schwierigkeit im Rollstuhl bis" }).fill("1");
+  await expect(page).toHaveURL(/barrier-free=only&barrier-free-max=1/);
+  await page.getByRole("button", { name: "Hindernisfrei: Bis Leicht entfernen" }).click();
+  await expect(page).not.toHaveURL(/barrier-free/);
+  await expect(grade).toBeVisible();
+  await count(page, 22, 22);
+});
+
 test("scrolls back to the top with the button in the corner", async ({ page }) => {
   await page.goto("/?date=2099-01-01");
   const button = page.getByRole("button", { name: "Nach oben" });

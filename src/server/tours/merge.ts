@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { LonLat } from "@/lib/geo";
+import { barrierFreeLevel } from "@/lib/grades";
 import { relatedTours, type ComparableLeg } from "@/lib/tours/same-tour";
 import type { TourSource } from "@/lib/tours/sources";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
@@ -10,6 +11,7 @@ interface LineRow {
   id: number;
   source: TourSource;
   external_id: string;
+  grade_original: string | null;
   route_type: RouteType;
   one_way: boolean;
   line: { coordinates: [lon: number, lat: number][] };
@@ -30,7 +32,7 @@ export async function mergeSameTours(db: Db): Promise<void> {
     const rows = await queryRows<LineRow>(
       db,
       sql`
-      SELECT l.id, l.source, l.external_id, l.route_type, l.one_way, ST_AsGeoJSON(ll.line, 5)::json AS line,
+      SELECT l.id, l.source, l.external_id, l.grade_original, l.route_type, l.one_way, ST_AsGeoJSON(ll.line, 5)::json AS line,
         (
           SELECT json_build_object('lon', ST_X(n.position), 'lat', ST_Y(n.position), 'elevationM', n.elevation_m)
           FROM leg_points p JOIN nodes n ON n.id = p.node_id
@@ -54,8 +56,12 @@ export async function mergeSameTours(db: Db): Promise<void> {
         summit: row.summit,
       })),
     );
+    // Behind another tour, a barrier-free trail couldn't be found as one.
+    const barrierFree = new Set(
+      rows.filter((row) => barrierFreeLevel(row.grade_original ?? "") !== null).map((row) => row.id),
+    );
     const related = [
-      ...[...same].map(([id, shown]) => ({ id, shown, variants: [] })),
+      ...[...same].filter(([id]) => !barrierFree.has(id)).map(([id, shown]) => ({ id, shown, variants: [] })),
       ...[...variants].map(([id, others]) => ({ id, shown: null, variants: others })),
     ];
     await db.execute(sql`

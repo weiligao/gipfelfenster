@@ -185,7 +185,7 @@ export function Content() {
         <ul>
           <li>
             <strong>Hiking in Switzerland (Wanderland):</strong> easy = T1, medium = T2. Obstacle-free trails are always
-            T1, as their grade is meant for wheelchairs.
+            T1, as their grade is meant for wheelchairs. You can filter by it in the advanced filters.
           </li>
           <li>
             <strong>Mountain biking in Switzerland (Mountainbikeland):</strong> easy = S0, medium = S1, difficult = S2.

@@ -190,8 +190,8 @@ export default async function PrivacyPage() {
         <p>
           <strong>Vercel Analytics</strong> und <strong>Vercel Speed Insights</strong> erheben zusammengefasste,
           anonymisierte Nutzungsdaten, darunter Seitenaufrufe, ungefähre Region und Ladezeiten (Core Web Vitals). Sie
-          verwenden keine Cookies, erheben keine Personendaten und identifizieren niemanden. Dein Suchtext wird nicht
-          mitgeschickt.
+          verwenden keine Cookies, erheben keine Personendaten und identifizieren niemanden. Dein Suchtext und der
+          Filter «Hindernisfrei» werden nicht mitgeschickt.
         </p>
       </section>
 

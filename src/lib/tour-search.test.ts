@@ -11,6 +11,7 @@ describe("parseTourSearch", () => {
       activity: "hiking",
       text: "",
       grade: OPEN,
+      barrierFree: null,
       ascentM: OPEN,
       descentM: OPEN,
       withoutConnection: false,
@@ -66,6 +67,7 @@ describe("parseTourSearch", () => {
       activity: "snowshoeing",
       text: "Crête du Moléson",
       grade: { min: null, max: 3 },
+      barrierFree: null,
       ascentM: { min: 500, max: 1200 },
       descentM: { min: 300, max: null },
       withoutConnection: true,
@@ -103,6 +105,24 @@ describe("parseTourSearch", () => {
     for (const from of ["8503000", "1234567", "850021", "85002180", "ch:1:sloid:218", "Olten"]) {
       expect(parseTourSearch({ from }).from).toBeNull();
     }
+  });
+
+  it("reads the barrier-free filter for hikes only, without the grades", () => {
+    const params = { "barrier-free": "only", "barrier-free-min": "2", "barrier-free-max": "2", "grade-min": "2" };
+    expect(parseTourSearch({ activity: "hike", ...params })).toMatchObject({
+      barrierFree: { min: 2, max: 2 },
+      grade: OPEN,
+    });
+    expect(parseTourSearch({ activity: "hike", "barrier-free": "only" }).barrierFree).toEqual(OPEN);
+    expect(parseTourSearch({ activity: "hike", "barrier-free-min": "2" }).barrierFree).toBeNull();
+    expect(parseTourSearch({ activity: "ski-tour", ...params })).toMatchObject({
+      barrierFree: null,
+      grade: { min: 2, max: null },
+    });
+    const query = "?activity=hike&barrier-free=only&barrier-free-max=1";
+    expect(
+      tourSearchQuery(parseTourSearch({ activity: "hike", "barrier-free": "only", "barrier-free-max": "1" })),
+    ).toBe(query);
   });
 
   it("reads the grades as places on the activity's scale, open at its ends", () => {

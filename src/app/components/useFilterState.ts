@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ACTIVITY_SLUG,
+  BARRIER_FREE_BOUNDS,
   CLIMB_BOUNDS,
   GRADED_ACTIVITIES,
   gradeBounds,
@@ -32,6 +33,9 @@ export interface FilterState {
   text: string;
   /** The slider of each activity with grades, as places on its scale. */
   grades: Record<GradedActivity, Span>;
+  /** The switch for barrier-free hikes, and the slider over their levels that it shows. */
+  onlyBarrierFree: boolean;
+  barrierFree: Span;
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
@@ -64,6 +68,8 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
         toSpan(activity === search.activity ? search.grade : OPEN, gradeBounds(activity)),
       ]),
     ) as Record<GradedActivity, Span>,
+    onlyBarrierFree: search.barrierFree !== null,
+    barrierFree: toSpan(search.barrierFree ?? OPEN, BARRIER_FREE_BOUNDS),
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
@@ -77,6 +83,10 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
 /** What of the search isn't a filter: the table header sets the order, the switch above it the view. */
 type Display = Pick<TourSearch, "sort" | "order" | "view">;
 
+/** Whether only barrier-free trails are asked for: the switch applies to hikes. */
+export const wantsBarrierFree = ({ activity, onlyBarrierFree }: FilterState) =>
+  activity === "hiking" && onlyBarrierFree;
+
 /** The search the filters ask for. */
 function toSearch(state: FilterState, tomorrow: string, display: Display): TourSearch {
   return {
@@ -84,7 +94,11 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     from: state.from,
     activity: state.activity,
     text: searchText(state.text),
-    grade: hasGrades(state.activity) ? toRange(state.grades[state.activity], gradeBounds(state.activity)) : OPEN,
+    grade:
+      hasGrades(state.activity) && !wantsBarrierFree(state)
+        ? toRange(state.grades[state.activity], gradeBounds(state.activity))
+        : OPEN,
+    barrierFree: wantsBarrierFree(state) ? toRange(state.barrierFree, BARRIER_FREE_BOUNDS) : null,
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
     descentM: toRange(state.descentM, CLIMB_BOUNDS),
@@ -102,7 +116,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
 }
 
 /** What changes in many small steps: the sliders and the text field. */
-type Gradual = "travelHours" | "grades" | "ascentM" | "descentM" | "text";
+type Gradual = "travelHours" | "grades" | "barrierFree" | "ascentM" | "descentM" | "text";
 
 /**
  * The filters' state, kept in step with the URL: a change updates the URL shortly after, and

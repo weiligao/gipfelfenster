@@ -189,7 +189,7 @@ export function Content() {
         <ul>
           <li>
             <strong>Wanderland Schweiz:</strong> leicht = T1, mittel = T2. Hindernisfreie Wege sind immer T1, denn ihre
-            Stufe gilt für den Rollstuhl.
+            Stufe gilt für den Rollstuhl. Nach ihr kannst du sie in den erweiterten Filtern suchen.
           </li>
           <li>
             <strong>Mountainbikeland Schweiz:</strong> leicht = S0, mittel = S1, schwer = S2.

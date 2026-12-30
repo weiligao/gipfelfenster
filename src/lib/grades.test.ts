@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   alpineGrade,
+  barrierFreeGrade,
+  barrierFreeLevel,
   convertedFrom,
   gradeGroups,
   gradeIn,
@@ -40,6 +42,17 @@ describe("wanderlandGrade", () => {
     expect(chips(wanderlandGrade("easy").rank)).toEqual(["T1"]);
     expect(chips(wanderlandGrade("medium").rank)).toEqual(["T2"]);
     expect(chips(hikingGrade("T3")?.rank ?? 0)).toEqual(["T3"]);
+  });
+});
+
+describe("barrierFreeGrade", () => {
+  it("is T1 whatever its level, which it keeps", () => {
+    for (const level of ["easy", "medium", "difficult"] as const) {
+      const grade = barrierFreeGrade(level);
+      expect(grade).toMatchObject({ scale: "sac-hiking", label: "T1", rank: 1 });
+      expect(barrierFreeLevel(grade.original)).toBe(level);
+    }
+    expect(["easy", "T1", "handicap", "handicap-"].map(barrierFreeLevel)).toEqual([null, null, null, null]);
   });
 });
 
@@ -87,7 +100,6 @@ describe("convertedFrom", () => {
     ["easy", { word: "easy" }],
     ["mittel", { word: "medium" }],
     ["schwer", { word: "difficult" }],
-    ["handicap", { word: "barrierFree" }],
     ["R2", { step: "R2" }],
     ["V5", { step: "V5" }],
   ])("gives what the source has for %j", (original, from) => {

@@ -99,3 +99,32 @@ describe("0043_single-grades", () => {
     expect(changed).toEqual([{ key: "tours" }]);
   }, 60_000);
 });
+
+describe("0044_barrier-free-levels", () => {
+  it("takes the level of Wanderland's barrier-free trails from their records", async () => {
+    const db = drizzle(client, { schema });
+    folder = await migrationsBefore("0044_barrier-free-levels");
+    await migrate(db, { migrationsFolder: folder });
+    for (const [id, type] of [
+      ["1", "local"],
+      ["2", "handicap"],
+    ]) {
+      await db.execute(sql`
+        INSERT INTO legs (source, external_id, kind, activity, title, lang, url, route_type, grade_label, grade_original, grade_rank)
+        VALUES ('wanderland', ${id}, 'day-tour', 'hiking', 'A', 'de', 'https://example.org', 'traverse', 'T1', 'easy', 1)`);
+      await db.execute(sql`
+        INSERT INTO source_records (source, kind, external_id, version, payload, fetched_at)
+        VALUES ('wanderland', 'stage', ${id}, 1, ${JSON.stringify({ Typ_TR: type, TechnikE: "medium" })}::jsonb, now())`);
+    }
+    await db.execute(
+      sql`UPDATE legs SET same_as = (SELECT id FROM legs WHERE external_id = '1') WHERE external_id = '2'`,
+    );
+
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    expect(await queryRows(db, sql`SELECT grade_original, same_as FROM legs ORDER BY external_id`)).toEqual([
+      { grade_original: "easy", same_as: null },
+      { grade_original: "handicap-medium", same_as: null },
+    ]);
+  }, 60_000);
+});

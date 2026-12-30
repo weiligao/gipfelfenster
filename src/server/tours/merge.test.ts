@@ -81,6 +81,12 @@ it("matches ski tours by their highest waypoint, and undoes it when that changes
   await mergeSameTours(db);
   expect(await sameAs()).toBe(shown);
 
+  // A barrier-free trail stays in the list, for its filter.
+  await db.update(schema.legs).set({ gradeOriginal: "handicap-easy" }).where(eq(schema.legs.id, other));
+  await mergeSameTours(db);
+  expect(await sameAs()).toBeNull();
+  await db.update(schema.legs).set({ gradeOriginal: null }).where(eq(schema.legs.id, other));
+
   await db.update(schema.nodes).set({ elevationM: 2530 }).where(eq(schema.nodes.elevationM, 2510));
   await mergeSameTours(db);
   expect(await sameAs()).toBeNull();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mtbGrade, skiGrade, viaFerrataGrade, wanderlandGrade, type Grade } from "@/lib/grades";
+import { barrierFreeGrade, mtbGrade, skiGrade, viaFerrataGrade, wanderlandGrade, type Grade } from "@/lib/grades";
 import { de } from "@/lib/i18n/de";
 import type { StatedValues } from "@/lib/tours/imported";
 import { gradeNote, routeValues, withTime } from "./TourDetails";
@@ -45,6 +45,12 @@ describe("gradeNote", () => {
       "SchweizMobil gibt «mittel» an, umgerechnet von Gipfelfenster.",
     );
     expect(note(mtbGrade("V3"), "Camptocamp")).toBe("Camptocamp gibt «V3» an, umgerechnet von Gipfelfenster.");
+  });
+
+  it("gives a barrier-free trail's level for wheelchairs", () => {
+    expect(note(barrierFreeGrade("difficult"), "Wanderland Schweiz")).toBe(
+      "Hindernisfreier Weg: Wanderland Schweiz gibt «schwer» für den Rollstuhl an. Zu Fuss gilt T1.",
+    );
   });
 
   it("names OpenStreetMap, and has nothing to say about a grade with the same steps", () => {
