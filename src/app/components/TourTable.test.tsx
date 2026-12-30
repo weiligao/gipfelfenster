@@ -36,7 +36,6 @@ const tour = (id: number): TourSummary => ({
   target: null,
   highestPointM: null,
   travel: null,
-  noConnection: null,
   weather: null,
   reports: null,
   closures: null,

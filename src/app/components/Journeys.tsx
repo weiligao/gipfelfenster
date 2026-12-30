@@ -1,31 +1,16 @@
 import type { ReactNode } from "react";
 import { formatHoursMinutes } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
-import type { RemoteEnd, TourSummary, TripHalf } from "@/lib/tours/summary";
+import type { RemoteEnd, TourSummary, TripHalf, Waypoint } from "@/lib/tours/summary";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import { ExternalLink } from "./ExternalLink";
-import { missingJourney, remoteEnd } from "./tour-texts";
+import { missingJourney } from "./tour-texts";
+import { Tooltip } from "./Tooltip";
+import { WaypointIcon } from "./WeatherIcons";
 
-interface Journey {
-  /** YYYY-MM-DD. */
-  date: string;
-  label: string;
-  from: TravelStop;
-  to: TravelStop;
-  leg: { departure: number; arrival: number; via?: TravelStop };
-  others: string;
-}
-
-/** A way there or back that there is none of. */
-interface Missing {
-  label: string;
-  reason: string;
-  /** Where to find out more. */
-  link: ReactNode;
-}
-
-const LINK = "inline-block py-1 text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
+const LINK =
+  "inline-block min-h-6 py-0.5 font-normal text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
 
 /** SBB's timetable between two stops we have no journey for that day. */
 function TimetableLink({
@@ -71,137 +56,196 @@ function LiftLink({ end: { untimed, website }, messages }: { end: RemoteEnd; mes
   );
 }
 
-/** Why a tour has no travel time at all: each start or end without one, and where to find out more. */
-export function MissingEnds({
+/** Where a tour starts or ends isn't known: what is said of it, with its source's page. */
+export function UnknownEndLine({
   tour,
   messages,
 }: {
-  tour: Pick<TourSummary, "remoteEnds" | "unknownEnd" | "url" | "site">;
+  tour: Pick<TourSummary, "unknownEnd" | "url" | "site">;
   messages: Messages;
 }) {
-  const { remoteEnds, unknownEnd } = tour;
   return (
-    <div className="space-y-1 text-rock-800">
-      {remoteEnds.map((end) => (
-        <p key={end.name}>
-          {remoteEnd(end, messages)}
-          {end.website && (
-            <>
-              {" · "}
-              <LiftLink end={end} messages={messages} />
-            </>
-          )}
-        </p>
-      ))}
-      {unknownEnd && <p>{messages.tour.ends[unknownEnd]}</p>}
-      {(unknownEnd ?? remoteEnds.some(({ untimed }) => !untimed)) && <SourceLink page={tour} messages={messages} />}
+    tour.unknownEnd && (
+      <p className="text-rock-800">
+        {messages.tour.ends[tour.unknownEnd]}
+        {" · "}
+        <SourceLink page={tour} messages={messages} />
+      </p>
+    )
+  );
+}
+
+type Way = "out" | "back";
+
+/**
+ * One of the two journeys the travel time adds up, as a line with its times. It opens a note with its length and whether
+ * there are slower ones arriving earlier or leaving later in the title, departure and arrival on two lines, the hub of a
+ * journey joined there, and a link that opens the connection in SBB's timetable.
+ */
+function JourneyNote({
+  id,
+  way,
+  date,
+  travel: { stop, leg, others },
+  origin,
+  messages,
+}: {
+  id: string;
+  way: Way;
+  origin: TravelStop;
+  messages: Messages;
+  date: string;
+  travel: NonNullable<TripHalf["travel"]>;
+}) {
+  const text = messages.tour;
+  const [from, to] = way === "out" ? [origin, stop] : [stop, origin];
+  const [label, none, some] =
+    way === "out" ? [text.outbound, text.earliest, text.earlier] : [text.return, text.latest, text.later];
+  const departure = clockTime(leg.departure);
+  const arrival = clockTime(leg.arrival);
+  return (
+    <Tooltip
+      id={id}
+      look="value"
+      label={label}
+      align="start"
+      closeLabel={messages.common.close}
+      trigger={
+        <>
+          <WaypointIcon kind="stop" />
+          <span>{fill(text.wayTimes, { way: text.ways[way], from: departure, to: arrival })}</span>
+        </>
+      }
+    >
+      <p className="font-medium text-rock-500">
+        {fill(text.journeyTitle, {
+          label,
+          duration: formatHoursMinutes(leg.arrival - leg.departure),
+          others: others === 0 ? none : fill(some, { count: others }),
+        })}
+      </p>
+      <ol className="mt-0.5 ml-1 border-l-2 border-rock-200 pl-2 tabular-nums">
+        {[
+          { key: "departure", time: departure, name: from.name },
+          { key: "arrival", time: arrival, name: to.name },
+        ].map(({ key, time, name }) => (
+          <li key={key} className="flex items-baseline gap-2">
+            <span className="w-10 shrink-0">{time}</span>
+            <span>{name}</span>
+          </li>
+        ))}
+      </ol>
+      {leg.via && <p className="mt-1 text-rock-600">{fill(text.via, { hub: leg.via.name })}</p>}
+      <ExternalLink
+        href={sbbLink(from, to, date, leg.departure, messages.locale)}
+        label={fill(text.onSbbLabel, { label })}
+        messages={messages}
+        className={LINK}
+      >
+        {text.onSbb}
+      </ExternalLink>
+    </Tooltip>
+  );
+}
+
+/** Why there is no way there or back, and where to find out more. */
+function MissingWay({
+  way,
+  half,
+  origin,
+  place,
+  messages,
+}: {
+  /** Null for both, where one starts and ends at one place without a stop. */
+  way: Way | null;
+  half: TripHalf;
+  origin: TravelStop;
+  place: Waypoint;
+  messages: Messages;
+}) {
+  const text = messages.tour;
+  const { remote, stop, page, date } = half;
+  const reason = missingJourney(half, messages);
+  let link: ReactNode = <SourceLink page={page} messages={messages} />;
+  if (remote?.untimed) {
+    // Its website may stand below already, as the waypoint's.
+    const isLinked = !remote.website || remote.website.value.url === place.link?.value.url;
+    link = isLinked ? null : <LiftLink end={remote} messages={messages} />;
+  } else if (stop) {
+    const [from, to] = way === "back" ? [stop, origin] : [origin, stop];
+    link = <TimetableLink from={from} to={to} date={date} messages={messages} />;
+  }
+  return (
+    <div>
+      <p>{way ? fill(text.wayWith, { way: text.ways[way], value: reason }) : reason}</p>
+      {link}
     </div>
   );
 }
 
 /**
- * The two journeys the travel time adds up: each with its length and whether there are slower
- * ones arriving earlier or leaving later in the title, departure and arrival on two lines, the
- * hub of a journey joined there, and a link that opens the connection in SBB's timetable.
+ * Below a waypoint's name: the way there where the tour starts and the way home where it ends, or why there is none.
+ * At a stop in between, SBB's timetable home from there, for who cuts the tour short.
  */
-function Journeys({ journeys, messages }: { journeys: (Journey | Missing)[]; messages: Messages }) {
-  const text = messages.tour;
-  const language = messages.locale;
-  return (
-    <div className="grid max-w-xl gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
-      {journeys.map((journey) => {
-        const { label } = journey;
-        if ("reason" in journey) {
-          return (
-            <div key={label}>
-              <p className="font-medium text-rock-500">{label}</p>
-              <p className="mt-0.5 text-rock-800">{journey.reason}</p>
-              {journey.link}
-            </div>
-          );
-        }
-        const { date, from, to, leg, others } = journey;
-        return (
-          <div key={label}>
-            <p className="font-medium text-rock-500">
-              {fill(text.journeyTitle, { label, duration: formatHoursMinutes(leg.arrival - leg.departure), others })}
-            </p>
-            <ol className="mt-0.5 ml-1 border-l-2 border-rock-200 pl-2 text-rock-800 tabular-nums">
-              {[
-                { key: "departure", minutes: leg.departure, stop: from },
-                { key: "arrival", minutes: leg.arrival, stop: to },
-              ].map(({ key, minutes, stop }) => (
-                <li key={key} className="flex items-baseline gap-2">
-                  <span className="w-10 shrink-0">{clockTime(minutes)}</span>
-                  <span>{stop.name}</span>
-                </li>
-              ))}
-            </ol>
-            {leg.via && <p className="mt-1 text-rock-600">{fill(text.via, { hub: leg.via.name })}</p>}
-            <ExternalLink
-              href={sbbLink(from, to, date, leg.departure, language)}
-              label={fill(text.onSbbLabel, { label })}
-              messages={messages}
-              className={LINK}
-            >
-              {text.onSbb}
-            </ExternalLink>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** The way to where a tour starts and home from where it ends, or why there is none. */
-export function TripJourneys({
-  out,
-  back,
+export function WaypointWays({
+  place,
+  view,
+  trip,
   origin,
+  date,
   messages,
 }: {
-  out: TripHalf;
-  back: TripHalf;
+  place: Waypoint;
+  /** The table is on the page twice, for wide and narrow windows. */
+  view: string;
+  trip: Record<Way, TripHalf>;
   origin: TravelStop;
+  /** The day searched (YYYY-MM-DD). */
+  date: string;
   messages: Messages;
 }) {
   const text = messages.tour;
-  const linkOf = ({ remote, stop, page, date }: TripHalf, isReturn: boolean) => {
-    if (remote?.untimed) {
-      return <LiftLink end={remote} messages={messages} />;
-    }
-    if (stop) {
-      const [from, to] = isReturn ? [stop, origin] : [origin, stop];
-      return <TimetableLink from={from} to={to} date={date} messages={messages} />;
-    }
-    return <SourceLink page={page} messages={messages} />;
-  };
-  const others = (count: number, none: string, some: string) => (count === 0 ? none : fill(some, { count }));
-  return (
-    <Journeys
-      journeys={[
-        out.travel
-          ? {
-              label: text.outbound,
-              date: out.date,
-              from: origin,
-              to: out.travel.stop,
-              leg: out.travel.leg,
-              others: others(out.travel.others, text.earliest, text.earlier),
-            }
-          : { label: text.outbound, reason: missingJourney("start", out, messages), link: linkOf(out, false) },
-        back.travel
-          ? {
-              label: text.return,
-              date: back.date,
-              from: back.travel.stop,
-              to: origin,
-              leg: back.travel.leg,
-              others: others(back.travel.others, text.latest, text.later),
-            }
-          : { label: text.return, reason: missingJourney("end", back, messages), link: linkOf(back, true) },
-      ]}
-      messages={messages}
-    />
-  );
+  const ways = (["out", "back"] as const).filter((way) => trip[way].placeId === place.id);
+  if (ways.length === 0) {
+    const isEnd = [trip.out, trip.back].some(({ travel, stop }) => (travel?.stop ?? stop)?.id === place.stop?.id);
+    return (
+      place.stop &&
+      !isEnd &&
+      place.stop.id !== origin.id && (
+        <ExternalLink
+          href={sbbSearchLink(place.stop, origin, date, messages.locale)}
+          hint={place.stop.name}
+          messages={messages}
+          className={LINK}
+        >
+          {fill(text.wayWith, { way: text.ways.back, value: text.onSbb })}
+        </ExternalLink>
+      )
+    );
+  }
+  if (!trip.out.hasTimes) {
+    return null;
+  }
+  const { remote } = trip.out;
+  if (ways.length === 2 && remote) {
+    return <MissingWay way={null} half={trip.out} origin={origin} place={place} messages={messages} />;
+  }
+  return ways.map((way) => {
+    const { travel, date: day } = trip[way];
+    return travel ? (
+      // Makes up for the button's negative margin: 24 px to tap for each.
+      <div key={way} className="py-0.5">
+        <JourneyNote
+          id={`journey-${way}-${view}`}
+          way={way}
+          date={day}
+          travel={travel}
+          origin={origin}
+          messages={messages}
+        />
+      </div>
+    ) : (
+      <MissingWay key={way} way={way} half={trip[way]} origin={origin} place={place} messages={messages} />
+    );
+  });
 }

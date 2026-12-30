@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { ACTIVITY_PROFILES } from "../activities";
 import type { AvalancheDay, DangerLevel } from "../avalanche/bulletin";
 import { gradeGroups } from "../grades";
 import { ACTIVITY_SLUG, GRADE_SCALE, parseTourSearch } from "../tour-search";
-import type { TravelDay } from "../travel/tour-day";
+import { tourTravel, type TravelDay } from "../travel/tour-day";
 import type { PointDay } from "../weather/day";
-import { countNamed, filterTours, tourMarkers, tourSummary, type DayData } from "./filter";
+import { countNamed, filterTours, tourMarkers, tourSummary, tourTrip, type DayData } from "./filter";
 import type { Tour } from "./loaded";
 import type { TourActivity } from "./tour";
 import { packTours, unpackTours } from "./pack";
@@ -132,16 +133,30 @@ describe("filterTours by stops and connection", () => {
   });
 
   it("has the way there and back each on its own, with the stop, when only the connection is missing", () => {
-    const rundtour = (day: DayData) =>
-      search({ connection: "any" }, day).tours.find(({ title }) => title === "Rundtour")?.noConnection;
+    const rundtour = TOURS.find(({ title }) => title === "Rundtour");
+    const [start] = rundtour?.accessPoints ?? [];
     const stop = { id: "Dorf", name: "Dorf" };
-    expect(rundtour(notRunning)).toMatchObject({
-      out: { travel: { stop, leg: { arrival: 540 } } },
-      back: { travel: null, stop, date: "2026-12-15" },
+    expect(rundtour && tourTrip(rundtour, { date: "2026-12-15", data: notRunning }, null)).toMatchObject({
+      out: { placeId: start?.id, travel: { stop, leg: { arrival: 540 } } },
+      back: { placeId: start?.id, travel: null, stop, date: "2026-12-15" },
     });
-    expect(rundtour(data)).toBeNull();
-    expect(rundtour(NO_DATA)).toBeNull();
-    expect(search({ stops: "one" }, notRunning).tours.every(({ noConnection }) => noConnection === null)).toBe(true);
+  });
+
+  it("puts the tour's own travel at the places it goes to and from", () => {
+    const [bus, train, between] = [end("Bus"), end("Bahn"), end("Dazwischen")];
+    const at = { ...travel, out: new Map([["Bahn", journey(360, 540)]]), back: new Map([["Bus", journey(900, 1000)]]) };
+    const placed = (change: Partial<Tour>, day: TravelDay) => {
+      const found = tour("Route", change);
+      const own = tourTravel(found, day, ACTIVITY_PROFILES.skitouring.travel);
+      const trip = own && tourTrip(found, { date: day.date, data: { ...NO_DATA, travel: day } }, own);
+      return trip && [trip.out.placeId, trip.back.placeId];
+    };
+    // Its direction isn't known, so the journeys decide.
+    expect(placed({ routeType: "traverse", accessPoints: [bus, train] }, at)).toEqual([train.id, bus.id]);
+    expect(placed({ ...oneWay, accessPoints: [train, between, bus] }, at)).toEqual([train.id, bus.id]);
+    // A round trip that can start at two places uses the one with both.
+    const both = { ...at, back: new Map([["Bahn", journey(900, 1000)]]) };
+    expect(placed({ accessPoints: [bus, train] }, both)).toEqual([train.id, train.id]);
   });
 
   it("limits only a known travel time", () => {

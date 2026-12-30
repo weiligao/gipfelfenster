@@ -14,7 +14,7 @@ import type { StationSnow } from "@/lib/snow/stations";
 import type { WeatherCause } from "@/lib/weather/rating";
 import { sky } from "@/lib/weather/summary";
 import { MAX_ICE_DAYS, type PointDay } from "@/lib/weather/day";
-import type { TourPoint, TourWeather } from "@/lib/weather/tour";
+import type { TourPlace, TourPoint, TourWeather } from "@/lib/weather/tour";
 import { ExternalLink } from "./ExternalLink";
 import { MissingIcon, RatingIcon, SkyIcon, ValueIcon, WaypointIcon, type ValueKind } from "./WeatherIcons";
 
@@ -307,7 +307,11 @@ interface WaypointLink {
  * bulletin and to the snow stations nearest to it. A page that several waypoints share (a locality's forecast, a
  * region's bulletin, a lift company's website) is linked only at the first of them.
  */
-function waypointLinks({ points, avalanche }: TourWeather, messages: Messages): WaypointLink[][] {
+function waypointLinks(
+  points: readonly TourPlace[],
+  avalanche: TourWeather["avalanche"],
+  messages: Messages,
+): WaypointLink[][] {
   const text = messages.tour;
   const language = messages.locale;
   const regions = new Map((avalanche?.value ?? []).map((region) => [region.id, region]));
@@ -345,23 +349,25 @@ function waypointLinks({ points, avalanche }: TourWeather, messages: Messages): 
   });
 }
 
-/** A waypoint's icon, name and elevation, and below them its links (`waypointLinks`). */
+/** A waypoint's icon, name and elevation, and below them the way there or home (`ways`) and its links (`waypointLinks`). */
 function WaypointName({
   point,
+  ways,
   links,
   messages,
 }: {
-  point: TourPoint;
+  point: TourPlace;
+  ways: ReactNode;
   links: readonly WaypointLink[];
   messages: Messages;
 }) {
   const text = messages.tour;
   return (
-    <span className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5">
       <span className="shrink-0">
         <WaypointIcon kind={point.kind} label={text.pointKinds[point.kind]} />
       </span>
-      <span>
+      <div>
         <span className="block font-medium">
           {point.name || text.pointKinds[point.kind]}
           {point.elevationM !== null && (
@@ -370,6 +376,7 @@ function WaypointName({
             </>
           )}
         </span>
+        {ways}
         {links.map(({ href, text: label, hint }) => (
           <span key={href} className="block">
             <ExternalLink href={href} hint={hint} messages={messages} className={WAYPOINT_LINK}>
@@ -377,8 +384,8 @@ function WaypointName({
             </ExternalLink>
           </span>
         ))}
-      </span>
-    </span>
+      </div>
+    </div>
   );
 }
 
@@ -440,6 +447,9 @@ function DangerValue({ danger, messages }: { danger: PointDanger | null; message
   );
 }
 
+/** Whether there is a forecast for the day there; an import can bring a place before the next weather run has it. */
+const isForecast = <Place extends TourPlace>(place: Place): place is Place & TourPoint => place.day !== null;
+
 /**
  * The values at each waypoint: weather for the morning and the afternoon, the conditions for
  * the day, and when the forecast was made; the columns are the tour type's (`columnsOf`). From
@@ -447,15 +457,35 @@ function DangerValue({ danger, messages }: { danger: PointDanger | null; message
  * the day; below sm, where that is too wide, a row with the waypoint's name, then a row each
  * for the morning and the afternoon. Only one of the two tables is displayed.
  */
-export function WaypointTable({
+export function WaypointTable<Place extends TourPlace>({
+  waypoints,
   weather,
   profile,
+  ways,
   messages,
 }: {
-  weather: Sourced<TourWeather>;
+  waypoints: readonly Place[];
+  weather: Sourced<TourWeather> | null;
   profile: ActivityProfile;
+  /** What stands below a waypoint's name; `view` tells the two tables apart. */
+  ways: (place: Place, view: "wide" | "narrow") => ReactNode;
   messages: Messages;
 }) {
+  const links = waypointLinks(waypoints, weather?.value.avalanche ?? null, messages);
+  const name = (place: Place, index: number, view: "wide" | "narrow") => (
+    <WaypointName point={place} ways={ways(place, view)} links={links[index] ?? []} messages={messages} />
+  );
+  if (!weather) {
+    return (
+      <ul className="max-w-xl divide-y divide-rock-200 text-rock-800">
+        {waypoints.map((place, index) => (
+          <li key={place.id} className="py-1.5 first:pt-0">
+            {name(place, index, "wide")}
+          </li>
+        ))}
+      </ul>
+    );
+  }
   const text = messages.tour;
   const { halfColumns, dayColumns } = columnsOf(profile, messages);
   const weatherColumns: Column[] = [{ key: "sky", icon: "sky", label: text.columns.sky }, ...halfColumns];
@@ -463,10 +493,7 @@ export function WaypointTable({
     { label: text.halves.morning, group: text.weatherHalves.morning },
     { label: text.halves.afternoon, group: text.weatherHalves.afternoon },
   ];
-  const points = weather.value.points;
   const avalanche = weather.value.avalanche;
-  const links = waypointLinks(weather.value, messages);
-  const key = pointKey;
   const marks = marksOf(weather.value);
   const markAt = (point: Point, half: 0 | 1 | null, column: string) => marks.get(cellKey(point, half, column));
   const groups = [...halves.map((half) => half.group), ...(dayColumns.length > 0 ? [text.conditions] : [])];
@@ -505,12 +532,17 @@ export function WaypointTable({
           </tr>
         </thead>
         <tbody>
-          {points.map((point, index) => (
-            <tr key={key(point)} className="border-t border-rock-200 text-rock-700">
+          {waypoints.map((point, index) => (
+            <tr key={point.id} className="border-t border-rock-200 text-rock-700">
               <th scope="row" className="min-w-56 py-1.5 pr-4 text-left align-middle font-normal text-rock-800">
-                <WaypointName point={point} links={links[index] ?? []} messages={messages} />
+                {name(point, index, "wide")}
               </th>
-              {point.day.halves.map((values, index) => {
+              {!point.day && (
+                <td colSpan={2 * weatherColumns.length + dayColumns.length} className={`${wideCell} ${groupStart}`}>
+                  {number(null, messages)}
+                </td>
+              )}
+              {point.day?.halves.map((values, index) => {
                 const half = index === 0 ? 0 : 1;
                 return (
                   <Fragment key={half}>
@@ -535,16 +567,17 @@ export function WaypointTable({
                   </Fragment>
                 );
               })}
-              {dayColumns.map((column, index) => (
-                <ValueCell
-                  key={column.key}
-                  mark={markAt(point, null, column.key)}
-                  messages={messages}
-                  className={`${wideCell} ${index === 0 ? groupStart : ""}`}
-                >
-                  {column.value(point)}
-                </ValueCell>
-              ))}
+              {isForecast(point) &&
+                dayColumns.map((column, index) => (
+                  <ValueCell
+                    key={column.key}
+                    mark={markAt(point, null, column.key)}
+                    messages={messages}
+                    className={`${wideCell} ${index === 0 ? groupStart : ""}`}
+                  >
+                    {column.value(point)}
+                  </ValueCell>
+                ))}
             </tr>
           ))}
         </tbody>
@@ -562,18 +595,18 @@ export function WaypointTable({
             ))}
           </tr>
         </thead>
-        {points.map((point, index) => (
-          <tbody key={key(point)} className="border-t border-rock-200">
+        {waypoints.map((point, index) => (
+          <tbody key={point.id} className="border-t border-rock-200">
             <tr>
               <th
                 scope="rowgroup"
                 colSpan={1 + weatherColumns.length + dayColumns.length}
                 className="pt-1.5 pb-0.5 text-left align-top font-normal text-rock-800"
               >
-                <WaypointName point={point} links={links[index] ?? []} messages={messages} />
+                {name(point, index, "narrow")}
               </th>
             </tr>
-            {point.day.halves.map((values, index) => {
+            {point.day?.halves.map((values, index) => {
               const half = index === 0 ? 0 : 1;
               const label = halves[half];
               return (
@@ -593,6 +626,7 @@ export function WaypointTable({
                     </ValueCell>
                   ))}
                   {half === 0 &&
+                    isForecast(point) &&
                     dayColumns.map((column, columnIndex) => (
                       <ValueCell
                         key={column.key}

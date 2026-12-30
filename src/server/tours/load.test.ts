@@ -178,6 +178,7 @@ describe("loadTours", () => {
       activity: "hiking",
       listedAs: listed?.id,
       stated: { ascentMin: null, descentMin: null, walkingMin: 265, walkingBackMin: 265, distanceKm: 10 },
+      stops: {},
     });
     expect(await findTour(db, other?.id ?? 0)).toMatchObject({ activity: "hiking", listedAs: listed?.id });
     expect(await findTour(db, 2 ** 31 - 1)).toBeNull();
@@ -193,6 +194,13 @@ describe("loadTours", () => {
     // As stated, without the rounding errors of a float.
     expect(await statedOf("snowshoeing", "Realp-Goldfinger")).toMatchObject({ walkingMin: 70, distanceKm: 2.2 });
     expect(await statedOf("skitouring", "Badus")).toEqual(none);
+  });
+
+  it("has the stop right at a waypoint, not one farther away", async () => {
+    const tour = (await loadTours(db, "skitouring")).find(({ title }) => title.includes("Maighels"));
+    const { stops } = (await findTour(db, tour?.id ?? 0)) ?? {};
+    const at = tour?.accessPoints.map(({ id, name }) => [name, stops?.[id]?.name]) ?? [];
+    expect(Object.fromEntries(at)).toEqual({ Andermatt: "Andermatt", "Oberalppass, Bahnhof": "Oberalppass" });
   });
 
   it("names every import, the key its cache is kept under", async () => {

@@ -10,13 +10,13 @@ import type { Sourced } from "@/lib/sourced";
 import { hasGrades } from "@/lib/tour-search";
 import { FERRATA_GRADE_SOURCE } from "@/lib/tours/sources";
 import type { StatedValues } from "@/lib/tours/imported";
-import type { TourSummary, TripHalf, Variant } from "@/lib/tours/summary";
+import type { TourSummary, TripHalf, Variant, Waypoint } from "@/lib/tours/summary";
 import type { TravelStop } from "@/lib/travel/stop";
 import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { Closures } from "./Closures";
 import { ExternalLink } from "./ExternalLink";
 import { Firing } from "./Firing";
-import { MissingEnds, TripJourneys } from "./Journeys";
+import { UnknownEndLine, WaypointWays } from "./Journeys";
 import { MissingValue } from "./MissingValue";
 import { RatingWithNote } from "./RatingNote";
 import { RecentReports } from "./RecentReports";
@@ -164,16 +164,14 @@ export function withTime(meters: string | null, minutes: number | null): string 
 }
 
 /** A part of the page, with its heading. */
-function Section({ heading, children, className = "" }: { heading: string; children: ReactNode; className?: string }) {
+function Section({ heading, children }: { heading: string; children: ReactNode }) {
   return (
-    <section className={className}>
+    <section>
       <h2 className="mb-2 font-semibold text-rock-700">{heading}</h2>
       {children}
     </section>
   );
 }
-
-const FOUND = { remote: null, stop: null, isKnown: true, hasTimes: true };
 
 /** On a tour's page: its values for the day, and how to get there. */
 export function TourDetails({
@@ -185,6 +183,7 @@ export function TourDetails({
   origin,
   date,
   trip,
+  waypoints,
   otherTours,
   messages,
 }: {
@@ -198,35 +197,24 @@ export function TourDetails({
   /** Where the travel times start, and the day searched (YYYY-MM-DD), for the SBB links. */
   origin: TravelStop;
   date: string;
-  /** The ways there and back each on its own. */
+  /** The ways there and back. */
   trip: Record<"out" | "back", TripHalf>;
+  waypoints: readonly Waypoint[];
   /** Its variants, and its previous and next stages. */
   otherTours?: ReactNode;
   messages: Messages;
 }) {
   const text = messages.tour;
   const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
-  const { travel, weather } = tour;
-  // With both ways the tour's own, else the one it has.
-  const there = travel && {
-    out: { ...FOUND, page: tour, date, travel: { stop: travel.startStop, leg: travel.out, others: travel.earlierOut } },
-    back: { ...FOUND, page: tour, date, travel: { stop: travel.endStop, leg: travel.back, others: travel.laterBack } },
-  };
-  const journeys = there ?? tour.noConnection ?? (trip.out.travel || trip.back.travel ? trip : null);
-  const isMissingEnds = withTravel && !journeys && (tour.remoteEnds.length > 0 || tour.unknownEnd !== null);
-  // Waypoints and travel; what stands above them spans both columns.
-  const sideBySide = Boolean((journeys ?? isMissingEnds) && tour.weather);
+  const { weather } = tour;
+  const hasUnknownEnd = withTravel && tour.unknownEnd !== null;
   const statedMin: Record<string, number | null> = {
     ascent: stated.value.ascentMin,
     descent: stated.value.descentMin,
   };
-  const fullWidth = sideBySide ? "xl:col-span-2" : "";
   return (
-    <div
-      className={`grid gap-y-6 text-sm ${sideBySide ? "xl:grid-cols-[auto_16rem] xl:justify-start xl:gap-x-16" : ""}`}
-    >
-      {/* Waypoints and travel take the most space, so they come last; from xl up they sit side by side. */}
-      <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 ${fullWidth}`}>
+    <div className="space-y-6 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         {[
           ...values.map(({ note, ...shown }) => {
             const value = withTime(shown.value, statedMin[shown.key] ?? null);
@@ -271,32 +259,31 @@ export function TourDetails({
         ))}
       </dl>
       {tour.closures && (
-        <Section heading={messages.closures.heading} className={fullWidth}>
+        <Section heading={messages.closures.heading}>
           <Closures closures={tour.closures} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
       {tour.firing && tour.firing.value.ranges.length > 0 && (
-        <Section heading={messages.firing.heading} className={fullWidth}>
+        <Section heading={messages.firing.heading}>
           <Firing firing={tour.firing} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
       {wildlife && wildlife.value.zones.length + wildlife.value.outOfSeason.length > 0 && (
-        <Section heading={messages.wildlife.heading} className={fullWidth}>
+        <Section heading={messages.wildlife.heading}>
           <Wildlife wildlife={wildlife} hasLine={tour.hasLine} messages={messages} />
         </Section>
       )}
       {tour.approachUrl && (
-        <Section heading={text.sections.approach} className={fullWidth}>
+        <Section heading={text.sections.approach}>
           <ExternalLink href={tour.approachUrl} hint={text.sections.approach} messages={messages}>
             {text.approach}
           </ExternalLink>
         </Section>
       )}
-      {otherTours && <div className={`space-y-6 ${fullWidth}`}>{otherTours}</div>}
-      <Section heading={text.sections.sources} className={fullWidth}>
+      <Section heading={text.sections.sources}>
         <TourSources tour={tour} messages={messages} />
       </Section>
-      <Section heading={text.sections.reports} className={fullWidth}>
+      <Section heading={text.sections.reports}>
         <RecentReports
           // Another tour's starts with its last ones again.
           key={tour.id}
@@ -306,18 +293,22 @@ export function TourDetails({
           messages={messages}
         />
       </Section>
-      {weather && (
+      {otherTours && <div className="space-y-6">{otherTours}</div>}
+      {/* The table takes the most space, so it comes last. */}
+      {(waypoints.length > 0 || hasUnknownEnd) && (
         <Section heading={text.sections.waypoints}>
-          <WaypointTable weather={weather} profile={ACTIVITY_PROFILES[tour.activity]} messages={messages} />
-        </Section>
-      )}
-      {(journeys ?? isMissingEnds) && (
-        <Section heading={text.sections.travel}>
-          {journeys ? (
-            <TripJourneys {...journeys} origin={origin} messages={messages} />
-          ) : (
-            <MissingEnds tour={tour} messages={messages} />
+          {waypoints.length > 0 && (
+            <WaypointTable
+              waypoints={waypoints}
+              weather={weather}
+              profile={ACTIVITY_PROFILES[tour.activity]}
+              ways={(place, view) => (
+                <WaypointWays place={place} view={view} trip={trip} origin={origin} date={date} messages={messages} />
+              )}
+              messages={messages}
+            />
           )}
+          {hasUnknownEnd && <UnknownEndLine tour={tour} messages={messages} />}
         </Section>
       )}
     </div>

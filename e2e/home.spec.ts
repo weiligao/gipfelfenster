@@ -112,15 +112,22 @@ test("shows the journeys behind the travel time on the tour's page", async ({ pa
   const details = page.getByRole("article");
   // Every sample journey to and from Gruebe takes 2:30 h: the earliest there and the
   // latest back before twilight count. The date is tomorrow, so the way back depends on the season.
-  await expect(details).toContainText(/Kürzeste Hinfahrt \(2:30 h, früheste\)/);
-  await expect(details).toContainText(/05:30\s*Zürich HB\s*08:00\s*Gruebe/);
-  await expect(details).toContainText(/Kürzeste Rückfahrt \(2:30 h, späteste\)/);
+  // The times show at the start, the rest in a note.
+  const there = page.getByRole("dialog", { name: "Kürzeste Hinfahrt" });
+  await expect(there).toBeHidden();
+  await details.getByRole("button", { name: "Hinfahrt 05:30–08:00" }).click();
+  await expect(there).toContainText("Kürzeste Hinfahrt (2:30 h, früheste)");
+  await expect(there).toContainText(/05:30\s*Zürich HB\s*08:00\s*Gruebe/);
   // Each journey opens in SBB's timetable, through a link of its own.
-  await expect(details.getByRole("link", { name: /^Kürzeste Hinfahrt auf sbb\.ch/ })).toHaveAttribute(
+  await expect(there.getByRole("link", { name: /^Kürzeste Hinfahrt auf sbb\.ch/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=Z%C3%BCrich\+HB_I\d+%7EGruebe_I/,
   );
-  await expect(details.getByRole("link", { name: /^Kürzeste Rückfahrt auf sbb\.ch/ })).toHaveAttribute(
+  await page.keyboard.press("Escape");
+  await details.getByRole("button", { name: /^Rückfahrt \d\d:\d\d–\d\d:\d\d$/ }).press("Enter");
+  const home = page.getByRole("dialog", { name: "Kürzeste Rückfahrt" });
+  await expect(home).toContainText("Kürzeste Rückfahrt (2:30 h, späteste)");
+  await expect(home.getByRole("link", { name: /^Kürzeste Rückfahrt auf sbb\.ch/ })).toHaveAttribute(
     "href",
     /^https:\/\/www\.sbb\.ch\/de\?stops=Gruebe_I\d+%7EZ%C3%BCrich\+HB_I/,
   );
@@ -178,18 +185,10 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(note).toBeHidden();
   await openTour(page, /Maighels/);
   const details = page.getByRole("article");
-  // Waypoints and travel on every width: side by side on desktop, waypoints first on phones.
-  const waypointsBox = await details.getByRole("heading", { name: "Wegpunkte" }).boundingBox();
-  const travelBox = await details.getByRole("heading", { name: "Reise" }).boundingBox();
-  expect(waypointsBox && travelBox).toBeTruthy();
-  if (waypointsBox && travelBox) {
-    if (isMobile) {
-      expect(waypointsBox.y).toBeLessThan(travelBox.y);
-    } else {
-      expect(waypointsBox.x).toBeLessThan(travelBox.x);
-      expect(waypointsBox.y).toBe(travelBox.y);
-    }
-  }
+  // The way there at the first waypoint, the way home at the last.
+  const there = await details.getByRole("button", { name: /^Hinfahrt / }).boundingBox();
+  const home = await details.getByRole("button", { name: /^Rückfahrt / }).boundingBox();
+  expect(there?.y).toBeLessThan(home?.y ?? 0);
   await expect(details.locator("summary")).toHaveCount(0);
   // The ratings above the waypoints, their reasons in a note.
   const weatherValue = details.locator("dt", { hasText: /^Wetter$/ }).locator("+ dd");
@@ -202,7 +201,7 @@ test("rates weather and conditions, and shows only good days by default", async 
   await expect(reason).toBeHidden();
   await expect(details.locator("dt", { hasText: /^Verhältnisse$/ })).toBeVisible();
   const ratingBox = await weatherValue.boundingBox();
-  expect(ratingBox && waypointsBox && ratingBox.y < waypointsBox.y).toBe(true);
+  expect(ratingBox?.y).toBeLessThan(there?.y ?? 0);
   // The weather for the morning and the afternoon and the snow at each waypoint, in one table.
   const waypoints = details.locator("section").filter({ has: page.getByRole("heading", { name: "Wegpunkte" }) });
   const table = waypoints.getByRole("table").filter({ visible: true });
@@ -212,7 +211,7 @@ test("rates weather and conditions, and shows only good days by default", async 
   const poorGust = table.getByRole("cell", { name: "78 (Schlecht)" }).first();
   await expect(poorGust).toBeVisible();
   await expect(poorGust).not.toHaveAttribute("title");
-  await expect(table.getByRole("button")).toHaveCount(0);
+  await expect(table.getByRole("cell").getByRole("button")).toHaveCount(0);
   await expect(table.getByRole("columnheader", { name: "Schneehöhe laut Prognose in cm" })).toBeVisible();
   // Only what a ski tour's rating uses, and the snow that helps judge the forecast: no heat, no rain before.
   await expect(table.getByRole("columnheader", { name: "Neuschnee der letzten 24 Stunden in cm" })).toBeVisible();

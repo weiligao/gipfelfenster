@@ -36,6 +36,9 @@ export type TourPoint = WeatherPointDay & {
   link: Sourced<HutLink> | null;
 };
 
+/** Any place of the tour, also without a forecast for the day, for the table on its page. */
+export type TourPlace = Omit<TourPoint, "day"> & { id: number; day: PointDay | null };
+
 export interface HutLink {
   url: string;
   source: LinkSource;
@@ -155,32 +158,45 @@ function report(id: string, avalanche: AvalancheDay): RegionReport | null {
   return { id, name: region.name, ...(region.names && { names: region.names }) };
 }
 
-/** The tour's weather that day, or null when none of its points has a forecast. */
-export function tourWeather(
+type Rules = Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche" | "wetGround" | "coldSpell">;
+
+/** Every place of the tour in the order one does it, with what is known there that day. */
+export function tourPlaces(
   tour: WeatherPlaces,
-  weather: WeatherDay,
-  profile: Pick<ActivityProfile, "weatherLimits" | "snow" | "avalanche" | "wetGround" | "coldSpell">,
+  weather: WeatherDay | null,
+  profile: Rules,
   avalanche: AvalancheDay | null,
   snow: MeasuredSnow | null = null,
   links: LinksData | null = null,
-): TourWeather | null {
-  const places = inTourOrder(tour);
-  // Only for activities the danger applies to.
+): TourPlace[] {
   const bulletin = profile.avalanche ? avalanche : null;
   // Measured snow is shown on tours on snow, nowhere else.
   const measuredSnow = isOnSnow(profile) ? snow : null;
-  const points = places.flatMap(({ id, kind, name, elevationM, forecastPage }): TourPoint[] => {
-    const day = weather.points.get(id);
-    if (!day) {
-      return [];
-    }
+  return inTourOrder(tour).map(({ id, kind, name, elevationM, forecastPage }) => {
     const regionId = bulletin?.nodeRegions[id];
     const region = regionId === undefined ? undefined : bulletin?.regions[regionId];
     const danger: PointDanger | null =
       regionId !== undefined && region ? { regionId, level: region.level, subdivision: region.subdivision } : null;
     const stations = measuredSnow ? stationsAt(tour.id, id, measuredSnow) : [];
-    return [{ kind, name, elevationM, forecastPage, day, danger, stations, link: linkOf(id, links) }];
+    const day = weather?.points.get(id) ?? null;
+    return { id, kind, name, elevationM, forecastPage, day, danger, stations, link: linkOf(id, links) };
   });
+}
+
+/** The tour's weather that day, or null when none of its points has a forecast. */
+export function tourWeather(
+  tour: WeatherPlaces,
+  weather: WeatherDay,
+  profile: Rules,
+  avalanche: AvalancheDay | null,
+  snow: MeasuredSnow | null = null,
+  links: LinksData | null = null,
+): TourWeather | null {
+  // Only for activities the danger applies to.
+  const bulletin = profile.avalanche ? avalanche : null;
+  const points = tourPlaces(tour, weather, profile, avalanche, snow, links).flatMap(({ id: _id, day, ...place }) =>
+    day ? [{ ...place, day }] : [],
+  );
   if (points.length === 0) {
     return null;
   }

@@ -180,8 +180,8 @@ const WAYPOINT_PATHS: Record<WaypointKind, string[]> = {
   top: ["M3 20c3-6 5.5-8 9-8s6 2 9 8", "M12 9V3", "M9.5 5.5 12 3l2.5 2.5"],
 };
 
-/** The kind of a waypoint; `label` names it. */
-export function WaypointIcon({ kind, label }: { kind: WaypointKind; label: string }) {
+/** The kind of a waypoint; `label` names it, left out beside a text that does. */
+export function WaypointIcon({ kind, label }: { kind: WaypointKind; label?: string }) {
   return <LineIcon paths={WAYPOINT_PATHS[kind]} label={label} className="text-rock-600" />;
 }
 

@@ -9,7 +9,9 @@ import { GRADE_RECORD, type FerrataGrade } from "@/lib/tours/ferrata-grade";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
 import type { Tour } from "@/lib/tours/loaded";
 import { STOP_THERE_M } from "@/lib/tours/imported";
+import { END_STOP_KM } from "@/lib/tours/named-places";
 import type { PointKind } from "@/lib/tours/waypoint-kinds";
+import type { TravelStop } from "@/lib/travel/stop";
 import { queryRows, type Db } from "@/server/db/query";
 
 /**
@@ -176,15 +178,24 @@ const KNOWN_SOURCES = sql.join(
   sql`, `,
 );
 
+/** A stop this near is at the waypoint, as at a tour's end (`END_STOP_KM`): from farther away, the way there isn't known. */
+const STOP_AT_M = END_STOP_KM * 1000;
+
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
- * same tour. With the times and length its source states, which only that page shows, so the cached tours don't grow.
+ * same tour. With the times and length its source states and the stops at its waypoints, which only that page shows, so the cached tours don't grow.
  * Null when there is none.
  */
 export async function findTour(
   db: Db,
   id: number,
-): Promise<{ activity: TourActivity; listedAs: number; stated: StatedValues } | null> {
+): Promise<{
+  activity: TourActivity;
+  listedAs: number;
+  stated: StatedValues;
+  /** By node ID: the stop right at a waypoint. */
+  stops: Record<number, TravelStop>;
+} | null> {
   const [row] = await queryRows<{
     activity: TourActivity;
     listed_as: number;
@@ -193,10 +204,19 @@ export async function findTour(
     walking_min: number | null;
     walking_back_min: number | null;
     distance_km: number | null;
+    stops: Record<number, TravelStop>;
   }>(
     db,
     sql`SELECT activity, coalesce(same_as, id) AS listed_as,
-          ascent_min, descent_min, walking_min, walking_back_min, distance_km
+          ascent_min, descent_min, walking_min, walking_back_min, distance_km,
+          coalesce((
+            SELECT json_object_agg(n.id, json_build_object('id', s.id, 'name', s.name))
+            FROM nodes n JOIN stops s ON s.id = n.stop_id
+            WHERE n.stop_distance_m <= ${STOP_AT_M}::int AND n.id IN (
+              SELECT node_id FROM leg_points WHERE leg_id = legs.id
+              UNION SELECT node_id FROM leg_access_points WHERE leg_id = legs.id
+            )
+          ), '{}'::json) AS stops
         FROM legs WHERE id = ${id}`,
   );
   return row
@@ -210,6 +230,7 @@ export async function findTour(
           walkingBackMin: row.walking_back_min,
           distanceKm: row.distance_km,
         },
+        stops: row.stops,
       }
     : null;
 }

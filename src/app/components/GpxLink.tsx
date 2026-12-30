@@ -20,8 +20,8 @@ export function GpxLink({ href, messages }: { href: string; messages: Messages }
         strokeLinejoin="round"
         className="h-7 w-7 shrink-0"
       >
-        <path d="M12 2v9m-4-4 4 4 4-4" />
-        <text x="12" y="22" textAnchor="middle" fill="currentColor" stroke="none" className="text-[8.5px] font-bold">
+        <path d="M12 3.5V11m-3.5-3.5L12 11l3.5-3.5" />
+        <text x="12" y="20.5" textAnchor="middle" fill="currentColor" stroke="none" className="text-[8.5px] font-bold">
           GPX
         </text>
       </svg>

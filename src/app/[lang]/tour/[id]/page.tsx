@@ -71,6 +71,7 @@ export default async function TourPage(props: Props) {
     stated,
     wildlife,
     stages,
+    waypoints,
     out,
     back,
     search,
@@ -146,6 +147,7 @@ export default async function TourPage(props: Props) {
           stated={stated}
           wildlife={wildlife}
           trip={{ out, back }}
+          waypoints={waypoints}
           withTravel={withTravel}
           withWeather={withWeather}
           origin={origin}

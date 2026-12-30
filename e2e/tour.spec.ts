@@ -205,12 +205,31 @@ test("has sharing and the GPX file at the top right, and the fields in line", as
   }
 });
 
-test("has the waypoints and the travel times below the reports", async ({ page }) => {
+test("has the reports above the variants, and the waypoints last", async ({ page }) => {
   await page.goto(LIST);
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toHaveText(/Von Les Rosalys/);
   const headings = page.getByRole("article").getByRole("heading", { level: 2 });
-  expect((await headings.allTextContents()).slice(-3)).toEqual(["Tourenberichte", "Wegpunkte", "Reise"]);
+  expect((await headings.allTextContents()).slice(-4)).toEqual([
+    "Tourenbeschreibungen",
+    "Tourenberichte",
+    "Weitere Varianten",
+    "Wegpunkte",
+  ]);
+});
+
+test("has the waypoints with the journeys on a day without a forecast too", async ({ page }) => {
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(title(page)).toHaveText(/Von Les Rosalys/);
+  const table = page.getByRole("article").getByRole("table").filter({ hasText: "Vormittag" });
+  await expect(table).toBeVisible();
+  await page.getByRole("combobox", { name: "Datum" }).selectOption({ index: 12 });
+  await expect(table).toHaveCount(0);
+  await page.getByRole("button", { name: /^Hinfahrt \d\d:\d\d–/ }).click();
+  await expect(page.getByRole("dialog", { name: "Kürzeste Hinfahrt" })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
 });
 
 test("has the tour's type above its title", async ({ page }) => {
