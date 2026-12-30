@@ -11,6 +11,7 @@ on:
   workflow_run:
     workflows:
       - "Import: Camptocamp"
+      - "Import: cross-country trails"
       - "Import: Mountainbikeland"
       - "Import: snowshoe trails"
       - "Import: swisstopo"
