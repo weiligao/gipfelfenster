@@ -18,7 +18,9 @@ export function remoteEnd({ name, untimed, website }: RemoteEnd, messages: Messa
 export function leftOutText(filters: readonly LeftOutBy[], messages: Messages): string {
   return filters
     .map((filter) =>
-      filter === "connection" || filter === "reports" ? messages.results.leftOutBy[filter] : messages.filters[filter],
+      filter === "connection" || filter === "reports" || filter === "hidden"
+        ? messages.results.leftOutBy[filter]
+        : messages.filters[filter],
     )
     .join(", ");
 }

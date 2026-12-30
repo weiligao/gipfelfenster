@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { StarIcon } from "./FavoriteButton";
-import { useAccount } from "./useAccount";
+import { HeaderMenu, MENU_ENTRY } from "./HeaderMenu";
+import { signOut, useAccount } from "./useAccount";
 
 const LINK_CLASS =
   "inline-flex min-h-6 items-center rounded px-2 py-1 text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-white";
@@ -18,32 +20,77 @@ function PersonIcon({ className }: { className: string }) {
   );
 }
 
+function AccountMenu({ messages }: { messages: Messages }) {
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const { locale } = messages;
+  const leave = async () => {
+    setState("busy");
+    if (await signOut()) {
+      window.location.assign(localePath(locale, "/"));
+    } else {
+      setState("failed");
+    }
+  };
+  return (
+    <HeaderMenu
+      label={
+        <>
+          <PersonIcon className="size-5 sm:hidden" />
+          <span className="max-sm:sr-only">{messages.header.account}</span>
+        </>
+      }
+    >
+      <li>
+        <Link href={localePath(locale, "/account#hidden")} prefetch={false} className={MENU_ENTRY}>
+          {messages.hidden.heading}
+        </Link>
+      </li>
+      <li>
+        <Link href={localePath(locale, "/account")} prefetch={false} className={MENU_ENTRY}>
+          {messages.header.account}
+        </Link>
+      </li>
+      <li>
+        <button
+          type="button"
+          disabled={state === "busy"}
+          onClick={() => void leave()}
+          className={`${MENU_ENTRY} cursor-pointer`}
+        >
+          {messages.account.signOut}
+        </button>
+        {state === "failed" && (
+          <p role="alert" className="px-3 py-1.5">
+            {messages.account.failed}
+          </p>
+        )}
+      </li>
+    </HeaderMenu>
+  );
+}
+
 /**
- * "Anmelden", or "Favoriten" and "Konto", in the header band. Invisible until the browser knows whether it is
+ * "Anmelden", or "Favoriten" and the menu "Konto", in the header band. Invisible until the browser knows whether it is
  * signed in, so the label doesn't change on load. Signed in, phones show only icons, as there is no room for
  * both words beside the name.
  */
 export function AccountLink({ messages }: { messages: Messages }) {
   const { status } = useAccount();
-  const isSignedIn = status === "signedIn";
   return (
     <div className={`flex shrink-0 items-center sm:gap-x-2 ${status === "loading" ? "invisible" : ""}`}>
-      {isSignedIn && (
-        <Link href={localePath(messages.locale, "/favorites")} prefetch={false} className={LINK_CLASS}>
-          <StarIcon isFilled className="size-5 sm:hidden" />
-          <span className="max-sm:sr-only">{messages.favorites.title}</span>
+      {status === "signedIn" ? (
+        <>
+          <Link href={localePath(messages.locale, "/favorites")} prefetch={false} className={LINK_CLASS}>
+            <StarIcon isFilled className="size-5 sm:hidden" />
+            <span className="max-sm:sr-only">{messages.favorites.title}</span>
+          </Link>
+          <AccountMenu messages={messages} />
+        </>
+      ) : (
+        <Link href={localePath(messages.locale, "/login")} className={LINK_CLASS}>
+          {messages.header.signIn}
         </Link>
       )}
-      <Link href={localePath(messages.locale, isSignedIn ? "/account" : "/login")} className={LINK_CLASS}>
-        {isSignedIn ? (
-          <>
-            <PersonIcon className="size-5 sm:hidden" />
-            <span className="max-sm:sr-only">{messages.header.account}</span>
-          </>
-        ) : (
-          messages.header.signIn
-        )}
-      </Link>
     </div>
   );
 }

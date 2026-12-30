@@ -10,12 +10,23 @@ import type { UnknownEnd } from "./ends";
 import type { ClimbNote } from "./climb-from";
 import type { Tour } from "./loaded";
 import type { TourSource } from "./sources";
+import type { ShownTitle } from "./titles";
 import type { TourActivity } from "./tour";
 import type { TravelStop } from "../travel/stop";
 
-/** The filters that can leave a tour out. "connection" is a day without one between stops that exist. */
+/** What can leave a tour out: a filter, or that the visitor hides it. "connection" is a day without one between stops that exist. */
 export type LeftOutBy =
-  "weather" | "conditions" | "travel" | "connection" | "stops" | "grade" | "ascent" | "descent" | "reports" | "check";
+  | "weather"
+  | "conditions"
+  | "travel"
+  | "connection"
+  | "stops"
+  | "grade"
+  | "ascent"
+  | "descent"
+  | "reports"
+  | "check"
+  | "hidden";
 
 /** One tour in the result list. Unknown values are null. */
 export interface TourSummary {
@@ -149,11 +160,18 @@ export interface TripHalf {
   hasTimes: boolean;
 }
 
+/** A tour the visitor hides, to show it again. */
+export interface HiddenTour extends ShownTitle {
+  id: number;
+}
+
 export interface TourResults {
   /** Tours listed: those that fit and, in a search by name, the others with that name after them. */
   total: number;
-  /** All tours of the chosen activity, with or without the filters. */
+  /** All tours of the chosen activity, with or without the filters, but not those the visitor hides. */
   available: number;
+  /** Those the visitor hides, whatever the filters say, by title. */
+  hidden: HiddenTour[];
   /** The page shown, from 1: the one asked for, or the last if there are fewer. */
   page: number;
   /** Pages of PAGE_SIZE tours the results fill (at least 1). */

@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.mocked(searchDay)
     .mockReset()
     .mockResolvedValue({
-      results: { total: 0, available: 120, page: 1, pages: 1, tours: [] },
+      results: { total: 0, available: 120, page: 1, pages: 1, hidden: [], tours: [] },
       origin: { id: "8503000", name: "Zürich HB" },
       date: "2026-12-15",
       travelDates: null,

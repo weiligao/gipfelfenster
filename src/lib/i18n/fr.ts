@@ -47,7 +47,8 @@ export const fr: Messages = {
   auth: {
     title: "Se connecter",
     metaDescription: "Se connecter à Gipfelfenster avec une clé d'accès.",
-    intro: "Avec un compte, vous enregistrez vos favoris et les retrouvez sur tous vos appareils.",
+    intro:
+      "Avec un compte, vous enregistrez vos favoris, masquez des courses et retrouvez le tout sur tous vos appareils.",
     passkeySignIn: "Se connecter avec une clé d'accès",
     passkeyHint:
       "Une clé d'accès (passkey) remplace le mot de passe : vous vous connectez par reconnaissance faciale, avec votre empreinte digitale ou le code PIN de votre appareil.",
@@ -108,7 +109,21 @@ export const fr: Messages = {
     toggle: "Favori : {title}",
     saveFailed: "Le favori n'a pas pu être enregistré. Réessayez.",
     full: "Vous avez déjà {count} favoris. Supprimez-en un d'abord.",
-    loadFailed: "Vos favoris n'ont pas pu être chargés et ne figurent donc pas en tête de liste.",
+    loadFailed: "Vos favoris et vos courses masquées n'ont pas pu être chargés. La liste n'en tient pas compte.",
+  },
+  hidden: {
+    heading: "Courses masquées",
+    empty: "Vous n'avez masqué aucune course.",
+    label: "Masquer",
+    toggle: "Masquer : {title}",
+    done: "« {title} » masquée.",
+    undo: "Annuler",
+    count: "{count} courses masquées",
+    countOne: "1 course masquée",
+    showAgain: "Afficher à nouveau",
+    showAgainNamed: "Afficher à nouveau : {title}",
+    saveFailed: "Cela n'a pas fonctionné. Réessayez.",
+    full: "Vous avez déjà masqué {count} courses. Affichez-en d'abord une à nouveau.",
   },
   notFound: {
     title: "Page introuvable",
@@ -213,7 +228,7 @@ export const fr: Messages = {
     none: "Aucune course ne correspond à ces filtres.",
     noneNamed: "Aucune course de ce nom.",
     leftOut: "Hors de vos filtres",
-    leftOutBy: { connection: "Aucune liaison", reports: "Aucun compte rendu des 14 derniers jours" },
+    leftOutBy: { connection: "Aucune liaison", reports: "Aucun compte rendu des 14 derniers jours", hidden: "Masquée" },
     showMore: "Afficher plus ({shown} sur {total})",
     loading: "Chargement…",
     loaded: "{count} autres courses chargées, {shown} affichées sur {total}.",

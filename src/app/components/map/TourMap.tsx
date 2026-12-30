@@ -14,7 +14,7 @@ import type { ShownForecast } from "@/lib/weather/maps";
 import { ExternalLink } from "../ExternalLink";
 import { useUpcomingQuery } from "../SearchShell";
 import { StarIcon } from "../FavoriteButton";
-import { useFavorites } from "../useFavorites";
+import { useMarks } from "../useMarks";
 import { MissingIcon, RatingIcon } from "../WeatherIcons";
 import { MapPin } from "./MapPin";
 import { MapLayers } from "./MapLayers";
@@ -100,7 +100,7 @@ export function TourMap({
   const loaded = useMapLibre(container, search.activity, text.title, messages);
   const map = loaded === "failed" ? null : loaded;
   const view = useView(map);
-  const favorites = useFavorites();
+  const marked = useMarks();
   // From the URL itself: choosing a tour changes it without the server, whose `search` keeps the one before.
   const linkedTour = parseTourQuery(useSearchParams().toString()).tour;
   // With the tour the page was opened with, as the filters may leave it out, until its card is closed. Not with
@@ -111,10 +111,14 @@ export function TourMap({
     `/api/tours/map${tourSearchQuery({ ...search, view: "map", tour: markersTour })}`,
   );
   const answer = useJson<{ tours: TourMarker[] }>(url);
-  const markers = answer?.data?.tours;
   const failed = answer?.url === url && answer.data === null;
   /** The tours chosen: one opens its card, several at one place a list of them. */
   const [chosen, setChosen] = useState<number[]>(linkedTour === null ? [] : [linkedTour]);
+  // One just hidden stays while its card is open.
+  const markers = useMemo(
+    () => answer?.data?.tours.filter(({ id, fits }) => !fits || marked.get(id) !== "hidden" || chosen.includes(id)),
+    [answer, marked, chosen],
+  );
   /** The variant switched to, until the URL names it. */
   const [switching, setSwitching] = useState<number | null>(null);
   // Also after Back, or a link to another tour.
@@ -221,7 +225,7 @@ export function TourMap({
         clusters.filter(inView).map((cluster) => {
           const [first] = cluster.markers;
           const count = cluster.markers.length;
-          const isFavorite = cluster.markers.some(({ id }) => favorites.has(id));
+          const isFavorite = cluster.markers.some(({ id }) => marked.get(id) === "favorites");
           if (count > 1) {
             return (
               <MapPin

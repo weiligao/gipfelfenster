@@ -23,12 +23,17 @@ async function addAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenti
 }
 
 const header = (page: Page) => page.getByRole("banner");
+/** Only there when signed in. */
+const accountMenu = (page: Page) =>
+  header(page)
+    .locator("summary")
+    .filter({ hasText: /^(Konto|Account)$/ });
 
 async function createAccount(page: Page, next = "/mcp") {
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
   await expect(page).toHaveURL(next);
-  await expect(header(page).getByRole("link", { name: /^(Konto|Account)$/ })).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
 }
 
 test("creates an account with a passkey, signs out, and signs in again", async ({ page }) => {
@@ -45,7 +50,7 @@ test("creates an account with a passkey, signs out, and signs in again", async (
   await page.goto("/login?next=/mcp");
   await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
   await expect(page).toHaveURL("/mcp");
-  await expect(header(page).getByRole("link", { name: "Konto" })).toBeVisible();
+  await expect(accountMenu(page)).toBeVisible();
 });
 
 test("adds a passkey on another device, and keeps the last one", async ({ page }) => {
@@ -128,7 +133,7 @@ test.describe("favorites", () => {
     page.getByRole("main").getByRole("button", { name: new RegExp(`^Favorit: .*${tour}`) });
   /** Clicks a star once the page's scripts run: only then does the header have its account link. */
   async function clickStar(page: Page, tour: string) {
-    await expect(header(page).getByRole("link", { name: /^(Konto|Anmelden)$/ })).toBeVisible();
+    await expect(header(page).getByRole("link", { name: /^(Favoriten|Anmelden)$/ })).toBeVisible();
     await star(page, tour).first().click();
   }
   const titles = (page: Page) => page.locator('tbody tr a[href*="/tour/"]').allTextContents();
@@ -190,15 +195,15 @@ test.describe("favorites", () => {
     await createAccount(page, "/?sort=name");
     await clickStar(page, "Rügge Tälti");
     await expect.poll(() => saved(page)).toHaveLength(1);
-    await header(page).getByRole("link", { name: "Konto" }).click();
-    await page.getByRole("button", { name: "Abmelden" }).click();
+    await accountMenu(page).click();
+    await header(page).getByRole("button", { name: "Abmelden" }).click();
     await expect(header(page).getByRole("link", { name: "Anmelden" })).toBeVisible();
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
 
     // Without loading a page by its address in between, which would empty the browser's store anyway.
     await header(page).getByRole("link", { name: "Anmelden" }).click();
     await page.getByRole("button", { name: "Konto mit Passkey erstellen" }).click();
-    await expect(header(page).getByRole("link", { name: "Konto" })).toBeVisible();
+    await expect(accountMenu(page)).toBeVisible();
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "false");
     await clickStar(page, "Rügge Tälti");
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "true");
@@ -319,6 +324,122 @@ test.describe("favorites", () => {
     await createAccount(page, "/?sort=name");
     await clickStar(page, "Rügge Tälti");
     await expect(star(page, "Rügge Tälti")).toHaveAttribute("aria-pressed", "true");
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+test.describe("hidden tours", () => {
+  const TOUR = "Rügge Tälti";
+  const link = (page: Page) => page.locator("tbody").getByRole("link", { name: new RegExp(TOUR) });
+  const notice = (page: Page) => page.getByRole("status").filter({ hasText: "ausgeblendet." });
+  /** In the row, or on phones in the values below the title. */
+  async function hideButton(page: Page) {
+    await expect(accountMenu(page)).toBeVisible();
+    const open = page.getByRole("button", { name: new RegExp(`^Angaben zu .*${TOUR}.* anzeigen$`) });
+    if (await open.isVisible()) {
+      await open.click();
+    }
+    return page
+      .getByRole("main")
+      .getByRole("button", { name: new RegExp(`^Ausblenden: .*${TOUR}`) })
+      .filter({ visible: true });
+  }
+  const saved = async (page: Page) => {
+    const response = await page.request.get("/api/favorites");
+    return ((await response.json()) as { hidden: number[] }).hidden;
+  };
+  const total = async (page: Page) =>
+    Number(/\d+/.exec((await page.locator("table caption").textContent()) ?? "")?.[0]);
+
+  test("hides a tour from the list by keyboard, undoes it, and shows it again from below the list", async ({
+    page,
+  }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    const before = await total(page);
+    await (await hideButton(page)).focus();
+    await page.keyboard.press("Enter");
+    await expect(link(page)).toHaveCount(0);
+    // The focus stays in the list.
+    await expect(page.locator("tbody a:focus")).toHaveCount(1);
+    await expect.poll(() => total(page)).toBe(before - 1);
+
+    await notice(page).getByRole("button", { name: "Rückgängig" }).click();
+    await expect(link(page)).toHaveCount(1);
+    await expect.poll(() => saved(page)).toEqual([]);
+    await expect.poll(() => total(page)).toBe(before);
+
+    await (await hideButton(page)).click();
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    await page.reload();
+    await expect(link(page)).toHaveCount(0);
+    await page.getByText("1 ausgeblendete Tour", { exact: true }).click();
+    await page.getByRole("button", { name: /^Wieder anzeigen: / }).click();
+    await expect(link(page)).toHaveCount(1);
+    await expect.poll(() => saved(page)).toEqual([]);
+  });
+
+  test("a search by name still finds a hidden tour, the map only then, and the account page lists it", async ({
+    page,
+  }) => {
+    await page.route("https://wmts.geo.admin.ch/**", (route) => route.abort());
+    await addAuthenticator(page);
+    await createAccount(page, "/?view=map&q=Rügge");
+    const marker = page.getByRole("button", { name: /Rügge Tälti.*, Bewertung: / });
+    await marker.click();
+    await page
+      .getByRole("region", { name: "Gewählte Tour" })
+      .getByRole("button", { name: /^Ausblenden: / })
+      .click();
+    await expect.poll(() => saved(page)).toHaveLength(1);
+
+    await page.goto("/?q=Rügge");
+    await expect(link(page)).toHaveCount(1);
+    await expect(page.locator("tbody").getByText("Ausgeblendet", { exact: true })).toBeVisible();
+
+    await accountMenu(page).click();
+    await header(page).getByRole("link", { name: "Ausgeblendete Touren" }).click();
+    await expect(page).toHaveURL("/account#hidden");
+    await expect(page.getByRole("heading", { name: "Ausgeblendete Touren" })).toBeInViewport();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`)).toEqual([]);
+    await page.getByRole("button", { name: /^Wieder anzeigen: .*Rügge Tälti/ }).click();
+    await expect(page.getByText("Du hast keine Touren ausgeblendet.")).toBeVisible();
+    await expect.poll(() => saved(page)).toEqual([]);
+  });
+
+  test("hiding a favorite takes its star, and undoing gives it back", async ({ page }) => {
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    const star = page.getByRole("main").getByRole("button", { name: new RegExp(`^Favorit: .*${TOUR}`) });
+    await expect(accountMenu(page)).toBeVisible();
+    await star.first().click();
+    await expect(star.first()).toHaveAttribute("aria-pressed", "true");
+    await (await hideButton(page)).click();
+    await expect(link(page)).toHaveCount(0);
+    await expect.poll(() => saved(page)).toHaveLength(1);
+    await notice(page).getByRole("button", { name: "Rückgängig" }).click();
+    await expect(star.first()).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => saved(page)).toEqual([]);
+  });
+
+  test("the list with a hidden tour has no WCAG 2.2 AA violations, and none can be hidden signed out", async ({
+    page,
+  }) => {
+    await page.goto("/?sort=name");
+    await expect(header(page).getByRole("link", { name: "Anmelden" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Ausblenden: / })).toHaveCount(0);
+    await addAuthenticator(page);
+    await createAccount(page, "/?sort=name");
+    await (await hideButton(page)).click();
+    await expect(notice(page)).toBeVisible();
+    await page.getByText("1 ausgeblendete Tour", { exact: true }).click();
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();

@@ -395,7 +395,7 @@ function matchingTours(
   tours: readonly Tour[],
   search: TourSearch,
   data: DayData,
-  { withLeftOut }: { withLeftOut: boolean },
+  { withLeftOut, hidden }: Omit<ResultOptions, "favorites">,
 ): { tour: Tour; summary: TourSummary }[] {
   const { travel, weather, reports, closures, firing } = data;
   const ranks = gradeRanks(search);
@@ -413,6 +413,7 @@ function matchingTours(
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
     ...when("check", !passesCheck(tour, search.checks, search.sources, withVariants)),
+    ...when("hidden", hidden?.has(tour.id) ?? false),
   ];
   const leftOutByRatings = (tour: Tour, forecast: TourSummary["weather"]): LeftOutBy[] =>
     // They apply only on days with a forecast.
@@ -482,6 +483,8 @@ export interface ResultOptions {
   withLeftOut: boolean;
   /** The visitor's favorites, listed first among those that fit and among the others. */
   favorites?: ReadonlySet<number>;
+  /** The tours the visitor hides: left out like by a filter, so a search by name still has them. */
+  hidden?: ReadonlySet<number>;
 }
 
 const fits = ({ leftOutBy }: TourSummary) => leftOutBy.length === 0;
@@ -495,8 +498,13 @@ function withWays({ tour, summary }: { tour: Tour; summary: TourSummary }, data:
 }
 
 /** The tours matching `search` for the map: all of them, each at its highest waypoint, with those the filters leave out in a search by name. */
-export function tourMarkers(tours: readonly Tour[], search: TourSearch, data: DayData): TourMarker[] {
-  return matchingTours(tours, search, data, { withLeftOut: true }).flatMap(({ tour, summary: found }) => {
+export function tourMarkers(
+  tours: readonly Tour[],
+  search: TourSearch,
+  data: DayData,
+  { hidden }: Pick<ResultOptions, "hidden"> = {},
+): TourMarker[] {
+  return matchingTours(tours, search, data, { withLeftOut: true, hidden }).flatMap(({ tour, summary: found }) => {
     const { id, title, weather } = found;
     // Its summits, passes, huts, … come highest first (`loadTours`); some tours have none.
     const place = tour.points[0] ?? tour.accessPoints[0];
@@ -556,9 +564,9 @@ export function filterTours(
   tours: readonly Tour[],
   search: TourSearch,
   data: DayData,
-  { withLeftOut, favorites }: ResultOptions = { withLeftOut: false },
+  { withLeftOut, favorites, hidden }: ResultOptions = { withLeftOut: false },
 ): TourResults {
-  const matching = matchingTours(tours, { ...search, tour: null }, data, { withLeftOut });
+  const matching = matchingTours(tours, { ...search, tour: null }, data, { withLeftOut, hidden });
   // Without travel times for the day, a list sorted by them is sorted by name.
   const sort = search.sort === "travel" && data.travel === null ? "name" : search.sort;
   const inOrder = sorter(sort, search.order);
@@ -572,9 +580,14 @@ export function filterTours(
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // An old link can ask for a page past the end: show the last one.
   const page = Math.min(search.page, pages);
+  const available = tours.filter((tour) => tour.activity === search.activity);
+  const hiddenHere = available.filter(({ id }) => hidden?.has(id));
   return {
     total,
-    available: tours.filter((tour) => tour.activity === search.activity).length,
+    available: available.length - hiddenHere.length,
+    hidden: hiddenHere
+      .map((tour) => ({ id: tour.id, ...shownTitle(tour) }))
+      .sort((a, b) => a.title.localeCompare(b.title, "de")),
     page,
     pages,
     tours: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((match) => withWays(match, data)),

@@ -32,8 +32,8 @@ export default async function PrivacyPage() {
         <h2>Überblick</h2>
         <p>
           Gipfelfenster ist kostenlos und nicht-kommerziell. Über dich speichern wir nur kurzlebige, pseudonymisierte
-          Zähler zur Begrenzung von Anfragen und, wenn du eines anlegst, dein Konto mit deinen Favoriten, ohne Namen und
-          E-Mail-Adresse. Es gilt das Schweizer Datenschutzgesetz (nDSG).
+          Zähler zur Begrenzung von Anfragen und, wenn du eines anlegst, dein Konto mit deinen Favoriten und
+          ausgeblendeten Touren, ohne Namen und E-Mail-Adresse. Es gilt das Schweizer Datenschutzgesetz (nDSG).
         </p>
       </section>
 
@@ -96,8 +96,9 @@ export default async function PrivacyPage() {
       <section>
         <h2>Konto und Anmeldung</h2>
         <p>
-          Ein Konto ist freiwillig und zeigt dir deine Favoriten auf allen deinen Geräten. Du meldest dich mit einem
-          Passkey an. Wir speichern dafür bei <ExternalLink href="https://upstash.com">Upstash</ExternalLink>:
+          Ein Konto ist freiwillig. Damit hast du deine Favoriten und ausgeblendeten Touren auf allen deinen Geräten. Du
+          meldest dich mit einem Passkey an. Wir speichern dafür bei{" "}
+          <ExternalLink href="https://upstash.com">Upstash</ExternalLink>:
         </p>
         <ul>
           <li>
@@ -109,7 +110,8 @@ export default async function PrivacyPage() {
             und deine Gesichts- oder Fingerabdruckdaten bleiben auf deinem Gerät oder in deinem Passwortmanager.
           </li>
           <li>
-            <strong>Favoriten:</strong> je Tour unsere Nummer, Quelle, Nummer bei der Quelle, Tourenart und Titel.
+            <strong>Favoriten und ausgeblendete Touren:</strong> je Tour unsere Nummer, Quelle, Nummer bei der Quelle,
+            Tourenart und Titel.
           </li>
           <li>
             <strong>Sitzungen:</strong> je angemeldetem Browser einen Hashwert (SHA-256) des Sitzungsschlüssels.
