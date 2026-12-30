@@ -119,8 +119,14 @@ test("lists the previous and the next stages, and leads to them", async ({ page 
   await expect(title(page)).toHaveText(/Etappe 2: Andermatt – Andermatt/);
   // On the map too: dotted lines and numbers, which the legend explains.
   const map = page.locator("main > div").filter({ has: page.locator("canvas") });
-  await expect(map.getByRole("listitem").filter({ hasText: "Vorherige Etappen" })).toBeVisible();
-  await expect(map.locator(".maplibregl-marker .border-dotted").first()).toBeVisible();
+  const stages = map.getByRole("checkbox", { name: "Vorherige Etappen" });
+  const numbers = map.locator(".maplibregl-marker .border-dotted");
+  await expect(numbers.first()).toBeVisible();
+  // Switched off there and on again.
+  await stages.uncheck();
+  await expect(numbers).toHaveCount(0);
+  await stages.check();
+  await expect(numbers.first()).toBeVisible();
   // The first stage is listed under the other route it belongs to.
   await listed(page, "Vorherige Etappen").filter({ hasText: "Pazolastock-Rheinquelle-Weg" }).first().click();
   await expect(title(page)).toHaveText(/Pazolastock/);
