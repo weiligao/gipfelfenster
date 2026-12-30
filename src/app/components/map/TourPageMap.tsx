@@ -8,9 +8,9 @@ import { localePath } from "@/lib/i18n/locale";
 import { tourPagePath, type TourSearch } from "@/lib/tour-search";
 import type { StageKind } from "./colors";
 import type { ShownTour } from "./RouteMap";
-import { FIRST_PARTS, StagePartsContext } from "./stage-parts";
+import { FIRST_PARTS, NONE_HIDDEN, StagePartsContext } from "./stage-parts";
 
-type Shown = Omit<ShownTour, "stageParts"> & Pick<TourSearch, "date" | "from">;
+type Shown = Omit<ShownTour, "stageParts" | "hiddenStages"> & Pick<TourSearch, "date" | "from">;
 
 const ShowContext = createContext<(tour: Shown) => void>(() => {});
 
@@ -25,14 +25,21 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
   const router = useRouter();
   const [shown, setShown] = useState<Shown | null>(null);
   const [parts, setParts] = useState({ of: 0, shown: FIRST_PARTS });
+  // Stays when the tour changes: whoever wants a calm map wants it for the next one too.
+  const [hiddenStages, setHiddenStages] = useState(NONE_HIDDEN);
   const id = shown?.id;
   // Another tour has other stages.
   const stageParts = parts.of === id ? parts.shown : FIRST_PARTS;
   const stagesShown = useMemo(
     () => ({
       shown: stageParts,
-      choose: (kind: StageKind, part: number) =>
-        id !== undefined && setParts({ of: id, shown: { ...stageParts, [kind]: part } }),
+      choose: (kind: StageKind, part: number) => {
+        if (id !== undefined) {
+          setParts({ of: id, shown: { ...stageParts, [kind]: part } });
+          // One chooses them to see them.
+          setHiddenStages((before) => ({ ...before, [kind]: false }));
+        }
+      },
     }),
     [id, stageParts],
   );
@@ -51,7 +58,14 @@ export function TourPageMap({ messages, children }: { messages: Messages; childr
         <noscript>
           <p className="p-4 text-sm text-rock-700">{messages.tourPage.mapNeedsJavaScript}</p>
         </noscript>
-        {shown && <RouteMap tour={{ ...shown, stageParts }} onChoose={show} messages={messages} />}
+        {shown && (
+          <RouteMap
+            tour={{ ...shown, stageParts, hiddenStages }}
+            onChoose={show}
+            onHideStages={(kind, isHidden) => setHiddenStages({ ...hiddenStages, [kind]: isHidden })}
+            messages={messages}
+          />
+        )}
       </div>
       <StagePartsContext value={stagesShown}>{children}</StagePartsContext>
     </ShowContext>
