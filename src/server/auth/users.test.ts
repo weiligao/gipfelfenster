@@ -60,7 +60,9 @@ describe("accounts", () => {
     await addPasskey("u1", "cred", passkey(1));
     await linkGoogle("u1", "g-hash");
 
-    for (const key of ["user:u1", "user:u1:passkeys", "passkey:cred", "google:g-hash"]) {
+    for (const key of ["user:u1", "user:u1:passkeys", "passkey:cred", "google:g-hash"].map(
+      (name) => `gipfelfenster:${name}`,
+    )) {
       expect(ttl(key)).toBe(USER_TTL_SECONDS);
     }
   });
@@ -121,6 +123,6 @@ describe("accounts", () => {
     await createUser("u2");
 
     await deleteUser("u1");
-    expect(fake.keys()).toEqual(["user:u2"]);
+    expect(fake.keys()).toEqual(["gipfelfenster:user:u2"]);
   });
 });

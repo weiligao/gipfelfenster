@@ -1,7 +1,9 @@
 import "server-only";
 import { redis } from "@/server/redis";
 import { createHash, randomBytes } from "node:crypto";
-import { db, refreshUser, sessionsKey, USER_TTL_SECONDS } from "./users";
+import { sessionKey, sessionsKey } from "./keys";
+import { findAccount } from "./old-keys";
+import { db, refreshUser, USER_TTL_SECONDS } from "./users";
 
 /**
  * Sessions: the browser holds a random token in an HttpOnly cookie; Redis holds only
@@ -17,7 +19,6 @@ const DAY_SECONDS = 24 * 60 * 60;
 const COOKIE_MAX_AGE_SECONDS = 400 * DAY_SECONDS;
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-const sessionKey = (tokenHash: string) => `session:${tokenHash}`;
 
 /** Options for the session cookie, for `NextResponse.cookies.set`. */
 export function sessionCookie(token: string) {
@@ -80,7 +81,7 @@ export async function getSessionUser(request: WithHeaders): Promise<string | nul
   p.ttl(key);
   const [userId, ttl] = await p.exec<[string | null, number]>();
   if (!userId) {
-    return null;
+    return findAccount(redis, key);
   }
   if (ttl < SESSION_TTL_SECONDS - DAY_SECONDS) {
     await redis.expire(key, SESSION_TTL_SECONDS);
@@ -97,7 +98,7 @@ export async function destroySession(request: Request): Promise<void> {
   }
   const tokenHash = hashToken(token);
   const key = sessionKey(tokenHash);
-  const userId = await redis.get<string>(key);
+  const userId = await findAccount(redis, key);
   const p = redis.pipeline();
   p.del(key);
   if (userId) {

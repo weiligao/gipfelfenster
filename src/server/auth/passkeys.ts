@@ -9,6 +9,7 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
+import { challengeKey } from "./keys";
 import { siteOrigin } from "./origin";
 import {
   addPasskey,
@@ -39,7 +40,6 @@ const REQUIRE_USER_VERIFICATION = false;
 
 export const CHALLENGE_COOKIE = "__Host-webauthn";
 const CHALLENGE_TTL_SECONDS = 5 * 60;
-const challengeKey = (id: string) => `webauthn:challenge:${id}`;
 
 /** The cookie that holds a ceremony's challenge ID until it is verified. */
 export function challengeCookie(challengeId: string) {

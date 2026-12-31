@@ -95,6 +95,15 @@ export function createFakeUpstash({ seed = new Map(), readOnly = false, now = Da
       }
       case "del":
         return { result: args.filter((k) => entry(k) !== undefined && data.delete(k)).length };
+      case "rename": {
+        const found = entry(key);
+        if (!found) {
+          return { error: "ERR no such key" };
+        }
+        data.delete(key);
+        data.set(args[1] ?? "", found);
+        return { result: "OK" };
+      }
       case "exists":
         return { result: args.filter((k) => entry(k) !== undefined).length };
       case "expire": {

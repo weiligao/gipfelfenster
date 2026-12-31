@@ -1,8 +1,9 @@
 import "server-only";
-import type { Mark } from "@/lib/favorites";
 import { redis } from "@/server/redis";
 import type { Redis } from "@upstash/redis";
 import { createHmac, randomBytes } from "node:crypto";
+import { accountKeys, googleIndexKey, passkeyIndexKey, passkeysKey, userKey } from "./keys";
+import { findAccount } from "./old-keys";
 
 /**
  * Accounts in Redis, copied from UtoTouren. An account has no name or email: only a random
@@ -12,13 +13,6 @@ import { createHmac, randomBytes } from "node:crypto";
  */
 
 export const USER_TTL_SECONDS = 2 * 365 * 24 * 60 * 60;
-
-const userKey = (userId: string) => `user:${userId}`;
-const passkeysKey = (userId: string) => `user:${userId}:passkeys`;
-export const markKey = (userId: string, mark: Mark) => `user:${userId}:${mark}`;
-export const sessionsKey = (userId: string) => `user:${userId}:sessions`;
-const passkeyIndexKey = (credentialId: string) => `passkey:${credentialId}`;
-const googleIndexKey = (googleHash: string) => `google:${googleHash}`;
 
 /** A passkey as stored: the public key in base64url, and when it was added. */
 export interface StoredPasskey {
@@ -76,7 +70,7 @@ export async function getPasskey(userId: string, credentialId: string): Promise<
 }
 
 export async function findUserByPasskey(credentialId: string): Promise<string | null> {
-  return db().get<string>(passkeyIndexKey(credentialId));
+  return findAccount(db(), passkeyIndexKey(credentialId));
 }
 
 export async function addPasskey(userId: string, credentialId: string, passkey: StoredPasskey): Promise<void> {
@@ -95,7 +89,7 @@ export async function updatePasskeyCounter(userId: string, credentialId: string,
 }
 
 export async function findUserByGoogle(hash: string): Promise<string | null> {
-  return db().get<string>(googleIndexKey(hash));
+  return findAccount(db(), googleIndexKey(hash));
 }
 
 /**
@@ -168,30 +162,11 @@ export async function unlinkGoogle(userId: string): Promise<RemoveResult> {
   return "removed";
 }
 
-/** Every key that belongs to an account, including the indexes that point to it. */
-async function allKeys(userId: string): Promise<string[]> {
-  const p = db().pipeline();
-  p.hkeys(passkeysKey(userId));
-  p.hget<string>(userKey(userId), "google");
-  p.smembers(sessionsKey(userId));
-  const [credentialIds, hash, sessions] = await p.exec<[string[], string | null, string[]]>();
-  return [
-    userKey(userId),
-    passkeysKey(userId),
-    sessionsKey(userId),
-    markKey(userId, "favorites"),
-    markKey(userId, "hidden"),
-    ...credentialIds.map(passkeyIndexKey),
-    ...(hash ? [googleIndexKey(hash)] : []),
-    ...sessions.map((session) => `session:${session}`),
-  ];
-}
-
 /** Push back the expiry of every key of an account (not its sessions, which expire sooner). */
 export async function refreshUser(userId: string): Promise<void> {
-  const keys = (await allKeys(userId)).filter((key) => !key.startsWith("session:"));
+  const { account } = await accountKeys(db(), userId);
   const p = db().pipeline();
-  for (const key of keys) {
+  for (const key of account) {
     p.expire(key, USER_TTL_SECONDS);
   }
   await p.exec();
@@ -199,5 +174,6 @@ export async function refreshUser(userId: string): Promise<void> {
 
 /** Delete an account with everything that belongs to it, including its sessions on every device. */
 export async function deleteUser(userId: string): Promise<void> {
-  await db().del(...(await allKeys(userId)));
+  const { account, sessions } = await accountKeys(db(), userId);
+  await db().del(...account, ...sessions);
 }
