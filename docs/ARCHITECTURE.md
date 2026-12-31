@@ -697,7 +697,7 @@ Values are stored as plain columns; queries put them together as `Sourced` value
 - **PostGIS:** the first migration enables PostGIS and pg_trgm. drizzle-kit 0.31 drops the SRID of PostGIS columns, so migrations that add one set `geometry(Point, 4326)` by hand; CI checks it.
 - **CI** (`migrations` job): checks that the committed migrations match the schema and applies them all from scratch to a `postgis/postgis` service container.
 - **Production:** migrated by `release.yml` on every push to `main` after the checks pass (`npm run db:migrate` with the unpooled `DATABASE_URL`); a release deploys only after that.
-- **Previews:** each PR gets its own Neon branch, `preview/pr-<number>`, created by CI (`ci.yml`, `preview-database`) once the owner approves it: a copy of production at that time with the PR's migrations applied, so a PR that changes the schema never touches production data. `.github/workflows/preview-cleanup.yml` deletes it when the PR is closed, once the PR's CI runs have finished or only wait for an approval (a run still going would create the branch again in its preview jobs, and leftover branches use up Neon's branch limit). Later imports to production don't reach an existing branch.
+- **Previews:** each PR gets its own Neon branch, `preview/pr-<number>`, created by CI (`ci.yml`, `preview-database`): a copy of production at that time with the PR's migrations applied, so a PR that changes the schema never touches production data. `.github/workflows/preview-cleanup.yml` deletes it when the PR is closed, once the PR's CI runs have finished or only wait for the approval of a preview deployment (a run still going would create the branch again in its preview jobs, and leftover branches use up Neon's branch limit). Later imports to production don't reach an existing branch.
 
 ## Sources
 
@@ -869,10 +869,10 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | For signing in with Google: OAuth client (type "Web application") from the Google Cloud Console, with the redirect URI `https://gipfelfenster.vercel.app/api/auth/google/callback` and only the `openid` scope |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
-| `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub: the key in the environments `Preview` and `Database` | Creating and deleting each PR's Neon branch. The key can reach the production branch too |
+| `NEON_API_KEY` (secret), `NEON_PROJECT_ID` (variable) | GitHub | Creating and deleting each PR's Neon branch. The key is limited to this Neon project, but can reach its production branch too. It is for the whole repository, so that a preview needs only one approval: the database holds only public data |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub: the key in the environment `Release` | The GitHub App for release-please, so the release PR's checks run without approval |
 
-`Production` and `Preview` wait for the owner's approval; `Database` and `Release` don't. All but `Preview` only accept the branch `main`, so a pipeline can't be started from another branch. A secret that deploys or reaches production is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
+`Production` and `Preview` wait for the owner's approval; `Database` and `Release` don't. All but `Preview` only accept the branch `main`, so a pipeline can't be started from another branch. Every other secret that deploys or reaches production is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 
 The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL` and `REDIS_URL`; the app doesn't use them.
 

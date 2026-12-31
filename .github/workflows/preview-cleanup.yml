@@ -3,11 +3,8 @@ name: "PR: preview cleanup"
 # Deletes the PR's Neon branch (created by ci.yml, preview-database) when the PR is closed,
 # merged or not. Neon's own delete action installs its CLI unpinned at run time, so this
 # calls the Neon API directly.
-#
-# pull_request_target: runs main's version of this file, never the PR's, so it may use the
-# environment `Database`, which only accepts main. It must never check out the PR's code.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - closed
 
@@ -19,9 +16,6 @@ jobs:
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment:
-      name: Database
-      deployment: false
     permissions:
       actions: read
     # Its own group, not the one of ci.yml's preview-database job: the wait below would hold
@@ -33,8 +27,9 @@ jobs:
       # A PR merged while its CI runs would get its branch back: the run's preview jobs create
       # it when it's missing. So delete only once no CI run of the PR's branch is left, and
       # fail rather than delete early, as a leftover branch uses up Neon's branch limit.
-      # A run that waits for an approval doesn't count: its preview jobs aren't running. Don't
-      # approve them for a closed PR: that would create the branch again.
+      # A run that waits for the approval of its preview deployment doesn't count: its
+      # preview-database job is done. Don't approve a preview of a closed PR: that would
+      # create the branch again.
       - name: Wait for the PR's CI runs to finish
         env:
           GH_TOKEN: ${{ github.token }}
