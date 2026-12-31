@@ -1,6 +1,6 @@
 # Roadmap
 
-What could come next for Gipfelfenster: data we could use, data that needs its owner's permission first, and what was ruled out. How things work today is in [ARCHITECTURE.md](ARCHITECTURE.md), what shipped when in the [changelog](../CHANGELOG.md).
+What comes next for Gipfelfenster: data we could use, data that needs its owner's permission first, and what was ruled out. How things work today is in [ARCHITECTURE.md](ARCHITECTURE.md), what shipped when in the [changelog](../CHANGELOG.md).
 
 **How this file is kept:** the rule is in [AGENTS.md](../AGENTS.md), "Roadmap". Everything here was checked in December 2026; check terms, limits and endpoints again before building on them.
 

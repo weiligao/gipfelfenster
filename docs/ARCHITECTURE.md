@@ -1,6 +1,6 @@
 # Architecture
 
-How Gipfelfenster works today, including its data sources and their licenses. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md).
+How Gipfelfenster works today, including its data sources and their licenses. What comes next is in [ROADMAP.md](ROADMAP.md), the rules for changing code in [AGENTS.md](../AGENTS.md), setup and scripts in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Principles
 
