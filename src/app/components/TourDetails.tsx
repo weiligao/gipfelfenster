@@ -305,7 +305,6 @@ export function TourDetails({
         <TourSources tour={tour} messages={messages} />
         {localSite && (
           <p className="mt-1 text-rock-800">
-            {text.localSite}{" "}
             <ExternalLink href={localSite.value.url} messages={messages}>
               {new URL(localSite.value.url).hostname.replace(/^www\./, "")}
             </ExternalLink>

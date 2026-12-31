@@ -549,7 +549,6 @@ export const en: Messages = {
     noBulletin:
       "On winter hiking trails only the avalanche danger counts, but there is no bulletin (only for today and tomorrow, not everywhere).",
     notRated: "Gipfelfenster doesn't rate cross-country trails. The trail's page says whether it is open.",
-    localSite: "Local website:",
     ratings: { good: "Good", fair: "Fair", poor: "Poor" },
     halves: { morning: "Morning", afternoon: "Afternoon" },
     weatherHalves: { morning: "Weather morning", afternoon: "Weather afternoon" },
