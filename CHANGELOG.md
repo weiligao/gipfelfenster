@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.1](https://github.com/weiligao/gipfelfenster/compare/v1.35.0...v1.35.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* start Gipfelfenster's Redis keys with a prefix ([#414](https://github.com/weiligao/gipfelfenster/issues/414)) ([1726541](https://github.com/weiligao/gipfelfenster/commit/17265419e4db934b3c1fab00c834bffd55089398))
+
 ## [1.35.0](https://github.com/weiligao/gipfelfenster/compare/v1.34.0...v1.35.0) (2026-12-31)
 
 
