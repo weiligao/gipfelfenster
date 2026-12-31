@@ -551,7 +551,6 @@ export const it: Messages = {
       "Sui sentieri invernali conta solo il pericolo di valanghe, ma il bollettino delle valanghe manca (solo per oggi e domani, non ovunque).",
     notRated: "Gipfelfenster non valuta le piste di sci di fondo. La pagina della pista indica se è aperta.",
     snowShown: "Neve naturale secondo la previsione, nel punto che ne ha di meno.",
-    localSite: "Sito locale:",
     ratings: { good: "Buono", fair: "Medio", poor: "Cattivo" },
     halves: { morning: "Mattina", afternoon: "Pomeriggio" },
     weatherHalves: { morning: "Meteo mattina", afternoon: "Meteo pomeriggio" },

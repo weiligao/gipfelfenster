@@ -556,7 +556,6 @@ export const fr: Messages = {
       "Sur les chemins de randonnée hivernale, seul le danger d'avalanches compte, mais le bulletin d'avalanches manque (seulement pour aujourd'hui et demain, pas partout).",
     notRated: "Gipfelfenster n'évalue pas les pistes de ski de fond. La page de la piste indique si elle est ouverte.",
     snowShown: "Neige naturelle selon les prévisions, au point de passage qui en a le moins.",
-    localSite: "Site local :",
     ratings: { good: "Bon", fair: "Moyen", poor: "Mauvais" },
     halves: { morning: "Matin", afternoon: "Après-midi" },
     weatherHalves: { morning: "Météo matin", afternoon: "Météo après-midi" },

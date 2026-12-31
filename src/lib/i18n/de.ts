@@ -601,8 +601,6 @@ export const de = {
     notRated: "Loipen bewertet Gipfelfenster nicht. Ob sie offen sind, steht auf der Seite der Loipe.",
     /** Before `notRated`, where the snow depth is shown instead of a rating. */
     snowShown: "Naturschnee laut Prognose, am Wegpunkt mit dem wenigsten Schnee.",
-    /** Before the website of a cross-country trail's center, club or region. */
-    localSite: "Website vor Ort:",
     ratings: { good: "Gut", fair: "Mittel", poor: "Schlecht" },
     halves: { morning: "Vormittag", afternoon: "Nachmittag" },
     weatherHalves: { morning: "Wetter Vormittag", afternoon: "Wetter Nachmittag" },
