@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.35.0](https://github.com/weiligao/gipfelfenster/compare/v1.34.0...v1.35.0) (2026-12-31)
+
+
+### Features
+
+* show the snow depth of cross-country trails in the list ([#411](https://github.com/weiligao/gipfelfenster/issues/411)) ([1833fd2](https://github.com/weiligao/gipfelfenster/commit/1833fd2cedfaf28ed87a396e31bccb5eb0f5bc1d))
+
+
+### Bug Fixes
+
+* link a trail's local website without a label ([#412](https://github.com/weiligao/gipfelfenster/issues/412)) ([9871e2e](https://github.com/weiligao/gipfelfenster/commit/9871e2e13f8df8e0f12c74addf598b6ad27b78d4))
+
 ## [1.34.0](https://github.com/weiligao/gipfelfenster/compare/v1.33.1...v1.34.0) (2026-12-30)
 
 
