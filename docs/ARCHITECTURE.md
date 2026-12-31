@@ -832,6 +832,7 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account`, `/favorites` and `/hidden`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
+- **One database with UtoTouren:** Upstash's free plan has only one, so both sites share its limits and its write token. This site's keys start with `gipfelfenster:` (left out below), UtoTouren's with `uto-touren:`. Until January 2027 neither had a prefix; `src/server/auth/old-keys.ts` moves an account when it is next used.
 
   | Key | Holds | Expires |
   |---|---|---|
@@ -863,7 +864,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration | Redis, for the accounts and their rate limits. Without them nobody can sign in |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in |
 | `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
 | `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | For signing in with Google: OAuth client (type "Web application") from the Google Cloud Console, with the redirect URI `https://gipfelfenster.vercel.app/api/auth/google/callback` and only the `openid` scope |

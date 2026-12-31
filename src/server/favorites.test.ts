@@ -62,7 +62,7 @@ describe("favorites", () => {
     await expect(addFavorite("u1", 12)).resolves.toBe("added");
     await expect(addFavorite("u1", 7)).resolves.toBe("added");
     expect((await getFavorites("u1")).sort((a, b) => a - b)).toEqual([7, 12]);
-    const stored = fake.data.get("user:u1:favorites")?.value as Map<string, string>;
+    const stored = fake.data.get("gipfelfenster:user:u1:favorites")?.value as Map<string, string>;
     expect(JSON.parse(stored.get("12") ?? "")).toEqual({
       source: "camptocamp",
       externalId: "c12",
@@ -108,7 +108,9 @@ describe("favorites", () => {
   it("expire and are deleted with the account", async () => {
     await addFavorite("u1", 12);
     await addMark("hidden", "u1", 7);
-    const { result } = fake.handle("/", JSON.stringify(["ttl", "user:u1:favorites"]), false).json as { result: number };
+    const { result } = fake.handle("/", JSON.stringify(["ttl", "gipfelfenster:user:u1:favorites"]), false).json as {
+      result: number;
+    };
     expect(result).toBe(USER_TTL_SECONDS);
     await deleteUser("u1");
     expect(fake.keys()).toEqual([]);

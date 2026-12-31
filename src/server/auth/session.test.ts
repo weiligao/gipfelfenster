@@ -67,7 +67,7 @@ describe("sessions", () => {
     vi.setSystemTime(Date.now() + 2 * DAY);
     await getSessionUser(withCookie(token));
 
-    const ttl = fake.handle("/", JSON.stringify(["ttl", "user:user1"]), false).json as { result: number };
+    const ttl = fake.handle("/", JSON.stringify(["ttl", "gipfelfenster:user:user1"]), false).json as { result: number };
     expect(ttl.result).toBe(USER_TTL_SECONDS);
   });
 
@@ -77,6 +77,6 @@ describe("sessions", () => {
     await destroySession(withCookie(token));
 
     await expect(getSessionUser(withCookie(token))).resolves.toBeNull();
-    expect(fake.keys().filter((key) => key.startsWith("session:"))).toEqual([]);
+    expect(fake.keys().filter((key) => key.includes("session:"))).toEqual([]);
   });
 });
