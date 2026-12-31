@@ -24,6 +24,9 @@ jobs:
     # One request per second: the lists, each outing not seen before (a few), and up to 3000 routes
     # that weren't asked for all their reports yet (about an hour in the first four runs).
     timeout-minutes: 120
+    environment:
+      name: Database
+      deployment: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
