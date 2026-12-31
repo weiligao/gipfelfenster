@@ -297,7 +297,7 @@ it("has a variant's travel time and ratings, without its waypoints' values", asy
   const found = await searchTour(1, parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
   const [route] = found?.moreRoutes ?? [];
   expect(route).toMatchObject({ id: 2, travel: { minutes: found?.travel?.minutes }, remoteEnds: [] });
-  expect(Object.keys(route?.weather?.value ?? {})).toEqual(["weather", "conditions"]);
+  expect(Object.keys(route?.weather?.value ?? {})).toEqual(["weather", "conditions", "snowCm"]);
 });
 
 describe("searchTourPage", () => {
@@ -447,7 +447,7 @@ describe("searchFavorites", () => {
     expect(tours[0]?.days.map(({ date }) => date)).toEqual(["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]);
     // The bulletin covers the 14th and 15th.
     expect(tours[0]?.days.map(({ isDangerUnknown }) => isDangerUnknown)).toEqual([false, true, true, true]);
-    expect(Object.keys(tours[0]?.days[0]?.weather?.value ?? {})).toEqual(["weather", "conditions"]);
+    expect(Object.keys(tours[0]?.days[0]?.weather?.value ?? {})).toEqual(["weather", "conditions", "snowCm"]);
   });
 
   it("shows tomorrow when the forecast has run out", async () => {

@@ -58,13 +58,14 @@ export function VariantValues({
         ))}
       </div>
       <div className="flex flex-wrap gap-x-4">
-        {ratings.map(({ key, label, rated, missing }) => (
+        {ratings.map(({ key, label, rated, shown, missing }) => (
           <div key={key} className="flex min-h-6 items-center gap-1">
             {label}{" "}
             <RatingNote
               id={`${id}-${key}-${route.id}-below`}
               label={label}
               rated={rated}
+              shown={shown}
               missing={missing}
               messages={messages}
             />

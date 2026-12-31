@@ -181,6 +181,7 @@ export function RoutesTable({
                       id={`${id}-${rating.key}-${route.id}`}
                       label={rating.label}
                       rated={rating.rated}
+                      shown={rating.shown}
                       missing={rating.missing}
                       messages={messages}
                     />

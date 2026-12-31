@@ -652,7 +652,8 @@ export function Content() {
         <p>
           Per {where(ratesNothing)} le condizioni non sono mai valutate: secondo SchweizMobil attraversano terreno
           sicuro dalle valanghe e sono chiuse in caso di pericolo. Se una pista è aperta e battuta lo dice la sua pagina
-          su SchweizMobil.
+          su SchweizMobil. Al posto di una valutazione c&apos;è l&apos;altezza della neve prevista nel punto che ne ha
+          di meno, senza neve artificiale.
         </p>
         <Scale
           value="Grado di pericolo"

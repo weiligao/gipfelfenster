@@ -145,11 +145,20 @@ function cardValues(
           />
         ),
     })),
-    ...ratings.map(({ key, label, rated, missing }) => ({
+    ...ratings.map(({ key, label, rated, shown, missing }) => ({
       key,
       label,
-      isMissing: rated === null,
-      content: <RatingWithNote id={`card-${key}`} label={label} rated={rated} missing={missing} messages={messages} />,
+      isMissing: rated === null && shown === null,
+      content: (
+        <RatingWithNote
+          id={`card-${key}`}
+          label={label}
+          rated={rated}
+          shown={shown}
+          missing={missing}
+          messages={messages}
+        />
+      ),
     })),
   ];
 }

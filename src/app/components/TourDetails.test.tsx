@@ -10,7 +10,7 @@ import {
 } from "@/lib/grades";
 import { de } from "@/lib/i18n/de";
 import type { StatedValues } from "@/lib/tours/imported";
-import { gradeNote, routeValues, withTime } from "./TourDetails";
+import { dayValues, gradeNote, routeValues, withTime } from "./TourDetails";
 
 const NONE = { ascentMin: null, descentMin: null, walkingMin: null, walkingBackMin: null, distanceKm: null };
 const shown = (stated: Partial<StatedValues>) =>
@@ -70,6 +70,36 @@ describe("gradeNote", () => {
   it("names OpenStreetMap, and has nothing to say about a grade with the same steps", () => {
     expect(note(viaFerrataGrade("K3"), "OpenStreetMap")).toBe("Von OpenStreetMap, dort als «K3» angegeben.");
     expect(note(skiGrade("PD+"), "Camptocamp")).toBeNull();
+  });
+});
+
+describe("dayValues", () => {
+  const conditions = (snowCm: number | null) =>
+    dayValues(
+      {
+        activity: "cross_country_skiing",
+        travel: null,
+        remoteEnds: [],
+        unknownEnd: null,
+        weather: {
+          value: { weather: { rating: "good", reasons: [], flagged: [] }, conditions: null, snowCm },
+          source: { name: "MeteoSchweiz", url: "https://example.org" },
+          license: { name: "Test", url: "https://example.org" },
+          asOf: "2026-12-14T03:00:00.000Z",
+          method: "calculated",
+        },
+      },
+      true,
+      de,
+    ).ratings.find(({ key }) => key === "conditions");
+
+  it("has a cross-country trail's snow instead of a rating, also when there is none", () => {
+    expect(conditions(0)).toMatchObject({
+      rated: null,
+      shown: "Schnee 0 cm",
+      missing: `${de.tour.snowShown} ${de.tour.notRated}`,
+    });
+    expect(conditions(null)).toMatchObject({ shown: null, missing: de.tour.notRated });
   });
 });
 

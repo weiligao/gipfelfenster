@@ -69,21 +69,26 @@ export function dayValues(
     missing = text.noForecastTour;
   }
   const conditions = weather?.value.conditions ?? null;
+  const snowCm = weather?.value.snowCm ?? null;
   let conditionsMissing = missing;
   if (weather) {
-    conditionsMissing = noConditionsReason(tour.activity, messages);
+    const reason = noConditionsReason(tour.activity, messages);
+    conditionsMissing = snowCm === null ? reason : `${text.snowShown} ${reason}`;
   }
   const ratings = [
     {
       key: "weather",
       label: text.weather,
       rated: weather?.value.weather ?? null,
+      shown: null,
       missing,
     },
     {
       key: "conditions",
       label: text.conditions,
       rated: conditions,
+      // What stands instead of a rating; `missing` is its note.
+      shown: snowCm === null ? null : fill(text.causes.snow, { value: snowCm }),
       missing: conditionsMissing,
     },
   ];
@@ -255,12 +260,20 @@ export function TourDetails({
             value: travelTime,
             missing: withTravel ? noTravel : messages.tourPage.noTravel,
           },
-          ...ratings.map(({ key, label, rated, missing }) => ({
+          ...ratings.map(({ key, label, rated, shown, missing }) => ({
             key,
             label,
-            value: rated && (
-              <RatingWithNote id={`rating-${key}`} label={label} rated={rated} missing={missing} messages={messages} />
-            ),
+            value:
+              (rated ?? shown) === null ? null : (
+                <RatingWithNote
+                  id={`rating-${key}`}
+                  label={label}
+                  rated={rated}
+                  shown={shown}
+                  missing={missing}
+                  messages={messages}
+                />
+              ),
             missing,
           })),
         ].map(({ key, label, value, missing }) => (
