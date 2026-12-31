@@ -618,7 +618,8 @@ export function Content() {
         <p>
           For {where(ratesNothing)}, the conditions are never rated: according to SchweizMobil, the trails lead through
           terrain safe from avalanches and are closed in case of danger. Whether one is open and groomed is on its page
-          on SchweizMobil.
+          on SchweizMobil. Instead of a rating stands the forecast snow depth at the waypoint with the least, without
+          machine-made snow.
         </p>
         <Scale
           value="Danger level"

@@ -677,7 +677,8 @@ export function Content() {
         <p>
           Pour {where(ratesNothing)}, les conditions ne sont jamais évaluées : selon SchweizMobil, elles traversent un
           terrain à l&apos;abri des avalanches et sont fermées en cas de danger. Sa page sur SchweizMobil indique si une
-          piste est ouverte et damée.
+          piste est ouverte et damée. À la place d&apos;une évaluation figure la hauteur de neige prévue au point de
+          passage qui en a le moins, sans neige artificielle.
         </p>
         <Scale
           value="Degré de danger"

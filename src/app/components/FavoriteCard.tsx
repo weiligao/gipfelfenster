@@ -111,13 +111,14 @@ function Day({
       {/* On phones at the end of the ratings' row, so that their marks stay below each other. */}
       <span className="text-xs text-rock-700 tabular-nums max-sm:order-1">{travelText(day, messages)}</span>
       <div className="flex flex-wrap items-center gap-x-3 text-xs text-rock-700 sm:w-full">
-        {ratings.map(({ key, label: name, rated, missing }) => (
+        {ratings.map(({ key, label: name, rated, shown, missing }) => (
           <div key={key} className="flex min-h-6 items-center gap-1">
             {name}
             <RatingNote
               id={`${key}-${tour.id}-${day.date}`}
               label={name}
               rated={rated}
+              shown={shown}
               missing={missing}
               align="start"
               messages={messages}

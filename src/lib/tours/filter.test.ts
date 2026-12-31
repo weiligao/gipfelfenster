@@ -379,6 +379,32 @@ describe("filterTours by values that can be missing", () => {
     expect(titles(ALL, noForecast)).toHaveLength(TOURS.length);
   });
 
+  it("sorts cross-country trails by their snow instead of rated conditions, the most first", () => {
+    const half = { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0, maxLpi: 0 };
+    const day: Omit<PointDay, "snowDepthCm"> = {
+      halves: [half, half],
+      freshSnowCm: 0,
+      rainBeforeMm: 0,
+      rainEarlierMm: 0,
+      iceDays: null,
+    };
+    const depths = { "A wenig": 3, "B ohne": null, "C viel": 60 };
+    const ends = Object.keys(depths).map((name) => end(name));
+    const trails = ends.map((place) =>
+      tour(place.name, { activity: "cross_country_skiing", accessPoints: [place], grade: null }),
+    );
+    const points = new Map(
+      Object.values(depths).map((snowDepthCm, i): [number, PointDay] => [ends[i]?.id ?? 0, { ...day, snowDepthCm }]),
+    );
+    const sorted = (order: string) =>
+      filterTours(trails, parseTourSearch({ activity: "cross-country-ski", sort: "conditions", order }), {
+        ...NO_DATA,
+        weather: { asOf: "2026-12-14T03:00:00Z", points },
+      }).tours.map(({ title }) => title);
+    expect(sorted("asc")).toEqual(["C viel", "A wenig", "B ohne"]);
+    expect(sorted("desc")).toEqual(["A wenig", "C viel", "B ohne"]);
+  });
+
   it("keeps winter hiking trails without an avalanche bulletin, as they have nothing else to rate", () => {
     const half = { code: 0, rainMmH: 0, gustKmh: 10, windChillC: 0, maxTempC: 0, maxLpi: 0 };
     const day: PointDay = {

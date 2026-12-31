@@ -40,7 +40,7 @@ export function favoriteDay(
     unknownEnd,
     weather: weather && {
       ...weather,
-      value: { weather: weather.value.weather, conditions: weather.value.conditions },
+      value: { weather: weather.value.weather, conditions: weather.value.conditions, snowCm: weather.value.snowCm },
     },
     closures,
     firing,

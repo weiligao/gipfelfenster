@@ -623,7 +623,8 @@ export function Content() {
         <p>
           Bei {where(ratesNothing)} sind die Verhältnisse nie bewertet: Laut SchweizMobil führen Loipen durch
           lawinensicheres Gelände und werden bei Gefahr gesperrt. Ob eine offen und gespurt ist, steht auf ihrer Seite
-          bei SchweizMobil.
+          bei SchweizMobil. Statt einer Bewertung steht die Schneehöhe laut Prognose am Wegpunkt mit dem wenigsten
+          Schnee, ohne Kunstschnee.
         </p>
         <Scale
           value="Gefahrenstufe"
