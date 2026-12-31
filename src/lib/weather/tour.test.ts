@@ -289,6 +289,21 @@ describe("tourWeather: the order of the points", () => {
   const names = (tour: Parameters<typeof tourWeather>[0]) =>
     tourWeather(tour, weather, SKI, null)?.points.map((point) => point.name);
 
+  it("has the least snow on the way only where the conditions are never rated", () => {
+    const tour = { ...places, routeType: "round-trip" as const, waypointOrder: null };
+    const points = new Map([
+      [1, { ...day(0), snowDepthCm: null }],
+      [2, day(12)],
+      [3, day(40)],
+    ]);
+    const least = (activity: keyof typeof ACTIVITY_PROFILES, on = points) =>
+      tourWeather(tour, { ...weather, points: on }, ACTIVITY_PROFILES[activity], null)?.snowCm;
+    expect(least("cross_country_skiing")).toBe(12);
+    expect(least("winter_hiking")).toBeNull();
+    expect(least("skitouring")).toBeNull();
+    expect(least("cross_country_skiing", new Map([...points].slice(0, 1)))).toBeNull();
+  });
+
   it("follows the source's line where it orders every point", () => {
     const tour = { ...places, routeType: "traverse" as const, waypointOrder: [2, 4, 3, 5, 1] };
     expect(names(tour)).toEqual(["Passhöhe", "Hütte", "Gipfel", "Sattel", "Bahnhof"]);

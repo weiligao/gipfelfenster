@@ -120,10 +120,10 @@ export interface OtherRoute {
   grade: Sourced<string> | null;
 }
 
-/** A variant or a stage with its values for the day, to compare it: of the weather only the ratings, not every waypoint's values. */
+/** A variant or a stage with its values for the day, to compare it: of the weather only what a row shows, not every waypoint's values. */
 export interface Variant extends OtherRoute, Pick<TourSummary, "activity" | "remoteEnds" | "unknownEnd"> {
   travel: Pick<TourTravel, "minutes"> | null;
-  weather: Sourced<Pick<TourWeather, "weather" | "conditions">> | null;
+  weather: Sourced<Pick<TourWeather, "weather" | "conditions" | "snowCm">> | null;
 }
 
 /** The tours one can do right before and after a tour (stages.ts). */

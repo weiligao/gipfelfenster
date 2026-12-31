@@ -3,7 +3,7 @@
  * the avalanche danger there where a bulletin covers the day, the latest snow depths measured at
  * stations near them (shown only, never rated), and its two ratings, weather and conditions.
  */
-import { isOnSnow, type ActivityProfile } from "../activities";
+import { isOnSnow, ratesNothing, type ActivityProfile } from "../activities";
 import type { AvalancheDay, PointDanger, RegionBulletin } from "../avalanche/bulletin";
 import { rateConditions, type RatedConditions } from "../conditions/rating";
 import type { Rated } from "../ratings";
@@ -57,6 +57,8 @@ export interface TourWeather {
   weather: Rated<WeatherCause>;
   /** The snow on the ground and the avalanche danger; null when nothing can be rated (`rateConditions`). */
   conditions: RatedConditions | null;
+  /** Where the conditions are never rated, the forecast snow depth at the point with the least, shown instead. */
+  snowCm: number | null;
   /** The bulletins of the warning regions the points lie in; null without one for the day. */
   avalanche: Sourced<RegionReport[]> | null;
 }
@@ -183,6 +185,11 @@ export function tourPlaces(
   });
 }
 
+function leastSnow(points: readonly TourPoint[]): number | null {
+  const depths = points.flatMap(({ day }) => day.snowDepthCm ?? []);
+  return depths.length > 0 ? Math.min(...depths) : null;
+}
+
 /** The tour's weather that day, or null when none of its points has a forecast. */
 export function tourWeather(
   tour: WeatherPlaces,
@@ -206,6 +213,7 @@ export function tourWeather(
     points,
     weather: rateWeather(points, profile.weatherLimits),
     conditions: rateConditions(points, profile, lowestElevation(tour)),
+    snowCm: ratesNothing(profile) ? leastSnow(points) : null,
     avalanche:
       bulletin && reports.length > 0
         ? {

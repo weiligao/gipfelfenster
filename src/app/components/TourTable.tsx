@@ -79,11 +79,13 @@ function Row({
           },
         ]
       : []),
-    ...ratings.map(({ key, label, rated, missing }) => ({
+    ...ratings.map(({ key, label, rated, shown, missing }) => ({
       key,
       label,
       className: `${wide} text-center`,
-      content: (id: string) => <RatingNote id={id} label={label} rated={rated} missing={missing} messages={messages} />,
+      content: (id: string) => (
+        <RatingNote id={id} label={label} rated={rated} shown={shown} missing={missing} messages={messages} />
+      ),
     })),
   ];
   const details = `tour-${tour.id}-details`;

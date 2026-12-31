@@ -451,8 +451,12 @@ const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number
   // Best first.
   weather: (tour) => (tour.weather ? ratingRank(tour.weather.value.weather.rating) : null),
   conditions: (tour) => {
-    const conditions = tour.weather?.value.conditions;
-    return conditions ? ratingRank(conditions.rating) : null;
+    const { conditions = null, snowCm = null } = tour.weather?.value ?? {};
+    if (conditions) {
+      return ratingRank(conditions.rating);
+    }
+    // Where nothing is rated, the most snow first.
+    return snowCm === null ? null : -snowCm;
   },
 };
 
@@ -656,7 +660,7 @@ function onDay(tour: Tour, data: DayData): Omit<Variant, keyof OtherRoute> {
     travel: day && { minutes: day.minutes },
     weather: forecast && {
       ...forecast,
-      value: { weather: forecast.value.weather, conditions: forecast.value.conditions },
+      value: { weather: forecast.value.weather, conditions: forecast.value.conditions, snowCm: forecast.value.snowCm },
     },
   };
 }
