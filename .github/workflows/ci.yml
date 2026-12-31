@@ -186,8 +186,12 @@ jobs:
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Not in the environment `Preview`, which waits for approval: every PR's migrations are
-    # tried on a copy of production.
+    # Waits for the owner's approval too: NEON_API_KEY can reach the production branch. So a
+    # preview takes two approvals, and a PR's migrations are only tried on a copy of
+    # production when the owner approves this job; `migrations` tries them on every PR.
+    environment:
+      name: Preview
+      deployment: false
     concurrency:
       group: preview-database-${{ github.event.number }}
       cancel-in-progress: false

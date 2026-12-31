@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     # Seven requests to geo.admin.ch and the comparison with every tour's line: a minute or two.
     timeout-minutes: 15
+    environment:
+      name: Database
+      deployment: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -44,6 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     # Two requests to geo.admin.ch and the comparison with every tour's line: a minute or two.
     timeout-minutes: 15
+    environment:
+      name: Database
+      deployment: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1

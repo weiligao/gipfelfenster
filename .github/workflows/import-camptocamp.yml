@@ -31,6 +31,9 @@ jobs:
     runs-on: ubuntu-latest
     # A full run fetches about 11,000 routes (every tour type) at one request per second, about 3 hours.
     timeout-minutes: 300
+    environment:
+      name: Database
+      deployment: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1

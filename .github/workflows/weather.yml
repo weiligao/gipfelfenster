@@ -23,6 +23,9 @@ jobs:
     # About 2 GB of model files, read in about 5 minutes on a laptop; the job's time limit
     # leaves room for a slow day at MeteoSwiss.
     timeout-minutes: 60
+    environment:
+      name: Database
+      deployment: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1

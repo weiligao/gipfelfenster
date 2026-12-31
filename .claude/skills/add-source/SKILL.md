@@ -21,7 +21,7 @@ Take an existing source as the model: SLF (`src/lib/sources/slf/`, `src/server/s
 
 ## 2. Job
 
-- `.github/workflows/<data>.yml`: a schedule, `workflow_dispatch`, `timeout-minutes`, `permissions: contents: read`, `DATABASE_URL` from secrets only in the step that writes. Copy an existing workflow. Name it `Import: <source>` for tours, `Data: <what>` for the rest: the prefix groups it in the Actions list.
+- `.github/workflows/<data>.yml`: a schedule, `workflow_dispatch`, `timeout-minutes`, `permissions: contents: read`, the environment `Database` with `deployment: false`, `DATABASE_URL` from secrets only in the step that writes. Copy an existing workflow. Name it `Import: <source>` for tours, `Data: <what>` for the rest: the prefix groups it in the Actions list.
 - `gh actions-lock` after adding it (a workflow with no actions still needs its entry). It doesn't run in Claude Code's cloud sessions; `CLAUDE.md` says what to do there.
 - `package.json`: a script for the pipeline, as the others.
 - If it writes a new `meta` key: read it in `src/server/versions.ts` (it becomes part of the search's cache key) and give it a limit in `MAX_AGE_HOURS` (`src/lib/health.ts`): one missed run plus a few hours.

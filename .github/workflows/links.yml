@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     # Up to a few hundred requests to Camptocamp, one a second, and about 900 websites, eight at a time.
     timeout-minutes: 60
+    environment:
+      name: Database
+      deployment: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
