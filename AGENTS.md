@@ -49,6 +49,8 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 
 ## Roadmap
 
+Before a change with large architectural impact (the schema, access, an interface, a module others build on), check the design against everything planned in `docs/ROADMAP.md`, also for later: it has to extend and scale to it without a rewrite. If it doesn't, change the design, or say in the PR what would have to be redone and why that is acceptable.
+
 `docs/ROADMAP.md` holds only what is planned, with the decisions and findings a later change needs (numbers with their date, sources, terms). Keep it current in the same PR as the change:
 
 - **Shipped:** delete the item; how it works goes to ARCHITECTURE.md.
