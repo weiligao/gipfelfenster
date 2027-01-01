@@ -734,7 +734,8 @@ export function Content() {
               section for at least {number(MIN_SHARED_KM * 1000)} m and is at most {number(NEAR_KM * 1000)} m beside it;
               if the section is shorter, over most of it. If the route only crosses it, it doesn&apos;t count. If there
               is no route, Gipfelfenster only checks the waypoints. Closures on mountain bike routes only count for
-              mountain bike tours, those on cycling routes, including closed pass roads, only for cycling tours.
+              mountain bike tours, those on cycling routes, including closed pass roads, for cycling and mountain bike
+              tours.
             </li>
             <li>
               <strong>Which days:</strong> If the report names a first and a last day, it only appears during this time,

@@ -802,7 +802,7 @@ export function Content() {
               distance ; si le tronçon est plus court, sur sa plus grande partie. Si l&apos;itinéraire ne fait que le
               croiser, il ne compte pas. S&apos;il n&apos;y a pas d&apos;itinéraire, Gipfelfenster ne vérifie que les
               points de passage. Les fermetures sur les itinéraires VTT ne comptent que pour les tours à VTT, celles sur
-              les itinéraires vélo, y compris les cols fermés, que pour les tours à vélo.
+              les itinéraires vélo, y compris les cols fermés, que pour les tours à vélo et à VTT.
             </li>
             <li>
               <strong>Quels jours :</strong> Si l&apos;avis indique un premier et un dernier jour, il n&apos;apparaît

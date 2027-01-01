@@ -737,7 +737,7 @@ export function Content() {
               über mindestens {number(MIN_SHARED_KM * 1000)} m folgt und dabei höchstens {number(NEAR_KM * 1000)} m
               daneben liegt; ist er kürzer, über den grössten Teil davon. Kreuzt die Route ihn nur, zählt er nicht.
               Fehlt die Route, prüft Gipfelfenster nur die Wegpunkte. Sperrungen auf Mountainbikerouten zählen nur für
-              Mountainbiketouren, die auf Velorouten nur für Velotouren, auch gesperrte Passstrassen.
+              Mountainbiketouren, die auf Velorouten, auch gesperrte Passstrassen, für Velo- und Mountainbiketouren.
             </li>
             <li>
               <strong>Welche Tage:</strong> Nennt die Meldung einen ersten und einen letzten Tag, erscheint sie nur in

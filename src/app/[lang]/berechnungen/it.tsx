@@ -771,8 +771,8 @@ export function Content() {
               chiuso per almeno {number(MIN_SHARED_KM * 1000)} m, al massimo {number(NEAR_KM * 1000)} m a lato; se il
               tratto è più breve, per la maggior parte. Se il percorso lo incrocia soltanto, non conta. Se manca il
               percorso, Gipfelfenster verifica solo i punti di passaggio. Le chiusure sui percorsi per mountain bike
-              contano solo per i tour in mountain bike, quelle sui percorsi ciclistici, passi chiusi compresi, solo per
-              i tour in bicicletta.
+              contano solo per i tour in mountain bike, quelle sui percorsi ciclistici, passi chiusi compresi, per i
+              tour in bicicletta e in mountain bike.
             </li>
             <li>
               <strong>Quali giorni:</strong> Se l&apos;avviso indica un primo e un ultimo giorno, compare solo in questo

@@ -444,6 +444,7 @@ test("grades a cycling tour by fitness and says on a tour by bike that connectio
   await expect(page.getByText(/prüft Gipfelfenster nicht/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^sbb\.ch/ }).last()).toHaveAttribute("href", /reisen-mit-velos/);
   await expect(closuresOf(page)).toContainText("Keine Sperrung gemeldet.");
+  await expect(closuresOf(page)).toContainText("Nur Sperrungen in der Schweiz. Stand ");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
   await page.goto(LIST);

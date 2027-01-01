@@ -307,8 +307,8 @@ export const ACTIVITY_PROFILES = {
     // Mud and slick roots, and riding soaked trails damages them.
     wetGround: { fairFromMm: 3, poorFromMm: 10 },
     coldSpell: null,
-    // Bikes share many hiking trails.
-    closuresOn: ["hiking", "mountain-bike"],
+    // Bikes share many hiking trails, and some pass roads.
+    closuresOn: ["hiking", "mountain-bike", "cycling"],
     withBike: true,
   },
 } satisfies Record<TourActivity, ActivityProfile>;
