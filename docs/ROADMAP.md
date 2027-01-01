@@ -6,13 +6,10 @@ What comes next for Gipfelfenster: data we could use, data that needs its owner'
 
 ## Planned
 
-- **Journeys with a bike**, for cycling and mountain bike tours: leave out trips that take no bikes, name those that need a reservation or have limited space, and say where the timetable states nothing.
-  - **Codes:** the HRDF timetable on opentransportdata.swiss has official ones (`ATTRIBUT`): VN no bikes, VR reservation required, VS reservation at the counter or online, VB limited space; each can cover only part of a trip. The GTFS feed the travel times use has them in its non-standard column `hints`, for whole trips only, and no `bikes_allowed`.
-  - **No code:** 83 % of the trips on a summer Saturday, also most trains. PostBus [takes bikes on many lines if there is space](https://www.postauto.ch/de/reisen-und-services/reisehinweise-und-reservationen/reisen-mit-velo) and requires a reservation on many tourist lines from May to October, so there it means "if there is space", not "no". For trains SBB's rules have to be checked by hand (sbb.ch refuses automated requests); for other companies it stays "not stated".
-  - **Effect,** measured on 1 January 2027 for 825 tours from the 60 hubs, on 10 and 13 July and 2 January: without the trips marked VN, about 1 % of the tours with a connection lose it, 5 to 7 % take longer (median 15 to 18 minutes) and over 91 % stay the same.
-  - **Reservations** matter more: in July, 72 % of the tours have no equally good connection without one (January: 20 %). Avoiding them on 10 July from six large stations, about 8 % lose their connection, and where it takes longer, the median is 15 to 54 minutes more.
+- **Journeys with a bike**, for cycling and mountain bike tours: the nightly run stores them (ARCHITECTURE "Travel times"). Next, the search, the tour's page, the MCP answers and the calculations page use them and name their notes.
+  - **Effect,** measured on 1 January 2027 for 825 tours from the 60 hubs, on 10 and 13 July and 2 January: without the trips that take no bikes, about 1 % of the tours with a connection lose it, 5 to 7 % take longer (median 15 to 18 minutes) and over 91 % stay the same.
   - **Not stated:** about 30 % of the tours depend on a trip of a company other than PostBus that states nothing (trains not counted), and about as many on such a PostBus.
-  - **Storage:** rows of their own would take about 17 MB a day before compression (trailheads 10.5, legs to the hubs 6). Only the stops whose journeys differ from the normal ones take 2.3 MB, and a byte of notes per journey at most 7.3 MB more.
+  - **Without a reservation,** as a filter: in July, 72 % of the tours have no equally good connection without a trip marked so (January: 20 %), fewer in fact from Monday to Thursday, as the marks don't follow SBB's weekdays. Avoiding them on 10 July from six large stations, about 8 % lose their connection, and where it takes longer, the median is 15 to 54 minutes more. It needs journeys of its own: measure their size first.
 - **More mountain bike routes**, after the journeys with a bike: from OpenStreetMap (`route=mtb`; ODbL). On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name, 18 a grade and 51 an ascent, and some are abroad.
 
 ## Maybe

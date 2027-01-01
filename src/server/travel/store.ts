@@ -14,9 +14,10 @@ export interface TravelRowRecord {
   serviceDate: string;
   /**
    * To the trailheads, and back from them and the stops on the way; the legs between the stops of a hub's catchment and the hub;
-   * the day's catchments (`./catchments.ts`), under `CATCHMENTS_ORIGIN`.
+   * the day's catchments (`./catchments.ts`), under `CATCHMENTS_ORIGIN`. "bike-…": the same with a bike, for the
+   * stops of tours with one (`src/lib/travel/bike-rows.ts`).
    */
-  direction: "out" | "back" | "to-hub" | "from-hub" | "catchments";
+  direction: (typeof travelRows.direction.enumValues)[number];
   data: Uint8Array;
   /** See `src/server/travel/inputs.ts`; without one, the row is never reused. */
   inputHash?: string;
@@ -131,7 +132,7 @@ async function loadRows<D extends Direction>(
     .select({ direction: travelRows.direction, data: travelRows.data })
     .from(travelRows)
     .where(
-      sql`${travelRows.version} <= ${version} AND ${travelRows.lastVersion} >= ${version} AND ${travelRows.origin} = ${origin} AND ${travelRows.serviceDate} = ${date}`,
+      sql`${travelRows.version} <= ${version} AND ${travelRows.lastVersion} >= ${version} AND ${travelRows.origin} = ${origin} AND ${travelRows.serviceDate} = ${date} AND ${travelRows.direction} IN (${sqlList(directions)})`,
     );
   const found = new Map(rows.map((row) => [row.direction, Buffer.from(row.data).toString("base64")]));
   const entries = directions.map((direction) => [direction, found.get(direction)] as const);

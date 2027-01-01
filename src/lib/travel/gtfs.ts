@@ -7,6 +7,7 @@
  * Days are numbered from 0, the day before the first date computed: trips that started the
  * evening before and run past midnight (times like 24:20) count on the next day.
  */
+import { NO_BIKES } from "./bike";
 import type { Connection } from "./timetable";
 
 /** "25:30:00" → 1530 minutes after midnight of the service day. */
@@ -94,6 +95,8 @@ export interface CompactFeed {
   stops: string[];
   /** Per trip, the days it runs on (bit mask, as `activeServices`). */
   tripDays: Uint32Array;
+  /** Per day, every trip's notes on taking a bike, or `NO_BIKES` (`bike.ts`). */
+  tripBikes: Uint8Array[];
   /** Per trip, the index of its first call; one extra entry closes the last trip. */
   tripStart: Int32Array;
   callStop: Int32Array;
@@ -108,11 +111,14 @@ export interface CompactFeed {
 export const NO_BOARDING = 1;
 export const NO_ALIGHTING = 2;
 
-/** The connections running on `day` (index into the days of the feed's masks). */
-export function dayConnections(feed: CompactFeed, day: number): Connection[] {
+/**
+ * The connections running on `day` (index into the days of the feed's masks). With a bike, only
+ * those that take one, with their notes.
+ */
+export function dayConnections(feed: CompactFeed, day: number, withBike = false): Connection[] {
   const connections: Connection[] = [];
   let tripNumber = 0;
-  const addTrip = (trip: number, shift: number): void => {
+  const addTrip = (trip: number, shift: number, notes: number | undefined): void => {
     const number = tripNumber++;
     for (let call = feed.tripStart[trip]!; call < feed.tripStart[trip + 1]! - 1; call++) {
       const departure = feed.callDeparture[call]! + shift;
@@ -127,6 +133,7 @@ export function dayConnections(feed: CompactFeed, day: number): Connection[] {
         trip: number,
         board: (feed.callFlags[call]! & NO_BOARDING) === 0,
         alight: (feed.callFlags[call + 1]! & NO_ALIGHTING) === 0,
+        notes,
       });
     }
   };
@@ -135,14 +142,19 @@ export function dayConnections(feed: CompactFeed, day: number): Connection[] {
     const shifts = [...((days >> day) & 1 ? [0] : []), ...(day > 0 && (days >> (day - 1)) & 1 ? [-1440] : [])];
     const repeats = feed.frequencies.get(trip);
     for (const shift of shifts) {
+      // A trip of the night before has that day's rules.
+      const notes = withBike ? feed.tripBikes[shift === 0 ? day : day - 1]![trip]! : undefined;
+      if (notes === NO_BIKES) {
+        continue;
+      }
       if (!repeats) {
-        addTrip(trip, shift);
+        addTrip(trip, shift, notes);
         continue;
       }
       const first = feed.callDeparture[feed.tripStart[trip]!]!;
       for (const { start, end, headway } of repeats) {
         for (let at = start; at < end; at += headway) {
-          addTrip(trip, shift + at - first);
+          addTrip(trip, shift + at - first, notes);
         }
       }
     }

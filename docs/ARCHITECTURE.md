@@ -517,10 +517,16 @@ Computed every night and after each tour import, which can bring stops without j
   - **Catchments:** each Swiss stop belongs to the catchment of the 3 hubs it reaches fastest that day (shortest journey arriving 04:00–12:00).
   - **Rows:** per hub and date, a "to-hub" row holds the journeys from its catchment's stops to the hub arriving 04:00–12:00, a "from-hub" row those from the hub to them leaving 14:00–01:00. Someone back at the hub before 14:00 gets the first leg after it: too late, never a connection that doesn't exist.
   - **Catchments row:** one more row per date ("catchments", with an empty origin) lists every stop's hubs and the minutes to change at each (`src/server/travel/catchments.ts`, about 95 kB gzipped), so the page needn't read every hub's legs to find a stop's. The catchments depend on all hubs, so a day is reused or computed as a whole.
+- **With a bike** (`bike.ts`): for the stops of cycling and mountain bike tours, and for every leg between a stop and its hubs, the journeys once more, on the trips that take one. The app doesn't read them yet (see "Travel time per tour").
+  - **Codes:** the feed has the official ones in its non-standard column `hints`, for whole trips: VN no bikes (left out, also if it holds for a part only), VR or VS reservation, VB limited space. The HRDF timetable has them per part of a trip and per day.
+  - **Notes:** a journey carries those of all its trips as bits: may need a reservation, not stated, if there is space. Without a code, PostBus [takes bikes if there is space](https://www.postauto.ch/de/reisen-und-services/reisehinweise-und-reservationen/reisen-mit-velo) and other buses, trams, ships and cable cars count as not stated. Trains without one count as taking bikes: SBB says they go along on many lines and that the timetable marks the trains that need a reservation.
+  - **Reservation on InterCity lines** (IC1 to IC81): by SBB's rule for the date, not the feed's mark: from 21 March to 31 October, every day on IC2, IC21, IC5 and IC51, on the others from Friday to Sunday, on Maundy Thursday, Easter Monday, the Wednesday before Ascension, Ascension, Whit Monday and 1 August ([SBB](https://www.sbb.ch/de/reisen-mit-velos), January 2027; to be checked with each new timetable). The marks in the 2027 feed go on after October, don't know the day of the week and are missing on about a third of these trains. Everywhere else the mark counts, which is for the whole trip, so the note says only "may".
+  - **Same scan:** it carries a journey's time and notes as one number, the time first, so the notes never change a time; among equally fast ways the lighter notes win.
+  - **Rows** ("bike-out", "bike-back", "bike-to-hub", "bike-from-hub", `bike-rows.ts`): they refer to the normal row for stops with the same journeys, so the two are read together. Measured for 10 July 2027, for 825 tours: 87 % of the stops had the same, and a day took 4.4 MB next to 16.3 MB without a bike, and 28 seconds of scans on a laptop.
 - **Storage:** one `bytea` per origin, date and direction in `travel_rows`, with the journeys per stop as departure and arrival minutes (`rows.ts`).
   - **Formats:** format 2 stores them as small differences between consecutive journeys, about half the size of format 1. The pipeline writes format 2; the app still reads format 1, which rows stored before December 2026 use.
   - **Versions:** the previous night's rows stay until the next run, because the page may use the live version number for up to 10 minutes after reading it. A row is valid from its `version` through its `last_version`, so a day that didn't change can serve several versions without being stored again.
-- **Reusing unchanged days** (`src/server/travel/inputs.ts`): each row keeps a hash of everything it was computed from: the day's whole timetable, the stops behind its numbers, the trailheads, the hubs, the time windows and `TRAVEL_ALGORITHM` in `run.ts`.
+- **Reusing unchanged days** (`src/server/travel/inputs.ts`): each row keeps a hash of everything it was computed from: the day's whole timetable, also that of the trips that take a bike, the stops behind its numbers, the trailheads, the hubs, the time windows and `TRAVEL_ALGORITHM` in `run.ts`.
   - **Same hash:** when a day's hash for an origin equals the live row's, the run skips the scan and only raises that row's `last_version`. Any timetable change that day, anywhere in Switzerland, computes the day again.
   - **Forcing a run:** raise `TRAVEL_ALGORITHM` when the scan or the row format gives other rows for the same inputs; the workflow's "full" input (`--full`) computes every day once.
 
@@ -682,7 +688,7 @@ It doesn't estimate a duration. A calculated duration would be trusted as if it 
 - `itineraries`: what the UI calls a tour: number of days, start and end stop, aggregates. A day tour is an itinerary with one leg. `itinerary_legs`: day, order, overnight hut.
 - `stop_walks`: start or end and stop → distance, ascent and descent on foot, and the minutes that compare walks (see "Walks to the stops").
 - `stops` (from GTFS, with the elevation of the Federal Office of Transport's list), `source_records` (raw records as fetched: source, kind, ID, version, payload, fetched, withdrawn), `meta`.
-- `travel_rows`: origin, date, direction (`out`, `back`), version → `bytea` with the journeys per stop. `meta.travel` names the version in use and the dates it covers.
+- `travel_rows`: origin, date, direction (`out`, `back`, the legs to and from the hubs, each also with a bike, and the catchments), version → `bytea` with the journeys per stop. `meta.travel` names the version in use and the dates it covers.
 - `weather_days`: version, date, window → JSON with the 10 values of each weather point (node). `meta.weather` names the version in use, when it was computed and the dates it covers.
 - `weather_maps`: version, date, part of the day, layer → PNG, under the version of `weather_days`.
 - `avalanche_days`: version, date → JSON with the levels and problems per warning region, and the region of each weather point (about 75 KB, most of it the weather points); `shapes` has the regions' outlines, read only for the map. `meta.avalanche` names the version in use and the dates it covers.
@@ -873,8 +879,8 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 |---|---|---|
 | `DATABASE_URL` | Vercel, for production; GitHub: secret in the environment `Database` | Postgres connection. In Vercel the pooled address with the user `gipfelfenster_web`, which can only read (see [Database user](#database-user)); in GitHub the unpooled (direct) address with the owner, for migrations and pipelines. Previews get the address of their own branch from `ci.yml` |
 | `MYSWITZERLAND_API_KEY` | GitHub: secret in the environment `Database` | Switzerland Tourism's API, for the styles of cross-country trails (see "Cross-country trails import"). Free key from [developer.myswitzerland.io](https://developer.myswitzerland.io) |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in |
-| `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel, for production: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in. Previews don't have them, so that code in a pull request can't reach the accounts |
+| `KV_REST_API_READ_ONLY_TOKEN` | `.env.local`, by hand; optional | Used instead by `next dev` and, if set there, by previews, so that they never change production's accounts. Signing in doesn't work with it either |
 | `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | For signing in with Google: OAuth client (type "Web application") from the Google Cloud Console, with the redirect URI `https://gipfelfenster.vercel.app/api/auth/google/callback` and only the `openid` scope |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
@@ -883,7 +889,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 `Production` and `Preview` wait for the owner's approval; `Database` and `Release` don't. All but `Preview` only accept the branch `main`, so a pipeline can't be started from another branch. Every other secret that deploys or reaches production is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 
-The Upstash integration also adds `KV_URL` and `REDIS_URL`; the app doesn't use them.
+The Upstash integration also adds `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` and `REDIS_URL` for production; the site doesn't use them there.
 
 ### Database user
 

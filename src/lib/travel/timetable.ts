@@ -20,6 +20,8 @@ export interface Connection {
   board?: boolean;
   /** False where passengers may not get off at `to` (GTFS `drop_off_type` 1). */
   alight?: boolean;
+  /** The trip's notes on taking a bike (`BIKE_NOTE`); the same on all its connections. */
+  notes?: number;
 }
 
 /** A walk between two stops, in minutes, including the time to find the platform. */
@@ -54,6 +56,8 @@ export interface Timetable {
   departure: Int32Array;
   arrival: Int32Array;
   trip: Int32Array;
+  /** Per trip, its notes on taking a bike (`BIKE_NOTE`); all 0 in a timetable without bikes. */
+  tripNotes: Uint8Array;
   board: Uint8Array;
   alight: Uint8Array;
   /** Connection indices sorted by arrival, latest first: the order of the reverse scan. */
@@ -95,14 +99,16 @@ function footpathIndex(
 export function buildTimetable(input: TimetableInput): Timetable {
   const sorted = [...input.connections].sort((a, b) => a.departure - b.departure || a.arrival - b.arrival);
   const count = sorted.length;
+  const tripCount = sorted.reduce((most, c) => Math.max(most, c.trip + 1), 0);
   const tt: Timetable = {
     stopCount: input.stopCount,
-    tripCount: 0,
+    tripCount,
     from: new Int32Array(count),
     to: new Int32Array(count),
     departure: new Int32Array(count),
     arrival: new Int32Array(count),
     trip: new Int32Array(count),
+    tripNotes: new Uint8Array(tripCount),
     board: new Uint8Array(count),
     alight: new Uint8Array(count),
     byArrivalDesc: new Int32Array(count),
@@ -128,7 +134,7 @@ export function buildTimetable(input: TimetableInput): Timetable {
     tt.trip[i] = c.trip;
     tt.board[i] = c.board === false ? 0 : 1;
     tt.alight[i] = c.alight === false ? 0 : 1;
-    tt.tripCount = Math.max(tt.tripCount, c.trip + 1);
+    tt.tripNotes[c.trip] = c.notes ?? 0;
   });
   // Ties keep the departure order reversed, so a trip's later connections come first, also
   // when several of them depart and arrive in the same minute.
@@ -158,6 +164,7 @@ export function reverseTimetable(tt: Timetable): Timetable {
     departure: new Int32Array(count),
     arrival: new Int32Array(count),
     trip: new Int32Array(count),
+    tripNotes: tt.tripNotes,
     board: new Uint8Array(count),
     alight: new Uint8Array(count),
     byArrivalDesc: new Int32Array(count),

@@ -168,4 +168,46 @@ describe("the profile scan", () => {
       );
     }
   });
+
+  it("carries the notes of the trips taken, without changing any time", () => {
+    for (let seed = 1; seed <= 1000; seed++) {
+      const next = random(seed);
+      const plain = randomTimetable(next);
+      const origin = next(plain.stopCount);
+      const stops = Array.from({ length: plain.stopCount }, (_, stop) => stop);
+      const window = { from: 290, to: 400 };
+      const tripNotes = Uint8Array.from({ length: plain.tripCount }, () => next(8));
+      const profiles = (tt: Timetable) => [
+        outboundProfile(tt, origin, window, stops),
+        returnProfile(tt, origin, window, stops),
+      ];
+      const times = (profile?: Profile) =>
+        [...(profile ?? [])].map(([stop, journeys]) => [stop, journeys.map((j) => [j.departure, j.arrival])]);
+      const without = profiles(plain);
+      profiles({ ...plain, tripNotes }).forEach((profile, direction) => {
+        expect(times(profile), `seed ${seed}`).toEqual(times(without[direction]));
+        for (const [stop, journeys] of profile) {
+          const walks = direction === 0 ? plain.walksTo : plain.walksFrom;
+          const walkMinutes = Array.from(walks.stop.keys())
+            .filter((w) => w >= walks.start[stop]! && w < walks.start[stop + 1]! && walks.stop[w] === origin)
+            .map((w) => walks.minutes[w]);
+          for (const { departure, arrival, notes = 0 } of journeys) {
+            // A walk all the way is listed at the moments a vehicle arrives, also one not allowed below.
+            if (notes === 0 && walkMinutes.includes(arrival - departure)) {
+              continue;
+            }
+            // The journey must exist on the trips that have no other notes than its own.
+            const allowed = (c: number) => (tripNotes[plain.trip[c]!]! & ~notes) === 0;
+            const some = {
+              ...plain,
+              board: plain.board.map((board, c) => (allowed(c) ? board : 0)),
+              alight: plain.alight.map((alight, c) => (allowed(c) ? alight : 0)),
+            };
+            const found = profiles(some)[direction]?.get(stop) ?? [];
+            expect(found, `seed ${seed}, stop ${stop}`).toContainEqual({ departure, arrival });
+          }
+        }
+      });
+    }
+  });
 });
