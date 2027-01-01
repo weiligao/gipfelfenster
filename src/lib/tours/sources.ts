@@ -180,6 +180,12 @@ export const FERRATA_GRADE_SOURCE = {
   license: { name: "ODbL 1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" },
 } as const;
 
+/** Where the styles of cross-country trails come from; the link is to the trail's page on SchweizMobil, which has them too. */
+export const SKI_STYLE_SOURCE = {
+  name: "Schweiz Tourismus (MySwitzerland)",
+  license: { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
+} as const;
+
 /** Where the websites of huts, inns, lifts and cross-country centers come from. */
 export const PLACE_LINK_SOURCES = {
   openstreetmap: {

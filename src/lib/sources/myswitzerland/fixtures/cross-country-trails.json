@@ -1,0 +1,334 @@
+{
+  "meta": {
+    "language": "de",
+    "apiVersion": "v1.3.13",
+    "page": {
+      "size": 50,
+      "totalElements": 3,
+      "totalPages": 1,
+      "number": 0
+    }
+  },
+  "data": [
+    {
+      "@type": "TouristTrip",
+      "subjectOf": {
+        "@type": "CreativeWork",
+        "license": "http://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "name": "Randenspur-Loipe Skating",
+      "url": "https://www.myswitzerland.com/de/erlebnisse/route/randenspur-loipe-skating/",
+      "switzerlandMobility": {
+        "@context": "https://myswitzerland.io/",
+        "@type": "SwitzerlandMobility",
+        "logo": "https://images.schweizmobil.ch/image-svg/LL_SH_436_Randenspur_Loipe_Skating.svg",
+        "route": 436,
+        "routeCategory": "Local",
+        "url": "https://schweizmobil.ch/de/langlaufen/route-436",
+        "geodata": "https://opendata.myswitzerland.io/v1/tours/f273ec8b-44a2-46f9-9bd4-04526415422a/geodata"
+      },
+      "classification": [
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routecategories",
+          "values": [
+            {
+              "name": "local",
+              "title": "Local"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routestypes",
+          "title": "Routenart",
+          "values": [
+            {
+              "name": "crosscountryskiing",
+              "title": "Langlauf"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "requirementconditions",
+          "values": [
+            {
+              "name": "difficult",
+              "title": "Schwierig"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "signalisation",
+          "values": [
+            {
+              "name": "signalisationinbothdirections",
+              "title": "Signalisation in beide Richtungen"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "licences",
+          "values": [
+            {
+              "name": "bysa",
+              "title": "BY-SA"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "seasons",
+          "values": [
+            {
+              "name": "winter",
+              "title": "Winter"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routetypescrosscountryskiing",
+          "values": [
+            {
+              "name": "skating",
+              "title": "Skating"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "geographicallocations",
+          "values": [
+            {
+              "name": "alonggrandtour",
+              "title": "Entlang der Grand Tour"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "TouristTrip",
+      "subjectOf": {
+        "@type": "CreativeWork",
+        "license": "http://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "name": "Randenspur-Loipe klassisch",
+      "url": "https://www.myswitzerland.com/de/erlebnisse/route/randenspur-loipe-klassisch/",
+      "switzerlandMobility": {
+        "@context": "https://myswitzerland.io/",
+        "@type": "SwitzerlandMobility",
+        "logo": "https://images.schweizmobil.ch/image-svg/LL_SH_435_Randenspur_Loipe_klassisch.svg",
+        "route": 435,
+        "routeCategory": "Local",
+        "url": "https://schweizmobil.ch/de/langlaufen/route-435",
+        "geodata": "https://opendata.myswitzerland.io/v1/tours/e1f5ddd1-d8a5-4eaa-b6f0-2d7e85f4ca64/geodata"
+      },
+      "classification": [
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routecategories",
+          "values": [
+            {
+              "name": "local",
+              "title": "Local"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routestypes",
+          "title": "Routenart",
+          "values": [
+            {
+              "name": "crosscountryskiing",
+              "title": "Langlauf"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "requirementconditions",
+          "values": [
+            {
+              "name": "difficult",
+              "title": "Schwierig"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "signalisation",
+          "values": [
+            {
+              "name": "signalisationinbothdirections",
+              "title": "Signalisation in beide Richtungen"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "licences",
+          "values": [
+            {
+              "name": "bysa",
+              "title": "BY-SA"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "seasons",
+          "values": [
+            {
+              "name": "winter",
+              "title": "Winter"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routetypescrosscountryskiing",
+          "values": [
+            {
+              "name": "classic",
+              "title": "Classic"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "geographicallocations",
+          "values": [
+            {
+              "name": "alonggrandtour",
+              "title": "Entlang der Grand Tour"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "TouristTrip",
+      "subjectOf": {
+        "@type": "CreativeWork",
+        "license": "http://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "name": "Andermatt-Loipe",
+      "url": "https://www.myswitzerland.com/de/erlebnisse/route/andermatt-loipe/",
+      "switzerlandMobility": {
+        "@context": "https://myswitzerland.io/",
+        "@type": "SwitzerlandMobility",
+        "logo": "https://images.schweizmobil.ch/image-svg/LL_UR_471_Andermatt-Loipe.svg",
+        "route": 471,
+        "routeCategory": "Local",
+        "url": "https://schweizmobil.ch/de/langlaufen/route-471",
+        "geodata": "https://opendata.myswitzerland.io/v1/tours/266fadec-6264-45df-8bdf-97d73a960f35/geodata"
+      },
+      "classification": [
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routecategories",
+          "values": [
+            {
+              "name": "local",
+              "title": "Local"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routestypes",
+          "title": "Routenart",
+          "values": [
+            {
+              "name": "crosscountryskiing",
+              "title": "Langlauf"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "requirementconditions",
+          "values": [
+            {
+              "name": "easy",
+              "title": "Leicht"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "signalisation",
+          "values": [
+            {
+              "name": "signalisationinonedirection",
+              "title": "Signalisation in eine Richtung"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "licences",
+          "values": [
+            {
+              "name": "bysa",
+              "title": "BY-SA"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "seasons",
+          "values": [
+            {
+              "name": "winter",
+              "title": "Winter"
+            }
+          ]
+        },
+        {
+          "@context": "https://myswitzerland.io/",
+          "@type": "Classification",
+          "name": "routetypescrosscountryskiing",
+          "values": [
+            {
+              "name": "skating",
+              "title": "Skating"
+            },
+            {
+              "name": "classic",
+              "title": "Classic"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

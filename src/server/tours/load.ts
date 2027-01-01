@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { ASPECTS } from "@/lib/avalanche/bulletin";
+import { SKI_STYLES } from "@/lib/ski-styles";
 import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
@@ -66,6 +67,7 @@ interface Row {
   climb_from_name: string | null;
   climb_with_lift: boolean | null;
   aspects: string[];
+  ski_styles: string[];
   waypoint_order: number[] | null;
   access_points: {
     id: number;
@@ -157,6 +159,7 @@ function toTour(row: Row): Tour {
         : { elevationM: row.climb_from_m, name: row.climb_from_name, withLift: row.climb_with_lift },
     // In compass order, as the cached form packs them (`src/lib/tours/pack.ts`).
     aspects: ASPECTS.filter((aspect) => row.aspects.includes(aspect)),
+    skiStyles: SKI_STYLES.filter((style) => row.ski_styles.includes(style)),
     waypointOrder: row.waypoint_order,
     accessPoints: accessPoints.map((point) => ({
       id: point.id,
@@ -305,7 +308,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
       EXISTS (SELECT 1 FROM leg_lines ll WHERE ll.leg_id = l.id) AS has_line, l.grade_label, l.grade_original, l.grade_rank,
       g.payload::jsonb || jsonb_build_object('fetched_at', g.fetched_at) AS other_grade,
       l.ascent_m, l.descent_m, l.distance_km, l.highest_point_m, l.climb_from_m, l.climb_from_name, l.climb_with_lift,
-      l.aspects, l.waypoint_order,
+      l.aspects, l.ski_styles, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,
           'forecast_place', CASE WHEN n.forecast_page_exists THEN n.forecast_place END,

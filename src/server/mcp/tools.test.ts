@@ -158,6 +158,13 @@ describe("searchTours", () => {
     expect((await searchTours({ ...EVERY, activity: "cycling-tour", distance_max_km: 40 })).isError).toBeUndefined();
   });
 
+  it("limits the style of cross-country trails, and refuses it for the others", async () => {
+    const answer = parse(await searchTours({ ...EVERY, activity: "cross-country-ski", style: "skating" }));
+    expect(answer.tours[0].styles).toEqual(["classic", "skating"]);
+    expect(answer.search_url).toContain("style=skating");
+    expect((await searchTours({ ...EVERY, activity: "hike", style: "skating" })).isError).toBe(true);
+  });
+
   it("takes a level whatever its case, as it once was in lower case", async () => {
     const search = { ...EVERY, activity: "cross-country-ski" };
     const easy = parse(await searchTours({ ...search, grade_max: "Leicht" }));

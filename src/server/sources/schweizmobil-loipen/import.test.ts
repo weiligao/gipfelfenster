@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lineBlob } from "@/lib/sources/line-blob";
+import type { SkiStyle } from "@/lib/ski-styles";
 import { NamedPlaces } from "@/lib/tours/named-places";
 import { packTours, unpackTours } from "@/lib/tours/pack";
 import type { Db } from "@/server/db/query";
@@ -46,8 +47,9 @@ function geopackage(name: string, trails: { number: string; course: string }[]):
   return path;
 }
 
-const run = (path: string) =>
-  runTrailsImport({ db, trails: readTrails(path), places: new NamedPlaces([]), now: () => LATER });
+const STYLES = new Map<string, SkiStyle[]>([["901", ["skating"]]]);
+const run = (path: string, styles = STYLES) =>
+  runTrailsImport({ db, trails: readTrails(path), places: new NamedPlaces([]), styles, now: () => LATER });
 
 beforeAll(async () => {
   client = await PGlite.create({ extensions: { postgis, pg_trgm } });
@@ -69,13 +71,20 @@ describe("runTrailsImport", () => {
       { number: "901", course: "Hinweg" },
       { number: "901", course: "Rückweg" },
     ]);
-    expect(await run(path)).toEqual({ importedAt: LATER.toISOString(), tours: 1, withStops: 1, withHutAbroad: 0 });
+    expect(await run(path)).toEqual({
+      importedAt: LATER.toISOString(),
+      tours: 1,
+      withStops: 1,
+      withHutAbroad: 0,
+      withStyle: 1,
+    });
 
     const tours = await loadTours(db, "cross_country_skiing");
     expect(tours).toMatchObject([
       {
         title: "Trail 901",
         routeType: "traverse",
+        skiStyles: ["skating"],
         grade: { label: "difficult", rank: 3 },
         sources: [{ url: "https://schweizmobil.ch/de/langlaufen/route-901" }],
       },
@@ -84,6 +93,13 @@ describe("runTrailsImport", () => {
     expect(unpackTours(packTours("cross_country_skiing", tours))).toEqual(tours);
     expect(await loadTours(db, "winter_hiking")).toEqual(winterHikes);
     expect((await liveVersions(db)).tours).not.toBe(versions.tours);
+  });
+
+  it("changes nothing when no trail has a style", async () => {
+    const before = await loadTours(db, "cross_country_skiing");
+    const path = geopackage("no-style.gpkg", [{ number: "902", course: "Hinweg" }]);
+    await expect(run(path)).rejects.toThrow("nothing was changed");
+    expect(await loadTours(db, "cross_country_skiing")).toEqual(before);
   });
 
   it("changes nothing when the file has no trails", async () => {

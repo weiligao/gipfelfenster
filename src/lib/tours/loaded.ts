@@ -1,4 +1,5 @@
 import type { LonLat } from "../geo";
+import type { SkiStyle } from "../ski-styles";
 import type { TravelStop } from "../travel/stop";
 import type { ForecastPage } from "../weather/day";
 import type { ClimbOrigin } from "./imported";
@@ -57,6 +58,8 @@ export interface Tour {
   climbFrom: ClimbOrigin | null;
   /** The aspects of its slopes (N, NE, …), as the source states them; empty when unknown. */
   aspects: string[];
+  /** The styles a cross-country trail is groomed for; empty when unknown, and for every other tour. */
+  skiStyles: SkiStyle[];
   /** The node IDs of its access points and points in the order one does the tour; null when not known. */
   waypointOrder: number[] | null;
   /**

@@ -14,7 +14,6 @@ Open to us, but nothing is decided: each would bring little or needs a closer lo
 
 | Use case | Source | What it would bring | What speaks against it |
 |---|---|---|---|
-| Classic or skating on cross-country trails | Switzerland Tourism's API (MySwitzerland; key, 1,000 requests a day; CC BY-SA 4.0) | The style of all 162 trails, matched by SchweizMobil's route number: 149 for both, 9 classic only, 4 skating only (January 2027). Shown, and as a filter | Little: 4 requests for the whole list. Too many requests at once are refused (429) |
 | More cross-country trails: all of Switzerland | OpenStreetMap (`piste:type=nordic`; ODbL) | 2,893 km, 1,580 of them not within 60 m of a trail of SchweizMobil's: 134 named routes with 711 km are new, such as the Fextal or Zernez–Giarsun. Style and difficulty are on the single ways (each on about 90% of the length), not on the routes: 89 new routes of 2 to 60 km have both throughout and are in one piece (January 2027) | No start or direction, and lengths and ascents have to be calculated. Its difficulty scale isn't SchweizMobil's. Nobody confirms that a trail is still prepared |
 | Hardest stretch of a hike | OpenStreetMap (`sac_scale`; ODbL) | A note such as "hardest stretch T3": SchweizMobil's "medium" covers T2 and T3, and we show T2. 8 of 32 such hikes have a T3 or T4 stretch | For two in three hikes with a line, less than half of the way is graded. As the missing grade itself it helps few: about 3% of the hikes have none, and most of those have no line |
 

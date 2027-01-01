@@ -33,6 +33,7 @@ const tour = (change: Partial<Tour> = {}): Tour => ({
   highestPointM: null,
   climbFrom: null,
   aspects: [],
+  skiStyles: [],
   grade: null,
   waypointOrder: null,
   hasLine: false,

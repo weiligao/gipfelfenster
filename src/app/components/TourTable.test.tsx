@@ -33,6 +33,7 @@ const tour = (id: number): TourSummary => ({
   ascentM: null,
   descentM: null,
   distanceKm: null,
+  skiStyles: null,
   climbNote: null,
   target: null,
   highestPointM: null,

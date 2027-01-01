@@ -26,7 +26,7 @@ import type {
 } from "@/lib/tours/summary";
 import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 import type { TourActivity } from "@/lib/tours/tour";
-import { ACTIVITY_SLUG, hasDistance, tourPagePath, type TourSearch } from "@/lib/tour-search";
+import { ACTIVITY_SLUG, hasDistance, hasSkiStyles, tourPagePath, type TourSearch } from "@/lib/tour-search";
 import { bikeNotes, type BikeNote } from "@/lib/travel/bike";
 import type { Journey } from "@/lib/travel/profile";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
@@ -226,6 +226,7 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
     grade_converted_from: tour.grade ? originalGrade(tour.grade) : undefined,
     wheelchair_grade: (grade && barrierFreeLevel(grade.original)) ?? undefined,
     distance_km: hasDistance(tour.activity) ? credits.take("distance_km", tour.distanceKm) : undefined,
+    styles: hasSkiStyles(tour.activity) ? credits.take("styles", tour.skiStyles) : undefined,
     ascent_m: credits.take("ascent_m", tour.ascentM),
     descent_m: credits.take("descent_m", tour.descentM),
     ascent_counted_from: climbFrom(tour.climbNote, "ascent_counted_from", credits),

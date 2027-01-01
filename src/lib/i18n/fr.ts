@@ -224,6 +224,7 @@ export const fr: Messages = {
     barrierFreeLevels: { easy: "Facile", medium: "Moyen", difficult: "Difficile" },
     barrierFreeNote:
       "Chemins que La Suisse à pied indique comme sans obstacles. Le degré vaut pour le fauteuil roulant. Gipfelfenster ne vérifie pas si les arrêts et les liaisons sont sans obstacles.",
+    skiStyle: "Style",
     ascent: "Montée",
     descent: "Descente",
     distance: "Distance",
@@ -535,6 +536,8 @@ export const fr: Messages = {
     later: "encore {count} plus tard",
     missing: "Aucune donnée",
     distance: "Distance",
+    skiStyle: "Style",
+    skiStyles: { classic: "Classique", skating: "Skating" },
     walkingTime: "Temps de marche",
     bothWays: "{time}, sens inverse {back}",
     eachWay: "{time} dans chaque sens",

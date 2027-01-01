@@ -83,6 +83,7 @@ const TOUR: Tour = {
   highestPointM: 2500,
   climbFrom: null,
   aspects: ["N"],
+  skiStyles: [],
   waypointOrder: null,
   accessPoints: [
     {

@@ -220,6 +220,7 @@ export const it: Messages = {
     barrierFreeLevels: { easy: "Facile", medium: "Medio", difficult: "Difficile" },
     barrierFreeNote:
       "Percorsi che La Svizzera a piedi indica come senza barriere. Il grado vale per la sedia a rotelle. Gipfelfenster non verifica se fermate e collegamenti sono senza barriere.",
+    skiStyle: "Stile",
     ascent: "Salita",
     descent: "Discesa",
     distance: "Distanza",
@@ -527,6 +528,8 @@ export const it: Messages = {
     later: "altri {count} dopo",
     missing: "Nessun dato",
     distance: "Distanza",
+    skiStyle: "Stile",
+    skiStyles: { classic: "Classico", skating: "Skating" },
     walkingTime: "Tempo di cammino",
     bothWays: "{time}, direzione opposta {back}",
     eachWay: "{time} per direzione",

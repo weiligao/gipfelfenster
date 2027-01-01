@@ -7,7 +7,7 @@ import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourWildlife } from "@/lib/notices/wildlife";
 import type { Sourced } from "@/lib/sourced";
-import { hasDistance, hasGrades } from "@/lib/tour-search";
+import { hasDistance, hasGrades, hasSkiStyles } from "@/lib/tour-search";
 import { FERRATA_GRADE_SOURCE } from "@/lib/tours/sources";
 import type { StatedTimes } from "@/lib/tours/imported";
 import type { SurfaceKm } from "@/lib/tours/surface";
@@ -171,6 +171,19 @@ export function routeValues({ walkingMin, walkingBackMin }: StatedTimes, message
   return [{ key: "walkingTime", label: text.walkingTime, value, missing: "" }];
 }
 
+/** The styles a cross-country trail is groomed for; nothing for the other tours. */
+function skiStyleValues(
+  { activity, skiStyles, site }: Pick<TourSummary, "activity" | "skiStyles" | "site">,
+  messages: Messages,
+) {
+  const text = messages.tour;
+  if (!hasSkiStyles(activity)) {
+    return [];
+  }
+  const value = skiStyles?.value.map((style) => text.skiStyles[style]).join(", ") ?? null;
+  return [{ key: "skiStyle", label: text.skiStyle, value, missing: fill(text.noSourceValue, { source: site }) }];
+}
+
 /** «810 m (3:30 h)»: the way up or down with the time the source states for it, if any; the time alone without meters. */
 export function withTime(meters: string | null, minutes: number | null): string | null {
   if (minutes === null) {
@@ -257,6 +270,7 @@ export function TourDetails({
             };
           }),
           ...routeValues(stated.value, messages),
+          ...skiStyleValues(tour, messages),
           {
             key: "travel",
             label: text.travel,

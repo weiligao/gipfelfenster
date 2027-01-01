@@ -74,10 +74,10 @@ export function Content() {
         <ul>
           <li>
             <strong>Chercher des courses</strong> (<code className={code}>search_tours</code>)<strong> :</strong> par
-            activité, jour, arrêt de départ, temps de trajet, difficulté, chemins sans obstacles, distance, montée,
-            descente, météo, conditions, comptes rendus récents, fermetures et texte, {PAGE_SIZE} courses par page. Les
-            réglages par défaut sont les mêmes que sur le site : le lendemain, depuis Zürich HB, bonne météo, bonnes
-            conditions et arrêts au départ et à l&apos;arrivée.
+            activité, jour, arrêt de départ, temps de trajet, difficulté, chemins sans obstacles, style de ski de fond,
+            distance, montée, descente, météo, conditions, comptes rendus récents, fermetures et texte, {PAGE_SIZE}{" "}
+            courses par page. Les réglages par défaut sont les mêmes que sur le site : le lendemain, depuis Zürich HB,
+            bonne météo, bonnes conditions et arrêts au départ et à l&apos;arrivée.
           </li>
           <li>
             <strong>Consulter une course</strong> (<code className={code}>get_tour_details</code>)<strong> :</strong>{" "}

@@ -3,6 +3,7 @@ import type { TourClosure } from "../notices/closures";
 import type { TourFiring } from "../notices/firing";
 import type { Rating } from "../ratings";
 import type { ShownReport } from "../reports/recent";
+import type { SkiStyle } from "../ski-styles";
 import type { Sourced } from "../sourced";
 import type { OneWay, TourTravel } from "../travel/tour-day";
 import type { HutLink, TourPlace, TourWeather } from "../weather/tour";
@@ -23,6 +24,7 @@ export type LeftOutBy =
   | "connection"
   | "grade"
   | "barrierFree"
+  | "skiStyle"
   | "ascent"
   | "descent"
   | "distance"
@@ -58,6 +60,8 @@ export interface TourSummary {
   descentM: Sourced<number> | null;
   /** Its length, where its source states one. */
   distanceKm: Sourced<number> | null;
+  /** The styles a cross-country trail is groomed for; null when unknown, and for every other tour. */
+  skiStyles: Sourced<SkiStyle[]> | null;
   /** Set when the ascent is counted from elsewhere than its start. */
   climbNote: Sourced<ClimbNote> | null;
   /** Where it leads (`shownTarget`); null for a loop without one place its title or waypoints single out. */

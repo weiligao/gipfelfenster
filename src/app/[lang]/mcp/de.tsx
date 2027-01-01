@@ -69,9 +69,9 @@ export function Content() {
         <ul>
           <li>
             <strong>Touren suchen</strong> (<code className={code}>search_tours</code>)<strong>:</strong> nach
-            Tourenart, Tag, Starthaltestelle, Reisezeit, Schwierigkeit, hindernisfreien Wegen, Distanz, Aufstieg,
-            Abstieg, Wetter, Verhältnissen, neuen Tourenberichten, Sperrungen und Text, {PAGE_SIZE} Touren pro Seite.
-            Voreingestellt ist dasselbe wie auf der Website: der nächste Tag, ab Zürich HB, gutes Wetter, gute
+            Tourenart, Tag, Starthaltestelle, Reisezeit, Schwierigkeit, hindernisfreien Wegen, Stil der Loipe, Distanz,
+            Aufstieg, Abstieg, Wetter, Verhältnissen, neuen Tourenberichten, Sperrungen und Text, {PAGE_SIZE} Touren pro
+            Seite. Voreingestellt ist dasselbe wie auf der Website: der nächste Tag, ab Zürich HB, gutes Wetter, gute
             Verhältnisse und Haltestellen an Start und Ende.
           </li>
           <li>

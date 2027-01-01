@@ -1,0 +1,1 @@
+ALTER TABLE "legs" ADD COLUMN "ski_styles" text[] DEFAULT '{}'::text[] NOT NULL;
