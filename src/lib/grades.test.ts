@@ -311,7 +311,7 @@ describe("cyclingGrade", () => {
   it("has SchweizMobil's three levels of fitness, on a scale of its own", () => {
     const grades = (["easy", "medium", "difficult"] as const).map(cyclingGrade);
     expect(gradeGroups("cycling")).toEqual(grades.map(({ label, rank }) => ({ label, ranks: [rank] })));
-    expect(grades.map(({ label }) => gradeIn(getMessages("de"), label))).toEqual(["leicht", "mittel", "schwer"]);
+    expect(grades.map(({ label }) => gradeIn(getMessages("de"), label))).toEqual(["Leicht", "Mittel", "Schwer"]);
   });
 });
 
