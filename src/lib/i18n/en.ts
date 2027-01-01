@@ -553,7 +553,16 @@ export const en: Messages = {
     levels: { easy: "Easy", medium: "Medium", difficult: "Difficult" },
     gradeBarrierFree: "Obstacle-free trail: {source} gives “{grade}” for wheelchairs. On foot it counts as T1.",
     gradeFitness: "{source}'s level by length and ascent, not by technique.",
-    bikes: "Gipfelfenster doesn't check whether a connection takes bikes. Rules and reservation:",
+    bike: {
+      about:
+        "Only connections that take bikes. Trains without a note in the timetable count as such. Rules and reservation:",
+      journey: "Bike: {notes}",
+      notes: {
+        reservation: "reservation may be required",
+        notStated: "partly not stated whether bikes are taken",
+        ifSpace: "partly only if there is space",
+      },
+    },
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "No forecast yet (only about 5 days ahead).",
     noForecastTour: "No forecast for this tour's points.",

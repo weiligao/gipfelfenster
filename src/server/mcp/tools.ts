@@ -465,7 +465,7 @@ By default only tours with good weather and conditions, a stop at both ends and 
 Forecasts and travel times cover about 5 days from today, the avalanche bulletin today and tomorrow. Null means unknown, not zero or none.
 Without an avalanche bulletin (has_avalanche_bulletin false), conditions leave the avalanche danger out: say so for tours on snow.
 For cross-country skiing trails, conditions are never rated: whether a trail is open or groomed is only on its source_url or local_website_url, so say so. The local website often has changing rooms and rental.
-For cycling and mountain bike tours, whether a connection takes bikes isn't checked: say so. A cycling tour's grade is the fitness it takes, by length and ascent.
+For cycling and mountain bike tours, journeys leave out trips that take no bikes: pass on a journey's bike_notes. A cycling tour's grade is the fitness it takes, by length and ascent.
 Pass on closures, military firing and wildlife zones in the source's words, and don't say yourself that a way is open or forbidden.
 Never call a tour safe. Ratings are hints, and how long a tour takes isn't known: don't state a duration as if it came from here.
 Every answer lists its sources with their licenses and what is stated, parsed or calculated. Name the sources you use, link each tour to its page_url or source_url, and say that calculated values are calculated by Gipfelfenster.
@@ -489,7 +489,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Get tour details",
       description:
-        "Get one tour on one day: the shortest journeys there and back, sunrise at the start and sunset at the end (flat horizon), the forecast, snow and avalanche danger at each waypoint with links to their sources, links to recent reports, closures, military firing and wildlife zones on the way, its variants, and the stages before and after it.",
+        "Get one tour on one day: the shortest journeys there and back, sunrise at the start and sunset at the end (flat horizon), the forecast, snow and avalanche danger at each waypoint with links to their sources, links to recent reports, closures, military firing and wildlife zones on the way, its variants, and the stages before and after it. Journeys of cycling and mountain bike tours only use connections that take bikes; bike_notes says what to check.",
       inputSchema: getTourDetailsInput,
       annotations: READ_ONLY,
     },

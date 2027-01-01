@@ -149,6 +149,15 @@ export function loadHubLegs(db: Db, version: number, hub: string, date: string) 
   return loadRows(db, version, hub, date, ["to-hub", "from-hub"] as const);
 }
 
+/** The same with a bike: those rows refer to the ones without (decode with `decodeBikeRow`). */
+export function loadBikeTravelDay(db: Db, version: number, origin: string, date: string) {
+  return loadRows(db, version, origin, date, ["out", "back", "bike-out", "bike-back"] as const);
+}
+
+export function loadBikeHubLegs(db: Db, version: number, hub: string, date: string) {
+  return loadRows(db, version, hub, date, ["to-hub", "from-hub", "bike-to-hub", "bike-from-hub"] as const);
+}
+
 /** The day's catchments (decode with `decodeCatchments`). */
 export async function loadCatchments(db: Db, version: number, date: string): Promise<string | null> {
   return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, ["catchments"] as const))?.catchments ?? null;

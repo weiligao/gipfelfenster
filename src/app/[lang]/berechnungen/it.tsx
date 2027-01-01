@@ -190,8 +190,11 @@ export function Content() {
           valutazioni non usano né gli uni né l&apos;altra.
         </p>
         <p>
-          Per {where((profile) => profile.withBike === true)}, Gipfelfenster non verifica se un collegamento trasporta
-          biciclette.
+          Per {where((profile) => profile.withBike === true)} contano solo i collegamenti che trasportano biciclette,
+          secondo le indicazioni dell&apos;orario. Senza indicazione contano i treni, e gli autopostali se c&apos;è
+          posto; per gli altri autobus, i tram, le funivie e i battelli, la pagina del tour dice che non è indicato. Per
+          le linee InterCity, l&apos;indicazione di una prenotazione segue la regola delle FFS per la data; altrimenti
+          segue l&apos;orario, che non distingue i giorni.
         </p>
         <p>
           <strong>{it.surface.heading}:</strong> per i percorsi escursionistici, ciclistici e di mountain bike

@@ -550,7 +550,16 @@ export const it: Messages = {
     levels: { easy: "Facile", medium: "Medio", difficult: "Difficile" },
     gradeBarrierFree: "Percorso senza barriere: {source} indica «{grade}» per la sedia a rotelle. A piedi vale T1.",
     gradeFitness: "Livello di {source} secondo lunghezza e salita, non secondo la tecnica.",
-    bikes: "Gipfelfenster non verifica se un collegamento trasporta biciclette. Regole e prenotazione:",
+    bike: {
+      about:
+        "Solo collegamenti che trasportano biciclette. I treni senza indicazione nell'orario sono inclusi. Regole e prenotazione:",
+      journey: "Bicicletta: {notes}",
+      notes: {
+        reservation: "prenotazione talvolta obbligatoria",
+        notStated: "trasporto in parte non indicato",
+        ifSpace: "in parte solo se c'è posto",
+      },
+    },
     noConnection: "Nessun collegamento adatto con i mezzi pubblici in questo giorno.",
     noForecastDay: "Ancora nessuna previsione (solo circa 5 giorni in anticipo).",
     noForecastTour: "Nessuna previsione per i punti di questa gita.",

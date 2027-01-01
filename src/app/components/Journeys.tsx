@@ -3,6 +3,7 @@ import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { RemoteEnd, TourSummary, TripHalf, Waypoint } from "@/lib/tours/summary";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
+import { bikeNotes } from "@/lib/travel/bike";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import type { StopWalk } from "@/lib/walks/to-stop";
 import { ExternalLink } from "./ExternalLink";
@@ -144,6 +145,19 @@ function JourneyNote({
   );
 }
 
+/** What the timetable says about taking a bike on a journey; nothing where it has no note, and without a bike. */
+function BikeLine({ notes, messages }: { notes: number | undefined; messages: Messages }) {
+  const text = messages.tour.bike;
+  const shown = bikeNotes(notes);
+  return (
+    shown.length > 0 && (
+      <p className="font-normal text-rock-600">
+        {fill(text.journey, { notes: shown.map((note) => text.notes[note]).join(", ") })}
+      </p>
+    )
+  );
+}
+
 /** Less than this up or down isn't worth a word. */
 const MIN_CLIMB_M = 10;
 
@@ -231,6 +245,7 @@ export function WaypointWays({
           origin={origin}
           messages={messages}
         />
+        <BikeLine notes={travel.leg.notes} messages={messages} />
       </div>
     );
   const ways = (["out", "back"] as const).filter((way) => trip[way].placeId === place.id);

@@ -604,7 +604,17 @@ export const de = {
     /** Next to the level of a cross-country trail or a cycling tour. */
     gradeFitness: "Stufe von {source} nach Länge und Aufstieg, nicht nach Technik.",
     /** Below the values of a tour by bike. */
-    bikes: "Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster nicht. Regeln und Reservation:",
+    bike: {
+      about:
+        "Nur Verbindungen, die Velos mitnehmen. Züge ohne Hinweis im Fahrplan zählen dazu. Regeln und Reservation:",
+      /** Below a journey, with one or more of the notes. */
+      journey: "Velo: {notes}",
+      notes: {
+        reservation: "Reservation kann nötig sein",
+        notStated: "Mitnahme teils nicht angegeben",
+        ifSpace: "teils nur bei freiem Platz",
+      },
+    },
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
     noForecastTour: "Keine Prognose für die Punkte dieser Tour.",

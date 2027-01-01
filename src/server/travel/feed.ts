@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { splitCsvLine } from "@/lib/csv";
-import { bikeRule, type BikeTrip } from "@/lib/travel/bike";
+import { NO_BIKES, bikeRule, type BikeTrip } from "@/lib/travel/bike";
 import {
   NO_ALIGHTING,
   NO_BOARDING,
@@ -62,6 +62,8 @@ class IntList {
 
 export interface LoadedFeed {
   feed: CompactFeed;
+  /** Whether the feed still marks trips without bikes: `hints`, which has the marks, isn't part of GTFS. */
+  hasBikeMarks: boolean;
   /** Stop index per Swiss stop number. */
   stopIndex: Map<string, number>;
   /** Minimum change time per stop, where the feed gives one for the station itself. */
@@ -265,5 +267,6 @@ export async function loadFeed(dir: string, days: readonly string[]): Promise<Lo
     return { from: from ?? 0, to: to ?? 0, minutes };
   });
 
-  return { feed, stopIndex, changeMinutes, footpaths };
+  const hasBikeMarks = feed.tripBikes.some((notes) => notes.includes(NO_BIKES));
+  return { feed, hasBikeMarks, stopIndex, changeMinutes, footpaths };
 }
