@@ -290,7 +290,7 @@ export const fr: Messages = {
     onMapOf: "Fermeture sur map.geo.admin.ch : {title}",
     none: "Aucune fermeture signalée. Les annonces peuvent être incomplètes.",
     waypointsOnly: "Tracé manquant : seuls les points de passage sont vérifiés.",
-    asOf: "Seulement les fermetures en Suisse. État : {time}.",
+    asOf: "Les fermetures à l'étranger ne sont pas couvertes. État : {time}.",
   },
   firing: {
     heading: "Tirs militaires",

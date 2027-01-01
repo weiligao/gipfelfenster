@@ -300,7 +300,7 @@ export const de = {
     onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
     none: "Keine Sperrung gemeldet. Die Meldungen können unvollständig sein.",
     waypointsOnly: "Route fehlt: Geprüft sind nur die Wegpunkte.",
-    asOf: "Nur Sperrungen in der Schweiz. Stand {time}.",
+    asOf: "Sperrungen im Ausland sind nicht erfasst. Stand {time}.",
   },
   firing: {
     heading: "Militärisches Schiessen",

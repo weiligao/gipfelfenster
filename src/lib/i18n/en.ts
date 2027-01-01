@@ -284,7 +284,7 @@ export const en: Messages = {
     onMapOf: "Closure on map.geo.admin.ch: {title}",
     none: "No closure reported. The reports may be incomplete.",
     waypointsOnly: "No route: only the waypoints are checked.",
-    asOf: "Only closures in Switzerland. As of {time}.",
+    asOf: "Closures abroad aren't covered. As of {time}.",
   },
   firing: {
     heading: "Military firing",
