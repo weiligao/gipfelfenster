@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.37.0](https://github.com/weiligao/gipfelfenster/compare/v1.36.0...v1.37.0) (2027-01-01)
+
+
+### Features
+
+* filter cross-country trails by classic or skating ([#438](https://github.com/weiligao/gipfelfenster/issues/438)) ([b2c7697](https://github.com/weiligao/gipfelfenster/commit/b2c76977e50e7b4a295dc0f24f09bf37ba836650))
+* say what the site does in its title and description ([#445](https://github.com/weiligao/gipfelfenster/issues/445)) ([fbbb649](https://github.com/weiligao/gipfelfenster/commit/fbbb6491edb625230b5e2d825cf3ca773ec8fc48))
+* store the journeys that take a bike ([#436](https://github.com/weiligao/gipfelfenster/issues/436)) ([de8ce59](https://github.com/weiligao/gipfelfenster/commit/de8ce59dd25cee1258d45e8fdc4bf5a9afbcd928))
+* use only connections that take a bike for tours by bike ([#437](https://github.com/weiligao/gipfelfenster/issues/437)) ([99d2a94](https://github.com/weiligao/gipfelfenster/commit/99d2a94e44bea77d9de0347e08b3f6ac5ccd2e38))
+
+
+### Bug Fixes
+
+* download the timetable on a Mac when next year's isn't out yet ([#440](https://github.com/weiligao/gipfelfenster/issues/440)) ([dc94074](https://github.com/weiligao/gipfelfenster/commit/dc940747bf4eeb75c2956125d4050d9185507542))
+
 ## [1.36.0](https://github.com/weiligao/gipfelfenster/compare/v1.35.1...v1.36.0) (2027-01-01)
 
 
