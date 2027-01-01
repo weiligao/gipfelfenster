@@ -4,7 +4,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import {
   BARRIER_FREE_BOUNDS,
   CLIMB_BOUNDS,
-  DISTANCE_BOUNDS,
+  distanceBounds,
   gradeBounds,
   gradesOf,
   hasDistance,
@@ -107,15 +107,17 @@ export function advancedChips(state: FilterState, messages: Messages): Chip[] {
       });
     }
   }
-  if (hasDistance(state.activity) && isLimited(state.distanceKm, DISTANCE_BOUNDS)) {
+  const { activity } = state;
+  if (hasDistance(activity) && isLimited(state.distanceKm[activity], distanceBounds(activity))) {
+    const bounds = distanceBounds(activity);
     const kilometers = (value: number) =>
       fill(text.kilometersUnit, { value: formatNumber(value, messages.intlLocale) });
     advanced.push({
       label: fill(text.chip, {
         label: text.distance,
-        value: rangeSummary(state.distanceKm, DISTANCE_BOUNDS, kilometers, text),
+        value: rangeSummary(state.distanceKm[activity], bounds, kilometers, text),
       }),
-      clear: { distanceKm: { min: DISTANCE_BOUNDS.min, max: DISTANCE_BOUNDS.max } },
+      clear: { distanceKm: { ...state.distanceKm, [activity]: { min: bounds.min, max: bounds.max } } },
     });
   }
   if (wantsBarrierFree(state)) {

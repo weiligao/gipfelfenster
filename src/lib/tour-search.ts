@@ -83,8 +83,6 @@ export interface RangeBounds {
 
 /** Ascent and descent. */
 export const CLIMB_BOUNDS: RangeBounds = { min: 0, max: 2500, step: 100 };
-/** Length in kilometers. 35 of Veloland's 416 stages are longer (January 2027). */
-export const DISTANCE_BOUNDS: RangeBounds = { min: 0, max: 60, step: 1 };
 /** Travel there and back; the top end means no limit. */
 export const TRAVEL_BOUNDS: RangeBounds = { min: 1, max: 8, step: 0.5 };
 
@@ -118,22 +116,37 @@ export const hasGrades = (activity: TourActivity): activity is GradedActivity =>
 
 export const GRADED_ACTIVITIES: readonly GradedActivity[] = ACTIVITIES.filter(hasGrades);
 
-/** Whether a source of the activity's tours states their length: only the signposted routes' do. */
-const HAS_DISTANCE: Record<TourActivity, boolean> = {
-  skitouring: false,
-  snowshoeing: true,
-  winter_hiking: true,
-  cross_country_skiing: true,
-  hiking: true,
-  via_ferrata: false,
-  mountaineering: false,
-  rock_climbing: false,
-  ice_climbing: false,
-  cycling: true,
-  mountain_biking: true,
-};
+const upToKm = (max: number): RangeBounds => ({ min: 0, max, step: 1 });
 
-export const hasDistance = (activity: TourActivity): boolean => HAS_DISTANCE[activity];
+/**
+ * The slider over each activity's length in kilometers; null where no source states one: only the signposted routes' do.
+ * At most 2 in 100 are longer than its end (1 January 2027: hikes up to 35 km, winter hikes 17, cross-country trails 46,
+ * rides 77).
+ */
+const DISTANCE_BOUNDS = {
+  skitouring: null,
+  snowshoeing: upToKm(15),
+  winter_hiking: upToKm(15),
+  cross_country_skiing: upToKm(30),
+  hiking: upToKm(30),
+  via_ferrata: null,
+  mountaineering: null,
+  rock_climbing: null,
+  ice_climbing: null,
+  cycling: upToKm(70),
+  mountain_biking: upToKm(70),
+} satisfies Record<TourActivity, RangeBounds | null>;
+
+/** An activity whose tours can have a length. */
+export type MeasuredActivity = {
+  [A in TourActivity]: (typeof DISTANCE_BOUNDS)[A] extends null ? never : A;
+}[TourActivity];
+
+export const hasDistance = (activity: TourActivity): activity is MeasuredActivity => DISTANCE_BOUNDS[activity] !== null;
+
+export const MEASURED_ACTIVITIES: readonly MeasuredActivity[] = ACTIVITIES.filter(hasDistance);
+
+export const distanceBounds = (activity: MeasuredActivity): RangeBounds => DISTANCE_BOUNDS[activity];
 
 /** An activity's main grades, easiest first; none where its tours have no grade. */
 export function gradesOf(activity: TourActivity): GradeGroup[] {
@@ -281,11 +294,25 @@ function gradeRange(params: SearchParams, activity: TourActivity): Range {
   if (!hasGrades(activity)) {
     return { min: null, max: null };
   }
-  const text = (name: string) => {
-    const values = all(params, name);
-    return values[values.length > 1 ? GRADED_ACTIVITIES.indexOf(activity) : 0] ?? "";
-  };
+  const text = (name: string) => ofActivity(params, name, GRADED_ACTIVITIES.indexOf(activity));
   return places(text(RANGE_PARAMS.grade.min), text(RANGE_PARAMS.grade.max), gradeBounds(activity));
+}
+
+/** Submitted like the grades, in the order of `MEASURED_ACTIVITIES`. */
+function distanceRange(params: SearchParams, activity: MeasuredActivity): Range {
+  const names = RANGE_PARAMS.distanceKm;
+  const index = MEASURED_ACTIVITIES.indexOf(activity);
+  return range(
+    { [names.min]: ofActivity(params, names.min, index), [names.max]: ofActivity(params, names.max, index) },
+    names,
+    distanceBounds(activity),
+  );
+}
+
+/** A parameter's value, or the one at the activity's place where the form submitted one per activity. */
+function ofActivity(params: SearchParams, name: string, index: number): string {
+  const values = all(params, name);
+  return values[values.length > 1 ? index : 0] ?? "";
 }
 
 /** A range of places on a scale, ends included: one place alone can be chosen at either end. */
@@ -337,9 +364,7 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     barrierFree,
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
-    distanceKm: hasDistance(activity)
-      ? range(params, RANGE_PARAMS.distanceKm, DISTANCE_BOUNDS)
-      : { min: null, max: null },
+    distanceKm: hasDistance(activity) ? distanceRange(params, activity) : { min: null, max: null },
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
     withClosed: showsClosures(activity) && first(params, "closed") === "any",

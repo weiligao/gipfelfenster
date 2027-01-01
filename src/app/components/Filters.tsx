@@ -14,17 +14,18 @@ import {
   BARRIER_FREE_ONLY,
   BARRIER_FREE_PARAM,
   CLIMB_BOUNDS,
-  DISTANCE_BOUNDS,
+  distanceBounds,
+  MEASURED_ACTIVITIES,
   ACTIVITY_SLUG,
   GRADED_ACTIVITIES,
   gradeBounds,
-  hasDistance,
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
   TRAVEL_BOUNDS,
   tourSearchQuery,
   type GradedActivity,
+  type MeasuredActivity,
   type TourSearch,
 } from "@/lib/tour-search";
 import { dayLabel } from "./day-label";
@@ -50,14 +51,15 @@ import { useFilterState, wantsBarrierFree, type Span } from "./useFilterState";
 const chipSize = "justify-center max-sm:min-h-8";
 const chip = `${chipSize} inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rock-200 bg-surface px-2.5 py-1 text-xs font-medium text-rock-700 transition-colors hover:border-rock-300 hover:bg-rock-50 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600`;
 /**
- * The grade slider of the chosen activity only, also without JavaScript: the checked activity
- * radio shows its row. Written out in full so Tailwind finds the classes; the radios' ids use
+ * The grade and length sliders of the chosen activity only, also without JavaScript: the checked activity
+ * radio shows its rows. Written out in full so Tailwind finds the classes; the radios' ids use
  * the URL's names (`activity-ski-tour`), which have no underscore Tailwind would read as a
  * space.
  */
-const GRADE_ROW_CLASS: Record<GradedActivity, string> = {
+const ACTIVITY_ROW_CLASS: Record<GradedActivity | MeasuredActivity, string> = {
   skitouring: "hidden group-has-[#activity-ski-tour:checked]:block",
   snowshoeing: "hidden group-has-[#activity-snowshoe-tour:checked]:block",
+  winter_hiking: "hidden group-has-[#activity-winter-hike:checked]:block",
   cross_country_skiing: "hidden group-has-[#activity-cross-country-ski:checked]:block",
   hiking: "hidden group-has-[#activity-hike:checked]:block",
   via_ferrata: "hidden group-has-[#activity-via-ferrata-tour:checked]:block",
@@ -300,7 +302,7 @@ export function Filters({
           </FilterRow>
 
           {GRADED_ACTIVITIES.map((activity) => (
-            <div key={activity} className={GRADE_ROW_CLASS[activity]}>
+            <div key={activity} className={ACTIVITY_ROW_CLASS[activity]}>
               <FilterRow id={`filter-grade-${activity}`} label={text.grade}>
                 <GradeRange
                   activity={activity}
@@ -351,11 +353,31 @@ export function Filters({
                 </Switch>
               )}
 
+              {MEASURED_ACTIVITIES.map((activity) => {
+                const value = state.distanceKm[activity];
+                const bounds = distanceBounds(activity);
+                return (
+                  <div key={activity} className={ACTIVITY_ROW_CLASS[activity]}>
+                    <FilterRow id={`filter-distance-${activity}`} label={text.distance}>
+                      <RangeField
+                        names={RANGE_PARAMS.distanceKm}
+                        labels={{
+                          min: fill(text.rangeFrom, { label: text.distance }),
+                          max: fill(text.rangeTo, { label: text.distance }),
+                        }}
+                        bounds={bounds}
+                        value={value}
+                        onChange={(moved) => slide("distanceKm", { ...state.distanceKm, [activity]: moved })}
+                        format={kilometers}
+                        summary={rangeSummary(value, bounds, kilometers, text)}
+                      />
+                    </FilterRow>
+                  </div>
+                );
+              })}
+
               {(
                 [
-                  ...(hasDistance(state.activity)
-                    ? [["distanceKm", "distance", DISTANCE_BOUNDS, kilometers] as const]
-                    : []),
                   ["ascentM", "ascent", CLIMB_BOUNDS, meters],
                   ["descentM", "descent", CLIMB_BOUNDS, meters],
                 ] as const
@@ -376,7 +398,7 @@ export function Filters({
                 </FilterRow>
               ))}
 
-              <div className={GRADE_ROW_CLASS.hiking}>
+              <div className={ACTIVITY_ROW_CLASS.hiking}>
                 <FilterRow
                   id="filter-barrier-free"
                   label={

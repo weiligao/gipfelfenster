@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { dateChoices, nextDay, parseTourSearch, swissDate, tourPagePath, tourSearchQuery } from "./tour-search";
+import {
+  dateChoices,
+  distanceBounds,
+  MEASURED_ACTIVITIES,
+  nextDay,
+  parseTourSearch,
+  swissDate,
+  tourPagePath,
+  tourSearchQuery,
+} from "./tour-search";
 
 const OPEN = { min: null, max: null };
 
@@ -220,6 +229,19 @@ it("limits the length only of activities whose sources state one", () => {
   expect(tourSearchQuery(search("hike"))).toBe("?activity=hike&distance-max=12");
   expect(tourSearchQuery(search("cycling-tour"))).toBe("?activity=cycling-tour&distance-max=12");
   expect(search("ski-tour").distanceKm).toEqual(OPEN);
+});
+
+it("limits the length within the range of the activity", () => {
+  const upTo = (activity: string, km: string | string[]) =>
+    parseTourSearch({ activity, "distance-max": km }).distanceKm.max;
+  expect(upTo("cycling-tour", "45")).toBe(45);
+  // At or beyond the slider's end, the filter is open.
+  expect(upTo("hike", "45")).toBeNull();
+  expect(upTo("winter-hike", "15")).toBeNull();
+  // The form without JavaScript submits every activity's slider: a hike's end is no limit for a ride.
+  const submitted = MEASURED_ACTIVITIES.map((activity) => String(distanceBounds(activity).max));
+  expect(upTo("cycling-tour", submitted)).toBeNull();
+  expect(upTo("hike", submitted.with(MEASURED_ACTIVITIES.indexOf("hiking"), "12"))).toBe(12);
 });
 
 it("lists closed tours on request only for activities that show closures", () => {

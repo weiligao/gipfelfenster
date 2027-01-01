@@ -3,7 +3,9 @@ import {
   ACTIVITY_SLUG,
   BARRIER_FREE_BOUNDS,
   CLIMB_BOUNDS,
-  DISTANCE_BOUNDS,
+  distanceBounds,
+  MEASURED_ACTIVITIES,
+  type MeasuredActivity,
   GRADED_ACTIVITIES,
   gradeBounds,
   hasDistance,
@@ -43,7 +45,8 @@ export interface FilterState {
   travelHours: number;
   ascentM: Span;
   descentM: Span;
-  distanceKm: Span;
+  /** The slider of each activity with lengths, as their ranges differ. */
+  distanceKm: Record<MeasuredActivity, Span>;
   withoutConnection: boolean;
   withReports: boolean;
   withClosed: boolean;
@@ -78,7 +81,12 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
-    distanceKm: toSpan(search.distanceKm, DISTANCE_BOUNDS),
+    distanceKm: Object.fromEntries(
+      MEASURED_ACTIVITIES.map((activity) => [
+        activity,
+        toSpan(activity === search.activity ? search.distanceKm : OPEN, distanceBounds(activity)),
+      ]),
+    ) as Record<MeasuredActivity, Span>,
     withoutConnection: search.withoutConnection,
     withReports: search.withReports,
     withClosed: search.withClosed,
@@ -112,7 +120,9 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
     descentM: toRange(state.descentM, CLIMB_BOUNDS),
-    distanceKm: hasDistance(state.activity) ? toRange(state.distanceKm, DISTANCE_BOUNDS) : OPEN,
+    distanceKm: hasDistance(state.activity)
+      ? toRange(state.distanceKm[state.activity], distanceBounds(state.activity))
+      : OPEN,
     withoutConnection: state.withoutConnection,
     withReports: state.withReports,
     withClosed: includesClosed(state),

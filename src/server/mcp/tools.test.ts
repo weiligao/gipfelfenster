@@ -154,6 +154,8 @@ describe("searchTours", () => {
     expect(answer.tours[0].distance_km).toBeLessThanOrEqual(10);
     expect(answer.search_url).toContain("distance-max=10");
     expect((await searchTours({ ...EVERY, activity: "ski-tour", distance_max_km: 10 })).isError).toBe(true);
+    expect((await searchTours({ ...hikes, distance_max_km: 40 })).isError).toBe(true);
+    expect((await searchTours({ ...EVERY, activity: "cycling-tour", distance_max_km: 40 })).isError).toBeUndefined();
   });
 
   it("takes a level whatever its case, as it once was in lower case", async () => {

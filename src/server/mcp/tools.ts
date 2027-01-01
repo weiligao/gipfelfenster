@@ -16,7 +16,8 @@ import {
   ACTIVITIES,
   ACTIVITY_SLUG,
   CLIMB_BOUNDS,
-  DISTANCE_BOUNDS,
+  distanceBounds,
+  MEASURED_ACTIVITIES,
   hasDistance,
   GRADE_SCALE,
   gradesOf,
@@ -81,17 +82,10 @@ const climb = z
   .min(CLIMB_BOUNDS.min + CLIMB_BOUNDS.step)
   .max(CLIMB_BOUNDS.max - CLIMB_BOUNDS.step)
   .optional();
-const distance = z
-  .number()
-  .int()
-  .min(DISTANCE_BOUNDS.min + DISTANCE_BOUNDS.step)
-  .max(DISTANCE_BOUNDS.max - DISTANCE_BOUNDS.step)
-  .optional();
-const WITH_DISTANCE = `Only signposted routes state one; tours without are left out. Only for ${ACTIVITIES.filter(
-  hasDistance,
-)
-  .map((activity) => ACTIVITY_SLUG[activity])
-  .join(", ")}.`;
+const distance = z.number().int().min(1).optional();
+const WITH_DISTANCE = `Only signposted routes state one; tours without are left out. At most ${MEASURED_ACTIVITIES.map(
+  (activity) => `${distanceBounds(activity).max - 1} for ${ACTIVITY_SLUG[activity]}`,
+).join(", ")}; not for the other activities.`;
 const minRating = z.enum(MIN_RATINGS as [string, ...string[]]).optional();
 
 export const searchToursInput = z.object({
@@ -269,6 +263,13 @@ function distanceRange(
   if (!hasDistance(activity) && (min !== undefined || max !== undefined)) {
     throw new InvalidArgument(
       `The tours of ${ACTIVITY_SLUG[activity]} have no length: leave out distance_min_km and distance_max_km.`,
+    );
+  }
+  // Beyond the website's slider, the search's link would leave the limit out.
+  const most = hasDistance(activity) ? distanceBounds(activity).max - 1 : 0;
+  if (Math.max(min ?? 0, max ?? 0) > most) {
+    throw new InvalidArgument(
+      `Few tours of ${ACTIVITY_SLUG[activity]} are longer than ${most} km: limit their length from 1 to ${most} km.`,
     );
   }
   return ordered("length", min, max);
