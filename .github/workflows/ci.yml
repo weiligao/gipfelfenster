@@ -252,10 +252,14 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # Locked and without install scripts: it runs next to the token.
+      - name: Install the Vercel CLI
+        run: npm ci --ignore-scripts --prefix .github/tools/vercel
+
       # --env overrides the project's DATABASE_URL (production) for this deployment only.
       - name: Deploy
         run: >-
-          npx --yes vercel@65.17.0 --token "$VERCEL_TOKEN" --yes
+          .github/tools/vercel/node_modules/@vercel/vc-native-linux-x64/bin/vercel --token "$VERCEL_TOKEN" --yes
           --env DATABASE_URL="$PREVIEW_DATABASE_URL"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
