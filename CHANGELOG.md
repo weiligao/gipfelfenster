@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.36.0](https://github.com/weiligao/gipfelfenster/compare/v1.35.1...v1.36.0) (2027-01-01)
+
+
+### Features
+
+* add cycling tours ([#420](https://github.com/weiligao/gipfelfenster/issues/420)) ([9ed4333](https://github.com/weiligao/gipfelfenster/commit/9ed43332e734ec29a8607833ff1e16662e58195d))
+* filter and sort tours by length ([#426](https://github.com/weiligao/gipfelfenster/issues/426)) ([e3dc775](https://github.com/weiligao/gipfelfenster/commit/e3dc7753e5df009fa3e51ff3b0394f1044a83d8c))
+* give the site a database user that can only read ([#435](https://github.com/weiligao/gipfelfenster/issues/435)) ([4abac2c](https://github.com/weiligao/gipfelfenster/commit/4abac2cc6c1d226e68eca4ed2e51e185caa3fade))
+* leave out closed tours without a detour ([#425](https://github.com/weiligao/gipfelfenster/issues/425)) ([46f9ab4](https://github.com/weiligao/gipfelfenster/commit/46f9ab4bb1f686a5878dbda3f1d1dcce2b2c725d))
+
+
+### Bug Fixes
+
+* clear cached answers when the sample app starts ([#431](https://github.com/weiligao/gipfelfenster/issues/431)) ([bed33db](https://github.com/weiligao/gipfelfenster/commit/bed33db6c33be35dd213162965e7fc8fd89dbb43))
+* start levels with a capital letter and use less casual wording ([#427](https://github.com/weiligao/gipfelfenster/issues/427)) ([18fbfa4](https://github.com/weiligao/gipfelfenster/commit/18fbfa4807b392d74f42e2669b3353dcd30e9334))
+
 ## [1.35.1](https://github.com/weiligao/gipfelfenster/compare/v1.35.0...v1.35.1) (2026-12-31)
 
 
