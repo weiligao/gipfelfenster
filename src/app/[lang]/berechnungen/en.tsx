@@ -185,8 +185,10 @@ export function Content() {
           tour&apos;s page, unchanged; the distance is also in the list and the filters. The ratings use neither.
         </p>
         <p>
-          For {where((profile) => profile.withBike === true)}, Gipfelfenster doesn&apos;t check whether a connection
-          takes bikes.
+          For {where((profile) => profile.withBike === true)}, only connections that take bikes count, as the timetable
+          states it. Where it states nothing, trains count, and PostBuses if there is space; for other buses, trams,
+          cable cars and ships, the tour&apos;s page says that it isn&apos;t stated. A reservation &quot;may be
+          required&quot; because the timetable data don&apos;t tell the days of the week apart.
         </p>
         <p>
           <strong>{en.surface.heading}:</strong> For FEDRO&apos;s hiking, cycling and mountain bike routes,

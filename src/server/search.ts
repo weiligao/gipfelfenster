@@ -34,11 +34,12 @@ import { HUBS } from "@/lib/travel/hubs";
 import { joinedDay, type HubDay } from "@/lib/travel/join";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { Journey } from "@/lib/travel/profile";
+import { decodeBikeRow } from "@/lib/travel/bike-rows";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import { findStops, stopIndex, type StopIndex } from "@/lib/travel/stop-search";
 import type { TravelStop } from "@/lib/travel/stop";
 import type { TravelDay } from "@/lib/travel/tour-day";
-import { ACTIVITY_PROFILES, isOnSnow } from "@/lib/activities";
+import { ACTIVITY_PROFILES, travelsWithBike, isOnSnow } from "@/lib/activities";
 import { unpackPointDay, windowKey } from "@/lib/weather/day";
 import type { ShownForecast } from "@/lib/weather/maps";
 import { linkOf, type HutLink, type WeatherDay } from "@/lib/weather/tour";
@@ -48,7 +49,15 @@ import { appDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import { createMemo } from "@/server/memo";
 import { decodeCatchments } from "@/server/travel/catchments";
-import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay, type TravelMeta } from "@/server/travel/store";
+import {
+  loadBikeHubLegs,
+  loadBikeTravelDay,
+  loadCatchments,
+  loadHubLegs,
+  loadStopNames,
+  loadTravelDay,
+  type TravelMeta,
+} from "@/server/travel/store";
 import { loadWeatherDay } from "@/server/weather/store";
 import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
@@ -215,6 +224,14 @@ const travelDay = versioned("travel-day", loadTravelDay, (rows, _origin, date): 
   out: decodeRow(rows.out),
   back: decodeRow(rows.back),
 }));
+const decodeBike = (bike: string, normal: string) => decodeBikeRow(Buffer.from(bike, "base64"), decodeRow(normal));
+
+/** Null, like a day without travel times, until the first run that stores journeys with a bike. */
+const bikeTravelDay = versioned("bike-travel-day", loadBikeTravelDay, (rows, _origin, date): TravelDay => ({
+  date,
+  out: decodeBike(rows["bike-out"], rows.out),
+  back: decodeBike(rows["bike-back"], rows.back),
+}));
 const catchments = versioned("catchments", loadCatchments, (data) => decodeCatchments(Buffer.from(data, "base64")));
 /** Node ID → its forecast, by date and window. */
 const weatherPoints = versioned(
@@ -277,8 +294,19 @@ const cachedHubLegs = cached("hub-legs", loadHubLegs);
 /** A home stop's legs to and from a hub: only these are kept, a hub's whole legs take ~1 MB decoded. */
 const legsInMemory = versionMemo<Pick<HubDay, "toHub" | "fromHub"> | null>();
 
-function homeLegs(version: number, hub: string, date: string, home: string) {
-  return legsInMemory(version, [hub, date, home], async () => {
+const cachedBikeHubLegs = cached("bike-hub-legs", loadBikeHubLegs);
+
+function homeLegs(version: number, hub: string, date: string, home: string, withBike: boolean) {
+  return legsInMemory(version, [hub, date, home, withBike ? "bike" : ""], async () => {
+    if (withBike) {
+      const rows = await cachedBikeHubLegs(version, hub, date);
+      return (
+        rows && {
+          toHub: decodeBike(rows["bike-to-hub"], rows["to-hub"]).get(home) ?? [],
+          fromHub: decodeBike(rows["bike-from-hub"], rows["from-hub"]).get(home) ?? [],
+        }
+      );
+    }
     const rows = await cachedHubLegs(version, hub, date);
     const legs = (base64: string): Journey[] => decodeRow(base64).get(home) ?? [];
     return rows && { toHub: legs(rows["to-hub"]), fromHub: legs(rows["from-hub"]) };
@@ -323,18 +351,26 @@ async function origin(id: string | null, today: string): Promise<TravelStop> {
 /**
  * The day from `origin`: a hub's own journeys; any other stop's joined from its hubs'
  * (`src/lib/travel/join.ts`), or null when it has none, e.g. outside Switzerland.
+ * With a bike, only on the trips that take one.
  */
-async function travelFrom(version: number, origin: string, date: string, today: string): Promise<TravelDay | null> {
+async function travelFrom(
+  version: number,
+  origin: string,
+  date: string,
+  today: string,
+  withBike: boolean,
+): Promise<TravelDay | null> {
+  const dayFrom = withBike ? bikeTravelDay : travelDay;
   if (HUB_BY_ID.has(origin)) {
-    return travelDay(version, origin, date);
+    return dayFrom(version, origin, date);
   }
   const [index, names] = await Promise.all([catchments(version, date), stopNames(today)]);
   const hubs = index?.get(origin) ?? [];
   const days = await Promise.all(
     hubs.map(async (hub): Promise<HubDay | null> => {
       const [day, legs] = await Promise.all([
-        travelDay(version, hub.id, date),
-        homeLegs(version, hub.id, date, origin),
+        dayFrom(version, hub.id, date),
+        homeLegs(version, hub.id, date, origin, withBike),
       ]);
       // The run's hub list can be newer than this deployment's: the stops name every hub.
       const name = HUB_BY_ID.get(hub.id)?.name ?? names.get(hub.id) ?? hub.id;
@@ -391,7 +427,7 @@ async function dayOf(search: TourSearch, today: string, locale: Locale) {
   const { firing, links } = current;
   const [all, travel, weather, avalanche, measured, reported, closed, fired, linked] = await Promise.all([
     tours(search.activity, current.tours),
-    covered ? travelFrom(meta.version, from.id, date, today) : null,
+    covered ? travelFrom(meta.version, from.id, date, today, travelsWithBike(search.activity)) : null,
     withForecast
       ? weatherDay(forecast.version, forecast.computedAt, date, windowKey(ACTIVITY_PROFILES[search.activity].weather))
       : null,

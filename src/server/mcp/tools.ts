@@ -473,7 +473,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Get tour details",
       description:
-        "Get one tour on one day: the shortest journeys there and back, sunrise at the start and sunset at the end (flat horizon), the forecast, snow and avalanche danger at each waypoint with links to their sources, links to recent reports, closures, military firing and wildlife zones on the way, its variants, and the stages before and after it.",
+        "Get one tour on one day: the shortest journeys there and back, sunrise at the start and sunset at the end (flat horizon), the forecast, snow and avalanche danger at each waypoint with links to their sources, links to recent reports, closures, military firing and wildlife zones on the way, its variants, and the stages before and after it. Journeys of cycling and mountain bike tours only use connections that take bikes; bike_notes says what to check.",
       inputSchema: getTourDetailsInput,
       annotations: READ_ONLY,
     },

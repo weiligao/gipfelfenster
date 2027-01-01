@@ -14,6 +14,13 @@ export const BIKE_NOTE = {
   reservation: 4,
 } as const;
 
+export type BikeNote = keyof typeof BIKE_NOTE;
+
+/** The notes of a journey, the heaviest first. */
+export function bikeNotes(notes = 0): BikeNote[] {
+  return (["reservation", "notStated", "ifSpace"] as const).filter((note) => (notes & BIKE_NOTE[note]) !== 0);
+}
+
 /** How many bits the notes take. */
 export const BIKE_NOTE_BITS = 3;
 

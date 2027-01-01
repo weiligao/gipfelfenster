@@ -1,5 +1,5 @@
 import "server-only";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { travelsWithBike } from "@/lib/activities";
 import { ACTIVITIES } from "@/lib/tour-search";
 import { encodeBikeRow } from "@/lib/travel/bike-rows";
 import { dayConnections, serviceDays } from "@/lib/travel/gtfs";
@@ -47,7 +47,7 @@ const SETTINGS = {
   hubsPerStop: HUBS_PER_STOP,
 };
 
-const BIKE_ACTIVITIES = ACTIVITIES.filter((activity) => "withBike" in ACTIVITY_PROFILES[activity]);
+const BIKE_ACTIVITIES = ACTIVITIES.filter(travelsWithBike);
 
 /** Swiss stop numbers start with 85: only stops in Switzerland can be a home. */
 const SWISS_STOP = /^85/;

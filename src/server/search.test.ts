@@ -2,10 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Tour } from "@/lib/tours/loaded";
 import { PACK_FORMAT } from "@/lib/tours/pack";
 import { parseTourSearch } from "@/lib/tour-search";
+import { encodeBikeRow } from "@/lib/travel/bike-rows";
+import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { findTour, loadSameAs, loadTours } from "@/server/tours/load";
 import { encodeCatchments } from "@/server/travel/catchments";
-import { loadCatchments, loadHubLegs, loadStopNames, loadTravelDay } from "@/server/travel/store";
+import {
+  loadBikeHubLegs,
+  loadBikeTravelDay,
+  loadCatchments,
+  loadHubLegs,
+  loadStopNames,
+  loadTravelDay,
+} from "@/server/travel/store";
 import { loadWeatherDay } from "@/server/weather/store";
 import { loadAvalancheDay } from "@/server/avalanche/store";
 import { loadMeasuredSnow } from "@/server/snow/store";
@@ -43,6 +52,8 @@ vi.mock("@/server/travel/store", () => ({
   loadTravelDay: vi.fn(),
   loadCatchments: vi.fn(),
   loadHubLegs: vi.fn(),
+  loadBikeTravelDay: vi.fn(),
+  loadBikeHubLegs: vi.fn(),
   loadStopNames: vi.fn(),
 }));
 vi.mock("@/server/weather/store", () => ({ loadWeatherDay: vi.fn() }));
@@ -547,6 +558,38 @@ describe("searchDay", () => {
         back: { departure: 1030, arrival: 1230, via: { id: "8505000", name: "Luzern" } },
         minutes: 390,
       });
+    });
+
+    it("joins the journeys that take a bike for a tour with one, with the notes of both", async () => {
+      vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, activity: "mountain_biking" }]);
+      const bike = (stop: string, normal: [number, number], journey: Journey) =>
+        Buffer.from(
+          encodeBikeRow(
+            new Map([[stop, [journey]]]),
+            new Map([[stop, [{ departure: normal[0], arrival: normal[1] }]]]),
+          ),
+        ).toString("base64");
+      vi.mocked(loadBikeTravelDay).mockResolvedValue({
+        out: row("8501001", 400, 520),
+        back: row("8501001", 1030, 1150),
+        "bike-out": bike("8501001", [400, 520], { departure: 420, arrival: 560, notes: 4 }),
+        "bike-back": bike("8501001", [1030, 1150], { departure: 1030, arrival: 1150 }),
+      });
+      vi.mocked(loadBikeHubLegs).mockResolvedValue({
+        "to-hub": row(HOME.id, 330, 395),
+        "from-hub": row(HOME.id, 1160, 1230),
+        "bike-to-hub": bike(HOME.id, [330, 395], { departure: 330, arrival: 395, notes: 1 }),
+        "bike-from-hub": bike(HOME.id, [1160, 1230], { departure: 1160, arrival: 1230 }),
+      });
+      const day = await searchDay(
+        parseTourSearch({ activity: "mountain-bike-tour", from: HOME.id, weather: "any", conditions: "any" }),
+        "2026-12-14",
+      );
+      expect(loadTravelDay).not.toHaveBeenCalled();
+      const travel = day.results.tours[0]?.travel;
+      expect(travel?.out).toMatchObject({ departure: 330, arrival: 560, notes: 5 });
+      expect(travel?.back).toMatchObject({ departure: 1030, arrival: 1230 });
+      expect(travel?.back.notes).toBeUndefined();
     });
 
     it("keeps the catchments and its legs in memory", async () => {

@@ -27,6 +27,7 @@ import type {
 import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ACTIVITY_SLUG, hasDistance, tourPagePath, type TourSearch } from "@/lib/tour-search";
+import { bikeNotes, type BikeNote } from "@/lib/travel/bike";
 import type { Journey } from "@/lib/travel/profile";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
@@ -244,11 +245,17 @@ export function tourAnswer(tour: TourSummary, day: AnswerDay, credits: Credits) 
   };
 }
 
+const BIKE_NOTES: Record<BikeNote, string> = {
+  reservation: "A reservation for the bike may be required.",
+  notStated: "For part of the way, the timetable doesn't state whether bikes are taken.",
+  ifSpace: "On part of the way, bikes are only taken if there is space.",
+};
+
 function journey(
   from: TravelStop,
   to: TravelStop,
   { date, linkLocale }: AnswerDay,
-  { departure, arrival, via }: Journey,
+  { departure, arrival, notes, via }: Journey,
 ) {
   return {
     from: from.name,
@@ -258,6 +265,7 @@ function journey(
     minutes: arrival - departure,
     // Joined at a hub: the timetable may know a better way.
     calculated_with_change_at: via?.name,
+    bike_notes: notes ? bikeNotes(notes).map((note) => BIKE_NOTES[note]) : undefined,
     timetable_url: sbbLink(from, to, date, departure, linkLocale),
   };
 }

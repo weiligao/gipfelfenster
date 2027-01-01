@@ -6,11 +6,8 @@ What comes next for Gipfelfenster: data we could use, data that needs its owner'
 
 ## Planned
 
-- **Journeys with a bike**, for cycling and mountain bike tours: the nightly run stores them (ARCHITECTURE "Travel times"). Next, the search, the tour's page, the MCP answers and the calculations page use them and name their notes.
-  - **Effect,** measured on 1 January 2027 for 825 tours from the 60 hubs, on 10 and 13 July and 2 January: without the trips that take no bikes, about 1 % of the tours with a connection lose it, 5 to 7 % take longer (median 15 to 18 minutes) and over 91 % stay the same.
-  - **Not stated:** about 30 % of the tours depend on a trip of a company other than PostBus that states nothing (trains not counted), and about as many on such a PostBus.
-  - **Without a reservation,** as a filter: in July, 72 % of the tours have no equally good connection without a trip marked so (January: 20 %), fewer in fact from Monday to Thursday, as the marks don't follow SBB's weekdays. Avoiding them on 10 July from six large stations, about 8 % lose their connection, and where it takes longer, the median is 15 to 54 minutes more. It needs journeys of its own: measure their size first.
-- **More mountain bike routes**, after the journeys with a bike: from OpenStreetMap (`route=mtb`; ODbL). On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name, 18 a grade and 51 an ascent, and some are abroad.
+- **Without a reservation,** a filter for cycling and mountain bike tours: on 1 January 2027, 72 % of 825 tours had no equally good connection in July without a trip marked for reservation (January: 20 %), fewer in fact from Monday to Thursday, as the marks don't follow SBB's weekdays. Avoiding them on 10 July from six large stations, about 8 % lose their connection, and where it takes longer, the median is 15 to 54 minutes more. It needs journeys of its own: measure their size first.
+- **More mountain bike routes**: from OpenStreetMap (`route=mtb`; ODbL). On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name, 18 a grade and 51 an ascent, and some are abroad.
 
 ## Maybe
 

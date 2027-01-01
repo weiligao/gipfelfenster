@@ -292,7 +292,7 @@ export function TourDetails({
       </dl>
       {withTravel && profile.withBike && (
         <p className="text-rock-600">
-          {text.bikes}{" "}
+          {text.bike.about}{" "}
           <ExternalLink href={SBB_BIKES_URL[messages.locale]} messages={messages}>
             {text.onSbb}
           </ExternalLink>

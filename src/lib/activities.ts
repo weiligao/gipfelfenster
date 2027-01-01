@@ -108,7 +108,7 @@ export interface ActivityProfile {
   coldSpell: ColdSpellLimits | null;
   /** The signposted trails whose closures matter for the tour (src/lib/notices/closures.ts); they never change a rating. */
   closuresOn: readonly TrailNetwork[];
-  /** Whether you travel with a bike, which not every connection takes; the journeys don't consider it. */
+  /** Whether you travel with a bike: only the connections that take one count (src/lib/travel/bike.ts). */
   withBike?: true;
 }
 
@@ -312,6 +312,8 @@ export const ACTIVITY_PROFILES = {
     withBike: true,
   },
 } satisfies Record<TourActivity, ActivityProfile>;
+
+export const travelsWithBike = (activity: TourActivity): boolean => "withBike" in ACTIVITY_PROFILES[activity];
 
 /** Whether the tour is done on snow: then the fresh snow and the stations nearby are shown too, and the winter map. */
 export const isOnSnow = ({ snow }: Pick<ActivityProfile, "snow">): boolean => snow !== null && snow.kind !== "hazard";

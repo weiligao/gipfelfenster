@@ -5,7 +5,8 @@
  * real one (a detour through the hub, or a change where one could stay on board), never
  * shorter: every joined journey can be taken. It may walk into the hub and out again (from a
  * bus stop through the station to a cable car), both walks from the timetable, which the
- * nightly scan, with at most one walk between two vehicles, doesn't offer.
+ * nightly scan, with at most one walk between two vehicles, doesn't offer. With a bike, it has
+ * the notes of both.
  */
 import type { Journey } from "./profile";
 import type { TravelRow } from "./rows";
@@ -48,7 +49,8 @@ export function chain(first: readonly Journey[], second: readonly Journey[], cha
     if (onward === undefined) {
       break;
     }
-    joined.push({ departure: leg.departure, arrival: onward.arrival });
+    const notes = (leg.notes ?? 0) | (onward.notes ?? 0);
+    joined.push({ departure: leg.departure, arrival: onward.arrival, ...(notes !== 0 && { notes }) });
   }
   return joined;
 }

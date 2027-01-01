@@ -75,6 +75,15 @@ it("links the website of a lift without timetable data, nothing for a bus, and t
   expect(roundTrip(LIFT, { link: LIFT.website })).toEqual([]);
 });
 
+it("says below a journey what the timetable states about bikes, and nothing without a note", () => {
+  const withNotes = (notes?: number) => html({ travel: { ...travel, leg: { ...travel.leg, notes } } }, { stop: STOP });
+  expect(withNotes(7)).toContain(
+    "Velo: Reservation kann nötig sein, Mitnahme teils nicht angegeben, teils nur bei freiem Platz",
+  );
+  expect(withNotes(4)).toContain("Velo: Reservation kann nötig sein<");
+  expect(withNotes()).not.toContain("Velo:");
+});
+
 it("links the timetable in its direction when only the connection is missing", () => {
   const markup = html({ stop: STOP }, { stop: STOP });
   expect(links(markup)).toEqual([TO_STOP, FROM_STOP]);
