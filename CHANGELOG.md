@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.0](https://github.com/weiligao/gipfelfenster/compare/v1.37.0...v1.38.0) (2027-01-01)
+
+
+### Features
+
+* add a page for each tour type ([#446](https://github.com/weiligao/gipfelfenster/issues/446)) ([5b9d986](https://github.com/weiligao/gipfelfenster/commit/5b9d9860e55712a55e104f6e25cec52c81373e2c))
+
 ## [1.37.0](https://github.com/weiligao/gipfelfenster/compare/v1.36.0...v1.37.0) (2027-01-01)
 
 
