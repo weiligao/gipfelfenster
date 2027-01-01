@@ -47,6 +47,7 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   grade: { label: "WS", original: "WS", rank: WS },
   ascentM: 1000,
   descentM: 1000,
+  distanceKm: null,
   highestPointM: 2500,
   climbFrom: null,
   aspects: [],
@@ -254,6 +255,19 @@ describe("filterTours by name beyond the filters", () => {
     expect(reasons({ weather: "good", conditions: "good" }, {}, day)).toEqual(["weather", "conditions"]);
     const reports = { data: { reports: {}, tours: {} }, asOf: DATE, today: DATE };
     expect(reasons({ reports: "recent" }, {}, { ...NO_DATA, reports })).toEqual(["reports"]);
+  });
+
+  it("leaves out tours of another length, and those without one once a length is chosen", () => {
+    const hike = (title: string, distanceKm: number | null) => horn(title, { activity: "hiking", distanceKm });
+    const hikes = [hike("A", 8), hike("B", 14.5), hike("C", null)];
+    const titles = (params: Record<string, string>) =>
+      find(hikes, { activity: "hike", ...params }).tours.map(({ title }) => title);
+    expect(titles({ sort: "distance", order: "desc" })).toEqual(["Horn B", "Horn A", "Horn C"]);
+    expect(titles({ "distance-min": "10" })).toEqual(["Horn B"]);
+    expect(titles({ "distance-max": "10" })).toEqual(["Horn A"]);
+    expect(find([hike("C", null)], { activity: "hike", q: "horn", "distance-min": "10" }).tours[0]?.leftOutBy).toEqual([
+      "distance",
+    ]);
   });
 
   it("lists only barrier-free hikes of the levels chosen, with their filter", () => {

@@ -4,7 +4,7 @@ import { ASPECTS } from "@/lib/avalanche/bulletin";
 import type { LonLat } from "@/lib/geo";
 import { TOUR_SOURCES, type TourSource } from "@/lib/tours/sources";
 import type { Titles } from "@/lib/tours/titles";
-import type { StatedValues } from "@/lib/tours/imported";
+import type { StatedTimes } from "@/lib/tours/imported";
 import type { SurfaceKm } from "@/lib/tours/surface";
 import { GRADE_RECORD, type FerrataGrade } from "@/lib/tours/ferrata-grade";
 import type { RouteType, TourActivity } from "@/lib/tours/tour";
@@ -60,6 +60,7 @@ interface Row {
   other_grade: (FerrataGrade & { fetched_at: string }) | null;
   ascent_m: number | null;
   descent_m: number | null;
+  distance_km: number | null;
   highest_point_m: number | null;
   climb_from_m: number | null;
   climb_from_name: string | null;
@@ -148,6 +149,7 @@ function toTour(row: Row): Tour {
     grade: gradeOf(row),
     ascentM: row.ascent_m,
     descentM: row.descent_m,
+    distanceKm: row.distance_km,
     highestPointM: row.highest_point_m,
     climbFrom:
       row.climb_with_lift === null
@@ -182,7 +184,7 @@ const KNOWN_SOURCES = sql.join(
 
 /**
  * What a tour's own page needs to find it: its activity, and the ID it is listed under, another one's when both are the
- * same tour. With the times and length its source states, its surface, the stops at its waypoints and the walks to its stops, which only that
+ * same tour. With the times its source states, its surface, the stops at its waypoints and the walks to its stops, which only that
  * page shows, so the cached tours don't grow.
  * Null when there is none.
  */
@@ -192,7 +194,7 @@ export async function findTour(
 ): Promise<{
   activity: TourActivity;
   listedAs: number;
-  stated: StatedValues;
+  stated: StatedTimes;
   surface: SurfaceKm | null;
   /** By node ID: the stop right at a waypoint. */
   stops: Record<number, TravelStop>;
@@ -206,14 +208,13 @@ export async function findTour(
     descent_min: number | null;
     walking_min: number | null;
     walking_back_min: number | null;
-    distance_km: number | null;
     surface: SurfaceKm | null;
     stops: Record<number, TravelStop>;
     stop_distances: StopDistance[];
   }>(
     db,
     sql`SELECT activity, coalesce(same_as, id) AS listed_as,
-          ascent_min, descent_min, walking_min, walking_back_min, distance_km, surface,
+          ascent_min, descent_min, walking_min, walking_back_min, surface,
           coalesce((
             SELECT json_object_agg(n.id, json_build_object('id', s.id, 'name', s.name))
             FROM nodes n JOIN stops s ON s.id = n.stop_id
@@ -243,7 +244,6 @@ export async function findTour(
           descentMin: row.descent_min,
           walkingMin: row.walking_min,
           walkingBackMin: row.walking_back_min,
-          distanceKm: row.distance_km,
         },
         surface: row.surface,
         stops: row.stops,
@@ -304,7 +304,7 @@ export async function loadTours(db: Db, activity: TourActivity): Promise<Tour[]>
     SELECT l.id, l.activity, l.title, l.lang, l.titles, links.sources, same.also_at, l.variants, l.approach_url, l.route_type, l.one_way,
       EXISTS (SELECT 1 FROM leg_lines ll WHERE ll.leg_id = l.id) AS has_line, l.grade_label, l.grade_original, l.grade_rank,
       g.payload::jsonb || jsonb_build_object('fetched_at', g.fetched_at) AS other_grade,
-      l.ascent_m, l.descent_m, l.highest_point_m, l.climb_from_m, l.climb_from_name, l.climb_with_lift,
+      l.ascent_m, l.descent_m, l.distance_km, l.highest_point_m, l.climb_from_m, l.climb_from_name, l.climb_with_lift,
       l.aspects, l.waypoint_order,
       coalesce((
         SELECT json_agg(json_build_object('id', n.id, 'name', n.name, 'elevation_m', n.elevation_m,

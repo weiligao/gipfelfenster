@@ -36,6 +36,7 @@ const tour = (
   grade: null,
   ascentM: null,
   descentM: null,
+  distanceKm: null,
   highestPointM: null,
   climbFrom: null,
   aspects: [],

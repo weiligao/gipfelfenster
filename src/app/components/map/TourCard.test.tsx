@@ -119,6 +119,7 @@ it("says which filters leave the tour out, and closes only an open note on Escap
   expect([...container.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
     "Ziel",
     "Schwierigkeit",
+    "Distanz",
     "Aufstieg",
     "Abstieg",
     "Reisezeit",

@@ -14,6 +14,7 @@ describe("parseTourSearch", () => {
       barrierFree: null,
       ascentM: OPEN,
       descentM: OPEN,
+      distanceKm: OPEN,
       withoutConnection: false,
       withReports: false,
       travelHours: null,
@@ -50,6 +51,8 @@ describe("parseTourSearch", () => {
         "ascent-min": "500",
         "ascent-max": "1200",
         "descent-min": "300",
+        "distance-min": "5",
+        "distance-max": "12",
         connection: "any",
         reports: "recent",
         "travel-max": "4.5",
@@ -70,6 +73,7 @@ describe("parseTourSearch", () => {
       barrierFree: null,
       ascentM: { min: 500, max: 1200 },
       descentM: { min: 300, max: null },
+      distanceKm: { min: 5, max: 12 },
       withoutConnection: true,
       withReports: true,
       travelHours: 4.5,
@@ -207,6 +211,12 @@ describe("parseTourSearch", () => {
   it("has no last page: the results clamp a page past the end", () => {
     expect(parseTourSearch({ page: "250" }).page).toBe(250);
   });
+});
+
+it("limits the length only of activities whose sources state one", () => {
+  const search = (activity: string) => parseTourSearch({ activity, "distance-max": "12" });
+  expect(tourSearchQuery(search("hike"))).toBe("?activity=hike&distance-max=12");
+  expect(search("ski-tour").distanceKm).toEqual(OPEN);
 });
 
 describe("tourSearchQuery", () => {

@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/c8d33126-af48-48b2-8f92-d4302d5ec470
 ### Your constraints
 
 - **Day and tour type:** up to 4 days ahead; hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, mountain bike tours
-- **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes, SchweizMobil's levels for cross-country trails; winter hikes have none), round trip or traverse, and elevation gain, with or without tours that miss a value
+- **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes, SchweizMobil's levels for cross-country trails; winter hikes have none), round trip or traverse, elevation gain and, for signposted routes, length, with or without tours that miss a value
 - **Travel time** by public transport there and back, from Zürich HB or the station you choose
 - **Weather and conditions:** a minimum rating, good by default, fair or any
 - **Recent reports:** optionally only tours with a report on Camptocamp in the last 14 days

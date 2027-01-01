@@ -21,7 +21,7 @@ import {
   type DayData,
 } from "@/lib/tours/filter";
 import { favoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
-import type { StatedValues } from "@/lib/tours/imported";
+import type { StatedTimes } from "@/lib/tours/imported";
 import type { SurfaceKm } from "@/lib/tours/surface";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
@@ -470,7 +470,7 @@ export async function searchTourPage(
 ): Promise<
   | (SearchedDay & {
       tour: TourWithRoutes;
-      stated: Sourced<StatedValues>;
+      stated: Sourced<StatedTimes>;
       /** Null when it isn't known. */
       surface: Sourced<SurfaceKm> | null;
       /** Null for a tour that isn't on snow. */

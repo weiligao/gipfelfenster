@@ -9,19 +9,16 @@ import {
   type Grade,
 } from "@/lib/grades";
 import { de } from "@/lib/i18n/de";
-import type { StatedValues } from "@/lib/tours/imported";
+import type { StatedTimes } from "@/lib/tours/imported";
 import { dayValues, gradeNote, routeValues, withTime } from "./TourDetails";
 
-const NONE = { ascentMin: null, descentMin: null, walkingMin: null, walkingBackMin: null, distanceKm: null };
-const shown = (stated: Partial<StatedValues>) =>
+const NONE = { ascentMin: null, descentMin: null, walkingMin: null, walkingBackMin: null };
+const shown = (stated: Partial<StatedTimes>) =>
   routeValues({ ...NONE, ...stated }, de).map(({ label, value }) => `${label}: ${value}`);
 
 describe("routeValues", () => {
-  it("has the length and the walking time in both directions", () => {
-    expect(shown({ walkingMin: 135, walkingBackMin: 85, distanceKm: 3.1 })).toEqual([
-      "Distanz: 3.1 km",
-      "Gehzeit: 2:15 h, Gegenrichtung 1:25 h",
-    ]);
+  it("has the walking time in both directions", () => {
+    expect(shown({ walkingMin: 135, walkingBackMin: 85 })).toEqual(["Gehzeit: 2:15 h, Gegenrichtung 1:25 h"]);
   });
 
   it("gives a walking time that is the same in both directions once", () => {

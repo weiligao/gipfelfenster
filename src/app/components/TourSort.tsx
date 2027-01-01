@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { SORTS, tourSearchQuery, type SortOrder, type TourSearch, type TourSort } from "@/lib/tour-search";
+import type { TourActivity } from "@/lib/tours/tour";
 import { useMessages } from "./LocaleProvider";
 import { useApplySearch } from "./SearchShell";
 import { Select } from "./Select";
+import { hasValue } from "./TourDetails";
 
 /**
  * Sorting, like a spreadsheet: from sm up each column head is a link that sorts by it,
@@ -14,9 +16,9 @@ import { Select } from "./Select";
  * choice and an order button above the list. Links and the form work without JavaScript.
  */
 
-/** The sort in effect: by a column the day doesn't have (no travel times, no forecast), by name. */
+/** The sort in effect: by a column the day (no travel times, no forecast) or the tour type doesn't have, by name. */
 function effectiveSort(search: TourSearch, columns: Columns): { sort: TourSort; order: SortOrder } {
-  return available(columns).includes(search.sort) ? search : { sort: "name", order: "asc" };
+  return available(search.activity, columns).includes(search.sort) ? search : { sort: "name", order: "asc" };
 }
 
 /** Which of the day's columns exist: travel time and the ratings need data for the day. */
@@ -25,9 +27,12 @@ interface Columns {
   withWeather: boolean;
 }
 
-function available({ withTravel, withWeather }: Columns): TourSort[] {
+function available(activity: TourActivity, { withTravel, withWeather }: Columns): TourSort[] {
   return SORTS.filter(
-    (sort) => (withTravel || sort !== "travel") && (withWeather || (sort !== "weather" && sort !== "conditions")),
+    (sort) =>
+      hasValue(activity, sort) &&
+      (withTravel || sort !== "travel") &&
+      (withWeather || (sort !== "weather" && sort !== "conditions")),
   );
 }
 
@@ -113,6 +118,7 @@ export function SortBar({
   const labels: Record<TourSort, string> = {
     name: columns.title,
     grade: columns.grade,
+    distance: columns.distance,
     ascent: columns.ascent,
     descent: columns.descent,
     target: columns.targetElevation,
@@ -121,7 +127,7 @@ export function SortBar({
     conditions: columns.conditions,
   };
   const current = effectiveSort(search, { withTravel, withWeather });
-  const sorts = available({ withTravel, withWeather });
+  const sorts = available(search.activity, { withTravel, withWeather });
   const reversed: SortOrder = current.order === "asc" ? "desc" : "asc";
   // Without JavaScript the form sends the other parameters along as they are.
   const others = [...new URLSearchParams(tourSearchQuery(search)).entries()].filter(

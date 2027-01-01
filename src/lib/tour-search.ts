@@ -26,6 +26,8 @@ export interface TourSearch {
   ascentM: Range;
   /** Descent in meters, like the ascent. */
   descentM: Range;
+  /** Length in kilometers, like the ascent; only for activities with lengths (`hasDistance`). */
+  distanceKm: Range;
   /** Also tours without a stop at their start and end or without a connection that day (off by default). */
   withoutConnection: boolean;
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
@@ -46,10 +48,12 @@ export interface TourSearch {
   page: number;
 }
 
-export type TourSort = "name" | "grade" | "ascent" | "descent" | "target" | "travel" | "weather" | "conditions";
+export type TourSort =
+  "name" | "grade" | "distance" | "ascent" | "descent" | "target" | "travel" | "weather" | "conditions";
 export const SORTS: readonly TourSort[] = [
   "name",
   "grade",
+  "distance",
   "ascent",
   "descent",
   "target",
@@ -76,6 +80,8 @@ export interface RangeBounds {
 
 /** Ascent and descent. */
 export const CLIMB_BOUNDS: RangeBounds = { min: 0, max: 2500, step: 100 };
+/** Length in kilometers. 35 of Veloland's 416 stages are longer (January 2027). */
+export const DISTANCE_BOUNDS: RangeBounds = { min: 0, max: 60, step: 1 };
 /** Travel there and back; the top end means no limit. */
 export const TRAVEL_BOUNDS: RangeBounds = { min: 1, max: 8, step: 0.5 };
 
@@ -107,6 +113,22 @@ export type GradedActivity = {
 export const hasGrades = (activity: TourActivity): activity is GradedActivity => GRADE_SCALE[activity] !== null;
 
 export const GRADED_ACTIVITIES: readonly GradedActivity[] = ACTIVITIES.filter(hasGrades);
+
+/** Whether a source of the activity's tours states their length: only the signposted routes' do. */
+const HAS_DISTANCE: Record<TourActivity, boolean> = {
+  skitouring: false,
+  snowshoeing: true,
+  winter_hiking: true,
+  cross_country_skiing: true,
+  hiking: true,
+  via_ferrata: false,
+  mountaineering: false,
+  rock_climbing: false,
+  ice_climbing: false,
+  mountain_biking: true,
+};
+
+export const hasDistance = (activity: TourActivity): boolean => HAS_DISTANCE[activity];
 
 /** An activity's main grades, easiest first; none where its tours have no grade. */
 export function gradesOf(activity: TourActivity): GradeGroup[] {
@@ -155,6 +177,7 @@ export const RANGE_PARAMS = {
   barrierFree: { min: "barrier-free-min", max: "barrier-free-max" },
   ascentM: { min: "ascent-min", max: "ascent-max" },
   descentM: { min: "descent-min", max: "descent-max" },
+  distanceKm: { min: "distance-min", max: "distance-max" },
 } as const;
 
 /** The travel-time limit's parameter. */
@@ -308,6 +331,9 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     barrierFree,
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
+    distanceKm: hasDistance(activity)
+      ? range(params, RANGE_PARAMS.distanceKm, DISTANCE_BOUNDS)
+      : { min: null, max: null },
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
     travelHours: upTo(first(params, TRAVEL_PARAM), TRAVEL_BOUNDS),
@@ -360,7 +386,7 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (search.barrierFree) {
     params.set(BARRIER_FREE_PARAM, BARRIER_FREE_ONLY);
   }
-  for (const key of ["grade", "barrierFree", "ascentM", "descentM"] as const) {
+  for (const key of ["grade", "barrierFree", "ascentM", "descentM", "distanceKm"] as const) {
     const { min, max } = search[key] ?? { min: null, max: null };
     if (min !== null) {
       params.set(RANGE_PARAMS[key].min, String(min));

@@ -3,8 +3,10 @@ import {
   ACTIVITY_SLUG,
   BARRIER_FREE_BOUNDS,
   CLIMB_BOUNDS,
+  DISTANCE_BOUNDS,
   GRADED_ACTIVITIES,
   gradeBounds,
+  hasDistance,
   hasGrades,
   nextDay,
   parseTourQuery,
@@ -40,6 +42,7 @@ export interface FilterState {
   travelHours: number;
   ascentM: Span;
   descentM: Span;
+  distanceKm: Span;
   withoutConnection: boolean;
   withReports: boolean;
   minWeather: MinRating;
@@ -73,6 +76,7 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
+    distanceKm: toSpan(search.distanceKm, DISTANCE_BOUNDS),
     withoutConnection: search.withoutConnection,
     withReports: search.withReports,
     minWeather: search.minWeather,
@@ -102,6 +106,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
     descentM: toRange(state.descentM, CLIMB_BOUNDS),
+    distanceKm: hasDistance(state.activity) ? toRange(state.distanceKm, DISTANCE_BOUNDS) : OPEN,
     withoutConnection: state.withoutConnection,
     withReports: state.withReports,
     minWeather: state.minWeather,
@@ -116,7 +121,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
 }
 
 /** What changes in many small steps: the sliders and the text field. */
-type Gradual = "travelHours" | "grades" | "barrierFree" | "ascentM" | "descentM" | "text";
+type Gradual = "travelHours" | "grades" | "barrierFree" | "ascentM" | "descentM" | "distanceKm" | "text";
 
 /**
  * The filters' state, kept in step with the URL: a change updates the URL shortly after, and

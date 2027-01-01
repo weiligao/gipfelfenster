@@ -235,6 +235,7 @@ export const de = {
       "Wege, die Wanderland Schweiz als hindernisfrei führt. Die Stufe gilt für den Rollstuhl. Ob Haltestellen und Verbindungen hindernisfrei sind, prüft Gipfelfenster nicht.",
     ascent: "Aufstieg",
     descent: "Abstieg",
+    distance: "Distanz",
     rangeFrom: "{label} von",
     rangeTo: "{label} bis",
     any: "Beliebig",
@@ -243,6 +244,7 @@ export const de = {
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
+    kilometersUnit: "{value} km",
     withoutConnection: "Auch Touren ohne ÖV-Verbindung",
     withReports: "Nur mit Bericht der letzten 14 Tage",
     weather: "Wetter",
@@ -589,7 +591,6 @@ export const de = {
     gradeBarrierFree: "Hindernisfreier Weg: {source} gibt «{grade}» für den Rollstuhl an. Zu Fuss gilt T1.",
     /** Next to the level of a cross-country trail. */
     gradeFitness: "Stufe von {source} nach Länge und Aufstieg, nicht nach Technik.",
-    noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
     noForecastTour: "Keine Prognose für die Punkte dieser Tour.",

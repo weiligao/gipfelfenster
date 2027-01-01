@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { de } from "@/lib/i18n/de";
 import { fr } from "@/lib/i18n/fr";
-import { CLIMB_BOUNDS, parseTourSearch } from "@/lib/tour-search";
+import { CLIMB_BOUNDS, DISTANCE_BOUNDS, parseTourSearch } from "@/lib/tour-search";
 import { fromSearch, type FilterState } from "../useFilterState";
 import { advancedChips, mainChips } from "./chips";
 
@@ -53,6 +53,16 @@ it("has the grades with the letters of the page's language", () => {
   const { grades } = state();
   const [chip] = mainChips(state({ grades: { ...grades, skitouring: { min: 2, max: 3 } } }), fr);
   expect(chip?.label).toContain("PD – AD");
+});
+
+it("has a chip for the length only where tours have one", () => {
+  const distanceKm = { min: DISTANCE_BOUNDS.min, max: 12 };
+  const [chip] = advancedChips(state({ activity: "hiking", distanceKm }), de);
+  expect(chip).toEqual({
+    label: "Distanz: Bis 12 km",
+    clear: { distanceKm: { min: DISTANCE_BOUNDS.min, max: DISTANCE_BOUNDS.max } },
+  });
+  expect(advancedChips(state({ distanceKm }), de)).toEqual([]);
 });
 
 describe("advancedChips", () => {

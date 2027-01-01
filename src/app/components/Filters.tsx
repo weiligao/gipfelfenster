@@ -13,9 +13,11 @@ import {
   BARRIER_FREE_ONLY,
   BARRIER_FREE_PARAM,
   CLIMB_BOUNDS,
+  DISTANCE_BOUNDS,
   ACTIVITY_SLUG,
   GRADED_ACTIVITIES,
   gradeBounds,
+  hasDistance,
   MIN_RATINGS,
   RANGE_PARAMS,
   TRAVEL_PARAM,
@@ -154,6 +156,8 @@ export function Filters({
       search.ascentM.max !== null ||
       search.descentM.min !== null ||
       search.descentM.max !== null ||
+      search.distanceKm.min !== null ||
+      search.distanceKm.max !== null ||
       search.barrierFree !== null ||
       search.withoutConnection ||
       search.withReports,
@@ -161,6 +165,7 @@ export function Filters({
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
   const meters = (value: number) => fill(text.metersUnit, { value: number(value) });
+  const kilometers = (value: number) => fill(text.kilometersUnit, { value: number(value) });
   const travel = (value: number) => (value < TRAVEL_BOUNDS.max ? hours(value) : text.travelAny);
 
   const wheelchair = barrierFreeLabels(messages);
@@ -340,10 +345,13 @@ export function Filters({
 
               {(
                 [
-                  ["ascentM", "ascent"],
-                  ["descentM", "descent"],
+                  ...(hasDistance(state.activity)
+                    ? [["distanceKm", "distance", DISTANCE_BOUNDS, kilometers] as const]
+                    : []),
+                  ["ascentM", "ascent", CLIMB_BOUNDS, meters],
+                  ["descentM", "descent", CLIMB_BOUNDS, meters],
                 ] as const
-              ).map(([key, name]) => (
+              ).map(([key, name, bounds, format]) => (
                 <FilterRow key={key} id={`filter-${name}`} label={text[name]}>
                   <RangeField
                     names={RANGE_PARAMS[key]}
@@ -351,11 +359,11 @@ export function Filters({
                       min: fill(text.rangeFrom, { label: text[name] }),
                       max: fill(text.rangeTo, { label: text[name] }),
                     }}
-                    bounds={CLIMB_BOUNDS}
+                    bounds={bounds}
                     value={state[key]}
                     onChange={(value) => slide(key, value)}
-                    format={meters}
-                    summary={rangeSummary(state[key], CLIMB_BOUNDS, meters, text)}
+                    format={format}
+                    summary={rangeSummary(state[key], bounds, format, text)}
                   />
                 </FilterRow>
               ))}

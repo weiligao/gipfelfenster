@@ -29,6 +29,7 @@ const allalinhorn: Tour = {
   grade: null,
   ascentM: 1100,
   descentM: 1100,
+  distanceKm: null,
   highestPointM: 4027,
   climbFrom: from,
   aspects: [],

@@ -433,6 +433,37 @@ test("filters by ascent with the slider", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Aufstieg: Bis 1.100 m entfernen/ })).toBeVisible();
 });
 
+test("filters by length, where tours have one", async ({ page }) => {
+  await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock");
+  const hike = page.getByRole("link", { name: /^Pazolastock/ });
+  await expect(hike).toBeVisible();
+  await advanced(page);
+  // The hike is 10 km long.
+  await page.getByRole("slider", { name: "Distanz bis" }).fill("9");
+  await expect(page).toHaveURL(/distance-max=9/);
+  await expect(page.getByText("Ausserhalb deiner Filter")).toBeVisible();
+  await page.getByRole("slider", { name: "Distanz bis" }).fill("10");
+  await expect(page.getByText("Ausserhalb deiner Filter")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Distanz: Bis 10 km entfernen" })).toBeVisible();
+  await page.goto("/?activity=ski-tour&connection=any");
+  await expect(page.getByRole("slider", { name: "Aufstieg bis" })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Distanz bis" })).toHaveCount(0);
+});
+
+test("has only the columns the tour type has values for", async ({ page }, { project }) => {
+  test.skip(project.name === "mobile", "phones have no columns");
+  const heads = async (activity: string) => {
+    await page.goto(`/?activity=${activity}&connection=any&weather=any&conditions=any`);
+    await expect(page.getByRole("columnheader", { name: "Aufstieg" })).toBeVisible();
+    return (await page.getByRole("columnheader").allInnerTexts()).map((text) => text.trim());
+  };
+  expect(await heads("hike")).toEqual(expect.arrayContaining(["Schwierigkeit", "Distanz"]));
+  expect(await heads("ski-tour")).not.toContain("Distanz");
+  const winterHikes = await heads("winter-hike");
+  expect(winterHikes).toContain("Distanz");
+  expect(winterHikes).not.toContain("Schwierigkeit");
+});
+
 test("shows only tours with a recent report when asked", async ({ page }) => {
   await page.goto("/?activity=ski-tour");
   await count(page, 4);
@@ -750,10 +781,10 @@ test("winter hikes have no grade, and stay listed on days without an avalanche b
   await expect(title).toBeVisible();
   await openTour(page, /Andermatt Reussenbiel/);
   const missing = page.getByRole("button", { name: "Keine Angabe" });
-  // The target (a loop without a summit), the grade and the conditions.
-  await expect(missing).toHaveCount(3);
-  await missing.nth(1).click();
-  await expect(page.getByText("Winterwanderwege haben keine Schwierigkeitsstufe.")).toBeVisible();
+  // The target (a loop without a summit) and the conditions; the grade isn't there at all.
+  await expect(missing).toHaveCount(2);
+  await expect(page.getByRole("term").filter({ hasText: "Distanz" })).toHaveCount(1);
+  await expect(page.getByRole("term").filter({ hasText: "Schwierigkeit" })).toHaveCount(0);
   await missing.last().click();
   await expect(page.getByText(/zählt nur die Lawinengefahr/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^map\.geo\.admin\.ch: Andermatt/ })).toHaveAttribute(
