@@ -329,3 +329,6 @@ export const ratesOnlyAvalanche = (limits: ConditionsLimits): boolean =>
 
 /** Whether the conditions are never rated. */
 export const ratesNothing = (limits: ConditionsLimits): boolean => limits.avalanche === null && mayRateNothing(limits);
+
+/** Whether closures are looked for on an activity's tours. */
+export const showsClosures = (activity: TourActivity) => ACTIVITY_PROFILES[activity].closuresOn.length > 0;

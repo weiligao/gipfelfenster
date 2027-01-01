@@ -4,6 +4,7 @@
  * no secrets; the data is gone when it stops. For real data, use a PR's preview deployment.
  */
 import { spawn } from "node:child_process";
+import { rm } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
@@ -25,6 +26,9 @@ async function main() {
   const server = new PGLiteSocketServer({ db: client, port: PORT, host: "127.0.0.1", maxConnections: 20 });
   await server.start();
   process.stdout.write(`Sample tours on 127.0.0.1:${PORT}.\n`);
+
+  // The sample's versions never change, so cached answers of an earlier sample would outlive it.
+  await rm(".next/dev/cache/fetch-cache", { recursive: true, force: true });
 
   // The react-server condition is only for this script (server-only imports); Next sets its own.
   const { NODE_OPTIONS: _, ...env } = process.env;

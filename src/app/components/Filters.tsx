@@ -6,6 +6,7 @@ import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
+import { showsClosures } from "@/lib/activities";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
   ACTIVITIES,
@@ -161,7 +162,8 @@ export function Filters({
       search.distanceKm.max !== null ||
       search.barrierFree !== null ||
       search.withoutConnection ||
-      search.withReports,
+      search.withReports ||
+      search.withClosed,
   );
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
@@ -343,6 +345,11 @@ export function Filters({
               <Switch checked={state.withReports} onChange={(on) => update({ withReports: on })}>
                 {text.withReports}
               </Switch>
+              {showsClosures(state.activity) && (
+                <Switch checked={state.withClosed} onChange={(on) => update({ withClosed: on })}>
+                  {text.withClosed}
+                </Switch>
+              )}
 
               {(
                 [

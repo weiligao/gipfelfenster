@@ -438,12 +438,12 @@ test("says when no closure is reported, and nothing about them for a snowshoe to
 test("grades a cycling tour by fitness and says on a tour by bike that connections may not take one", async ({
   page,
 }) => {
-  await page.goto("/?activity=cycling-tour&weather=any&conditions=any&connection=any");
+  await page.goto("/?activity=cycling-tour&weather=any&conditions=any&connection=any&closed=any");
   await page.getByRole("link", { name: /^Lungererseerundfahrt/ }).click();
   await expect(title(page)).toHaveText(/Lungererseerundfahrt/);
   await expect(page.getByText(/prüft Gipfelfenster nicht/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^sbb\.ch/ }).last()).toHaveAttribute("href", /reisen-mit-velos/);
-  await expect(closuresOf(page)).toContainText("Keine Sperrung gemeldet.");
+  await expect(closuresOf(page)).toContainText("Hangrutsch");
   await expect(closuresOf(page)).toContainText("Sperrungen im Ausland sind nicht erfasst. Stand ");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);

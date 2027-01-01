@@ -65,6 +65,13 @@ it("has a chip for the length only where tours have one", () => {
   expect(advancedChips(state({ distanceKm }), de)).toEqual([]);
 });
 
+it("has a chip for listing closed tours only where closures are shown", () => {
+  const [chip, ...others] = advancedChips(state({ activity: "hiking", withClosed: true }), de);
+  expect(chip).toEqual({ label: "Auch gesperrte Touren ohne Umleitung", clear: { withClosed: false } });
+  expect(others).toEqual([]);
+  expect(advancedChips(state({ withClosed: true }), de)).toEqual([]);
+});
+
 describe("advancedChips", () => {
   it("lists nothing for the default filters", () => {
     expect(advancedChips(state(), de)).toEqual([]);

@@ -17,6 +17,7 @@ describe("parseTourSearch", () => {
       distanceKm: OPEN,
       withoutConnection: false,
       withReports: false,
+      withClosed: false,
       travelHours: null,
       minWeather: "good",
       minConditions: "good",
@@ -76,6 +77,7 @@ describe("parseTourSearch", () => {
       distanceKm: { min: 5, max: 12 },
       withoutConnection: true,
       withReports: true,
+      withClosed: false,
       travelHours: 4.5,
       minWeather: "any",
       minConditions: "fair",
@@ -218,6 +220,13 @@ it("limits the length only of activities whose sources state one", () => {
   expect(tourSearchQuery(search("hike"))).toBe("?activity=hike&distance-max=12");
   expect(tourSearchQuery(search("cycling-tour"))).toBe("?activity=cycling-tour&distance-max=12");
   expect(search("ski-tour").distanceKm).toEqual(OPEN);
+});
+
+it("lists closed tours on request only for activities that show closures", () => {
+  const search = (activity: string) => parseTourSearch({ activity, closed: "any" });
+  expect(search("hike").withClosed).toBe(true);
+  expect(tourSearchQuery(search("hike"))).toBe("?activity=hike&closed=any");
+  expect(search("ski-tour").withClosed).toBe(false);
 });
 
 describe("tourSearchQuery", () => {

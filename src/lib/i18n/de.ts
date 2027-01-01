@@ -248,6 +248,7 @@ export const de = {
     kilometersUnit: "{value} km",
     withoutConnection: "Auch Touren ohne ÖV-Verbindung",
     withReports: "Nur mit Bericht der letzten 14 Tage",
+    withClosed: "Auch gesperrte Touren ohne Umleitung",
     weather: "Wetter",
     conditions: "Verhältnisse",
     minRatings: { any: "Beliebig", fair: "Mittel", good: "Gut" },
@@ -270,7 +271,12 @@ export const de = {
     /** Heads the tours found by name that the filters leave out. */
     leftOut: "Ausserhalb deiner Filter",
     /** Why, where the filter's name doesn't say it. */
-    leftOutBy: { connection: "Keine Verbindung", reports: "Kein Bericht der letzten 14 Tage", hidden: "Ausgeblendet" },
+    leftOutBy: {
+      connection: "Keine Verbindung",
+      reports: "Kein Bericht der letzten 14 Tage",
+      closed: "Gesperrt ohne Umleitung",
+      hidden: "Ausgeblendet",
+    },
     showMore: "Mehr anzeigen ({shown} von {total})",
     loading: "Lädt…",
     loaded: "{count} weitere Touren geladen, {shown} von {total} angezeigt.",

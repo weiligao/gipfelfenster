@@ -1,4 +1,4 @@
-import { ACTIVITY_PROFILES, mayRateNothing } from "../activities";
+import { ACTIVITY_PROFILES, mayRateNothing, showsClosures } from "../activities";
 import { BARRIER_FREE_LEVELS, barrierFreeLevel } from "../grades";
 import type { Sourced } from "../sourced";
 import { ratingRank, type Rating } from "../ratings";
@@ -16,7 +16,7 @@ import type { TravelStop } from "../travel/stop";
 import { wayBack, wayThere, tourTravel, type TourTravel, type TravelDay } from "../travel/tour-day";
 import { sunriseMinutes, sunsetMinutes } from "../sun";
 import { stopWalk, type StopDistances } from "../walks/to-stop";
-import { closuresOn, type TrailClosures } from "../notices/closures";
+import { blocksTour, closuresOn, type TrailClosures } from "../notices/closures";
 import { firingOn, type FiringNotices } from "../notices/firing";
 import { wildlifeOn, type TourWildlife, type WildlifeNotices } from "../notices/wildlife";
 import type { AvalancheDay } from "../avalanche/bulletin";
@@ -190,7 +190,7 @@ function reportsOf(tour: Tour, reports: ReportsToday | null): Pick<TourSummary, 
 }
 
 function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): TourSummary["closures"] {
-  if (!closures || ACTIVITY_PROFILES[tour.activity].closuresOn.length === 0) {
+  if (!closures || !showsClosures(tour.activity)) {
     return null;
   }
   const { name, url, license } = CLOSURE_SOURCE;
@@ -509,7 +509,7 @@ export function countNamed(tours: readonly Tour[], text: string): number {
  * the search wants them, and the travel limit applies to the rest. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply. `reports` adds each tour's
  * reports, which change neither a rating nor the order; with `withReports` only tours that
- * have a recent one are listed. The tour the search names (`search.tour`) is there whatever the filters say, and
+ * have a recent one are listed. Tours that a closure blocks that day are left out unless `withClosed`. The tour the search names (`search.tour`) is there whatever the filters say, and
  * with `withLeftOut` so is every tour a search by name finds, each with the filters that leave it out.
  */
 function matchingTours(
@@ -568,6 +568,11 @@ function matchingTours(
     if (!isKept && byReports.length > 0) {
       return [];
     }
+    const closed = closuresOf(tour, closures);
+    const byClosures = when("closed", !search.withClosed && (closed?.value.some(blocksTour) ?? false));
+    if (!isKept && byClosures.length > 0) {
+      return [];
+    }
     const forecast = weatherOf(tour, data);
     const byRatings = leftOutByRatings(tour, forecast);
     if (!isKept && byRatings.length > 0) {
@@ -582,10 +587,10 @@ function matchingTours(
       tour,
       summary: {
         ...summary(tour, data.links),
-        leftOutBy: isNamed ? [...byRatings, ...byTravel, ...always, ...byReports] : [],
+        leftOutBy: isNamed ? [...byRatings, ...byTravel, ...always, ...byReports, ...byClosures] : [],
         travel: day,
         weather: forecast,
-        closures: closuresOf(tour, closures),
+        closures: closed,
         firing: firingAt(tour, firing),
         ...recent,
       },

@@ -13,7 +13,7 @@ import {
   type GradedActivity,
   type RangeBounds,
 } from "@/lib/tour-search";
-import { wantsBarrierFree, type FilterState, type Span } from "../useFilterState";
+import { includesClosed, wantsBarrierFree, type FilterState, type Span } from "../useFilterState";
 
 /** Whether a slider has a handle away from the track's ends. */
 const isLimited = (value: Span, bounds: RangeBounds) => value.min > bounds.min || value.max < bounds.max;
@@ -132,6 +132,9 @@ export function advancedChips(state: FilterState, messages: Messages): Chip[] {
   }
   if (state.withReports) {
     advanced.push({ label: text.withReports, clear: { withReports: false } });
+  }
+  if (includesClosed(state)) {
+    advanced.push({ label: text.withClosed, clear: { withClosed: false } });
   }
   // "Gut" is the default: only a looser limit counts as set.
   if (state.minWeather !== "good") {
