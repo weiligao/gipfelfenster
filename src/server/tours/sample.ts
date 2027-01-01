@@ -8,6 +8,7 @@ import route1946758 from "@/lib/sources/camptocamp/fixtures/route-1946758.json";
 import route1968037 from "@/lib/sources/camptocamp/fixtures/route-1968037.json";
 import route48889 from "@/lib/sources/camptocamp/fixtures/route-48889.json";
 import furkaBike from "@/lib/sources/astra-routes/fixtures/mountainbikeland-409.json";
+import lungerersee from "@/lib/sources/astra-routes/fixtures/veloland-701.json";
 import pazolastock from "@/lib/sources/astra-routes/fixtures/wanderland-676.json";
 import reussenbiel from "@/lib/sources/astra-winter-trails/fixtures/winter-78312.json";
 import andermatt from "@/lib/sources/schweizmobil-loipen/fixtures/andermatt-471.json";
@@ -94,6 +95,7 @@ const STOPS: Stop[] = [
   { id: "8501006", name: "Färnigen", lon: 8.529, lat: 46.736 }, // 1968037
   { id: "8501007", name: "Les Paccots", lon: 6.949, lat: 46.523 }, // 1489451 one end
   { id: "8501008", name: "Semsales", lon: 6.9269, lat: 46.574 }, // 1489451 other end
+  { id: "8501011", name: "Lungern", lon: 8.1575, lat: 46.7855 }, // the cycling tour
   { id: "8501010", name: "Niremont", lon: 6.9575, lat: 46.549 }, // on the way of 1489451
 ];
 
@@ -112,6 +114,7 @@ const TRAVEL_MINUTES: Record<string, number> = {
   "8501007": 160,
   "8501008": 150,
   "8501010": 170,
+  "8501011": 100,
 };
 
 /** Hourly connections: there from 05:30 to 11:30, back from 14:00 to 23:00. */
@@ -352,29 +355,27 @@ function sampleClosure(tours: readonly NoticeTour[], id: number | undefined): Cl
   ];
 }
 
-/** A made-up closure without a detour, at the first waypoint of the climb. */
-function sampleClosureAtClimb(tours: readonly NoticeTour[], id: number | undefined): ClosedTrail[] {
-  const [at] = tours.find((tour) => tour.id === id)?.waypoints ?? [];
-  if (!at) {
-    return [];
-  }
-  const texts = (title: string, reason: string, dates: string) => ({ title, reason, dates, text: null, url: null });
+/** A made-up closure without a detour, on the middle of the cycling tour. */
+function sampleClosureOnCycling(tours: readonly NoticeTour[], id: number | undefined): ClosedTrail[] {
+  const line = tours.find((tour) => tour.id === id)?.line ?? [];
+  const third = Math.floor(line.length / 3);
+  const texts = (reason: string, dates: string) => ({ title: "Lungerersee", reason, dates, text: null, url: null });
   return [
     {
-      key: "hiking:2",
+      key: "cycling:1",
       closure: {
-        network: "hiking",
+        network: "cycling",
         hasDetour: false,
         period: null,
         texts: {
-          de: texts("Barrage de Mauvoisin", "Erdrutsch", "bis auf Weiteres"),
-          fr: texts("Barrage de Mauvoisin", "Glissement de terrain", "jusqu'à nouvel ordre"),
-          it: texts("Barrage de Mauvoisin", "Frana", "fino a nuovo avviso"),
-          en: texts("Barrage de Mauvoisin", "Landslide", "until further notice"),
+          de: texts("Hangrutsch", "bis auf Weiteres"),
+          fr: texts("Glissement de terrain", "jusqu'à nouvel ordre"),
+          it: texts("Frana", "fino a nuovo avviso"),
+          en: texts("Landslide", "until further notice"),
         },
-        mapUrl: "https://map.geo.admin.ch/#/map?lang=de&layers=ch.astra.wanderland-sperrungen_umleitungen",
+        mapUrl: "https://map.geo.admin.ch/#/map?lang=de&layers=ch.astra.veloland-sperrungen_umleitungen",
       },
-      line: [at, { lon: at.lon + 0.001, lat: at.lat }],
+      line: line.slice(third, 2 * third),
     },
   ];
 }
@@ -578,6 +579,7 @@ export async function seedSample(
   const nextStage = { route: second.route, stage: { ...furkaBike.stage, NrR: "9676", NrEtappe: 2, TechnikE: "easy" } };
   for (const [source, routes] of [
     ["mountainbikeland", [furkaBike]],
+    ["veloland", [lungerersee]],
     ["wanderland", [pazolastock, second, ...(stages ? [nextStage] : [])]],
   ] as const) {
     await runAstraImport({
@@ -586,7 +588,7 @@ export async function seedSample(
       data: {
         routes: routes.map((entry) => entry.route),
         stages: routes.map((entry) => ({ ...entry.stage, geom: Buffer.from(entry.stage.geom, "base64") })),
-        ways: [...furkaBike.ways, ...pazolastock.ways].map((way) => ({
+        ways: [...furkaBike.ways, ...pazolastock.ways, ...lungerersee.ways].map((way) => ({
           ...way,
           geom: Buffer.from(way.geom, "base64"),
         })),
@@ -666,14 +668,14 @@ export async function seedSample(
     db,
     sql`SELECT id FROM legs WHERE source = 'wanderland' AND same_as IS NULL AND title LIKE 'Pazolastock%'`,
   );
-  const [climb] = await queryRows<{ id: number }>(
+  const [ride] = await queryRows<{ id: number }>(
     db,
-    sql`SELECT id FROM legs WHERE activity = 'rock_climbing' AND same_as IS NULL`,
+    sql`SELECT id FROM legs WHERE activity = 'cycling' AND same_as IS NULL`,
   );
   const closable = await closureTours(db);
   await saveTrailClosures(
     db,
-    matchClosures(closable, [...sampleClosure(closable, hike?.id), ...sampleClosureAtClimb(closable, climb?.id)]),
+    matchClosures(closable, [...sampleClosure(closable, hike?.id), ...sampleClosureOnCycling(closable, ride?.id)]),
     now,
   );
   const all = await noticeTours(db, TOUR_ACTIVITIES);

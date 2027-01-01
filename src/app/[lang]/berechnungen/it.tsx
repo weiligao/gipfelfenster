@@ -42,6 +42,7 @@ const { number, where, Limits, Scale, More } = calculationParts(it, {
     mountaineering: "le gite di alta montagna",
     rock_climbing: "le vie di arrampicata",
     ice_climbing: "le cascate di ghiaccio",
+    cycling: "i tour in bicicletta",
     mountain_biking: "i tour in mountain bike",
   },
   more: "Maggiori informazioni",
@@ -188,10 +189,14 @@ export function Content() {
           della fonte sono indicati invariati sulla pagina della gita; la lista, i filtri e le valutazioni non li usano.
         </p>
         <p>
-          <strong>{it.surface.heading}:</strong> per i percorsi escursionistici e di mountain bike dell&apos;USTRA,
-          Gipfelfenster calcola dalla sua rete di sentieri quanti chilometri si trovano su quale fondo. I tragitti in
-          battello, autobus o impianto di risalita non contano. I singletrail sono indicati solo per i tour in mountain
-          bike e non contano come fondo naturale.
+          Per {where((profile) => profile.withBike === true)}, Gipfelfenster non verifica se un collegamento trasporta
+          biciclette.
+        </p>
+        <p>
+          <strong>{it.surface.heading}:</strong> per i percorsi escursionistici, ciclistici e di mountain bike
+          dell&apos;USTRA, Gipfelfenster calcola dalla sua rete di sentieri quanti chilometri si trovano su quale fondo.
+          I tragitti in battello, autobus o impianto di risalita non contano. I singletrail sono indicati solo per i
+          tour in mountain bike e non contano come fondo naturale.
         </p>
         <More>
           <p>Se più collegamenti sono ugualmente brevi, conta l&apos;ultimo.</p>
@@ -234,6 +239,10 @@ export function Content() {
         <p>
           Le piste di sci di fondo hanno il livello di SchweizMobil: facile fino a 8 km e 100 m di salita, medio fino a
           16 km e 200 m, altrimenti difficile. Non dice nulla sulla tecnica e non è il colore dei cartelli.
+        </p>
+        <p>
+          Anche i tour in bicicletta hanno il livello di condizione fisica di SchweizMobil, secondo lunghezza e salita.
+          Per la tecnica non ce n&apos;è uno.
         </p>
         <p>Se la fonte non indica una difficoltà:</p>
         <ul>
@@ -315,12 +324,12 @@ export function Content() {
             più, scegli quali sotto la tabella. Decidi tu se è fattibile in un giorno.
           </p>
           <p>
-            Le escursioni, le escursioni invernali e i tour in mountain bike segnalati hanno una meta di questo tipo
-            solo se non sono una tappa e se il loro titolo nomina una vetta, un passo o una capanna. Altrimenti sono
-            varianti se condividono gran parte del percorso, per esempio se uno parte a valle e l&apos;altro dalla
-            stazione a monte: l&apos;uno deve seguire l&apos;altro per almeno il {VARIANT_SHARE.shorter * 100}% della
-            sua lunghezza, e l&apos;altro l&apos;uno per almeno il {VARIANT_SHARE.longer * 100}%. Lo stesso percorso in
-            direzione opposta non ne fa parte.
+            Le escursioni, le escursioni invernali e i tour in bicicletta e in mountain bike segnalati hanno una meta di
+            questo tipo solo se non sono una tappa e se il loro titolo nomina una vetta, un passo o una capanna.
+            Altrimenti sono varianti se condividono gran parte del percorso, per esempio se uno parte a valle e
+            l&apos;altro dalla stazione a monte: l&apos;uno deve seguire l&apos;altro per almeno il{" "}
+            {VARIANT_SHARE.shorter * 100}% della sua lunghezza, e l&apos;altro l&apos;uno per almeno il{" "}
+            {VARIANT_SHARE.longer * 100}%. Lo stesso percorso in direzione opposta non ne fa parte.
           </p>
         </More>
       </section>
@@ -372,8 +381,8 @@ export function Content() {
             gite senza percorso disegnato hanno solo i punti di passaggio di Camptocamp.
           </p>
           <p>
-            Gipfelfenster calcola il punto più alto delle gite di La Svizzera a piedi e La Svizzera in mountain bike dal
-            profilo altimetrico.
+            Gipfelfenster calcola il punto più alto delle gite di La Svizzera a piedi, La Svizzera in bici e La Svizzera
+            in mountain bike dal profilo altimetrico.
           </p>
           <p>
             A volte Camptocamp non conta la salita dalla partenza che mostra Gipfelfenster, ma da una capanna, una
@@ -750,11 +759,11 @@ export function Content() {
         <h2 id="sperrungen">Chiusure</h2>
         <p>
           Per {where((profile) => profile.closuresOn.length > 0)} Gipfelfenster mostra le chiusure che l&apos;USTRA
-          (Ufficio federale delle strade) e i cantoni segnalano sui sentieri escursionistici e sui percorsi per mountain
-          bike: con una barriera come simbolo accanto al titolo, con il testo dell&apos;avviso sulla pagina della gita e
-          con una linea tratteggiata sulla carta. Non contano per la valutazione. Puoi nascondere le gite con una
-          chiusura senza deviazione segnalata (filtri avanzati). Gli avvisi possono essere incompleti; vale la
-          segnaletica sul posto.
+          (Ufficio federale delle strade) e i cantoni segnalano sui sentieri escursionistici e sui percorsi per
+          bicicletta e mountain bike: con una barriera come simbolo accanto al titolo, con il testo dell&apos;avviso
+          sulla pagina della gita e con una linea tratteggiata sulla carta. Non contano per la valutazione. Le gite
+          chiuse lungo il loro percorso senza deviazione segnalata compaiono solo se le mostri (filtri avanzati). Gli
+          avvisi possono essere incompleti; vale la segnaletica sul posto.
         </p>
         <More>
           <ul>
@@ -763,7 +772,8 @@ export function Content() {
               chiuso per almeno {number(MIN_SHARED_KM * 1000)} m, al massimo {number(NEAR_KM * 1000)} m a lato; se il
               tratto è più breve, per la maggior parte. Se il percorso lo incrocia soltanto, non conta. Se manca il
               percorso, Gipfelfenster verifica solo i punti di passaggio. Le chiusure sui percorsi per mountain bike
-              contano solo per i tour in mountain bike.
+              contano solo per i tour in mountain bike, quelle sui percorsi ciclistici, passi chiusi compresi, per i
+              tour in bicicletta e in mountain bike.
             </li>
             <li>
               <strong>Quali giorni:</strong> Se l&apos;avviso indica un primo e un ultimo giorno, compare solo in questo

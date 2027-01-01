@@ -132,15 +132,11 @@ export const searchToursInput = z.object({
     .boolean()
     .optional()
     .describe(`Only tours with a report on Camptocamp from the last ${REPORT_DAYS} days. Default false.`),
-  hide_closed: z
+  include_closed: z
     .boolean()
     .optional()
     .describe(
-      `Leave out tours with a closure on the day for which no detour is reported. Default false. Not for ${ACTIVITIES.filter(
-        (activity) => !showsClosures(activity),
-      )
-        .map((activity) => ACTIVITY_SLUG[activity])
-        .join(", ")}: closures aren't looked for there.`,
+      "Also tours on whose line a trail is closed that day without a reported detour. Default false, like on the website.",
     ),
   sort: z
     .enum(SORTS as [string, ...string[]])
@@ -251,15 +247,6 @@ function barrierFreeRange(
   return { min: null, max: place < BARRIER_FREE_LEVELS.length ? place : null };
 }
 
-function hideClosed(activity: TourActivity, asked = false): boolean {
-  if (asked && !showsClosures(activity)) {
-    throw new InvalidArgument(
-      `Closures aren't looked for on the tours of ${ACTIVITY_SLUG[activity]}: leave out hide_closed.`,
-    );
-  }
-  return asked;
-}
-
 function ordered(what: string, min: number | null | undefined, max: number | null | undefined): Range {
   if (typeof min === "number" && typeof max === "number" && min > max) {
     throw new InvalidArgument(`The lowest ${what} must not be above the highest.`);
@@ -320,7 +307,7 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       minConditions: MIN_RATINGS.find((rating) => rating === args.min_conditions) ?? defaults.minConditions,
       withoutConnection: args.include_without_connection ?? false,
       withReports: args.with_recent_report ?? false,
-      hideClosed: hideClosed(activity, args.hide_closed),
+      withClosed: args.include_closed === true && showsClosures(activity),
       sort: SORTS.find((sort) => sort === args.sort) ?? defaults.sort,
       order: args.order ?? defaults.order,
       page: args.page ?? 1,
@@ -337,6 +324,7 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
         min_conditions: args.min_conditions ? undefined : search.minConditions,
         include_without_connection:
           args.include_without_connection === undefined ? search.withoutConnection : undefined,
+        include_closed: args.include_closed === undefined && showsClosures(activity) ? false : undefined,
       },
       total: results.total,
       total_without_filters: results.available,
@@ -426,12 +414,13 @@ export function getReferenceData({ language }: z.infer<typeof getReferenceDataIn
   });
 }
 
-export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hiking trails, cross-country skiing trails, ice climbs and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
+export const SERVER_INSTRUCTIONS = `Gipfelfenster finds Swiss mountain tours that fit a day: hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hiking trails, cross-country skiing trails, ice climbs, cycling tours and mountain bike tours, with travel time by public transport, weather, snow and avalanche danger.
 Call search_tours for one activity and one day; get_reference_data lists the activities and the grades of each. Call get_tour_details with a tour's id for its journeys and the forecast at each waypoint, and for the stages before and after it. Pass the person's language to each.
-By default only tours with good weather and conditions, a stop at both ends and a connection that day are listed. If few fit, say which filters applied before you loosen them.
+By default only tours with good weather and conditions, a stop at both ends and a connection that day are listed, and none that a closure without a detour blocks. If few fit, say which filters applied before you loosen them.
 Forecasts and travel times cover about 5 days from today, the avalanche bulletin today and tomorrow. Null means unknown, not zero or none.
 Without an avalanche bulletin (has_avalanche_bulletin false), conditions leave the avalanche danger out: say so for tours on snow.
 For cross-country skiing trails, conditions are never rated: whether a trail is open or groomed and its style (classic or skating) are only on its source_url or local_website_url, so say so. The local website often has changing rooms and rental.
+For cycling and mountain bike tours, whether a connection takes bikes isn't checked: say so. A cycling tour's grade is the fitness it takes, by length and ascent.
 Pass on closures, military firing and wildlife zones in the source's words, and don't say yourself that a way is open or forbidden.
 Never call a tour safe. Ratings are hints, and how long a tour takes isn't known: don't state a duration as if it came from here.
 Every answer lists its sources with their licenses and what is stated, parsed or calculated. Name the sources you use, link each tour to its page_url or source_url, and say that calculated values are calculated by Gipfelfenster.

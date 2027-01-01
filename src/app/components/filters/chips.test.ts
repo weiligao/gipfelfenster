@@ -55,11 +55,11 @@ it("has the grades with the letters of the page's language", () => {
   expect(chip?.label).toContain("PD – AD");
 });
 
-it("has a chip for hiding closed tours only where closures are shown", () => {
-  const [chip, ...others] = advancedChips(state({ activity: "hiking", hideClosed: true }), de);
-  expect(chip).toEqual({ label: "Gesperrte Touren ohne Umleitung ausblenden", clear: { hideClosed: false } });
+it("has a chip for listing closed tours only where closures are shown", () => {
+  const [chip, ...others] = advancedChips(state({ activity: "hiking", withClosed: true }), de);
+  expect(chip).toEqual({ label: "Auch gesperrte Touren ohne Umleitung", clear: { withClosed: false } });
   expect(others).toEqual([]);
-  expect(advancedChips(state({ hideClosed: true }), de)).toEqual([]);
+  expect(advancedChips(state({ withClosed: true }), de)).toEqual([]);
 });
 
 describe("advancedChips", () => {

@@ -62,6 +62,7 @@ const GRADE_ROW_CLASS: Record<GradedActivity, string> = {
   mountaineering: "hidden group-has-[#activity-high-alpine-tour:checked]:block",
   rock_climbing: "hidden group-has-[#activity-climbing:checked]:block",
   ice_climbing: "hidden group-has-[#activity-ice-climbing:checked]:block",
+  cycling: "hidden group-has-[#activity-cycling-tour:checked]:block",
   mountain_biking: "hidden group-has-[#activity-mountain-bike-tour:checked]:block",
 };
 
@@ -158,7 +159,7 @@ export function Filters({
       search.barrierFree !== null ||
       search.withoutConnection ||
       search.withReports ||
-      search.hideClosed,
+      search.withClosed,
   );
   const number = (value: number) => formatNumber(value, messages.intlLocale);
   const hours = (value: number) => fill(text.hoursUnit, { value: number(value) });
@@ -340,8 +341,8 @@ export function Filters({
                 {text.withReports}
               </Switch>
               {showsClosures(state.activity) && (
-                <Switch checked={state.hideClosed} onChange={(on) => update({ hideClosed: on })}>
-                  {text.hideClosed}
+                <Switch checked={state.withClosed} onChange={(on) => update({ withClosed: on })}>
+                  {text.withClosed}
                 </Switch>
               )}
 

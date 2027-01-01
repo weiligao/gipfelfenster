@@ -9,7 +9,7 @@ export const de = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Eisklettereien, Ski- und Schneeschuhtouren, Winterwanderungen, Langlaufloipen und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Eisklettereien, Ski- und Schneeschuhtouren, Winterwanderungen, Langlaufloipen, Velo- und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",
@@ -223,6 +223,7 @@ export const de = {
       mountaineering: "Hochtour",
       rock_climbing: "Klettern",
       ice_climbing: "Eisklettern",
+      cycling: "Velotour",
       mountain_biking: "Mountainbiketour",
     },
     grade: "Schwierigkeit",
@@ -245,7 +246,7 @@ export const de = {
     metersUnit: "{value} m",
     withoutConnection: "Auch Touren ohne ÖV-Verbindung",
     withReports: "Nur mit Bericht der letzten 14 Tage",
-    hideClosed: "Gesperrte Touren ohne Umleitung ausblenden",
+    withClosed: "Auch gesperrte Touren ohne Umleitung",
     weather: "Wetter",
     conditions: "Verhältnisse",
     minRatings: { any: "Beliebig", fair: "Mittel", good: "Gut" },
@@ -281,7 +282,7 @@ export const de = {
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
     loadError: "Weitere Touren nicht geladen. Versuche es nochmals.",
   },
-  /** The section on the page of a hike or mountain bike tour. */
+  /** The section on the page of a hike, cycling or mountain bike tour. */
   surface: {
     heading: "Belag",
     /** A single trail is a part of its own, whatever its surface. */
@@ -305,7 +306,7 @@ export const de = {
     onMapOf: "Sperrung auf map.geo.admin.ch: {title}",
     none: "Keine Sperrung gemeldet. Die Meldungen können unvollständig sein.",
     waypointsOnly: "Route fehlt: Geprüft sind nur die Wegpunkte.",
-    asOf: "Stand {time}.",
+    asOf: "Sperrungen im Ausland sind nicht erfasst. Stand {time}.",
   },
   firing: {
     heading: "Militärisches Schiessen",
@@ -593,9 +594,11 @@ export const de = {
     levels: { easy: "Leicht", medium: "Mittel", difficult: "Schwer" },
     /** Next to the T1 of a barrier-free trail. */
     gradeBarrierFree: "Hindernisfreier Weg: {source} gibt «{grade}» für den Rollstuhl an. Zu Fuss gilt T1.",
-    /** Next to the level of a cross-country trail. */
+    /** Next to the level of a cross-country trail or a cycling tour. */
     gradeFitness: "Stufe von {source} nach Länge und Aufstieg, nicht nach Technik.",
     noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
+    /** Below the values of a tour by bike. */
+    bikes: "Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster nicht. Regeln und Reservation:",
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
     noForecastTour: "Keine Prognose für die Punkte dieser Tour.",

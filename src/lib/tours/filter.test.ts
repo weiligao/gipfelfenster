@@ -624,10 +624,14 @@ describe("closures", () => {
   const [first] = TOURS;
   const texts = { title: "Weg", reason: "Steinschlag", dates: "", text: null, url: null };
   const closure = { network: "hiking" as const, hasDetour: true, texts: { de: texts, en: texts }, mapUrl: "" };
-  const closures = (date: string, hasDetour = true): DayData["closures"] => ({
+  const closures = (
+    date: string,
+    hasDetour = true,
+    stretches = [{ fromKm: 1, toKm: 2, line: [] }],
+  ): DayData["closures"] => ({
     data: {
       closures: { a: { ...closure, hasDetour, period: { from: "2026-12-15", to: "2026-12-16" } } },
-      tours: { [String(first?.id)]: [{ key: "a", stretches: [], waypoints: [] }] },
+      tours: { [String(first?.id)]: [{ key: "a", stretches, waypoints: [] }] },
     },
     asOf: "2026-12-14T05:10:00Z",
     date,
@@ -650,24 +654,21 @@ describe("closures", () => {
     expect(on("2026-12-17", "hiking")?.closures?.value).toEqual([]);
   });
 
-  it("leave a tour out only if asked, on their days and without a detour", () => {
+  it("leave a tour out on their days if on its line without a detour, unless asked", () => {
     const hike = first && { ...first, activity: "hiking" as const };
-    const listed = (date: string, hasDetour: boolean, params: Record<string, string> = { closed: "hide" }) =>
-      filterTours(
-        hike ? [hike] : [],
-        parseTourSearch({ activity: "hike", weather: "any", conditions: "any", ...params }),
-        {
-          ...NO_DATA,
-          closures: closures(date, hasDetour),
-        },
-      ).total;
-    expect(listed("2026-12-15", false, {})).toBe(1);
-    expect(listed("2026-12-15", false)).toBe(0);
-    expect(listed("2026-12-15", true)).toBe(1);
-    expect(listed("2026-12-17", false)).toBe(1);
+    const search = (params: Record<string, string>) =>
+      parseTourSearch({ activity: "hike", weather: "any", conditions: "any", ...params });
+    const listed = (found: DayData["closures"], params = {}) =>
+      filterTours(hike ? [hike] : [], search(params), { ...NO_DATA, closures: found }).total;
+    expect(listed(closures("2026-12-15", false))).toBe(0);
+    expect(listed(closures("2026-12-15", false), { closed: "any" })).toBe(1);
+    expect(listed(closures("2026-12-15", true))).toBe(1);
+    expect(listed(closures("2026-12-17", false))).toBe(1);
+    // Only a waypoint is near the closed trail.
+    expect(listed(closures("2026-12-15", false, []))).toBe(1);
     const named = filterTours(
       hike ? [hike] : [],
-      parseTourSearch({ activity: "hike", closed: "hide", weather: "any", conditions: "any", q: hike?.title ?? "" }),
+      search({ q: hike?.title ?? "" }),
       { ...NO_DATA, closures: closures("2026-12-15", false) },
       { withLeftOut: true },
     );

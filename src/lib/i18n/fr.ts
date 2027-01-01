@@ -10,7 +10,7 @@ export const fr: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, cascades de glace, randonnées à ski et en raquettes, randonnées hivernales, pistes de ski de fond et tours à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
+      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, cascades de glace, randonnées à ski et en raquettes, randonnées hivernales, pistes de ski de fond, tours à vélo et à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
   },
   common: {
     skipToContent: "Aller au contenu",
@@ -214,6 +214,7 @@ export const fr: Messages = {
       mountaineering: "Haute montagne",
       rock_climbing: "Escalade",
       ice_climbing: "Escalade sur glace",
+      cycling: "Vélo",
       mountain_biking: "VTT",
     },
     grade: "Difficulté",
@@ -235,7 +236,7 @@ export const fr: Messages = {
     metersUnit: "{value} m",
     withoutConnection: "Aussi les courses sans liaison en transports publics",
     withReports: "Seulement avec un compte rendu des 14 derniers jours",
-    hideClosed: "Masquer les courses fermées sans déviation",
+    withClosed: "Aussi les courses fermées sans déviation",
     weather: "Météo",
     conditions: "Conditions",
     minRatings: { any: "Indifférent", fair: "Moyen", good: "Bon" },
@@ -295,7 +296,7 @@ export const fr: Messages = {
     onMapOf: "Fermeture sur map.geo.admin.ch : {title}",
     none: "Aucune fermeture signalée. Les annonces peuvent être incomplètes.",
     waypointsOnly: "Tracé manquant : seuls les points de passage sont vérifiés.",
-    asOf: "État : {time}.",
+    asOf: "Les fermetures à l'étranger ne sont pas couvertes. État : {time}.",
   },
   firing: {
     heading: "Tirs militaires",
@@ -554,6 +555,7 @@ export const fr: Messages = {
       "Chemin sans obstacles : {source} indique « {grade} » pour le fauteuil roulant. À pied, il compte comme T1.",
     gradeFitness: "Niveau de {source} selon la longueur et la montée, pas selon la technique.",
     noGrades: "Les chemins de randonnée hivernale n'ont pas de degré de difficulté.",
+    bikes: "Gipfelfenster ne vérifie pas si une liaison accepte les vélos. Règles et réservation :",
     noConnection: "Aucune liaison adaptée en transports publics ce jour-là.",
     noForecastDay: "Pas encore de prévisions (seulement 5 jours à l'avance environ).",
     noForecastTour: "Aucune prévision pour les points de cette course.",

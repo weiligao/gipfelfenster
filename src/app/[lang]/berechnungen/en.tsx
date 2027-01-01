@@ -40,6 +40,7 @@ const { number, where, Limits, Scale, More } = calculationParts(en, {
     mountaineering: "high alpine tours",
     rock_climbing: "rock climbs",
     ice_climbing: "ice climbs",
+    cycling: "cycling tours",
     mountain_biking: "mountain bike tours",
   },
   more: "More about it",
@@ -184,9 +185,13 @@ export function Content() {
           tour&apos;s page, unchanged; the list, filters and ratings don&apos;t use them.
         </p>
         <p>
-          <strong>{en.surface.heading}:</strong> For FEDRO&apos;s hiking and mountain bike routes, Gipfelfenster
-          calculates from its path network how many kilometers are on which surface. Rides by boat, bus or lift
-          don&apos;t count. Single trails are marked only on mountain bike tours and don&apos;t count as unpaved.
+          For {where((profile) => profile.withBike === true)}, Gipfelfenster doesn&apos;t check whether a connection
+          takes bikes.
+        </p>
+        <p>
+          <strong>{en.surface.heading}:</strong> For FEDRO&apos;s hiking, cycling and mountain bike routes,
+          Gipfelfenster calculates from its path network how many kilometers are on which surface. Rides by boat, bus or
+          lift don&apos;t count. Single trails are marked only on mountain bike tours and don&apos;t count as unpaved.
         </p>
         <More>
           <p>If several connections are equally short, the latest one counts.</p>
@@ -228,6 +233,9 @@ export function Content() {
         <p>
           Cross-country trails have SchweizMobil&apos;s level: easy up to 8 km and 100 m of ascent, medium up to 16 km
           and 200 m, otherwise difficult. It says nothing about technique and isn&apos;t the color on the signs.
+        </p>
+        <p>
+          Cycling tours have SchweizMobil&apos;s fitness level too, by length and ascent. There is none for technique.
         </p>
         <p>If the source gives no grade:</p>
         <ul>
@@ -306,11 +314,11 @@ export function Content() {
             whether it can be done in one day.
           </p>
           <p>
-            Signposted hikes, winter hikes and mountain bike tours only have such a target if they aren&apos;t a stage
-            and their title names a summit, a pass or a hut. Otherwise they are variants if they share a large part of
-            the way, for example if one starts in the valley and the other at the top station: the one must follow the
-            other over at least {VARIANT_SHARE.shorter * 100}% of its length, and the other the one over at least{" "}
-            {VARIANT_SHARE.longer * 100}%. The same route in the opposite direction isn&apos;t one of them.
+            Signposted hikes, winter hikes, cycling and mountain bike tours only have such a target if they aren&apos;t
+            a stage and their title names a summit, a pass or a hut. Otherwise they are variants if they share a large
+            part of the way, for example if one starts in the valley and the other at the top station: the one must
+            follow the other over at least {VARIANT_SHARE.shorter * 100}% of its length, and the other the one over at
+            least {VARIANT_SHARE.longer * 100}%. The same route in the opposite direction isn&apos;t one of them.
           </p>
         </More>
       </section>
@@ -359,8 +367,8 @@ export function Content() {
             Camptocamp&apos;s waypoints.
           </p>
           <p>
-            Gipfelfenster calculates the highest point of the tours from Wanderland and Mountainbikeland from the
-            elevation profile.
+            Gipfelfenster calculates the highest point of the tours from Wanderland, Veloland and Mountainbikeland from
+            the elevation profile.
           </p>
           <p>
             Camptocamp sometimes doesn&apos;t count the ascent from the start that Gipfelfenster shows, but from a hut,
@@ -714,10 +722,11 @@ export function Content() {
         <h2 id="sperrungen">Closures</h2>
         <p>
           For {where((profile) => profile.closuresOn.length > 0)}, Gipfelfenster shows the closures that FEDRO (the
-          Federal Roads Office) and the cantons report on hiking trails and mountain bike routes: with a barrier icon
-          next to the title, with the text of the report on the tour&apos;s page and as a dashed line on the map. They
-          don&apos;t count for the rating. You can hide tours with a closure without a reported detour (advanced
-          filters). The reports can be incomplete; what is signposted on site applies.
+          Federal Roads Office) and the cantons report on hiking trails, cycling and mountain bike routes: with a
+          barrier icon next to the title, with the text of the report on the tour&apos;s page and as a dashed line on
+          the map. They don&apos;t count for the rating. Tours closed along their route without a reported detour are
+          listed only if you ask for them (advanced filters). The reports can be incomplete; what is signposted on site
+          applies.
         </p>
         <More>
           <ul>
@@ -726,7 +735,8 @@ export function Content() {
               section for at least {number(MIN_SHARED_KM * 1000)} m and is at most {number(NEAR_KM * 1000)} m beside it;
               if the section is shorter, over most of it. If the route only crosses it, it doesn&apos;t count. If there
               is no route, Gipfelfenster only checks the waypoints. Closures on mountain bike routes only count for
-              mountain bike tours.
+              mountain bike tours, those on cycling routes, including closed pass roads, for cycling and mountain bike
+              tours.
             </li>
             <li>
               <strong>Which days:</strong> If the report names a first and a last day, it only appears during this time,

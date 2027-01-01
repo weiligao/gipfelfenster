@@ -15,6 +15,7 @@ on:
       - "Import: Mountainbikeland"
       - "Import: snowshoe trails"
       - "Import: swisstopo"
+      - "Import: Veloland"
       - "Import: via ferratas"
       - "Import: Wanderland"
       - "Import: winter hiking trails"

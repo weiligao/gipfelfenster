@@ -31,8 +31,8 @@ export interface TourSearch {
   withoutConnection: boolean;
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
   withReports: boolean;
-  /** No tours with a closure on the day without a reported detour (off by default); only where closures are shown. */
-  hideClosed: boolean;
+  /** Also tours that a closure without a reported detour blocks that day (off by default); only where closures are shown. */
+  withClosed: boolean;
   /** Most hours in trains and buses, there and back; null for no limit. */
   travelHours: number | null;
   /** The weather and the conditions at least this good (default "good"); apply on days with a forecast. */
@@ -99,6 +99,7 @@ export const GRADE_SCALE = {
   mountaineering: "sac-alpine",
   rock_climbing: "french-rock",
   ice_climbing: "wi-ice",
+  cycling: "cycling",
   mountain_biking: "mtb-descent",
 } as const satisfies Record<TourActivity, GradeScale | null>;
 
@@ -132,6 +133,7 @@ export const ACTIVITY_SLUG: Record<TourActivity, string> = {
   mountaineering: "high-alpine-tour",
   rock_climbing: "climbing",
   ice_climbing: "ice-climbing",
+  cycling: "cycling-tour",
   mountain_biking: "mountain-bike-tour",
 };
 
@@ -313,7 +315,7 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
-    hideClosed: showsClosures(activity) && first(params, "closed") === "hide",
+    withClosed: showsClosures(activity) && first(params, "closed") === "any",
     travelHours: upTo(first(params, TRAVEL_PARAM), TRAVEL_BOUNDS),
     minWeather: minRating(first(params, "weather")),
     minConditions: minRating(first(params, "conditions")),
@@ -379,8 +381,8 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (search.withReports) {
     params.set("reports", "recent");
   }
-  if (search.hideClosed) {
-    params.set("closed", "hide");
+  if (search.withClosed) {
+    params.set("closed", "any");
   }
   if (search.travelHours !== null) {
     params.set(TRAVEL_PARAM, String(search.travelHours));

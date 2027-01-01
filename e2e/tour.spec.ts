@@ -435,6 +435,24 @@ test("says when no closure is reported, and nothing about them for a snowshoe to
   await expect(closuresOf(page)).toHaveCount(0);
 });
 
+test("grades a cycling tour by fitness and says on a tour by bike that connections may not take one", async ({
+  page,
+}) => {
+  await page.goto("/?activity=cycling-tour&weather=any&conditions=any&connection=any&closed=any");
+  await page.getByRole("link", { name: /^Lungererseerundfahrt/ }).click();
+  await expect(title(page)).toHaveText(/Lungererseerundfahrt/);
+  await expect(page.getByText(/prüft Gipfelfenster nicht/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^sbb\.ch/ }).last()).toHaveAttribute("href", /reisen-mit-velos/);
+  await expect(closuresOf(page)).toContainText("Hangrutsch");
+  await expect(closuresOf(page)).toContainText("Sperrungen im Ausland sind nicht erfasst. Stand ");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations).toEqual([]);
+  await page.goto(LIST);
+  await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
+  await expect(title(page)).toHaveText(/Von Les Rosalys/);
+  await expect(page.getByText(/prüft Gipfelfenster nicht/)).toHaveCount(0);
+});
+
 test("marks a tour with firing in the list, and has its times and notice on its page", async ({ page }) => {
   const name = "Militärisches Schiessen";
   await page.goto("/?activity=mountain-bike-tour&weather=any&conditions=any");

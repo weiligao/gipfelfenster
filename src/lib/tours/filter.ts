@@ -16,7 +16,7 @@ import type { TravelStop } from "../travel/stop";
 import { wayBack, wayThere, tourTravel, type TourTravel, type TravelDay } from "../travel/tour-day";
 import { sunriseMinutes, sunsetMinutes } from "../sun";
 import { stopWalk, type StopDistances } from "../walks/to-stop";
-import { closuresOn, type TrailClosures } from "../notices/closures";
+import { blocksTour, closuresOn, type TrailClosures } from "../notices/closures";
 import { firingOn, type FiringNotices } from "../notices/firing";
 import { wildlifeOn, type TourWildlife, type WildlifeNotices } from "../notices/wildlife";
 import type { AvalancheDay } from "../avalanche/bulletin";
@@ -507,7 +507,7 @@ export function countNamed(tours: readonly Tour[], text: string): number {
  * the search wants them, and the travel limit applies to the rest. With `weather`, each tour gets its forecast and ratings for the
  * day, and the minimum weather and conditions apply. `reports` adds each tour's
  * reports, which change neither a rating nor the order; with `withReports` only tours that
- * have a recent one are listed. With `hideClosed`, those with a closure without a detour that day are left out. The tour the search names (`search.tour`) is there whatever the filters say, and
+ * have a recent one are listed. Tours that a closure blocks that day are left out unless `withClosed`. The tour the search names (`search.tour`) is there whatever the filters say, and
  * with `withLeftOut` so is every tour a search by name finds, each with the filters that leave it out.
  */
 function matchingTours(
@@ -566,10 +566,7 @@ function matchingTours(
       return [];
     }
     const closed = closuresOf(tour, closures);
-    const byClosures = when(
-      "closed",
-      search.hideClosed && (closed?.value.some(({ hasDetour }) => !hasDetour) ?? false),
-    );
+    const byClosures = when("closed", !search.withClosed && (closed?.value.some(blocksTour) ?? false));
     if (!isKept && byClosures.length > 0) {
       return [];
     }
