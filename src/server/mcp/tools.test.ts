@@ -145,6 +145,13 @@ describe("searchTours", () => {
     expect(parse(await searchTours({ ...search, barrier_free_up_to: "easy" })).total).toBe(0);
   });
 
+  it("takes a level whatever its case, as it once was in lower case", async () => {
+    const search = { ...EVERY, activity: "cross-country-ski" };
+    const easy = parse(await searchTours({ ...search, grade_max: "Leicht" }));
+    expect(easy.total).toBeGreaterThan(0);
+    expect(parse(await searchTours({ ...search, grade_max: "leicht" })).total).toBe(easy.total);
+  });
+
   it("finds only tours with a recent report, like the site", async () => {
     const every = parse(await searchTours({ ...EVERY, activity: "ski-tour" }));
     const answer = parse(await searchTours({ ...EVERY, activity: "ski-tour", with_recent_report: true }));
@@ -300,7 +307,7 @@ describe("getTourDetails", () => {
   it("links the local website of a cross-country trail", async () => {
     const answer = parse(await getTourDetails({ id: await idOf("cross-country-ski", "andermatt") }));
     expect(answer.tour).toMatchObject({
-      grade: "leicht",
+      grade: "Leicht",
       conditions: null,
       local_website_url: expect.stringMatching(/^https/),
     });

@@ -50,14 +50,14 @@ describe("gradeNote", () => {
 
   it("says what the source gives for a converted grade", () => {
     expect(note(wanderlandGrade("medium"), "SchweizMobil")).toBe(
-      "SchweizMobil gibt «mittel» an, umgerechnet von Gipfelfenster.",
+      "SchweizMobil gibt «Mittel» an, umgerechnet von Gipfelfenster.",
     );
     expect(note(mtbGrade("V3"), "Camptocamp")).toBe("Camptocamp gibt «V3» an, umgerechnet von Gipfelfenster.");
   });
 
   it("gives a barrier-free trail's level for wheelchairs", () => {
     expect(note(barrierFreeGrade("difficult"), "Wanderland Schweiz")).toBe(
-      "Hindernisfreier Weg: Wanderland Schweiz gibt «schwer» für den Rollstuhl an. Zu Fuss gilt T1.",
+      "Hindernisfreier Weg: Wanderland Schweiz gibt «Schwer» für den Rollstuhl an. Zu Fuss gilt T1.",
     );
   });
 

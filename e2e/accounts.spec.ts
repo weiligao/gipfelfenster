@@ -72,13 +72,13 @@ test("a Google callback that doesn't match the flow ends on the sign-in page wit
   await page.goto("/api/auth/google/callback?code=x&state=forged");
   await expect(page).toHaveURL("/login?error=google");
   const error = page.getByRole("main").getByRole("alert");
-  await expect(error).toHaveText("Die Anmeldung mit Google hat nicht geklappt. Versuche es noch einmal.");
+  await expect(error).toHaveText("Die Anmeldung mit Google hat nicht funktioniert. Versuche es noch einmal.");
 
   // Also when it was to link Google to an account that is signed in.
   await addAuthenticator(page);
   await createAccount(page);
   await page.goto("/login?error=google_in_use");
-  await expect(error).toContainText("gehört schon zu einem anderen Gipfelfenster-Konto");
+  await expect(error).toContainText("gehört bereits zu einem anderen Gipfelfenster-Konto");
   await expect(page.getByText("Du bist angemeldet.")).toBeVisible();
 });
 
@@ -94,7 +94,7 @@ test("adds a passkey on another device, and keeps the last one", async ({ page }
   // This device already has one.
   await page.getByRole("button", { name: "Passkey auf diesem Gerät hinzufügen" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "Auf diesem Gerät ist schon ein Passkey für dein Konto.",
+    "Auf diesem Gerät gibt es bereits einen Passkey für dein Konto.",
   );
 
   // Another device: the first authenticator is gone, a new one answers.
@@ -128,7 +128,7 @@ test("deletes the account after confirming, so its passkey no longer signs in", 
   await page.goto("/login");
   await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "Die Anmeldung hat nicht geklappt. Versuche es noch einmal.",
+    "Die Anmeldung hat nicht funktioniert. Versuche es noch einmal.",
   );
 });
 

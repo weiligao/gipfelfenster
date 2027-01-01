@@ -85,7 +85,7 @@ it("takes the mark back and says why when it can't be saved", async () => {
   answers["PUT /api/favorites/8"] = { status: 409 };
   await click("Niesen");
   expect(isPressed("Niesen")).toBe(false);
-  expect(container.textContent).toContain("Du hast schon 100 Favoriten.");
+  expect(container.textContent).toContain("Du hast bereits 100 Favoriten.");
 });
 
 it("doesn't change a favorite it couldn't load", async () => {
