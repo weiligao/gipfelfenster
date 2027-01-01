@@ -870,8 +870,8 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel, for production; GitHub: secret in the environment `Database` | Postgres connection. In Vercel the pooled address with the user `gipfelfenster_web`, which can only read (see [Database user](#database-user)); in GitHub the unpooled (direct) address with the owner, for migrations and pipelines. Previews get the address of their own branch from `ci.yml` |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in |
-| `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel, for production: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in. Previews don't have them, so that code in a pull request can't reach the accounts |
+| `KV_REST_API_READ_ONLY_TOKEN` | `.env.local`, by hand; optional | Used instead by `next dev` and, if set there, by previews, so that they never change production's accounts. Signing in doesn't work with it either |
 | `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | For signing in with Google: OAuth client (type "Web application") from the Google Cloud Console, with the redirect URI `https://gipfelfenster.vercel.app/api/auth/google/callback` and only the `openid` scope |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
@@ -880,7 +880,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 `Production` and `Preview` wait for the owner's approval; `Database` and `Release` don't. All but `Preview` only accept the branch `main`, so a pipeline can't be started from another branch. Every other secret that deploys or reaches production is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 
-The Upstash integration also adds `KV_URL` and `REDIS_URL`; the app doesn't use them.
+The Upstash integration also adds `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` and `REDIS_URL` for production; the site doesn't use them there.
 
 ### Database user
 
