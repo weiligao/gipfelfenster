@@ -151,7 +151,7 @@ export function Content() {
       </section>
 
       <section>
-        <h2>Tempo di viaggio</h2>
+        <h2 id="reisezeit">Tempo di viaggio</h2>
         <p>
           Il tempo di viaggio è la somma dell&apos;andata più breve e del ritorno più breve con i mezzi pubblici dalla
           fermata scelta, o da {ORIGINS[0].name} se non ne scegli nessuna, secondo l&apos;orario e senza ritardi:

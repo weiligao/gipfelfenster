@@ -153,7 +153,7 @@ export function Content() {
       </section>
 
       <section>
-        <h2>Temps de trajet</h2>
+        <h2 id="reisezeit">Temps de trajet</h2>
         <p>
           Le temps de trajet est la somme de l&apos;aller le plus court et du retour le plus court en transports publics
           depuis l&apos;arrêt choisi, ou depuis {ORIGINS[0].name} si tu n&apos;en choisis aucun, selon l&apos;horaire et

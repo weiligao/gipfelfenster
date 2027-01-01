@@ -84,6 +84,16 @@ describe("useRememberedFilters", () => {
     expect(restore).not.toHaveBeenCalled();
   });
 
+  it("keeps the stored filters on a link that says so, until the visitor changes one", async () => {
+    localStorage.setItem("filters", "activity=hike&travel-max=3");
+    window.history.replaceState(null, "", "/?activity=hike&weather=any&remember=no");
+    await render("?activity=hike&weather=any");
+    await render("?activity=hike&weather=any&date=2026-12-24");
+    expect(localStorage.getItem("filters")).toBe("activity=hike&travel-max=3");
+    await render("?activity=hike&weather=any&travel-max=2");
+    expect(localStorage.getItem("filters")).toBe("activity=hike&weather=any&travel-max=2");
+  });
+
   it("works without remembering when the browser blocks storage", async () => {
     const blocked = () => {
       throw new DOMException("blocked", "SecurityError");

@@ -36,7 +36,21 @@ export const en: Messages = {
   germanOnly: {
     note: "This page is available in German only. The German text applies.",
   },
+  tourTypes: {
+    skitouring: "Ski tours",
+    snowshoeing: "Snowshoe tours",
+    winter_hiking: "Winter hikes",
+    cross_country_skiing: "Cross-country trails",
+    hiking: "Hikes",
+    via_ferrata: "Via ferrata tours",
+    mountaineering: "High alpine tours",
+    rock_climbing: "Rock climbs",
+    ice_climbing: "Ice climbs",
+    cycling: "Cycling tours",
+    mountain_biking: "Mountain bike tours",
+  },
   footer: {
+    tourTypes: "Tour types",
     privacy: "Privacy policy (in German)",
     legal: "Legal notice (in German)",
     calculations: "How Gipfelfenster calculates",

@@ -150,7 +150,7 @@ export function Content() {
       </section>
 
       <section>
-        <h2>Reisezeit</h2>
+        <h2 id="reisezeit">Reisezeit</h2>
         <p>
           Die Reisezeit ist die Summe der kürzesten Hinfahrt und der kürzesten Rückfahrt mit dem ÖV ab der gewählten
           Haltestelle, ohne Wahl ab {ORIGINS[0].name}, nach Fahrplan und ohne Verspätungen:

@@ -147,7 +147,7 @@ export function Content() {
       </section>
 
       <section>
-        <h2>Travel time</h2>
+        <h2 id="reisezeit">Travel time</h2>
         <p>
           The travel time is the sum of the shortest journey there and the shortest journey back by public transport
           from the chosen stop, or from {ORIGINS[0].name} if you choose none, by the timetable and without delays:
