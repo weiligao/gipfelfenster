@@ -182,7 +182,7 @@ export function Content() {
           time if the start or the end isn&apos;t known or has no stop nearby, or if the stop is missing from the
           timetable data, mostly with chairlifts and seasonal buses. Gipfelfenster doesn&apos;t estimate how long the
           tour takes: you decide whether the time in between is enough. Times and distance from the source are on the
-          tour&apos;s page, unchanged; the list, filters and ratings don&apos;t use them.
+          tour&apos;s page, unchanged; the distance is also in the list and the filters. The ratings use neither.
         </p>
         <p>
           For {where((profile) => profile.withBike === true)}, Gipfelfenster doesn&apos;t check whether a connection

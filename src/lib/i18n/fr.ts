@@ -226,6 +226,7 @@ export const fr: Messages = {
       "Chemins que La Suisse à pied indique comme sans obstacles. Le degré vaut pour le fauteuil roulant. Gipfelfenster ne vérifie pas si les arrêts et les liaisons sont sans obstacles.",
     ascent: "Montée",
     descent: "Descente",
+    distance: "Distance",
     rangeFrom: "{label}, de",
     rangeTo: "{label}, à",
     any: "Indifférent",
@@ -234,6 +235,7 @@ export const fr: Messages = {
     between: "{min} – {max}",
     hoursUnit: "{value} h",
     metersUnit: "{value} m",
+    kilometersUnit: "{value} km",
     withoutConnection: "Aussi les courses sans liaison en transports publics",
     withReports: "Seulement avec un compte rendu des 14 derniers jours",
     withClosed: "Aussi les courses fermées sans déviation",
@@ -554,7 +556,6 @@ export const fr: Messages = {
     gradeBarrierFree:
       "Chemin sans obstacles : {source} indique « {grade} » pour le fauteuil roulant. À pied, il compte comme T1.",
     gradeFitness: "Niveau de {source} selon la longueur et la montée, pas selon la technique.",
-    noGrades: "Les chemins de randonnée hivernale n'ont pas de degré de difficulté.",
     bikes: "Gipfelfenster ne vérifie pas si une liaison accepte les vélos. Règles et réservation :",
     noConnection: "Aucune liaison adaptée en transports publics ce jour-là.",
     noForecastDay: "Pas encore de prévisions (seulement 5 jours à l'avance environ).",

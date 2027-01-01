@@ -37,7 +37,7 @@ import {
 } from "./sources";
 import { hasStops, unknownEnd } from "./ends";
 import { isDirected, journeyEnds, traverseEnds } from "./journey-ends";
-import type { StatedValues } from "./imported";
+import type { StatedTimes } from "./imported";
 import type { SurfaceKm } from "./surface";
 import type { Tour, TourSourceLink } from "./loaded";
 import {
@@ -203,8 +203,8 @@ function closuresOf(tour: Tour, closures: NoticesOnDay<TrailClosures> | null): T
   };
 }
 
-/** Its source's times and length, for the tour's own page only: the list, the filters and the ratings don't use them. */
-export function statedValues({ sources: [primary] }: Tour, stated: StatedValues): Sourced<StatedValues> {
+/** Its source's times, for the tour's own page only: the list, the filters and the ratings don't use them. */
+export function statedValues({ sources: [primary] }: Tour, stated: StatedTimes): Sourced<StatedTimes> {
   return sourcedFrom(primary, stated, "stated");
 }
 
@@ -416,7 +416,7 @@ function summary(
   const sourced = <T>(value: T, method: Sourced<T>["method"]) => sourcedFrom(primary, value, method);
   const target = shownTarget(tour);
   const note = climbNote(tour);
-  const climb = (value: number | null) => (value === null ? null : sourced(value, "stated"));
+  const stated = (value: number | null) => (value === null ? null : sourced(value, "stated"));
   return {
     id: tour.id,
     activity: tour.activity,
@@ -431,8 +431,9 @@ function summary(
     remoteEnds: journeyEnds(tour).flatMap((end) => remoteEnd(end, links) ?? []),
     unknownEnd: unknownEnd(tour),
     grade: tour.grade && gradeOf(tour.grade, primary),
-    ascentM: climb(tour.ascentM),
-    descentM: climb(tour.descentM),
+    ascentM: stated(tour.ascentM),
+    descentM: stated(tour.descentM),
+    distanceKm: stated(tour.distanceKm),
     climbNote: note && sourced(note, "calculated"),
     target: target && sourced({ name: target.name, elevationM: target.elevationM }, "calculated"),
     highestPointM:
@@ -445,6 +446,7 @@ const byTitle = (a: TourSummary, b: TourSummary) => a.title.localeCompare(b.titl
 const SORT_KEYS: Record<Exclude<TourSort, "name">, (tour: TourSummary) => number | null> = {
   grade: (tour) => tour.grade?.value.rank ?? null,
   ascent: (tour) => tour.ascentM?.value ?? null,
+  distance: (tour) => tour.distanceKm?.value ?? null,
   descent: (tour) => tour.descentM?.value ?? null,
   target: (tour) => tour.target?.value.elevationM ?? null,
   travel: (tour) => tour.travel?.minutes ?? null,
@@ -528,6 +530,7 @@ function matchingTours(
     ...when("barrierFree", !passesBarrierFree(tour, search)),
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
+    ...when("distance", !within(tour.distanceKm, search.distanceKm)),
     ...when("hidden", hidden?.has(tour.id) ?? false),
   ];
   const leftOutByRatings = (tour: Tour, forecast: TourSummary["weather"]): LeftOutBy[] =>

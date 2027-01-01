@@ -146,6 +146,18 @@ describe("searchTours", () => {
     expect(parse(await searchTours({ ...search, barrier_free_up_to: "easy" })).total).toBe(0);
   });
 
+  it("limits the length, and refuses where tours have none", async () => {
+    const hikes = { ...EVERY, activity: "hike" };
+    const answer = parse(await searchTours({ ...hikes, distance_max_km: 10 }));
+    expect(answer.total).toBeGreaterThan(0);
+    expect(answer.total).toBeLessThan(parse(await searchTours(hikes)).total);
+    expect(answer.tours[0].distance_km).toBeLessThanOrEqual(10);
+    expect(answer.search_url).toContain("distance-max=10");
+    expect((await searchTours({ ...EVERY, activity: "ski-tour", distance_max_km: 10 })).isError).toBe(true);
+    expect((await searchTours({ ...hikes, distance_max_km: 40 })).isError).toBe(true);
+    expect((await searchTours({ ...EVERY, activity: "cycling-tour", distance_max_km: 40 })).isError).toBeUndefined();
+  });
+
   it("takes a level whatever its case, as it once was in lower case", async () => {
     const search = { ...EVERY, activity: "cross-country-ski" };
     const easy = parse(await searchTours({ ...search, grade_max: "Leicht" }));

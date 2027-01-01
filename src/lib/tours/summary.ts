@@ -25,6 +25,7 @@ export type LeftOutBy =
   | "barrierFree"
   | "ascent"
   | "descent"
+  | "distance"
   | "reports"
   | "closed"
   | "hidden";
@@ -55,6 +56,8 @@ export interface TourSummary {
   grade: Sourced<{ label: string; original: string; rank: number }> | null;
   ascentM: Sourced<number> | null;
   descentM: Sourced<number> | null;
+  /** Its length, where its source states one. */
+  distanceKm: Sourced<number> | null;
   /** Set when the ascent is counted from elsewhere than its start. */
   climbNote: Sourced<ClimbNote> | null;
   /** Where it leads (`shownTarget`); null for a loop without one place its title or waypoints single out. */

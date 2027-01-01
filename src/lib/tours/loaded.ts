@@ -51,6 +51,7 @@ export interface Tour {
   grade: { label: string; original: string; rank: number; from?: { url: string; fetchedAt: string } } | null;
   ascentM: number | null;
   descentM: number | null;
+  distanceKm: number | null;
   highestPointM: number | null;
   /** Where its ascent is counted from, if that isn't each of its starts (climb-from.ts). */
   climbFrom: ClimbOrigin | null;

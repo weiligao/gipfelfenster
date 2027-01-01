@@ -56,6 +56,7 @@ test("shows a tour's card by keyboard, and Escape closes it", async ({ page }) =
   await expect(card(page).getByRole("term")).toHaveText([
     "Ziel",
     "Schwierigkeit",
+    "Distanz",
     "Aufstieg",
     "Abstieg",
     "Reisezeit",

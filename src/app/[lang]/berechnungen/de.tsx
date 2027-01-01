@@ -185,7 +185,8 @@ export function Content() {
           Reisezeit gibt es, wenn Start oder Ende nicht bekannt oder ohne Haltestelle in der Nähe ist oder die
           Haltestelle in den Fahrplandaten fehlt, vor allem bei Sesselbahnen und saisonalen Bussen. Wie lange die Tour
           dauert, schätzt Gipfelfenster nicht: Ob die Zeit dazwischen reicht, entscheidest du. Zeiten und Distanz aus
-          der Quelle stehen unverändert auf der Seite der Tour; Liste, Filter und Bewertungen verwenden sie nicht.
+          der Quelle stehen unverändert auf der Seite der Tour; die Distanz auch in Liste und Filter. Die Bewertungen
+          verwenden beide nicht.
         </p>
         <p>
           Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster bei {where((profile) => profile.withBike === true)}{" "}

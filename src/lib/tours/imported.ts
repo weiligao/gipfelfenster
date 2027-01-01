@@ -51,6 +51,9 @@ export interface StatedValues {
   distanceKm: number | null;
 }
 
+/** The times alone, which only the tour's own page shows. */
+export type StatedTimes = Omit<StatedValues, "distanceKm">;
+
 /** Where a stated ascent is most likely counted from, found at import; what isn't known is null. */
 export interface ClimbOrigin {
   elevationM: number | null;

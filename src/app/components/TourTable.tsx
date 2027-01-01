@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TourResults, TourSummary } from "@/lib/tours/summary";
 import { fill, type Messages } from "@/lib/i18n";
 import { apiPath, localePath } from "@/lib/i18n/locale";
-import { PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
+import { hasDistance, PAGE_SIZE, tourSearchQuery, type TourSearch } from "@/lib/tour-search";
 import { ClimbValue } from "./ClimbValue";
 import { FavoriteButton } from "./FavoriteButton";
 import { HiddenTours } from "./HiddenTours";
@@ -14,7 +14,7 @@ import { NoticeMark } from "./NoticeMark";
 import { RatingNote } from "./RatingNote";
 import { lastRows, rememberRows } from "./list-place";
 import { TourPageLink } from "./TourPageLink";
-import { tourValues, widerKeys } from "./TourDetails";
+import { hasValue, tourValues } from "./TourDetails";
 import { SortBar, SortHeader } from "./TourSort";
 import { TitleText } from "./TitleText";
 import { leftOutText, noTours } from "./tour-texts";
@@ -32,8 +32,19 @@ const td = "px-2 py-3 align-top text-rock-700 xl:px-4";
 /** Number columns are right-aligned, so the digits line up. */
 const numeric = "whitespace-nowrap text-right tabular-nums";
 const wide = "hidden sm:table-cell";
-/** Target and descent need 900 px; below that only the tour's page has them. */
-const wider = "hidden min-[900px]:table-cell";
+/**
+ * From which width a column has room; below that only the tour's page has the value. Where there is a column for the
+ * length, which needs 768 px, target and descent need 1024 instead of 900.
+ */
+function columnWidth(key: string, withDistance: boolean): string {
+  if (key === "distance") {
+    return "hidden md:table-cell";
+  }
+  if (key !== "target" && key !== "descent") {
+    return wide;
+  }
+  return withDistance ? "hidden lg:table-cell" : "hidden min-[900px]:table-cell";
+}
 /** The columns with text instead of numbers. */
 const columnStyles: Partial<Record<string, string>> = { target: "", grade: "whitespace-nowrap" };
 
@@ -60,7 +71,7 @@ function Row({
     ...values.map(({ key, label, value, missing, note }) => ({
       key,
       label,
-      className: `${widerKeys.has(key) ? wider : wide} ${columnStyles[key] ?? numeric}`,
+      className: `${columnWidth(key, hasDistance(tour.activity))} ${columnStyles[key] ?? numeric}`,
       content: (id: string) =>
         value === null ? (
           <MissingValue id={id} label={label} reason={missing} messages={messages} />
@@ -307,6 +318,8 @@ export function TourTable({
   );
   const leftOut = tours.filter(({ leftOutBy }) => leftOutBy.length > 0);
   const sorting = { search, withTravel, withWeather };
+  const withGrade = hasValue(search.activity, "grade");
+  const withDistance = hasValue(search.activity, "distance");
   return (
     <>
       <SortBar search={search} withTravel={withTravel} withWeather={withWeather} messages={messages} />
@@ -320,16 +333,31 @@ export function TourTable({
               <SortHeader column="name" className={th} {...sorting}>
                 {columns.title}
               </SortHeader>
-              <SortHeader column="target" className={`${th} ${wider}`} {...sorting}>
+              <SortHeader column="target" className={`${th} ${columnWidth("target", withDistance)}`} {...sorting}>
                 {columns.target}
               </SortHeader>
-              <SortHeader column="grade" className={th} {...sorting}>
-                {columns.grade}
-              </SortHeader>
+              {withGrade && (
+                <SortHeader column="grade" className={th} {...sorting}>
+                  {columns.grade}
+                </SortHeader>
+              )}
+              {withDistance && (
+                <SortHeader
+                  column="distance"
+                  className={`${th} ${columnWidth("distance", withDistance)} text-right`}
+                  {...sorting}
+                >
+                  {columns.distance}
+                </SortHeader>
+              )}
               <SortHeader column="ascent" className={`${th} text-right`} {...sorting}>
                 {columns.ascent}
               </SortHeader>
-              <SortHeader column="descent" className={`${th} ${wider} text-right`} {...sorting}>
+              <SortHeader
+                column="descent"
+                className={`${th} ${columnWidth("descent", withDistance)} text-right`}
+                {...sorting}
+              >
                 {columns.descent}
               </SortHeader>
               {withTravel && (
@@ -370,7 +398,7 @@ export function TourTable({
               <tr className="border-b border-rock-200 bg-rock-50">
                 <th
                   scope="rowgroup"
-                  colSpan={7 + Number(withTravel) + Number(withHide)}
+                  colSpan={6 + Number(withGrade) + Number(withDistance) + Number(withTravel) + Number(withHide)}
                   className="px-2 py-2 text-left font-medium text-rock-700 max-sm:pl-4 xl:px-4"
                 >
                   {text.leftOut}

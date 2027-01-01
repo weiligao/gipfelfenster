@@ -29,6 +29,7 @@ const tour = (change: Partial<Tour> = {}): Tour => ({
   points: [],
   ascentM: null,
   descentM: null,
+  distanceKm: null,
   highestPointM: null,
   climbFrom: null,
   aspects: [],

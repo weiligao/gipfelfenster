@@ -68,6 +68,7 @@ const TOUR: Tour = {
   grade: null,
   ascentM: 1000,
   descentM: 1000,
+  distanceKm: null,
   highestPointM: 2500,
   climbFrom: null,
   aspects: ["N"],

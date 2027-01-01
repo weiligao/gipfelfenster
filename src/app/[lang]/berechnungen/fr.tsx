@@ -192,7 +192,8 @@ export function Content() {
           d&apos;arrêt à proximité, ou si l&apos;arrêt manque dans les données de l&apos;horaire, le plus souvent pour
           les télésièges et les bus saisonniers. Gipfelfenster n&apos;estime pas la durée de la course : c&apos;est toi
           qui décides si le temps entre les deux suffit. Les temps et la distance de la source figurent tels quels sur
-          la page de la course ; la liste, les filtres et les évaluations ne les utilisent pas.
+          la page de la course ; la distance aussi dans la liste et les filtres. Les évaluations n&apos;utilisent ni les
+          uns ni l&apos;autre.
         </p>
         <p>
           Pour {where((profile) => profile.withBike === true)}, Gipfelfenster ne vérifie pas si une liaison accepte les

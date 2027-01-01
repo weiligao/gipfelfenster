@@ -16,6 +16,9 @@ import {
   ACTIVITIES,
   ACTIVITY_SLUG,
   CLIMB_BOUNDS,
+  distanceBounds,
+  MEASURED_ACTIVITIES,
+  hasDistance,
   GRADE_SCALE,
   gradesOf,
   MAX_TEXT,
@@ -79,6 +82,10 @@ const climb = z
   .min(CLIMB_BOUNDS.min + CLIMB_BOUNDS.step)
   .max(CLIMB_BOUNDS.max - CLIMB_BOUNDS.step)
   .optional();
+const distance = z.number().int().min(1).optional();
+const WITH_DISTANCE = `Only signposted routes state one; tours without are left out. At most ${MEASURED_ACTIVITIES.map(
+  (activity) => `${distanceBounds(activity).max - 1} for ${ACTIVITY_SLUG[activity]}`,
+).join(", ")}; not for the other activities.`;
 const minRating = z.enum(MIN_RATINGS as [string, ...string[]]).optional();
 
 export const searchToursInput = z.object({
@@ -109,6 +116,8 @@ export const searchToursInput = z.object({
   ascent_max_m: climb.describe("Most ascent in meters, in steps of 100."),
   descent_min_m: climb.describe("Least descent in meters, in steps of 100."),
   descent_max_m: climb.describe("Most descent in meters, in steps of 100."),
+  distance_min_km: distance.describe(`Least length in kilometers. ${WITH_DISTANCE}`),
+  distance_max_km: distance.describe(`Most length in kilometers. ${WITH_DISTANCE}`),
   travel_max_hours: z
     .number()
     .multipleOf(TRAVEL_BOUNDS.step)
@@ -247,6 +256,25 @@ function barrierFreeRange(
   return { min: null, max: place < BARRIER_FREE_LEVELS.length ? place : null };
 }
 
+function distanceRange(
+  activity: TourActivity,
+  { distance_min_km: min, distance_max_km: max }: z.infer<typeof searchToursInput>,
+): Range {
+  if (!hasDistance(activity) && (min !== undefined || max !== undefined)) {
+    throw new InvalidArgument(
+      `The tours of ${ACTIVITY_SLUG[activity]} have no length: leave out distance_min_km and distance_max_km.`,
+    );
+  }
+  // Beyond the website's slider, the search's link would leave the limit out.
+  const most = hasDistance(activity) ? distanceBounds(activity).max - 1 : 0;
+  if (Math.max(min ?? 0, max ?? 0) > most) {
+    throw new InvalidArgument(
+      `Few tours of ${ACTIVITY_SLUG[activity]} are longer than ${most} km: limit their length from 1 to ${most} km.`,
+    );
+  }
+  return ordered("length", min, max);
+}
+
 function ordered(what: string, min: number | null | undefined, max: number | null | undefined): Range {
   if (typeof min === "number" && typeof max === "number" && min > max) {
     throw new InvalidArgument(`The lowest ${what} must not be above the highest.`);
@@ -302,6 +330,7 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       barrierFree: barrierFreeRange(activity, args),
       ascentM: ordered("ascent", args.ascent_min_m, args.ascent_max_m),
       descentM: ordered("descent", args.descent_min_m, args.descent_max_m),
+      distanceKm: distanceRange(activity, args),
       travelHours: args.travel_max_hours ?? null,
       minWeather: MIN_RATINGS.find((rating) => rating === args.min_weather) ?? defaults.minWeather,
       minConditions: MIN_RATINGS.find((rating) => rating === args.min_conditions) ?? defaults.minConditions,

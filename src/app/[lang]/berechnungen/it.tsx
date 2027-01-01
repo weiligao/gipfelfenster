@@ -186,7 +186,8 @@ export function Content() {
           c&apos;è un tempo di viaggio se la partenza o l&apos;arrivo non è conosciuto o non ha una fermata nelle
           vicinanze, o se la fermata manca nei dati dell&apos;orario, per lo più con seggiovie e autobus stagionali.
           Gipfelfenster non stima quanto dura la gita: decidi tu se il tempo nel mezzo basta. I tempi e la distanza
-          della fonte sono indicati invariati sulla pagina della gita; la lista, i filtri e le valutazioni non li usano.
+          della fonte sono indicati invariati sulla pagina della gita; la distanza anche nella lista e nei filtri. Le
+          valutazioni non usano né gli uni né l&apos;altra.
         </p>
         <p>
           Per {where((profile) => profile.withBike === true)}, Gipfelfenster non verifica se un collegamento trasporta

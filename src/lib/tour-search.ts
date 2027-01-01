@@ -27,6 +27,8 @@ export interface TourSearch {
   ascentM: Range;
   /** Descent in meters, like the ascent. */
   descentM: Range;
+  /** Length in kilometers, like the ascent; only for activities with lengths (`hasDistance`). */
+  distanceKm: Range;
   /** Also tours without a stop at their start and end or without a connection that day (off by default). */
   withoutConnection: boolean;
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
@@ -49,10 +51,12 @@ export interface TourSearch {
   page: number;
 }
 
-export type TourSort = "name" | "grade" | "ascent" | "descent" | "target" | "travel" | "weather" | "conditions";
+export type TourSort =
+  "name" | "grade" | "distance" | "ascent" | "descent" | "target" | "travel" | "weather" | "conditions";
 export const SORTS: readonly TourSort[] = [
   "name",
   "grade",
+  "distance",
   "ascent",
   "descent",
   "target",
@@ -112,6 +116,38 @@ export const hasGrades = (activity: TourActivity): activity is GradedActivity =>
 
 export const GRADED_ACTIVITIES: readonly GradedActivity[] = ACTIVITIES.filter(hasGrades);
 
+const upToKm = (max: number): RangeBounds => ({ min: 0, max, step: 1 });
+
+/**
+ * The slider over each activity's length in kilometers; null where no source states one: only the signposted routes' do.
+ * At most 3 in 100 are longer than its end (1 January 2027: hikes up to 35 km, winter hikes 17, cross-country trails 46,
+ * rides 77).
+ */
+const DISTANCE_BOUNDS = {
+  skitouring: null,
+  snowshoeing: upToKm(15),
+  winter_hiking: upToKm(15),
+  cross_country_skiing: upToKm(30),
+  hiking: upToKm(30),
+  via_ferrata: null,
+  mountaineering: null,
+  rock_climbing: null,
+  ice_climbing: null,
+  cycling: upToKm(70),
+  mountain_biking: upToKm(70),
+} satisfies Record<TourActivity, RangeBounds | null>;
+
+/** An activity whose tours can have a length. */
+export type MeasuredActivity = {
+  [A in TourActivity]: (typeof DISTANCE_BOUNDS)[A] extends null ? never : A;
+}[TourActivity];
+
+export const hasDistance = (activity: TourActivity): activity is MeasuredActivity => DISTANCE_BOUNDS[activity] !== null;
+
+export const MEASURED_ACTIVITIES: readonly MeasuredActivity[] = ACTIVITIES.filter(hasDistance);
+
+export const distanceBounds = (activity: MeasuredActivity): RangeBounds => DISTANCE_BOUNDS[activity];
+
 /** An activity's main grades, easiest first; none where its tours have no grade. */
 export function gradesOf(activity: TourActivity): GradeGroup[] {
   const scale = GRADE_SCALE[activity];
@@ -160,6 +196,7 @@ export const RANGE_PARAMS = {
   barrierFree: { min: "barrier-free-min", max: "barrier-free-max" },
   ascentM: { min: "ascent-min", max: "ascent-max" },
   descentM: { min: "descent-min", max: "descent-max" },
+  distanceKm: { min: "distance-min", max: "distance-max" },
 } as const;
 
 /** The travel-time limit's parameter. */
@@ -257,11 +294,25 @@ function gradeRange(params: SearchParams, activity: TourActivity): Range {
   if (!hasGrades(activity)) {
     return { min: null, max: null };
   }
-  const text = (name: string) => {
-    const values = all(params, name);
-    return values[values.length > 1 ? GRADED_ACTIVITIES.indexOf(activity) : 0] ?? "";
-  };
+  const text = (name: string) => ofActivity(params, name, GRADED_ACTIVITIES.indexOf(activity));
   return places(text(RANGE_PARAMS.grade.min), text(RANGE_PARAMS.grade.max), gradeBounds(activity));
+}
+
+/** Submitted like the grades, in the order of `MEASURED_ACTIVITIES`. */
+function distanceRange(params: SearchParams, activity: MeasuredActivity): Range {
+  const names = RANGE_PARAMS.distanceKm;
+  const index = MEASURED_ACTIVITIES.indexOf(activity);
+  return range(
+    { [names.min]: ofActivity(params, names.min, index), [names.max]: ofActivity(params, names.max, index) },
+    names,
+    distanceBounds(activity),
+  );
+}
+
+/** A parameter's value, or the one at the activity's place where the form submitted one per activity. */
+function ofActivity(params: SearchParams, name: string, index: number): string {
+  const values = all(params, name);
+  return values[values.length > 1 ? index : 0] ?? "";
 }
 
 /** A range of places on a scale, ends included: one place alone can be chosen at either end. */
@@ -313,6 +364,7 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     barrierFree,
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
+    distanceKm: hasDistance(activity) ? distanceRange(params, activity) : { min: null, max: null },
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
     withClosed: showsClosures(activity) && first(params, "closed") === "any",
@@ -366,7 +418,7 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   if (search.barrierFree) {
     params.set(BARRIER_FREE_PARAM, BARRIER_FREE_ONLY);
   }
-  for (const key of ["grade", "barrierFree", "ascentM", "descentM"] as const) {
+  for (const key of ["grade", "barrierFree", "ascentM", "descentM", "distanceKm"] as const) {
     const { min, max } = search[key] ?? { min: null, max: null };
     if (min !== null) {
       params.set(RANGE_PARAMS[key].min, String(min));

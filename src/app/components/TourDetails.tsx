@@ -7,11 +7,12 @@ import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourWildlife } from "@/lib/notices/wildlife";
 import type { Sourced } from "@/lib/sourced";
-import { hasGrades } from "@/lib/tour-search";
+import { hasDistance, hasGrades } from "@/lib/tour-search";
 import { FERRATA_GRADE_SOURCE } from "@/lib/tours/sources";
-import type { StatedValues } from "@/lib/tours/imported";
+import type { StatedTimes } from "@/lib/tours/imported";
 import type { SurfaceKm } from "@/lib/tours/surface";
 import type { HutLink } from "@/lib/weather/tour";
+import type { TourActivity } from "@/lib/tours/tour";
 import type { TourSummary, TripHalf, Variant, Waypoint } from "@/lib/tours/summary";
 import { SBB_BIKES_URL } from "@/lib/travel/sbb-link";
 import type { TravelStop } from "@/lib/travel/stop";
@@ -28,9 +29,6 @@ import { Surface } from "./Surface";
 import { TourSources } from "./TourTitle";
 import { WaypointTable } from "./WeatherDetails";
 import { Wildlife } from "./Wildlife";
-
-/** Values whose columns need 900 px; below that only the tour's page has them. */
-export const widerKeys = new Set(["descent", "target"]);
 
 function meters(value: Sourced<number> | null, messages: Messages) {
   return value ? formatMeters(value.value, messages.intlLocale) : null;
@@ -116,20 +114,29 @@ export function gradeNote({ value, source }: NonNullable<TourSummary["grade"]>, 
   );
 }
 
+/** Whether a tour type has a value at all: some have no grades, others no lengths. Then its column and its filter are left out. */
+export const hasValue = (activity: TourActivity, key: string) =>
+  (key !== "grade" || hasGrades(activity)) && (key !== "distance" || hasDistance(activity));
+
 /** What a tour's row and its page both show. */
 export function tourValues(tour: TourSummary, withWeather: boolean, messages: Messages) {
   const text = messages.tour;
   const noSourceValue = fill(text.noSourceValue, { source: tour.site });
-  const noGrade = hasGrades(tour.activity) ? noSourceValue : text.noGrades;
-  // Columns in the list, on phones below the title; `missing` says why there is no value.
+  // Columns in the list, on phones below the title, those the tour type has; `missing` says why there is no value.
   const values: { key: string; label: string; value: string | null; missing: string; note?: string | null }[] = [
     { key: "target", label: text.target, value: targetText(tour, messages), missing: noTargetReason(tour, messages) },
     {
       key: "grade",
       label: text.grade,
       value: tour.grade && gradeIn(messages, tour.grade.value.label),
-      missing: noGrade,
+      missing: noSourceValue,
       note: tour.grade && gradeNote(tour.grade, messages),
+    },
+    {
+      key: "distance",
+      label: text.distance,
+      value: tour.distanceKm && `${formatNumber(tour.distanceKm.value, messages.intlLocale)} km`,
+      missing: noSourceValue,
     },
     {
       key: "ascent",
@@ -146,28 +153,22 @@ export function tourValues(tour: TourSummary, withWeather: boolean, messages: Me
       note: climbNoteText(tour, "descent", messages),
     },
   ];
-  return { values, ...dayValues(tour, withWeather, messages) };
+  return {
+    values: values.filter(({ key }) => hasValue(tour.activity, key)),
+    ...dayValues(tour, withWeather, messages),
+  };
 }
 
-/** The length and the walking time the tour's source states; nothing for one it doesn't state. */
-export function routeValues({ walkingMin, walkingBackMin, distanceKm }: StatedValues, messages: Messages) {
+/** The walking time the tour's source states; nothing if it doesn't state one. */
+export function routeValues({ walkingMin, walkingBackMin }: StatedTimes, messages: Messages) {
   const text = messages.tour;
-  const time = (minutes: number | null) => minutes && formatHoursMinutes(minutes);
-  const walking = time(walkingMin);
-  const back = time(walkingBackMin);
+  if (!walkingMin) {
+    return [];
+  }
+  const time = formatHoursMinutes(walkingMin);
   const eachWay = walkingMin === walkingBackMin ? text.eachWay : text.bothWays;
-  return [
-    {
-      key: "distance",
-      label: text.distance,
-      value: distanceKm && `${formatNumber(distanceKm, messages.intlLocale)} km`,
-    },
-    {
-      key: "walkingTime",
-      label: text.walkingTime,
-      value: walking && back ? fill(eachWay, { time: walking, back }) : walking,
-    },
-  ].flatMap(({ key, label, value }) => (value ? [{ key, label, value, missing: "" }] : []));
+  const value = walkingBackMin ? fill(eachWay, { time, back: formatHoursMinutes(walkingBackMin) }) : time;
+  return [{ key: "walkingTime", label: text.walkingTime, value, missing: "" }];
 }
 
 /** «810 m (3:30 h)»: the way up or down with the time the source states for it, if any; the time alone without meters. */
@@ -206,8 +207,8 @@ export function TourDetails({
   messages,
 }: {
   tour: TourSummary;
-  /** What its source says of times and length. */
-  stated: Sourced<StatedValues>;
+  /** What its source says of times. */
+  stated: Sourced<StatedTimes>;
   /** Null when it isn't known. */
   surface: Sourced<SurfaceKm> | null;
   /** The wildlife zones on it; null for a tour that isn't on snow. */

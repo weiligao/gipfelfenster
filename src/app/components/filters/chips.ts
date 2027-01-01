@@ -4,8 +4,10 @@ import { fill, type Messages } from "@/lib/i18n";
 import {
   BARRIER_FREE_BOUNDS,
   CLIMB_BOUNDS,
+  distanceBounds,
   gradeBounds,
   gradesOf,
+  hasDistance,
   hasGrades,
   TRAVEL_BOUNDS,
   type GradedActivity,
@@ -104,6 +106,19 @@ export function advancedChips(state: FilterState, messages: Messages): Chip[] {
         clear: { [key]: { min: CLIMB_BOUNDS.min, max: CLIMB_BOUNDS.max } },
       });
     }
+  }
+  const { activity } = state;
+  if (hasDistance(activity) && isLimited(state.distanceKm[activity], distanceBounds(activity))) {
+    const bounds = distanceBounds(activity);
+    const kilometers = (value: number) =>
+      fill(text.kilometersUnit, { value: formatNumber(value, messages.intlLocale) });
+    advanced.push({
+      label: fill(text.chip, {
+        label: text.distance,
+        value: rangeSummary(state.distanceKm[activity], bounds, kilometers, text),
+      }),
+      clear: { distanceKm: { ...state.distanceKm, [activity]: { min: bounds.min, max: bounds.max } } },
+    });
   }
   if (wantsBarrierFree(state)) {
     advanced.push({

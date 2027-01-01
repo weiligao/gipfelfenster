@@ -55,6 +55,15 @@ it("has the grades with the letters of the page's language", () => {
   expect(chip?.label).toContain("PD – AD");
 });
 
+it("has a chip for the length of the chosen activity only", () => {
+  const { distanceKm: open } = state();
+  const distanceKm = { ...open, hiking: { min: 0, max: 12 } };
+  const [chip] = advancedChips(state({ activity: "hiking", distanceKm }), de);
+  expect(chip).toEqual({ label: "Distanz: Bis 12 km", clear: { distanceKm: open } });
+  expect(advancedChips(state({ activity: "cycling", distanceKm }), de)).toEqual([]);
+  expect(advancedChips(state({ activity: "skitouring", distanceKm }), de)).toEqual([]);
+});
+
 it("has a chip for listing closed tours only where closures are shown", () => {
   const [chip, ...others] = advancedChips(state({ activity: "hiking", withClosed: true }), de);
   expect(chip).toEqual({ label: "Auch gesperrte Touren ohne Umleitung", clear: { withClosed: false } });
