@@ -9,9 +9,11 @@ const connections: Connection[] = [
 
 const inputs = (changes: Partial<DayInputs> = {}): DayInputs => ({
   timetable: buildTimetable({ stopCount: 3, connections, footpaths: [{ from: 1, to: 2, minutes: 4 }] }),
+  bikeTimetable: buildTimetable({ stopCount: 3, connections }),
   stops: ["8503000", "8501003", "8501002"],
   trailheads: ["8501002", "8501003"],
   onTheWay: [],
+  bikeStops: [],
   settings: { algorithm: 1 },
   ...changes,
 });
@@ -30,6 +32,11 @@ describe("dayInputHash", () => {
       inputs({ trailheads: ["8501002"] }),
       inputs({ onTheWay: ["8503000"] }),
       inputs({ settings: { algorithm: 2 } }),
+      inputs({ bikeStops: ["8501002"] }),
+      inputs({ bikeTimetable: buildTimetable({ stopCount: 3, connections: later }) }),
+      inputs({
+        bikeTimetable: buildTimetable({ stopCount: 3, connections: connections.map((c) => ({ ...c, notes: 4 })) }),
+      }),
     ];
     const hashes = new Set([dayInputHash(inputs()), ...variants.map(dayInputHash)]);
     expect(hashes.size).toBe(variants.length + 1);

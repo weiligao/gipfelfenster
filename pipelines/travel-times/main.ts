@@ -50,7 +50,7 @@ async function main(url: string, feedDir: string) {
     "",
     `${result.trailheads} trailhead stops and ${result.onTheWay} on the way, from ${today} for ${values.days} days.`,
     `${result.computed} origin days computed, ${result.reused} reused (inputs unchanged).`,
-    `Computed rows: ${mb(result.bytes.trailheads)} MB to and from them, ${mb(result.bytes.legs)} MB of legs between stops and hubs.`,
+    `Computed rows: ${mb(result.bytes.trailheads)} MB to and from them, ${mb(result.bytes.legs)} MB of legs between stops and hubs, ${mb(result.bytes.bike)} MB with a bike.`,
     "",
     ...result.reached.map((r) =>
       r.out === null

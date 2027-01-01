@@ -354,9 +354,22 @@ export const travelRows = pgTable(
     serviceDate: date("service_date").notNull(),
     /**
      * To and from the trailheads; "to-hub"/"from-hub": legs between a hub and the stops of
-     * its catchment; "catchments": every stop's hubs that day (`src/server/travel/catchments.ts`).
+     * its catchment; "catchments": every stop's hubs that day (`src/server/travel/catchments.ts`);
+     * "bike-…": the same with a bike (`src/lib/travel/bike-rows.ts`).
      */
-    direction: text("direction", { enum: ["out", "back", "to-hub", "from-hub", "catchments"] }).notNull(),
+    direction: text("direction", {
+      enum: [
+        "out",
+        "back",
+        "to-hub",
+        "from-hub",
+        "catchments",
+        "bike-out",
+        "bike-back",
+        "bike-to-hub",
+        "bike-from-hub",
+      ],
+    }).notNull(),
     /** The first version the row belongs to. */
     version: integer("version").notNull(),
     /** The last version the row belongs to. */
