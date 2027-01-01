@@ -95,8 +95,8 @@ export interface CompactFeed {
   stops: string[];
   /** Per trip, the days it runs on (bit mask, as `activeServices`). */
   tripDays: Uint32Array;
-  /** Per trip, its notes on taking a bike, or `NO_BIKES` (`bike.ts`). */
-  tripBikes: Uint8Array;
+  /** Per day, every trip's notes on taking a bike, or `NO_BIKES` (`bike.ts`). */
+  tripBikes: Uint8Array[];
   /** Per trip, the index of its first call; one extra entry closes the last trip. */
   tripStart: Int32Array;
   callStop: Int32Array;
@@ -118,9 +118,8 @@ export const NO_ALIGHTING = 2;
 export function dayConnections(feed: CompactFeed, day: number, withBike = false): Connection[] {
   const connections: Connection[] = [];
   let tripNumber = 0;
-  const addTrip = (trip: number, shift: number): void => {
+  const addTrip = (trip: number, shift: number, notes: number | undefined): void => {
     const number = tripNumber++;
-    const notes = withBike ? feed.tripBikes[trip]! : undefined;
     for (let call = feed.tripStart[trip]!; call < feed.tripStart[trip + 1]! - 1; call++) {
       const departure = feed.callDeparture[call]! + shift;
       if (departure < 0) {
@@ -139,21 +138,23 @@ export function dayConnections(feed: CompactFeed, day: number, withBike = false)
     }
   };
   for (let trip = 0; trip < feed.tripDays.length; trip++) {
-    if (withBike && feed.tripBikes[trip] === NO_BIKES) {
-      continue;
-    }
     const days = feed.tripDays[trip]!;
     const shifts = [...((days >> day) & 1 ? [0] : []), ...(day > 0 && (days >> (day - 1)) & 1 ? [-1440] : [])];
     const repeats = feed.frequencies.get(trip);
     for (const shift of shifts) {
+      // A trip of the night before has that day's rules.
+      const notes = withBike ? feed.tripBikes[shift === 0 ? day : day - 1]![trip]! : undefined;
+      if (notes === NO_BIKES) {
+        continue;
+      }
       if (!repeats) {
-        addTrip(trip, shift);
+        addTrip(trip, shift, notes);
         continue;
       }
       const first = feed.callDeparture[feed.tripStart[trip]!]!;
       for (const { start, end, headway } of repeats) {
         for (let at = start; at < end; at += headway) {
-          addTrip(trip, shift + at - first);
+          addTrip(trip, shift + at - first, notes);
         }
       }
     }
