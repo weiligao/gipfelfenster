@@ -450,6 +450,32 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await count(page, 4);
 });
 
+test("lists closed tours without a detour only when asked, and asks only where closures are shown", async ({
+  page,
+}) => {
+  const label = "Auch gesperrte Touren ohne Umleitung";
+  const query = "connection=any&weather=any&conditions=any";
+  await page.goto(`/?activity=cycling-tour&${query}`);
+  const ride = page.getByRole("link", { name: /^Lungererseerundfahrt/ });
+  // The link sets an advanced filter, so they are open.
+  const closed = page.getByRole("switch", { name: label });
+  await expect(closed).not.toBeChecked();
+  await expect(ride).toHaveCount(0);
+  await closed.click();
+  await expect(page).toHaveURL(/closed=any/);
+  await expect(ride).toBeVisible();
+  // A search by name finds it anyway and says why it is left out.
+  await page.goto(`/?activity=cycling-tour&${query}&q=lungerer`);
+  await expect(page.getByText("Gesperrt ohne Umleitung")).toBeVisible();
+  // This hike's closure has a detour.
+  await page.goto("/?activity=hike&weather=any&conditions=any&q=pazolastock");
+  await expect(page.getByRole("link", { name: /^Pazolastock/ })).toBeVisible();
+  await expect(page.getByText("Gesperrt ohne Umleitung")).toHaveCount(0);
+  await page.goto("/?activity=ski-tour&connection=any");
+  await expect(page.getByRole("switch", { name: "Auch Touren ohne ÖV-Verbindung" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: label })).toHaveCount(0);
+});
+
 test("finds tours by title or target, in the list and on the map", async ({ page }) => {
   await page.goto("/?activity=ski-tour");
   await count(page, 4);

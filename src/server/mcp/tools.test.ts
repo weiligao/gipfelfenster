@@ -53,6 +53,7 @@ const EVERY = {
   min_weather: "any",
   min_conditions: "any",
   include_without_connection: true,
+  include_closed: true,
 } satisfies Partial<Parameters<typeof searchTours>[0]>;
 
 const titles = (answer: { tours: { title: string }[] }) => answer.tours.map(({ title }) => title);
@@ -159,6 +160,16 @@ describe("searchTours", () => {
     expect(titles(answer)).toEqual(titles(linked.results));
     expect(answer.total).toBeGreaterThan(0);
     expect(answer.total).toBeLessThan(every.total);
+  });
+
+  it("leaves out tours that a closure blocks unless asked, and says so where closures are looked for", async () => {
+    const search = { ...EVERY, activity: "cycling-tour", include_closed: undefined };
+    const answer = parse(await searchTours(search));
+    expect(answer).toMatchObject({ total: 0, applied_defaults: { include_closed: false } });
+    const every = parse(await searchTours({ ...search, include_closed: true }));
+    expect(every.total).toBe(1);
+    expect(every.search_url).toContain("closed=any");
+    expect(parse(await searchTours({ ...EVERY, activity: "ski-tour" })).applied_defaults).toEqual({});
   });
 
   it("says what the source gives for a converted grade, and nothing for one it has itself", async () => {

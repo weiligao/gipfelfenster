@@ -4,8 +4,8 @@ import type { NoticeTour } from "./tour";
 import type { Translated } from "./translated";
 
 /**
- * Closed trails along a tour. They are shown, never rated, and no tour is hidden for one: some are closed on workdays
- * only or have a way around, which only the notice's text says.
+ * Closed trails along a tour. They are shown and never rated. Some are closed on workdays only or have a way around,
+ * which only the notice's text says, so a list that leaves tours out for one (`blocksTour`) can be told not to.
  */
 
 /** Whose signposted network a closure is on. */
@@ -59,6 +59,12 @@ export type ClosureTour = NoticeTour & { networks: readonly TrailNetwork[] };
 
 /** A closure on a tour. */
 export type TourClosure = Closure & ClosedPart;
+
+/**
+ * Whether a closure leaves no way to do the tour: on its line, and no detour is reported. Without a line only a waypoint
+ * is near the closed trail, which the tour may not use: on 1 January 2027 that was so for 40 of 43 such rock climbs.
+ */
+export const blocksTour = ({ hasDetour, stretches }: TourClosure) => !hasDetour && stretches.length > 0;
 
 /** The closures on each tour. */
 export function matchClosures(tours: readonly ClosureTour[], trails: readonly ClosedTrail[]): TrailClosures {

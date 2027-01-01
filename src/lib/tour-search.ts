@@ -1,3 +1,4 @@
+import { showsClosures } from "./activities";
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
 import { BARRIER_FREE_LEVELS, gradeGroups, type GradeGroup, type GradeScale } from "./grades";
 import { ORIGINS } from "./travel/origins";
@@ -30,6 +31,8 @@ export interface TourSearch {
   withoutConnection: boolean;
   /** Only tours with a report of the last days (off by default); applies once there are reports. */
   withReports: boolean;
+  /** Also tours that a closure without a reported detour blocks that day (off by default); only where closures are shown. */
+  withClosed: boolean;
   /** Most hours in trains and buses, there and back; null for no limit. */
   travelHours: number | null;
   /** The weather and the conditions at least this good (default "good"); apply on days with a forecast. */
@@ -312,6 +315,7 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
     withoutConnection: first(params, "connection") === "any",
     withReports: first(params, "reports") === "recent",
+    withClosed: showsClosures(activity) && first(params, "closed") === "any",
     travelHours: upTo(first(params, TRAVEL_PARAM), TRAVEL_BOUNDS),
     minWeather: minRating(first(params, "weather")),
     minConditions: minRating(first(params, "conditions")),
@@ -376,6 +380,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.withReports) {
     params.set("reports", "recent");
+  }
+  if (search.withClosed) {
+    params.set("closed", "any");
   }
   if (search.travelHours !== null) {
     params.set(TRAVEL_PARAM, String(search.travelHours));

@@ -759,9 +759,10 @@ export function Content() {
         <h2 id="sperrungen">Chiusure</h2>
         <p>
           Per {where((profile) => profile.closuresOn.length > 0)} Gipfelfenster mostra le chiusure che l&apos;USTRA
-          (Ufficio federale delle strade) e i cantoni segnalano sui sentieri escursionistici e sui percorsi per mountain
-          bike: con una barriera come simbolo accanto al titolo, con il testo dell&apos;avviso sulla pagina della gita e
-          con una linea tratteggiata sulla carta. Non contano per la valutazione e non nascondono nessuna gita. Gli
+          (Ufficio federale delle strade) e i cantoni segnalano sui sentieri escursionistici e sui percorsi per
+          bicicletta e mountain bike: con una barriera come simbolo accanto al titolo, con il testo dell&apos;avviso
+          sulla pagina della gita e con una linea tratteggiata sulla carta. Non contano per la valutazione. Le gite
+          chiuse lungo il loro percorso senza deviazione segnalata compaiono solo se le mostri (filtri avanzati). Gli
           avvisi possono essere incompleti; vale la segnaletica sul posto.
         </p>
         <More>

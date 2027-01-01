@@ -355,6 +355,31 @@ function sampleClosure(tours: readonly NoticeTour[], id: number | undefined): Cl
   ];
 }
 
+/** A made-up closure without a detour, on the middle of the cycling tour. */
+function sampleClosureOnCycling(tours: readonly NoticeTour[], id: number | undefined): ClosedTrail[] {
+  const line = tours.find((tour) => tour.id === id)?.line ?? [];
+  const third = Math.floor(line.length / 3);
+  const texts = (reason: string, dates: string) => ({ title: "Lungerersee", reason, dates, text: null, url: null });
+  return [
+    {
+      key: "cycling:1",
+      closure: {
+        network: "cycling",
+        hasDetour: false,
+        period: null,
+        texts: {
+          de: texts("Hangrutsch", "bis auf Weiteres"),
+          fr: texts("Glissement de terrain", "jusqu'à nouvel ordre"),
+          it: texts("Frana", "fino a nuovo avviso"),
+          en: texts("Landslide", "until further notice"),
+        },
+        mapUrl: "https://map.geo.admin.ch/#/map?lang=de&layers=ch.astra.veloland-sperrungen_umleitungen",
+      },
+      line: line.slice(third, 2 * third),
+    },
+  ];
+}
+
 /** The climb at a made-up crag, and the entry that describes the way there. */
 const [access] = route1946758.associations.waypoints;
 const atCrag = {
@@ -522,7 +547,7 @@ const HUT_LINKS: Record<string, PlaceLink> = {
 
 /**
  * Loads the sample tours as of `now`, travel times and the forecast for 5 days, the
- * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, a closure, firing and
+ * avalanche bulletin for 2 days from `today` (YYYY-MM-DD), measured snow, recent reports, closures, firing and
  * wildlife zones: the browser tests search the real tomorrow. `hikeCopies` adds that many copies of the hike, `stages` makes the second hiking route one
  * of two stages.
  */
@@ -643,8 +668,16 @@ export async function seedSample(
     db,
     sql`SELECT id FROM legs WHERE source = 'wanderland' AND same_as IS NULL AND title LIKE 'Pazolastock%'`,
   );
-  const hikes = await closureTours(db);
-  await saveTrailClosures(db, matchClosures(hikes, sampleClosure(hikes, hike?.id)), now);
+  const [ride] = await queryRows<{ id: number }>(
+    db,
+    sql`SELECT id FROM legs WHERE activity = 'cycling' AND same_as IS NULL`,
+  );
+  const closable = await closureTours(db);
+  await saveTrailClosures(
+    db,
+    matchClosures(closable, [...sampleClosure(closable, hike?.id), ...sampleClosureOnCycling(closable, ride?.id)]),
+    now,
+  );
   const all = await noticeTours(db, TOUR_ACTIVITIES);
   const bikeLine = all.find(({ activity, line }) => activity === "mountain_biking" && line)?.line ?? [];
   await saveFiringNotices(db, matchFiring(all, sampleFiring(bikeLine, today)), now);
