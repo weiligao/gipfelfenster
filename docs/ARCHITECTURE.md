@@ -869,7 +869,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 | Variable | Where | Description |
 |---|---|---|
-| `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret in the environment `Database`, set by hand | Postgres connection. In Vercel the pooled address, for the app; in GitHub the unpooled (direct) address, for migrations and pipelines |
+| `DATABASE_URL` | Vercel, for production; GitHub: secret in the environment `Database` | Postgres connection. In Vercel the pooled address with the user `gipfelfenster_web`, which can only read (see [Database user](#database-user)); in GitHub the unpooled (direct) address with the owner, for migrations and pipelines. Previews get the address of their own branch from `ci.yml` |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in |
 | `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
 | `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
@@ -880,7 +880,17 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 `Production` and `Preview` wait for the owner's approval; `Database` and `Release` don't. All but `Preview` only accept the branch `main`, so a pipeline can't be started from another branch. Every other secret that deploys or reaches production is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 
-The Neon integration also adds `DATABASE_URL_UNPOOLED` and `PG*` and `POSTGRES_*` variables, and the Upstash integration `KV_URL` and `REDIS_URL`; the app doesn't use them.
+The Upstash integration also adds `KV_URL` and `REDIS_URL`; the app doesn't use them.
+
+### Database user
+
+The site signs in to Postgres as `gipfelfenster_web` (`drizzle/0046_web-user.sql`). It reads every table, also later ones, and changes nothing, so a flaw in the site can't either. Pipelines and migrations use the owner. Migrations make the user, but nobody can sign in with it until it has a password. Once, in Neon's project, with the production branch chosen:
+
+1. **SQL Editor:** `ALTER ROLE gipfelfenster_web PASSWORD '<temporary password>'`, as Neon can only replace a password. Any will do, with at least 12 characters, upper and lower case, a digit and a symbol: nobody can sign in with it yet.
+2. **Roles,** under "Postgres database" in the sidebar: reset its password. Neon makes a new one that is in no query history.
+3. **SQL Editor:** `ALTER ROLE gipfelfenster_web LOGIN`.
+4. **Vercel:** disconnect the Neon database from the project, without deleting it. Its variables go too: they have the owner's address. The running deployment keeps its values.
+5. **Connect:** choose `gipfelfenster_web` and the pooled connection, store the address in Vercel as `DATABASE_URL`, for production only and sensitive, and deploy.
 
 ## Decisions for what comes next
 
