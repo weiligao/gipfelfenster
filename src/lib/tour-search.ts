@@ -120,7 +120,7 @@ const upToKm = (max: number): RangeBounds => ({ min: 0, max, step: 1 });
 
 /**
  * The slider over each activity's length in kilometers; null where no source states one: only the signposted routes' do.
- * At most 2 in 100 are longer than its end (1 January 2027: hikes up to 35 km, winter hikes 17, cross-country trails 46,
+ * At most 3 in 100 are longer than its end (1 January 2027: hikes up to 35 km, winter hikes 17, cross-country trails 46,
  * rides 77).
  */
 const DISTANCE_BOUNDS = {
