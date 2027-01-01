@@ -517,7 +517,7 @@ Computed every night and after each tour import, which can bring stops without j
   - **Rows:** per hub and date, a "to-hub" row holds the journeys from its catchment's stops to the hub arriving 04:00–12:00, a "from-hub" row those from the hub to them leaving 14:00–01:00. Someone back at the hub before 14:00 gets the first leg after it: too late, never a connection that doesn't exist.
   - **Catchments row:** one more row per date ("catchments", with an empty origin) lists every stop's hubs and the minutes to change at each (`src/server/travel/catchments.ts`, about 95 kB gzipped), so the page needn't read every hub's legs to find a stop's. The catchments depend on all hubs, so a day is reused or computed as a whole.
 - **With a bike** (`bike.ts`): for the stops of cycling and mountain bike tours, and for every leg between a stop and its hubs, the journeys once more, on the trips that take one.
-  - **Codes:** the feed has the official ones in its non-standard column `hints`, for whole trips: VN no bikes (left out, also if it holds for a part only), VR or VS reservation, VB limited space. The HRDF timetable has them per part of a trip and per day.
+  - **Codes:** the feed has the official ones in its non-standard column `hints`, for whole trips: VN no bikes (left out, also if it holds for a part only), VR or VS reservation, VB limited space. The HRDF timetable has them per part of a trip and per day. Should the marks disappear from the feed, no journeys with a bike are stored: tours by bike then have no travel times, and the job's summary says so.
   - **Notes:** a journey carries those of all its trips as bits: may need a reservation, not stated, if there is space. Without a code, PostBus [takes bikes if there is space](https://www.postauto.ch/de/reisen-und-services/reisehinweise-und-reservationen/reisen-mit-velo) and other buses, trams, ships and cable cars count as not stated. Trains without one count as taking bikes: SBB says they go along on many lines and that the timetable marks the trains that need a reservation.
   - **Reservation on InterCity lines** (IC1 to IC81): by SBB's rule for the date, not the feed's mark: from 21 March to 31 October, every day on IC2, IC21, IC5 and IC51, on the others from Friday to Sunday, on Maundy Thursday, Easter Monday, the Wednesday before Ascension, Ascension, Whit Monday and 1 August ([SBB](https://www.sbb.ch/de/reisen-mit-velos), January 2027; to be checked with each new timetable). The marks in the 2027 feed go on after October, don't know the day of the week and are missing on about a third of these trains. Everywhere else the mark counts, which is for the whole trip, so the note says only "may".
   - **Same scan:** it carries a journey's time and notes as one number, the time first, so the notes never change a time; among equally fast ways the lighter notes win.
@@ -876,8 +876,8 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel, for production; GitHub: secret in the environment `Database` | Postgres connection. In Vercel the pooled address with the user `gipfelfenster_web`, which can only read (see [Database user](#database-user)); in GitHub the unpooled (direct) address with the owner, for migrations and pipelines. Previews get the address of their own branch from `ci.yml` |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in |
-| `KV_REST_API_READ_ONLY_TOKEN` | Vercel: set by the Upstash integration | Used instead by previews and `next dev`, so that they never change production's accounts |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel, for production: set by the Upstash integration (store `upstash-kv`, shared with UtoTouren) | Redis, for the accounts and their rate limits. Without them nobody can sign in. Previews don't have them, so that code in a pull request can't reach the accounts |
+| `KV_REST_API_READ_ONLY_TOKEN` | `.env.local`, by hand; optional | Used instead by `next dev` and, if set there, by previews, so that they never change production's accounts. Signing in doesn't work with it either |
 | `AUTH_SECRET` | Vercel | For signing in with Google: key for the HMAC of Google account IDs. Generate it with `openssl rand -base64 32`. Changing it disconnects every linked Google account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Vercel | For signing in with Google: OAuth client (type "Web application") from the Google Cloud Console, with the redirect URI `https://gipfelfenster.vercel.app/api/auth/google/callback` and only the `openid` scope |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`); with the user ID, Vercel answers "Project not found" |
@@ -886,7 +886,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 `Production` and `Preview` wait for the owner's approval; `Database` and `Release` don't. All but `Preview` only accept the branch `main`, so a pipeline can't be started from another branch. Every other secret that deploys or reaches production is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 
-The Upstash integration also adds `KV_URL` and `REDIS_URL`; the app doesn't use them.
+The Upstash integration also adds `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` and `REDIS_URL` for production; the site doesn't use them there.
 
 ### Database user
 

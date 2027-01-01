@@ -51,6 +51,12 @@ async function main(url: string, feedDir: string) {
     `${result.trailheads} trailhead stops and ${result.onTheWay} on the way, from ${today} for ${values.days} days.`,
     `${result.computed} origin days computed, ${result.reused} reused (inputs unchanged).`,
     `Computed rows: ${mb(result.bytes.trailheads)} MB to and from them, ${mb(result.bytes.legs)} MB of legs between stops and hubs, ${mb(result.bytes.bike)} MB with a bike.`,
+    ...(result.hasBikeMarks
+      ? []
+      : [
+          "",
+          "**The feed marks no trip as without bikes any more** (`hints` in trips.txt): tours by bike have no travel times.",
+        ]),
     "",
     ...result.reached.map((r) =>
       r.out === null

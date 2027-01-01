@@ -79,6 +79,8 @@ export interface TravelResult {
   reused: number;
   /** Bytes of the rows computed: journeys to and from trailheads and stops on the way, and legs between stops and hubs (with the catchments); `bike`: both with a bike. */
   bytes: { trailheads: number; legs: number; bike: number };
+  /** False when the feed marks no trip as without bikes: then no journeys with a bike are stored. */
+  hasBikeMarks: boolean;
 }
 
 function toRow(profile: Profile, stops: readonly string[]): TravelRow {
@@ -96,7 +98,7 @@ export async function runTravelTimes({
   log = () => {},
 }: TravelOptions): Promise<TravelResult> {
   const dates = serviceDays(new Date(`${firstDate}T00:00:00Z`), days);
-  const { feed, stopIndex, changeMinutes, footpaths } = await loadFeed(feedDir, dates);
+  const { feed, hasBikeMarks, stopIndex, changeMinutes, footpaths } = await loadFeed(feedDir, dates);
   log(`Feed: ${feed.tripDays.length} trips, ${feed.callStop.length} stop times, ${footpaths.length} walks`);
 
   // A feed that doesn't cover the dates (e.g. next year's before the timetable change)
@@ -155,10 +157,14 @@ export async function runTravelTimes({
   ) => {
     const normal = toRow(profile, feed.stops);
     const data = encodeTravelRow(normal);
-    const bikeData = encodeBikeRow(toRow(bikeProfile, feed.stops), normal);
     bytes[kind] += data.length;
-    bytes.bike += bikeData.length;
-    rows.push({ ...row, direction, data }, { ...row, direction: `bike-${direction}`, data: bikeData });
+    rows.push({ ...row, direction, data });
+    // Without the marks, every train would seem to take bikes: no journeys with a bike are better than wrong ones.
+    if (hasBikeMarks) {
+      const bikeData = encodeBikeRow(toRow(bikeProfile, feed.stops), normal);
+      bytes.bike += bikeData.length;
+      rows.push({ ...row, direction: `bike-${direction}`, data: bikeData });
+    }
   };
   for (let day = 1; day <= days; day++) {
     const timetable = (withBike: boolean) =>
@@ -179,7 +185,7 @@ export async function runTravelTimes({
       trailheads: trailheadIds,
       onTheWay: onTheWayIds,
       bikeStops: [...bikeTrailheadIds, ...bikeOnTheWayIds],
-      settings,
+      settings: { ...settings, hasBikeMarks },
     });
     const dayHubs = hubs.map((hub) => ({ ...hub, inputHash: originInputHash(dayHash, hub.origin.id) }));
     // Every hub's legs depend on all hubs (the catchments): a day is reused or computed whole.
@@ -244,5 +250,6 @@ export async function runTravelTimes({
     computed,
     reused: reused.length - reusedDays,
     bytes,
+    hasBikeMarks,
   };
 }
