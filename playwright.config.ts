@@ -2,6 +2,17 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3200;
 
+/** The same database, with the user the site has on production: it can only read (`e2e/seed.ts` sets the password). */
+function readOnly(address = ""): string {
+  if (!address) {
+    return "";
+  }
+  const url = new URL(address);
+  url.username = "gipfelfenster_web";
+  url.password = "e2e";
+  return url.href;
+}
+
 /**
  * Browser tests (Playwright) against a production build, on desktop and phone.
  *
@@ -43,7 +54,7 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       // Values set here take precedence over .env.local, so no real credentials load.
-      DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
+      DATABASE_URL: readOnly(process.env.E2E_DATABASE_URL),
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

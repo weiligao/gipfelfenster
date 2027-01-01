@@ -40,7 +40,7 @@ let shared: ReturnType<typeof createDb>["db"] | undefined;
 
 /**
  * The app's connection, shared by the requests a server instance handles. On Vercel,
- * `DATABASE_URL` is Neon's pooled address (set by the Neon integration).
+ * `DATABASE_URL` is Neon's pooled address with a user that can only read.
  */
 export function appDb() {
   if (!shared) {
