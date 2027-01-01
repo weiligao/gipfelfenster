@@ -38,7 +38,22 @@ export const de = {
   germanOnly: {
     note: "Diese Seite gibt es nur auf Deutsch.",
   },
+  /** Names of the tour types' pages, also in the footer. */
+  tourTypes: {
+    skitouring: "Skitouren",
+    snowshoeing: "Schneeschuhtouren",
+    winter_hiking: "Winterwanderungen",
+    cross_country_skiing: "Langlaufloipen",
+    hiking: "Wanderungen",
+    via_ferrata: "Klettersteige",
+    mountaineering: "Hochtouren",
+    rock_climbing: "Kletterrouten",
+    ice_climbing: "Eisklettereien",
+    cycling: "Velotouren",
+    mountain_biking: "Mountainbiketouren",
+  },
   footer: {
+    tourTypes: "Tourenarten",
     privacy: "Datenschutz",
     legal: "Impressum",
     calculations: "So rechnet Gipfelfenster",

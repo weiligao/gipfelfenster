@@ -36,7 +36,21 @@ export const fr: Messages = {
   germanOnly: {
     note: "Cette page n'existe qu'en allemand. Le texte allemand fait foi.",
   },
+  tourTypes: {
+    skitouring: "Randonnées à ski",
+    snowshoeing: "Randonnées en raquettes",
+    winter_hiking: "Randonnées hivernales",
+    cross_country_skiing: "Pistes de ski de fond",
+    hiking: "Randonnées",
+    via_ferrata: "Via ferrata",
+    mountaineering: "Courses en haute montagne",
+    rock_climbing: "Voies d'escalade",
+    ice_climbing: "Cascades de glace",
+    cycling: "Tours à vélo",
+    mountain_biking: "Tours à VTT",
+  },
   footer: {
+    tourTypes: "Types de course",
     privacy: "Protection des données (en allemand)",
     legal: "Mentions légales (en allemand)",
     calculations: "Les calculs de Gipfelfenster",

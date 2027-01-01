@@ -33,7 +33,21 @@ export const it: Messages = {
   germanOnly: {
     note: "Questa pagina esiste solo in tedesco. Fa stato il testo tedesco.",
   },
+  tourTypes: {
+    skitouring: "Gite scialpinistiche",
+    snowshoeing: "Gite con le racchette da neve",
+    winter_hiking: "Escursioni invernali",
+    cross_country_skiing: "Piste di sci di fondo",
+    hiking: "Escursioni",
+    via_ferrata: "Vie ferrate",
+    mountaineering: "Gite di alta montagna",
+    rock_climbing: "Vie di arrampicata",
+    ice_climbing: "Cascate di ghiaccio",
+    cycling: "Tour in bicicletta",
+    mountain_biking: "Tour in mountain bike",
+  },
   footer: {
+    tourTypes: "Tipi di gita",
     privacy: "Protezione dei dati (in tedesco)",
     legal: "Note legali (in tedesco)",
     calculations: "I calcoli di Gipfelfenster",

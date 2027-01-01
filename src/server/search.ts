@@ -23,6 +23,7 @@ import {
 import { favoriteDay, type FavoriteTour } from "@/lib/tours/favorites";
 import type { StatedTimes } from "@/lib/tours/imported";
 import type { SurfaceKm } from "@/lib/tours/surface";
+import { typeCounts, type TypeCounts } from "@/lib/tours/type-counts";
 import type { Tour } from "@/lib/tours/loaded";
 import type { Sourced } from "@/lib/sourced";
 import { MAX_TOUR_ID } from "@/lib/favorites";
@@ -474,6 +475,12 @@ export async function searchDay(
 ): Promise<DaySearch> {
   const day = await dayOf(search, today, locale);
   return { results: filterTours(day.all, search, day.data, options), ...described(day) };
+}
+
+/** How many tours an activity has, for its page. */
+export async function countTours(activity: TourActivity): Promise<TypeCounts> {
+  const { tours: version } = await versions();
+  return typeCounts(activity, await tours(activity, version));
 }
 
 /** How many tours of the other activities a search by name finds, whatever the filters say; empty without a name. */

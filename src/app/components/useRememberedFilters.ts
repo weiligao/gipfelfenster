@@ -51,12 +51,16 @@ function write(value: string): void {
  * Remembers the filters in the browser (never on the server). On a visit whose URL sets
  * no filter (at most a day), `restore` gets the remembered ones and returns the query it
  * applied (stored filters can hold parameters that no longer exist); after that, every
- * change of `query` is stored. The URL stays the search: links keep working as sent.
+ * change of `query` is stored. The URL stays the search: links keep working as sent, and what one sets isn't
+ * remembered until the visitor changes a filter (a tour type's page links to searches without any limits).
  */
 export function useRememberedFilters(query: string, restore: (query: string) => string): void {
   // What is being restored: don't overwrite it with the defaults rendered meanwhile.
   const pending = useRef<string | null>(null);
   const started = useRef(false);
+  // The query the page opened with, until it changes.
+  const opened = useRef<string | null>(null);
+  const hasChanged = useRef(false);
 
   useEffect(() => {
     if (started.current) {
@@ -83,6 +87,10 @@ export function useRememberedFilters(query: string, restore: (query: string) => 
       }
       pending.current = null;
     }
-    write(current);
+    opened.current ??= current;
+    hasChanged.current ||= current !== opened.current;
+    if (hasChanged.current) {
+      write(current);
+    }
   }, [query]);
 }

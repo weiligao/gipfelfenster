@@ -40,7 +40,7 @@ const securityHeaders = [
 ];
 
 /** The folders of src/app/[lang]/ (src/app/pages.test.ts compares them): a page that isn't here answers 404 in German. */
-const PAGES = ["tour", "berechnungen", "mcp", "privacy", "legal", "login", "account", "favorites", "hidden"];
+const PAGES = ["tour", "tours", "berechnungen", "mcp", "privacy", "legal", "login", "account", "favorites", "hidden"];
 
 const nextConfig: NextConfig = {
   // Don't generate AGENTS.md in the repo root on `next dev`.
