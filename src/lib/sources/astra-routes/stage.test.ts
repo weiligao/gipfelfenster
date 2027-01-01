@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lineBlob } from "../line-blob";
 import furka from "./fixtures/mountainbikeland-409.json";
+import lungerersee from "./fixtures/veloland-701.json";
 import pazolastock from "./fixtures/wanderland-676.json";
 import { NamedPlaces } from "../../tours/named-places";
 import { UNKNOWN_LANGUAGE } from "../../tours/titles";
@@ -21,6 +22,7 @@ const stage = {
   NameS: "Westdorf",
   NameZ: "Ostdorf",
   TechnikE: "medium",
+  KonditionE: "easy",
   geom: lineBlob([
     [2_600_000, 1_200_000, 600],
     [2_605_000, 1_200_000, 1500],
@@ -65,6 +67,25 @@ describe("mapStages", () => {
       routeType: "round-trip",
       grade: { value: { label: "T2", original: "medium" }, source: { name: "Wanderland Schweiz (ASTRA)" } },
     });
+  });
+
+  it("maps a real tour of Veloland, graded by the fitness it takes", () => {
+    const stage = { ...lungerersee.stage, geom: Buffer.from(lungerersee.stage.geom, "base64") };
+    const [leg] = map([lungerersee.route], [stage], "veloland");
+    expect(leg).toMatchObject({
+      source: "veloland",
+      activity: "cycling",
+      title: "Lungererseerundfahrt",
+      url: "https://schweizmobil.ch/de/veloland/route-701",
+      routeType: "round-trip",
+      grade: { value: { label: "easy", original: "easy" }, source: { name: "Veloland Schweiz (ASTRA)" } },
+    });
+  });
+
+  it("fails on a stage without the level its source is graded by", () => {
+    expect(() => map([route], [{ ...stage, TechnikE: null }])).toThrow("has no TechnikE");
+    expect(() => map([route], [{ ...stage, KonditionE: null }], "veloland")).toThrow("has no KonditionE");
+    expect(map([route], [{ ...stage, TechnikE: null }], "veloland")).toHaveLength(1);
   });
 
   it("grades a barrier-free trail T1: its level is for wheelchairs", () => {

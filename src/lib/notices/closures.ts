@@ -9,7 +9,7 @@ import type { Translated } from "./translated";
  */
 
 /** Whose signposted network a closure is on. */
-export type TrailNetwork = "hiking" | "mountain-bike";
+export type TrailNetwork = "hiking" | "mountain-bike" | "cycling";
 
 /** A closure in the source's words, in one language. */
 export interface ClosureTexts {

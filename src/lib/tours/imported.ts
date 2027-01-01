@@ -97,7 +97,7 @@ export interface ImportedLeg {
   climbFrom?: ClimbOrigin | null;
   /** Times and length; left out by a source that states none. */
   stated?: Partial<StatedValues>;
-  /** Its surface, only of ASTRA's hiking and mountain bike routes; null when it isn't known. */
+  /** Its surface, only of ASTRA's hiking, cycling and mountain bike routes; null when it isn't known. */
   surface?: SurfaceKm | null;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
   aspects: string[];

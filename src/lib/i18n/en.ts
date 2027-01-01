@@ -10,7 +10,7 @@ export const en: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Hikes, high alpine tours, via ferrata tours, rock and ice climbs, ski and snowshoe tours, winter hikes, cross-country trails and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "Hikes, high alpine tours, via ferrata tours, rock and ice climbs, ski and snowshoe tours, winter hikes, cross-country trails, cycling and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
   },
   common: {
     skipToContent: "Skip to content",
@@ -213,6 +213,7 @@ export const en: Messages = {
       mountaineering: "High alpine tour",
       rock_climbing: "Climbing",
       ice_climbing: "Ice climbing",
+      cycling: "Cycling tour",
       mountain_biking: "Mountain bike tour",
     },
     grade: "Grade",
@@ -283,7 +284,7 @@ export const en: Messages = {
     onMapOf: "Closure on map.geo.admin.ch: {title}",
     none: "No closure reported. The reports may be incomplete.",
     waypointsOnly: "No route: only the waypoints are checked.",
-    asOf: "As of {time}.",
+    asOf: "Closures abroad aren't covered. As of {time}.",
   },
   firing: {
     heading: "Military firing",
@@ -542,6 +543,7 @@ export const en: Messages = {
     gradeBarrierFree: "Obstacle-free trail: {source} gives “{grade}” for wheelchairs. On foot it counts as T1.",
     gradeFitness: "{source}'s level by length and ascent, not by technique.",
     noGrades: "Winter hiking trails have no grade.",
+    bikes: "Gipfelfenster doesn't check whether a connection takes bikes. Rules and reservation:",
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "No forecast yet (only about 5 days ahead).",
     noForecastTour: "No forecast for this tour's points.",

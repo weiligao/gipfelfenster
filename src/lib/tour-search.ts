@@ -96,6 +96,7 @@ export const GRADE_SCALE = {
   mountaineering: "sac-alpine",
   rock_climbing: "french-rock",
   ice_climbing: "wi-ice",
+  cycling: "cycling",
   mountain_biking: "mtb-descent",
 } as const satisfies Record<TourActivity, GradeScale | null>;
 
@@ -129,6 +130,7 @@ export const ACTIVITY_SLUG: Record<TourActivity, string> = {
   mountaineering: "high-alpine-tour",
   rock_climbing: "climbing",
   ice_climbing: "ice-climbing",
+  cycling: "cycling-tour",
   mountain_biking: "mountain-bike-tour",
 };
 

@@ -5,7 +5,7 @@ import type { ClosedTrail, ClosureTexts, TrailNetwork } from "../../notices/clos
 import { SWISSTOPO_MAP } from "../../tours/sources";
 
 /**
- * ASTRA's closures on the signposted hiking and mountain bike trails, as geo.admin.ch's API returns them: closed
+ * ASTRA's closures on the signposted hiking, mountain bike and cycling routes, as geo.admin.ch's API returns them: closed
  * stretches (`closed_way`) and the ways around them (`detour`), which join the closed one at its ends. The source numbers
  * no route, so closures are matched to tours by their line.
  */
@@ -14,6 +14,7 @@ import { SWISSTOPO_MAP } from "../../tours/sources";
 export const CLOSURE_LAYERS: Record<TrailNetwork, string> = {
   hiking: "ch.astra.wanderland-sperrungen_umleitungen",
   "mountain-bike": "ch.astra.mountainbikeland-sperrungen_umleitungen",
+  cycling: "ch.astra.veloland-sperrungen_umleitungen",
 };
 
 const text = z

@@ -108,6 +108,8 @@ export interface ActivityProfile {
   coldSpell: ColdSpellLimits | null;
   /** The signposted trails whose closures matter for the tour (src/lib/notices/closures.ts); they never change a rating. */
   closuresOn: readonly TrailNetwork[];
+  /** Whether you travel with a bike, which not every connection takes; the journeys don't consider it. */
+  withBike?: true;
 }
 
 /** The limits the conditions are rated by. */
@@ -267,6 +269,27 @@ export const ACTIVITY_PROFILES = {
     coldSpell: { goodFromDays: 7, fairFromDays: 4 },
     closuresOn: ["hiking"],
   },
+  cycling: {
+    travel: DAY_TRAVEL,
+    weather: DAY_WINDOW,
+    // As on a mountain bike: speed makes rain and wind chill bite sooner than on foot, and gusts push you off your line.
+    weatherLimits: {
+      thunderstorm: "fair",
+      rainMmH: { fair: 0, poor: 1 },
+      gustKmh: WALKING_GUSTS,
+      windChillC: { fair: 0, poor: -10 },
+      fog: true,
+      heatC: SUMMER_HEAT,
+    },
+    // The forecast's snow lies on the ground around: whether the road is cleared isn't known.
+    snow: { kind: "hazard", fairFromCm: 1, poorFromCm: 5 },
+    avalanche: null,
+    // Nine tenths of the routes are paved, and asphalt dries fast.
+    wetGround: null,
+    coldSpell: null,
+    closuresOn: ["cycling"],
+    withBike: true,
+  },
   mountain_biking: {
     travel: DAY_TRAVEL,
     weather: DAY_WINDOW,
@@ -284,8 +307,9 @@ export const ACTIVITY_PROFILES = {
     // Mud and slick roots, and riding soaked trails damages them.
     wetGround: { fairFromMm: 3, poorFromMm: 10 },
     coldSpell: null,
-    // Bikes share many hiking trails.
-    closuresOn: ["hiking", "mountain-bike"],
+    // Bikes share many hiking trails, and some pass roads.
+    closuresOn: ["hiking", "mountain-bike", "cycling"],
+    withBike: true,
   },
 } satisfies Record<TourActivity, ActivityProfile>;
 

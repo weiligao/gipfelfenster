@@ -77,6 +77,7 @@ jobs:
         # As above, for the monthly jobs.
         run: |
           npm run import:mountainbikeland 2>&1 | grep -q "Usage:"
+          npm run import:veloland 2>&1 | grep -q "Usage:"
           npm run import:wanderland 2>&1 | grep -q "Usage:"
           npm run import:snowshoe-trails 2>&1 | grep -q "Usage:"
           npm run import:winter-trails 2>&1 | grep -q "Usage:"
