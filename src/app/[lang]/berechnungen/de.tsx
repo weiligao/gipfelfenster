@@ -189,8 +189,11 @@ export function Content() {
           verwenden beide nicht.
         </p>
         <p>
-          Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster bei {where((profile) => profile.withBike === true)}{" "}
-          nicht.
+          Bei {where((profile) => profile.withBike === true)} zählen nur Verbindungen, die Velos mitnehmen, nach den
+          Angaben im Fahrplan. Steht dort nichts, zählen Züge dazu und Postautos bei freiem Platz; bei anderen Bussen,
+          Trams, Seilbahnen und Schiffen steht auf der Seite der Tour, dass die Mitnahme nicht angegeben ist. Ob eine
+          Reservation nötig sein kann, richtet sich bei den InterCity-Linien nach der Regel der SBB für das Datum, sonst
+          nach dem Fahrplan, der nicht nach Tagen unterscheidet.
         </p>
         <p>
           <strong>{de.surface.heading}:</strong> Bei den Wander-, Velo- und Mountainbikerouten des ASTRA berechnet

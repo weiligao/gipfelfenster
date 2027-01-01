@@ -66,7 +66,7 @@ const FEED: FeedFiles = {
     q("r", "TA", "back", "", "", "", "", "", ""),
     q("r", "TA", "pass", "", "", "", "", "", ""),
     q("r", "SA", "saturday", "", "", "", "", "", ""),
-    q("r", "TA", "lift", "", "", "", "", "", ""),
+    q("r", "TA", "lift", "", "", "", "", "", "VN"),
     q("r", "TA", "early", "", "", "", "", "", ""),
     q("r", "TA", "late", "", "", "", "", "", ""),
   ],
@@ -213,6 +213,7 @@ describe("runTravelTimes", () => {
       computed: 2,
       reused: 0,
       bytes: { trailheads: expect.any(Number), legs: expect.any(Number), bike: expect.any(Number) },
+      hasBikeMarks: true,
     });
 
     const all = await db
@@ -514,6 +515,18 @@ describe("runTravelTimes", () => {
     // Back, the train from Andermatt may need a reservation, the one before it says nothing.
     expect(bike("back").get("8501002")).toEqual([{ departure: 840, arrival: 1023, notes: 4 }]);
     expect(bike("to-hub")).toEqual(normal("to-hub"));
+  });
+
+  it("stores no journeys with a bike once the feed has no marks", async () => {
+    const unmarked = feedDir({ ...FEED, "trips.txt": FEED["trips.txt"].map((line) => line.replace('"VN"', '""')) });
+    const result = await runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: unmarked });
+    expect(result).toMatchObject({ hasBikeMarks: false, computed: 2, bytes: { bike: 0 } });
+    const rows = await db
+      .select({ direction: schema.travelRows.direction })
+      .from(schema.travelRows)
+      .where(sql`version = ${result.version}`);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((row) => row.direction.startsWith("bike-"))).toEqual([]);
   });
 
   it("fails on a trip of an unknown route", async () => {

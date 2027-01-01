@@ -196,8 +196,11 @@ export function Content() {
           uns ni l&apos;autre.
         </p>
         <p>
-          Pour {where((profile) => profile.withBike === true)}, Gipfelfenster ne vérifie pas si une liaison accepte les
-          vélos.
+          Pour {where((profile) => profile.withBike === true)}, seules comptent les liaisons qui acceptent les vélos,
+          selon les indications de l&apos;horaire. Sans indication, les trains comptent, et les cars postaux s&apos;il y
+          a de la place ; pour les autres bus, les trams, les remontées mécaniques et les bateaux, la page de la course
+          dit que ce n&apos;est pas précisé. Pour les lignes InterCity, l&apos;indication d&apos;une réservation suit la
+          règle des CFF pour la date ; sinon, elle suit l&apos;horaire, qui ne distingue pas les jours.
         </p>
         <p>
           <strong>{fr.surface.heading} :</strong> pour les itinéraires de randonnée, de vélo et de VTT de l&apos;OFROU,

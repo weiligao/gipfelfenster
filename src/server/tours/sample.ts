@@ -24,6 +24,8 @@ import type { LonLat } from "@/lib/geo";
 import { stopKey, trailKey, type PlaceLink } from "@/lib/places/links";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { nextDay, swissDate } from "@/lib/tour-search";
+import { BIKE_NOTE } from "@/lib/travel/bike";
+import { encodeBikeRow } from "@/lib/travel/bike-rows";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { sql } from "drizzle-orm";
@@ -118,25 +120,31 @@ const TRAVEL_MINUTES: Record<string, number> = {
 };
 
 /** Hourly connections: there from 05:30 to 11:30, back from 14:00 to 23:00. */
-function journeys(first: number, last: number, minutes: number): Journey[] {
+function journeys(first: number, last: number, minutes: number, notes?: number): Journey[] {
   const list: Journey[] = [];
   for (let departure = first; departure <= last; departure += 60) {
-    list.push({ departure, arrival: departure + minutes });
+    list.push({ departure, arrival: departure + minutes, ...(notes && { notes }) });
   }
   return list;
 }
 
 /** Travel rows from Zürich HB for 5 days from `today`, as the nightly job writes them. */
 function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: string } {
-  const out = new Map(
-    Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(5 * 60 + 30, 11 * 60 + 30, m)]),
-  );
-  const back = new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(14 * 60, 23 * 60, m)]));
+  const row = (first: number, last: number, notes?: number) =>
+    new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(first, last, m, notes)]));
+  const out = row(5 * 60 + 30, 11 * 60 + 30);
+  const back = row(14 * 60, 23 * 60);
+  // With a bike, the same journeys, with every note on the way there and one on the way back.
+  const bikeOut = row(5 * 60 + 30, 11 * 60 + 30, BIKE_NOTE.reservation | BIKE_NOTE.notStated | BIKE_NOTE.ifSpace);
+  const bikeBack = row(14 * 60, 23 * 60, BIKE_NOTE.notStated);
   const rows: TravelRowRecord[] = [];
   let date = today;
   for (let i = 0; i < 5; i += 1, date = nextDay(date)) {
-    rows.push({ origin: "8503000", serviceDate: date, direction: "out", data: encodeTravelRow(out) });
-    rows.push({ origin: "8503000", serviceDate: date, direction: "back", data: encodeTravelRow(back) });
+    const day = { origin: "8503000", serviceDate: date };
+    rows.push({ ...day, direction: "out", data: encodeTravelRow(out) });
+    rows.push({ ...day, direction: "back", data: encodeTravelRow(back) });
+    rows.push({ ...day, direction: "bike-out", data: encodeBikeRow(bikeOut, out) });
+    rows.push({ ...day, direction: "bike-back", data: encodeBikeRow(bikeBack, back) });
   }
   return { rows, lastDate: rows.at(-1)?.serviceDate ?? today };
 }
