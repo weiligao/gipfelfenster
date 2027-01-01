@@ -277,6 +277,7 @@ test.describe("favorites", () => {
     await expect(page.getByText(/· Aufstieg 1'250\sm · Abstieg 1'250\sm$/)).toBeVisible();
     await expect(page.getByText("Lawinengefahr noch nicht bekannt").first()).toBeVisible();
 
+    await expect(page).toHaveTitle(/Favoriten/);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -444,6 +445,7 @@ test.describe("hidden tours", () => {
     await header(page).getByRole("link", { name: "Ausgeblendete Touren" }).click();
     await expect(page).toHaveURL("/hidden");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ausgeblendete Touren");
+    await expect(page).toHaveTitle(/Ausgeblendete Touren/);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();

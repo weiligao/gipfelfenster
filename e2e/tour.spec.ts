@@ -280,6 +280,7 @@ test("has the way home from a stop on the way", async ({ page }) => {
   const note = page.getByRole("dialog", { name: "Kürzeste Rückfahrt" });
   await expect(note).toContainText("Niremont");
   await expect(note.getByRole("link", { name: /sbb\.ch/ })).toBeVisible();
+  await expect(page).toHaveTitle(/Niremont/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -445,6 +446,7 @@ test("grades a cycling tour by fitness and says on a tour by bike that connectio
   await expect(page.getByRole("link", { name: /^sbb\.ch/ }).last()).toHaveAttribute("href", /reisen-mit-velos/);
   await expect(closuresOf(page)).toContainText("Hangrutsch");
   await expect(closuresOf(page)).toContainText("Sperrungen im Ausland sind nicht erfasst. Stand ");
+  await expect(page).toHaveTitle(/Lungererseerundfahrt/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
   await page.goto(LIST);
