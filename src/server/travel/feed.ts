@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { splitCsvLine } from "@/lib/csv";
+import { bikeRule, type BikeTrip } from "@/lib/travel/bike";
 import {
   NO_ALIGHTING,
   NO_BOARDING,
@@ -109,13 +110,33 @@ export async function loadFeed(dir: string, days: readonly string[]): Promise<Lo
   }
   const services = activeServices(calendar, calendarDates, days);
 
+  const agencies = new Map<string, string>();
+  for await (const row of rows(dir, "agency.txt")) {
+    agencies.set(row("agency_id"), row("agency_name"));
+  }
+  const routes = new Map<string, Omit<BikeTrip, "hints">>();
+  for await (const row of rows(dir, "routes.txt")) {
+    routes.set(row("route_id"), {
+      line: row("route_short_name"),
+      routeType: Number(row("route_type")),
+      agency: agencies.get(row("agency_id")) ?? "",
+    });
+  }
+
   const tripIndex = new Map<string, number>();
   const tripDays: number[] = [];
+  const tripBikes = days.map((): number[] => []);
   for await (const row of rows(dir, "trips.txt")) {
     const mask = services.get(row("service_id"));
     if (mask !== undefined) {
       tripIndex.set(row("trip_id"), tripDays.length);
       tripDays.push(mask);
+      const route = routes.get(row("route_id"));
+      if (route === undefined) {
+        throw new Error(`trips.txt names unknown route ${row("route_id")}`);
+      }
+      const trip = { ...route, hints: row("hints") };
+      days.forEach((day, i) => tripBikes[i]!.push(bikeRule(trip, day)));
     }
   }
 
@@ -188,6 +209,7 @@ export async function loadFeed(dir: string, days: readonly string[]): Promise<Lo
   const feed: CompactFeed = {
     stops,
     tripDays: Uint32Array.from(tripDays),
+    tripBikes: tripBikes.map((notes) => Uint8Array.from(notes)),
     tripStart: new Int32Array(tripDays.length + 1),
     callStop: new Int32Array(callStop.length),
     callArrival: new Int32Array(callStop.length),

@@ -1,5 +1,7 @@
 import "server-only";
+import { ACTIVITY_PROFILES } from "@/lib/activities";
 import { ACTIVITIES } from "@/lib/tour-search";
+import { encodeBikeRow } from "@/lib/travel/bike-rows";
 import { dayConnections, serviceDays } from "@/lib/travel/gtfs";
 import { HUBS_PER_STOP, hubLegs } from "@/lib/travel/hubs";
 import type { Catchments } from "@/lib/travel/join";
@@ -26,15 +28,16 @@ import {
 /**
  * The nightly travel-time run (see docs/ARCHITECTURE.md, "Travel times"): for each origin
  * and each of the next days, the journeys to and from every trailhead stop, those back from the stops on the way, and the legs
- * between the origin and the stops of its catchment (`src/lib/travel/hubs.ts`).
+ * between the origin and the stops of its catchment (`src/lib/travel/hubs.ts`). For tours with a
+ * bike, the same again on the trips that take one.
  */
 
 /**
  * Raise when `profile.ts`, `timetable.ts`, `scan.ts` or `rows.ts` give other rows for the
  * same inputs, or a day gets other rows: no stored day is reused then, and every day is
- * computed again. 3: each day also stores its catchments.
+ * computed again. 4: each day also stores the journeys with a bike.
  */
-const TRAVEL_ALGORITHM = 3;
+const TRAVEL_ALGORITHM = 4;
 const SETTINGS = {
   algorithm: TRAVEL_ALGORITHM,
   out: OUT_WINDOW,
@@ -43,6 +46,8 @@ const SETTINGS = {
   fromHub: FROM_HUB_WINDOW,
   hubsPerStop: HUBS_PER_STOP,
 };
+
+const BIKE_ACTIVITIES = ACTIVITIES.filter((activity) => "withBike" in ACTIVITY_PROFILES[activity]);
 
 /** Swiss stop numbers start with 85: only stops in Switzerland can be a home. */
 const SWISS_STOP = /^85/;
@@ -72,8 +77,8 @@ export interface TravelResult {
   /** Origin days computed, and reused from the live version because their inputs are unchanged. */
   computed: number;
   reused: number;
-  /** Bytes of the rows computed: journeys to and from trailheads and stops on the way, and legs between stops and hubs (with the catchments). */
-  bytes: { trailheads: number; legs: number };
+  /** Bytes of the rows computed: journeys to and from trailheads and stops on the way, and legs between stops and hubs (with the catchments); `bike`: both with a bike. */
+  bytes: { trailheads: number; legs: number; bike: number };
 }
 
 function toRow(profile: Profile, stops: readonly string[]): TravelRow {
@@ -101,19 +106,28 @@ export async function runTravelTimes({
   }
   // The live version's hashes are read now and its rows extended when saving: runs never
   // overlap (the workflow's concurrency group), so the live version stays the same meanwhile.
-  const { trailheadIds, onTheWayIds, liveHashes } = await withDb(async (db) => {
+  const { trailheadIds, onTheWayIds, bikeTrailheadIds, bikeOnTheWayIds, liveHashes } = await withDb(async (db) => {
     const live = full ? null : await travelMeta(db);
     // Only the tour types the search offers; the others join with their filters.
     const trailheadIds = (await trailheadStops(db, ACTIVITIES)).filter((id) => stopIndex.has(id));
     const known = new Set(trailheadIds);
+    const bikeTrailheadIds = (await trailheadStops(db, BIKE_ACTIVITIES)).filter((id) => stopIndex.has(id));
+    const knownWithBike = new Set(bikeTrailheadIds);
     return {
       trailheadIds,
       onTheWayIds: (await waypointStops(db, ACTIVITIES)).filter((id) => stopIndex.has(id) && !known.has(id)),
+      bikeTrailheadIds,
+      bikeOnTheWayIds: (await waypointStops(db, BIKE_ACTIVITIES)).filter(
+        (id) => stopIndex.has(id) && !knownWithBike.has(id),
+      ),
       liveHashes: live ? await inputHashes(db, live.version) : new Map<string, string>(),
     };
   });
-  const trailheads = trailheadIds.map((id) => stopIndex.get(id) ?? -1);
-  const homeward = [...trailheads, ...onTheWayIds.map((id) => stopIndex.get(id) ?? -1)];
+  const indexOf = (id: string) => stopIndex.get(id) ?? -1;
+  const trailheads = trailheadIds.map(indexOf);
+  const homeward = [...trailheads, ...onTheWayIds.map(indexOf)];
+  const bikeTrailheads = bikeTrailheadIds.map(indexOf);
+  const bikeHomeward = [...bikeTrailheads, ...bikeOnTheWayIds.map(indexOf)];
   const hubs = origins.map((origin) => {
     const index = stopIndex.get(origin.id);
     if (index === undefined) {
@@ -126,29 +140,45 @@ export async function runTravelTimes({
   const rows: TravelRowRecord[] = [];
   const reused: ReusedDay[] = [];
   const reached: TravelResult["reached"] = [];
-  const bytes = { trailheads: 0, legs: 0 };
+  const bytes = { trailheads: 0, legs: 0, bike: 0 };
   let computed = 0;
   /** Days reused whole: their catchments row is in `reused` too, but isn't an origin day. */
   let reusedDays = 0;
-  const add = (row: Omit<TravelRowRecord, "data">, profile: Profile, kind: keyof typeof bytes) => {
-    const data = encodeTravelRow(toRow(profile, feed.stops));
+  type Direction = "out" | "back" | "to-hub" | "from-hub";
+  /** Stores an origin's journeys in one direction, without and with a bike. */
+  const add = (
+    row: Omit<TravelRowRecord, "data" | "direction">,
+    direction: Direction,
+    kind: "trailheads" | "legs",
+    profile: Profile,
+    bikeProfile: Profile,
+  ) => {
+    const normal = toRow(profile, feed.stops);
+    const data = encodeTravelRow(normal);
+    const bikeData = encodeBikeRow(toRow(bikeProfile, feed.stops), normal);
     bytes[kind] += data.length;
-    rows.push({ ...row, data });
+    bytes.bike += bikeData.length;
+    rows.push({ ...row, direction, data }, { ...row, direction: `bike-${direction}`, data: bikeData });
   };
   for (let day = 1; day <= days; day++) {
-    const tt = buildTimetable({
-      stopCount: feed.stops.length,
-      connections: dayConnections(feed, day),
-      footpaths,
-      changeMinutes,
-    });
+    const timetable = (withBike: boolean) =>
+      buildTimetable({
+        stopCount: feed.stops.length,
+        connections: dayConnections(feed, day, withBike),
+        footpaths,
+        changeMinutes,
+      });
+    const tt = timetable(false);
+    const bikeTt = timetable(true);
     const date = dates[day] ?? "";
     const serviceDate = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
     const dayHash = dayInputHash({
       timetable: tt,
+      bikeTimetable: bikeTt,
       stops: feed.stops,
       trailheads: trailheadIds,
       onTheWay: onTheWayIds,
+      bikeStops: [...bikeTrailheadIds, ...bikeOnTheWayIds],
       settings,
     });
     const dayHubs = hubs.map((hub) => ({ ...hub, inputHash: originInputHash(dayHash, hub.origin.id) }));
@@ -175,10 +205,13 @@ export async function runTravelTimes({
       }
       const out = outboundProfile(tt, index, OUT_WINDOW, trailheads);
       const back = returnProfile(tt, index, BACK_WINDOW, homeward);
-      add({ origin: origin.id, serviceDate, direction: "out", inputHash }, out, "trailheads");
-      add({ origin: origin.id, serviceDate, direction: "back", inputHash }, back, "trailheads");
-      add({ origin: origin.id, serviceDate, direction: "to-hub", inputHash }, toHub, "legs");
-      add({ origin: origin.id, serviceDate, direction: "from-hub", inputHash }, fromHub, "legs");
+      const row = { origin: origin.id, serviceDate, inputHash };
+      // The same legs as without a bike: one list of catchments serves both.
+      const legStops = [...toHub.keys()];
+      add(row, "out", "trailheads", out, outboundProfile(bikeTt, index, OUT_WINDOW, bikeTrailheads));
+      add(row, "back", "trailheads", back, returnProfile(bikeTt, index, BACK_WINDOW, bikeHomeward));
+      add(row, "to-hub", "legs", toHub, returnProfile(bikeTt, index, TO_HUB_WINDOW, legStops));
+      add(row, "from-hub", "legs", fromHub, outboundProfile(bikeTt, index, FROM_HUB_WINDOW, legStops));
       if (day === 1) {
         reached.push({ origin: origin.id, out: out.size, back: back.size });
       }

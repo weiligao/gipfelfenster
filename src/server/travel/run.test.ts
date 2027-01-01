@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mapRoute } from "@/lib/sources/camptocamp/route";
 import route157754 from "@/lib/sources/camptocamp/fixtures/route-157754.json";
 import hike from "@/lib/sources/camptocamp/fixtures/route-1944951.json";
+import { decodeBikeRow } from "@/lib/travel/bike-rows";
 import { decodeTravelRow } from "@/lib/travel/rows";
 import { replaceStops, writeDayTours } from "@/server/sources/camptocamp/store";
 import type { Db } from "@/server/db/query";
@@ -26,6 +27,8 @@ const NO_NAMES = new NamedPlaces([]);
 
 // A tiny GTFS feed in the Swiss feed's shape, written to a temporary folder.
 const HEADERS = {
+  "agency.txt": "agency_id,agency_name,agency_url,agency_timezone",
+  "routes.txt": "route_id,agency_id,route_short_name,route_long_name,route_desc,route_type",
   "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,platform_code,original_stop_id,didok",
   "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date",
   "calendar_dates.txt": "service_id,date,exception_type",
@@ -40,6 +43,8 @@ type FeedFiles = Record<keyof typeof HEADERS, string[]>;
 const q = (...fields: string[]) => fields.map((f) => `"${f}"`).join(",");
 
 const FEED: FeedFiles = {
+  "agency.txt": [q("11", "SBB", "", ""), q("801", "PostAuto AG", "", "")],
+  "routes.txt": [q("r", "11", "IR", "", "", "103"), q("bus", "801", "401", "", "", "700")],
   "stops.txt": [
     q("Parentch:1:sloid:3000", "Zürich HB", "47.378", "8.540", "1", "", "", "", "8503000"),
     q("ch:1:sloid:3000:1:1", "Zürich HB", "47.378", "8.540", "", "Parentch:1:sloid:3000", "1", "", "8503000"),
@@ -207,13 +212,21 @@ describe("runTravelTimes", () => {
       reached: [{ origin: "8503000", out: 2, back: 2 }],
       computed: 2,
       reused: 0,
-      bytes: { trailheads: expect.any(Number), legs: expect.any(Number) },
+      bytes: { trailheads: expect.any(Number), legs: expect.any(Number), bike: expect.any(Number) },
     });
 
-    const rows = await db
+    const all = await db
       .select()
       .from(schema.travelRows)
       .orderBy(asc(schema.travelRows.serviceDate), asc(schema.travelRows.direction));
+    const isBike = (r: { direction: string }) => r.direction.startsWith("bike-");
+    expect(all.filter((r) => isBike(r) && r.serviceDate === "2027-01-16").map((r) => r.direction)).toEqual([
+      "bike-back",
+      "bike-from-hub",
+      "bike-out",
+      "bike-to-hub",
+    ]);
+    const rows = all.filter((r) => !isBike(r));
     expect(rows.map((r) => `${r.serviceDate} ${r.direction}`)).toEqual([
       "2027-01-16 back",
       "2027-01-16 catchments",
@@ -258,6 +271,7 @@ describe("runTravelTimes", () => {
     expect(result.bytes).toEqual({
       trailheads: size(["out", "back"]),
       legs: size(["to-hub", "from-hub", "catchments"]),
+      bike: all.filter(isBike).reduce((sum, r) => sum + r.data.length, 0),
     });
 
     expect(await travelMeta(db)).toEqual({
@@ -290,12 +304,13 @@ describe("runTravelTimes", () => {
     expect(await loadCatchments(db, version, "2027-02-01")).toBeNull();
   });
 
-  /** Every row as "date direction first-last". */
+  /** Every row without a bike as "date direction first-last"; those with one follow the same versions. */
   const stored = async () =>
     (
       await db
         .select()
         .from(schema.travelRows)
+        .where(sql`${schema.travelRows.direction} NOT LIKE 'bike-%'`)
         .orderBy(asc(schema.travelRows.serviceDate), asc(schema.travelRows.version), asc(schema.travelRows.direction))
     ).map((r) => `${r.serviceDate} ${r.direction} ${r.version}-${r.lastVersion}`);
 
@@ -466,5 +481,43 @@ describe("runTravelTimes", () => {
     const decode = (base64 = "") => decodeTravelRow(Buffer.from(base64, "base64"));
     expect(decode(day?.back).get(id)).toEqual([{ departure: 780, arrival: 1023 }]);
     expect(decode(day?.out).has(id)).toBe(false);
+  });
+
+  it("stores the journeys with a bike of bike tours: the trips that take one, with their notes", async () => {
+    await db.execute(sql`UPDATE legs SET activity = 'mountain_biking' WHERE activity = 'skitouring'`);
+    const withCodes = feedDir({
+      ...FEED,
+      "trips.txt": [
+        q("r", "TA", "out", "", "", "", "", "", "2 VN"),
+        q("bus", "TA", "slow", "", "", "", "", "", "NF"),
+        q("r", "TA", "pass", "", "", "", "", "", ""),
+        q("r", "TA", "back", "", "", "", "", "", "VR"),
+      ],
+      "frequencies.txt": [],
+      "stop_times.txt": [
+        ...FEED["stop_times.txt"].filter((line) => /"(out|pass|back)"/.test(line)),
+        q("slow", "05:30:00", "05:30:00", "ch:1:sloid:3000:1:1", "1", "0", "0"),
+        q("slow", "08:10:00", "08:10:00", "ch:1:sloid:1003", "2", "0", "0"),
+      ],
+    });
+    const { version } = await runTravelTimes({ ...options("2027-01-18T02:30:00Z"), feedDir: withCodes });
+    const rows = await db
+      .select()
+      .from(schema.travelRows)
+      .where(sql`version = ${version} AND service_date = '2027-01-16' AND origin = '8503000'`);
+    const data = (direction: string) => rows.find((r) => r.direction === direction)?.data ?? new Uint8Array();
+    const normal = (direction: string) => decodeTravelRow(data(direction));
+    const bike = (direction: string) => decodeBikeRow(data(`bike-${direction}`), normal(direction));
+    // The 06:00 train takes no bikes; the PostBus before it does if there is space.
+    expect(normal("out").get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
+    expect(bike("out")).toEqual(new Map([["8501003", [{ departure: 330, arrival: 490, notes: 1 }]]]));
+    // Back, the train from Andermatt may need a reservation, the one before it says nothing.
+    expect(bike("back").get("8501002")).toEqual([{ departure: 840, arrival: 1023, notes: 4 }]);
+    expect(bike("to-hub")).toEqual(normal("to-hub"));
+  });
+
+  it("fails on a trip of an unknown route", async () => {
+    const unknown = { ...FEED, "routes.txt": [] };
+    await expect(loadFeed(feedDir(unknown), ["20270116"])).rejects.toThrow("unknown route r");
   });
 });

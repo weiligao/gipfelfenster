@@ -6,13 +6,14 @@
  * number (uint32), its journey count (uint16) and per journey departure and arrival in
  * minutes after midnight (uint16 each).
  *
- * Format 2, about half the size: uint8 format, then varints (7 bits per byte, low bits
- * first): the stop count; per stop in ascending order the difference to the previous stop
+ * Format 2, about half the size: uint8 format, then varints (`bytes.ts`):
+ * the stop count; per stop in ascending order the difference to the previous stop
  * number and the journey count; per journey the differences of departure and arrival to the
  * previous journey's (the first to 0), zigzag-coded so they may be negative. Journeys come
  * in order of departure, so most differences fit in one byte; times may be negative (a walk
  * to a stop where something leaves just after midnight).
  */
+import { ByteReader, ByteWriter } from "./bytes";
 import type { Journey } from "./profile";
 
 /** Journeys per Swiss stop number, e.g. "8503000". */
@@ -23,7 +24,7 @@ type Format = 1 | 2;
 /** Times from format 2's range; format 1 only takes 0 to 65535. */
 const MINUTES = 0xffff;
 
-function checkStop(stop: string): number {
+export function checkStop(stop: string): number {
   if (!/^\d{1,9}$/.test(stop)) {
     throw new Error(`Stop number ${stop} is not numeric`);
   }
@@ -63,38 +64,43 @@ function encodeFormat1(row: TravelRow): Uint8Array {
   return bytes;
 }
 
-/** Zigzag: 0, -1, 1, -2, … become 0, 1, 2, 3, …, so small negative numbers stay short. */
-const zigzag = (value: number) => (value >= 0 ? 2 * value : -2 * value - 1);
-const unzigzag = (value: number) => (value % 2 === 0 ? value / 2 : -(value + 1) / 2);
+/** One stop's journeys in format 2, without their count. */
+export function writeJourneys(out: ByteWriter, journeys: readonly Journey[], stop: string): void {
+  let previous = { departure: 0, arrival: 0 };
+  for (const journey of journeys) {
+    checkMinute(journey.departure, 2, stop);
+    checkMinute(journey.arrival, 2, stop);
+    out.signed(journey.departure - previous.departure);
+    out.signed(journey.arrival - previous.arrival);
+    previous = journey;
+  }
+}
+
+export function readJourneys(reader: ByteReader, count: number): Journey[] {
+  const journeys: Journey[] = [];
+  let departure = 0;
+  let arrival = 0;
+  for (let i = 0; i < count; i++) {
+    departure += reader.signed();
+    arrival += reader.signed();
+    journeys.push({ departure, arrival });
+  }
+  return journeys;
+}
 
 function encodeFormat2(row: TravelRow): Uint8Array {
-  const bytes: number[] = [2];
-  const varint = (value: number) => {
-    let rest = value;
-    while (rest >= 0x80) {
-      bytes.push((rest % 0x80) | 0x80);
-      rest = Math.floor(rest / 0x80);
-    }
-    bytes.push(rest);
-  };
+  const out = new ByteWriter(2);
   const stops = [...row].map(([stop, journeys]) => ({ stop, number: checkStop(stop), journeys }));
   stops.sort((a, b) => a.number - b.number);
-  varint(stops.length);
+  out.varint(stops.length);
   let previousStop = 0;
   for (const { stop, number, journeys } of stops) {
-    varint(number - previousStop);
+    out.varint(number - previousStop);
     previousStop = number;
-    varint(journeys.length);
-    let previous = { departure: 0, arrival: 0 };
-    for (const journey of journeys) {
-      checkMinute(journey.departure, 2, stop);
-      checkMinute(journey.arrival, 2, stop);
-      varint(zigzag(journey.departure - previous.departure));
-      varint(zigzag(journey.arrival - previous.arrival));
-      previous = journey;
-    }
+    out.varint(journeys.length);
+    writeJourneys(out, journeys, stop);
   }
-  return Uint8Array.from(bytes);
+  return out.bytes();
 }
 
 /** Format 1 only for tests: the app still reads rows stored in it before format 2. */
@@ -121,37 +127,13 @@ function decodeFormat1(view: DataView): TravelRow {
 }
 
 function decodeFormat2(bytes: Uint8Array): TravelRow {
-  let at = 1;
-  const varint = (): number => {
-    let value = 0;
-    let scale = 1;
-    for (;;) {
-      if (at >= bytes.length) {
-        throw new Error("Travel row ends in the middle of a number");
-      }
-      const byte = bytes[at++] ?? 0;
-      value += (byte & 0x7f) * scale;
-      if (byte < 0x80) {
-        return value;
-      }
-      scale *= 0x80;
-    }
-  };
+  const reader = new ByteReader(bytes, 1);
   const row: TravelRow = new Map();
-  const count = varint();
+  const count = reader.varint();
   let stop = 0;
   for (let i = 0; i < count; i++) {
-    stop += varint();
-    const length = varint();
-    const journeys: Journey[] = [];
-    let departure = 0;
-    let arrival = 0;
-    for (let j = 0; j < length; j++) {
-      departure += unzigzag(varint());
-      arrival += unzigzag(varint());
-      journeys.push({ departure, arrival });
-    }
-    row.set(String(stop), journeys);
+    stop += reader.varint();
+    row.set(String(stop), readJourneys(reader, reader.varint()));
   }
   return row;
 }

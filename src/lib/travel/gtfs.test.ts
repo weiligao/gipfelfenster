@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NO_ALIGHTING, NO_BOARDING, activeServices, dayConnections, parseGtfsTime, serviceDays } from "./gtfs";
+import { NO_BIKES } from "./bike";
 import type { CompactFeed } from "./gtfs";
 
 describe("parseGtfsTime", () => {
@@ -46,6 +47,7 @@ describe("dayConnections", () => {
   const feed: CompactFeed = {
     stops: ["8500001", "8500002", "8500003"],
     tripDays: Uint32Array.from([0b10, 0b01, 0b10]),
+    tripBikes: [Uint8Array.from([4, 2, NO_BIKES]), Uint8Array.from([4, NO_BIKES, NO_BIKES])],
     tripStart: Int32Array.from([0, 3, 5, 7]),
     callStop: Int32Array.from([0, 1, 2, 1, 2, 2, 0]),
     callArrival: Int32Array.from([360, 380, 400, 1430, 1460, 480, 490]),
@@ -79,6 +81,16 @@ describe("dayConnections", () => {
       [510, 520],
     ]);
     expect(new Set(repeats.map((c) => c.trip)).size).toBe(2);
+  });
+
+  it("with a bike, leaves out trips that take none and adds the notes of the others", () => {
+    expect(dayConnections(feed, 1, true).map((c) => [c.trip, c.notes])).toEqual([
+      [0, 4],
+      [0, 4],
+    ]);
+    // Trip 1 of the night before, leaving at 24:10, has the notes of its own day.
+    const late: CompactFeed = { ...feed, callDeparture: Int32Array.from([360, 382, 400, 1450, 1460, 480, 490]) };
+    expect(dayConnections(late, 1, true).find((c) => c.departure === 10)?.notes).toBe(2);
   });
 
   it("leaves out trips that don't run on the day", () => {
