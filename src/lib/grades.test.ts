@@ -301,8 +301,8 @@ describe("crossCountryGrade", () => {
     const grades = (["easy", "medium", "difficult"] as const).map(crossCountryGrade);
     expect(gradeGroups("cross-country")).toEqual(grades.map(({ label, rank }) => ({ label, ranks: [rank] })));
     const words = (locale: "de" | "fr") => grades.map(({ label }) => gradeIn(getMessages(locale), label));
-    expect(words("de")).toEqual(["leicht", "mittel", "schwer"]);
-    expect(words("fr")).toEqual(["facile", "moyen", "difficile"]);
+    expect(words("de")).toEqual(["Leicht", "Mittel", "Schwer"]);
+    expect(words("fr")).toEqual(["Facile", "Moyen", "Difficile"]);
   });
 });
 

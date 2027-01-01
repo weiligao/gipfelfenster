@@ -8,7 +8,7 @@ test("the first visit opens the intro, and the button opens it again", async ({ 
   await page.goto("/");
   const intro = page.getByRole("dialog", INTRO);
   await expect(intro).toBeVisible();
-  await intro.getByRole("button", { name: "Los geht's" }).click();
+  await intro.getByRole("button", { name: "Starten" }).click();
   await expect(intro).toBeHidden();
   await page.reload();
   // The page is ready for clicks once the button works, so the intro would have opened by then.
@@ -25,6 +25,6 @@ test("the intro doesn't cover a shared search", async ({ page }) => {
   await page.goto("/?activity=hike");
   await page.getByRole("button", { name: "So funktioniert es" }).click();
   await expect(page.getByRole("dialog", INTRO)).toBeVisible();
-  await page.getByRole("button", { name: "Los geht's" }).click();
+  await page.getByRole("button", { name: "Starten" }).click();
   await expect(page.getByRole("dialog", INTRO)).toBeHidden();
 });

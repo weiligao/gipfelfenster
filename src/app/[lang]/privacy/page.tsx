@@ -169,7 +169,7 @@ export default async function PrivacyPage() {
           >
             MCP-Schnittstelle
           </Link>{" "}
-          verbindest, schickt uns nur die Suchangaben, zum Beispiel Tag, Tourenart, Starthaltestelle und Suchtext, nicht
+          verbindest, sendet uns nur die Suchangaben, zum Beispiel Tag, Tourenart, Starthaltestelle und Suchtext, nicht
           dein Gespräch. Wir speichern sie nicht, und sie stehen nicht in den Server-Logs. Die Anfrage kommt vom
           Anbieter des Assistenten oder von deinem Gerät. Was du dem Assistenten schreibst, unterliegt den Bestimmungen
           seines Anbieters.
@@ -194,7 +194,7 @@ export default async function PrivacyPage() {
           <strong>Vercel Analytics</strong> und <strong>Vercel Speed Insights</strong> erheben zusammengefasste,
           anonymisierte Nutzungsdaten, darunter Seitenaufrufe, ungefähre Region und Ladezeiten (Core Web Vitals). Sie
           verwenden keine Cookies, erheben keine Personendaten und identifizieren niemanden. Dein Suchtext und der
-          Filter «Hindernisfrei» werden nicht mitgeschickt.
+          Filter «Hindernisfrei» werden nicht mitgesendet.
         </p>
       </section>
 
