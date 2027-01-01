@@ -41,6 +41,7 @@ const { number, where, Limits, Scale, More } = calculationParts(de, {
     mountaineering: "Hochtouren",
     rock_climbing: "Kletterrouten",
     ice_climbing: "Eisklettern",
+    cycling: "Velotouren",
     mountain_biking: "Mountainbiketouren",
   },
   more: "Mehr dazu",
@@ -187,7 +188,11 @@ export function Content() {
           der Quelle stehen unverändert auf der Seite der Tour; Liste, Filter und Bewertungen verwenden sie nicht.
         </p>
         <p>
-          <strong>{de.surface.heading}:</strong> Bei den Wander- und Mountainbikerouten des ASTRA berechnet
+          Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster bei {where((profile) => profile.withBike === true)}{" "}
+          nicht.
+        </p>
+        <p>
+          <strong>{de.surface.heading}:</strong> Bei den Wander-, Velo- und Mountainbikerouten des ASTRA berechnet
           Gipfelfenster aus dessen Wegnetz, wie viele Kilometer auf welchem Belag liegen. Fahrten mit Schiff, Bus oder
           Bahn zählen nicht mit. Singletrails sind nur bei Mountainbiketouren ausgewiesen und zählen nicht zum
           Naturbelag.
@@ -232,6 +237,10 @@ export function Content() {
         <p>
           Langlaufloipen haben die Stufe von SchweizMobil: leicht bis 8 km und 100 m Aufstieg, mittel bis 16 km und 200
           m, sonst schwer. Sie sagt nichts über die Technik und ist nicht die Farbe auf den Tafeln.
+        </p>
+        <p>
+          Auch Velotouren haben die Stufe von SchweizMobil für die Kondition, nach Länge und Aufstieg. Eine für die
+          Technik gibt es nicht.
         </p>
         <p>Gibt die Quelle keine Schwierigkeit an:</p>
         <ul>
@@ -314,11 +323,12 @@ export function Content() {
             entscheidest du.
           </p>
           <p>
-            Signalisierte Wanderungen, Winterwanderungen und Velotouren haben nur dann ein solches Ziel, wenn sie keine
-            Etappe sind und ihr Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie Varianten, wenn sie
-            einen grossen Teil des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere an der Bergstation:
-            Die eine muss auf mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen folgen und diese auf
-            mindestens {VARIANT_SHARE.longer * 100} % der einen. Dieselbe Route in der Gegenrichtung zählt nicht dazu.
+            Signalisierte Wanderungen, Winterwanderungen, Velo- und Mountainbiketouren haben nur dann ein solches Ziel,
+            wenn sie keine Etappe sind und ihr Titel einen Gipfel, einen Pass oder eine Hütte nennt. Sonst sind sie
+            Varianten, wenn sie einen grossen Teil des Wegs teilen, zum Beispiel wenn eine im Tal beginnt und die andere
+            an der Bergstation: Die eine muss auf mindestens {VARIANT_SHARE.shorter * 100} % ihrer Länge der anderen
+            folgen und diese auf mindestens {VARIANT_SHARE.longer * 100} % der einen. Dieselbe Route in der
+            Gegenrichtung zählt nicht dazu.
           </p>
         </More>
       </section>
@@ -368,8 +378,8 @@ export function Content() {
             Ziele der SAC-Touren heissen so. Touren ohne eingezeichnete Route haben nur die Wegpunkte von Camptocamp.
           </p>
           <p>
-            Den höchsten Punkt der Touren von Wanderland und Mountainbikeland Schweiz berechnet Gipfelfenster aus dem
-            Höhenprofil.
+            Den höchsten Punkt der Touren von Wanderland, Veloland und Mountainbikeland Schweiz berechnet Gipfelfenster
+            aus dem Höhenprofil.
           </p>
           <p>
             Camptocamp zählt den Aufstieg manchmal nicht ab dem Start, den Gipfelfenster zeigt, sondern ab einer Hütte,
@@ -715,10 +725,10 @@ export function Content() {
         <h2 id="sperrungen">Sperrungen</h2>
         <p>
           Bei {where((profile) => profile.closuresOn.length > 0)} zeigt Gipfelfenster die Sperrungen, die das ASTRA und
-          die Kantone auf Wanderwegen und Mountainbikerouten melden: mit einer Absperrung als Symbol neben dem Titel,
-          mit dem Text der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen nicht für
-          die Bewertung und blenden keine Tour aus. Die Meldungen können unvollständig sein; es gilt, was vor Ort
-          signalisiert ist.
+          die Kantone auf Wanderwegen, Velo- und Mountainbikerouten melden: mit einer Absperrung als Symbol neben dem
+          Titel, mit dem Text der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen
+          nicht für die Bewertung und blenden keine Tour aus. Die Meldungen können unvollständig sein; es gilt, was vor
+          Ort signalisiert ist.
         </p>
         <More>
           <ul>
@@ -727,7 +737,7 @@ export function Content() {
               über mindestens {number(MIN_SHARED_KM * 1000)} m folgt und dabei höchstens {number(NEAR_KM * 1000)} m
               daneben liegt; ist er kürzer, über den grössten Teil davon. Kreuzt die Route ihn nur, zählt er nicht.
               Fehlt die Route, prüft Gipfelfenster nur die Wegpunkte. Sperrungen auf Mountainbikerouten zählen nur für
-              Mountainbiketouren.
+              Mountainbiketouren, die auf Velorouten nur für Velotouren, auch gesperrte Passstrassen.
             </li>
             <li>
               <strong>Welche Tage:</strong> Nennt die Meldung einen ersten und einen letzten Tag, erscheint sie nur in

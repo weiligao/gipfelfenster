@@ -1,8 +1,9 @@
 /**
  * Import of ASTRA's signposted routes, run monthly and on demand by
- * .github/workflows/import-mountainbikeland.yml and import-wanderland.yml:
+ * .github/workflows/import-mountainbikeland.yml, import-veloland.yml and import-wanderland.yml:
  *
  *   npm run import:mountainbikeland -- --geopackage <mountainbikeland_2056.gpkg> --names <swissNAMES3D_PKT.csv>
+ *   npm run import:veloland -- --geopackage <veloland_2056.gpkg> --names <swissNAMES3D_PKT.csv>
  *   npm run import:wanderland -- --geopackage <wanderland_2056.gpkg> --names <swissNAMES3D_PKT.csv>
  *
  * Needs DATABASE_URL (the unpooled Neon address). Writes a summary to the job summary when
@@ -26,7 +27,7 @@ const source = (Object.keys(ASTRA_SOURCES) as AstraSource[]).find((key) => key =
 const url = process.env.DATABASE_URL;
 if (!source || !values.geopackage || !values.names || !url) {
   throw new Error(
-    "Usage: DATABASE_URL=… npm run import:<mountainbikeland or wanderland> -- --geopackage <file> --names <file>",
+    "Usage: DATABASE_URL=… npm run import:<mountainbikeland, veloland or wanderland> -- --geopackage <file> --names <file>",
   );
 }
 

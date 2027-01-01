@@ -17,6 +17,7 @@ export const TOUR_ACTIVITIES = [
   "winter_hiking",
   "cross_country_skiing",
   "ice_climbing",
+  "cycling",
   "mountain_biking",
 ] as const;
 

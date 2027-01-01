@@ -5,6 +5,7 @@ import {
   barrierFreeLevel,
   convertedFrom,
   crossCountryGrade,
+  cyclingGrade,
   gradeGroups,
   gradeIn,
   hikingGrade,
@@ -303,6 +304,14 @@ describe("crossCountryGrade", () => {
     const words = (locale: "de" | "fr") => grades.map(({ label }) => gradeIn(getMessages(locale), label));
     expect(words("de")).toEqual(["leicht", "mittel", "schwer"]);
     expect(words("fr")).toEqual(["facile", "moyen", "difficile"]);
+  });
+});
+
+describe("cyclingGrade", () => {
+  it("has SchweizMobil's three levels of fitness, on a scale of its own", () => {
+    const grades = (["easy", "medium", "difficult"] as const).map(cyclingGrade);
+    expect(gradeGroups("cycling")).toEqual(grades.map(({ label, rank }) => ({ label, ranks: [rank] })));
+    expect(grades.map(({ label }) => gradeIn(getMessages("de"), label))).toEqual(["leicht", "mittel", "schwer"]);
   });
 });
 

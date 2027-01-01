@@ -43,7 +43,7 @@ afterAll(async () => {
 describe("runClosures", () => {
   it("stores the closures on a tour, with the stretch they share", async () => {
     const result = await runClosures({ withDb, client: await closedOnFurkaBike(), now: () => NOW });
-    expect(result).toMatchObject({ closures: 6, used: 1 });
+    expect(result).toMatchObject({ closures: 7, used: 1 });
     expect(await readVersion(db, "closures")).toEqual({ version: result.version, computedAt: NOW.toISOString() });
     const data = await loadTrailClosures(db, result.version);
     expect(Object.keys(data?.closures ?? {})).toEqual(["hiking:1"]);

@@ -102,6 +102,10 @@ export default async function LegalPage() {
               Wanderland Schweiz
             </ExternalLink>
             ,{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/16d16fa3-a416-4e8b-99fc-69c7267f134d">
+              Veloland Schweiz
+            </ExternalLink>
+            ,{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/90eafb62-2eb1-4739-a42e-8c5c68f8cd8b">
               Schneeschuhwandern
             </ExternalLink>{" "}
@@ -109,7 +113,7 @@ export default async function LegalPage() {
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/474c22a1-ad98-4c65-a9b5-b64ae64c3a97">
               Winterwandern
             </ExternalLink>
-            , die signalisierten Mountainbike-, Wander-, Schneeschuh- und Winterwanderrouten (Daten von ASTRA und
+            , die signalisierten Mountainbike-, Wander-, Velo-, Schneeschuh- und Winterwanderrouten (Daten von ASTRA und
             Kantonen); Open Government Data,{" "}
             <ExternalLink href="https://opendata.swiss/de/terms-of-use#terms_by">
               freie Nutzung mit Quellenangabe
@@ -117,6 +121,10 @@ export default async function LegalPage() {
             . Jede Tour verlinkt ihre Seite bei SchweizMobil oder, wo es keine gibt, die Karte von swisstopo. Dazu die{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a">
               Sperrungen auf Wanderwegen
+            </ExternalLink>
+            ,{" "}
+            <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/c1293eab-eeb0-45a5-b79f-0909129c7e5a">
+              auf Velorouten
             </ExternalLink>{" "}
             und{" "}
             <ExternalLink href="https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/fa5f0dfb-162f-4b83-828c-7b880ad5e972">

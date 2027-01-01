@@ -15,7 +15,7 @@ export function readAstraRoutes(path: string): AstraRows {
       stages: file
         .prepare(
           `SELECT NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, DistanzE, ZeitStZiE, ZeitZiStE,
-             NameS, NameZ, TechnikE, geom
+             NameS, NameZ, TechnikE, KonditionE, geom
            FROM Etappe ORDER BY fid`,
         )
         .all(),

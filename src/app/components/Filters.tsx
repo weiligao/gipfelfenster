@@ -61,6 +61,7 @@ const GRADE_ROW_CLASS: Record<GradedActivity, string> = {
   mountaineering: "hidden group-has-[#activity-high-alpine-tour:checked]:block",
   rock_climbing: "hidden group-has-[#activity-climbing:checked]:block",
   ice_climbing: "hidden group-has-[#activity-ice-climbing:checked]:block",
+  cycling: "hidden group-has-[#activity-cycling-tour:checked]:block",
   mountain_biking: "hidden group-has-[#activity-mountain-bike-tour:checked]:block",
 };
 

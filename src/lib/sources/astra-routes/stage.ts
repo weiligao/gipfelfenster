@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { barrierFreeGrade, mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
+import { barrierFreeGrade, cyclingGrade, mountainbikelandGrade, wanderlandGrade, type Grade } from "../../grades";
 import type { Locale } from "../../i18n";
 import type { ImportedLeg, StatedValues } from "../../tours/imported";
 import type { NamedPlaces } from "../../tours/named-places";
@@ -11,13 +11,13 @@ import { readLine } from "../geopackage";
 import { readSurfaces, surfaceOf, type Surfaces } from "./surface";
 
 /**
- * Maps ASTRA's signposted routes, as on SchweizMobil, to tours: "Mountainbikeland Schweiz" and
- * "Wanderland Schweiz", two files with the same tables. One tour per row of the table `Etappe`, which
+ * Maps ASTRA's signposted routes, as on SchweizMobil, to tours: "Mountainbikeland Schweiz",
+ * "Wanderland Schweiz" and "Veloland Schweiz", three files with the same tables. One tour per row of the table `Etappe`, which
  * has the stages of the long routes and, as stage 0, the routes done in one go. Rows whose route
  * isn't in the table `Route` are short feeders to a station or lift, not tours, and are left out.
  */
 
-const technique = z.enum(["easy", "medium", "difficult"]);
+const level = z.enum(["easy", "medium", "difficult"]);
 
 const routeSchema = z.object({
   NrR: z.string(),
@@ -39,35 +39,52 @@ const stageSchema = z.object({
   DistanzE: z.number().positive(),
   /**
    * Walking times in hours, from the start to the end and in the other direction: 0 where the way back is another one, and
-   * none in Mountainbikeland. As walked out too, so a `Rückweg` has the times and length of its `Hinweg`.
+   * none in Mountainbikeland and Veloland. As walked out too, so a `Rückweg` has the times and length of its `Hinweg`.
    */
   ZeitStZiE: z.number().nonnegative().nullable(),
   ZeitZiStE: z.number().nonnegative().nullable(),
   NameS: z.string(),
   NameZ: z.string(),
-  TechnikE: technique,
+  /** How hard it is to ride or walk: none in Veloland. */
+  TechnikE: level.nullable(),
+  /** The fitness it takes, by length and ascent. */
+  KonditionE: level.nullable(),
   /** The line, as ridden: a `Rückweg` starts at the stage's end. */
   geom: z.instanceof(Uint8Array),
 });
 
-type Technique = z.infer<typeof technique>;
+type Level = z.infer<typeof level>;
 
 /** What differs between the files. */
 export const ASTRA_SOURCES = {
   mountainbikeland: {
     activity: "mountain_biking",
     page: "https://schweizmobil.ch/de/mountainbikeland",
+    level: "TechnikE",
     grade: mountainbikelandGrade,
   },
   wanderland: {
     activity: "hiking",
     page: "https://schweizmobil.ch/de/wanderland",
+    level: "TechnikE",
     // A barrier-free trail's level rates how hard it is in a wheelchair, not the hike.
     grade: (level, barrierFree) => (barrierFree ? barrierFreeGrade(level) : wanderlandGrade(level)),
   },
+  veloland: {
+    activity: "cycling",
+    page: "https://schweizmobil.ch/de/veloland",
+    level: "KonditionE",
+    grade: cyclingGrade,
+  },
 } as const satisfies Record<
   string,
-  { activity: TourActivity; page: string; grade: (level: Technique, barrierFree: boolean) => Grade }
+  {
+    activity: TourActivity;
+    page: string;
+    /** The column its grade comes from. */
+    level: "TechnikE" | "KonditionE";
+    grade: (level: Level, barrierFree: boolean) => Grade;
+  }
 >;
 
 export type AstraSource = keyof typeof ASTRA_SOURCES;
@@ -151,13 +168,17 @@ function mapStage(
   places: NamedPlaces,
   asOf: string,
 ): MappedStage {
-  const { activity, page, grade } = ASTRA_SOURCES[source];
+  const { activity, page, level, grade } = ASTRA_SOURCES[source];
   const { geom, ...attributes } = stage;
   const line = readLine(geom);
   const back = stage.Abwicklung === "Rückweg";
   const [from, to] = back ? [stage.NameZ, stage.NameS] : [stage.NameS, stage.NameZ];
   const out = stage.Abwicklung === "Hinweg" ? "out" : "both";
   const externalId = `${stage.NrR}-${stage.NrEtappe}-${back ? "back" : out}`;
+  const graded = stage[level];
+  if (graded === null) {
+    throw new Error(`Stage ${externalId} of ${source} has no ${level}`);
+  }
   const url = `${page}/route-${stage.NrR}${stage.NrEtappe > 0 ? `/etappe-${stage.NrEtappe}` : ""}`;
   const titleIn = (locale: Locale) => titleOf(route.NameR, part, stage.NrEtappe, from, to, locale);
   const oneWay = stage.Abwicklung !== "Identischer Hin- und Rückweg" || route.Richtung !== "beide";
@@ -180,7 +201,7 @@ function mapStage(
       surface: surfaceOf(geom, surfaces),
       aspects: [],
       grade: {
-        value: grade(stage.TechnikE, route.Typ_TR === "handicap"),
+        value: grade(graded, route.Typ_TR === "handicap"),
         source: { name: TOUR_SOURCES[source].name, url },
         license: TOUR_SOURCES[source].license,
         asOf,
