@@ -192,9 +192,9 @@ export function Content() {
         <p>
           Per {where((profile) => profile.withBike === true)} contano solo i collegamenti che trasportano biciclette,
           secondo le indicazioni dell&apos;orario. Senza indicazione contano i treni, e gli autopostali se c&apos;è
-          posto; per gli altri autobus, i tram, le funivie e i battelli, la pagina del tour dice che non è indicato. Una
-          prenotazione è «talvolta obbligatoria» perché i dati dell&apos;orario non distinguono i giorni della
-          settimana.
+          posto; per gli altri autobus, i tram, le funivie e i battelli, la pagina del tour dice che non è indicato. Per
+          le linee InterCity, l&apos;indicazione di una prenotazione segue la regola delle FFS per la data; altrimenti
+          segue l&apos;orario, che non distingue i giorni.
         </p>
         <p>
           <strong>{it.surface.heading}:</strong> per i percorsi escursionistici, ciclistici e di mountain bike
