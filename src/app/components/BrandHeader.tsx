@@ -30,6 +30,8 @@ export function BrandHeader({ messages, isHome = false }: { messages: Messages; 
             // The accessible name starts with the visible text (WCAG 2.5.3) and says where it leads.
             <Link
               href={localePath(messages.locale, "/")}
+              // On Vercel, loading "/" ahead never ends (ARCHITECTURE "Languages").
+              prefetch={false}
               aria-label={messages.header.homeLinkLabel}
               className={`${BRAND_CLASS} rounded text-white underline-offset-4 hover:underline focus-visible:outline-white`}
             >
