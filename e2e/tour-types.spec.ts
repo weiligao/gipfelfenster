@@ -14,9 +14,12 @@ test("a tour type's page leads from the footer into the search, with as many tou
   const grade = page.getByRole("region", { name: "Touren nach Schwierigkeit" }).getByRole("link").first();
   const count = /(\d+) Tour/.exec((await grade.textContent()) ?? "")?.[1];
   expect(Number(count)).toBeGreaterThan(0);
+  await page.evaluate(() => localStorage.setItem("filters", "travel-max=3"));
   await grade.click();
   await expect(page).toHaveURL(/activity=ski-tour&grade-/);
   await expect(page.getByText(new RegExp(`^${count} von \\d+ Touren angezeigt$`)).first()).toBeAttached();
+  // The visitor's own filters stay.
+  expect(await page.evaluate(() => localStorage.getItem("filters"))).toBe("travel-max=3");
 });
 
 test("is for search engines: its own title, description and address in each language", async ({ page }) => {

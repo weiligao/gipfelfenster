@@ -39,7 +39,6 @@ afterEach(async () => {
 
 describe("useRememberedFilters", () => {
   it("stores every change, without the day, the text, the page, the view and the tour", async () => {
-    await render("");
     await render("?activity=hike&q=horn&date=2026-12-24&page=2&view=map&tour=7");
     expect(localStorage.getItem("filters")).toBe("activity=hike");
     await render("?activity=hike&travel-max=3");
@@ -64,7 +63,6 @@ describe("useRememberedFilters", () => {
   });
 
   it("doesn't remember the season's default activity, unless with a grade or the barrier-free filter", async () => {
-    await render("?activity=hike");
     await render("?activity=ski-tour");
     expect(localStorage.getItem("filters")).toBe("");
     await render("?activity=ski-tour&travel-max=3");
@@ -86,9 +84,9 @@ describe("useRememberedFilters", () => {
     expect(restore).not.toHaveBeenCalled();
   });
 
-  it("remembers what a link sets only once the visitor changes a filter", async () => {
+  it("keeps the stored filters on a link that says so, until the visitor changes one", async () => {
     localStorage.setItem("filters", "activity=hike&travel-max=3");
-    window.history.replaceState(null, "", "/?activity=hike&weather=any");
+    window.history.replaceState(null, "", "/?activity=hike&weather=any&remember=no");
     await render("?activity=hike&weather=any");
     await render("?activity=hike&weather=any&date=2026-12-24");
     expect(localStorage.getItem("filters")).toBe("activity=hike&travel-max=3");
@@ -102,7 +100,6 @@ describe("useRememberedFilters", () => {
     };
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-    await render("");
     await render("?activity=hike");
     expect(restore).not.toHaveBeenCalled();
     expect(Storage.prototype.setItem).toHaveBeenCalled();

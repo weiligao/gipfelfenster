@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ACTIVITY_SLUG, BARRIER_FREE_PARAM, parseTourSearch, RANGE_PARAMS, TEXT_PARAM } from "@/lib/tour-search";
+import {
+  ACTIVITY_SLUG,
+  BARRIER_FREE_PARAM,
+  parseTourSearch,
+  RANGE_PARAMS,
+  REMEMBER_PARAM,
+  TEXT_PARAM,
+} from "@/lib/tour-search";
 
 /** The `localStorage` key; the privacy page names it. */
 const FILTERS_KEY = "filters";
@@ -51,16 +58,15 @@ function write(value: string): void {
  * Remembers the filters in the browser (never on the server). On a visit whose URL sets
  * no filter (at most a day), `restore` gets the remembered ones and returns the query it
  * applied (stored filters can hold parameters that no longer exist); after that, every
- * change of `query` is stored. The URL stays the search: links keep working as sent, and what one sets isn't
- * remembered until the visitor changes a filter (a tour type's page links to searches without any limits).
+ * change of `query` is stored. The URL stays the search: links keep working as sent. One with `REMEMBER_PARAM` is
+ * stored only once the visitor changes a filter.
  */
 export function useRememberedFilters(query: string, restore: (query: string) => string): void {
   // What is being restored: don't overwrite it with the defaults rendered meanwhile.
   const pending = useRef<string | null>(null);
   const started = useRef(false);
-  // The query the page opened with, until it changes.
-  const opened = useRef<string | null>(null);
-  const hasChanged = useRef(false);
+  // The query of a link that isn't to be remembered, until it changes; undefined before the first look.
+  const skipped = useRef<string | null>(undefined);
 
   useEffect(() => {
     if (started.current) {
@@ -87,10 +93,14 @@ export function useRememberedFilters(query: string, restore: (query: string) => 
       }
       pending.current = null;
     }
-    opened.current ??= current;
-    hasChanged.current ||= current !== opened.current;
-    if (hasChanged.current) {
-      write(current);
+    if (skipped.current === undefined) {
+      const skips = new URLSearchParams(window.location.search).get(REMEMBER_PARAM) === "no";
+      skipped.current = skips ? current : null;
     }
+    if (current === skipped.current) {
+      return;
+    }
+    skipped.current = null;
+    write(current);
   }, [query]);
 }

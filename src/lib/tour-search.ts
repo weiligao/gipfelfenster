@@ -199,6 +199,9 @@ export const hasSkiStyles = (activity: TourActivity): boolean => activity === "c
 
 /** The text search's parameter. */
 export const TEXT_PARAM = "q";
+
+/** `no` on a link whose filters the browser isn't to remember (`useRememberedFilters`); the search itself ignores it. */
+export const REMEMBER_PARAM = "remember";
 /** Longer than any title someone would type. */
 export const MAX_TEXT = 100;
 
