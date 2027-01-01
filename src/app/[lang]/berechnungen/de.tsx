@@ -255,13 +255,13 @@ export function Content() {
         <More>
           <p>
             Für die Mountainbike-Skala von Camptocamp gibt es keine offizielle Umrechnung. Gipfelfenster stützt sich auf
-            die Beschreibungen beider Skalen. V5 umfasst S4 und S5, Gipfelfenster nimmt S4. Camptocamp bewertet die
+            die Beschreibungen beider Skalen. V5 umfasst S4 und S5, Gipfelfenster verwendet S4. Camptocamp bewertet die
             Route als Ganzes; kurze Stellen können schwieriger sein.
           </p>
           <p>
             Die Umrechnung für Wanderland und Mountainbikeland Schweiz folgt dem Handbuch «Schwierigkeitsgrade
-            Langsamverkehr» von SchweizMobil (2020). Bei Wanderland umfasst «mittel» T2 und T3, Gipfelfenster nimmt T2.
-            Schwierige Routen von Mountainbikeland können ausnahmsweise Stellen mit S3 haben.
+            Langsamverkehr» von SchweizMobil (2020). Bei Wanderland umfasst «mittel» T2 und T3, Gipfelfenster verwendet
+            T2. Schwierige Routen von Mountainbikeland können ausnahmsweise Stellen mit S3 haben.
           </p>
           <p>
             Für die signalisierten Schneeschuhrouten nennt das Handbuch keine Stufen des SAC. Gipfelfenster stützt sich
@@ -290,7 +290,8 @@ export function Content() {
             Ob zwei Einträge dieselbe Tour sind, berechnet Gipfelfenster aus den eingezeichneten Routen: Beide müssen
             auf mindestens {ON_PATHS.share * 100} % ihrer Länge höchstens {ON_PATHS.km * 1000} m auseinanderliegen. Bei
             einer Überschreitung dürfen zudem die beiden Startorte und die beiden Zielorte je höchstens{" "}
-            {number(MAX_ENDS_KM)} km auseinanderliegen. Touren ohne eingezeichnete Route können darum doppelt vorkommen.
+            {number(MAX_ENDS_KM)} km auseinanderliegen. Touren ohne eingezeichnete Route können deshalb doppelt
+            vorkommen.
           </p>
           <p>
             Bei Ski- und Schneeschuhtouren müssen beide Einträge auf denselben Gipfel führen. Weil Spuren im Schnee
@@ -344,7 +345,7 @@ export function Content() {
             Die Wegpunkte stehen in der Reihenfolge, in der du die Tour gehst: entlang der Route, wo die Quelle sie
             eingezeichnet hat. Sonst ist die Reihenfolge geschätzt: der kürzeste Weg vom Start über alle Wegpunkte, bei
             einer Überschreitung zum anderen Ende, bei einer Rundtour zurück zum Start. Ein Wegpunkt jenseits eines
-            Grats kann darum falsch eingereiht sein.
+            Grats kann deshalb falsch eingereiht sein.
           </p>
           <p>
             Die Wegpunkte stammen aus den Namen der Landeskarte von swisstopo, bei allen Quellen nach denselben Regeln:
@@ -439,7 +440,7 @@ export function Content() {
           <p>
             Das Blitzpotenzial (in J/kg) misst, wie viel Energie eine Gewitterwolke hat, um elektrische Ladung zu
             trennen: aus dem Aufwind und dem Eis, Graupel und Wasser in der Wolke. Das höchste im Umkreis zählt, weil
-            das Modell Gewitterzellen oft ein paar Kilometer daneben setzt und schon ein Gewitter in der Nähe gefährlich
+            das Modell Gewitterzellen oft einige Kilometer daneben setzt und schon ein Gewitter in der Nähe gefährlich
             ist. Ab {number(THUNDERSTORM_LPI)} J/kg ist ein Gewitter wahrscheinlich, und das Wetter ist bei jeder
             Tourenart, die Gewitter bewertet, schlecht. Bei{" "}
             {where((profile) => profile.weatherLimits.thunderstorm === null)} zählen Gewitter nicht: Im Winter sind sie
@@ -540,7 +541,7 @@ export function Content() {
             ["1 bis 5 cm", "Wege und Fels sind gezuckert, Griffe und Tritte verdeckt."],
             ["10 cm", "Der Weg ist verschneit, steiles Gras wird tückisch."],
             ["15 bis 25 cm", "Zu Fuss mühsam; mit Schneeschuhen knapp, mit Ski steinig."],
-            ["25 bis 50 cm", "Mit Ski geht es, auf abgeblasenen Stellen schauen Steine heraus."],
+            ["25 bis 50 cm", "Mit Ski möglich, auf abgeblasenen Stellen ragen Steine heraus."],
             ["ab 50 cm", "Genug Schnee für Ski, meist auch auf abgeblasenen Stellen."],
           ]}
         />
@@ -568,7 +569,7 @@ export function Content() {
         <Scale
           value="Regen davor"
           rows={[
-            ["1 mm", "Ein Schauer: Fels ist stellenweise feucht, nach ein paar Sonnenstunden trocken."],
+            ["1 mm", "Ein Schauer: Fels ist stellenweise feucht, nach einigen Sonnenstunden trocken."],
             ["3 bis 5 mm", "Ein paar Regenstunden: Wege sind matschig, Wurzeln und Platten rutschig, Risse nass."],
             ["10 bis 15 mm", "Ein Regentag: Steiles Gras ist rutschig, Risse sickern einen Tag oder länger."],
             ["ab 25 mm", "Starkregen: Wege sind durchnässt, Bäche hoch."],

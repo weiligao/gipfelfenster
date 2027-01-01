@@ -15,7 +15,7 @@ export const fr: Messages = {
   common: {
     skipToContent: "Aller au contenu",
     opensInNewTab: "(s'ouvre dans un nouvel onglet)",
-    unknown: "inconnu",
+    unknown: "Inconnu",
     close: "Fermer",
     scrollToTop: "Haut de la page",
   },
@@ -179,7 +179,7 @@ export const fr: Messages = {
         text: "Les évaluations ne disent pas si une course est sûre : vérifie toi-même les conditions actuelles et décide sur place.",
       },
     ],
-    start: "C'est parti",
+    start: "Commencer",
   },
   filters: {
     title: "Filtres",
@@ -192,8 +192,8 @@ export const fr: Messages = {
     stationLabel: "Arrêt d'où tu pars",
     stationClear: "Effacer la saisie",
     stationNone: "Aucun arrêt trouvé",
-    stationFailed: "Arrêts non chargés. Continue à taper pour réessayer.",
-    stationNote: "Le temps de trajet compte à partir d'ici. Tape le nom et choisis dans la liste.",
+    stationFailed: "Arrêts non chargés. Modifie la saisie pour réessayer.",
+    stationNote: "Le temps de trajet compte à partir d'ici. Saisis le nom et choisis dans la liste.",
     today: "Aujourd'hui",
     tomorrow: "Demain",
     travel: "Temps de trajet",
@@ -348,7 +348,7 @@ export const fr: Messages = {
       title: "Couches de la carte",
       slopes: {
         name: "Pentes de plus de 30°",
-        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "plus de 50°"],
+        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "Plus de 50°"],
         note: "Calculées par swisstopo à partir de modèles altimétriques, résolution 10 m.",
       },
       trails: {
@@ -397,12 +397,12 @@ export const fr: Messages = {
       },
       precipitation: {
         name: "Précipitations",
-        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "dès 5 mm/h"],
+        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "Dès 5 mm/h"],
         note: "Heure la plus humide de la demi-journée, pluie ou neige.",
       },
       clouds: {
         name: "Nébulosité",
-        legend: ["20–50 %", "50–80 %", "plus de 80 %"],
+        legend: ["20–50 %", "50–80 %", "Plus de 80 %"],
         note: "Moyenne de la demi-journée.",
       },
       thunderstorm: {
@@ -412,7 +412,7 @@ export const fr: Messages = {
       },
       gusts: {
         name: "Rafales",
-        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "dès 60 km/h"],
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "Dès 60 km/h"],
         note: "Rafale la plus forte de la demi-journée. Il peut y avoir plus de vent sur les sommets et les arêtes.",
       },
       fog: {
@@ -422,12 +422,12 @@ export const fr: Messages = {
       },
       freshSnow: {
         name: "Neige fraîche",
-        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "dès 50 cm"],
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "Dès 50 cm"],
         note: "Dans les 24 heures avant 8 h.",
       },
       snowDepth: {
         name: "Hauteur de neige",
-        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "dès 200 cm"],
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "Dès 200 cm"],
         note: "À 8 h selon les prévisions, non mesurée. Pour les points de passage d'une course, la valeur sur sa page fait foi.",
       },
       half: "Demi-journée",
@@ -544,7 +544,7 @@ export const fr: Messages = {
     },
     gradeFrom: "De {source}, où elle est indiquée « {grade} ».",
     gradeConverted: "{source} indique « {grade} », converti par Gipfelfenster.",
-    levels: { easy: "facile", medium: "moyen", difficult: "difficile" },
+    levels: { easy: "Facile", medium: "Moyen", difficult: "Difficile" },
     gradeBarrierFree:
       "Chemin sans obstacles : {source} indique « {grade} » pour le fauteuil roulant. À pied, il compte comme T1.",
     gradeFitness: "Niveau de {source} selon la longueur et la montée, pas selon la technique.",

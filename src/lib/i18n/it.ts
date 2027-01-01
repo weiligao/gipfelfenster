@@ -12,7 +12,7 @@ export const it: Messages = {
   common: {
     skipToContent: "Vai al contenuto",
     opensInNewTab: "(si apre in una nuova scheda)",
-    unknown: "sconosciuto",
+    unknown: "Sconosciuto",
     close: "Chiudi",
     scrollToTop: "Torna su",
   },
@@ -140,7 +140,7 @@ export const it: Messages = {
     text: "Questa pagina non esiste o non esiste più.",
   },
   serverError: {
-    title: "Qualcosa è andato storto",
+    title: "Si è verificato un errore",
     text: "Non è stato possibile caricare la pagina.",
     retry: "Riprova",
   },
@@ -175,7 +175,7 @@ export const it: Messages = {
         text: "Le valutazioni non dicono se una gita è sicura: verifica tu stesso le condizioni attuali e decidi sul posto.",
       },
     ],
-    start: "Iniziamo",
+    start: "Inizia",
   },
   filters: {
     title: "Filtri",
@@ -344,7 +344,7 @@ export const it: Messages = {
       title: "Livelli della carta",
       slopes: {
         name: "Pendii oltre 30°",
-        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "oltre 50°"],
+        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "Oltre 50°"],
         note: "Calcolati da swisstopo da modelli altimetrici, risoluzione 10 m.",
       },
       trails: {
@@ -393,12 +393,12 @@ export const it: Messages = {
       },
       precipitation: {
         name: "Precipitazioni",
-        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "da 5 mm/h"],
+        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "Da 5 mm/h"],
         note: "Ora più bagnata della mezza giornata, pioggia o neve.",
       },
       clouds: {
         name: "Nuvolosità",
-        legend: ["20–50 %", "50–80 %", "oltre 80 %"],
+        legend: ["20–50 %", "50–80 %", "Oltre 80 %"],
         note: "Media della mezza giornata.",
       },
       thunderstorm: {
@@ -408,7 +408,7 @@ export const it: Messages = {
       },
       gusts: {
         name: "Raffiche",
-        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "da 60 km/h"],
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "Da 60 km/h"],
         note: "Raffica più forte della mezza giornata. Su cime e creste può esserci più vento.",
       },
       fog: {
@@ -418,12 +418,12 @@ export const it: Messages = {
       },
       freshSnow: {
         name: "Neve fresca",
-        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "da 50 cm"],
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "Da 50 cm"],
         note: "Nelle 24 ore prima delle 8.",
       },
       snowDepth: {
         name: "Altezza della neve",
-        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "da 200 cm"],
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "Da 200 cm"],
         note: "Alle 8 secondo la previsione, non misurata. Per i punti di una gita vale il valore sulla sua pagina.",
       },
       half: "Metà della giornata",
@@ -540,7 +540,7 @@ export const it: Messages = {
     },
     gradeFrom: "Da {source}, dove è indicata come «{grade}».",
     gradeConverted: "{source} indica «{grade}», convertito da Gipfelfenster.",
-    levels: { easy: "facile", medium: "medio", difficult: "difficile" },
+    levels: { easy: "Facile", medium: "Medio", difficult: "Difficile" },
     gradeBarrierFree: "Percorso senza barriere: {source} indica «{grade}» per la sedia a rotelle. A piedi vale T1.",
     gradeFitness: "Livello di {source} secondo lunghezza e salita, non secondo la tecnica.",
     noGrades: "I sentieri invernali non hanno un grado di difficoltà.",
