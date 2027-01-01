@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.1](https://github.com/weiligao/gipfelfenster/compare/v1.38.0...v1.38.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* stop open pages from requesting the home page without end ([#448](https://github.com/weiligao/gipfelfenster/issues/448)) ([159ed45](https://github.com/weiligao/gipfelfenster/commit/159ed453d7cdca9fffaab2ed532f10968b77f93e))
+
 ## [1.38.0](https://github.com/weiligao/gipfelfenster/compare/v1.37.0...v1.38.0) (2027-01-01)
 
 
