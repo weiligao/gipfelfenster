@@ -22,6 +22,12 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 14
+    ignore:
+      # typescript-eslint, which eslint-config-next uses, doesn't support TypeScript 7 yet.
+      # Remove this once it does: https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
     groups:
       # Minor and patch bumps are bundled into one PR per dependency type.
       # Major bumps are not matched by any group, so they still get their own PR.
