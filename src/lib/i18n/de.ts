@@ -14,7 +14,7 @@ export const de = {
   common: {
     skipToContent: "Zum Inhalt springen",
     opensInNewTab: "(öffnet neuen Tab)",
-    unknown: "unbekannt",
+    unknown: "Unbekannt",
     close: "Schliessen",
     scrollToTop: "Nach oben",
   },
@@ -69,10 +69,10 @@ export const de = {
     noPasskeySupport: "Dieser Browser unterstützt keine Passkeys. Du kannst dich mit Google anmelden.",
     working: "Einen Moment…",
     canceled: "Abgebrochen. Versuche es noch einmal, wenn du möchtest.",
-    failed: "Die Anmeldung hat nicht geklappt. Versuche es noch einmal.",
-    googleFailed: "Die Anmeldung mit Google hat nicht geklappt. Versuche es noch einmal.",
+    failed: "Die Anmeldung hat nicht funktioniert. Versuche es noch einmal.",
+    googleFailed: "Die Anmeldung mit Google hat nicht funktioniert. Versuche es noch einmal.",
     googleInUse:
-      "Dieses Google-Konto gehört schon zu einem anderen Gipfelfenster-Konto. Melde dich ab und mit Google an, um jenes Konto zu nutzen.",
+      "Dieses Google-Konto gehört bereits zu einem anderen Gipfelfenster-Konto. Melde dich ab und mit Google an, um jenes Konto zu nutzen.",
     tooMany: "Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.",
     signedIn: "Du bist angemeldet.",
     toAccount: "Zum Konto",
@@ -103,10 +103,10 @@ export const de = {
     deleteConfirmButton: "Endgültig löschen",
     cancel: "Abbrechen",
     passkeyAdded: "Passkey hinzugefügt.",
-    passkeyExists: "Auf diesem Gerät ist schon ein Passkey für dein Konto.",
+    passkeyExists: "Auf diesem Gerät gibt es bereits einen Passkey für dein Konto.",
     passkeyRemoved: "Passkey entfernt.",
     googleUnlinked: "Google getrennt.",
-    failed: "Das hat nicht geklappt. Versuche es noch einmal.",
+    failed: "Das hat nicht funktioniert. Versuche es noch einmal.",
   },
   favorites: {
     title: "Favoriten",
@@ -125,7 +125,7 @@ export const de = {
     toggle: "Favorit: {title}",
     removed: "«{title}» aus den Favoriten entfernt.",
     saveFailed: "Der Favorit konnte nicht gespeichert werden. Versuche es noch einmal.",
-    full: "Du hast schon {count} Favoriten. Entferne zuerst einen davon.",
+    full: "Du hast bereits {count} Favoriten. Entferne zuerst einen davon.",
     loadFailed:
       "Deine Favoriten und ausgeblendeten Touren konnten nicht geladen werden. Die Liste berücksichtigt sie nicht.",
   },
@@ -143,15 +143,15 @@ export const de = {
     countOne: "1 ausgeblendete Tour",
     showAgain: "Wieder anzeigen",
     showAgainNamed: "Wieder anzeigen: {title}",
-    saveFailed: "Das hat nicht geklappt. Versuche es noch einmal.",
-    full: "Du hast schon {count} Touren ausgeblendet. Zeige zuerst eine davon wieder an.",
+    saveFailed: "Das hat nicht funktioniert. Versuche es noch einmal.",
+    full: "Du hast bereits {count} Touren ausgeblendet. Zeige zuerst eine davon wieder an.",
   },
   notFound: {
     title: "Seite nicht gefunden",
     text: "Diese Seite gibt es nicht oder nicht mehr.",
   },
   serverError: {
-    title: "Etwas ist schiefgelaufen",
+    title: "Es ist ein Fehler aufgetreten",
     text: "Die Seite konnte nicht geladen werden.",
     retry: "Nochmals versuchen",
   },
@@ -176,7 +176,7 @@ export const de = {
       },
       {
         title: "Touren vergleichen",
-        text: "Du siehst die passenden Touren als Liste oder auf der Karte, zuerst nur solche mit gutem Wetter, guten Verhältnissen und ÖV-Verbindung. Passt keine, lockere die Filter.",
+        text: "Du siehst die passenden Touren als Liste oder auf der Karte, zuerst nur solche mit gutem Wetter, guten Verhältnissen und ÖV-Verbindung. Passt keine, erweitere die Filter.",
       },
       {
         title: "Tour ansehen",
@@ -187,7 +187,7 @@ export const de = {
         text: "Die Bewertungen sagen nicht, ob eine Tour sicher ist: Prüfe die aktuellen Verhältnisse selbst und entscheide vor Ort.",
       },
     ],
-    start: "Los geht's",
+    start: "Starten",
   },
   filters: {
     title: "Filter",
@@ -201,8 +201,8 @@ export const de = {
     stationLabel: "Haltestelle, ab der du reist",
     stationClear: "Eingabe löschen",
     stationNone: "Keine Haltestelle gefunden",
-    stationFailed: "Haltestellen nicht geladen. Tippe weiter, um es nochmals zu versuchen.",
-    stationNote: "Ab hier zählt die Reisezeit. Tippe den Namen und wähle aus der Liste.",
+    stationFailed: "Haltestellen nicht geladen. Ändere die Eingabe, um es nochmals zu versuchen.",
+    stationNote: "Ab hier zählt die Reisezeit. Gib den Namen ein und wähle aus der Liste.",
     today: "Heute",
     tomorrow: "Morgen",
     travel: "Reisezeit",
@@ -367,7 +367,7 @@ export const de = {
       title: "Kartenebenen",
       slopes: {
         name: "Hänge über 30°",
-        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "über 50°"],
+        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "Über 50°"],
         note: "Von swisstopo aus Höhenmodellen berechnet, Auflösung 10 m.",
       },
       trails: {
@@ -417,12 +417,12 @@ export const de = {
       },
       precipitation: {
         name: "Niederschlag",
-        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "ab 5 mm/h"],
+        legend: ["0,1–0,5 mm/h", "0,5–1 mm/h", "1–2 mm/h", "2–5 mm/h", "Ab 5 mm/h"],
         note: "Nasseste Stunde der Tageshälfte, Regen oder Schnee.",
       },
       clouds: {
         name: "Bewölkung",
-        legend: ["20–50 %", "50–80 %", "über 80 %"],
+        legend: ["20–50 %", "50–80 %", "Über 80 %"],
         note: "Durchschnitt der Tageshälfte.",
       },
       thunderstorm: {
@@ -432,7 +432,7 @@ export const de = {
       },
       gusts: {
         name: "Böen",
-        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "ab 60 km/h"],
+        legend: ["20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "Ab 60 km/h"],
         note: "Stärkste Böe der Tageshälfte. Auf Gipfeln und Graten kann es windiger sein.",
       },
       fog: {
@@ -442,12 +442,12 @@ export const de = {
       },
       freshSnow: {
         name: "Neuschnee",
-        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "ab 50 cm"],
+        legend: ["1–10 cm", "10–20 cm", "20–30 cm", "30–50 cm", "Ab 50 cm"],
         note: "In den 24 Stunden vor 8 Uhr.",
       },
       snowDepth: {
         name: "Schneehöhe",
-        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "ab 200 cm"],
+        legend: ["1–10 cm", "10–25 cm", "25–50 cm", "50–100 cm", "100–200 cm", "Ab 200 cm"],
         note: "Um 8 Uhr laut Prognose, nicht gemessen. Für die Wegpunkte einer Tour zählt der Wert auf ihrer Seite.",
       },
       /** The choice between morning and afternoon for the weather layers. */
@@ -470,7 +470,7 @@ export const de = {
   share: {
     title: "Teilen",
     copied: "Link kopiert",
-    copyFailed: "Nicht geklappt. Kopiere die Adresse aus dem Browser.",
+    copyFailed: "Das Kopieren hat nicht funktioniert. Kopiere die Adresse aus dem Browser.",
   },
   tour: {
     title: "Tour",
@@ -584,7 +584,7 @@ export const de = {
     gradeFrom: "Von {source}, dort als «{grade}» angegeben.",
     /** Next to a grade on another scale than its source's, with the source's step or one of these words. */
     gradeConverted: "{source} gibt «{grade}» an, umgerechnet von Gipfelfenster.",
-    levels: { easy: "leicht", medium: "mittel", difficult: "schwer" },
+    levels: { easy: "Leicht", medium: "Mittel", difficult: "Schwer" },
     /** Next to the T1 of a barrier-free trail. */
     gradeBarrierFree: "Hindernisfreier Weg: {source} gibt «{grade}» für den Rollstuhl an. Zu Fuss gilt T1.",
     /** Next to the level of a cross-country trail. */
