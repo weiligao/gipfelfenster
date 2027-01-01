@@ -8,9 +8,9 @@ export const fr: Messages = {
   locale: "fr",
   intlLocale: "fr-CH",
   meta: {
-    title: "Gipfelfenster",
+    title: "Sorties en montagne en Suisse en transports publics — Gipfelfenster",
     description:
-      "Randonnées, courses en haute montagne, via ferrata, voies d'escalade, cascades de glace, randonnées à ski et en raquettes, randonnées hivernales, pistes de ski de fond, tours à vélo et à VTT en Suisse, filtrés par difficulté, montée et temps de trajet en transports publics. Tu fixes les limites, Gipfelfenster trouve la course.",
+      "Tu fixes les limites, Gipfelfenster trouve la course : randonnée, ski, alpinisme et vélo en Suisse selon le trajet en transports publics, la météo et la neige.",
   },
   common: {
     skipToContent: "Aller au contenu",

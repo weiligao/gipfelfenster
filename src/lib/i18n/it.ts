@@ -5,9 +5,9 @@ export const it: Messages = {
   locale: "it",
   intlLocale: "it-CH",
   meta: {
-    title: "Gipfelfenster",
+    title: "Gite in montagna in Svizzera con i mezzi pubblici — Gipfelfenster",
     description:
-      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, cascate di ghiaccio, gite scialpinistiche e con le racchette da neve, escursioni invernali, piste di sci di fondo, tour in bicicletta e in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
+      "Tu fissi i limiti, Gipfelfenster trova la gita: escursioni, sci, alpinismo e bici in Svizzera in base al viaggio con i mezzi pubblici, al meteo e alla neve.",
   },
   common: {
     skipToContent: "Vai al contenuto",
