@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { generateMetadata as legalMetadata } from "@/app/[lang]/legal/page";
 import { generateMetadata as privacyMetadata } from "@/app/[lang]/privacy/page";
 import { languageAlternates, pageMetadata, siteJsonLd, siteMetadata } from "@/app/seo";
+import { getMessages } from "@/lib/i18n";
 import { PUBLIC_LOCALES } from "@/lib/i18n/locale";
 import type { Metadata } from "next";
 import { describe, expect, it, vi } from "vitest";
@@ -65,6 +66,14 @@ describe("another language", () => {
 describe("siteMetadata", () => {
   it("makes the home page the canonical URL of every search", () => {
     expect(siteMetadata("de").alternates?.canonical).toBe("/");
+  });
+
+  // Google cuts off longer ones. A title's end is only the site's name.
+  it.each(PUBLIC_LOCALES)("has a title and a description that search results show: %s", (locale) => {
+    const { title, description } = getMessages(locale).meta;
+    expect(title).toMatch(/ — Gipfelfenster$/);
+    expect(title.replace(" — Gipfelfenster", "").length).toBeLessThanOrEqual(60);
+    expect(description.length).toBeLessThanOrEqual(160);
   });
 
   it("shows the preview image in link previews", () => {

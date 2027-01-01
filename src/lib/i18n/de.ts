@@ -7,9 +7,9 @@ export const de = {
   locale: "de" as "de" | "en" | "fr" | "it",
   intlLocale: "de-CH",
   meta: {
-    title: "Gipfelfenster",
+    title: "Bergtouren in der Schweiz mit dem ÖV — Gipfelfenster",
     description:
-      "Wanderungen, Hochtouren, Klettersteigtouren, Kletterrouten, Eisklettereien, Ski- und Schneeschuhtouren, Winterwanderungen, Langlaufloipen, Velo- und Mountainbiketouren in der Schweiz, gefiltert nach Schwierigkeit, Aufstieg und Reisezeit mit dem ÖV. Du setzt die Grenzen, Gipfelfenster findet die Tour.",
+      "Du setzt die Grenzen, Gipfelfenster findet die Tour: Wanderungen, Ski-, Hoch- und Velotouren in der Schweiz nach Reisezeit mit dem ÖV, Wetter und Schnee.",
   },
   common: {
     skipToContent: "Zum Inhalt springen",

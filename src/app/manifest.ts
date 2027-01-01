@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
   // One for the site, not one per language: it only names the app and its icons.
   const messages = getMessages(DEFAULT_LOCALE);
   return {
-    name: messages.meta.title,
-    short_name: messages.meta.title,
+    name: "Gipfelfenster",
+    short_name: "Gipfelfenster",
     description: messages.meta.description,
     icons: [
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },

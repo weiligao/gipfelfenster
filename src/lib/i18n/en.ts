@@ -8,9 +8,9 @@ export const en: Messages = {
   locale: "en",
   intlLocale: "en-US",
   meta: {
-    title: "Gipfelfenster",
+    title: "Mountain tours in Switzerland by public transport — Gipfelfenster",
     description:
-      "Hikes, high alpine tours, via ferrata tours, rock and ice climbs, ski and snowshoe tours, winter hikes, cross-country trails, cycling and mountain bike tours in Switzerland, filtered by grade, ascent and travel time by public transport. You set the limits, Gipfelfenster finds the tour.",
+      "You set the limits, Gipfelfenster finds the tour: hikes, ski, alpine and bike tours in Switzerland by travel time on public transport, weather and snow.",
   },
   common: {
     skipToContent: "Skip to content",
