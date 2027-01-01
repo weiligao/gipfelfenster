@@ -21,7 +21,6 @@ Open to us, but nothing is decided: each would bring little or needs a closer lo
 | Usual closing months of passes | OpenStreetMap (`access:conditional`, such as `no @ (Nov-May)`; ODbL) | Furka, Grimsel, Susten, Gotthard, Splügen and others, for days ahead | ASTRA's closures have the passes closed now |
 | More cycling routes | OpenStreetMap (`route=bicycle`; ODbL) | On 1 January 2027, 680 regional and local routes in and around Switzerland | Some are Veloland's own; no difficulty or ascent |
 | Drinking water and repair stations on a ride | OpenStreetMap (ODbL) | On 1 January 2027, 15,087 water points and 410 repair stations | Water may be turned off in winter |
-| Sledging runs | Switzerland Tourism's API (as above) | 98 runs | Whether one is open isn't in the data |
 | Lines for ski tours without one (4,075 of 8,008) | OpenStreetMap's ski tours (155 relations; ODbL) | A line for at most 60: those whose start and target one of them passes | Whether it is the same route has to be checked for each |
 | More rock climbs | [OpenBeta](https://openbeta.io) (CC0) | 52 climbs at three crags we don't have | The rest of its 175 in Switzerland are at crags we have (70), boulder problems (41) or in climbing gyms (12) |
 | More crags | OpenStreetMap (`sport=climbing`; ODbL) | 862 named places over 1 km from our climbs | Places, not climbs: only 53 have a grade |
