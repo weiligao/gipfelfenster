@@ -12,7 +12,10 @@ today=$(TZ=Europe/Zurich date +%Y%m%d)
 year=$(TZ=Europe/Zurich date +%Y)
 
 for y in $((year + 1)) "$year"; do
-  if ! curl -fsSL --retry 3 -o "$out" "https://data.opentransportdata.swiss/dataset/timetable-$y-gtfs2020/permalink"; then
+  rm -f "$out"
+  # curl 8.14 on a Mac reports success for a 404 when it may retry, but saves no file.
+  if ! curl -fsSL --retry 3 -o "$out" "https://data.opentransportdata.swiss/dataset/timetable-$y-gtfs2020/permalink" ||
+    [ ! -f "$out" ]; then
     echo "No $y timetable to download"
     continue
   fi
