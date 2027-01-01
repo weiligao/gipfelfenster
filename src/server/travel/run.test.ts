@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { postgis } from "@electric-sql/pglite-postgis";
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -18,7 +18,7 @@ import * as schema from "@/server/db/schema";
 import { loadFeed } from "./feed";
 import { decodeCatchments } from "./catchments";
 import { runTravelTimes } from "./run";
-import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta } from "./store";
+import { loadCatchments, loadHubLegs, loadTravelDay, travelMeta, type TravelKind } from "./store";
 import { NamedPlaces } from "@/lib/tours/named-places";
 
 /** Without swisstopo's names, a route has Camptocamp's waypoints. */
@@ -26,6 +26,7 @@ const NO_NAMES = new NamedPlaces([]);
 
 // A tiny GTFS feed in the Swiss feed's shape, written to a temporary folder.
 const HEADERS = {
+  "routes.txt": "route_id,agency_id,route_short_name",
   "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,platform_code,original_stop_id,didok",
   "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date",
   "calendar_dates.txt": "service_id,date,exception_type",
@@ -40,6 +41,7 @@ type FeedFiles = Record<keyof typeof HEADERS, string[]>;
 const q = (...fields: string[]) => fields.map((f) => `"${f}"`).join(",");
 
 const FEED: FeedFiles = {
+  "routes.txt": [q("r", "11", "")],
   "stops.txt": [
     q("Parentch:1:sloid:3000", "Zürich HB", "47.378", "8.540", "1", "", "", "", "8503000"),
     q("ch:1:sloid:3000:1:1", "Zürich HB", "47.378", "8.540", "", "Parentch:1:sloid:3000", "1", "", "8503000"),
@@ -208,6 +210,8 @@ describe("runTravelTimes", () => {
       computed: 2,
       reused: 0,
       bytes: { trailheads: expect.any(Number), legs: expect.any(Number) },
+      // This feed names no trip without bikes.
+      withBikes: false,
     });
 
     const rows = await db
@@ -270,24 +274,24 @@ describe("runTravelTimes", () => {
 
   it("reads one date's journeys of the live version back", async () => {
     const meta = await travelMeta(db);
-    const day = await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-01-16");
+    const day = await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-01-16", "");
     const decode = (base64 = "") => decodeTravelRow(Buffer.from(base64, "base64"));
     expect(decode(day?.out).get("8501003")).toEqual([{ departure: 360, arrival: 480 }]);
     expect(decode(day?.back).get("8501002")).toEqual([{ departure: 840, arrival: 1023 }]);
-    expect(await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-02-01")).toBeNull();
-    expect(await loadTravelDay(db, 999, "8503000", "2027-01-16")).toBeNull();
+    expect(await loadTravelDay(db, meta?.version ?? 0, "8503000", "2027-02-01", "")).toBeNull();
+    expect(await loadTravelDay(db, 999, "8503000", "2027-01-16", "")).toBeNull();
   });
 
   it("reads one date's legs of a hub and the catchments back", async () => {
     const version = (await travelMeta(db))?.version ?? 0;
-    const legs = await loadHubLegs(db, version, "8503000", "2027-01-16");
+    const legs = await loadHubLegs(db, version, "8503000", "2027-01-16", "");
     const decode = (base64 = "") => Buffer.from(base64, "base64");
     expect(decodeTravelRow(decode(legs?.["to-hub"])).get("8501003")).toEqual([{ departure: 300, arrival: 420 }]);
     expect(decodeTravelRow(decode(legs?.["from-hub"])).get("8501003")).toEqual([{ departure: 1080, arrival: 1200 }]);
-    const catchments = decodeCatchments(decode((await loadCatchments(db, version, "2027-01-16")) ?? ""));
+    const catchments = decodeCatchments(decode((await loadCatchments(db, version, "2027-01-16", "")) ?? ""));
     expect(catchments.get("8501003")).toEqual([{ id: "8503000", change: 7 }]);
-    expect(await loadHubLegs(db, version, "8501003", "2027-01-16")).toBeNull();
-    expect(await loadCatchments(db, version, "2027-02-01")).toBeNull();
+    expect(await loadHubLegs(db, version, "8501003", "2027-01-16", "")).toBeNull();
+    expect(await loadCatchments(db, version, "2027-02-01", "")).toBeNull();
   });
 
   /** Every row as "date direction first-last". */
@@ -301,7 +305,7 @@ describe("runTravelTimes", () => {
 
   /** The out journeys to Andermatt on a date, in a version. */
   const toAndermatt = async (version: number, date: string) => {
-    const day = await loadTravelDay(db, version, "8503000", date);
+    const day = await loadTravelDay(db, version, "8503000", date, "");
     return decodeTravelRow(Buffer.from(day?.out ?? "", "base64")).get("8501003");
   };
 
@@ -336,8 +340,8 @@ describe("runTravelTimes", () => {
       "2027-01-17 out 1-2",
       "2027-01-17 to-hub 1-2",
     ]);
-    expect(await loadTravelDay(db, 2, "8503000", "2027-01-16")).toEqual(
-      await loadTravelDay(db, 1, "8503000", "2027-01-16"),
+    expect(await loadTravelDay(db, 2, "8503000", "2027-01-16", "")).toEqual(
+      await loadTravelDay(db, 1, "8503000", "2027-01-16", ""),
     );
   });
 
@@ -462,9 +466,40 @@ describe("runTravelTimes", () => {
     await at(200);
     const { version, onTheWay } = await run();
     expect(onTheWay).toBe(1);
-    const day = await loadTravelDay(db, version, "8503000", "2027-01-16");
+    const day = await loadTravelDay(db, version, "8503000", "2027-01-16", "");
     const decode = (base64 = "") => decodeTravelRow(Buffer.from(base64, "base64"));
     expect(decode(day?.back).get(id)).toEqual([{ departure: 780, arrival: 1023 }]);
     expect(decode(day?.out).has(id)).toBe(false);
+  });
+
+  it("stores the journeys with a bike for the tours by bike, without the trips that take none", async () => {
+    // The train to Andermatt needs a reservation, the one back takes no bikes.
+    const hints: Record<string, string> = { out: "VR", back: "VN" };
+    const trips = FEED["trips.txt"].map((line) => {
+      const [, , trip = ""] = line.replaceAll('"', "").split(",");
+      return q("r", trip === "saturday" ? "SA" : "TA", trip, "", "", "", "", "", hints[trip] ?? "");
+    });
+    const isTraverse = eq(schema.legs.routeType, "traverse");
+    await db.update(schema.legs).set({ activity: "mountain_biking" }).where(isTraverse);
+    try {
+      const result = await runTravelTimes({
+        ...options("2027-01-16T05:00:00Z"),
+        feedDir: feedDir({ ...FEED, "trips.txt": trips }),
+      });
+      expect(result.withBikes).toBe(true);
+      const read = async (kind: TravelKind) => {
+        const day = await loadTravelDay(db, result.version, "8503000", "2027-01-16", kind);
+        const decode = (base64 = "") => decodeTravelRow(Buffer.from(base64, "base64"));
+        return { out: decode(day?.out), back: decode(day?.back) };
+      };
+      const [everyone, byBike] = [await read(""), await read("bike-")];
+      expect(everyone.back.get("8501003")?.[0]).toEqual({ departure: 900, arrival: 1023 });
+      expect(byBike.out.get("8501003")).toEqual([{ departure: 360, arrival: 480, bike: 4 }]);
+      expect(byBike.back.size).toBe(0);
+      const catchments = await loadCatchments(db, result.version, "2027-01-16", "bike-");
+      expect(decodeCatchments(Buffer.from(catchments ?? "", "base64")).has("8501003")).toBe(true);
+    } finally {
+      await db.update(schema.legs).set({ activity: "skitouring" }).where(isTraverse);
+    }
   });
 });

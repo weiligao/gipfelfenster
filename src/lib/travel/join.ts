@@ -48,7 +48,8 @@ export function chain(first: readonly Journey[], second: readonly Journey[], cha
     if (onward === undefined) {
       break;
     }
-    joined.push({ departure: leg.departure, arrival: onward.arrival });
+    const bike = (leg.bike ?? 0) | (onward.bike ?? 0);
+    joined.push({ departure: leg.departure, arrival: onward.arrival, ...(bike > 0 && { bike }) });
   }
   return joined;
 }

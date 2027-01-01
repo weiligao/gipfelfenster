@@ -72,6 +72,44 @@ describe("returnProfile", () => {
   });
 });
 
+describe("with a bike", () => {
+  const withBike = (connections: [Connection, bike: number][]) =>
+    buildTimetable({
+      stopCount: 4,
+      connections: connections.map(([connection, bike]) => ({ ...connection, bike })),
+    });
+  const day = { from: 0, to: t("23:59") };
+
+  it("carries what every trip on the way says, in both directions", () => {
+    const tt = withBike([
+      [leg(0, HOME, "08:00", HUB, "09:00"), 4],
+      [leg(1, HUB, "09:10", TRAILHEAD, "10:00"), 1],
+      [leg(2, TRAILHEAD, "15:00", HUB, "16:00"), 2],
+      [leg(3, HUB, "16:10", HOME, "17:00"), 0],
+    ]);
+    expect(outboundProfile(tt, HOME, day, [TRAILHEAD]).get(TRAILHEAD)).toEqual([
+      { departure: t("08:00"), arrival: t("10:00"), bike: 5 },
+    ]);
+    expect(returnProfile(tt, HOME, day, [TRAILHEAD, HUB])).toEqual(
+      new Map([
+        [TRAILHEAD, [{ departure: t("15:00"), arrival: t("17:00"), bike: 2 }]],
+        [HUB, [{ departure: t("16:10"), arrival: t("17:00") }]],
+      ]),
+    );
+  });
+
+  it("takes the trip with less to mind of two at the same time, never a slower one", () => {
+    const tt = withBike([
+      [leg(0, TRAILHEAD, "15:00", HOME, "16:00"), 4],
+      [leg(1, TRAILHEAD, "15:00", HOME, "16:00"), 1],
+      [leg(2, TRAILHEAD, "15:00", HOME, "16:05"), 0],
+    ]);
+    expect(returnProfile(tt, HOME, day, [TRAILHEAD]).get(TRAILHEAD)).toEqual([
+      { departure: t("15:00"), arrival: t("16:00"), bike: 1 },
+    ]);
+  });
+});
+
 /** The profile as one scan per moment of leaving or arriving gives it: the reference. */
 function referenceProfile(tt: Timetable, origin: number, window: Window, direction: "out" | "back"): Profile {
   const walks = direction === "out" ? tt.walksFrom : tt.walksTo;

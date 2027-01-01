@@ -598,7 +598,14 @@ export const de = {
     gradeFitness: "Stufe von {source} nach Länge und Aufstieg, nicht nach Technik.",
     noGrades: "Winterwanderwege haben keine Schwierigkeitsstufe.",
     /** Below the values of a tour by bike. */
-    bikes: "Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster nicht. Regeln und Reservation:",
+    bikes:
+      "Fahrten, die keine Velos mitnehmen, sind ausgelassen. Auch die anderen nehmen sie nur mit, wenn es Platz hat. Regeln und Reservation:",
+    bike: {
+      line: "Velo: {notes}",
+      reservation: "Reservation nötig",
+      limited: "wenig Platz",
+      notStated: "für einen Teil der Fahrt keine Angabe im Fahrplan",
+    },
     noConnection: "Keine passende ÖV-Verbindung an diesem Tag.",
     noForecastDay: "Noch keine Prognose (nur etwa 5 Tage im Voraus).",
     noForecastTour: "Keine Prognose für die Punkte dieser Tour.",

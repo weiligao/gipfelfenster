@@ -8,6 +8,7 @@
  * connections, latest first. It gives the same journeys as one scan of `scan.ts` per moment
  * someone can leave or arrive (the tests compare them), in a fraction of the time.
  */
+import { BIKE_BITS } from "./bike";
 import type { TravelStop } from "./stop";
 import { reverseTimetable, type Timetable } from "./timetable";
 
@@ -15,6 +16,8 @@ import { reverseTimetable, type Timetable } from "./timetable";
 export interface Journey {
   departure: number;
   arrival: number;
+  /** With a bike: what the timetable says about it on the way (`bike.ts`), all its trips together. */
+  bike?: number;
   /** For a journey joined at a hub (`join.ts`): the hub it changes at. */
   via?: TravelStop;
 }
@@ -30,6 +33,14 @@ export interface Window {
 export type Profile = Map<number, Journey[]>;
 
 const NEVER = 2 ** 30;
+
+/**
+ * The scan carries an arrival and what its trips say about bikes as one number, the bike's bits lowest: the smaller
+ * number is the earlier arrival, or of two at the same time the one with less to mind. Also for negative times.
+ */
+const withBits = (time: number, bike: number) => (time << BIKE_BITS) | bike;
+const timeOf = (value: number) => value >> BIKE_BITS;
+const bikeOf = (value: number) => value & ((1 << BIKE_BITS) - 1);
 
 /** Walking minutes to `origin` per stop a walk away (the shortest walk where there are several). */
 function walksInto(tt: Timetable, origin: number): Map<number, number> {
@@ -57,7 +68,7 @@ function arrivalTimes(tt: Timetable, origin: number, window: Window): number[] {
 
 /**
  * Per stop, when you can be ready to board there and the earliest arrival at the origin from
- * then on: pairs pushed latest first, so both `ready` and `home` decrease along each list.
+ * then on (`withBits`): pairs pushed latest first, so both `ready` and `home` decrease along each list.
  */
 interface StopProfiles {
   ready: (number[] | undefined)[];
@@ -91,7 +102,7 @@ function homeFrom(profiles: StopProfiles, stop: number, time: number): number {
  */
 function scanTowards(tt: Timetable, origin: number, latest: number): StopProfiles {
   const profiles: StopProfiles = { ready: new Array(tt.stopCount), home: new Array(tt.stopCount) };
-  /** Per trip, the earliest arrival at the origin when staying on board. */
+  /** Per trip, the earliest arrival at the origin when staying on board (`withBits`). */
   const onBoard = new Int32Array(tt.tripCount).fill(NEVER);
   const { walksFrom } = tt;
 
@@ -106,15 +117,18 @@ function scanTowards(tt: Timetable, origin: number, latest: number): StopProfile
       const to = tt.to[c]!;
       const arrival = tt.arrival[c]!;
       if (to === origin) {
-        home = Math.min(home, arrival);
+        home = Math.min(home, withBits(arrival, 0));
       } else {
         home = Math.min(home, homeFrom(profiles, to, arrival + tt.change[to]!));
         for (let w = walksFrom.start[to]!; w < walksFrom.start[to + 1]!; w++) {
           const stop = walksFrom.stop[w]!;
           const at = arrival + walksFrom.minutes[w]!;
-          home = Math.min(home, stop === origin ? at : homeFrom(profiles, stop, at));
+          home = Math.min(home, stop === origin ? withBits(at, 0) : homeFrom(profiles, stop, at));
         }
       }
+    }
+    if (home < NEVER) {
+      home |= tt.bike[c]!;
     }
     onBoard[trip] = home;
     if (tt.board[c] === 1 && home < NEVER) {
@@ -122,13 +136,11 @@ function scanTowards(tt: Timetable, origin: number, latest: number): StopProfile
       const ready = (profiles.ready[from] ??= []);
       const homes = (profiles.home[from] ??= []);
       const last = ready.length - 1;
-      if (last < 0 || home < homes[last]!) {
-        if (ready[last] === tt.departure[c]) {
-          homes[last] = home;
-        } else {
-          ready.push(tt.departure[c]!);
-          homes.push(home);
-        }
+      if (ready[last] === tt.departure[c]) {
+        homes[last] = Math.min(homes[last]!, home);
+      } else if (last < 0 || timeOf(home) < timeOf(homes[last]!)) {
+        ready.push(tt.departure[c]!);
+        homes.push(home);
       }
     }
   }
@@ -170,14 +182,21 @@ export function returnProfile(tt: Timetable, origin: number, window: Window, sto
     const journeys: Journey[] = [];
     let next = 0;
     let latest = -NEVER;
+    let bike = 0;
     for (const arrival of times) {
-      for (; next < ways.length && ways[next]!.home <= arrival; next++) {
-        latest = Math.max(latest, ways[next]!.leave);
+      for (; next < ways.length && timeOf(ways[next]!.home) <= arrival; next++) {
+        const way = ways[next]!;
+        if (way.leave > latest) {
+          latest = way.leave;
+          bike = bikeOf(way.home);
+        }
       }
-      const departure = walkHome === undefined ? latest : Math.max(latest, arrival - walkHome);
+      const walks = walkHome !== undefined && arrival - walkHome >= latest;
+      const departure = walks ? arrival - walkHome : latest;
       // An earlier arrival with the same departure wins.
       if (departure !== -NEVER && journeys.at(-1)?.departure !== departure) {
-        journeys.push({ departure, arrival });
+        const bits = walks ? 0 : bike;
+        journeys.push({ departure, arrival, ...(bits > 0 && { bike: bits }) });
       }
     }
     if (journeys.length > 0) {
@@ -203,7 +222,7 @@ export function outboundProfile(tt: Timetable, origin: number, window: Window, s
   for (const [stop, journeys] of back) {
     profile.set(
       stop,
-      journeys.map(({ departure, arrival }) => ({ departure: -arrival, arrival: -departure })).reverse(),
+      journeys.map((journey) => ({ ...journey, departure: -journey.arrival, arrival: -journey.departure })).reverse(),
     );
   }
   return profile;

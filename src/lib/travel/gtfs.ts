@@ -103,13 +103,17 @@ export interface CompactFeed {
   callFlags: Uint8Array;
   /** Trips whose times are a template, repeated as frequencies.txt says. */
   frequencies: Map<number, Frequency[]>;
+  /** Per trip, what it says about bikes (`tripBikes`), or `NO_BIKES`. */
+  tripBikes: Uint8Array;
 }
+
+export const NO_BIKES = 255;
 
 export const NO_BOARDING = 1;
 export const NO_ALIGHTING = 2;
 
-/** The connections running on `day` (index into the days of the feed's masks). */
-export function dayConnections(feed: CompactFeed, day: number): Connection[] {
+/** The connections running on `day` (index into the days of the feed's masks); with a bike, only those that take one. */
+export function dayConnections(feed: CompactFeed, day: number, withBike = false): Connection[] {
   const connections: Connection[] = [];
   let tripNumber = 0;
   const addTrip = (trip: number, shift: number): void => {
@@ -127,10 +131,14 @@ export function dayConnections(feed: CompactFeed, day: number): Connection[] {
         trip: number,
         board: (feed.callFlags[call]! & NO_BOARDING) === 0,
         alight: (feed.callFlags[call + 1]! & NO_ALIGHTING) === 0,
+        ...(withBike && { bike: feed.tripBikes[trip]! }),
       });
     }
   };
   for (let trip = 0; trip < feed.tripDays.length; trip++) {
+    if (withBike && feed.tripBikes[trip] === NO_BIKES) {
+      continue;
+    }
     const days = feed.tripDays[trip]!;
     const shifts = [...((days >> day) & 1 ? [0] : []), ...(day > 0 && (days >> (day - 1)) & 1 ? [-1440] : [])];
     const repeats = feed.frequencies.get(trip);

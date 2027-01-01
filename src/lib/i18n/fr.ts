@@ -555,7 +555,14 @@ export const fr: Messages = {
       "Chemin sans obstacles : {source} indique « {grade} » pour le fauteuil roulant. À pied, il compte comme T1.",
     gradeFitness: "Niveau de {source} selon la longueur et la montée, pas selon la technique.",
     noGrades: "Les chemins de randonnée hivernale n'ont pas de degré de difficulté.",
-    bikes: "Gipfelfenster ne vérifie pas si une liaison accepte les vélos. Règles et réservation :",
+    bikes:
+      "Les trajets qui n'acceptent pas les vélos sont exclus. Les autres ne les acceptent que s'il y a de la place. Règles et réservation :",
+    bike: {
+      line: "Vélo : {notes}",
+      reservation: "réservation obligatoire",
+      limited: "places limitées",
+      notStated: "aucune indication dans l'horaire pour une partie du trajet",
+    },
     noConnection: "Aucune liaison adaptée en transports publics ce jour-là.",
     noForecastDay: "Pas encore de prévisions (seulement 5 jours à l'avance environ).",
     noForecastTour: "Aucune prévision pour les points de cette course.",

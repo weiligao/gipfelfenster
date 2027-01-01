@@ -6,8 +6,7 @@ What comes next for Gipfelfenster: data we could use, data that needs its owner'
 
 ## Planned
 
-- **Journeys with a bike**, for cycling and mountain bike tours: leave out trips that take no bikes, name those that need a reservation or have limited space, and say where the timetable states nothing. The HRDF timetable on opentransportdata.swiss has official codes (`ATTRIBUT`): VN no bikes, VR reservation required, VS reservation at the counter or online, VB limited space; each can cover only part of a trip. The GTFS feed has the same codes in its non-standard column `hints`, and no `bikes_allowed`. About three quarters of the bus entries have none (1 January 2027). PostBus [takes bikes on many lines if there is space](https://www.postauto.ch/de/reisen-und-services/reisehinweise-und-reservationen/reisen-mit-velo) and requires a reservation on many tourist lines from May to October, so no code means "if there is space" there, not "no". Bikes need journeys of their own, and the stored rows are already the largest part of the database (see "Scaling to many origins" in ARCHITECTURE.md).
-- **More mountain bike routes**, after the journeys with a bike: from OpenStreetMap (`route=mtb`; ODbL). On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name, 18 a grade and 51 an ascent, and some are abroad.
+- **More mountain bike routes**, from OpenStreetMap (`route=mtb`; ODbL). On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name, 18 a grade and 51 an ascent, and some are abroad.
 
 ## Maybe
 

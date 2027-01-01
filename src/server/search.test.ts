@@ -498,7 +498,7 @@ describe("searchDay", () => {
       lastDate: "2026-12-27",
       computedAt: META.computedAt,
     });
-    expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
+    expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15", "");
     expect(day.results.tours[0]?.travel?.minutes).toBe(300);
     expect(day.results.total).toBe(1);
   });
@@ -538,14 +538,22 @@ describe("searchDay", () => {
       const day = await searchDay(SEARCH, "2026-12-14");
       expect(day.origin).toEqual(HOME);
       expect(day.withTravel).toBe(true);
-      expect(loadCatchments).toHaveBeenCalledWith({}, 3, "2026-12-15");
-      expect(loadHubLegs).toHaveBeenCalledWith({}, 3, "8505000", "2026-12-15");
+      expect(loadCatchments).toHaveBeenCalledWith({}, 3, "2026-12-15", "");
+      expect(loadHubLegs).toHaveBeenCalledWith({}, 3, "8505000", "2026-12-15", "");
       // Through Luzern: 05:30 to 08:40 there (a 5-minute change at 06:35), 17:10 to 20:30 back.
       expect(day.results.tours[0]?.travel).toMatchObject({
         out: { departure: 330, arrival: 520, via: { id: "8505000", name: "Luzern" } },
         back: { departure: 1030, arrival: 1230, via: { id: "8505000", name: "Luzern" } },
         minutes: 390,
       });
+    });
+
+    it("takes the journeys with a bike for a tour by bike", async () => {
+      vi.mocked(loadTours).mockResolvedValue([{ ...TOUR, activity: "cycling" }]);
+      await searchDay(parseTourSearch({ activity: "cycling-tour", from: HOME.id }), "2026-12-14");
+      expect(loadCatchments).toHaveBeenCalledWith({}, 3, "2026-12-15", "bike-");
+      expect(loadHubLegs).toHaveBeenCalledWith({}, 3, "8505000", "2026-12-15", "bike-");
+      expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8505000", "2026-12-15", "bike-");
     });
 
     it("keeps the catchments and its legs in memory", async () => {
@@ -576,13 +584,13 @@ describe("searchDay", () => {
       const day = await searchDay(parseTourSearch({ activity: "ski-tour", from: "8509000" }), "2026-12-14");
       expect(day.origin).toEqual({ id: "8509000", name: "Chur" });
       expect(loadStopNames).not.toHaveBeenCalled();
-      expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8509000", "2026-12-15");
+      expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8509000", "2026-12-15", "");
     });
 
     it("is Zürich HB for a number of no stop, as if none were set", async () => {
       const day = await searchDay(parseTourSearch({ activity: "ski-tour", from: "8599998" }), "2026-12-14");
       expect(day.origin.id).toBe("8503000");
-      expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15");
+      expect(loadTravelDay).toHaveBeenCalledWith({}, 3, "8503000", "2026-12-15", "");
     });
 
     it("reads the stop names once a day, however many numbers are asked for", async () => {
@@ -669,7 +677,7 @@ describe("searchDay", () => {
     vi.advanceTimersByTime(30_000);
     await searchDay(parseTourSearch({ activity: "ski-tour" }), "2026-12-14");
     expect(loadTours).toHaveBeenCalledTimes(2);
-    expect(loadTravelDay).toHaveBeenLastCalledWith({}, 4, "8503000", "2026-12-15");
+    expect(loadTravelDay).toHaveBeenLastCalledWith({}, 4, "8503000", "2026-12-15", "");
   });
 
   it("tries again after a failed load instead of keeping the failure", async () => {

@@ -185,8 +185,9 @@ export function Content() {
           tour&apos;s page, unchanged; the list, filters and ratings don&apos;t use them.
         </p>
         <p>
-          For {where((profile) => profile.withBike === true)}, Gipfelfenster doesn&apos;t check whether a connection
-          takes bikes.
+          For {where((profile) => profile.withBike === true)}, trips that don&apos;t take bikes according to the
+          timetable are left out. The tour&apos;s page says where a reservation is required, space is limited or nothing
+          is stated. Trains with nothing stated take bikes; PostBuses with nothing stated count as having limited space.
         </p>
         <p>
           <strong>{en.surface.heading}:</strong> For FEDRO&apos;s hiking, cycling and mountain bike routes,

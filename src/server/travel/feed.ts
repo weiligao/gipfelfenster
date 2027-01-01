@@ -4,8 +4,10 @@ import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { splitCsvLine } from "@/lib/csv";
+import { tripBikes } from "@/lib/travel/bike";
 import {
   NO_ALIGHTING,
+  NO_BIKES,
   NO_BOARDING,
   activeServices,
   parseGtfsTime,
@@ -109,13 +111,20 @@ export async function loadFeed(dir: string, days: readonly string[]): Promise<Lo
   }
   const services = activeServices(calendar, calendarDates, days);
 
+  const routes = new Map<string, { agency: string; type: string }>();
+  for await (const row of rows(dir, "routes.txt")) {
+    routes.set(row("route_id"), { agency: row("agency_id"), type: row("route_type") });
+  }
+
   const tripIndex = new Map<string, number>();
   const tripDays: number[] = [];
+  const bikes: number[] = [];
   for await (const row of rows(dir, "trips.txt")) {
     const mask = services.get(row("service_id"));
     if (mask !== undefined) {
       tripIndex.set(row("trip_id"), tripDays.length);
       tripDays.push(mask);
+      bikes.push(tripBikes(row("hints"), routes.get(row("route_id"))) ?? NO_BIKES);
     }
   }
 
@@ -194,6 +203,7 @@ export async function loadFeed(dir: string, days: readonly string[]): Promise<Lo
     callDeparture: new Int32Array(callStop.length),
     callFlags: new Uint8Array(callStop.length),
     frequencies,
+    tripBikes: Uint8Array.from(bikes),
   };
   let at = 0;
   for (let trip = 0; trip < tripDays.length; trip++) {

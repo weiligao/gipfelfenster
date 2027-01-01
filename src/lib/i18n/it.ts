@@ -546,7 +546,14 @@ export const it: Messages = {
     gradeBarrierFree: "Percorso senza barriere: {source} indica «{grade}» per la sedia a rotelle. A piedi vale T1.",
     gradeFitness: "Livello di {source} secondo lunghezza e salita, non secondo la tecnica.",
     noGrades: "I sentieri invernali non hanno un grado di difficoltà.",
-    bikes: "Gipfelfenster non verifica se un collegamento trasporta biciclette. Regole e prenotazione:",
+    bikes:
+      "Le corse che non trasportano biciclette sono escluse. Le altre le trasportano solo se c'è posto. Regole e prenotazione:",
+    bike: {
+      line: "Bici: {notes}",
+      reservation: "prenotazione obbligatoria",
+      limited: "posti limitati",
+      notStated: "nessuna indicazione nell'orario per una parte del viaggio",
+    },
     noConnection: "Nessun collegamento adatto con i mezzi pubblici in questo giorno.",
     noForecastDay: "Ancora nessuna previsione (solo circa 5 giorni in anticipo).",
     noForecastTour: "Nessuna previsione per i punti di questa gita.",

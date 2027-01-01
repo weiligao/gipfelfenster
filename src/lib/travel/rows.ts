@@ -12,13 +12,16 @@
  * previous journey's (the first to 0), zigzag-coded so they may be negative. Journeys come
  * in order of departure, so most differences fit in one byte; times may be negative (a walk
  * to a stop where something leaves just after midnight).
+ *
+ * Format 3, for the journeys with a bike: format 2, with what the timetable says about it
+ * (`bike.ts`) as one more byte per journey.
  */
 import type { Journey } from "./profile";
 
 /** Journeys per Swiss stop number, e.g. "8503000". */
 export type TravelRow = Map<string, Journey[]>;
 
-type Format = 1 | 2;
+type Format = 1 | 2 | 3;
 
 /** Times from format 2's range; format 1 only takes 0 to 65535. */
 const MINUTES = 0xffff;
@@ -67,8 +70,8 @@ function encodeFormat1(row: TravelRow): Uint8Array {
 const zigzag = (value: number) => (value >= 0 ? 2 * value : -2 * value - 1);
 const unzigzag = (value: number) => (value % 2 === 0 ? value / 2 : -(value + 1) / 2);
 
-function encodeFormat2(row: TravelRow): Uint8Array {
-  const bytes: number[] = [2];
+function encodeVarints(row: TravelRow, format: 2 | 3): Uint8Array {
+  const bytes: number[] = [format];
   const varint = (value: number) => {
     let rest = value;
     while (rest >= 0x80) {
@@ -91,6 +94,9 @@ function encodeFormat2(row: TravelRow): Uint8Array {
       checkMinute(journey.arrival, 2, stop);
       varint(zigzag(journey.departure - previous.departure));
       varint(zigzag(journey.arrival - previous.arrival));
+      if (format === 3) {
+        bytes.push(journey.bike ?? 0);
+      }
       previous = journey;
     }
   }
@@ -99,7 +105,7 @@ function encodeFormat2(row: TravelRow): Uint8Array {
 
 /** Format 1 only for tests: the app still reads rows stored in it before format 2. */
 export function encodeTravelRow(row: TravelRow, format: Format = 2): Uint8Array {
-  return format === 1 ? encodeFormat1(row) : encodeFormat2(row);
+  return format === 1 ? encodeFormat1(row) : encodeVarints(row, format);
 }
 
 function decodeFormat1(view: DataView): TravelRow {
@@ -120,7 +126,7 @@ function decodeFormat1(view: DataView): TravelRow {
   return row;
 }
 
-function decodeFormat2(bytes: Uint8Array): TravelRow {
+function decodeVarints(bytes: Uint8Array, format: 2 | 3): TravelRow {
   let at = 1;
   const varint = (): number => {
     let value = 0;
@@ -149,7 +155,8 @@ function decodeFormat2(bytes: Uint8Array): TravelRow {
     for (let j = 0; j < length; j++) {
       departure += unzigzag(varint());
       arrival += unzigzag(varint());
-      journeys.push({ departure, arrival });
+      const bike = format === 3 ? varint() : 0;
+      journeys.push({ departure, arrival, ...(bike > 0 && { bike }) });
     }
     row.set(String(stop), journeys);
   }
@@ -161,8 +168,8 @@ export function decodeTravelRow(bytes: Uint8Array): TravelRow {
   if (format === 1) {
     return decodeFormat1(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength));
   }
-  if (format === 2) {
-    return decodeFormat2(bytes);
+  if (format === 2 || format === 3) {
+    return decodeVarints(bytes, format);
   }
   throw new Error(`Unknown travel row format ${format}`);
 }

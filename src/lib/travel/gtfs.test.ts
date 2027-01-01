@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { NO_ALIGHTING, NO_BOARDING, activeServices, dayConnections, parseGtfsTime, serviceDays } from "./gtfs";
+import {
+  NO_ALIGHTING,
+  NO_BIKES,
+  NO_BOARDING,
+  activeServices,
+  dayConnections,
+  parseGtfsTime,
+  serviceDays,
+} from "./gtfs";
 import type { CompactFeed } from "./gtfs";
 
 describe("parseGtfsTime", () => {
@@ -52,6 +60,7 @@ describe("dayConnections", () => {
     callDeparture: Int32Array.from([360, 382, 400, 1430, 1460, 480, 490]),
     callFlags: Uint8Array.from([0, NO_BOARDING, NO_ALIGHTING, 0, 0, 0, 0]),
     frequencies: new Map([[2, [{ start: 480, end: 540, headway: 30 }]]]),
+    tripBikes: Uint8Array.from([4, 0, NO_BIKES]),
   };
 
   it("turns each trip into connections between consecutive stops", () => {
@@ -59,6 +68,13 @@ describe("dayConnections", () => {
     expect(connections.filter((c) => c.trip === 0)).toEqual([
       { from: 0, to: 1, departure: 360, arrival: 380, trip: 0, board: true, alight: true },
       { from: 1, to: 2, departure: 382, arrival: 400, trip: 0, board: false, alight: false },
+    ]);
+  });
+
+  it("leaves out the trips without bikes for someone with one, and keeps what the others say", () => {
+    expect(dayConnections(feed, 1, true).map(({ departure, bike }) => ({ departure, bike }))).toEqual([
+      { departure: 360, bike: 4 },
+      { departure: 382, bike: 4 },
     ]);
   });
 

@@ -188,8 +188,9 @@ export function Content() {
           der Quelle stehen unverändert auf der Seite der Tour; Liste, Filter und Bewertungen verwenden sie nicht.
         </p>
         <p>
-          Ob eine Verbindung Velos mitnimmt, prüft Gipfelfenster bei {where((profile) => profile.withBike === true)}{" "}
-          nicht.
+          Bei {where((profile) => profile.withBike === true)} zählen nur Fahrten, die laut Fahrplan Velos mitnehmen. Auf
+          der Seite der Tour steht, wo es eine Reservation braucht, wenig Platz hat oder die Angabe fehlt. Züge ohne
+          Angabe nehmen Velos mit, Postautos ohne Angabe gelten als Fahrten mit wenig Platz.
         </p>
         <p>
           <strong>{de.surface.heading}:</strong> Bei den Wander-, Velo- und Mountainbikerouten des ASTRA berechnet

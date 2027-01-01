@@ -13,7 +13,7 @@ const ROW: TravelRow = new Map([
   ["8509068", []],
 ]);
 
-describe.each([1, 2] as const)("travel rows in format %i", (format) => {
+describe.each([1, 2, 3] as const)("travel rows in format %i", (format) => {
   it("encode and decode to the same journeys", () => {
     expect(decodeTravelRow(encodeTravelRow(ROW, format))).toEqual(ROW);
   });
@@ -37,6 +37,21 @@ describe.each([1, 2] as const)("travel rows in format %i", (format) => {
     const row = (departure: number) => new Map([["8503000", [{ departure, arrival: 10 }]]]);
     expect(() => encodeTravelRow(row(70000), format)).toThrow("not in whole minutes");
     expect(() => encodeTravelRow(row(1.5), format)).toThrow("not in whole minutes");
+  });
+});
+
+describe("travel rows in format 3", () => {
+  it("keeps what the timetable says about bikes", () => {
+    const row: TravelRow = new Map([
+      [
+        "8503000",
+        [
+          { departure: 360, arrival: 480, bike: 5 },
+          { departure: 390, arrival: 500 },
+        ],
+      ],
+    ]);
+    expect(decodeTravelRow(encodeTravelRow(row, 3))).toEqual(row);
   });
 });
 

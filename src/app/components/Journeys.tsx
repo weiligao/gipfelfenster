@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { RemoteEnd, TourSummary, TripHalf, Waypoint } from "@/lib/tours/summary";
+import { BIKE_NOT_STATED, BIKE_RESERVATION, BIKE_SPACE_LIMITED } from "@/lib/travel/bike";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
 import type { StopWalk } from "@/lib/walks/to-stop";
@@ -144,6 +145,17 @@ function JourneyNote({
   );
 }
 
+/** What to mind on the way with a bike, as far as the timetable says. */
+function BikeLine({ bike, messages }: { bike: number; messages: Messages }) {
+  const text = messages.tour.bike;
+  const notes = [
+    bike & BIKE_RESERVATION ? text.reservation : [],
+    bike & BIKE_SPACE_LIMITED ? text.limited : [],
+    bike & BIKE_NOT_STATED ? text.notStated : [],
+  ].flat();
+  return <p className="font-normal text-rock-600">{fill(text.line, { notes: notes.join(", ") })}</p>;
+}
+
 /** Less than this up or down isn't worth a word. */
 const MIN_CLIMB_M = 10;
 
@@ -231,6 +243,7 @@ export function WaypointWays({
           origin={origin}
           messages={messages}
         />
+        {travel.leg.bike !== undefined && <BikeLine bike={travel.leg.bike} messages={messages} />}
       </div>
     );
   const ways = (["out", "back"] as const).filter((way) => trip[way].placeId === place.id);

@@ -398,7 +398,7 @@ describe("filterTours with the sample travel times", () => {
   const withTravel = async (params: Record<string, string | string[]>) => {
     const parsed = parseTourSearch(params);
     const meta = await travelMeta(db);
-    const entries = meta && (await loadTravelDay(db, meta.version, "8503000", "2026-12-15"));
+    const entries = meta && (await loadTravelDay(db, meta.version, "8503000", "2026-12-15", ""));
     if (!entries) {
       throw new Error("no sample travel times");
     }

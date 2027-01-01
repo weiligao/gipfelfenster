@@ -195,8 +195,10 @@ export function Content() {
           la page de la course ; la liste, les filtres et les évaluations ne les utilisent pas.
         </p>
         <p>
-          Pour {where((profile) => profile.withBike === true)}, Gipfelfenster ne vérifie pas si une liaison accepte les
-          vélos.
+          Pour {where((profile) => profile.withBike === true)}, les trajets qui n&apos;acceptent pas les vélos selon
+          l&apos;horaire sont exclus. La page de la course indique où une réservation est obligatoire, où les places
+          sont limitées et où l&apos;indication manque. Les trains sans indication acceptent les vélos ; les cars
+          postaux sans indication sont considérés comme ayant des places limitées.
         </p>
         <p>
           <strong>{fr.surface.heading} :</strong> pour les itinéraires de randonnée, de vélo et de VTT de l&apos;OFROU,

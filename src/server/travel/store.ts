@@ -9,6 +9,11 @@ import { readVersion, saveVersion, type DatedVersionMeta } from "@/server/db/ver
 /** What `meta.travel` holds: the version of `travel_rows` in use and what it covers. */
 export type TravelMeta = DatedVersionMeta;
 
+/** What a row's journeys are for: everyone, or someone with a bike, whom some trips don't take (`src/lib/travel/bike.ts`). */
+export type TravelKind = "" | "bike-";
+
+type Direction = "out" | "back" | "to-hub" | "from-hub" | "catchments";
+
 export interface TravelRowRecord {
   origin: string;
   serviceDate: string;
@@ -16,7 +21,7 @@ export interface TravelRowRecord {
    * To the trailheads, and back from them and the stops on the way; the legs between the stops of a hub's catchment and the hub;
    * the day's catchments (`./catchments.ts`), under `CATCHMENTS_ORIGIN`.
    */
-  direction: "out" | "back" | "to-hub" | "from-hub" | "catchments";
+  direction: `${TravelKind}${Direction}`;
   data: Uint8Array;
   /** See `src/server/travel/inputs.ts`; without one, the row is never reused. */
   inputHash?: string;
@@ -114,8 +119,6 @@ export async function saveTravelRows(
   );
 }
 
-type Direction = TravelRowRecord["direction"];
-
 /**
  * The stored rows of `origin` on `date` (YYYY-MM-DD) in `version`, base64-encoded so they
  * can be cached as JSON at their binary size; null unless every one of `directions` exists.
@@ -125,32 +128,33 @@ async function loadRows<D extends Direction>(
   version: number,
   origin: string,
   date: string,
+  kind: TravelKind,
   directions: readonly D[],
 ): Promise<Record<D, string> | null> {
   const rows = await db
     .select({ direction: travelRows.direction, data: travelRows.data })
     .from(travelRows)
     .where(
-      sql`${travelRows.version} <= ${version} AND ${travelRows.lastVersion} >= ${version} AND ${travelRows.origin} = ${origin} AND ${travelRows.serviceDate} = ${date}`,
+      sql`${travelRows.version} <= ${version} AND ${travelRows.lastVersion} >= ${version} AND ${travelRows.origin} = ${origin} AND ${travelRows.serviceDate} = ${date} AND ${travelRows.direction} IN (${sqlList(directions.map((direction) => kind + direction))})`,
     );
   const found = new Map(rows.map((row) => [row.direction, Buffer.from(row.data).toString("base64")]));
-  const entries = directions.map((direction) => [direction, found.get(direction)] as const);
+  const entries = directions.map((direction) => [direction, found.get(`${kind}${direction}`)] as const);
   return entries.every(([, data]) => data !== undefined) ? (Object.fromEntries(entries) as Record<D, string>) : null;
 }
 
 /** An origin's journeys to the trailheads, and back from them and the stops on the way (decode with `decodeTravelRow`). */
-export function loadTravelDay(db: Db, version: number, origin: string, date: string) {
-  return loadRows(db, version, origin, date, ["out", "back"] as const);
+export function loadTravelDay(db: Db, version: number, origin: string, date: string, kind: TravelKind) {
+  return loadRows(db, version, origin, date, kind, ["out", "back"] as const);
 }
 
 /** A hub's legs to and from the stops of its catchment (decode with `decodeTravelRow`). */
-export function loadHubLegs(db: Db, version: number, hub: string, date: string) {
-  return loadRows(db, version, hub, date, ["to-hub", "from-hub"] as const);
+export function loadHubLegs(db: Db, version: number, hub: string, date: string, kind: TravelKind) {
+  return loadRows(db, version, hub, date, kind, ["to-hub", "from-hub"] as const);
 }
 
 /** The day's catchments (decode with `decodeCatchments`). */
-export async function loadCatchments(db: Db, version: number, date: string): Promise<string | null> {
-  return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, ["catchments"] as const))?.catchments ?? null;
+export async function loadCatchments(db: Db, version: number, date: string, kind: TravelKind): Promise<string | null> {
+  return (await loadRows(db, version, CATCHMENTS_ORIGIN, date, kind, ["catchments"] as const))?.catchments ?? null;
 }
 
 /**

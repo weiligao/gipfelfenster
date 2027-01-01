@@ -435,13 +435,18 @@ test("says when no closure is reported, and nothing about them for a snowshoe to
   await expect(closuresOf(page)).toHaveCount(0);
 });
 
-test("grades a cycling tour by fitness and says on a tour by bike that connections may not take one", async ({
+test("grades a cycling tour by fitness and says on a tour by bike what to mind on the train with one", async ({
   page,
 }) => {
   await page.goto("/?activity=cycling-tour&weather=any&conditions=any&connection=any&closed=any");
   await page.getByRole("link", { name: /^Lungererseerundfahrt/ }).click();
   await expect(title(page)).toHaveText(/Lungererseerundfahrt/);
-  await expect(page.getByText(/prüft Gipfelfenster nicht/)).toBeVisible();
+  await expect(page.getByText(/keine Velos mitnehmen, sind ausgelassen/)).toBeVisible();
+  const notes = page.getByText(/^Velo: /).filter({ visible: true });
+  await expect(notes).toHaveText([
+    "Velo: Reservation nötig, wenig Platz",
+    "Velo: für einen Teil der Fahrt keine Angabe im Fahrplan",
+  ]);
   await expect(page.getByRole("link", { name: /^sbb\.ch/ }).last()).toHaveAttribute("href", /reisen-mit-velos/);
   await expect(closuresOf(page)).toContainText("Hangrutsch");
   await expect(closuresOf(page)).toContainText("Sperrungen im Ausland sind nicht erfasst. Stand ");
@@ -450,7 +455,7 @@ test("grades a cycling tour by fitness and says on a tour by bike that connectio
   await page.goto(LIST);
   await page.getByRole("link", { name: /Von Les Rosalys$/ }).click();
   await expect(title(page)).toHaveText(/Von Les Rosalys/);
-  await expect(page.getByText(/prüft Gipfelfenster nicht/)).toHaveCount(0);
+  await expect(page.getByText(/keine Velos mitnehmen|^Velo: /)).toHaveCount(0);
 });
 
 test("marks a tour with firing in the list, and has its times and notice on its page", async ({ page }) => {

@@ -189,8 +189,10 @@ export function Content() {
           della fonte sono indicati invariati sulla pagina della gita; la lista, i filtri e le valutazioni non li usano.
         </p>
         <p>
-          Per {where((profile) => profile.withBike === true)}, Gipfelfenster non verifica se un collegamento trasporta
-          biciclette.
+          Per {where((profile) => profile.withBike === true)}, le corse che secondo l&apos;orario non trasportano
+          biciclette sono escluse. La pagina della gita indica dove serve una prenotazione, dove i posti sono limitati e
+          dove manca l&apos;indicazione. I treni senza indicazione trasportano biciclette; gli autopostali senza
+          indicazione sono considerati con posti limitati.
         </p>
         <p>
           <strong>{it.surface.heading}:</strong> per i percorsi escursionistici, ciclistici e di mountain bike

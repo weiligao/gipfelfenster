@@ -24,6 +24,7 @@ import type { LonLat } from "@/lib/geo";
 import { stopKey, trailKey, type PlaceLink } from "@/lib/places/links";
 import { TOUR_ACTIVITIES } from "@/lib/tours/tour";
 import { nextDay, swissDate } from "@/lib/tour-search";
+import { BIKE_NOT_STATED, BIKE_RESERVATION, BIKE_SPACE_LIMITED } from "@/lib/travel/bike";
 import type { Journey } from "@/lib/travel/profile";
 import { encodeTravelRow } from "@/lib/travel/rows";
 import { sql } from "drizzle-orm";
@@ -132,11 +133,17 @@ function sampleTravel(today: string): { rows: TravelRowRecord[]; lastDate: strin
     Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(5 * 60 + 30, 11 * 60 + 30, m)]),
   );
   const back = new Map(Object.entries(TRAVEL_MINUTES).map(([stop, m]) => [stop, journeys(14 * 60, 23 * 60, m)]));
+  const withBike = (row: typeof out, bike: number) =>
+    encodeTravelRow(new Map([...row].map(([stop, list]) => [stop, list.map((journey) => ({ ...journey, bike }))])), 3);
+  const bikeOut = withBike(out, BIKE_RESERVATION | BIKE_SPACE_LIMITED);
+  const bikeBack = withBike(back, BIKE_NOT_STATED);
   const rows: TravelRowRecord[] = [];
   let date = today;
   for (let i = 0; i < 5; i += 1, date = nextDay(date)) {
     rows.push({ origin: "8503000", serviceDate: date, direction: "out", data: encodeTravelRow(out) });
     rows.push({ origin: "8503000", serviceDate: date, direction: "back", data: encodeTravelRow(back) });
+    rows.push({ origin: "8503000", serviceDate: date, direction: "bike-out", data: bikeOut });
+    rows.push({ origin: "8503000", serviceDate: date, direction: "bike-back", data: bikeBack });
   }
   return { rows, lastDate: rows.at(-1)?.serviceDate ?? today };
 }

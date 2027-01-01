@@ -20,6 +20,8 @@ export interface Connection {
   board?: boolean;
   /** False where passengers may not get off at `to` (GTFS `drop_off_type` 1). */
   alight?: boolean;
+  /** What the trip says about bikes (`bike.ts`), in a timetable of the trips that take them. */
+  bike?: number;
 }
 
 /** A walk between two stops, in minutes, including the time to find the platform. */
@@ -56,6 +58,8 @@ export interface Timetable {
   trip: Int32Array;
   board: Uint8Array;
   alight: Uint8Array;
+  /** What each connection says about bikes (`bike.ts`); 0 everywhere without a bike. */
+  bike: Uint8Array;
   /** Connection indices sorted by arrival, latest first: the order of the reverse scan. */
   byArrivalDesc: Int32Array;
   change: Int32Array;
@@ -105,6 +109,7 @@ export function buildTimetable(input: TimetableInput): Timetable {
     trip: new Int32Array(count),
     board: new Uint8Array(count),
     alight: new Uint8Array(count),
+    bike: new Uint8Array(count),
     byArrivalDesc: new Int32Array(count),
     change: new Int32Array(input.stopCount).fill(input.defaultChange ?? DEFAULT_CHANGE_MINUTES),
     walksFrom: footpathIndex(
@@ -128,6 +133,7 @@ export function buildTimetable(input: TimetableInput): Timetable {
     tt.trip[i] = c.trip;
     tt.board[i] = c.board === false ? 0 : 1;
     tt.alight[i] = c.alight === false ? 0 : 1;
+    tt.bike[i] = c.bike ?? 0;
     tt.tripCount = Math.max(tt.tripCount, c.trip + 1);
   });
   // Ties keep the departure order reversed, so a trip's later connections come first, also
@@ -160,6 +166,7 @@ export function reverseTimetable(tt: Timetable): Timetable {
     trip: new Int32Array(count),
     board: new Uint8Array(count),
     alight: new Uint8Array(count),
+    bike: new Uint8Array(count),
     byArrivalDesc: new Int32Array(count),
     change: tt.change,
     walksFrom: tt.walksTo,
@@ -177,6 +184,7 @@ export function reverseTimetable(tt: Timetable): Timetable {
     reversed.trip[i] = tt.trip[c]!;
     reversed.board[i] = tt.alight[c]!;
     reversed.alight[i] = tt.board[c]!;
+    reversed.bike[i] = tt.bike[c]!;
   });
   // The departure order of `tt`, read backwards in time, is the arrival order (latest first).
   for (let c = 0; c < count; c++) {

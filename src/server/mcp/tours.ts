@@ -27,6 +27,7 @@ import type {
 import { UNKNOWN_LANGUAGE } from "@/lib/tours/titles";
 import type { TourActivity } from "@/lib/tours/tour";
 import { ACTIVITY_SLUG, tourPagePath, type TourSearch } from "@/lib/tour-search";
+import { BIKE_NOT_STATED, BIKE_RESERVATION, BIKE_SPACE_LIMITED } from "@/lib/travel/bike";
 import type { Journey } from "@/lib/travel/profile";
 import { sbbLink, sbbSearchLink } from "@/lib/travel/sbb-link";
 import { clockTime, type TravelStop } from "@/lib/travel/stop";
@@ -247,7 +248,7 @@ function journey(
   from: TravelStop,
   to: TravelStop,
   { date, linkLocale }: AnswerDay,
-  { departure, arrival, via }: Journey,
+  { departure, arrival, via, bike = 0 }: Journey,
 ) {
   return {
     from: from.name,
@@ -255,6 +256,9 @@ function journey(
     departure: clockTime(departure),
     arrival: clockTime(arrival),
     minutes: arrival - departure,
+    bike_reservation_required: bike & BIKE_RESERVATION ? true : undefined,
+    bike_space_limited: bike & BIKE_SPACE_LIMITED ? true : undefined,
+    bike_not_stated_for_part: bike & BIKE_NOT_STATED ? true : undefined,
     // Joined at a hub: the timetable may know a better way.
     calculated_with_change_at: via?.name,
     timetable_url: sbbLink(from, to, date, departure, linkLocale),

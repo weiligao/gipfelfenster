@@ -47,7 +47,7 @@ const encoded = (byte: number) => Buffer.from([byte]).toString("base64");
 describe("loadTravelDay", () => {
   it("reads a row in every version from its first through its last", async () => {
     await storeDay("2027-01-10", 3, 5, 7);
-    const day = (version: number) => loadTravelDay(db, version, ORIGIN, "2027-01-10");
+    const day = (version: number) => loadTravelDay(db, version, ORIGIN, "2027-01-10", "");
     expect(await day(2)).toBeNull();
     for (const version of [3, 4, 5]) {
       expect(await day(version)).toEqual({ out: encoded(7), back: encoded(7) });
@@ -75,8 +75,8 @@ describe("saveTravelRows", () => {
     expect(version).toBe(3);
     expect((await travelMeta(db))?.version).toBe(3);
     // Pages still on version 2 read the same days as before.
-    expect(await loadTravelDay(db, 2, ORIGIN, "2027-01-10")).toEqual({ out: encoded(1), back: encoded(1) });
-    expect(await loadTravelDay(db, 2, ORIGIN, "2027-01-11")).toEqual({ out: encoded(3), back: encoded(3) });
+    expect(await loadTravelDay(db, 2, ORIGIN, "2027-01-10", "")).toEqual({ out: encoded(1), back: encoded(1) });
+    expect(await loadTravelDay(db, 2, ORIGIN, "2027-01-11", "")).toEqual({ out: encoded(3), back: encoded(3) });
     const rows = await db
       .select({
         date: schema.travelRows.serviceDate,

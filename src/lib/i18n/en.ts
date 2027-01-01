@@ -549,7 +549,14 @@ export const en: Messages = {
     gradeBarrierFree: "Obstacle-free trail: {source} gives “{grade}” for wheelchairs. On foot it counts as T1.",
     gradeFitness: "{source}'s level by length and ascent, not by technique.",
     noGrades: "Winter hiking trails have no grade.",
-    bikes: "Gipfelfenster doesn't check whether a connection takes bikes. Rules and reservation:",
+    bikes:
+      "Trips that don't take bikes are left out. The others only take them if there is space. Rules and reservation:",
+    bike: {
+      line: "Bike: {notes}",
+      reservation: "reservation required",
+      limited: "limited space",
+      notStated: "nothing stated in the timetable for part of the trip",
+    },
     noConnection: "No suitable public transport connection on this day.",
     noForecastDay: "No forecast yet (only about 5 days ahead).",
     noForecastTour: "No forecast for this tour's points.",

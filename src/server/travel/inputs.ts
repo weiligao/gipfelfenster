@@ -35,6 +35,7 @@ export function dayInputHash({ timetable: tt, stops, trailheads, onTheWay, setti
   updateBytes(hash, "trip", tt.trip);
   updateBytes(hash, "board", tt.board);
   updateBytes(hash, "alight", tt.alight);
+  updateBytes(hash, "bike", tt.bike);
   updateBytes(hash, "change", tt.change);
   updateBytes(hash, "walkStart", tt.walksFrom.start);
   updateBytes(hash, "walkStop", tt.walksFrom.stop);
