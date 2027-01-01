@@ -267,11 +267,17 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PREVIEW_DATABASE_URL: ${{ steps.branch.outputs.db_url_pooled }}
 
-  e2e:
+  browser-tests:
     # Browser tests (Playwright) against a production build, without credentials, on a
-    # local PostGIS with the sample tours; see playwright.config.ts.
+    # local PostGIS with the sample tours; see playwright.config.ts. Split over three
+    # runners, as one runs only two tests at a time.
+    name: Browser tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgis/postgis:17-3.5
@@ -303,12 +309,23 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  e2e:
+    # The required status check for all browser tests. Runs always: GitHub counts a skipped
+    # required check as passed.
+    needs: browser-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All browser tests passed
+        run: test "${{ needs.browser-tests.result }}" = "success"
