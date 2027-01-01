@@ -15,7 +15,10 @@ updates:
           - "*"
 
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      # What runs next to secrets in release.yml and ci.yml.
+      - "/.github/tools/*"
     schedule:
       interval: "weekly"
     # As above. Major versions wait longer: they get their own PR and need the most review.

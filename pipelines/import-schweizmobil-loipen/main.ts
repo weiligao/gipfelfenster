@@ -4,8 +4,8 @@
  *
  *   npm run import:schweizmobil-loipen -- --geopackage <crosscountry.gpkg> --names <swissNAMES3D_PKT.csv>
  *
- * Needs DATABASE_URL (the unpooled Neon address) and MYSWITZERLAND_API_KEY (Switzerland Tourism's API, for the styles). Writes a summary to the job summary when
- * GITHUB_STEP_SUMMARY is set.
+ * Needs DATABASE_URL (the unpooled Neon address) and MYSWITZERLAND_API_KEY (Switzerland Tourism's API, for the
+ * styles). Writes a summary to the job summary when GITHUB_STEP_SUMMARY is set.
  */
 import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";

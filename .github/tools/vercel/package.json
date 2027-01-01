@@ -1,0 +1,8 @@
+{
+  "name": "gipfelfenster-vercel",
+  "description": "The Vercel CLI for deployments: its standalone program, which needs no other package. Locked, because it runs next to VERCEL_TOKEN.",
+  "private": true,
+  "dependencies": {
+    "@vercel/vc-native-linux-x64": "65.17.0"
+  }
+}

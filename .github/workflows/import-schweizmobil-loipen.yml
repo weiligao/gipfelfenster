@@ -1,7 +1,7 @@
 name: "Import: cross-country trails"
 
-# Imports SchweizMobil's cross-country trails, with their styles from Switzerland Tourism's API, into the production database. The file is written daily;
-# the trails change little. The stops come from the Camptocamp import.
+# Imports SchweizMobil's cross-country trails, with their styles from Switzerland Tourism's API, into the
+# production database. The file is written daily; the trails change little. The stops come from the Camptocamp import.
 on:
   schedule:
     - cron: "47 3 8 * *" # The 8th of each month, 03:47 UTC

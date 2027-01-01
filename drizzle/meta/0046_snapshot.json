@@ -1,5 +1,5 @@
 {
-  "id": "5e7bd830-b5b1-4cf0-b628-e7e1cd7d05ee",
+  "id": "85b18728-9305-4315-b8f1-6af79cf5abce",
   "prevId": "4d6bef87-d11e-4012-8e64-73f35b51b12a",
   "version": "7",
   "dialect": "postgresql",
@@ -211,38 +211,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "itinerary_legs_itinerary_id_itineraries_id_fk": {
           "name": "itinerary_legs_itinerary_id_itineraries_id_fk",
           "tableFrom": "itinerary_legs",
-          "tableTo": "itineraries",
           "columnsFrom": ["itinerary_id"],
+          "tableTo": "itineraries",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "itinerary_legs_leg_id_legs_id_fk": {
           "name": "itinerary_legs_leg_id_legs_id_fk",
           "tableFrom": "itinerary_legs",
-          "tableTo": "legs",
           "columnsFrom": ["leg_id"],
+          "tableTo": "legs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "itinerary_legs_overnight_node_id_nodes_id_fk": {
           "name": "itinerary_legs_overnight_node_id_nodes_id_fk",
           "tableFrom": "itinerary_legs",
-          "tableTo": "nodes",
           "columnsFrom": ["overnight_node_id"],
+          "tableTo": "nodes",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {
@@ -285,29 +285,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "leg_access_points_leg_id_legs_id_fk": {
           "name": "leg_access_points_leg_id_legs_id_fk",
           "tableFrom": "leg_access_points",
-          "tableTo": "legs",
           "columnsFrom": ["leg_id"],
+          "tableTo": "legs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "leg_access_points_node_id_nodes_id_fk": {
           "name": "leg_access_points_node_id_nodes_id_fk",
           "tableFrom": "leg_access_points",
-          "tableTo": "nodes",
           "columnsFrom": ["node_id"],
+          "tableTo": "nodes",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -355,11 +355,11 @@
         "leg_lines_leg_id_legs_id_fk": {
           "name": "leg_lines_leg_id_legs_id_fk",
           "tableFrom": "leg_lines",
-          "tableTo": "legs",
           "columnsFrom": ["leg_id"],
+          "tableTo": "legs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -432,20 +432,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "leg_links_leg_id_legs_id_fk": {
           "name": "leg_links_leg_id_legs_id_fk",
           "tableFrom": "leg_links",
-          "tableTo": "legs",
           "columnsFrom": ["leg_id"],
+          "tableTo": "legs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -488,29 +488,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "leg_points_leg_id_legs_id_fk": {
           "name": "leg_points_leg_id_legs_id_fk",
           "tableFrom": "leg_points",
-          "tableTo": "legs",
           "columnsFrom": ["leg_id"],
+          "tableTo": "legs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "leg_points_node_id_nodes_id_fk": {
           "name": "leg_points_node_id_nodes_id_fk",
           "tableFrom": "leg_points",
-          "tableTo": "nodes",
           "columnsFrom": ["node_id"],
+          "tableTo": "nodes",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -680,13 +680,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "ski_styles": {
-          "name": "ski_styles",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "grade_scale": {
           "name": "grade_scale",
           "type": "text",
@@ -769,9 +762,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "legs_same_as_idx": {
           "name": "legs_same_as_idx",
@@ -784,28 +777,28 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "legs_same_as_legs_id_fk": {
           "name": "legs_same_as_legs_id_fk",
           "tableFrom": "legs",
-          "tableTo": "legs",
           "columnsFrom": ["same_as"],
+          "tableTo": "legs",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "legs_source_external_id_activity_key": {
           "name": "legs_source_external_id_activity_key",
-          "nullsNotDistinct": false,
-          "columns": ["source", "external_id", "activity"]
+          "columns": ["source", "external_id", "activity"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -978,37 +971,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "gist",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "nodes_stop_id_stops_id_fk": {
           "name": "nodes_stop_id_stops_id_fk",
           "tableFrom": "nodes",
-          "tableTo": "stops",
           "columnsFrom": ["stop_id"],
+          "tableTo": "stops",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "nodes_untimed_stop_id_stops_id_fk": {
           "name": "nodes_untimed_stop_id_stops_id_fk",
           "tableFrom": "nodes",
-          "tableTo": "stops",
           "columnsFrom": ["untimed_stop_id"],
+          "tableTo": "stops",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "nodes_source_external_id_key": {
           "name": "nodes_source_external_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["source", "external_id"]
+          "columns": ["source", "external_id"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1260,20 +1253,20 @@
         "stop_walks_node_id_nodes_id_fk": {
           "name": "stop_walks_node_id_nodes_id_fk",
           "tableFrom": "stop_walks",
-          "tableTo": "nodes",
           "columnsFrom": ["node_id"],
+          "tableTo": "nodes",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "stop_walks_stop_id_stops_id_fk": {
           "name": "stop_walks_stop_id_stops_id_fk",
           "tableFrom": "stop_walks",
-          "tableTo": "stops",
           "columnsFrom": ["stop_id"],
+          "tableTo": "stops",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1342,9 +1335,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "gist",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -1592,10 +1585,10 @@
   },
   "enums": {},
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

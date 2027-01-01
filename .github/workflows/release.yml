@@ -97,8 +97,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
+      # Locked and without install scripts: it runs next to the token.
+      - name: Install the Vercel CLI
+        run: npm ci --ignore-scripts --prefix .github/tools/vercel
+
       - name: Deploy to Vercel
-        run: npx --yes vercel@65.17.0 --prod --token "$VERCEL_TOKEN" --yes
+        run: .github/tools/vercel/node_modules/@vercel/vc-native-linux-x64/bin/vercel --prod --token "$VERCEL_TOKEN" --yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
