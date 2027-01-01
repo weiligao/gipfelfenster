@@ -16,6 +16,7 @@ describe("parseTourSearch", () => {
       descentM: OPEN,
       withoutConnection: false,
       withReports: false,
+      hideClosed: false,
       travelHours: null,
       minWeather: "good",
       minConditions: "good",
@@ -72,6 +73,7 @@ describe("parseTourSearch", () => {
       descentM: { min: 300, max: null },
       withoutConnection: true,
       withReports: true,
+      hideClosed: false,
       travelHours: 4.5,
       minWeather: "any",
       minConditions: "fair",
@@ -207,6 +209,13 @@ describe("parseTourSearch", () => {
   it("has no last page: the results clamp a page past the end", () => {
     expect(parseTourSearch({ page: "250" }).page).toBe(250);
   });
+});
+
+it("hides closed tours only of activities that show closures", () => {
+  const search = (activity: string) => parseTourSearch({ activity, closed: "hide" });
+  expect(search("hike").hideClosed).toBe(true);
+  expect(tourSearchQuery(search("hike"))).toBe("?activity=hike&closed=hide");
+  expect(search("ski-tour").hideClosed).toBe(false);
 });
 
 describe("tourSearchQuery", () => {

@@ -624,9 +624,9 @@ describe("closures", () => {
   const [first] = TOURS;
   const texts = { title: "Weg", reason: "Steinschlag", dates: "", text: null, url: null };
   const closure = { network: "hiking" as const, hasDetour: true, texts: { de: texts, en: texts }, mapUrl: "" };
-  const closures = (date: string): DayData["closures"] => ({
+  const closures = (date: string, hasDetour = true): DayData["closures"] => ({
     data: {
-      closures: { a: { ...closure, period: { from: "2026-12-15", to: "2026-12-16" } } },
+      closures: { a: { ...closure, hasDetour, period: { from: "2026-12-15", to: "2026-12-16" } } },
       tours: { [String(first?.id)]: [{ key: "a", stretches: [], waypoints: [] }] },
     },
     asOf: "2026-12-14T05:10:00Z",
@@ -641,13 +641,37 @@ describe("closures", () => {
       { ...NO_DATA, closures: closures(date) },
     );
 
-  it("come with a tour on their days, with their source, and hide none", () => {
+  it("come with a tour on their days, with their source", () => {
     expect(on("2026-12-15", "hiking")?.closures).toMatchObject({
       value: [{ hasDetour: true }],
       asOf: "2026-12-14T05:10:00Z",
       method: "stated",
     });
     expect(on("2026-12-17", "hiking")?.closures?.value).toEqual([]);
+  });
+
+  it("leave a tour out only if asked, on their days and without a detour", () => {
+    const hike = first && { ...first, activity: "hiking" as const };
+    const listed = (date: string, hasDetour: boolean, params: Record<string, string> = { closed: "hide" }) =>
+      filterTours(
+        hike ? [hike] : [],
+        parseTourSearch({ activity: "hike", weather: "any", conditions: "any", ...params }),
+        {
+          ...NO_DATA,
+          closures: closures(date, hasDetour),
+        },
+      ).total;
+    expect(listed("2026-12-15", false, {})).toBe(1);
+    expect(listed("2026-12-15", false)).toBe(0);
+    expect(listed("2026-12-15", true)).toBe(1);
+    expect(listed("2026-12-17", false)).toBe(1);
+    const named = filterTours(
+      hike ? [hike] : [],
+      parseTourSearch({ activity: "hike", closed: "hide", weather: "any", conditions: "any", q: hike?.title ?? "" }),
+      { ...NO_DATA, closures: closures("2026-12-15", false) },
+      { withLeftOut: true },
+    );
+    expect(named.tours.map(({ leftOutBy }) => leftOutBy)).toEqual([["closed"]]);
   });
 
   it("aren't looked for on ski tours, nor known before the first run", () => {

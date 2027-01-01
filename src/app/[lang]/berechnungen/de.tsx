@@ -717,8 +717,8 @@ export function Content() {
           Bei {where((profile) => profile.closuresOn.length > 0)} zeigt Gipfelfenster die Sperrungen, die das ASTRA und
           die Kantone auf Wanderwegen und Mountainbikerouten melden: mit einer Absperrung als Symbol neben dem Titel,
           mit dem Text der Meldung auf der Seite der Tour und als gestrichelte Linie auf der Karte. Sie zählen nicht für
-          die Bewertung und blenden keine Tour aus. Die Meldungen können unvollständig sein; es gilt, was vor Ort
-          signalisiert ist.
+          die Bewertung. Touren mit einer Sperrung ohne gemeldete Umleitung kannst du ausblenden (erweiterte Filter).
+          Die Meldungen können unvollständig sein; es gilt, was vor Ort signalisiert ist.
         </p>
         <More>
           <ul>

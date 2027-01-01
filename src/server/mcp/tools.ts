@@ -8,7 +8,7 @@ import "server-only";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { APP_URL } from "@/lib/app-url";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, showsClosures } from "@/lib/activities";
 import { BARRIER_FREE_LEVELS, gradeIn } from "@/lib/grades";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { DEFAULT_LOCALE, localePath, PUBLIC_LOCALES } from "@/lib/i18n/locale";
@@ -132,6 +132,16 @@ export const searchToursInput = z.object({
     .boolean()
     .optional()
     .describe(`Only tours with a report on Camptocamp from the last ${REPORT_DAYS} days. Default false.`),
+  hide_closed: z
+    .boolean()
+    .optional()
+    .describe(
+      `Leave out tours with a closure on the day for which no detour is reported. Default false. Not for ${ACTIVITIES.filter(
+        (activity) => !showsClosures(activity),
+      )
+        .map((activity) => ACTIVITY_SLUG[activity])
+        .join(", ")}: closures aren't looked for there.`,
+    ),
   sort: z
     .enum(SORTS as [string, ...string[]])
     .optional()
@@ -241,6 +251,15 @@ function barrierFreeRange(
   return { min: null, max: place < BARRIER_FREE_LEVELS.length ? place : null };
 }
 
+function hideClosed(activity: TourActivity, asked = false): boolean {
+  if (asked && !showsClosures(activity)) {
+    throw new InvalidArgument(
+      `Closures aren't looked for on the tours of ${ACTIVITY_SLUG[activity]}: leave out hide_closed.`,
+    );
+  }
+  return asked;
+}
+
 function ordered(what: string, min: number | null | undefined, max: number | null | undefined): Range {
   if (typeof min === "number" && typeof max === "number" && min > max) {
     throw new InvalidArgument(`The lowest ${what} must not be above the highest.`);
@@ -301,6 +320,7 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       minConditions: MIN_RATINGS.find((rating) => rating === args.min_conditions) ?? defaults.minConditions,
       withoutConnection: args.include_without_connection ?? false,
       withReports: args.with_recent_report ?? false,
+      hideClosed: hideClosed(activity, args.hide_closed),
       sort: SORTS.find((sort) => sort === args.sort) ?? defaults.sort,
       order: args.order ?? defaults.order,
       page: args.page ?? 1,

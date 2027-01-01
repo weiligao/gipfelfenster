@@ -154,6 +154,16 @@ describe("searchTours", () => {
     expect(answer.total).toBeLessThan(every.total);
   });
 
+  it("hides closed tours without a detour if asked, and refuses where closures aren't looked for", async () => {
+    const search = { ...EVERY, activity: "climbing" };
+    expect(parse(await searchTours(search)).total).toBe(1);
+    const answer = parse(await searchTours({ ...search, hide_closed: true }));
+    expect(answer.total).toBe(0);
+    expect(answer.search_url).toContain("closed=hide");
+    const refused = await searchTours({ ...EVERY, activity: "ski-tour", hide_closed: true });
+    expect(refused.isError).toBe(true);
+  });
+
   it("says what the source gives for a converted grade, and nothing for one it has itself", async () => {
     const [bike] = parse(await searchTours({ ...EVERY, activity: "mountain-bike-tour", text: "furka" })).tours;
     expect(bike).toMatchObject({ grade: "S2", grade_converted_from: "difficult" });

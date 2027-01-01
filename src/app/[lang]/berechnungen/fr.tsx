@@ -782,8 +782,9 @@ export function Content() {
           Pour {where((profile) => profile.closuresOn.length > 0)}, Gipfelfenster montre les fermetures que l&apos;OFROU
           (Office fédéral des routes) et les cantons signalent sur les chemins de randonnée et les itinéraires VTT :
           avec une barrière comme symbole à côté du titre, avec le texte de l&apos;avis sur la page de la course et en
-          traitillé sur la carte. Elles ne comptent pas dans l&apos;évaluation et ne masquent aucune course. Les avis
-          peuvent être incomplets ; c&apos;est la signalisation sur place qui vaut.
+          traitillé sur la carte. Elles ne comptent pas dans l&apos;évaluation. Tu peux masquer les courses avec une
+          fermeture sans déviation signalée (filtres avancés). Les avis peuvent être incomplets ; c&apos;est la
+          signalisation sur place qui vaut.
         </p>
         <More>
           <ul>

@@ -36,6 +36,7 @@ https://github.com/user-attachments/assets/c8d33126-af48-48b2-8f92-d4302d5ec470
 - **Travel time** by public transport there and back, from Zürich HB or the station you choose
 - **Weather and conditions:** a minimum rating, good by default, fair or any
 - **Recent reports:** optionally only tours with a report on Camptocamp in the last 14 days
+- **Closures:** optionally no tours with a closure for which no detour is reported
 
 Every filter but the day is remembered in your browser; the search itself lives in the URL, so a link shows the same tours.
 

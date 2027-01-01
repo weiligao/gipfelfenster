@@ -26,6 +26,7 @@ export type LeftOutBy =
   | "ascent"
   | "descent"
   | "reports"
+  | "closed"
   | "hidden";
 
 /** One tour in the result list. Unknown values are null. */

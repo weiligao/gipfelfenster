@@ -716,8 +716,8 @@ export function Content() {
           For {where((profile) => profile.closuresOn.length > 0)}, Gipfelfenster shows the closures that FEDRO (the
           Federal Roads Office) and the cantons report on hiking trails and mountain bike routes: with a barrier icon
           next to the title, with the text of the report on the tour&apos;s page and as a dashed line on the map. They
-          don&apos;t count for the rating and don&apos;t hide any tour. The reports can be incomplete; what is
-          signposted on site applies.
+          don&apos;t count for the rating. You can hide tours with a closure without a reported detour (advanced
+          filters). The reports can be incomplete; what is signposted on site applies.
         </p>
         <More>
           <ul>

@@ -450,6 +450,27 @@ test("shows only tours with a recent report when asked", async ({ page }) => {
   await count(page, 4);
 });
 
+test("hides closed tours without a detour when asked, and only where closures are shown", async ({ page }) => {
+  const label = "Gesperrte Touren ohne Umleitung ausblenden";
+  await page.goto("/?activity=climbing&connection=any&weather=any&conditions=any");
+  const climb = page.getByRole("link", { name: /nid de blaireaux$/ });
+  await expect(climb).toBeVisible();
+  // The link sets an advanced filter, so they are open.
+  await page.getByRole("switch", { name: label }).click();
+  await expect(page).toHaveURL(/closed=hide/);
+  await expect(climb).toHaveCount(0);
+  // A search by name still finds it and says why it is left out.
+  await page.goto("/?activity=climbing&connection=any&weather=any&conditions=any&closed=hide&q=blaireaux");
+  await expect(page.getByText("Gesperrt ohne Umleitung")).toBeVisible();
+  // This hike's closure has a detour.
+  await page.goto("/?activity=hike&weather=any&conditions=any&closed=hide&q=pazolastock");
+  await expect(page.getByRole("link", { name: /^Pazolastock/ })).toBeVisible();
+  await expect(page.getByText("Gesperrt ohne Umleitung")).toHaveCount(0);
+  await page.goto("/?activity=ski-tour&connection=any");
+  await expect(page.getByRole("switch", { name: "Auch Touren ohne ÖV-Verbindung" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: label })).toHaveCount(0);
+});
+
 test("finds tours by title or target, in the list and on the map", async ({ page }) => {
   await page.goto("/?activity=ski-tour");
   await count(page, 4);

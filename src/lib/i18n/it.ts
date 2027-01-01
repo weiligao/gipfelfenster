@@ -231,6 +231,7 @@ export const it: Messages = {
     metersUnit: "{value} m",
     withoutConnection: "Anche gite senza collegamento con i mezzi pubblici",
     withReports: "Solo con un resoconto degli ultimi 14 giorni",
+    hideClosed: "Nascondi le gite chiuse senza deviazione",
     weather: "Meteo",
     conditions: "Condizioni",
     minRatings: { any: "Qualsiasi", fair: "Medio", good: "Buono" },
@@ -254,6 +255,7 @@ export const it: Messages = {
     leftOutBy: {
       connection: "Nessun collegamento",
       reports: "Nessun resoconto degli ultimi 14 giorni",
+      closed: "Chiusa senza deviazione",
       hidden: "Nascosta",
     },
     showMore: "Mostra altre ({shown} su {total})",

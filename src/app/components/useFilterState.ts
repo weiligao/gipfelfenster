@@ -18,6 +18,7 @@ import {
   type RangeBounds,
   type TourSearch,
 } from "@/lib/tour-search";
+import { showsClosures } from "@/lib/activities";
 import type { TourActivity } from "@/lib/tours/tour";
 import { useApplySearch } from "./SearchShell";
 import { useRememberedFilters } from "./useRememberedFilters";
@@ -42,6 +43,7 @@ export interface FilterState {
   descentM: Span;
   withoutConnection: boolean;
   withReports: boolean;
+  hideClosed: boolean;
   minWeather: MinRating;
   minConditions: MinRating;
 }
@@ -75,6 +77,7 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
     withoutConnection: search.withoutConnection,
     withReports: search.withReports,
+    hideClosed: search.hideClosed,
     minWeather: search.minWeather,
     minConditions: search.minConditions,
   };
@@ -86,6 +89,9 @@ type Display = Pick<TourSearch, "sort" | "order" | "view">;
 /** Whether only barrier-free trails are asked for: the switch applies to hikes. */
 export const wantsBarrierFree = ({ activity, onlyBarrierFree }: FilterState) =>
   activity === "hiking" && onlyBarrierFree;
+
+/** Whether closed tours are left out: the switch applies only where closures are shown. */
+export const hidesClosed = ({ activity, hideClosed }: FilterState) => hideClosed && showsClosures(activity);
 
 /** The search the filters ask for. */
 function toSearch(state: FilterState, tomorrow: string, display: Display): TourSearch {
@@ -104,6 +110,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
     descentM: toRange(state.descentM, CLIMB_BOUNDS),
     withoutConnection: state.withoutConnection,
     withReports: state.withReports,
+    hideClosed: hidesClosed(state),
     minWeather: state.minWeather,
     minConditions: state.minConditions,
     sort: display.sort,
