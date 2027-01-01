@@ -6,7 +6,7 @@ What comes next for Gipfelfenster: data we could use, data that needs its owner'
 
 ## Planned
 
-- **More mountain bike routes**: from OpenStreetMap (`route=mtb`; ODbL). On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name, 18 a grade and 51 an ascent, and some are abroad.
+Nothing at the moment.
 
 ## Maybe
 
@@ -50,6 +50,7 @@ Not open data, so nothing is read from these sources until their owner agrees. T
 | Surface of Camptocamp's hikes | swisstopo, swissTLM3D (`BELAGSART`, paved or natural) | The bar that signposted hikes have, for a third of Camptocamp's: the others have no line. Against it: each line has to be matched to the nearest paths. The walks to the stops already read the file |
 | Seasons and descriptions of signposted routes | Switzerland Tourism's API (MySwitzerland; key, 1,000 requests a day; CC BY-SA 4.0) | A season for half of the hikes, and a short text in four languages. Against it: the texts are mostly promotional. Its 1,891 entries are all SchweizMobil's and here already |
 | Usual closing months of passes | OpenStreetMap (`access:conditional`, such as `no @ (Nov-May)`; ODbL) | Furka, Grimsel, Susten, Gotthard, Splügen and others, for days ahead. Against it: ASTRA's closures have the passes closed now |
+| More mountain bike routes | OpenStreetMap (`route=mtb`; ODbL) | On 1 January 2027, 110 of 505 routes lay less than half on signposted ones we have and were 5 to 100 km long. Against it: only 33 of them are mostly in Switzerland, named, more than a descent, in one piece and without branches, against the 503 mountain bike tours we have; 5 state a grade and 19 an ascent, and 10 name no operator or website |
 | More cycling routes | OpenStreetMap (`route=bicycle`; ODbL) | On 1 January 2027, 106 of 801 routes lay less than half on signposted ones we have and were 5 to 100 km long. Against it: mostly everyday links between towns or parts of foreign routes, 31 without a name; none had a grade or ascent |
 | Roads closed at short notice | [Traffic information](https://opentransportdata.swiss/en/cookbook/road-traffic-cookbook/traffic-situations/) on opentransportdata.swiss (key for "Road traffic - traffic situations"; DATEX II) | Accidents and roadworks on the roads of a ride. Against it: [FEDRO's terms](https://opentransportdata.swiss/en/tac-fedro/) limit access to six months, longer only with a reason, and forbid passing on raw data through an interface, which concerns our MCP answers. Places are codes of a road network table (TMC), not coordinates. Whether it has closed passes and small roads needs a key to check; ASTRA's closures have those on the signposted routes |
 | Drinking water and repair stations on a ride | OpenStreetMap (ODbL) | On 1 January 2027, 15,087 water points and 408 repair stations; half of the 416 cycling tours had 12 or more water points within about 100 m, 7 had none. Against it: water may be turned off in winter; 234 of the tours had no repair station |
