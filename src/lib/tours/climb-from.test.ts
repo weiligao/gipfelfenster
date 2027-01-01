@@ -33,6 +33,7 @@ const allalinhorn: Tour = {
   highestPointM: 4027,
   climbFrom: from,
   aspects: [],
+  skiStyles: [],
   waypointOrder: null,
   accessPoints: [start("Saas-Fee", 1810)],
   points: [],

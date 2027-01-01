@@ -234,6 +234,8 @@ export const de = {
     barrierFreeLevels: { easy: "Leicht", medium: "Mittel", difficult: "Schwer" },
     barrierFreeNote:
       "Wege, die Wanderland Schweiz als hindernisfrei führt. Die Stufe gilt für den Rollstuhl. Ob Haltestellen und Verbindungen hindernisfrei sind, prüft Gipfelfenster nicht.",
+    /** Only for cross-country trails. */
+    skiStyle: "Stil",
     ascent: "Aufstieg",
     descent: "Abstieg",
     distance: "Distanz",
@@ -573,6 +575,9 @@ export const de = {
     missing: "Keine Angabe",
     /** On a tour's page, as its source states them, never calculated here. */
     distance: "Distanz",
+    /** On the page of a cross-country trail: what it is groomed for. */
+    skiStyle: "Stil",
+    skiStyles: { classic: "Klassisch", skating: "Skating" },
     walkingTime: "Gehzeit",
     bothWays: "{time}, Gegenrichtung {back}",
     eachWay: "{time} je Richtung",

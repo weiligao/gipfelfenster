@@ -1,6 +1,6 @@
 name: "Import: cross-country trails"
 
-# Imports SchweizMobil's cross-country trails into the production database. The file is written daily;
+# Imports SchweizMobil's cross-country trails, with their styles from Switzerland Tourism's API, into the production database. The file is written daily;
 # the trails change little. The stops come from the Camptocamp import.
 on:
   schedule:
@@ -44,5 +44,6 @@ jobs:
       - name: Import
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MYSWITZERLAND_API_KEY: ${{ secrets.MYSWITZERLAND_API_KEY }}
         run: |
           npm run import:schweizmobil-loipen -- --geopackage "$RUNNER_TEMP/trails.gpkg" --names "$RUNNER_TEMP/names.csv"

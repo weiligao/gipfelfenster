@@ -64,6 +64,13 @@ it("has a chip for the length of the chosen activity only", () => {
   expect(advancedChips(state({ activity: "skitouring", distanceKm }), de)).toEqual([]);
 });
 
+it("has a chip for the style of cross-country trails only", () => {
+  const [chip, ...others] = advancedChips(state({ activity: "cross_country_skiing", skiStyle: "classic" }), de);
+  expect(chip).toEqual({ label: "Stil: Klassisch", clear: { skiStyle: null } });
+  expect(others).toEqual([]);
+  expect(advancedChips(state({ activity: "hiking", skiStyle: "classic" }), de)).toEqual([]);
+});
+
 it("has a chip for listing closed tours only where closures are shown", () => {
   const [chip, ...others] = advancedChips(state({ activity: "hiking", withClosed: true }), de);
   expect(chip).toEqual({ label: "Auch gesperrte Touren ohne Umleitung", clear: { withClosed: false } });

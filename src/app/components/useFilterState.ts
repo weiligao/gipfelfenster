@@ -10,6 +10,7 @@ import {
   gradeBounds,
   hasDistance,
   hasGrades,
+  hasSkiStyles,
   nextDay,
   parseTourQuery,
   parseTourSearch,
@@ -23,6 +24,7 @@ import {
   type TourSearch,
 } from "@/lib/tour-search";
 import { showsClosures } from "@/lib/activities";
+import type { SkiStyle } from "@/lib/ski-styles";
 import type { TourActivity } from "@/lib/tours/tour";
 import { useApplySearch } from "./SearchShell";
 import { useRememberedFilters } from "./useRememberedFilters";
@@ -41,6 +43,8 @@ export interface FilterState {
   /** The switch for barrier-free hikes, and the slider over their levels that it enables. */
   onlyBarrierFree: boolean;
   barrierFree: Span;
+  /** The style of cross-country trails; null for any. */
+  skiStyle: SkiStyle | null;
   /** The travel slider; its top end means no limit. */
   travelHours: number;
   ascentM: Span;
@@ -78,6 +82,7 @@ export function fromSearch(search: TourSearch, tomorrow: string): FilterState {
     ) as Record<GradedActivity, Span>,
     onlyBarrierFree: search.barrierFree !== null,
     barrierFree: toSpan(search.barrierFree ?? OPEN, BARRIER_FREE_BOUNDS),
+    skiStyle: search.skiStyle,
     travelHours: search.travelHours ?? TRAVEL_BOUNDS.max,
     ascentM: toSpan(search.ascentM, CLIMB_BOUNDS),
     descentM: toSpan(search.descentM, CLIMB_BOUNDS),
@@ -102,6 +107,9 @@ type Display = Pick<TourSearch, "sort" | "order" | "view">;
 export const wantsBarrierFree = ({ activity, onlyBarrierFree }: FilterState) =>
   activity === "hiking" && onlyBarrierFree;
 
+/** The style asked for: the choice applies to cross-country trails. */
+export const wantedSkiStyle = ({ activity, skiStyle }: FilterState) => (hasSkiStyles(activity) ? skiStyle : null);
+
 /** Whether closed tours are listed too: the switch applies only where closures are shown. */
 export const includesClosed = ({ activity, withClosed }: FilterState) => withClosed && showsClosures(activity);
 
@@ -117,6 +125,7 @@ function toSearch(state: FilterState, tomorrow: string, display: Display): TourS
         ? toRange(state.grades[state.activity], gradeBounds(state.activity))
         : OPEN,
     barrierFree: wantsBarrierFree(state) ? toRange(state.barrierFree, BARRIER_FREE_BOUNDS) : null,
+    skiStyle: wantedSkiStyle(state),
     travelHours: state.travelHours < TRAVEL_BOUNDS.max ? state.travelHours : null,
     ascentM: toRange(state.ascentM, CLIMB_BOUNDS),
     descentM: toRange(state.descentM, CLIMB_BOUNDS),

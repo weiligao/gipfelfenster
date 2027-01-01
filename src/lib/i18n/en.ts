@@ -223,6 +223,7 @@ export const en: Messages = {
     barrierFreeLevels: { easy: "Easy", medium: "Medium", difficult: "Difficult" },
     barrierFreeNote:
       "Trails that Hiking in Switzerland (Wanderland) lists as obstacle-free. The grade is for wheelchairs. Gipfelfenster doesn't check whether stops and connections are obstacle-free.",
+    skiStyle: "Style",
     ascent: "Ascent",
     descent: "Descent",
     distance: "Distance",
@@ -530,6 +531,8 @@ export const en: Messages = {
     later: "{count} later",
     missing: "No data",
     distance: "Distance",
+    skiStyle: "Style",
+    skiStyles: { classic: "Classic", skating: "Skating" },
     walkingTime: "Walking time",
     bothWays: "{time}, other direction {back}",
     eachWay: "{time} in each direction",

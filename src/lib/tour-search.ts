@@ -1,6 +1,7 @@
 import { showsClosures } from "./activities";
 import { TOUR_ACTIVITIES, type TourActivity } from "./tours/tour";
 import { BARRIER_FREE_LEVELS, gradeGroups, type GradeGroup, type GradeScale } from "./grades";
+import { SKI_STYLES, type SkiStyle } from "./ski-styles";
 import { ORIGINS } from "./travel/origins";
 
 /**
@@ -23,6 +24,8 @@ export interface TourSearch {
    * hikes. All of them are T1, so `grade` doesn't apply with it.
    */
   barrierFree: Range | null;
+  /** Only cross-country trails groomed for this style; null for all, and for every other activity. */
+  skiStyle: SkiStyle | null;
   /** Ascent in meters; null ends are open. A tour without one passes only when both are. */
   ascentM: Range;
   /** Descent in meters, like the ascent. */
@@ -186,6 +189,14 @@ export const BARRIER_FREE_BOUNDS: RangeBounds = { min: 1, max: BARRIER_FREE_LEVE
 export const BARRIER_FREE_PARAM = "barrier-free";
 export const BARRIER_FREE_ONLY = "only";
 
+/** The style of cross-country trails. */
+export const SKI_STYLE_PARAM = "style";
+/** Its value without a choice, which the form without JavaScript submits. */
+export const ANY_SKI_STYLE = "any";
+
+/** The only activity with the filter by style. */
+export const hasSkiStyles = (activity: TourActivity): boolean => activity === "cross_country_skiing";
+
 /** The text search's parameter. */
 export const TEXT_PARAM = "q";
 /** Longer than any title someone would type. */
@@ -334,6 +345,11 @@ function barrierFreeRange(params: SearchParams, activity: TourActivity): Range |
   return places(first(params, names.min), first(params, names.max), BARRIER_FREE_BOUNDS);
 }
 
+function skiStyle(params: SearchParams, activity: TourActivity): SkiStyle | null {
+  const value = first(params, SKI_STYLE_PARAM);
+  return hasSkiStyles(activity) ? (SKI_STYLES.find((style) => style === value) ?? null) : null;
+}
+
 function minRating(value: string): MinRating {
   return MIN_RATINGS.find((candidate) => candidate === value) ?? "good";
 }
@@ -362,6 +378,7 @@ export function parseTourSearch(params: SearchParams, today = swissDate(new Date
     text: searchText(first(params, TEXT_PARAM)),
     grade: barrierFree ? { min: null, max: null } : gradeRange(params, activity),
     barrierFree,
+    skiStyle: skiStyle(params, activity),
     ascentM: range(params, RANGE_PARAMS.ascentM, CLIMB_BOUNDS),
     descentM: range(params, RANGE_PARAMS.descentM, CLIMB_BOUNDS),
     distanceKm: hasDistance(activity) ? distanceRange(params, activity) : { min: null, max: null },
@@ -417,6 +434,9 @@ export function tourSearchQuery(search: TourSearch, page = 1): string {
   }
   if (search.barrierFree) {
     params.set(BARRIER_FREE_PARAM, BARRIER_FREE_ONLY);
+  }
+  if (search.skiStyle) {
+    params.set(SKI_STYLE_PARAM, search.skiStyle);
   }
   for (const key of ["grade", "barrierFree", "ascentM", "descentM", "distanceKm"] as const) {
     const { min, max } = search[key] ?? { min: null, max: null };

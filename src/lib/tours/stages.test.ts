@@ -36,6 +36,7 @@ const tour = (title: string, accessPoints: End[], points: End[] = [], rest: Part
   highestPointM: null,
   climbFrom: null,
   aspects: [],
+  skiStyles: [],
   waypointOrder: null,
   accessPoints,
   points: points.map(({ stops: _stops, stopIsThere: _there, remote: _remote, ...point }) => point),

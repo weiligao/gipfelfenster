@@ -51,6 +51,7 @@ const tour = (title: string, change: Partial<Tour> = {}): Tour => ({
   highestPointM: 2500,
   climbFrom: null,
   aspects: [],
+  skiStyles: [],
   waypointOrder: null,
   accessPoints: [end("Dorf")],
   hasLine: true,
@@ -268,6 +269,22 @@ describe("filterTours by name beyond the filters", () => {
     expect(find([hike("C", null)], { activity: "hike", q: "horn", "distance-min": "10" }).tours[0]?.leftOutBy).toEqual([
       "distance",
     ]);
+  });
+
+  it("lists only the trails groomed for the style chosen, none whose style isn't known", () => {
+    const trail = (title: string, skiStyles: Tour["skiStyles"]) =>
+      horn(title, { activity: "cross_country_skiing", skiStyles });
+    const trails = [trail("A", ["classic", "skating"]), trail("B", ["classic"]), trail("C", [])];
+    const found = (params: Record<string, string>) => find(trails, { activity: "cross-country-ski", ...params }).tours;
+    expect(found({}).map(({ title }) => title)).toEqual(["Horn A", "Horn B", "Horn C"]);
+    expect(found({ style: "classic" }).map(({ title }) => title)).toEqual(["Horn A", "Horn B"]);
+    expect(found({ style: "skating" }).map(({ title }) => title)).toEqual(["Horn A"]);
+    expect(found({ style: "skating", q: "horn b" })[0]?.leftOutBy).toEqual(["skiStyle"]);
+    expect(found({})[0]?.skiStyles).toMatchObject({
+      value: ["classic", "skating"],
+      source: { name: "Schweiz Tourismus (MySwitzerland)" },
+      method: "stated",
+    });
   });
 
   it("lists only barrier-free hikes of the levels chosen, with their filter", () => {

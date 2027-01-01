@@ -13,7 +13,7 @@ import {
   type GradedActivity,
   type RangeBounds,
 } from "@/lib/tour-search";
-import { includesClosed, wantsBarrierFree, type FilterState, type Span } from "../useFilterState";
+import { includesClosed, wantedSkiStyle, wantsBarrierFree, type FilterState, type Span } from "../useFilterState";
 
 /** Whether a slider has a handle away from the track's ends. */
 const isLimited = (value: Span, bounds: RangeBounds) => value.min > bounds.min || value.max < bounds.max;
@@ -130,6 +130,13 @@ export function advancedChips(state: FilterState, messages: Messages): Chip[] {
         onlyBarrierFree: false,
         barrierFree: { min: BARRIER_FREE_BOUNDS.min, max: BARRIER_FREE_BOUNDS.max },
       },
+    });
+  }
+  const skiStyle = wantedSkiStyle(state);
+  if (skiStyle) {
+    advanced.push({
+      label: fill(text.chip, { label: text.skiStyle, value: messages.tour.skiStyles[skiStyle] }),
+      clear: { skiStyle: null },
     });
   }
   if (state.withReports) {

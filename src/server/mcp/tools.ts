@@ -12,6 +12,7 @@ import { ACTIVITY_PROFILES, showsClosures } from "@/lib/activities";
 import { BARRIER_FREE_LEVELS, gradeIn } from "@/lib/grades";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { DEFAULT_LOCALE, localePath, PUBLIC_LOCALES } from "@/lib/i18n/locale";
+import { SKI_STYLES, type SkiStyle } from "@/lib/ski-styles";
 import {
   ACTIVITIES,
   ACTIVITY_SLUG,
@@ -19,6 +20,7 @@ import {
   distanceBounds,
   MEASURED_ACTIVITIES,
   hasDistance,
+  hasSkiStyles,
   GRADE_SCALE,
   gradesOf,
   MAX_TEXT,
@@ -41,6 +43,7 @@ import {
   MEASURED_SNOW_SOURCES,
   PLACE_LINK_SOURCES,
   REPORT_SOURCE,
+  SKI_STYLE_SOURCE,
   SUN_SOURCE,
   TOUR_SOURCES,
   TRAVEL_SOURCE,
@@ -112,6 +115,10 @@ export const searchToursInput = z.object({
     .describe(
       'Only for hike: only obstacle-free trails, up to this grade for wheelchairs; "difficult" for all of them. On foot they are all T1, so leave out grade_min and grade_max. Whether stops and connections are obstacle-free isn\'t known.',
     ),
+  style: z
+    .enum(SKI_STYLES)
+    .optional()
+    .describe("Only for cross-country-ski: only trails groomed for this style; most are for both."),
   ascent_min_m: climb.describe("Least ascent in meters, in steps of 100."),
   ascent_max_m: climb.describe("Most ascent in meters, in steps of 100."),
   descent_min_m: climb.describe("Least descent in meters, in steps of 100."),
@@ -256,6 +263,13 @@ function barrierFreeRange(
   return { min: null, max: place < BARRIER_FREE_LEVELS.length ? place : null };
 }
 
+function skiStyle(activity: TourActivity, style: SkiStyle | undefined): SkiStyle | null {
+  if (style !== undefined && !hasSkiStyles(activity)) {
+    throw new InvalidArgument("style is only for the activity cross-country-ski.");
+  }
+  return style ?? null;
+}
+
 function distanceRange(
   activity: TourActivity,
   { distance_min_km: min, distance_max_km: max }: z.infer<typeof searchToursInput>,
@@ -328,6 +342,7 @@ export function searchTours(args: z.infer<typeof searchToursInput>): Promise<Too
       text: searchText(args.text ?? ""),
       grade: gradeRange(activity, args.grade_min, args.grade_max),
       barrierFree: barrierFreeRange(activity, args),
+      skiStyle: skiStyle(activity, args.style),
       ascentM: ordered("ascent", args.ascent_min_m, args.ascent_max_m),
       descentM: ordered("descent", args.descent_min_m, args.descent_max_m),
       distanceKm: distanceRange(activity, args),
@@ -403,6 +418,7 @@ export function getTourDetails(args: z.infer<typeof getTourDetailsInput>): Promi
 const SOURCES = [
   ...Object.values(TOUR_SOURCES).map(({ name, license }) => ({ gives: "tours", name, license })),
   { gives: "grades of some via ferratas", ...FERRATA_GRADE_SOURCE },
+  { gives: "styles of cross-country trails", ...SKI_STYLE_SOURCE },
   { gives: "tour reports (links only)", name: REPORT_SOURCE.name, license: REPORT_SOURCE.license },
   { gives: "stops and travel times", name: TRAVEL_SOURCE.name, license: TRAVEL_SOURCE.license },
   { gives: "walks between stops and tours", name: WALK_SOURCE.name, license: WALK_SOURCE.license },
@@ -448,7 +464,7 @@ Call search_tours for one activity and one day; get_reference_data lists the act
 By default only tours with good weather and conditions, a stop at both ends and a connection that day are listed, and none that a closure without a detour blocks. If few fit, say which filters applied before you loosen them.
 Forecasts and travel times cover about 5 days from today, the avalanche bulletin today and tomorrow. Null means unknown, not zero or none.
 Without an avalanche bulletin (has_avalanche_bulletin false), conditions leave the avalanche danger out: say so for tours on snow.
-For cross-country skiing trails, conditions are never rated: whether a trail is open or groomed and its style (classic or skating) are only on its source_url or local_website_url, so say so. The local website often has changing rooms and rental.
+For cross-country skiing trails, conditions are never rated: whether a trail is open or groomed is only on its source_url or local_website_url, so say so. The local website often has changing rooms and rental.
 For cycling and mountain bike tours, whether a connection takes bikes isn't checked: say so. A cycling tour's grade is the fitness it takes, by length and ascent.
 Pass on closures, military firing and wildlife zones in the source's words, and don't say yourself that a way is open or forbidden.
 Never call a tour safe. Ratings are hints, and how long a tour takes isn't known: don't state a duration as if it came from here.

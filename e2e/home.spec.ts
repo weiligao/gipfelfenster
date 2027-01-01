@@ -840,8 +840,22 @@ test("cross-country trails have a level, the snow depth instead of rated conditi
     "href",
     "https://schweizmobil.ch/de/langlaufen/route-471",
   );
+  await expect(page.getByText("Klassisch, Skating")).toBeVisible();
   await expect(page.getByRole("link", { name: /^imholzsport-andermatt\.ch/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Schnee 80 cm" })).toBeVisible();
+});
+
+test("cross-country trails can be filtered by style, other tours can't", async ({ page }) => {
+  await page.goto("/?activity=cross-country-ski");
+  await page.getByRole("button", { name: "Erweiterte Filter" }).click();
+  const style = page.getByRole("group", { name: "Stil" });
+  await style.getByText("Skating").click();
+  await expect(page).toHaveURL(/style=skating/);
+  await expect(page.getByRole("button", { name: /Stil: Skating/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Andermatt-Loipe/ })).toBeVisible();
+  await page.getByText("Skitour", { exact: true }).click();
+  await expect(style).toBeHidden();
+  await expect(page).not.toHaveURL(/style=/);
 });
 
 test("the calculations page shows each value's limits side by side and opens its details from the keyboard", async ({

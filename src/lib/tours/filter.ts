@@ -29,6 +29,7 @@ import {
   FERRATA_GRADE_SOURCE,
   FIRING_SOURCE,
   REPORT_SOURCE,
+  SKI_STYLE_SOURCE,
   siteOf,
   SUN_SOURCE,
   TOUR_SOURCES,
@@ -101,6 +102,10 @@ function passesBarrierFree({ grade }: Tour, { barrierFree }: TourSearch): boolea
   // The places count from 1.
   return level !== null && within(BARRIER_FREE_LEVELS.indexOf(level) + 1, barrierFree);
 }
+
+/** Whether a tour is groomed for the style chosen; an unknown style passes only without a choice. */
+const passesSkiStyle = ({ skiStyles }: Tour, { skiStyle }: TourSearch): boolean =>
+  skiStyle === null || skiStyles.includes(skiStyle);
 
 type ForecastData = Pick<DayData, "weather" | "avalanche" | "snow" | "links">;
 
@@ -252,6 +257,14 @@ function gradeOf({ from, ...value }: NonNullable<Tour["grade"]>, primary: TourSo
   }
   const { name, license } = FERRATA_GRADE_SOURCE;
   return { value, source: { name, url: from.url }, license, asOf: from.fetchedAt, method: "parsed" };
+}
+
+function skiStylesOf({ skiStyles }: Tour, { url, fetchedAt }: TourSourceLink): TourSummary["skiStyles"] {
+  const { name, license } = SKI_STYLE_SOURCE;
+  // Read in the same run as the trail.
+  return skiStyles.length === 0
+    ? null
+    : { value: skiStyles, source: { name, url }, license, asOf: fetchedAt, method: "stated" };
 }
 
 /** The other sources' entries of the tour, each page once and without its own: both directions of a SchweizMobil route have one. */
@@ -434,6 +447,7 @@ function summary(
     ascentM: stated(tour.ascentM),
     descentM: stated(tour.descentM),
     distanceKm: stated(tour.distanceKm),
+    skiStyles: skiStylesOf(tour, primary),
     climbNote: note && sourced(note, "calculated"),
     target: target && sourced({ name: target.name, elevationM: target.elevationM }, "calculated"),
     highestPointM:
@@ -528,6 +542,7 @@ function matchingTours(
     ...when("connection", !search.withoutConnection && !hasStops(tour)),
     ...when("grade", ranks !== null && !(tour.grade && ranks.has(tour.grade.rank))),
     ...when("barrierFree", !passesBarrierFree(tour, search)),
+    ...when("skiStyle", !passesSkiStyle(tour, search)),
     ...when("ascent", !within(tour.ascentM, search.ascentM)),
     ...when("descent", !within(tour.descentM, search.descentM)),
     ...when("distance", !within(tour.distanceKm, search.distanceKm)),

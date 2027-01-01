@@ -1,5 +1,6 @@
 import type { LonLat } from "../geo";
 import type { Grade } from "../grades";
+import type { SkiStyle } from "../ski-styles";
 import type { Sourced } from "../sourced";
 import { isDirected, journeyEnds } from "./journey-ends";
 import type { LinePoint } from "./line";
@@ -104,6 +105,8 @@ export interface ImportedLeg {
   surface?: SurfaceKm | null;
   /** Aspects, e.g. ["N", "NW"]; empty when unknown. */
   aspects: string[];
+  /** Of a cross-country trail: the styles it is groomed for; left out or empty when unknown. */
+  skiStyles?: SkiStyle[];
   grade: Sourced<Grade> | null;
   /** A climb: the source's page on the way to its crag, an entry of its own or the crag's. */
   approachUrl?: string | null;

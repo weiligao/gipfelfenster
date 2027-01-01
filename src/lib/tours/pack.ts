@@ -1,4 +1,5 @@
 import { ASPECTS } from "../avalanche/bulletin";
+import { SKI_STYLES } from "../ski-styles";
 import { TOUR_SOURCES, type TourSource } from "./sources";
 import type { SameTourLink, Tour, TourSourceLink } from "./loaded";
 import type { Titles } from "./titles";
@@ -39,7 +40,7 @@ export interface PackedTours {
  * One tour: id, title [with its language and those in others], its sources [index in `SOURCES`, the link's end after `LINKS` (for
  * Camptocamp `<route id>/<language>`), when the record was read (Unix seconds)], route type (0 round
  * trip, 1 traverse, 2 traverse one way only), grade [label, original, rank, and only if OpenStreetMap grades it the link's end and when it was read], ascent, descent, length, highest point, its aspects as a bit mask (N = 1, NE = 2, … NW = 128), per access point its node and the ids of
- * its stops, what is there (its index in `POINT_KINDS`, -1 when not known), and without a stop how far the nearest is, and the one there without a timetable if there is one, per summit, pass, hut, crag or waterfall its node and kind (its index too), and the nodes in the order one does the tour (null when not known). Then where else the same tour is: its source as above, its title, its grade and its ID. Then 1 with a line, 0 without. Then the IDs of its variants, null without any. Last, the end of the link to its approach on Camptocamp, null without one. After that where the ascent is counted from: elevation, name, 1 with a lift; left out by the nine in ten tours without.
+ * its stops, what is there (its index in `POINT_KINDS`, -1 when not known), and without a stop how far the nearest is, and the one there without a timetable if there is one, per summit, pass, hut, crag or waterfall its node and kind (its index too), and the nodes in the order one does the tour (null when not known). Then where else the same tour is: its source as above, its title, its grade and its ID. Then 1 with a line, 0 without. Then the IDs of its variants, null without any. Last, the end of the link to its approach on Camptocamp, null without one. After that where the ascent is counted from: elevation, name, 1 with a lift; left out by the nine in ten tours without. And the styles of a cross-country trail as a bit mask (classic = 1, skating = 2), left out by every other tour.
  */
 type PackedTour = [
   id: number,
@@ -59,7 +60,8 @@ type PackedTour = [
   hasLine: 0 | 1,
   variants: number[] | null,
   approach: string | null,
-  climbFrom?: [elevationM: number | null, name: string | null, withLift: 0 | 1],
+  climbFrom?: [elevationM: number | null, name: string | null, withLift: 0 | 1] | null,
+  skiStyles?: number,
 ];
 
 /** Its language, and the titles in others. */
@@ -72,7 +74,7 @@ type PackedLink = [source: number, link: string, fetchedAt: number];
  * part of the cache key: raise it whenever PackedTour changes, or a new deployment reads
  * entries an older one wrote.
  */
-export const PACK_FORMAT = 42;
+export const PACK_FORMAT = 43;
 
 /** The sources by their packed index: append only, or raise PACK_FORMAT. */
 const SOURCES = Object.keys(TOUR_SOURCES) as TourSource[];
@@ -95,10 +97,10 @@ const GRADES = "https://www.openstreetmap.org/";
 /** What the link to an approach starts with: a route's page on Camptocamp, or a crag's. */
 const APPROACHES = "https://www.camptocamp.org/";
 
-const ASPECT_BITS: readonly string[] = ASPECTS;
-const packAspects = (aspects: readonly string[]) =>
-  aspects.reduce((mask, aspect) => mask | (ASPECT_BITS.includes(aspect) ? 1 << ASPECT_BITS.indexOf(aspect) : 0), 0);
-const unpackAspects = (mask: number) => ASPECT_BITS.filter((_, bit) => mask & (1 << bit));
+/** Some of `all` as a bit mask, the first as 1; what isn't among them is left out. */
+const packSet = (all: readonly string[], some: readonly string[]) =>
+  some.reduce((mask, value) => mask | (all.includes(value) ? 1 << all.indexOf(value) : 0), 0);
+const unpackSet = <T extends string>(all: readonly T[], mask: number): T[] => all.filter((_, bit) => mask & (1 << bit));
 
 const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
@@ -121,8 +123,16 @@ function routeTypeCode({ routeType, oneWay }: Tour): PackedTour[3] {
   return oneWay ? 2 : 1;
 }
 
-const packClimbFrom = (from: Tour["climbFrom"]): [] | [Required<PackedTour>[17]] =>
-  from ? [[from.elevationM, from.name, from.withLift ? 1 : 0]] : [];
+const packClimbFrom = (from: Tour["climbFrom"]): PackedTour[17] =>
+  from && [from.elevationM, from.name, from.withLift ? 1 : 0];
+
+/** The last values, without those at the end that a tour doesn't have. */
+function packRare({ climbFrom, skiStyles }: Tour): [] | [PackedTour[17]] | [PackedTour[17], number] {
+  if (skiStyles.length > 0) {
+    return [packClimbFrom(climbFrom), packSet(SKI_STYLES, skiStyles)];
+  }
+  return climbFrom ? [packClimbFrom(climbFrom)] : [];
+}
 
 const packGrade = ({ label, original, rank, from }: NonNullable<Tour["grade"]>): PackedTour[4] =>
   from ? [label, original, rank, from.url.slice(GRADES.length), seconds(from.fetchedAt)] : [label, original, rank];
@@ -190,7 +200,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       tour.descentM,
       tour.distanceKm,
       tour.highestPointM,
-      packAspects(tour.aspects),
+      packSet(ASPECTS, tour.aspects),
       accessPoints,
       points,
       tour.waypointOrder,
@@ -198,7 +208,7 @@ export function packTours(activity: TourActivity, tours: readonly Tour[]): Packe
       tour.hasLine ? 1 : 0,
       tour.variants.length > 0 ? tour.variants : null,
       tour.approachUrl?.slice(APPROACHES.length) ?? null,
-      ...packClimbFrom(tour.climbFrom),
+      ...packRare(tour),
     ];
   });
   return { activity, stops, nodes, farStops: [...farStops], tours: packed };
@@ -239,6 +249,7 @@ export function unpackTours(packed: PackedTours): Tour[] {
       variants,
       approach,
       climbFrom,
+      skiStyles = 0,
     ]) => ({
       id,
       activity: packed.activity,
@@ -256,7 +267,8 @@ export function unpackTours(packed: PackedTours): Tour[] {
       distanceKm,
       highestPointM,
       climbFrom: climbFrom ? { elevationM: climbFrom[0], name: climbFrom[1], withLift: climbFrom[2] === 1 } : null,
-      aspects: unpackAspects(aspects),
+      aspects: unpackSet(ASPECTS, aspects),
+      skiStyles: unpackSet(SKI_STYLES, skiStyles),
       waypointOrder,
       accessPoints: accessPoints.map(([nodeId, stops, kind, untimedId]) => {
         const [name, elevationM, place, locality, lon, lat] = node(nodeId);

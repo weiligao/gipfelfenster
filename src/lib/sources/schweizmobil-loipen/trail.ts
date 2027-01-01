@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { lv95ToLonLat } from "../../geo";
 import { crossCountryGrade } from "../../grades";
+import type { SkiStyle } from "../../ski-styles";
 import type { ImportedLeg } from "../../tours/imported";
 import type { NamedPlaces } from "../../tours/named-places";
 import { signpostedCourse } from "../../tours/signposted-course";
@@ -9,8 +10,8 @@ import { UNKNOWN_LANGUAGE } from "../../tours/titles";
 import { distanceM, readParts, type Vertex } from "../geopackage";
 
 /**
- * Maps SchweizMobil's cross-country trails to tours. The data has no technique, no classic or skating style, no skiing
- * time and nothing on whether a trail is open: only its page on SchweizMobil does.
+ * Maps SchweizMobil's cross-country trails to tours. The data has no technique, no skiing time and nothing on
+ * whether a trail is open: only its page on SchweizMobil does. The style comes from another source (../myswitzerland).
  */
 
 const SOURCE = "cross_country_trails";
@@ -79,15 +80,22 @@ export interface MappedTrail {
   leg: ImportedLeg;
 }
 
+/** What the rows lack: the names of places, each trail's styles by its number, and when both were read. */
+interface TrailContext {
+  places: NamedPlaces;
+  styles: ReadonlyMap<string, SkiStyle[]>;
+  asOf: string;
+}
+
 /** The tours of the table's rows. Throws when a row isn't as expected: the data's format has changed. */
-export function mapTrails(rows: readonly unknown[], places: NamedPlaces, asOf: string): MappedTrail[] {
+export function mapTrails(rows: readonly unknown[], context: TrailContext): MappedTrail[] {
   return rows
     .map((row) => trailSchema.parse(row))
     .filter(({ Abwicklung }) => Abwicklung !== "Rückweg")
-    .map((trail) => mapTrail(trail, places, asOf));
+    .map((trail) => mapTrail(trail, context));
 }
 
-function mapTrail({ geom, ...trail }: Trail, places: NamedPlaces, asOf: string): MappedTrail {
+function mapTrail({ geom, ...trail }: Trail, { places, styles, asOf }: TrailContext): MappedTrail {
   const { name, license } = TOUR_SOURCES[SOURCE];
   const url = `https://schweizmobil.ch/de/langlaufen/route-${trail.NrR}`;
   const line = joinParts(trail.NrR, readParts(geom)).map(([east, north, elevationM]) => ({
@@ -110,6 +118,7 @@ function mapTrail({ geom, ...trail }: Trail, places: NamedPlaces, asOf: string):
       highestPointM: Math.round(Math.max(...line.map(({ elevationM }) => elevationM))),
       stated: { walkingMin: null, walkingBackMin: null, distanceKm: trail.LaengeR },
       aspects: [],
+      skiStyles: styles.get(trail.NrR) ?? [],
       grade: {
         value: crossCountryGrade(trail.KonditionR),
         source: { name, url },

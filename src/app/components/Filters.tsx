@@ -7,9 +7,11 @@ import { localePath } from "@/lib/i18n/locale";
 import { ORIGINS } from "@/lib/travel/origins";
 import type { TravelStop } from "@/lib/travel/stop";
 import { showsClosures } from "@/lib/activities";
+import { SKI_STYLES } from "@/lib/ski-styles";
 import type { TourActivity } from "@/lib/tours/tour";
 import {
   ACTIVITIES,
+  ANY_SKI_STYLE,
   BARRIER_FREE_BOUNDS,
   BARRIER_FREE_ONLY,
   BARRIER_FREE_PARAM,
@@ -21,6 +23,7 @@ import {
   gradeBounds,
   MIN_RATINGS,
   RANGE_PARAMS,
+  SKI_STYLE_PARAM,
   TRAVEL_PARAM,
   TRAVEL_BOUNDS,
   tourSearchQuery,
@@ -163,6 +166,7 @@ export function Filters({
       search.distanceKm.min !== null ||
       search.distanceKm.max !== null ||
       search.barrierFree !== null ||
+      search.skiStyle !== null ||
       search.withoutConnection ||
       search.withReports ||
       search.withClosed,
@@ -353,6 +357,24 @@ export function Filters({
                 </Switch>
               )}
 
+              <div className={ACTIVITY_ROW_CLASS.cross_country_skiing}>
+                <FilterRow id="filter-ski-style" label={text.skiStyle}>
+                  {[null, ...SKI_STYLES].map((style) => (
+                    <label key={style ?? ANY_SKI_STYLE} className={chip}>
+                      <input
+                        type="radio"
+                        name={SKI_STYLE_PARAM}
+                        value={style ?? ANY_SKI_STYLE}
+                        checked={state.skiStyle === style}
+                        onChange={() => update({ skiStyle: style })}
+                        className="sr-only"
+                      />
+                      {style === null ? text.any : messages.tour.skiStyles[style]}
+                    </label>
+                  ))}
+                </FilterRow>
+              </div>
+
               {MEASURED_ACTIVITIES.map((activity) => {
                 const value = state.distanceKm[activity];
                 const bounds = distanceBounds(activity);
@@ -520,7 +542,7 @@ export function Filters({
                     <a
                       href={localePath(
                         messages.locale,
-                        `/${tourSearchQuery({ ...search, activity, grade: { min: null, max: null }, barrierFree: null, tour: null, page: 1 })}`,
+                        `/${tourSearchQuery({ ...search, activity, grade: { min: null, max: null }, barrierFree: null, skiStyle: null, tour: null, page: 1 })}`,
                       )}
                       rel="nofollow"
                       onClick={(event) => {

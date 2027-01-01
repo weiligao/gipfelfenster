@@ -73,10 +73,10 @@ export function Content() {
         <ul>
           <li>
             <strong>Cercare gite</strong> (<code className={code}>search_tours</code>)<strong>:</strong> per attività,
-            giorno, fermata di partenza, tempo di viaggio, difficoltà, percorsi senza barriere, distanza, salita,
-            discesa, meteo, condizioni, resoconti recenti, chiusure e testo, {PAGE_SIZE} gite per pagina. Le
-            impostazioni predefinite sono le stesse del sito: il giorno seguente, da Zürich HB, meteo buono, condizioni
-            buone e fermate alla partenza e all&apos;arrivo.
+            giorno, fermata di partenza, tempo di viaggio, difficoltà, percorsi senza barriere, stile di sci di fondo,
+            distanza, salita, discesa, meteo, condizioni, resoconti recenti, chiusure e testo, {PAGE_SIZE} gite per
+            pagina. Le impostazioni predefinite sono le stesse del sito: il giorno seguente, da Zürich HB, meteo buono,
+            condizioni buone e fermate alla partenza e all&apos;arrivo.
           </li>
           <li>
             <strong>Guardare una gita</strong> (<code className={code}>get_tour_details</code>)<strong>:</strong>{" "}

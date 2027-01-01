@@ -622,6 +622,7 @@ export async function seedSample(
   }
   await runCrossCountryImport({
     db,
+    styles: new Map([["471", ["classic", "skating"]]]),
     trails: [{ ...andermatt, geom: Buffer.from(andermatt.geom, "base64") }],
     places,
     now: () => now,

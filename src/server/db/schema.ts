@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { AvalancheDay } from "@/lib/avalanche/bulletin";
 import type { RegionShape } from "@/lib/avalanche/regions";
 import { GRADE_SCALES } from "@/lib/grades";
+import { SKI_STYLES } from "@/lib/ski-styles";
 import type { RecentReports, RouteReport } from "@/lib/reports/recent";
 import { NAMED_KINDS, POINT_KINDS } from "@/lib/tours/waypoint-kinds";
 import type { TrailClosures } from "@/lib/notices/closures";
@@ -207,6 +208,11 @@ export const legs = pgTable(
     /** Its kilometers on each surface, calculated from ASTRA's network; null for the other sources. */
     surface: jsonb("surface").$type<SurfaceKm>(),
     aspects: text("aspects")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** The styles a cross-country trail is groomed for; empty when unknown, and for the other tours. */
+    skiStyles: text("ski_styles", { enum: SKI_STYLES })
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),

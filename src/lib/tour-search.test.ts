@@ -21,6 +21,7 @@ describe("parseTourSearch", () => {
       text: "",
       grade: OPEN,
       barrierFree: null,
+      skiStyle: null,
       ascentM: OPEN,
       descentM: OPEN,
       distanceKm: OPEN,
@@ -81,6 +82,7 @@ describe("parseTourSearch", () => {
       text: "Crête du Moléson",
       grade: { min: null, max: 3 },
       barrierFree: null,
+      skiStyle: null,
       ascentM: { min: 500, max: 1200 },
       descentM: { min: 300, max: null },
       distanceKm: { min: 5, max: 12 },
@@ -96,6 +98,14 @@ describe("parseTourSearch", () => {
       tour: null,
       page: 3,
     });
+  });
+
+  it("reads the style for cross-country trails only, and keeps it in the URL", () => {
+    const search = parseTourSearch({ activity: "cross-country-ski", style: "skating" });
+    expect(search.skiStyle).toBe("skating");
+    expect(tourSearchQuery(search)).toBe("?activity=cross-country-ski&style=skating");
+    expect(parseTourSearch({ activity: "cross-country-ski", style: "any" }).skiStyle).toBeNull();
+    expect(parseTourSearch({ activity: "hike", style: "skating" }).skiStyle).toBeNull();
   });
 
   it("keeps the map in the URL, and the list, the default, out of it", () => {
@@ -132,6 +142,7 @@ describe("parseTourSearch", () => {
     expect(parseTourSearch({ activity: "hike", "barrier-free-min": "2" }).barrierFree).toBeNull();
     expect(parseTourSearch({ activity: "ski-tour", ...params })).toMatchObject({
       barrierFree: null,
+      skiStyle: null,
       grade: { min: 2, max: null },
     });
     const query = "?activity=hike&barrier-free=only&barrier-free-max=1";

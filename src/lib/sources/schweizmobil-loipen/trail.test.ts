@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceKm } from "../../geo";
+import type { SkiStyle } from "../../ski-styles";
 import { NamedPlaces } from "../../tours/named-places";
 import { siteOf } from "../../tours/sources";
 import { lineBlob } from "../line-blob";
@@ -30,7 +31,9 @@ const trail = {
   KonditionR: "medium",
   geom: lineBlob([a, b, c, d, e]),
 };
-const map = (...rows: unknown[]) => mapTrails(rows, new NamedPlaces([]), AS_OF).map(({ leg }) => leg);
+const styles = new Map<string, SkiStyle[]>([["471", ["classic"]]]);
+const map = (...rows: unknown[]) =>
+  mapTrails(rows, { places: new NamedPlaces([]), styles, asOf: AS_OF }).map(({ leg }) => leg);
 const real = (row: typeof andermatt) => map({ ...row, geom: Buffer.from(row.geom, "base64") })[0];
 
 describe("mapTrails", () => {
@@ -44,6 +47,7 @@ describe("mapTrails", () => {
       url: "https://schweizmobil.ch/de/langlaufen/route-471",
       routeType: "round-trip",
       oneWay: true,
+      skiStyles: ["classic"],
       ascentM: 20,
       descentM: 20,
       stated: { walkingMin: null, walkingBackMin: null, distanceKm: 4 },
@@ -55,7 +59,7 @@ describe("mapTrails", () => {
 
   it("maps a real trail between two villages", () => {
     const leg = real(laSagne);
-    expect(leg).toMatchObject({ routeType: "traverse", oneWay: false });
+    expect(leg).toMatchObject({ routeType: "traverse", oneWay: false, skiStyles: [] });
     expect(leg?.accessPoints.map(({ name }) => name)).toEqual(["La Corbatière", "Les Ponts-de-Martel"]);
   });
 
