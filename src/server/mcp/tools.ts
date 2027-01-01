@@ -214,9 +214,9 @@ function checkStation(from: string | null, origin: DaySearch["origin"]) {
 /** The places of the grades on the activity's scale, counted from 1. */
 function gradeRange(activity: TourActivity, min: string | undefined, max: string | undefined): Range {
   const labels = gradesOf(activity).map(({ label }) => label);
-  // The letters differ by language and never mean another step.
+  // The letters differ by language, and neither they nor their case ever mean another step.
   const isGrade = (label: string, grade: string) =>
-    PUBLIC_LOCALES.some((locale) => gradeIn(getMessages(locale), label) === grade);
+    PUBLIC_LOCALES.some((locale) => gradeIn(getMessages(locale), label).toLowerCase() === grade.toLowerCase());
   const place = (grade: string | undefined) => {
     if (grade === undefined) {
       return null;

@@ -801,7 +801,7 @@ test("cross-country trails have a level, the snow depth instead of rated conditi
   const title = page.getByRole("row", { name: /Andermatt-Loipe/ });
   await expect(title).toBeVisible();
   const row = isMobile ? await openRow(page, title) : title;
-  await expect(row.getByText("leicht")).toBeVisible();
+  await expect(row.getByText("Leicht")).toBeVisible();
   // The weather only.
   await expect(row.getByRole("button", { name: /^(Gut|Mittel|Schlecht)$/ })).toHaveCount(1);
   await row.getByRole("button", { name: "Schnee 80 cm" }).click();

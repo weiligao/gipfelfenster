@@ -15,7 +15,7 @@ export const en: Messages = {
   common: {
     skipToContent: "Skip to content",
     opensInNewTab: "(opens in a new tab)",
-    unknown: "unknown",
+    unknown: "Unknown",
     close: "Close",
     scrollToTop: "Back to top",
   },
@@ -343,7 +343,7 @@ export const en: Messages = {
       title: "Map layers",
       slopes: {
         name: "Slopes over 30°",
-        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "over 50°"],
+        legend: ["30–35°", "35–40°", "40–45°", "45–50°", "Over 50°"],
         note: "Calculated by swisstopo from elevation models, resolution 10 m.",
       },
       trails: {
@@ -397,7 +397,7 @@ export const en: Messages = {
       },
       clouds: {
         name: "Clouds",
-        legend: ["20–50%", "50–80%", "over 80%"],
+        legend: ["20–50%", "50–80%", "Over 80%"],
         note: "Average of the half day.",
       },
       thunderstorm: {
@@ -443,7 +443,7 @@ export const en: Messages = {
   share: {
     title: "Share",
     copied: "Link copied",
-    copyFailed: "Didn't work. Copy the address from the browser.",
+    copyFailed: "Copying didn't work. Copy the address from the browser.",
   },
   tour: {
     title: "Tour",
@@ -540,7 +540,7 @@ export const en: Messages = {
     },
     gradeFrom: "From {source}, given there as “{grade}”.",
     gradeConverted: "{source} gives “{grade}”, converted by Gipfelfenster.",
-    levels: { easy: "easy", medium: "medium", difficult: "difficult" },
+    levels: { easy: "Easy", medium: "Medium", difficult: "Difficult" },
     gradeBarrierFree: "Obstacle-free trail: {source} gives “{grade}” for wheelchairs. On foot it counts as T1.",
     gradeFitness: "{source}'s level by length and ascent, not by technique.",
     noConnection: "No suitable public transport connection on this day.",
