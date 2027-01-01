@@ -43,6 +43,7 @@ const { number, where, Limits, Scale, More } = calculationParts(fr, {
     mountaineering: "les courses en haute montagne",
     rock_climbing: "les voies d'escalade",
     ice_climbing: "les cascades de glace",
+    cycling: "les tours à vélo",
     mountain_biking: "les tours à VTT",
   },
   more: "En savoir plus",
@@ -191,10 +192,15 @@ export function Content() {
           d&apos;arrêt à proximité, ou si l&apos;arrêt manque dans les données de l&apos;horaire, le plus souvent pour
           les télésièges et les bus saisonniers. Gipfelfenster n&apos;estime pas la durée de la course : c&apos;est toi
           qui décides si le temps entre les deux suffit. Les temps et la distance de la source figurent tels quels sur
-          la page de la course ; la liste, les filtres et les évaluations ne les utilisent pas.
+          la page de la course ; la distance aussi dans la liste et les filtres. Les évaluations n&apos;utilisent ni les
+          uns ni l&apos;autre.
         </p>
         <p>
-          <strong>{fr.surface.heading} :</strong> pour les itinéraires de randonnée et de VTT de l&apos;OFROU,
+          Pour {where((profile) => profile.withBike === true)}, Gipfelfenster ne vérifie pas si une liaison accepte les
+          vélos.
+        </p>
+        <p>
+          <strong>{fr.surface.heading} :</strong> pour les itinéraires de randonnée, de vélo et de VTT de l&apos;OFROU,
           Gipfelfenster calcule à partir de son réseau de chemins combien de kilomètres se trouvent sur quel revêtement.
           Les trajets en bateau, en bus ou en remontée mécanique ne comptent pas. Les singletrails ne sont indiqués que
           pour les tours à VTT et ne comptent pas comme revêtement naturel.
@@ -242,6 +248,10 @@ export function Content() {
           Les pistes de ski de fond ont le niveau de SchweizMobil : facile jusqu&apos;à 8 km et 100 m de montée, moyen
           jusqu&apos;à 16 km et 200 m, sinon difficile. Il ne dit rien de la technique et n&apos;est pas la couleur des
           panneaux.
+        </p>
+        <p>
+          Les tours à vélo ont aussi le niveau de condition physique de SchweizMobil, selon la longueur et la montée. Il
+          n&apos;y en a pas pour la technique.
         </p>
         <p>Si la source n&apos;indique pas de difficulté :</p>
         <ul>
@@ -328,8 +338,8 @@ export function Content() {
             tableau. C&apos;est à toi de décider si c&apos;est faisable en un jour.
           </p>
           <p>
-            Les randonnées, randonnées hivernales et tours à VTT balisés n&apos;ont un tel but que s&apos;ils ne sont
-            pas une étape et que leur titre nomme un sommet, un col ou une cabane. Sinon, ce sont des variantes
+            Les randonnées, randonnées hivernales, tours à vélo et à VTT balisés n&apos;ont un tel but que s&apos;ils ne
+            sont pas une étape et que leur titre nomme un sommet, un col ou une cabane. Sinon, ce sont des variantes
             s&apos;ils partagent une grande partie du parcours, par exemple si l&apos;un part de la vallée et
             l&apos;autre de la station supérieure : l&apos;un doit suivre l&apos;autre sur au moins{" "}
             {VARIANT_SHARE.shorter * 100} % de sa longueur, et l&apos;autre l&apos;un sur au moins{" "}
@@ -386,8 +396,8 @@ export function Content() {
             les points de passage de Camptocamp.
           </p>
           <p>
-            Gipfelfenster calcule le point culminant des courses de La Suisse à pied et de La Suisse à VTT à partir du
-            profil altimétrique.
+            Gipfelfenster calcule le point culminant des courses de La Suisse à pied, de La Suisse à vélo et de La
+            Suisse à VTT à partir du profil altimétrique.
           </p>
           <p>
             Camptocamp ne compte parfois pas la montée depuis le départ que montre Gipfelfenster, mais depuis une
@@ -780,10 +790,10 @@ export function Content() {
         <h2 id="sperrungen">Fermetures</h2>
         <p>
           Pour {where((profile) => profile.closuresOn.length > 0)}, Gipfelfenster montre les fermetures que l&apos;OFROU
-          (Office fédéral des routes) et les cantons signalent sur les chemins de randonnée et les itinéraires VTT :
-          avec une barrière comme symbole à côté du titre, avec le texte de l&apos;avis sur la page de la course et en
-          traitillé sur la carte. Elles ne comptent pas dans l&apos;évaluation et ne masquent aucune course. Les avis
-          peuvent être incomplets ; c&apos;est la signalisation sur place qui vaut.
+          (Office fédéral des routes) et les cantons signalent sur les chemins de randonnée et les itinéraires vélo et
+          VTT : avec une barrière comme symbole à côté du titre, avec le texte de l&apos;avis sur la page de la course
+          et en traitillé sur la carte. Elles ne comptent pas dans l&apos;évaluation et ne masquent aucune course. Les
+          avis peuvent être incomplets ; c&apos;est la signalisation sur place qui vaut.
         </p>
         <More>
           <ul>
@@ -792,7 +802,8 @@ export function Content() {
               le tronçon fermé sur au moins {number(MIN_SHARED_KM * 1000)} m, à {number(NEAR_KM * 1000)} m au plus de
               distance ; si le tronçon est plus court, sur sa plus grande partie. Si l&apos;itinéraire ne fait que le
               croiser, il ne compte pas. S&apos;il n&apos;y a pas d&apos;itinéraire, Gipfelfenster ne vérifie que les
-              points de passage. Les fermetures sur les itinéraires VTT ne comptent que pour les tours à VTT.
+              points de passage. Les fermetures sur les itinéraires VTT ne comptent que pour les tours à VTT, celles sur
+              les itinéraires vélo, y compris les cols fermés, que pour les tours à vélo et à VTT.
             </li>
             <li>
               <strong>Quels jours :</strong> Si l&apos;avis indique un premier et un dernier jour, il n&apos;apparaît

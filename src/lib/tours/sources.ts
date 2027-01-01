@@ -72,6 +72,15 @@ export const TOUR_SOURCES = {
     license: { name: "Open use. Must provide the source.", url: "https://schweizmobil.info/de/geodaten" },
     highestPoint: "calculated",
   },
+  veloland: {
+    name: "Veloland Schweiz (ASTRA)",
+    site: "SchweizMobil",
+    license: {
+      name: "Open use. Must provide the source.",
+      url: "https://opendata.swiss/en/terms-of-use#terms_by",
+    },
+    highestPoint: "calculated",
+  },
 } as const;
 
 export type TourSource = keyof typeof TOUR_SOURCES;
@@ -135,7 +144,7 @@ export const MEASURED_SNOW_SOURCES = {
   },
 } as const;
 
-/** The source of closed hiking and mountain bike trails. */
+/** The source of closed hiking trails, mountain bike and cycling routes. */
 export const CLOSURE_SOURCE = {
   name: "ASTRA, Kantone, Schweizer Wanderwege",
   url: "https://www.geocat.ch/geonetwork/srv/ger/catalog.search#/metadata/b440815a-07e5-48db-959d-cb2ca4458f3a",

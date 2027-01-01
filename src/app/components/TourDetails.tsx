@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { barrierFreeLevel, convertedFrom, fitnessLevel, gradeIn } from "@/lib/grades";
-import { ACTIVITY_PROFILES } from "@/lib/activities";
+import { ACTIVITY_PROFILES, type ActivityProfile } from "@/lib/activities";
 import { formatHoursMinutes, formatMeters, formatNumber } from "@/lib/format";
 import { fill, type Messages } from "@/lib/i18n";
 import type { TourWildlife } from "@/lib/notices/wildlife";
@@ -14,6 +14,7 @@ import type { SurfaceKm } from "@/lib/tours/surface";
 import type { HutLink } from "@/lib/weather/tour";
 import type { TourActivity } from "@/lib/tours/tour";
 import type { TourSummary, TripHalf, Variant, Waypoint } from "@/lib/tours/summary";
+import { SBB_BIKES_URL } from "@/lib/travel/sbb-link";
 import type { TravelStop } from "@/lib/travel/stop";
 import { climbNoteText, ClimbValue } from "./ClimbValue";
 import { Closures } from "./Closures";
@@ -229,6 +230,7 @@ export function TourDetails({
   const text = messages.tour;
   const { values, travelTime, noTravel, ratings } = tourValues(tour, withWeather, messages);
   const { weather } = tour;
+  const profile: ActivityProfile = ACTIVITY_PROFILES[tour.activity];
   const hasUnknownEnd = withTravel && tour.unknownEnd !== null;
   const statedMin: Record<string, number | null> = {
     ascent: stated.value.ascentMin,
@@ -288,6 +290,14 @@ export function TourDetails({
           </div>
         ))}
       </dl>
+      {withTravel && profile.withBike && (
+        <p className="text-rock-600">
+          {text.bikes}{" "}
+          <ExternalLink href={SBB_BIKES_URL[messages.locale]} messages={messages}>
+            {text.onSbb}
+          </ExternalLink>
+        </p>
+      )}
       {surface && (
         <Section heading={messages.surface.heading}>
           <Surface surface={surface} messages={messages} />

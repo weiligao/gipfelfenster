@@ -83,7 +83,7 @@ describe("rateWeather with an activity's limits", () => {
   });
 
   it("rates any precipitation fair on the other tours, poor above their limit", () => {
-    for (const activity of ["skitouring", "snowshoeing", "hiking", "mountain_biking"] as const) {
+    for (const activity of ["skitouring", "snowshoeing", "hiking", "cycling", "mountain_biking"] as const) {
       const result = rateWeather([point("Gipfel", { rainMmH: 0.1 })], limitsOf(activity));
       expect(result).toMatchObject({ rating: "fair", reasons: [{ cause: "precipitation", value: 0.1 }] });
     }
@@ -91,6 +91,7 @@ describe("rateWeather with an activity's limits", () => {
       ["skitouring", 0.5],
       ["snowshoeing", 0.5],
       ["hiking", 1],
+      ["cycling", 1],
       ["mountain_biking", 1],
     ] as const) {
       expect(rateWeather([point("Gipfel", { rainMmH: poorAbove })], limitsOf(activity)).rating).toBe("fair");
@@ -106,7 +107,14 @@ describe("rateWeather with an activity's limits", () => {
   });
 
   it("rates a thunderstorm poor on summer tours, not on winter tours", () => {
-    for (const activity of ["hiking", "via_ferrata", "mountaineering", "rock_climbing", "mountain_biking"] as const) {
+    for (const activity of [
+      "hiking",
+      "via_ferrata",
+      "mountaineering",
+      "rock_climbing",
+      "cycling",
+      "mountain_biking",
+    ] as const) {
       expect(rateWeather([point("Gipfel", {}, { code: 96 })], limitsOf(activity)).rating).toBe("poor");
     }
     for (const activity of ["skitouring", "snowshoeing", "ice_climbing"] as const) {

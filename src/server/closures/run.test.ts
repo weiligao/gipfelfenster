@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import fixtures from "@/lib/sources/astra-closures/fixtures/closures-2026-12-28.json";
+import type { TrailNetwork } from "@/lib/notices/closures";
 import type { WithDb } from "@/server/db/client";
 import type { Db } from "@/server/db/query";
 import * as schema from "@/server/db/schema";
@@ -19,13 +20,13 @@ let db: Db;
 const withDb: WithDb = (step) => step(db);
 const NOW = new Date("2026-12-28T05:10:00Z");
 
-/** The Furka Bike's first part as a closed stretch of the hiking trails, besides the fixture's. */
-async function closedOnFurkaBike(): Promise<ClosureClient> {
+/** The Furka Bike's first part as a closed stretch of `network`, besides the fixture's. */
+async function closedOnFurkaBike(network: TrailNetwork): Promise<ClosureClient> {
   const bike = (await closureTours(db)).find(({ networks, line }) => networks.includes("mountain-bike") && line);
   const coordinates = (bike?.line ?? []).slice(0, 20).map(({ lon, lat }) => [lon, lat]);
   const [first] = fixtures.hiking;
   const closed = { ...first, featureId: 1, geometry: { type: "LineString", coordinates } };
-  return { features: async (network) => (network === "hiking" ? [...fixtures.hiking, closed] : fixtures[network]) };
+  return { features: async (layer) => (layer === network ? [...fixtures[layer], closed] : fixtures[layer]) };
 }
 
 beforeAll(async () => {
@@ -42,14 +43,20 @@ afterAll(async () => {
 
 describe("runClosures", () => {
   it("stores the closures on a tour, with the stretch they share", async () => {
-    const result = await runClosures({ withDb, client: await closedOnFurkaBike(), now: () => NOW });
-    expect(result).toMatchObject({ closures: 6, used: 1 });
+    const result = await runClosures({ withDb, client: await closedOnFurkaBike("hiking"), now: () => NOW });
+    expect(result).toMatchObject({ closures: 7, used: 1 });
     expect(await readVersion(db, "closures")).toEqual({ version: result.version, computedAt: NOW.toISOString() });
     const data = await loadTrailClosures(db, result.version);
     expect(Object.keys(data?.closures ?? {})).toEqual(["hiking:1"]);
     const [[part] = []] = Object.values(data?.tours ?? {});
     expect(part?.stretches[0]?.fromKm).toBe(0);
     expect(part?.stretches[0]?.line.length).toBeGreaterThan(1);
+  });
+
+  it("has the closures on cycling routes, such as a pass road, on a mountain bike tour", async () => {
+    const { version } = await runClosures({ withDb, client: await closedOnFurkaBike("cycling"), now: () => NOW });
+    const data = await loadTrailClosures(db, version);
+    expect(Object.keys(data?.closures ?? {})).toEqual(["cycling:1"]);
   });
 
   it("doesn't look at ski and snowshoe tours", async () => {

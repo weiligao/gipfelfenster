@@ -44,6 +44,7 @@ export async function liveVersions(db: Db): Promise<Versions> {
         "snowshoe_trails",
         "winter_trails",
         "cross_country_trails",
+        "veloland",
         "swisstopo",
         "via_ferratas",
       ]

@@ -48,7 +48,7 @@ function geopackage(name: string, stages: { route: string; geom: Uint8Array }[])
   const file = new DatabaseSync(path);
   file.exec(`CREATE TABLE Route (fid INTEGER PRIMARY KEY, NrR TEXT, NameR TEXT, Typ_TR TEXT, Richtung TEXT);
     CREATE TABLE Etappe (fid INTEGER PRIMARY KEY, NrR TEXT, NrEtappe INTEGER, Abwicklung TEXT, HoeheAufE REAL,
-      HoeheAbE REAL, DistanzE INTEGER, ZeitStZiE REAL, ZeitZiStE REAL, NameS TEXT, NameZ TEXT, TechnikE TEXT, geom BLOB);
+      HoeheAbE REAL, DistanzE INTEGER, ZeitStZiE REAL, ZeitZiStE REAL, NameS TEXT, NameZ TEXT, TechnikE TEXT, KonditionE TEXT, geom BLOB);
     CREATE TABLE Weg (fid INTEGER PRIMARY KEY, BelagTLM TEXT, IsSTrail INTEGER, VerkehrM TEXT, geom BLOB)`);
   file.prepare("INSERT INTO Weg (BelagTLM, IsSTrail, VerkehrM, geom) VALUES ('paved', 0, '', ?)").run(TRAVERSE);
   for (const { route, geom } of stages) {
@@ -57,8 +57,8 @@ function geopackage(name: string, stages: { route: string; geom: Uint8Array }[])
       .run(route, `Bike ${route}`);
     file
       .prepare(
-        `INSERT INTO Etappe (NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, DistanzE, NameS, NameZ, TechnikE, geom)
-         VALUES (?, 0, 'Hinweg', 900, 300, 9, 'Andermatt', 'Oberalp', 'easy', ?)`,
+        `INSERT INTO Etappe (NrR, NrEtappe, Abwicklung, HoeheAufE, HoeheAbE, DistanzE, NameS, NameZ, TechnikE, KonditionE, geom)
+         VALUES (?, 0, 'Hinweg', 900, 300, 9, 'Andermatt', 'Oberalp', 'easy', 'medium', ?)`,
       )
       .run(route, geom);
   }

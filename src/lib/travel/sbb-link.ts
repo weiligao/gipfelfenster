@@ -29,3 +29,11 @@ export function sbbLink(from: TravelStop, to: TravelStop, date: string, minutes:
 export function sbbSearchLink(from: TravelStop, to: TravelStop, date: string, language: Locale): string {
   return `https://www.sbb.ch/${language}?stops=${stopParam(from)}%7E${stopParam(to)}&day=${date}`;
 }
+
+/** SBB's page on bikes on trains: tickets, reservation and where there is none. */
+export const SBB_BIKES_URL: Record<Locale, string> = {
+  de: "https://www.sbb.ch/de/reiseinformationen/individuelle-beduerfnisse/reisen-mit-velos/velotransport-zug.html",
+  fr: "https://www.sbb.ch/fr/informations-voyages/besoins-individuels/voyager-avec-velo/transport-velo-train.html",
+  it: "https://www.sbb.ch/it/informazioni-viaggio/esigenze-individuali/viaggiare-con-bici/trasporto-biciclette-treno.html",
+  en: "https://www.sbb.ch/en/travel-information/individual-needs/travelling-with-bikes/carriage-bikes-train.html",
+};

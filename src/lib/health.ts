@@ -16,6 +16,8 @@ export const MAX_AGE_HOURS = {
   winter_trails: 32 * 24,
   /** Monthly (`import-schweizmobil-loipen.yml`). */
   cross_country_trails: 32 * 24,
+  /** Monthly (`import-veloland.yml`). */
+  veloland: 32 * 24,
   /** Monthly (`import-swisstopo.yml`). */
   swisstopo: 32 * 24,
   /** Monthly (`import-via-ferratas.yml`). */

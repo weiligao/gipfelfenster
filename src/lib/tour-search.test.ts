@@ -216,6 +216,7 @@ describe("parseTourSearch", () => {
 it("limits the length only of activities whose sources state one", () => {
   const search = (activity: string) => parseTourSearch({ activity, "distance-max": "12" });
   expect(tourSearchQuery(search("hike"))).toBe("?activity=hike&distance-max=12");
+  expect(tourSearchQuery(search("cycling-tour"))).toBe("?activity=cycling-tour&distance-max=12");
   expect(search("ski-tour").distanceKm).toEqual(OPEN);
 });
 

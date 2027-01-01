@@ -102,6 +102,7 @@ export const GRADE_SCALE = {
   mountaineering: "sac-alpine",
   rock_climbing: "french-rock",
   ice_climbing: "wi-ice",
+  cycling: "cycling",
   mountain_biking: "mtb-descent",
 } as const satisfies Record<TourActivity, GradeScale | null>;
 
@@ -125,6 +126,7 @@ const HAS_DISTANCE: Record<TourActivity, boolean> = {
   mountaineering: false,
   rock_climbing: false,
   ice_climbing: false,
+  cycling: true,
   mountain_biking: true,
 };
 
@@ -151,6 +153,7 @@ export const ACTIVITY_SLUG: Record<TourActivity, string> = {
   mountaineering: "high-alpine-tour",
   rock_climbing: "climbing",
   ice_climbing: "ice-climbing",
+  cycling: "cycling-tour",
   mountain_biking: "mountain-bike-tour",
 };
 

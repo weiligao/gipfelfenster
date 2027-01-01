@@ -19,7 +19,7 @@
  *   easy = V1–V2 (about S0–S1), medium = V3 (S2), difficult = V4–V5 (S3–S5). There is no
  *   official conversion; this reads Camptocamp's descriptions next to the STS's.
  *   Mountainbikeland's technique (easy, medium, difficult) is shown as S0, S1 and S2.
- * - Cross-country trails: SchweizMobil's easy, medium and difficult, in words.
+ * - Cross-country trails and cycling tours: SchweizMobil's easy, medium and difficult, in words.
  */
 
 import type { Locale, Messages } from "./i18n";
@@ -34,6 +34,7 @@ export const GRADE_SCALES = [
   "wi-ice",
   "mtb-descent",
   "cross-country",
+  "cycling",
 ] as const;
 
 export type GradeScale = (typeof GRADE_SCALES)[number];
@@ -62,8 +63,8 @@ const ALPINE_TO_SAC: readonly (readonly [string, string])[] = [
 const letterIn = (alpine: string, locale: Locale) => (locale === "it" && alpine === "TD" ? "MD" : alpine);
 
 /**
- * A grade's label in a language: "WS+" is "PD+" outside German, as the SAC writes it, and a cross-country trail's level
- * is a word. The other scales are the same in every language.
+ * A grade's label in a language: "WS+" is "PD+" outside German, as the SAC writes it, and a level of
+ * fitness is a word. The other scales are the same in every language.
  */
 export function gradeIn({ locale, tour }: Pick<Messages, "locale" | "tour">, label: string): string {
   const level = fitnessLevel(label);
@@ -262,20 +263,34 @@ export function mountainbikelandGrade(original: keyof typeof MOUNTAINBIKELAND_GR
   return { scale: "mtb-descent", label, original, rank: Number(label[1]) + 1 };
 }
 
-/** SchweizMobil's levels of cross-country trails, easiest first. */
-const CROSS_COUNTRY_LEVELS = ["easy", "medium", "difficult"] as const;
+/** SchweizMobil's levels of fitness, of cross-country trails and cycling tours, easiest first. */
+const FITNESS_LEVELS = ["easy", "medium", "difficult"] as const;
+
+type FitnessLevel = (typeof FITNESS_LEVELS)[number];
 
 /**
  * SchweizMobil's level of a cross-country trail. It rates fitness, not technique: from its manual "Schwierigkeitsgrade
  * Langsamverkehr" (2020, page 10), easy is up to 8 km and 100 m of ascent, medium up to 16 km and 200 m.
  */
-export function crossCountryGrade(original: (typeof CROSS_COUNTRY_LEVELS)[number]): Grade {
-  return { scale: "cross-country", label: original, original, rank: CROSS_COUNTRY_LEVELS.indexOf(original) + 1 };
+export function crossCountryGrade(original: FitnessLevel): Grade {
+  return fitnessGrade("cross-country", original);
 }
 
-/** The level of a cross-country trail, from its label; null for another activity's grade. */
-export function fitnessLevel(label: string): (typeof CROSS_COUNTRY_LEVELS)[number] | null {
-  return CROSS_COUNTRY_LEVELS.find((level) => level === label) ?? null;
+/**
+ * The fitness a stage of ASTRA's Veloland takes, by length and ascent: the file has no technique. In December 2026 easy
+ * stages had up to 39 km and 400 m of ascent, medium ones up to 60 km and 900 m.
+ */
+export function cyclingGrade(original: FitnessLevel): Grade {
+  return fitnessGrade("cycling", original);
+}
+
+function fitnessGrade(scale: GradeScale, original: FitnessLevel): Grade {
+  return { scale, label: original, original, rank: FITNESS_LEVELS.indexOf(original) + 1 };
+}
+
+/** The level of a cross-country trail or a cycling tour, from its label; null for another activity's grade. */
+export function fitnessLevel(label: string): FitnessLevel | null {
+  return FITNESS_LEVELS.find((level) => level === label) ?? null;
 }
 
 /** What ASTRA's data calls a level, by the word for it in the dictionaries (`tour.levels`). */
@@ -338,7 +353,8 @@ export function gradeGroups(scale: GradeScale): GradeGroup[] {
       // S0 … S4 are V1 … V5; no source gives S5.
       return [0, 1, 2, 3, 4, 5].map((level) => ({ label: `S${level}`, ranks: [level + 1] }));
     case "cross-country":
-      return CROSS_COUNTRY_LEVELS.map((label, index) => ({ label, ranks: [index + 1] }));
+    case "cycling":
+      return FITNESS_LEVELS.map((label, index) => ({ label, ranks: [index + 1] }));
     case "sac-ski":
     case "sac-alpine":
       break;

@@ -4,6 +4,10 @@ What comes next for Gipfelfenster: data we could use, data that needs its owner'
 
 **How this file is kept:** the rule is in [AGENTS.md](../AGENTS.md), "Roadmap". Everything here was checked in December 2026 unless it says otherwise; check terms, limits and endpoints again before building on them.
 
+## Planned
+
+- **Journeys with a bike**, for cycling and mountain bike tours: leave out trips that take no bikes, name those that need a reservation or have limited space, and say where the timetable states nothing. The HRDF timetable on opentransportdata.swiss has official codes (`ATTRIBUT`): VN no bikes, VR reservation required, VS reservation at the counter or online, VB limited space; each can cover only part of a trip. The GTFS feed has the same codes in its non-standard column `hints`, and no `bikes_allowed`. About three quarters of the bus entries have none (1 January 2027). PostBus [takes bikes on many lines if there is space](https://www.postauto.ch/de/reisen-und-services/reisehinweise-und-reservationen/reisen-mit-velo) and requires a reservation on many tourist lines from May to October, so no code means "if there is space" there, not "no". Bikes need journeys of their own, and the stored rows are already the largest part of the database (see "Scaling to many origins" in ARCHITECTURE.md).
+
 ## Maybe
 
 Open to us, but nothing is decided: each would bring little or needs a closer look first. The most useful first.
@@ -15,6 +19,11 @@ Open to us, but nothing is decided: each would bring little or needs a closer lo
 | Hardest stretch of a hike | OpenStreetMap (`sac_scale`; ODbL) | A note such as "hardest stretch T3": SchweizMobil's "medium" covers T2 and T3, and we show T2. 8 of 32 such hikes have a T3 or T4 stretch | For two in three hikes with a line, less than half of the way is graded. As the missing grade itself it helps few: about 3% of the hikes have none, and most of those have no line |
 | Surface of Camptocamp's hikes | swisstopo, swissTLM3D (`BELAGSART`, paved or natural) | The bar that signposted hikes have, for a third of Camptocamp's: the others have no line | Each line has to be matched to the nearest paths. The walks to the stops already read the file |
 | Seasons and descriptions of signposted routes | Switzerland Tourism's API (MySwitzerland; key, 1,000 requests a day; CC BY-SA 4.0) | A season for half of the hikes, and a short text in four languages | The texts are mostly promotional. Its 1,891 entries are all SchweizMobil's and here already |
+| Usual closing months of passes | OpenStreetMap (`access:conditional`, such as `no @ (Nov-May)`; ODbL) | Furka, Grimsel, Susten, Gotthard, Splügen and others, for days ahead | ASTRA's closures have the passes closed now |
+| More cycling routes | OpenStreetMap (`route=bicycle`; ODbL) | On 1 January 2027, 106 of 801 routes lay less than half on signposted ones we have and were 5 to 100 km long | Mostly everyday links between towns or parts of foreign routes, 31 without a name; none had a grade or ascent |
+| More mountain bike routes | OpenStreetMap (`route=mtb`; ODbL) | On 1 January 2027, 103 of 506 routes lay less than half on signposted ones we have and were 5 to 100 km long; 97 had a name | 18 had a grade, 51 an ascent; some are abroad |
+| Roads closed at short notice | [Traffic information](https://opentransportdata.swiss/en/cookbook/road-traffic-cookbook/traffic-situations/) on opentransportdata.swiss (key for "Road traffic - traffic situations"; DATEX II) | Accidents and roadworks on the roads of a ride | [FEDRO's terms](https://opentransportdata.swiss/en/tac-fedro/) limit access to six months, longer only with a reason, and forbid passing on raw data through an interface, which concerns our MCP answers. Places are codes of a road network table (TMC), not coordinates. Whether it has closed passes and small roads needs a key to check; ASTRA's closures have those on the signposted routes |
+| Drinking water and repair stations on a ride | OpenStreetMap (ODbL) | On 1 January 2027, 15,087 water points and 408 repair stations; half of the 416 cycling tours had 12 or more water points within about 100 m, 7 had none | Water may be turned off in winter; 234 of the tours had no repair station |
 | Lines for ski tours without one (4,075 of 8,008) | OpenStreetMap's ski tours (155 relations; ODbL) | A line for at most 60: those whose start and target one of them passes | Whether it is the same route has to be checked for each |
 | More rock climbs | [OpenBeta](https://openbeta.io) (CC0) | 52 climbs at three crags we don't have | The rest of its 175 in Switzerland are at crags we have (70), boulder problems (41) or in climbing gyms (12) |
 | More crags | OpenStreetMap (`sport=climbing`; ODbL) | 862 named places over 1 km from our climbs | Places, not climbs: only 53 have a grade |
@@ -44,7 +53,9 @@ Not open data, so nothing is read from these sources until their owner agrees. T
 
 | Use case | Source | Why |
 |---|---|---|
+| Headwind, risk of ice and steepest climb of a ride | Calculated from MeteoSwiss's forecast and the tour's line | Decided against: nothing more is calculated for rides |
 | More rock climbs | [theCrag](https://www.thecrag.com/en/article/api) | Its API needs a signed agreement, is closed to non-commercial apps and by default forbids storing the data |
+| More cycling routes | [EuroVelo](https://pro.eurovelo.com/news/2024-10-09_eurovelo-gpx-tracks-go-open-data) (ODbL) | Long-distance routes, in Switzerland along Veloland's |
 | More tours of every type | [Outdooractive](https://developers.outdooractive.com/Overview/Guidelines.html) | Commercial: its API needs a paid license |
 | Lines for winter tours | OpenStreetMap's summer trails | Ski routes don't follow them, so closures and wildlife zones would be judged by the wrong line |
 | Missing starts | OpenStreetMap's car parks | Mostly wrong: where the start is known, the car park nearest to the target, if within 2 km, is it for only about 1 in 3 rock climbs and 1 in 4 other tours |

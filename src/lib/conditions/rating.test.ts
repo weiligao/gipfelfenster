@@ -196,6 +196,8 @@ describe("rateConditions where snow is a hazard or not rated", () => {
     ["via_ferrata", 5, "poor"],
     ["rock_climbing", 0, "good"],
     ["rock_climbing", 1, "poor"],
+    ["cycling", 1, "fair"],
+    ["cycling", 5, "poor"],
     ["mountain_biking", 4, "fair"],
     ["mountain_biking", 5, "poor"],
   ] as const)("rates %s with %i cm as %s", (activity, depth, rating) => {
@@ -241,6 +243,7 @@ describe("rateConditions where snow is a hazard or not rated", () => {
     ["mountaineering", 1.9, "good"],
     ["mountaineering", 2, "fair"],
     ["mountaineering", 10, "poor"],
+    ["cycling", 20, "good"],
     ["mountain_biking", 2.9, "good"],
     ["mountain_biking", 3, "fair"],
     ["mountain_biking", 10, "poor"],

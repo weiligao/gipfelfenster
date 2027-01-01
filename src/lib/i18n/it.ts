@@ -7,7 +7,7 @@ export const it: Messages = {
   meta: {
     title: "Gipfelfenster",
     description:
-      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, cascate di ghiaccio, gite scialpinistiche e con le racchette da neve, escursioni invernali, piste di sci di fondo e tour in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
+      "Escursioni, gite di alta montagna, vie ferrate, vie di arrampicata, cascate di ghiaccio, gite scialpinistiche e con le racchette da neve, escursioni invernali, piste di sci di fondo, tour in bicicletta e in mountain bike in Svizzera, filtrati per difficoltà, salita e tempo di viaggio con i mezzi pubblici. Tu fissi i limiti, Gipfelfenster trova la gita.",
   },
   common: {
     skipToContent: "Vai al contenuto",
@@ -210,6 +210,7 @@ export const it: Messages = {
       mountaineering: "Alta montagna",
       rock_climbing: "Arrampicata",
       ice_climbing: "Arrampicata su ghiaccio",
+      cycling: "Bicicletta",
       mountain_biking: "Mountain bike",
     },
     grade: "Difficoltà",
@@ -286,7 +287,7 @@ export const it: Messages = {
     onMapOf: "Chiusura su map.geo.admin.ch: {title}",
     none: "Nessuna chiusura segnalata. Le segnalazioni possono essere incomplete.",
     waypointsOnly: "Tracciato mancante: sono verificati solo i punti di passaggio.",
-    asOf: "Stato: {time}.",
+    asOf: "Le chiusure all'estero non sono incluse. Stato: {time}.",
   },
   firing: {
     heading: "Tiri militari",
@@ -544,6 +545,7 @@ export const it: Messages = {
     levels: { easy: "Facile", medium: "Medio", difficult: "Difficile" },
     gradeBarrierFree: "Percorso senza barriere: {source} indica «{grade}» per la sedia a rotelle. A piedi vale T1.",
     gradeFitness: "Livello di {source} secondo lunghezza e salita, non secondo la tecnica.",
+    bikes: "Gipfelfenster non verifica se un collegamento trasporta biciclette. Regole e prenotazione:",
     noConnection: "Nessun collegamento adatto con i mezzi pubblici in questo giorno.",
     noForecastDay: "Ancora nessuna previsione (solo circa 5 giorni in anticipo).",
     noForecastTour: "Nessuna previsione per i punti di questa gita.",

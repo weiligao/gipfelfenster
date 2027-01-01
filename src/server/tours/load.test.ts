@@ -237,7 +237,7 @@ describe("loadTours", () => {
   });
 
   it("names every import and the walks, the key its cache is kept under", async () => {
-    expect((await liveVersions(db)).tours).toBe(Array(9).fill(NOW.toISOString()).join("|"));
+    expect((await liveVersions(db)).tours).toBe(Array(10).fill(NOW.toISOString()).join("|"));
   });
 });
 

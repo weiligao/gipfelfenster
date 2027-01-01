@@ -87,6 +87,7 @@ const LINKS: Record<TourSource, string> = {
   swisstopo: "https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/",
   via_ferratas: "https://map.geo.admin.ch/",
   cross_country_trails: "https://schweizmobil.ch/de/langlaufen/route-",
+  veloland: "https://schweizmobil.ch/de/veloland/route-",
 };
 /** What the link to a grade on OpenStreetMap starts with. */
 const GRADES = "https://www.openstreetmap.org/";

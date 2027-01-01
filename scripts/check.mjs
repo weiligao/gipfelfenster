@@ -13,6 +13,7 @@ const CHECKS = [
   // As CI: loads each import's entry point and stops at its usage message, before any
   // request; catches module-format errors that the type check misses.
   ["import starts", 'npm run import:camptocamp 2>&1 | grep -q "Usage:"'],
+  ["Veloland import starts", 'npm run import:veloland 2>&1 | grep -q "Usage:"'],
   ["Mountainbikeland import starts", 'npm run import:mountainbikeland 2>&1 | grep -q "Usage:"'],
   ["Wanderland import starts", 'npm run import:wanderland 2>&1 | grep -q "Usage:"'],
   ["Snowshoe trails import starts", 'npm run import:snowshoe-trails 2>&1 | grep -q "Usage:"'],
