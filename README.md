@@ -89,10 +89,14 @@ Everything else (environment, all npm scripts, tests, code style, the PR process
 
 ## Documentation
 
+Every document with its topics. A change that touches a topic updates that document in the same pull request; the others needn't be read for it.
+
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, request flow, background jobs, data storage, data sources, ratings, travel times and grades
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next, and the sources it needs
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
-- [AGENTS.md](AGENTS.md): guidance for coding agents
+- [SECURITY.md](SECURITY.md): reporting a vulnerability, and what is reachable from outside
+- [AGENTS.md](AGENTS.md): rules for coding agents; [CLAUDE.md](CLAUDE.md) adds what is special in Claude Code, `.claude/skills/` the steps for recurring tasks
+- **On the website:** the privacy page (data collected, stored or sent), the legal page (sources and licenses), the calculations page (ratings and formulas) and the MCP page (tools of the MCP endpoint)
 
 ## License
 
