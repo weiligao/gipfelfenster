@@ -41,6 +41,7 @@ import { LimitField, RangeField } from "./RangeField";
 import { Select } from "./Select";
 import { StationField } from "./StationField";
 import { useFilterState, wantsBarrierFree, type Span } from "./useFilterState";
+import { primaryButton } from "./styles";
 
 /**
  * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
@@ -524,7 +525,7 @@ export function Filters({
             </div>
           )}
           <noscript>
-            <button type="submit" className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white">
+            <button type="submit" className={primaryButton}>
               {text.apply}
             </button>
           </noscript>

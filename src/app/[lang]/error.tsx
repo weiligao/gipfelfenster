@@ -5,6 +5,7 @@
 import type { ErrorInfo } from "next/dist/client/components/error-boundary";
 import { useMessages } from "@/app/components/LocaleProvider";
 import { StatusPage } from "@/app/components/StatusPage";
+import { primaryButton } from "@/app/components/styles";
 
 /**
  * Shown when a page fails to render, for example when a cold instance can't reach the
@@ -14,11 +15,7 @@ export default function ErrorPage({ retry }: ErrorInfo) {
   const messages = useMessages();
   return (
     <StatusPage messages={messages} title={messages.serverError.title} text={messages.serverError.text}>
-      <button
-        type="button"
-        onClick={retry}
-        className="mt-6 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-strong"
-      >
+      <button type="button" onClick={retry} className={`${primaryButton} mt-6`}>
         {messages.serverError.retry}
       </button>
     </StatusPage>

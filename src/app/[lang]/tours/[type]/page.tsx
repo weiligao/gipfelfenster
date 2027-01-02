@@ -20,6 +20,7 @@ import { en } from "./en";
 import { fr } from "./fr";
 import { it } from "./it";
 import type { Check } from "./texts";
+import { primaryButton } from "@/app/components/styles";
 
 // Written per language in the files here, like the calculations page: the UI dictionary goes along with every page.
 const TEXTS = { de, en, fr, it };
@@ -108,7 +109,7 @@ export default async function TourTypePage(props: Props) {
               href={localePath(locale, typeSearchPath(activity))}
               // On Vercel, loading "/" ahead never ends (ARCHITECTURE "Languages").
               prefetch={false}
-              className="mt-2 inline-block rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong"
+              className={`${primaryButton} mt-2`}
             >
               {text.search}
             </Link>

@@ -15,6 +15,7 @@ import { parseTourSearch, swissDate, TEXT_PARAM } from "@/lib/tour-search";
 import { sortFavorites, type FavoriteSort } from "@/lib/tours/favorites";
 import { favoritesOfVisitor } from "@/server/favorites";
 import { searchFavorites } from "@/server/search";
+import { primaryButton } from "@/app/components/styles";
 
 /** The visitor's favorites of every tour type on every day with a forecast, whatever the filters say. */
 
@@ -46,10 +47,7 @@ function NoFavorites({ messages }: { messages: Messages }) {
           placeholder={messages.filters.search}
           className="min-h-10 min-w-0 flex-1 rounded-md border border-rock-300 bg-surface px-3 text-sm text-rock-900"
         />
-        <button
-          type="submit"
-          className="min-h-10 cursor-pointer rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent-strong"
-        >
+        <button type="submit" className={primaryButton}>
           {text.search}
         </button>
       </form>

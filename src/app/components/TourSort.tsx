@@ -9,6 +9,7 @@ import { useMessages } from "./LocaleProvider";
 import { useApplySearch } from "./SearchShell";
 import { Select } from "./Select";
 import { hasValue } from "./TourDetails";
+import { primaryButton } from "./styles";
 
 /**
  * Sorting, like a spreadsheet: from sm up each column head is a link that sorts by it,
@@ -172,7 +173,7 @@ export function SortBar({
         <Arrow order={current.order} active />
       </a>
       <noscript>
-        <button type="submit" className="rounded-md bg-accent px-3 py-1 text-sm font-semibold text-white">
+        <button type="submit" className={primaryButton}>
           {text.apply}
         </button>
       </noscript>
