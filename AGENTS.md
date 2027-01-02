@@ -65,14 +65,15 @@ Before a change with large architectural impact (the schema, access, an interfac
 - **French and Italian** (UI text): Swiss usage, the terms of the SAC, SLF and MeteoSwiss; the visitor is "tu" in both. French has no-break spaces inside « » and before ":", ";", "?" and "!".
 - **Plain language** (UI text): somebody new to mountain tours must understand every text. Short sentences, one thought each. Use the everyday word, and explain a technical term where it appears.
 - **Same words** (UI text): one thing has one name in each language, on every page, button and message, and the same one in UtoTouren for what both have. Before you choose a word, search the dictionary for the one in use: «Versuche es noch einmal», not in other places «erneut» or «nochmals».
+- **Correct** (UI text): no mistakes in spelling or grammar, in any language. Read each text once more in its language before you finish; a check can't judge grammar.
 - **Tone** (UI text): simple and matter-of-fact, neither chatty nor formal. Everyday words in full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes:
   - «Das hat nicht funktioniert», not «Das hat nicht geklappt»
   - «{name} hat keinen Zugang mehr», not «{name} ist nicht mehr dabei»
   - «Sende ihn nur Personen, die …», not «Schick ihn nur Leuten, die …»
-- **Capital letters** (UI text): a text that stands on its own starts with one, also a label or a single word in a table: «Leicht», not «leicht». Web addresses, numbers and units stay as they are.
+- **Capital letters** (UI text): a text that stands on its own starts with one, also a label or a single word in a table: «Leicht», not «leicht». In English, only the first word: “Hidden tours”, not “Hidden Tours”. Web addresses, numbers and units stay as they are.
 - **English** (code, identifiers, comments, docs, commit messages, API and MCP descriptions, `en.ts`): American English. Identifiers, dictionary keys and URL parameters are English and ASCII only, even for Swiss concepts. Docs name UI elements in English ("show more", "advanced filters", "good / fair / poor").
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`), in docs and on the content pages.
-- **Check:** `npm run lint:wording` catches British spellings (except in the French and Italian texts), and "ß", "Sie" and "Ihr" in German UI text.
+- **Check:** `npm run lint:wording` catches British spellings (except in the French and Italian texts), and "ß", "Sie" and "Ihr" in German UI text. It also catches wrong quotation marks and three dots instead of "…", and "vous" and missing no-break spaces in French. Capital letters, spelling and grammar are checked by reading.
 
 ## Code
 

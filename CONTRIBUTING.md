@@ -84,7 +84,7 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | `npm run lint:unused` | Find unused files, exports and dependencies (knip) |
 | `npm run lint:md` | Lint Markdown (markdownlint; `-- --fix` fixes what it can) |
 | `npm run lint:paths` | Check that file paths named in the docs exist |
-| `npm run lint:wording` | Check American English spellings, and "du" and "ss" in German UI text |
+| `npm run lint:wording` | Check American English spellings, "du" and "ss" in German, and the punctuation of each language |
 | `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
 | `npm test` | Run Vitest tests |
 | `npm run test:coverage` | Vitest with coverage; fails below the floors for `src/lib` and `src/server` in `vitest.config.ts` |
