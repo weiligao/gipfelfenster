@@ -79,8 +79,8 @@ export const en: Messages = {
     noPasskeySupport: "This browser doesn't support passkeys. You can sign in with Google.",
     working: "One moment…",
     canceled: "Canceled. Try again if you like.",
-    failed: "Signing in didn't work. Please try again.",
-    googleFailed: "Signing in with Google didn't work. Please try again.",
+    failed: "Signing in didn't work. Try again.",
+    googleFailed: "Signing in with Google didn't work. Try again.",
     googleInUse:
       "This Google account already belongs to another Gipfelfenster account. Sign out and sign in with Google to use that account.",
     tooMany: "Too many attempts. Wait a minute, then try again.",
@@ -115,7 +115,7 @@ export const en: Messages = {
     passkeyExists: "This device already has a passkey for your account.",
     passkeyRemoved: "Passkey removed.",
     googleUnlinked: "Google unlinked.",
-    failed: "That didn't work. Please try again.",
+    failed: "That didn't work. Try again.",
   },
   favorites: {
     title: "Favorites",
@@ -157,13 +157,13 @@ export const en: Messages = {
     text: "This page doesn't exist, or no longer does.",
   },
   serverError: {
-    title: "Something went wrong",
+    title: "An error occurred",
     text: "The page couldn't be loaded.",
     retry: "Try again",
   },
   theme: {
     legend: "Appearance",
-    system: "Auto",
+    system: "Automatic",
     light: "Light",
     dark: "Dark",
   },
@@ -205,7 +205,7 @@ export const en: Messages = {
     stationLabel: "Stop you travel from",
     stationClear: "Clear the field",
     stationNone: "No stop found",
-    stationFailed: "Stops not loaded. Keep typing to try again.",
+    stationFailed: "The stops couldn't be loaded. Change what you typed to try again.",
     stationNote: "Travel times count from here. Type the name and choose from the list.",
     today: "Today",
     tomorrow: "Tomorrow",
@@ -284,7 +284,7 @@ export const en: Messages = {
     loaded: "{count} more tours loaded, {shown} of {total} shown.",
     loadedOne: "1 more tour loaded, {shown} of {total} shown.",
     loadedNone: "No more tours loaded, {shown} of {total} shown.",
-    loadError: "More tours not loaded. Try again.",
+    loadError: "More tours couldn't be loaded. Try again.",
   },
   surface: {
     heading: "Surface",
@@ -358,9 +358,9 @@ export const en: Messages = {
     },
     noLine: "{source} has no route: only the waypoints are shown.",
     shown: "{count} tours on the map.",
-    loadError: "Tours not loaded. Reload the page or switch to the list.",
-    tourError: "Tour details not loaded.",
-    routeError: "Route not loaded.",
+    loadError: "The tours couldn't be loaded. Reload the page or switch to the list.",
+    tourError: "The tour details couldn't be loaded.",
+    routeError: "The route couldn't be loaded.",
     layers: {
       title: "Map layers",
       slopes: {
@@ -533,7 +533,7 @@ export const en: Messages = {
         awful: "Awful",
       },
       showAll: "Show all reports",
-      loadError: "Reports not loaded. Reload the page.",
+      loadError: "The reports couldn't be loaded. Reload the page.",
     },
     /** After a tour's title, for screen readers: the site it links to. */
     onSource: "{source}: {title}",

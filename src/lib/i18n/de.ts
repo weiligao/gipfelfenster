@@ -168,7 +168,7 @@ export const de = {
   serverError: {
     title: "Es ist ein Fehler aufgetreten",
     text: "Die Seite konnte nicht geladen werden.",
-    retry: "Nochmals versuchen",
+    retry: "Noch einmal versuchen",
   },
   theme: {
     legend: "Darstellung",
@@ -216,7 +216,7 @@ export const de = {
     stationLabel: "Haltestelle, ab der du reist",
     stationClear: "Eingabe löschen",
     stationNone: "Keine Haltestelle gefunden",
-    stationFailed: "Haltestellen nicht geladen. Ändere die Eingabe, um es nochmals zu versuchen.",
+    stationFailed: "Die Haltestellen konnten nicht geladen werden. Ändere die Eingabe, um es noch einmal zu versuchen.",
     stationNote: "Ab hier zählt die Reisezeit. Gib den Namen ein und wähle aus der Liste.",
     today: "Heute",
     tomorrow: "Morgen",
@@ -299,7 +299,7 @@ export const de = {
     loaded: "{count} weitere Touren geladen, {shown} von {total} angezeigt.",
     loadedOne: "1 weitere Tour geladen, {shown} von {total} angezeigt.",
     loadedNone: "Keine weiteren Touren geladen, {shown} von {total} angezeigt.",
-    loadError: "Weitere Touren nicht geladen. Versuche es nochmals.",
+    loadError: "Weitere Touren konnten nicht geladen werden. Versuche es noch einmal.",
   },
   /** The section on the page of a hike, cycling or mountain bike tour. */
   surface: {
@@ -385,9 +385,9 @@ export const de = {
     },
     noLine: "Route fehlt bei {source}: Eingezeichnet sind nur die Wegpunkte.",
     shown: "{count} Touren auf der Karte.",
-    loadError: "Touren nicht geladen. Lade die Seite neu oder wechsle zur Liste.",
-    tourError: "Angaben zur Tour nicht geladen.",
-    routeError: "Route nicht geladen.",
+    loadError: "Die Touren konnten nicht geladen werden. Lade die Seite neu oder wechsle zur Liste.",
+    tourError: "Die Angaben zur Tour konnten nicht geladen werden.",
+    routeError: "Die Route konnte nicht geladen werden.",
     /** geo.admin.ch's layers to switch on; the legends in the order of `OVERLAYS`. */
     layers: {
       title: "Kartenebenen",
@@ -577,7 +577,7 @@ export const de = {
         awful: "Sehr schlecht",
       },
       showAll: "Alle Berichte anzeigen",
-      loadError: "Berichte nicht geladen. Lade die Seite neu.",
+      loadError: "Die Berichte konnten nicht geladen werden. Lade die Seite neu.",
     },
     /** After a tour's title, for screen readers: the site it links to. */
     onSource: "{source}: {title}",
