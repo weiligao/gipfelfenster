@@ -3,6 +3,7 @@
 //   Italian texts.
 // - German UI text is Swiss Standard German ("ss", never "ß") and addresses the visitor
 //   with "du", never "Sie".
+// - Quotation marks, punctuation and the way to address somebody fit the language.
 // Usage: node scripts/check-wording.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -60,6 +61,32 @@ const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
 // German UI text: the dictionary, and pages and components, except the English pages in `(en)`.
 const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/|\(en\)\/).*\.tsx$/];
 
+// Punctuation and address that differ by language. French puts a no-break space inside « » and before ; : ! ?
+const STYLE = [
+  {
+    files: [/\/(de|fr|it)\.tsx?$/, /^src\/app\/\(de\)\//, /\/(privacy|legal)\/page\.tsx$/],
+    pattern: /[“”„]/g,
+    hint: "quotation marks «…»",
+  },
+  {
+    files: [/\/fr\.tsx?$/],
+    pattern: new RegExp(`«(?=[ \\wÀ-ÿ{])|[\\wÀ-ÿ}.)] ?»|[a-zà-ÿ)}»] [;:!?](?=[\\s"<])|[a-zà-ÿ][!?](?=[\\s"<])`, "g"),
+    hint: "a no-break space inside « » and before ; : ! ?",
+  },
+  { files: [/\/fr\.tsx?$/], pattern: /\b(vous|votre|vos)\b/gi, hint: 'address the visitor with "tu"' },
+  { files: [/\/zh\.tsx?$/], pattern: /您/g, hint: "你, never 您" },
+  {
+    files: [/\/zh\.tsx?$/],
+    pattern: /[\u4e00-\u9fff][,;:!?]|[,;!?][\u4e00-\u9fff]/g,
+    hint: "full-width punctuation",
+  },
+  {
+    files: [/^src\/lib\/i18n\//, /^src\/app\/(?!api\/).*\.tsx$/],
+    pattern: /\w\.\.\.(?=["\s<])/g,
+    hint: "…, not three dots",
+  },
+];
+
 // French and Italian texts: some of their words look like British spellings ("licence", "utilise").
 const FRENCH_OR_ITALIAN = /\/(fr|it)\.tsx?$/;
 
@@ -81,6 +108,19 @@ for (const file of files) {
     }
     for (const match of line.matchAll(ISE)) {
       problems.push(`${file}:${i + 1}: "${match[0]}" → "-ize" (American English)`);
+    }
+  });
+  const style = STYLE.filter((rule) => rule.files.some((pattern) => pattern.test(file)));
+  text.split("\n").forEach((line, i) => {
+    // Only text: no comments, and no quotations in German in the French and Italian texts.
+    if (/^\s*(\/\/|\*|\/\*)/.test(line)) {
+      return;
+    }
+    const own = line.replace(/<span lang="de">.*?<\/span>/g, "");
+    for (const { pattern, hint } of style) {
+      for (const match of own.matchAll(pattern)) {
+        problems.push(`${file}:${i + 1}: "${match[0]}" → ${hint}`);
+      }
     }
   });
   if (GERMAN.some((pattern) => pattern.test(file))) {

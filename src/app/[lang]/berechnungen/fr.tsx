@@ -333,11 +333,11 @@ export function Content() {
             Sous {quoted(fr.tour.sections.previousStages)}, la page d&apos;une course liste les courses de la même
             activité qui se terminent là où elle commence, et sous {quoted(fr.tour.sections.nextStages)} celles qui
             commencent là où elle se termine. Une course aller et retour peut aussi se terminer à son but, ou seulement
-            en descendre ; une course qui se termine ailleurs ne compte que dans le sens décrit. Cela vaut à une cabane,
+            en descendre ; une course qui se termine ailleurs ne compte que dans le sens décrit. Cela vaut à une cabane,
             à un sommet ou à un col sans arrêt dans un rayon de {number(STOP_THERE_M)} m et au but de la course, pas
             dans un village ou à une gare, car trop de courses y commencent. S&apos;y ajoutent toujours les étapes
             voisines d&apos;un itinéraire balisé. Les variantes de la course et les escalades n&apos;y figurent pas. La
-            carte en montre au plus {MAX_ON_MAP} de chaque ; s&apos;il y en a plus, tu choisis lesquelles sous le
+            carte en montre au plus {MAX_ON_MAP} de chaque ; s&apos;il y en a plus, tu choisis lesquelles sous le
             tableau. C&apos;est à toi de décider si c&apos;est faisable en un jour.
           </p>
           <p>

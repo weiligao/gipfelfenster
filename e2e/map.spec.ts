@@ -584,7 +584,7 @@ test("says so when the tours can't be loaded", async ({ page }) => {
   await mockTiles(page);
   await page.route("**/api/tours/map?**", (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.goto("/?activity=ski-tour&view=map");
-  await expect(page.getByText(/Touren nicht geladen/)).toBeVisible();
+  await expect(page.getByText(/Die Touren konnten nicht geladen werden/)).toBeVisible();
 });
 
 test("the map and its card have no WCAG 2.2 AA violations and no horizontal scroll", async ({ page }) => {

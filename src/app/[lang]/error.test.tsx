@@ -40,7 +40,7 @@ describe("ErrorPage", () => {
     await act(async () => {
       root.render(<ErrorPage {...props(retry)} />);
     });
-    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Nochmals versuchen");
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Noch einmal versuchen");
     await act(async () => {
       button?.click();
     });
