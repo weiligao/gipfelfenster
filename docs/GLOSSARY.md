@@ -11,8 +11,7 @@ One name per thing, on the pages, in the docs and in the code. Look here before 
 | Term | What it means | German | French | Italian | In the code | Not |
 |---|---|---|---|---|---|---|
 | Tour | One suggestion, whatever its type | Tour | Course | Gita | | Trip |
-| Tour type | Hike, ski tour and so on, as a group of tours | Tourenart | Type de course | Tipo di gita | `activity` | Tourentyp* |
-| Activity | The same, as what somebody wants to do: the filter | Aktivität | Activité | Attività | `activity` | |
+| Activity | Hike, ski tour and so on: what somebody wants to do, and the tours for it | Aktivität | Activité | Attività | | Tour type, Tourenart*, Tourentyp* |
 | Target | The summit, hut or place a tour leads to | Ziel | But | Meta | | Destination |
 | Grade | How hard a tour is, on the scale of its type | Schwierigkeit | Difficulté | Difficoltà | | Difficulty |
 | Variant | Another way to the same target | Variante | Variante | Variante | | Alternative |

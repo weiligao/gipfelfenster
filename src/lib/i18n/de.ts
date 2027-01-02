@@ -53,7 +53,7 @@ export const de = {
     mountain_biking: "Mountainbiketouren",
   },
   footer: {
-    tourTypes: "Tourenarten",
+    tourTypes: "Aktivitäten",
     privacy: "Datenschutz",
     legal: "Impressum",
     calculations: "So rechnet Gipfelfenster",
@@ -270,9 +270,9 @@ export const de = {
     conditions: "Verhältnisse",
     minRatings: { any: "Beliebig", fair: "Mittel", good: "Gut" },
     weatherNote:
-      "Nur Touren mit mindestens dieser Stufe. Je nach Tourenart zählen Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
+      "Nur Touren mit mindestens dieser Stufe. Je nach Aktivität zählen Gewitter, Niederschlag, Böen, Kälte, Wärme und Nebel.",
     conditionsNote:
-      "Nur Touren mit mindestens dieser Stufe. Je nach Tourenart zählen Schneehöhe, Lawinengefahr (Stufe des SLF), nasser Untergrund und die Kälteperiode.",
+      "Nur Touren mit mindestens dieser Stufe. Je nach Aktivität zählen Schneehöhe, Lawinengefahr (Stufe des SLF), nasser Untergrund und die Kälteperiode.",
     moreInfo: "Mehr dazu",
     chip: "{label}: {value}",
     apply: "Anwenden",
