@@ -113,10 +113,14 @@ for (const file of files) {
   const style = STYLE.filter((rule) => rule.files.some((pattern) => pattern.test(file)));
   text.split("\n").forEach((line, i) => {
     // Only text: no comments, and no quotations in German in the French and Italian texts.
-    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+    if (/^\s*(\/\/|\*|\/\*)/.test(line)) {
+      return;
+    }
     const own = line.replace(/<span lang="de">.*?<\/span>/g, "");
     for (const { pattern, hint } of style) {
-      for (const match of own.matchAll(pattern)) problems.push(`${file}:${i + 1}: "${match[0]}" → ${hint}`);
+      for (const match of own.matchAll(pattern)) {
+        problems.push(`${file}:${i + 1}: "${match[0]}" → ${hint}`);
+      }
     }
   });
   if (GERMAN.some((pattern) => pattern.test(file))) {
