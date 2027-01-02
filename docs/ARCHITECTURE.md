@@ -7,6 +7,7 @@ How Gipfelfenster works today, including its data sources and their licenses. Wh
 - **Durable and precomputed data → Postgres, short-lived answers of live calls and rate-limit counters → Redis, heavy computation → GitHub Actions, Vercel only serves.** Data computed ahead stays in Postgres even when it expires daily: it's written in bulk under a version that goes live in one transaction, and the page reads it through memory and the data cache. Everything fits the free tiers (Vercel Hobby, Neon, Upstash, GitHub Actions); check the quotas before adding a source or a job.
 - **The app narrows the choice, the user decides.** Ratings are hints that show their reasons; the app never says a tour is safe.
 - **Every displayed value has a source** (see "Sources").
+- **Simple:** the simplest solution that does the job and is easy to maintain. More complexity needs a benefit that is worth its cost.
 
 ## Stack
 
@@ -34,6 +35,17 @@ Within `src/lib/` and `src/server/`, code is named by where data comes from and 
 - **`notices/`:** what is reported along a tour, such as closed trails: which tours a line or an area concerns (`src/lib/notices/crossing.ts`) and on which days (`closures.ts`, `firing.ts`, `wildlife.ts`). It doesn't depend on a source either.
 - **`travel/`:** travel times, from the GTFS timetable.
 - **`walks/`:** the walks between a tour's start or end and the stops around it, along swisstopo's paths.
+
+## Design
+
+The rules are in [AGENTS.md](../AGENTS.md), "Design". The shared parts, in `src/app/components/` unless another folder is named:
+
+- **Colors:** `src/app/globals.css`, each for light and dark. ESLint refuses Tailwind's own colors.
+- **Buttons and boxes:** `styles.ts`: `primaryButton`, `secondaryButton`, `dangerButton` for what takes something away, `finalDangerButton` for the last click before it, `errorBox`, `noteBox`.
+- **Pages:** `BrandHeader` and `Footer` around each, `ContentPage` for texts, `StatusPage` for errors. `BackLink` leads to where somebody came from, `ScrollToTop` back up.
+- **Filters:** `filters/FilterRow.tsx` with its title (`NoteTitle`) on the left, `filters/Switch.tsx`, `RangeField`, `Select`. What is always visible and what is advanced: "The page".
+- **Explanations:** `Tooltip` opens one on a click, `MissingValue` says why a value is missing.
+- **Signs beside a tour:** `NoticeMark`, `WarningIcon`, `RatingNote`, each with a note or a word. The map's lines, patterns and legend: "The page".
 
 ## Request flow
 
@@ -65,8 +77,6 @@ The search lives in the URL (`src/lib/tour-search.ts`), and the server renders t
 The CDN can't help the page itself: every filter combination is its own URL, rendered per request. So `src/app/robots.ts` keeps crawlers off the sort and page links (`sort=`, `order=`, `page=`) and off `/api/`.
 
 ## The page
-
-Header, footer, the privacy and legal pages and the light/dark switch follow UtoTouren's structure.
 
 - **Loading bar** (`src/app/components/LoadingBar.tsx`): along the top of the window from a click in the header, on a way back or on a favorite's day until the page is there, as pages rendered per request aren't loaded ahead.
 - **Filters** (`src/app/components/Filters.tsx`, their state and the URL in `useFilterState.ts`): everything that narrows the list, in one form behind a filter button that shows the count of active filters.
@@ -143,7 +153,7 @@ German, French, Italian and English. French and Italian address the visitor with
 - **The page's language:** pages read it with `pageLocale` (`src/app/page-locale.ts`) and pass the texts on; components in the browser that get none use `useMessages` (`LocaleProvider.tsx`). Every internal link goes through `localePath`.
 - **Links to sources** lead to the page in the visitor's language: SLF, MeteoSwiss and SBB by the address the link is built with; the SAC, SchweizMobil and swisstopo's map by `sourcePage` (`src/lib/i18n/source-page.ts`), which `ExternalLink` applies, as the database holds only their German address.
 - **Tour titles:** in the visitor's language where the source has one, otherwise as the source lists it, marked with its language (`TitleText.tsx`) unless that isn't known (ASTRA). `legs.titles` holds those in other languages, and `inLanguage` (`src/lib/tours/in-language.ts`) chooses, for `/api/tours` and its files by `lang=`. A Camptocamp title in another language links to the page in it. Whatever is worked out from a title (ends, variants, stages) reads the source's own, so it is the same in every language.
-- **Choice:** a menu in the header (`LanguageMenu.tsx`) leads to the same page with the same query. A bar at the bottom (`LanguageSuggestion.tsx`, the same as UtoTouren's) offers the page in the browser's language, never redirects, and stays away once dismissed or once a language is chosen, which the browser's `localStorage` remembers (`language-suggestion`). Both show only with more than one public language.
+- **Choice:** a menu in the header (`LanguageMenu.tsx`) leads to the same page with the same query. A bar at the bottom (`LanguageSuggestion.tsx`) offers the page in the browser's language, never redirects, and stays away once dismissed or once a language is chosen, which the browser's `localStorage` remembers (`language-suggestion`). Both show only with more than one public language.
 - **Long texts:** the calculations, MCP and tour types' pages have a file per language next to their `page.tsx`, with what they share in `parts.tsx` or `page.tsx`; a change goes into all of them. The privacy and legal pages are German only: in another language the frame is in that language, with a note, and the canonical address is the German one.
 - **Search engines** (`src/app/seo.ts`): each language has its own canonical address; `hreflang` links them, with German for all others.
 - **Not found:** `src/app/[lang]/not-found.tsx`, in the address's language; `[...rest]` next to it takes the addresses no other page fits. Without a language in an unknown address, the other languages' texts are below the German.
@@ -846,7 +856,7 @@ A public, stateless [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ## Accounts
 
-Optional, copied from UtoTouren (`src/server/auth/`) and like there without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account`, `/favorites` and `/hidden`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
+Optional (`src/server/auth/`), without a name or an email address: an account is a random ID with passkeys, a link to Google, or both, favorites and hidden tours. The pages are `/login`, `/account`, `/favorites` and `/hidden`. Signed in, the header links the favorites and has a menu with hidden tours, account and signing out; not a hamburger menu for all, which would hide the favorites behind a tap.
 
 - **In Redis, not Postgres:** its keys expire by themselves, and every PR's preview copies the production database.
 - **One database with UtoTouren:** Upstash's free plan has only one, so both sites share its limits and its write token. This site's keys start with `gipfelfenster:` (left out below), UtoTouren's with `uto-touren:`. Until January 2027 neither had a prefix; `src/server/auth/old-keys.ts` moves an account when it is next used.

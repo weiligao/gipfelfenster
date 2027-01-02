@@ -36,6 +36,8 @@ const eslintConfig = defineConfig([
       "no-useless-return": "error",
       "no-lonely-if": "error",
       "no-param-reassign": "error",
+      // The page's own dialogs and messages look the same everywhere (ARCHITECTURE "Design").
+      "no-alert": "error",
       // Identifiers are English, in ASCII: no umlauts or other German letters (AGENTS.md, "Writing").
       "id-match": ["error", "^[A-Za-z_$][A-Za-z0-9_$]*$", { properties: true, onlyDeclarations: false }],
 
@@ -67,6 +69,12 @@ const eslintConfig = defineConfig([
         {
           selector: "CallExpression[callee.object.name='document'][callee.property.name=/^(write|writeln)$/]",
           message: "Don't use document.write; render with React or build DOM nodes.",
+        },
+        {
+          // Only the colors in globals.css: they are checked for contrast and dark mode.
+          selector:
+            ":matches(Literal[value=/(^|[ :])(bg|text|border|fill|stroke|ring|outline|decoration|divide|accent|from|via|to)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-[0-9]/], TemplateElement[value.raw=/(^|[ :])(bg|text|border|fill|stroke|ring|outline|decoration|divide|accent|from|via|to)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-[0-9]/])",
+          message: "Use a color from src/app/globals.css, not one of Tailwind's own.",
         },
         {
           // Every link that opens a new tab shows the external-link icon and says so to screen readers.

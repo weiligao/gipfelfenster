@@ -7,7 +7,7 @@ import { code, CodeBlock, MCP_REMOTE_CONFIG, MCP_URL, pageLink } from "./parts";
 
 // The page in English. Same content as the other languages' files here; keep them in step.
 
-/** The providers' help pages in English, as on UtoTouren (checked 2026-12-05); see de.tsx. */
+/** The providers' help pages in English (checked 2026-12-05); see de.tsx. */
 const ASSISTANT_HELP = [
   {
     name: "Claude",

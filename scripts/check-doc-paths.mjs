@@ -29,7 +29,7 @@ const EXTENSIONS = /\.(ts|tsx|mjs|cjs|js|json|jsonc|ya?ml|md|css|svg|png|ico|sql
 const NOT_PATHS = new Set([
   // Docker image of the CI database.
   "postgis/postgis",
-  // A file in the uto-touren repository, named as an example.
+  // A file in another repository, named as an example.
   "rate-limit.ts",
 ]);
 

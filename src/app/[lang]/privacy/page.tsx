@@ -6,7 +6,7 @@ import { pageMetadata } from "@/app/seo";
 import { getMessages } from "@/lib/i18n";
 import { DEFAULT_LOCALE, localePath } from "@/lib/i18n/locale";
 
-// A legal text in German only, like UtoTouren's: written here, not in the UI dictionary.
+// A legal text in German only: written here, not in the UI dictionary.
 // Update it in the same PR whenever what is collected, stored or sent changes.
 
 export async function generateMetadata() {

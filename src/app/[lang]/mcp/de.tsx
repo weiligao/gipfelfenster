@@ -3,9 +3,9 @@ import { ExternalLink } from "@/app/components/ExternalLink";
 import { PAGE_SIZE } from "@/lib/tour-search";
 import { code, CodeBlock, MCP_REMOTE_CONFIG, MCP_URL, pageLink } from "./parts";
 
-// The page in German. Same content as the other languages' files here, and the same structure as UtoTouren's; keep them in step.
+// The page in German. Same content as the other languages' files here; keep them in step.
 
-/** Official help pages on adding a custom MCP server, as on UtoTouren (checked 2026-12-05). They are linked, not summed up: menus and plans change often. */
+/** Official help pages on adding a custom MCP server (checked 2026-12-05). They are linked, not summed up: menus and plans change often. */
 const ASSISTANT_HELP = [
   {
     name: "Claude",

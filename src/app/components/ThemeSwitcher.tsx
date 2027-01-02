@@ -37,7 +37,7 @@ function applyChoice(choice: ThemeChoice) {
   listeners.forEach((listener) => listener());
 }
 
-/** Light, dark or automatic (device setting), as native radio buttons. The same as UtoTouren's. */
+/** Light, dark or automatic (device setting), as native radio buttons. */
 export function ThemeSwitcher({ text }: { text: Messages["theme"] }) {
   const choice = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const name = useId();

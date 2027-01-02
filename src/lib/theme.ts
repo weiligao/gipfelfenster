@@ -2,7 +2,6 @@
  * Color theme choice: "system" follows the device setting; "light" and "dark" override
  * it. The override is stored in the browser only (localStorage) and applied as
  * data-theme on <html>, which sets the CSS color-scheme (src/app/globals.css).
- * The same as UtoTouren's.
  */
 export type ThemeChoice = "system" | "light" | "dark";
 

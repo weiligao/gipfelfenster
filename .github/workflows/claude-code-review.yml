@@ -41,45 +41,45 @@ jobs:
             PR NUMBER: ${{ github.event.pull_request.number }}
 
             Review this pull request. The PR branch is checked out in the working
-            directory. Read AGENTS.md first: it holds the project's rules. The
-            design is in docs/ARCHITECTURE.md, open work and its acceptance
-            criteria in docs/ROADMAP.md.
+            directory. Read AGENTS.md first: it holds the project's rules, and every
+            one of them counts here. Read the sections of docs/ARCHITECTURE.md and
+            docs/ROADMAP.md that the change is about, not the whole files.
 
             Look for real problems only: bugs, missed edge cases, security issues,
-            broken project rules, missing tests for changed behavior. Skip style
-            nitpicks that lint and format already enforce, and don't praise.
+            broken project rules. Skip what lint, format and the type check already
+            enforce, and don't praise. CI runs the checks and tests: don't run them,
+            and don't mention that you didn't.
 
-            Report only problems that can happen in production. PR previews and
-            `npm run dev` are reachable only by the owner (AGENTS.md, "Deployment"),
-            so don't report what only affects them. Do report code that is more
-            complex than the real cases need, such as guards and fallbacks for cases
-            that can't happen.
+            Look closely at what CI can't check:
+            - Tests that prove nothing: would they still pass if the behavior they
+              cover were broken? Is changed behavior without a test?
+            - Security: the questions in .claude/skills/verify-change/SKILL.md,
+              section "Security".
+            - Private facts: anything about the owner, their family or a real person in
+              code, tests, docs, commit messages or the PR's description. In a comment,
+              name the place and don't repeat the fact.
+            - Docs: what does the change make wrong or incomplete in the documents the
+              README lists?
+            - Consistency: does a page look or work differently from the rest of the
+              app, or use another word than docs/GLOSSARY.md and the other texts? Do
+              all languages say the same?
+            - Use: as far as the code shows it, would a first-time user understand each
+              text, know what a button does before pressing it, and know what to do
+              after an error or on an empty page? These are suggestions: say so, and
+              don't guess how a page looks.
+            - Simplicity: code that is more complex than the real cases need, such as
+              guards and fallbacks for cases that can't happen.
+            - Easy to change: does the change repeat code or a rule that exists
+              elsewhere, rely on how another part works inside, or have to be edited
+              again with every small change around it? Name the existing code.
+            - Costs: does it add requests, database work or text for Claude to read
+              that isn't needed?
+            - In this app: does a value lack its source, or is a calculated one not
+              labeled? Does a text say or suggest that a tour is safe? Is a license
+              broken, or text taken from Camptocamp's outings?
 
-            Check these project rules in particular:
-            - Nothing may send requests to third-party APIs (Camptocamp,
-              opentransportdata.swiss, MeteoSwiss, SLF, swisstopo) from
-              tests or builds. Public routes that call them are cache-first and rate
-              limited.
-            - Every displayed value is a `Sourced<T>` with a source link; calculated
-              values are labeled as calculated.
-            - The app never says a tour is safe: it measures, the user sets the
-              limits, and the page shows the disclaimer.
-            - Personal data never goes into code, fixtures, logs or commit
-              messages. Fixtures from Camptocamp outings are anonymized (no author names or user IDs).
-            - Licenses are respected: credits for swisstopo, MeteoSwiss, SLF and
-              Camptocamp; Camptocamp outings (CC BY-NC-ND) are only shown and linked.
-            - Files in src/server/ start with `import "server-only";`. Browser code
-              (src/app/components/, *Client.tsx, use*.ts hooks) never imports
-              src/server/. src/lib/ only imports src/lib/.
-            - Schema changes come with a reviewed Drizzle migration; never
-              `drizzle-kit push`. Breaking changes are split into expand and contract.
-            - A `catch` that doesn't rethrow, in code that can run while a page
-              renders, calls `unstable_rethrow(err)` first.
-            - UI text lives in src/lib/i18n/ and is Swiss Standard German: "ss", never
-              "ß". Code, comments and API descriptions are English.
-            - Bug fixes come with a test that fails without the fix. Tests are
-              deterministic (fake timers, mocked fetch, database and Redis).
-            - UI changes meet WCAG 2.2 AA and work at phone width.
+            Of bugs, report only those that can happen in production. PR previews and
+            `npm run dev` are reachable only by the owner (AGENTS.md, "Deployment").
 
             This PR may have been reviewed before, on an earlier push. Each inline
             comment becomes a review thread that must be resolved before merging, so

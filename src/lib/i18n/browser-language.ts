@@ -12,8 +12,8 @@ export function preferredSiteLanguage(languages: readonly string[], locales = PU
 
 /**
  * localStorage key: set once the visitor has dismissed the "also in your language" bar or used
- * the language menu, so the bar isn't offered again. Its value is always "dismissed". The same
- * as UtoTouren's; the privacy page names it.
+ * the language menu, so the bar isn't offered again. Its value is always "dismissed". The
+ * privacy page names it.
  */
 const LANGUAGE_SUGGESTION_KEY = "language-suggestion";
 

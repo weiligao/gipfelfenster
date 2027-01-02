@@ -10,7 +10,7 @@ const REPO = "https://github.com/weiligao/gipfelfenster";
 const footerLink = "hover:text-rock-700 hover:underline";
 
 /**
- * Site footer, the same structure as UtoTouren's: the tour types' pages on top, legal links on the left; appearance,
+ * Site footer: the tour types' pages on top, legal links on the left; appearance,
  * version and release notes on the right. The data credits are on the legal page.
  */
 export function Footer({ messages }: { messages: Messages }) {

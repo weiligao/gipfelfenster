@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** An on/off switch named by its visible text (WCAG 2.5.3), as in UtoTouren. */
+/** An on/off switch named by its visible text (WCAG 2.5.3). */
 export function Switch({
   checked,
   onChange,

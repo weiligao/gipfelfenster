@@ -12,7 +12,7 @@ const BRAND_CLASS =
 
 /**
  * Night-blue band at the top of every page, with mountain ridges in alpenglow fading in
- * on the right (the same structure as UtoTouren's header, its own backdrop). On the home page the name is the h1,
+ * on the right. On the home page the name is the h1,
  * elsewhere it links home. Text on it uses white and night-muted, both above AA contrast.
  */
 export function BrandHeader({ messages, isHome = false }: { messages: Messages; isHome?: boolean }) {
@@ -40,7 +40,7 @@ export function BrandHeader({ messages, isHome = false }: { messages: Messages; 
               <LinkProgress />
             </Link>
           )}
-          {/* The blurred night patch fades the ridges out behind the links, as in UtoTouren; on phones the
+          {/* The blurred night patch fades the ridges out behind the links; on phones the
               ridges stay below them. Under 360 px the links have their own line whatever the account
               link says, so nothing moves on load. */}
           <div className="relative -mr-2 flex items-center self-end before:absolute before:-inset-x-6 before:-inset-y-3 before:-z-10 before:rounded-full before:bg-night before:blur-md max-sm:before:hidden min-[360px]:self-auto sm:gap-x-2">
