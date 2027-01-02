@@ -84,6 +84,9 @@ Beyond what ESLint, TypeScript strict and Prettier (run on every edit) enforce:
 
 - **Commits:** Conventional Commits, signed.
 - **PRs:** one logical change each, saying how it was checked. They are squash-merged, so the PR title is the commit release-please reads (CI checks its type). A change that is visible on a page has screenshots in the description (`.claude/skills/verify-change/SKILL.md`).
+- **Opening a PR:** only once the work is finished, with the template's checklist filled in. A draft only means "must not be merged yet".
+- **Until a PR is merged,** whoever opened it watches it: fix failing checks, merge `main` if there are conflicts, and keep the description and the checklist true after each push.
+- **Review comments:** handle each one without being asked: fix it or not, reply with what was changed or why nothing was, and only then resolve it.
 - **Independent PRs:** start each from `main`. Build one on another only when it can't work without it, and say so in its description; after the first is squash-merged, merge `main` into the second.
 - **Branches:** shared branches are never force-pushed; update a PR by merging `main` into it.
 - **Actions:** locked to exact commits in `.github/workflows/actions.lock` (CI checks it). After changing a `uses:` line, run `gh actions-lock` (extension: `gh extension install github/gh-actions-lock`) and commit the lockfile with the workflow. Never edit the lockfile by hand, except in Claude Code's cloud sessions as `CLAUDE.md` describes.

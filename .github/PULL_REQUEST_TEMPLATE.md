@@ -17,3 +17,15 @@ Fixes #
 
 1.
 2.
+
+## Checklist
+
+<!-- Check what is done. If something doesn't apply, check it and say why. -->
+
+- [ ] The work is finished. A draft only if it must not be merged yet, with the reason
+- [ ] All checks for this change pass (`.claude/skills/verify-change/SKILL.md`), and "How to test" says what wasn't checked
+- [ ] Docs, skills and `AGENTS.md` are still true, and `docs/ROADMAP.md` is current
+- [ ] Texts are changed in every language
+- [ ] Screenshots show what changed on a page
+- [ ] No private data in code, tests, commits, screenshots or this description
+- [ ] Files listed under "Kept in step" in `AGENTS.md` are changed in the other repos too, or this says why not
