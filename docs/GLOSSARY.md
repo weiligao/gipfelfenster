@@ -11,10 +11,9 @@ One name per thing, on the pages, in the docs and in the code. Look here before 
 | Term | What it means | German | French | Italian | In the code | Not |
 |---|---|---|---|---|---|---|
 | Tour | One suggestion, whatever its type | Tour | Course | Gita | | Trip |
-| Tour type | Hike, ski tour and so on, as a group of tours | Tourenart | Type de course | Tipo di gita | `activity` | Tourentyp* |
-| Activity | The same, as what somebody wants to do: the filter | Aktivität | Activité | Attività | `activity` | |
+| Activity | Hike, ski tour and so on: what somebody wants to do, and the tours for it | Aktivität | Activité | Attività | Also `tourTypes`, and `[type]` in the pages' folder | Tour type, Tourenart*, Tourentyp* |
 | Target | The summit, hut or place a tour leads to | Ziel | But | Meta | | Destination |
-| Grade | How hard a tour is, on the scale of its type | Schwierigkeit | Difficulté | Difficoltà | | Difficulty |
+| Grade | How hard a tour is, on the scale of its activity | Schwierigkeit | Difficulté | Difficoltà | | Difficulty |
 | Variant | Another way to the same target | Variante | Variante | Variante | | Alternative |
 | Stage | One day of a longer tour | Etappe | Étape | Tappa | | |
 | Waypoint | A named place on the way | Wegpunkt | Point de passage | Punto di passaggio | | |
@@ -38,7 +37,7 @@ One name per thing, on the pages, in the docs and in the code. Look here before 
 | Term | What it means | German | French | Italian | In the code | Not |
 |---|---|---|---|---|---|---|
 | Conditions | Snow, avalanche danger, wet ground and the like | Verhältnisse | Conditions | Condizioni | | |
-| Good, fair, poor | How weather and conditions fit a type. Never "safe" | Gut, mittel, schlecht | Bon, moyen, mauvais | Buono, medio, cattivo | `rating` | Safe |
+| Good, fair, poor | How weather and conditions fit an activity. Never "safe" | Gut, mittel, schlecht | Bon, moyen, mauvais | Buono, medio, cattivo | `rating` | Safe |
 | Avalanche danger | The level of the SLF's bulletin | Lawinengefahr | Danger d'avalanches | Pericolo di valanghe | | Avalanche risk*, Lawinenrisiko* |
 | Closure | A trail closed by the authorities | Sperrung | Fermeture | Chiusura | | |
 | Military firing | Firing on a range near the tour | Militärisches Schiessen | Tirs militaires | Tiri militari | `firing` | |

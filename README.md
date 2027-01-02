@@ -31,8 +31,8 @@ https://github.com/user-attachments/assets/c8d33126-af48-48b2-8f92-d4302d5ec470
 
 ### Your constraints
 
-- **Day and tour type:** up to 4 days ahead; hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, cycling tours, mountain bike tours
-- **Difficulty** on each tour type's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes, SchweizMobil's levels for cross-country trails and cycling tours; winter hikes have none), round trip or traverse, elevation gain and, for signposted routes, length, with or without tours that miss a value
+- **Day and activity:** up to 4 days ahead; hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, cycling tours, mountain bike tours
+- **Grade** on each activity's scale (the SAC ski, snowshoe, hiking and alpine scales, K for via ferratas, French for rock, WI for ice, STS for mountain bikes, SchweizMobil's levels for cross-country trails and cycling tours; winter hikes have none), round trip or traverse, elevation gain and, for signposted routes, length, with or without tours that miss a value
 - **Travel time** by public transport there and back, from Zürich HB or the station you choose
 - **Weather and conditions:** a minimum rating, good by default, fair or any
 - **Recent reports:** optionally only tours with a report on Camptocamp in the last 14 days
@@ -44,7 +44,7 @@ Every filter but the day is remembered in your browser; the search itself lives 
 
 - **The tours that fit,** sortable by every column, 20 at a time, or all of them on swisstopo's map with each route
 - **Travel time per tour,** with the shortest journey there and back and how many slower connections arrive earlier or leave later, for tours by bike only on connections that take one; how long the tour takes is yours to judge
-- **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the tour type's limits, from the MeteoSwiss forecast at the start and the waypoints, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
+- **Weather** (thunderstorm, precipitation, gusts, wind chill, heat, fog) and **conditions** (snow depth, avalanche danger, wet ground, ice days in a row), each rated good, fair or poor by the activity's limits, from the MeteoSwiss forecast at the start and the waypoints, up to about 5 days ahead, and SLF's avalanche bulletin for today and tomorrow, with the values and links to their sources for each waypoint
 - **Measured snow depth** at the SLF and MeteoSwiss stations near the route (within 5 km and 300 m of elevation) on ski and snowshoe tours, winter hikes and cross-country trails; shown, not rated
 - **Trail closures** on the route of winter and summer hikes, climbs, alpine, cycling and mountain bike tours, with reason, dates and whether there is a detour; shown, not rated
 - **Military firing** in the danger zones a tour leads through, with the day's times and the notice; shown, not rated

@@ -50,7 +50,7 @@ export const fr: Messages = {
     mountain_biking: "Tours à VTT",
   },
   footer: {
-    tourTypes: "Types de course",
+    tourTypes: "Activités",
     privacy: "Protection des données (en allemand)",
     legal: "Mentions légales (en allemand)",
     calculations: "Les calculs de Gipfelfenster",
@@ -258,9 +258,9 @@ export const fr: Messages = {
     conditions: "Conditions",
     minRatings: { any: "Indifférent", fair: "Moyen", good: "Bon" },
     weatherNote:
-      "Seulement les courses évaluées au moins ainsi. Selon le type de course comptent les orages, les précipitations, les rafales, le froid, la chaleur et le brouillard.",
+      "Seulement les courses évaluées au moins ainsi. Selon l'activité comptent les orages, les précipitations, les rafales, le froid, la chaleur et le brouillard.",
     conditionsNote:
-      "Seulement les courses évaluées au moins ainsi. Selon le type de course comptent la hauteur de neige, le danger d'avalanches (degré du SLF), le terrain mouillé et la période de froid.",
+      "Seulement les courses évaluées au moins ainsi. Selon l'activité comptent la hauteur de neige, le danger d'avalanches (degré du SLF), le terrain mouillé et la période de froid.",
     moreInfo: "En savoir plus",
     chip: "{label} : {value}",
     apply: "Appliquer",

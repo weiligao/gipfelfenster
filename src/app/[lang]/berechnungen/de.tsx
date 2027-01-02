@@ -47,7 +47,7 @@ const { number, where, Limits, Scale, More } = calculationParts(de, {
   more: "Mehr dazu",
   table: {
     limits: "Grenzwerte",
-    activity: "Tourenart",
+    activity: "Aktivität",
     fair: "mittel",
     poor: "schlecht",
     noLimit: "kein Grenzwert",
@@ -81,7 +81,7 @@ export function Content() {
         <h2>Kurz erklärt</h2>
         <p>
           Gipfelfenster bewertet für jede Tour und jeden Tag das Wetter und die Verhältnisse: gut, mittel oder schlecht.
-          Dazu vergleicht es die Werte der Prognose und des Lawinenbulletins mit Grenzwerten, die von der Tourenart
+          Dazu vergleicht es die Werte der Prognose und des Lawinenbulletins mit Grenzwerten, die von der Aktivität
           abhängen und weiter unten stehen. Nach diesen Stufen kannst du filtern.
         </p>
         <ul>
@@ -342,7 +342,7 @@ export function Content() {
         <h2>Tabelle der Wegpunkte</h2>
         <p>
           Die Tabelle zeigt für jeden Wegpunkt das Wetter am Vormittag und am Nachmittag und die Verhältnisse des Tages,
-          mit den Werten, die für die Tourenart zählen. Mittlere und schlechte Werte sind farbig und fett.
+          mit den Werten, die für die Aktivität zählen. Mittlere und schlechte Werte sind farbig und fett.
         </p>
         <More>
           <p>
@@ -446,7 +446,7 @@ export function Content() {
             trennen: aus dem Aufwind und dem Eis, Graupel und Wasser in der Wolke. Das höchste im Umkreis zählt, weil
             das Modell Gewitterzellen oft einige Kilometer daneben setzt und schon ein Gewitter in der Nähe gefährlich
             ist. Ab {number(THUNDERSTORM_LPI)} J/kg ist ein Gewitter wahrscheinlich, und das Wetter ist bei jeder
-            Tourenart, die Gewitter bewertet, schlecht. Bei{" "}
+            Aktivität, die Gewitter bewertet, schlecht. Bei{" "}
             {where((profile) => profile.weatherLimits.thunderstorm === null)} zählen Gewitter nicht: Im Winter sind sie
             selten, und ihr Niederschlag zählt ohnehin.
           </p>
@@ -530,7 +530,7 @@ export function Content() {
 
       <section>
         <h2>Verhältnisse</h2>
-        <p>Je nach Tourenart zählen Schnee, nasser Untergrund, die Kälte der Tage davor und die Lawinengefahr.</p>
+        <p>Je nach Aktivität zählen Schnee, nasser Untergrund, die Kälte der Tage davor und die Lawinengefahr.</p>
 
         <h3 id="schneehoehe">Schneehöhe</h3>
         <p>

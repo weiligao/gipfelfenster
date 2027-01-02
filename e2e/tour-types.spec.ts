@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 test("a tour type's page leads from the footer into the search, with as many tours as it counts", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Tourenarten" }).getByRole("link", { name: "Skitouren" }).click();
+  await page.getByRole("navigation", { name: "Aktivitäten" }).getByRole("link", { name: "Skitouren" }).click();
   await expect(page).toHaveURL("/tours/ski-tours");
   await expect(page.getByRole("heading", { level: 1, name: "Skitouren in der Schweiz mit dem ÖV" })).toBeVisible();
 

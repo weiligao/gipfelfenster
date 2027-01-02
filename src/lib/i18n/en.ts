@@ -50,7 +50,7 @@ export const en: Messages = {
     mountain_biking: "Mountain bike tours",
   },
   footer: {
-    tourTypes: "Tour types",
+    tourTypes: "Activities",
     privacy: "Privacy policy (in German)",
     legal: "Legal notice (in German)",
     calculations: "How Gipfelfenster calculates",
@@ -257,9 +257,9 @@ export const en: Messages = {
     conditions: "Conditions",
     minRatings: { any: "Any", fair: "Fair", good: "Good" },
     weatherNote:
-      "Only tours rated at least this good. Depending on the tour type, thunderstorm, precipitation, gusts, cold, heat and fog count.",
+      "Only tours rated at least this good. Depending on the activity, thunderstorm, precipitation, gusts, cold, heat and fog count.",
     conditionsNote:
-      "Only tours rated at least this good. Depending on the tour type, snow depth, avalanche danger (SLF's level), wet ground and the cold spell count.",
+      "Only tours rated at least this good. Depending on the activity, snow depth, avalanche danger (SLF's level), wet ground and the cold spell count.",
     moreInfo: "More",
     chip: "{label}: {value}",
     apply: "Apply",

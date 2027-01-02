@@ -89,7 +89,7 @@ const STYLE = [
   // Other words for what docs/GLOSSARY.md has a name for, marked with * there.
   {
     files: [/\/de\.tsx?$/],
-    pattern: /(?<![\wäöüÄÖÜ])(Tourentyp(en)?|Fahrzeit(en)?|Lawinenrisiko)(?![\wäöüÄÖÜ-])/g,
+    pattern: /(?<![\wäöüÄÖÜ])(Tourentyp(en)?|Tourenart(en)?|Fahrzeit(en)?|Lawinenrisiko)(?![\wäöüÄÖÜ-])/g,
     hint: "the word in docs/GLOSSARY.md",
   },
   { files: [/\/en\.tsx?$/], pattern: /\b(log in|avalanche risk)\b/gi, hint: "the word in docs/GLOSSARY.md" },

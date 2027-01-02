@@ -47,7 +47,7 @@ export const it: Messages = {
     mountain_biking: "Tour in mountain bike",
   },
   footer: {
-    tourTypes: "Tipi di gita",
+    tourTypes: "Attività",
     privacy: "Protezione dei dati (in tedesco)",
     legal: "Note legali (in tedesco)",
     calculations: "I calcoli di Gipfelfenster",
@@ -254,9 +254,9 @@ export const it: Messages = {
     conditions: "Condizioni",
     minRatings: { any: "Qualsiasi", fair: "Medio", good: "Buono" },
     weatherNote:
-      "Solo gite con almeno questa valutazione. A seconda del tipo di gita contano temporali, precipitazioni, raffiche, freddo, caldo e nebbia.",
+      "Solo gite con almeno questa valutazione. A seconda dell'attività contano temporali, precipitazioni, raffiche, freddo, caldo e nebbia.",
     conditionsNote:
-      "Solo gite con almeno questa valutazione. A seconda del tipo di gita contano altezza della neve, pericolo di valanghe (grado dell'SLF), terreno bagnato e periodo di freddo.",
+      "Solo gite con almeno questa valutazione. A seconda dell'attività contano altezza della neve, pericolo di valanghe (grado dell'SLF), terreno bagnato e periodo di freddo.",
     moreInfo: "Maggiori informazioni",
     chip: "{label}: {value}",
     apply: "Applica",

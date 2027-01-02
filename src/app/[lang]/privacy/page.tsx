@@ -119,7 +119,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             <strong>Favoriten und ausgeblendete Touren:</strong> je Tour unsere Nummer, Quelle, Nummer bei der Quelle,
-            Tourenart und Titel.
+            Aktivität und Titel.
           </li>
           <li>
             <strong>Sitzungen:</strong> je angemeldetem Browser einen Hashwert (SHA-256) des Sitzungsschlüssels.
@@ -169,7 +169,7 @@ export default async function PrivacyPage() {
           >
             MCP-Schnittstelle
           </Link>{" "}
-          verbindest, sendet uns nur die Suchangaben, zum Beispiel Tag, Tourenart, Starthaltestelle und Suchtext, nicht
+          verbindest, sendet uns nur die Suchangaben, zum Beispiel Tag, Aktivität, Starthaltestelle und Suchtext, nicht
           dein Gespräch. Wir speichern sie nicht, und sie stehen nicht in den Server-Logs. Die Anfrage kommt vom
           Anbieter des Assistenten oder von deinem Gerät. Was du dem Assistenten schreibst, unterliegt den Bestimmungen
           seines Anbieters.
