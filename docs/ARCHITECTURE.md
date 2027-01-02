@@ -43,9 +43,9 @@ The rules are in [AGENTS.md](../AGENTS.md), "Design". The shared parts, in `src/
 - **Colors:** `src/app/globals.css`, each for light and dark. ESLint refuses Tailwind's own colors.
 - **Buttons and boxes:** `styles.ts`: `primaryButton`, `secondaryButton`, `dangerButton` for what takes something away, `finalDangerButton` for the last click before it, `errorBox`, `noteBox`.
 - **Pages:** `BrandHeader` and `Footer` around each, `ContentPage` for texts, `StatusPage` for errors. `BackLink` leads to where somebody came from, `ScrollToTop` back up.
-- **Filters:** `filters/FilterRow.tsx` with its title (`NoteTitle`) on the left, `filters/Switch.tsx`, `RangeField`, `Select`. What is always visible and what is advanced: "The page".
+- **Filters:** `filters/FilterRow.tsx` with its title (`NoteTitle`) on the left, `filters/Switch.tsx`, `RangeField`, `Select`. What is always visible and what is advanced: "Filters".
 - **Explanations:** `Tooltip` opens one on a click, `MissingValue` says why a value is missing.
-- **Signs beside a tour:** `NoticeMark`, `WarningIcon`, `RatingNote`, each with a note or a word. The map's lines, patterns and legend: "The page".
+- **Signs beside a tour:** `NoticeMark`, `WarningIcon`, `RatingNote`, each with a note or a word. The map's lines, patterns and legend: "Map".
 
 ## Request flow
 
