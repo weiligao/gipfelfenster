@@ -26,7 +26,7 @@ Fixes #
 - [ ] All checks for this change pass (`.claude/skills/verify-change/SKILL.md`), and "How to test" says what wasn't checked
 - [ ] Security is checked (the skill's section "Security"), and "How to test" says what was looked at
 - [ ] Every document in the README's "Documentation" list whose topic this touches is still true, and `docs/ROADMAP.md` is current
-- [ ] Texts are changed in every language
+- [ ] Texts are changed in every language and follow "Writing" in `AGENTS.md`: plain, short, the same words, the right tone
 - [ ] Screenshots show what changed on a page, each with a line on the scenario it shows
 - [ ] No private data in code, tests, commits, screenshots or this description
 - [ ] Files listed under "Kept in step" in `AGENTS.md` are changed in the other repos too, or this says why not
