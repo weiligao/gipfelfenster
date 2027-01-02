@@ -1,7 +1,7 @@
 // Generates the link preview image of each language from the brand (scripts/brand.mjs),
 // 1200×630 landscape (WhatsApp, Signal, LinkedIn, X and others): public/og-image-<language>.png.
 // The layout echoes the app header: night field, the header's mountain ridges on the
-// right, the mark and left-aligned text. Like UtoTouren's scripts/generate-og-image.mjs.
+// right, the mark and left-aligned text.
 // Run with: npm run generate-og-image
 
 import { dirname, resolve } from "path";

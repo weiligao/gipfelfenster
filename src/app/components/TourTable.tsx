@@ -22,7 +22,7 @@ import { useMarks } from "./useMarks";
 import { wordsOf } from "@/lib/search-words";
 
 /**
- * The matching tours as a table, like UtoTouren's: from sm up one column per value, on phones a button that opens
+ * The matching tours as a table: from sm up one column per value, on phones a button that opens
  * the values below the title. The title leads to the tour's page, which has everything else. A rating or missing value opens a short note.
  * "Mehr anzeigen" appends the next PAGE_SIZE tours from /api/tours; without JavaScript it is a link to the next page.
  */

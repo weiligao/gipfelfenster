@@ -44,7 +44,7 @@ Ask these of every change, and write in the PR under "How to test" what you look
 
 ## 3. Prove new tests can fail
 
-For a bug fix, run the new test once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
+Every new or changed test must fail when the behavior it covers changes. For a new feature, break the code it tests for a moment, such as by turning a condition around, and see it fail. For a bug fix, run it once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
 
 ```bash
 cp path/to/file.ts "$SCRATCH/fixed.ts" && git show origin/main:path/to/file.ts > path/to/file.ts
@@ -52,9 +52,11 @@ npx vitest run path/to/file.test.ts      # must fail
 cp "$SCRATCH/fixed.ts" path/to/file.ts   # restore
 ```
 
-For browser tests, rebuild between runs (`rm -rf .next`). Also check that assertions compare against real values: an empty expected string makes `toContainText` pass trivially.
+For browser tests, rebuild between runs (`rm -rf .next`). Also check that assertions compare against real values: an empty expected string makes `toContainText` pass trivially. Leave out a test that only repeats another, or that fails on a change nobody would notice.
 
 ## 4. Show what changed on the page
+
+**Use it like a user first,** before you open the PR: run the app with sample tours and do what somebody would come to the changed page for, at phone and desktop width, from the page they would start on. Is every text clear, is the way there short, does each button do what it says, what happens after a mistake? Correct what you find, or name it in the PR as a suggestion. Write the task you tried under "How to test".
 
 When the change is visible on a page, take screenshots and look at them yourself: at phone and desktop width where both change, before and after where there was a before, and with a note or menu open if that is what changed. Use sample data, also for images shown only in the conversation.
 
@@ -90,3 +92,9 @@ gh api -X PATCH repos/weiligao/gipfelfenster/pulls/<number> -F body=@body.md --j
 ## 5. Report
 
 List each check with its result. Say plainly what was **not** verified (e.g. "not tested against MeteoSwiss's live model files") instead of implying it was.
+
+## 6. Before a release with visible changes
+
+Somebody who doesn't know the app tries it: a new session gets only the running app with sample tours and three to five tasks in a user's words, such as "find a hike for Sunday that is less than two hours away". It gets no code, no docs and no hints, and doesn't read the repository. It reports for each task whether it got there, and where it hesitated, took a detour or misunderstood something, with a screenshot.
+
+It judges words and ways well, but not whether a page is pleasing. Its findings are suggestions for the owner and never block a merge or a release.

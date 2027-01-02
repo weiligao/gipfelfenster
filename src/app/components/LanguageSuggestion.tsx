@@ -12,7 +12,7 @@ export type Suggestions = Partial<Record<Locale, Messages["languageSuggestion"]>
 const never = () => () => {};
 
 /**
- * A small bar at the bottom of a page, like UtoTouren's, offering it in the language the browser prefers and written in
+ * A small bar at the bottom of a page, offering it in the language the browser prefers and written in
  * that language. A suggestion, not a redirect; it doesn't come back once dismissed or once a language is chosen. Pinned
  * to the bottom so appearing after load doesn't shift the page; while it shows, the page keeps scroll space below
  * focused elements so the bar never hides them (WCAG 2.4.11).

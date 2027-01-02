@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Arial adjusted to Atkinson Hyperlegible Next's metrics, so swapping fonts doesn't shift
-   the layout (as in UtoTouren). */
+   the layout. */
 @font-face {
   font-family: "Atkinson Fallback";
   src: local("Arial");
@@ -18,7 +18,7 @@
 }
 
 /*
- * Color tokens, the same scheme as UtoTouren: cool paper, green-black ink ("rock"),
+ * Color tokens: cool paper, green-black ink ("rock"),
  * glacier blue for everything interactive. "night" and "sun" are the logo's colors;
  * night is also the always-dark header band.
  *

@@ -6,7 +6,7 @@ import { accountKeys, googleIndexKey, passkeyIndexKey, passkeysKey, userKey } fr
 import { findAccount } from "./old-keys";
 
 /**
- * Accounts in Redis, copied from UtoTouren. An account has no name or email: only a random
+ * Accounts in Redis. An account has no name or email: only a random
  * ID, its passkeys, optionally a linked Google account (as an HMAC of Google's ID) and its
  * favorites and hidden tours. Every key of an account expires 2 years after its last use; `refreshUser`
  * pushes that back, so abandoned accounts disappear by themselves.

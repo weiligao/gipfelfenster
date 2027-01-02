@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A label on the left and its controls on the right, as UtoTouren's FilterRow. */
+/** A label on the left and its controls on the right. */
 export function FilterRow({
   id,
   label,

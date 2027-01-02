@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * A round button in the bottom right corner that scrolls back to the top, like UtoTouren's:
+ * A round button in the bottom right corner that scrolls back to the top:
  * shown once the page is scrolled down a little, smooth unless the user prefers reduced motion.
  */
 export function ScrollToTop({ label }: { label: string }) {

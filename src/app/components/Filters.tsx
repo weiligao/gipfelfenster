@@ -44,7 +44,7 @@ import { useFilterState, wantsBarrierFree, type Span } from "./useFilterState";
 import { primaryButton } from "./styles";
 
 /**
- * The results header and the filters, laid out like UtoTouren's: the heading, a "Filter"
+ * The results header and the filters: the heading, a "Filter"
  * button that collapses the panel, and the count. The four most used filters are always
  * in the panel (date, activity, travel time, grade); the rest sit behind "Erweiterte
  * Filter". The search by title or target stands below the panel, also while it is collapsed. A change updates the URL shortly after (the server renders the results);

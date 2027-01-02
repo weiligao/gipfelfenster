@@ -12,7 +12,7 @@ const handler = createMcpHandler(registerTools, {
   serverInfo: { name: "gipfelfenster", version },
   instructions: SERVER_INSTRUCTIONS,
   // The tools only change with a deployment. The SDK announces change notifications by default, and clients then hold
-  // a stream open for them until maxDuration cuts it off, over and over (seen on UtoTouren).
+  // a stream open for them until maxDuration cuts it off, over and over (seen in production on another app).
   capabilities: { tools: { listChanged: false } },
 });
 

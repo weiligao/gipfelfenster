@@ -12,6 +12,7 @@ Thank you for contributing! Bug fixes, accessibility improvements and new featur
 - [Commit messages](#commit-messages)
 - [Code style](#code-style)
 - [Testing](#testing)
+- [Kept in step](#kept-in-step)
 - [Security vulnerabilities](#security-vulnerabilities)
 
 ## Code of conduct
@@ -100,10 +101,11 @@ Before opening a PR, run `npm run check`, and `npm run build` when you touched p
 
 1. **Open or find an issue** for the change, or name the item in [docs/ROADMAP.md](docs/ROADMAP.md) it belongs to.
 2. Create a branch (from the issue with "Create a branch", or `git switch -c <type>/<short-title>`). Fork the repo if you don't have write access.
-3. **One logical change per PR.**
+3. **One small, logical change per PR.** Look at the open ones first, so that nobody does the same work twice.
 4. **Update tests** for any logic changes in `src/lib/` and `src/server/`.
-5. **Fill in the template** with its checklist, and describe how the change was checked.
-6. A maintainer reviews your PR. To update its branch, merge `main` rather than rebase, and don't force-push shared branches.
+5. **Try a change on a page** like a user would, at phone and desktop width.
+6. **Fill in the template** with its checklist, and describe how the change was checked.
+7. A maintainer reviews your PR. To update its branch, merge `main` rather than rebase, and don't force-push shared branches.
 
 ## Commit messages
 
@@ -129,7 +131,7 @@ Use the imperative mood in the summary: **"add grade filter"**, not ~~"added gra
 
 **The PR title is what counts:** PRs are squash-merged, and the commit on `main` takes the PR's title. `.github/workflows/pr-title.yml` fails if it doesn't start with `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore` or `revert`; to fix it, edit the title, without a new push.
 
-Every PR runs the checks in `.github/workflows/ci.yml`, and its migrations are applied to its own copy of the database. A Vercel preview deployment backed by that copy waits until the owner approves it in the workflow run ("Review deployments"); a PR can be merged without one. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environments `Production` and `Preview` require the owner's approval, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run. Migrations don't wait for that approval.
+Every PR runs the checks in `.github/workflows/ci.yml`, and its migrations are applied to its own copy of the database. A Vercel preview deployment backed by that copy waits until the owner approves it in the workflow run ("Review deployments"); a PR can be merged without one. All projects in the Vercel team share the plan's limit of 100 deployments a day. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environments `Production` and `Preview` require the owner's approval, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again and applies new database migrations. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run. Migrations don't wait for that approval.
 
 ## Code style
 
@@ -140,6 +142,7 @@ Prettier and ESLint decide most questions; [AGENTS.md](AGENTS.md) has the full r
 - **No `any`**: TypeScript strict mode is on; **`import type`** for type-only imports; braces on every `if`.
 - **Tailwind CSS** for styling.
 - **UI text** in `src/lib/i18n/` (Swiss Standard German, "ss", never "ß"), never as a literal in a component.
+- **Simple and consistent**: the simplest solution that does the job, and the shared buttons, filters and colors ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#design)). One thing has one name ([docs/GLOSSARY.md](docs/GLOSSARY.md)).
 - **Accessibility first**: keyboard support, visible focus, layouts that work at phone width (WCAG 2.2 AA).
 
 ## Testing
@@ -147,6 +150,7 @@ Prettier and ESLint decide most questions; [AGENTS.md](AGENTS.md) has the full r
 Unit tests use [Vitest](https://vitest.dev). Test files live next to the code they cover as `*.test.ts`.
 
 - Add a test for every new function or non-trivial logic change; when fixing a bug, add a test that fails without the fix.
+- A test must fail when the behavior it covers changes. Break the code once to see it.
 - Tests must be deterministic: fake timers for dates, mocks for the database, Redis and `fetch`.
 - Code that writes to Postgres is tested against [PGlite](https://pglite.dev) with PostGIS, in memory, with the real migrations.
 - Tests and builds never send requests to third-party APIs (Camptocamp, opentransportdata.swiss, MeteoSwiss, SLF, swisstopo). Use saved, anonymized fixtures, like the Camptocamp routes in `src/lib/sources/camptocamp/fixtures/`.
@@ -163,6 +167,16 @@ Unit tests use [Vitest](https://vitest.dev). Test files live next to the code th
   Without Docker, the browser tests also run on the database of `npm run dev:sample`, while that is running: `E2E_DATABASE_URL=postgres://postgres@127.0.0.1:54329/postgres npm run test:e2e`.
 
   The image, the one CI uses, is built for Intel only (`--platform linux/amd64`); on an Apple silicon Mac it runs under Rosetta. Any Docker-compatible runtime works: Docker Desktop, [Colima](https://github.com/abiosoft/colima) (open source; `brew install colima docker`, then `colima start --vm-type vz --vz-rosetta`) or Podman (`podman` in place of `docker`). The next time, `docker start gipfelfenster-db` starts the same database again.
+
+## Kept in step
+
+These files are the same in the owner's other repositories, copied by hand:
+
+- **The same:** `lefthook.yml`, `tsconfig.json`, `.markdownlint-cli2.jsonc`, `CODE_OF_CONDUCT.md`, `.claude/hooks/`, `scripts/check-mermaid.mjs`, `.github/dependabot.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`, `.github/workflows/claude.yml`, `.github/workflows/pr-title.yml`.
+- **A few lines differ:** `eslint.config.mjs`, `knip.json`, `.prettierignore`, `.dependency-cruiser.cjs`, `scripts/check-doc-paths.mjs`, `scripts/check-wording.mjs`, `src/app/components/styles.ts`, `.github/workflows/claude-code-review.yml`.
+- **Shared wording:** `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, the skills `verify-change` and `privacy-check`, the introductions of `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` and `docs/GLOSSARY.md`, "Design" in `docs/ARCHITECTURE.md`, and the terms other apps use too. Sections that several have keep the same name, order and table columns.
+- **Pages with shared wording:** privacy, legal and MCP, and in the dictionaries the footer, the appearance switch, signing in, and the error and not-found texts.
+- **Same purpose, written per repository:** the CI and release workflows, `/api/health` with `health.yml`.
 
 ## Security vulnerabilities
 

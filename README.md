@@ -91,7 +91,8 @@ Everything else (environment, all npm scripts, tests, code style, the PR process
 
 Every document with its topics. A change that touches a topic updates that document in the same pull request; the others needn't be read for it.
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, request flow, background jobs, data storage, data sources, ratings, travel times and grades
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, design, request flow, background jobs, data storage, data sources, ratings, travel times and grades
+- [docs/GLOSSARY.md](docs/GLOSSARY.md): one name per thing, in each language and in the code
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next, and the sources it needs
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
 - [SECURITY.md](SECURITY.md): reporting a vulnerability, and what is reachable from outside

@@ -3,7 +3,7 @@ import { APP_URL } from "@/lib/app-url";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { DEFAULT_LOCALE, localePath, PUBLIC_LOCALES } from "@/lib/i18n/locale";
 
-// Search engine and link preview metadata, the same structure as UtoTouren's seo.ts.
+// Search engine and link preview metadata.
 
 /** Open Graph fields every page shares. */
 const siteOpenGraph = (locale: Locale) =>
@@ -90,7 +90,7 @@ export function siteMetadata(locale: Locale): Metadata {
       images: [siteImage(locale)],
     },
     robots: { index: true, follow: true },
-    // Google Search Console, HTML tag method (the same account as UtoTouren).
+    // Google Search Console, HTML tag method.
     verification: { google: "0xh-tgjalWjkz4wb8gMfLw-ANaYUs5C--K7yptojHNw" },
   };
 }
