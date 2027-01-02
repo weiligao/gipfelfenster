@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.38.2](https://github.com/weiligao/gipfelfenster/compare/v1.38.1...v1.38.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* call activities the same everywhere ([#456](https://github.com/weiligao/gipfelfenster/issues/456)) ([0922b49](https://github.com/weiligao/gipfelfenster/commit/0922b49a163c88ca632e3bafb3f0711ba3e03357))
+* use the same buttons on every page ([#454](https://github.com/weiligao/gipfelfenster/issues/454)) ([72c41d6](https://github.com/weiligao/gipfelfenster/commit/72c41d6170660488dd6ec9cf8475b0096c3caa77))
+* use the same words everywhere and check punctuation ([#452](https://github.com/weiligao/gipfelfenster/issues/452)) ([96cf46b](https://github.com/weiligao/gipfelfenster/commit/96cf46bb3a75dcf1c326ed16e0e3a638d329d0f1))
+
 ## [1.38.1](https://github.com/weiligao/gipfelfenster/compare/v1.38.0...v1.38.1) (2027-01-01)
 
 
