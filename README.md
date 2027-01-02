@@ -8,7 +8,7 @@
   <a href="https://github.com/weiligao/gipfelfenster/releases/latest"><img src="https://img.shields.io/github/v/release/weiligao/gipfelfenster?label=Release" alt="Latest release"></a>
 </p>
 
-**You set the constraints, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss mountain tours that fit your day (hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, cycling and mountain bike tours), with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
+**You set the limits, Gipfelfenster finds the tour.** Date, difficulty, travel time by public transport, weather and snow: Gipfelfenster finds the Swiss mountain tours that fit your day (hikes, alpine tours, via ferratas, rock climbs, ski and snowshoe tours, winter hikes, cross-country trails, ice climbs, cycling and mountain bike tours), with a source for every value. At [gipfelfenster.vercel.app](https://gipfelfenster.vercel.app).
 
 The ratings are hints to narrow down tours, not a statement that a tour is safe. Check the current conditions yourself and decide on site.
 

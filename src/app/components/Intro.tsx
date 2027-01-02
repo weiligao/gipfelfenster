@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { Locale, Messages } from "@/lib/i18n";
 import { hasChosenLanguage, preferredSiteLanguage } from "@/lib/i18n/browser-language";
 import { localePath } from "@/lib/i18n/locale";
+import { primaryButton } from "./styles";
 
 /** localStorage key: set to "seen" once the visitor has closed the intro. The privacy page names it. */
 const INTRO_KEY = "intro";
@@ -98,11 +99,7 @@ export function Intro({ messages }: { messages: Messages }) {
             >
               {messages.footer.calculations}
             </Link>
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              className="cursor-pointer rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong"
-            >
+            <button type="button" onClick={() => dialog.current?.close()} className={primaryButton}>
               {text.start}
             </button>
           </div>

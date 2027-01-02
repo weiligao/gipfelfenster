@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { dangerButton, errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
+import { dangerButton, errorBox, finalDangerButton, noteBox, primaryButton, secondaryButton } from "./styles";
 import { createPasskey } from "./passkeyFlow";
 import { deleteAccount, reloadAccount, signOut, useAccount } from "./useAccount";
 
@@ -172,7 +172,12 @@ export function AccountPanel({ messages: m }: { messages: Messages }) {
           <div className="space-y-3">
             <p className="text-sm font-medium text-rock-900">{m.account.deleteConfirm}</p>
             <div className="flex flex-wrap gap-3">
-              <button type="button" className={dangerButton} disabled={busy} onClick={() => void leave(deleteAccount)}>
+              <button
+                type="button"
+                className={finalDangerButton}
+                disabled={busy}
+                onClick={() => void leave(deleteAccount)}
+              >
                 {m.account.deleteConfirmButton}
               </button>
               <button type="button" className={secondaryButton} disabled={busy} onClick={() => setConfirmDelete(false)}>

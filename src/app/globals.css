@@ -61,6 +61,9 @@
   --color-accent: light-dark(#1e5a84, #2a6a99);
   --color-accent-strong: light-dark(#174a6e, #1e5a84);
 
+  /* What went wrong or takes something away. Never the color alone. */
+  --color-alert: light-dark(#a3301c, #f3a08f);
+
   /* Ratings (Gut, Mittel, Schlecht): at least 3:1 against the surface in both schemes, and
      each icon has its own shape, so color is never the only cue (WCAG 1.4.1, 1.4.11). */
   --color-good: light-dark(#2e7d32, #6cc070);

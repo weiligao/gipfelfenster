@@ -8,7 +8,7 @@ import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { tourIdFrom } from "@/lib/favorites";
 import { safeNextPath } from "@/lib/next-path";
-import { errorBox, noteBox, primaryButton, secondaryButton } from "./auth-styles";
+import { errorBox, noteBox, primaryButton, secondaryButton } from "./styles";
 import { createPasskey, signInWithPasskey, type PasskeyResult } from "./passkeyFlow";
 import { reloadAccount, useAccount } from "./useAccount";
 import { putFavorite } from "./useMarks";

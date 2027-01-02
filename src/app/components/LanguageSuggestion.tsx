@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale, Messages } from "@/lib/i18n";
 import { hasChosenLanguage, preferredSiteLanguage, rememberLanguageChoice } from "@/lib/i18n/browser-language";
 import { localePath, withoutLocale } from "@/lib/i18n/locale";
+import { primaryButton } from "./styles";
 
 /** Each language's texts, passed on by the server so that the browser doesn't load every dictionary. */
 export type Suggestions = Partial<Record<Locale, Messages["languageSuggestion"]>>;
@@ -82,7 +83,7 @@ export function LanguageSuggestion({ locale, suggestions }: { locale: Locale; su
             const { pathname, search, hash } = window.location;
             event.currentTarget.href = localePath(preferred, withoutLocale(pathname, locales) + search + hash);
           }}
-          className="rounded-md bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-strong"
+          className={primaryButton}
         >
           {text.switch}
         </a>
